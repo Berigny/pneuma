@@ -121,6 +121,15 @@ def text(lines):
     return "".join(line + "\n" for line in lines)
 
 
+def carried(lines):
+    """The lines as a vector holds them: a line that is not printable ASCII
+    as a utf8_hex carrier (contract section 8)."""
+    return [line if PLAIN_LINE.fullmatch(line) else {"utf8_hex": line.encode("utf-8").hex()} for line in lines]
+
+
+PLAIN_LINE = re.compile(r"[ -~]*")
+
+
 # ---------------------------------------------------------------------------
 # The conformance sets (contract, "Cases")
 
@@ -691,11 +700,16 @@ LOAD_CASES = [
     # which a TOML 1.1 reader would take.
     ("P1-inline-newline", edit(GOOD, LIMITS_LINE, ["limits = { max_facts = 100,",
                                                    "  max_candidates = 100, max_held = 100 }"]), ["not-toml"]),
+    ("P1-inline-comment", edit(GOOD, LIMITS_LINE, ["limits = { max_facts = 100, # a comment",
+                                                   "  max_candidates = 100, max_held = 100 }"]), ["not-toml"]),
     ("P1-trailing-comma", edit(GOOD, LIMITS_LINE, LIMITS_LINE[:-2] + ", }"), ["not-toml"]),
     ("P1-escape-e", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-p/0\\e"'), ["not-toml"]),
     ("P1-escape-x", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-p/\\x30"'), ["not-toml"]),
     ("P1-time", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2, at = 07:32 }"), ["not-toml"]),
     # Then the edges where TOML 1.0 readers differ.
+    # A byte-order mark, which tomllib refuses and a TOML 1.1 reader takes;
+    # its line is carried as utf8_hex (section 8).
+    ("P1-bom", ["\ufeff" + GOOD[0]] + GOOD[1:], ["not-toml"]),
     ("P1-leap-second", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2, at = 23:59:60 }"),
      ["not-toml"]),
     ("P1-year-zero", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2, at = 0000-01-01 }"),
@@ -1016,7 +1030,7 @@ def build_lints():
             got = []
         require(got == want, f"{name}: load {got}")
         codes.update(got)
-        cases.append({"name": name, "input": {"rules": list(lines)}, "expect": {"load": got}})
+        cases.append({"name": name, "input": {"rules": carried(lines)}, "expect": {"load": got}})
     require(codes == set(reason.LOAD_ERRORS), f"no load case for {sorted(set(reason.LOAD_ERRORS) - codes)}")
     require(reason.check(reason.parse_toml(text(GOOD))) == [], "the base of the P cases is refused")
 

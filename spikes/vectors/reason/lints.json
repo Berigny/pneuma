@@ -1326,6 +1326,33 @@
       }
     },
     {
+      "name": "P1-inline-comment",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, # a comment",
+          "  max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
       "name": "P1-trailing-comma",
       "input": {
         "rules": [
@@ -1411,6 +1438,34 @@
           "engine = \"pneuma-reason/0\"",
           "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
           "params = { min_n = 2, at = 07:32 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-bom",
+      "input": {
+        "rules": [
+          {
+            "utf8_hex": "efbbbf6964203d2022706e65756d612d72756c65732d702f3022"
+          },
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
           "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
           "predicate = [",
           "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",

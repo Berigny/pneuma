@@ -40,14 +40,28 @@ fn cases(name: &str) -> Vec<Value> {
     read_json(name)["cases"].as_array().expect("cases").clone()
 }
 
-/// A rule set's text: its lines, each ending in a line feed.
+/// A rule set's text: its lines, each ending in a line feed. A line that is
+/// not printable ASCII, such as P1-bom's first, is a `utf8_hex` carrier
+/// (section 8).
 fn text(case: &Value) -> String {
     case["input"]["rules"]
         .as_array()
         .expect("rules")
         .iter()
-        .map(|line| format!("{}\n", line.as_str().expect("a line")))
+        .map(|line| format!("{}\n", line_text(line)))
         .collect()
+}
+
+fn line_text(line: &Value) -> String {
+    if let Some(plain) = line.as_str() {
+        return plain.to_string();
+    }
+    let hex = line["utf8_hex"].as_str().expect("a line or a carrier");
+    let bytes: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex"))
+        .collect();
+    String::from_utf8(bytes).expect("UTF-8")
 }
 
 fn name(case: &Value) -> &str {

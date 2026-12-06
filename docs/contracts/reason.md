@@ -288,7 +288,7 @@ The parts of a set are its rules, overturn conditions, conflicts and outranking 
 
 ## 8. Vectors
 
-Every file follows the envelope of [README.md](README.md). A rule set is carried as `rules`, its TOML text as a list of lines, each ending in a line feed when joined.
+Every file follows the envelope of [README.md](README.md). A rule set is carried as `rules`, its TOML text as a list of lines, each ending in a line feed when joined. A line that is not printable ASCII is a `utf8_hex` carrier ([README.md](README.md)); P1-bom's first line is the only one.
 
 - **`conformance.json`.** `input`: `rules`, `facts` (atoms), and optionally `why` (atoms) and `why_not` (`{rule, head}`). `expect`: `id`, `hash`, `lints`; for an accepted set `run`, which is the run of 4.6 or `{"error": ...}`; and `why` and `why_not`, one result per query. An X12 case's `expect` is `{parts, without}`, each entry `{part, parts, lints}`, `parts` being those of the set less that part, and, when that set is accepted, `run` as `{held, undecided}` or `{"error": ...}`.
 - **`lints.json`.** An L case: `input.rules`, `expect.lints`; L13 adds `expect.without`, one `{lint, lints}` per lint present. An L14 case's `expect.lints` may be empty or hold several lints. A P case for loading: `input.rules`, `expect.load`, the codes. A P case for a fact: `input.rules` and `input.fact`, `expect.fact`, the code.
@@ -388,7 +388,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 
 | Case | Input | Code |
 |---|---|---|
-| P1 | an unterminated string; P1-inline-newline, P1-trailing-comma, P1-escape-e, P1-escape-x, P1-time: TOML 1.1's forms; P1-leap-second, P1-year-zero, P1-integer, P1-float, P1-depth, P1-depth-100: the edges where readers part (reading 27) | `not-toml` |
+| P1 | an unterminated string; P1-inline-newline, P1-inline-comment, P1-trailing-comma, P1-escape-e, P1-escape-x, P1-time: TOML 1.1's forms; P1-bom, P1-leap-second, P1-year-zero, P1-integer, P1-float, P1-depth, P1-depth-100: the edges where readers part (reading 27) | `not-toml` |
 | P2 | a rule with an extra key; P2-depth-32: an extra key holding arrays nested to the limit, which is read | `unknown-member` |
 | P3 | a rule without `body` | `missing-member` |
 | P4 | a rule kind as an integer; P4-float: a parameter as a TOML float | `wrong-type` |
@@ -511,7 +511,7 @@ The expected outcomes of foundation 5.2's table, recomputed by the generator.
 - **Error codes.** No case uses the envelope's `error` member: refusals are expectations (`load`, `fact`, `lints`, `run.error`), since a load can hold several codes and a run error carries its stage. The enums are `LoadCode::ALL` (1.5, the codes a `LoadError` holds), `Lint::ALL` (2.2), `FactError::ALL` (4.1), `RunError::ALL` (`limit`, `fixed-conflict`), `Limit::ALL` (`max_facts`, `max_candidates`, `max_held`), `Fate::ALL` (4.6) and `WhyNot::ALL` (5.2), each in the order written here. The generator's `--check` holds the reference's tuples, and `tests/vectors.rs` the crate's `ALL`, to the tables of 1.5, 2.2, 4.1 and 5.2.
 - **Decimal members.** None beyond the envelope's. Atom arguments are strings by construction; `stage` is a small structural integer.
 - **Byte for byte.** The hash, as `sha256:<hex>`, must match exactly. The rest is compared as parsed values, in the order written: every list in an expectation is sorted as this contract says, so order is part of the comparison. `hash.json`'s `normalised` is compared as a parsed value too; its canonical bytes are what the hash is of. `random.json` is compared byte for byte as well: the file written again with the crate's answers, in the layout of `tools/ref/canon.py`'s `layout`, is the committed file (reading 35).
-- **Carried as text.** A rule set is TOML text, as a list of printable ASCII lines, so a reader loads the same bytes the generator did.
+- **Carried as text.** A rule set is TOML text, as a list of lines, each printable ASCII or a `utf8_hex` carrier, so a reader loads the same bytes the generator did.
 
 ## Ablation
 
