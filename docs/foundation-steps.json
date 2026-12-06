@@ -1,0 +1,905 @@
+[
+  {
+    "id": "F0.1",
+    "title": "Workspace manifest, lint floor, supply chain and mutants baseline",
+    "crates": [
+      "pneuma-lattice",
+      "pneuma-walks",
+      "pneuma-codes",
+      "pneuma-depth"
+    ],
+    "depends_on": [],
+    "deliverables": "Root Cargo.toml: resolver \"3\", [workspace.lints.clippy] print_stdout/dbg_macro/todo/unwrap_used = deny, root clippy.toml (allow-unwrap-in-tests); per-crate clippy.toml for the four spike crates (copy of CER crates/evidence-coordinate/clippy.toml plus HashMap/HashSet) and crate-root deny attributes for float_arithmetic, disallowed_methods, disallowed_types; deny.toml as in docs/foundation.md 4.4; CI jobs msrv and deny; .cargo/mutants.toml; a Display test in pneuma-walks; licence field once the owner answers question 1.",
+    "tests": "cargo +1.89.0 check --workspace --all-targets --locked; cargo deny check; existing debug and release suites; cargo mutants -p for each spike crate.",
+    "acceptance": "MSRV check passes; cargo deny reports advisories, bans, licences and sources ok (one syn duplicate warning allowed); the 55 release tests pass and the spike generator still reports 11 vector files matching; the three pneuma-walks survivors (Open::none, Display for Rule and Reason) are killed or excluded with a reason; any HashMap in spike crates replaced by BTreeMap."
+  },
+  {
+    "id": "F0.2",
+    "title": "Vector layout, Python reference base, case-id coverage and contract template",
+    "crates": [],
+    "depends_on": [
+      "F0.1"
+    ],
+    "deliverables": "tools/ref/ package (canon lifted from tools/make_codes_walks_vectors.py:136, envelope checker, case-id coverage checker that reads the case tables of each docs/contracts spec); tools/vectors.toml manifest (folder to generator); spike generator --check narrowed to its own top-level files and dictionaries/ (now OUT.rglob at :1468); vectors CI job loops over the manifest; docs/contracts/TEMPLATE.md with conformance, ablation and mutants sections and a case table.",
+    "tests": "Python unit tests for tools/ref (stdlib unittest): canon output byte-equal to the spike writer on every spike file; envelope checker accepts good and rejects bad envelopes; a CI self-test with a stray folder; a contract fixture naming a case id with no vector.",
+    "acceptance": "The spike's --check passes and ignores spikes/vectors/<other>/; a folder no generator claims fails the vectors job; the envelope checker refuses a case with both expect and error, duplicate names, a JSON number for a code, and non-ASCII text outside utf8_hex; a case id in a contract table with no vector fails --check."
+  },
+  {
+    "id": "F0.3",
+    "title": "pneuma-scan: leak scan with ordinary words, model-name scan and commit scan",
+    "crates": [
+      "pneuma-scan"
+    ],
+    "depends_on": [
+      "F0.1"
+    ],
+    "deliverables": "crates/pneuma-scan lib and bin: lexicon parsed at run time from docs/design.md section 2 (ranges expand; case-sensitive; letter boundaries; alias-aware so 'anchor file' and 'Rest node' pass); code spans and section 2 exempt; scan/allow.toml (path, line pattern, reason); scan/ordinary.toml (lexicon words that are also ordinary English, each with a reason: allowed in prose, refused as a declared identifier such as a type, function, field, kind or file name); scan/names.toml holding only SHA-256 hashes of lowercased model names, matched against words and adjacent word pairs; commits subcommand reading messages on stdin; scan CI job over tracked text files and the push or PR commit range.",
+    "tests": "Generated fixture per lexicon term must fail; each ordinary word in prose passes and as a declared identifier fails; fixtures for empty lexicon, undecodable file, allow or ordinary entry without a reason, unused allow entry, a hashed model name, a commit message with an internal term; Check removal via run_without; output contains path, line and term only.",
+    "acceptance": "The repository passes; every lexicon term's fixture fails; each ordinary word passes in prose and fails as a declared identifier; empty lexicon and non-UTF-8 files fail; an allow or ordinary entry without a reason fails; findings never contain line text; zero unexplained mutants."
+  },
+  {
+    "id": "F0.4",
+    "title": "pneuma-scan: dependency, purity, word-to-prime and delete guards",
+    "crates": [
+      "pneuma-scan"
+    ],
+    "depends_on": [
+      "F0.3"
+    ],
+    "deliverables": "deps subcommand over cargo metadata (no evidence-* under pneuma-rules; no path from rules, decide, grade, state, place, capture or profile to pneuma-similar; pneuma-synth a leaf; no tokio, rmcp, reqwest, hyper or direct rusqlite, with one exception: pneuma-synth's dev-dependency on rusqlite at CER's exact =0.43 with bundled, for spine check 11); purity CI job with CER-style cargo tree -e normal checks and a source check for std::fs, std::net, std::process, std::thread, SystemTime, Instant, UNIX_EPOCH in pure crates; primes subcommand (any JSON, TOML or CSV outside crates/pneuma-lattice mapping a word to a lattice prime fails); deletes subcommand (only the vault erasure module and orphan sweep remove files; else DELETE-OK(<reason>)).",
+    "tests": "Fixture crates and files: tokio in a pure crate, std::fs in a pure crate, a HashMap use (clippy), an f64 use (clippy), a word-to-prime JSON table, an unmarked remove_file, rusqlite as a dependency of any crate other than pneuma-synth's dev-dependencies, rusqlite in pneuma-synth at another version; Check removal.",
+    "acceptance": "All guards pass on the repository and each planted fixture fails with its finding; the purity job runs on every push and PR."
+  },
+  {
+    "id": "F0.5",
+    "title": "No-network job with its canary step, mutants job and hand-mutant runner",
+    "crates": [],
+    "depends_on": [
+      "F0.1"
+    ],
+    "deliverables": "CI job no-network: cargo fetch --locked, then inside one namespace with no network (unshare -rn, or sudo unshare -n) a named step canary (TCP connect to a public address and a DNS lookup, both must fail with a network error) before the release tests with --offline; the job fails if unshare is missing or the canary connects; a workflow test over .github/workflows/ci.yml; nightly and manual mutants job, --in-diff on PRs; tools/hand_mutants.py and tools/hand_mutants.toml (name, file, old text, new text, test that must fail), after Ayva deploy/ubuntu/appdeploy/tests/mutate_sealed_drop.py:26-40.",
+    "tests": "The canary on every run; the workflow test with the step removed and with the step moved after the tests; the hand-mutant runner on a sample entry against pneuma-walks.",
+    "acceptance": "The release tests pass with no network; on every run the canary step fails to connect before the tests run, and the job fails if it connects or unshare is missing; the workflow test fails when the step is removed or moved after the tests; the runner reports the sample mutant killed and fails if a listed test survives."
+  },
+  {
+    "id": "F0.6",
+    "title": "Toolchain pin, stable early-warning job and macos job",
+    "crates": [],
+    "depends_on": [
+      "F0.1"
+    ],
+    "deliverables": "rust-toolchain.toml with an exact stable release (the one current at F0.6), used by the rust, vectors, no-network and scale jobs; .github/workflows/ci.yml: the rust job reads the pin instead of dtolnay/rust-toolchain@stable (ci.yml:19); a stable job running the rust job's steps on the newest release, allowed to fail; a macos job on macos-latest running cargo check --workspace --all-targets --locked and the spike's tests (later the vault tests and the spine); the pinned char::UNICODE_VERSION recorded beside the pin.",
+    "tests": "Each pinned job prints rustc -V and a step compares it with rust-toolchain.toml; a deliberate failure in the stable job leaves the workflow mergeable (checked once by a manual run); the macos job runs on a PR.",
+    "acceptance": "The pinned jobs report the pinned rustc; stable runs and cannot block a merge; macos checks the workspace and runs the spike's tests on macos-latest."
+  },
+  {
+    "id": "F1.1a",
+    "title": "Reason contract, Python reference engine, conformance and lint vectors",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F0.2"
+    ],
+    "deliverables": "docs/contracts/reason.md (format with integer, decimal-string and enum-list parameters, stages, outranking, undecided, errors, why and why-not, hash, lints, readings, case tables for X1-X22 and every lint); tools/ref/reason.py reading TOML with tomllib; tools/make_reason_vectors.py; spikes/vectors/reason/{conformance,lints}.json.",
+    "tests": "Generator asserts X1-X22 and every lint before writing; the case-id coverage check of F0.2 over reason.md.",
+    "acceptance": "The generator asserts X1-X22 and every lint before writing; --check passes, and fails when an X case or a lint in the contract has no vector; the manifest names the generator."
+  },
+  {
+    "id": "F1.1b",
+    "title": "Random and hash vectors for the rule engine",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F1.1a"
+    ],
+    "deliverables": "spikes/vectors/reason/random.json: 2,000 seeded small rule sets (up to 6 predicates, 8 rules, 3 overturn conditions, acyclic outranking, 10 facts) with held atoms, undecided and trace; spikes/vectors/reason/hash.json: shuffled TOML and parameter changes, all three parameter forms included.",
+    "tests": "Two generator runs in two processes compared byte for byte; hash cases for table order, key order, whitespace and each parameter form.",
+    "acceptance": "2,000 seeded random cases written, identical across two runs; one hash for shuffled TOML and another for any parameter change."
+  },
+  {
+    "id": "F1.2",
+    "title": "pneuma-rules: loader, checker, canonical hash and removal seam",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F1.1b",
+      "F0.4"
+    ],
+    "deliverables": "crates/pneuma-rules: parse_toml, RuleSet, Param (integer, decimal string, enum list), Lint::ALL with check and check_without, compile, hash (sha256 of the normalised canonical form), RuleSet::without(PartId).",
+    "tests": "lints.json: each fixture fails with its code; hash.json: shuffled TOML gives one hash, any parameter change another; removal over Lint::ALL; a parameter given as a JSON or TOML float is refused.",
+    "acceptance": "Every lint fixture fails with its code; the hash ignores TOML formatting and order and changes with any parameter; pneuma-scan deps shows no evidence-* crate in the tree."
+  },
+  {
+    "id": "F1.3",
+    "title": "pneuma-rules: stages, run, trace, why, why-not and limits",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F1.2",
+      "F1.1a"
+    ],
+    "deliverables": "Stage computation, one-stage semantics (overturn, fixed blocking, team outranking with transitive completion, undecided), RunError::Limit and FixedConflict with no partial result, Trace, Run::why and Run::why_not as views of the trace.",
+    "tests": "Conformance X1-X22 under every permutation of rules, facts, overturn conditions and outranking pairs (all up to 8 items, else 2,000 seeded).",
+    "acceptance": "X1-X22 hold under every permutation, or 2,000 seeded ones; a limit gives an error and no conclusions; why-not exists only as a view of the trace."
+  },
+  {
+    "id": "F1.4",
+    "title": "pneuma-rules: random cross-check, properties and mutants",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F1.3",
+      "F0.5"
+    ],
+    "deliverables": "Random cross-check test; proptest properties; hand-mutant entries for the vector sets; cargo-mutants result recorded.",
+    "tests": "random.json (2,000 cases) against Python; properties: conflicting defaults never both held, adding an outranking pair never turns a held atom undecided, every held atom has a why; hand mutants (default made fixed, reversed outranking, widened conflict key, parameter moved by one).",
+    "acceptance": "All 2,000 random cases agree with Python byte for byte; the three properties hold; zero unexplained mutants; every hand mutant fails its named case."
+  },
+  {
+    "id": "F1.5",
+    "title": "Draft six rule sets and gate A",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F1.4"
+    ],
+    "deliverables": "rules/place.toml, evidence.toml, standing.toml, recall.toml, links.toml, decay.toml (ids pneuma-rules-<name>/0) with hand-written fact fixtures for the P, V, W, L and N cases; gate A note in docs/decisions.md.",
+    "tests": "Each set through the checker; removal of every rule, overturn condition, outranking pair and conflict; shuffle of every set's cases; pneuma-scan rules.",
+    "acceptance": "Each set passes the checker, removal and shuffle; gate A recorded: no first-slice decision needs recursion inside a run or a status set by plain code, or the amendment to design 9 is written for the owner."
+  },
+  {
+    "id": "F2.1",
+    "title": "Profile contract, schemas, Python reference and vectors",
+    "crates": [
+      "pneuma-profile"
+    ],
+    "depends_on": [
+      "F0.2"
+    ],
+    "deliverables": "docs/contracts/profile.md (object shape, content, profile data, 22 kinds, negative-type rules, empty values, run stamp, deterministic at for events only, the random salt of captures, the idempotency key's layout with its delivery part, file format ids, periods, fact log); schemas/pneuma/<kind>@1.json; tools/ref/profile.py; tools/make_profile_vectors.py; spikes/vectors/profile/{objects,bad,at,periods,lanes,idem}.json.",
+    "tests": "Generator asserts every profile rule, the idempotency key's layout (with and without a client event id, prompt keys, two stops with different bytes) and the four negative cases (a boolean count, a JSON-number code, a field of the wrong type, an empty value where one is required) before writing; --cer DIR recomputes ids with the CER checkout; periods.json covers 345,599 / 345,600 / -1 seconds and day boundaries.",
+    "acceptance": "The generator asserts every profile rule, the idempotency key's layout and the four negative cases; --check passes; ids from Python equal CER's compute_id when run with --cer."
+  },
+  {
+    "id": "F2.2",
+    "title": "pneuma-profile crate",
+    "crates": [
+      "pneuma-profile"
+    ],
+    "depends_on": [
+      "F2.1",
+      "F0.4"
+    ],
+    "deliverables": "Kind::ALL, Record, Actor, Content, to_object, seal, check_profile and check_profile_without (ProfileRule::ALL), deterministic_at (events only; a capture's salt is never derived), idem_key, period_of, day_of, LogItem, FactLog trait, MemFactLog, RunStamp.",
+    "tests": "Vectors; properties: typed to bytes to check_profile is the identity, any field change changes the id, decimal fields refuse leading zeros, signs and JSON numbers; \"10\" stays a string; ProfileRule removal.",
+    "acceptance": "Every vector's bytes and id match; every bad case gives its code, a boolean count, a JSON-number code and a field of the wrong type included; \"10\" stays a string; ProfileRule removal passes; the properties hold; zero unexplained mutants."
+  },
+  {
+    "id": "F2.3",
+    "title": "Node cross-check of profile ids and event times",
+    "crates": [
+      "pneuma-profile"
+    ],
+    "depends_on": [
+      "F2.2"
+    ],
+    "deliverables": "tests/js/profile.mjs importing CER tools/reference/evidence.mjs (objectId :154, seal :159) and log.mjs (serviceAt :185, formatMillis :190) from a CER checkout at the pinned commit; node CI job checks CER out read-only into a temporary folder; Rust test locating CER through cargo metadata as crates/pneuma-lattice/tests/dictionaries.rs:27-81 does.",
+    "tests": "Every profile vector through Node; every at vector through serviceAt and formatMillis.",
+    "acceptance": "Every id and at agree in Python, Rust and Node; the job asserts the pinned commit."
+  },
+  {
+    "id": "F2.4",
+    "title": "Grades contract, Python reference and vectors",
+    "crates": [
+      "pneuma-grade"
+    ],
+    "depends_on": [
+      "F0.2"
+    ],
+    "deliverables": "docs/contracts/grades.md (bands, exact product, display, score, grade, tiers, windows, demotion, cap, readings 1-8, item kinds, the comparison with DSS's truth table); tools/ref/grades.py; tools/make_grades_vectors.py; spikes/vectors/grades/{levels,scores,final,windows,ladder,claims}.json.",
+    "tests": "Generator asserts 37/19/7/1 grades over 64 triples, 11 products, the 24 scores, and design 5's worked example; the spec records a one-time comparison with DSS's 64-state truth table (DSS test_soil_grade.py :149-158 imported as shapes), the table's missing Disputed rows (covered by T10 and T22) and the DSS case not imported (:160-162).",
+    "acceptance": "The generator asserts 37/19/7/1, 11 products and 24 scores; --check passes; the spec records the comparison with DSS's truth table, its missing Disputed rows and the DSS case not imported."
+  },
+  {
+    "id": "F2.5",
+    "title": "pneuma-grade crate",
+    "crates": [
+      "pneuma-grade"
+    ],
+    "depends_on": [
+      "F2.4",
+      "F0.4"
+    ],
+    "deliverables": "Level, Counts, Levels, levels, product, display::score, Grade, counted_grade, Standing, final_grade and final_grade_without (FinalStep::ALL), tier, Windows (WindowRule::ALL), History, ticks, RecallState, recall_state.",
+    "tests": "T1-T22 vectors; properties (adding an item never lowers the counted grade; a standing supersession never raises the final grade; recall state monotone in age); removal; float lint and scan.",
+    "acceptance": "T1-T22 and the claims pass; readings 1 to 8 recorded in docs/decisions.md; no floats; zero unexplained mutants."
+  },
+  {
+    "id": "F3.1",
+    "title": "pneuma-place with contract and vectors",
+    "crates": [
+      "pneuma-place"
+    ],
+    "depends_on": [
+      "F0.4",
+      "F0.2"
+    ],
+    "deliverables": "docs/contracts/place.md; tools/ref/place.py; spikes/vectors/place/{defaults,evidences,counts}.json; crates/pneuma-place: default_place taking &Open (type list; smallest open pair or trio covering every mode, then lowest block; else first mode in block order with the rest in also), evidences, unmet_pairs, uncovered, TypeRule::ALL; shipped calls pass Open::none() (crates/pneuma-walks/src/check.rs:17).",
+    "tests": "Vectors for every type list entry, several parts, unknown media type, synthetic open blends; property: default independent of part order; removal.",
+    "acceptance": "Defaults for every type; any open blend covering all modes is chosen, smallest first; also modes opposite the place never count as unmet; shipped calls pass Open::none(); TypeRule removal passes; zero unexplained mutants."
+  },
+  {
+    "id": "F3.2",
+    "title": "pneuma-match part 1: normalisation, witness, citations, words and text view",
+    "crates": [
+      "pneuma-match"
+    ],
+    "depends_on": [
+      "F0.4",
+      "F0.2"
+    ],
+    "deliverables": "docs/contracts/match.md part 1; tools/ref/match.py (normalisation, witness, citations over ASCII, text view); WordBreakTest.txt 17.0.0 converted to spikes/vectors/match/word-break.json; words.json, normalise.json, witness.json, citations.json, text-view.json; crates/pneuma-match with serde_json and unicode-segmentation =1.13.3, enum Form { Text, Json } and text_view(&[(Form, &str)]) (JSON string values only, unescaped, in document order; keys and numbers left out), UNICODE_VERSION assert, clippy.toml disallowing std Unicode predicates.",
+    "tests": "Every WordBreakTest case; golden counts (9, 4, 5, 8, 9, 1, 2 for the seven phrases in docs/foundation.md 5.6); text-view vectors (nested objects, arrays, escapes, a payload with no strings, invalid JSON falling back to text); 'NFC and NFD forms do not match'; properties: normalise idempotent, word counts additive across a boundary split.",
+    "acceptance": "Every WordBreakTest case passes; the golden counts and text-view vectors hold; the Unicode version is asserted; std's Unicode predicates are refused by lint; zero unexplained mutants."
+  },
+  {
+    "id": "F3.3a",
+    "title": "Python decide reference, shared fact builders and the place set",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F1.5",
+      "F2.4",
+      "F3.1"
+    ],
+    "deliverables": "tools/ref/decide.py with the shared fact builders; tools/make_decide_vectors.py; final rules/place.toml (with record_session and the other-session overturn); spikes/vectors/decide/place.json with P1-P9.",
+    "tests": "P1-P9 through the Python engine and through pneuma-rules on fact fixtures; removal and shuffle on the set.",
+    "acceptance": "P1-P9 hold in Python and through pneuma-rules; removal and shuffle pass on the set."
+  },
+  {
+    "id": "F3.3b",
+    "title": "The evidence set with taint sources",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F3.3a"
+    ],
+    "deliverables": "Final rules/evidence.toml, with the taint_sources parameter (an enum list of tool kinds); spikes/vectors/decide/evidence.json with V1-V9.",
+    "tests": "V1-V9 in Python and Rust; removal and shuffle; a changed taint_sources list changes the set's hash.",
+    "acceptance": "V1-V9 hold in Python and Rust; removal and shuffle pass."
+  },
+  {
+    "id": "F3.3c",
+    "title": "The standing set",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F3.3a",
+      "F2.4"
+    ],
+    "deliverables": "Final rules/standing.toml; spikes/vectors/decide/standing.json with W1-W8.",
+    "tests": "W1-W8 in Python and Rust; removal and shuffle.",
+    "acceptance": "W1-W8 hold in Python and Rust; removal and shuffle pass."
+  },
+  {
+    "id": "F3.3d",
+    "title": "The recall set with the abstain order",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F3.3a"
+    ],
+    "deliverables": "Final rules/recall.toml, the abstain order as outranking data (question 15); spikes/vectors/decide/recall.json with L1-L8.",
+    "tests": "L1-L8 in Python and Rust; removal and shuffle.",
+    "acceptance": "L1-L8 hold in Python and Rust; removal and shuffle pass."
+  },
+  {
+    "id": "F3.3e",
+    "title": "The links set",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F3.3a"
+    ],
+    "deliverables": "Final rules/links.toml, the shared-kind rule dormant; spikes/vectors/decide/links.json with N1-N7.",
+    "tests": "N1-N7 in Python and Rust; removal and shuffle.",
+    "acceptance": "N1-N7 hold in Python and Rust; removal and shuffle pass."
+  },
+  {
+    "id": "F3.3f",
+    "title": "The decay parameters and the six sets together",
+    "crates": [
+      "pneuma-rules"
+    ],
+    "depends_on": [
+      "F3.3b",
+      "F3.3c",
+      "F3.3d",
+      "F3.3e"
+    ],
+    "deliverables": "rules/decay.toml (parameters only); a combined check that every part of every set changes some named case; hand-mutant entries for rule text.",
+    "tests": "Removal across all six sets; pneuma-scan rules; hand mutants for rule text.",
+    "acceptance": "Every part of every set changes some case; pneuma-scan rules passes; the hand mutants for rule text fail their cases."
+  },
+  {
+    "id": "F3.4",
+    "title": "pneuma-decide crate: fact inputs, Decision API and shipped sets",
+    "crates": [
+      "pneuma-decide"
+    ],
+    "depends_on": [
+      "F3.3f",
+      "F2.2",
+      "F2.5"
+    ],
+    "deliverables": "crates/pneuma-decide: Shipped, shipped() with compiled-in sets (include_str!) and hashes (refuses on mismatch), Decision<T> with RunStamp, place_in_force, admit, standing, eligibility, abstain, links, typed fact structs, the rule-set record for each shipped set; dev test comparing each hash with evidence_core canon::digest.",
+    "tests": "decide vectors through the Rust API; hash equals CER canon::digest for every shipped and vector set; a modified rule file refuses to load; hand mutants.",
+    "acceptance": "Rust agrees on every named case; each shipped hash equals CER's canon::digest; a changed rule file refuses to load; pneuma-scan rules runs in CI; hand mutants fail; zero unexplained mutants."
+  },
+  {
+    "id": "F3.5a",
+    "title": "State reference fold and vectors",
+    "crates": [
+      "pneuma-state"
+    ],
+    "depends_on": [
+      "F3.3f",
+      "F2.1"
+    ],
+    "deliverables": "tools/ref/state.py fold; tools/make_state_vectors.py; spikes/vectors/state/ with 25 or more scripted sessions and seeded random logs.",
+    "tests": "Generator asserts per-seq counts, grades, places, standing and due events before writing; --check.",
+    "acceptance": "The generator asserts per-seq counts, grades, places, standing and due events over 25 or more scripted sessions and seeded random logs before writing; --check passes."
+  },
+  {
+    "id": "F3.5b",
+    "title": "pneuma-state fold",
+    "crates": [
+      "pneuma-state"
+    ],
+    "depends_on": [
+      "F3.5a",
+      "F3.4"
+    ],
+    "deliverables": "crates/pneuma-state: State::new, apply, as_of, record, due_events.",
+    "tests": "Per-seq counts, levels, grades, histories, standing, places and due events against Python for every session and random log.",
+    "acceptance": "Per-seq counts, grades, places, standing and due events equal Python's for every vector log."
+  },
+  {
+    "id": "F3.6",
+    "title": "pneuma-state replay and properties",
+    "crates": [
+      "pneuma-state"
+    ],
+    "depends_on": [
+      "F3.5b"
+    ],
+    "deliverables": "replay(event), verify_written, a test binary that encodes due events for cross-process comparison.",
+    "tests": "Incremental fold equals fold from scratch at every seq; second due_events at the same seq, period and rule hash is empty; encoded events byte-identical across two processes; shuffle of batch items at fixed seqs; verify_written with planted errors.",
+    "acceptance": "Incremental equals scratch at every seq; a second due_events is empty; events are byte-identical across processes; shuffle passes; verify_written finds exactly the planted errors; zero unexplained mutants."
+  },
+  {
+    "id": "F3.7",
+    "title": "pneuma-place overlap bands",
+    "crates": [
+      "pneuma-place"
+    ],
+    "depends_on": [
+      "F3.1"
+    ],
+    "deliverables": "Cover { size, shared_with_c }, enum Band { SameAsParent, SameAs(usize), RefinementOf(usize), Exclusive }, bands(c, parent, siblings) with design 8's starting bands as whole-count comparisons (5 x |C n S| >= 4 x |C| and so on), returning every band that holds; tools/ref/place.py bands; spikes/vectors/place/bands.json; place.md section on bands.",
+    "tests": "Band vectors at each boundary (4/5 and 1/5, one either side), the 'same as' pair from design 10's Bills and Invoices case on synthetic record sets, a sibling inside the candidate, an empty candidate; property: sibling order never changes the result; removal.",
+    "acceptance": "The band vectors pass in Python and Rust, the 'same as' pair included; sibling order never changes the result; zero unexplained mutants."
+  },
+  {
+    "id": "F4.1",
+    "title": "pneuma-vault core: formats, seams and custody",
+    "crates": [
+      "pneuma-vault"
+    ],
+    "depends_on": [
+      "F2.2",
+      "F0.5"
+    ],
+    "deliverables": "docs/contracts/vault.md part 1; tools/ref/vault.py (layouts only); spikes/vectors/vault/{aead,blob,keys}.json; crates/pneuma-vault: pneuma-blob/0 (XChaCha20-Poly1305, AAD format id, blob id, record id; plaintext salt, witness keyed hash, the record's idempotency keys, redacted bytes), pneuma-keys/0 (generation, data keys, witness, id, term and snapshot keys, the recovery public key; sealed under the generation key-encryption key), KeyStore with MemKeyStore and a file store, Entropy seam, sync_durable seam (File::sync_all; counting in tests), minimum key length 32.",
+    "tests": "RFC 8439 2.8.2 and XChaCha draft A.3 vectors; seeded blob and key-file vectors whose layout Python checks; custody tests (at most two generations; previous key opens its file during a change; keys outside backup paths); short key refused.",
+    "acceptance": "AEAD vectors pass; blob and key-file vectors round-trip; short keys are refused; custody holds; zero unexplained mutants in formats."
+  },
+  {
+    "id": "F4.2a",
+    "title": "pneuma-vault writes: init, rule-set records, batches and durable commits",
+    "crates": [
+      "pneuma-vault"
+    ],
+    "depends_on": [
+      "F4.1",
+      "F3.4"
+    ],
+    "deliverables": "Vault init and open over CER (store/ holds CER files only; init needs it empty); each shipped rule set written as a rule-set record at init and at the next open after its hash changes; write_capture as one commit; append_events with append_if_heads (duplicate is success for deterministic events); sync_durable on store/log.db-wal, opened read-only, after each commit and before any receipt; FaultPoint seam; orphan sweep at start-up; identical-bytes retries.",
+    "tests": "On MemLog and SqliteLog: batch all-or-nothing with a fault at each item; a re-run of deterministic events gives duplicate; stale heads give S_STALE_HEADS; rule-set records written once and again only for a new hash; the counting seam; crash at each FaultPoint leaves an openable vault; orphan sweep; retries succeed only on identical bytes.",
+    "acceptance": "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog; the counting seam shows sync_durable before every receipt; retries succeed only on identical bytes."
+  },
+  {
+    "id": "F4.2b",
+    "title": "pneuma-vault reads: idempotency map, fact log, blob state, hit verification and export",
+    "crates": [
+      "pneuma-vault"
+    ],
+    "depends_on": [
+      "F4.2a"
+    ],
+    "deliverables": "The idempotency map (lookup inside CER's lease before a blob is sealed; a hit returns the original receipts read back from the log and writes nothing; kept in memory, sealed beside the index snapshot, rebuilt past its header's seq from the keys inside each live record's blob; holds each live record's keyed witness hash); enum Written { New, Already }; facts() as a FactLog; open_blob with BlobState; verify_hit (one prove::inclusion at open against the newest checkpoint, CER prove.rs:157, leaf hashes kept in memory, then per hit the object re-hashed and the blob checked; entries after the checkpoint checked along the chain); export through CER export plus codes and rule sets.",
+    "tests": "The idempotency tests of docs/foundation.md 5.8 (second delivery of a turn and of its prompt; two stops with different bytes; crash between blob sync and commit; crash after commit with the map's file lost); hit verification with an edited object row and an edited entry in a copy of log.db; on both log kinds.",
+    "acceptance": "The idempotency tests of section 5.8 pass, both crash cases included; an edited object row fails only its own hit; an edited entry fails the open-time check."
+  },
+  {
+    "id": "F4.3",
+    "title": "pneuma-screen with contract and vectors",
+    "crates": [
+      "pneuma-screen"
+    ],
+    "depends_on": [
+      "F0.4",
+      "F0.2"
+    ],
+    "deliverables": "docs/contracts/screen.md; tools/ref/screen.py (declared grammar); spikes/vectors/screen/cases.json with inputs as hex; crates/pneuma-screen: the six classes (private-key, provider-key, url-userinfo, bearer, jwt, secret-assign), placeholder exclusions, scan, redact (fixed point, at most 3 passes), leftovers with looser lengths, scan_without (Pattern::ALL), VERSION.",
+    "tests": "Hit and near miss per class; placeholders; nested secrets; four nested layers pinned; a 40-hex commit hash, a 64-hex SHA-256 and a record://sha256 citation kept with zero leftovers; properties (idempotent, leftovers zero on every vector, findings hold no input bytes, offsets map back); canary that a planted secret appears in no error, event or report.",
+    "acceptance": "The six classes' vectors and properties pass; hashes and citations are kept with zero leftovers; nothing secret is kept; zero unexplained mutants."
+  },
+  {
+    "id": "F4.4",
+    "title": "pneuma-capture thin: hook events to one batch",
+    "crates": [
+      "pneuma-capture"
+    ],
+    "depends_on": [
+      "F4.2b",
+      "F4.3",
+      "F3.6",
+      "F3.2"
+    ],
+    "deliverables": "HookEvent model, Capturer::on_event returning Written, turn close by next prompt and session end, display-hook witness, the screen on every stream it seals (prompt, reply, each tool input and output, pastes, display copies, card text) before sealing, default place, grade inputs, build_batch (pure), idempotency keys through the vault's lookup.",
+    "tests": "spikes/vectors/capture/turns.json for the spine's turns; spine checks 1-6 in pneuma-synth once F4.7 lands.",
+    "acceptance": "The spine's capture checks (1-6) pass, check 5 as restated: re-ingesting returns the original receipts, creates no blob file and leaves the log head unchanged."
+  },
+  {
+    "id": "F4.5",
+    "title": "pneuma-recall thin: text view, exact index, filters, order, abstain, hit verification and use facts",
+    "crates": [
+      "pneuma-recall"
+    ],
+    "depends_on": [
+      "F4.2b",
+      "F3.6",
+      "F3.2"
+    ],
+    "deliverables": "terms() normaliser v1 over the text view, TermId, ExactIndex rebuilt from the log, place and includes filters, tier order with id tie-break, hit verification through the vault, abstain via pneuma-decide, use facts with ids only, refusals (limit above 20, cites above 16, place at the core), cites? parameter.",
+    "tests": "Small recall vectors from tools/ref/recall.py; spine checks 7-9.",
+    "acceptance": "The spine's recall checks (7-9) pass; unknown terms leave the index byte-identical; use facts never contain query words."
+  },
+  {
+    "id": "F4.6",
+    "title": "pneuma-verify thin and the export checker binary",
+    "crates": [
+      "pneuma-verify"
+    ],
+    "depends_on": [
+      "F4.2b",
+      "F3.6"
+    ],
+    "deliverables": "verify_vault and verify_export for CER checks, profile, codes and grades; findings log-invalid, profile-invalid, hash-mismatch, decrypt-failed, blob-missing, blob-altered, code-mismatch, grade-mismatch; the unsigned tail's count in the report; bin pneuma-verify-export.",
+    "tests": "Spine check 10: fresh process with empty HOME, a forged grade event, a hand-edited line, a canary search of the export.",
+    "acceptance": "The spine's export checks (10) pass."
+  },
+  {
+    "id": "F4.7",
+    "title": "pneuma-synth scenario format and the three-turns spine",
+    "crates": [
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F4.4",
+      "F4.5",
+      "F4.6"
+    ],
+    "deliverables": "pneuma-scenario/0 format, seeded pseudo-word generator (xorshift64*), runner on MemLog and SqliteLog, scenarios/three-turns.json with expectations from the Python references, crates/pneuma-synth/tests/spine.rs; rusqlite dev-dependency at CER's exact version for check 11.",
+    "tests": "All twelve spine checks on both log kinds.",
+    "acceptance": "The whole spine, checks 1-12, passes on MemLog and SqliteLog: A Thin 60 \"2/9\", B Established 120 \"4/9\", C Thin 48 \"2/9\"; place code \"18340530\" for all three and B's also-b6 \"9927891870\"; period 5199 rolls off A and C, not B; one changed byte of B's blob gives none-verified and blob-altered for B only; a hand-edited log gives log-invalid for B only; B's planted tool tokens are redacted with zero leftovers; the export verifies offline."
+  },
+  {
+    "id": "F5.1a",
+    "title": "Key-file rotation",
+    "crates": [
+      "pneuma-vault"
+    ],
+    "depends_on": [
+      "F4.7"
+    ],
+    "deliverables": "Rotation to generation n + 1 under a new key-encryption key with a new snapshot key; put n + 1 before deleting n; the recovery copy written before the previous one is deleted; FaultPoints at each rotation step.",
+    "tests": "A crash at each rotation step; custody during a change.",
+    "acceptance": "A crash at each rotation step leaves a vault that opens; at most two generations exist during a change and the previous one opens its file until it ends."
+  },
+  {
+    "id": "F5.1b",
+    "title": "Erasure steps and matching copies",
+    "crates": [
+      "pneuma-vault"
+    ],
+    "depends_on": [
+      "F5.1a"
+    ],
+    "deliverables": "Erasure module owning every delete: steps 1-7 (data key deleted; rotation; blob, index rows, idempotency rows and similarity entries removed through the Derived trait, a key built from a client event id kept as an erased row per question 26; both indexes and the map resealed; CER writer dropped and reopened with readers closed so the WAL folds; tombstone pneuma/erasure@1 with its remains and removed lists); matching copies (siblings, witnesses and same-hash copies by keyed witness hash) returned in Erasure and named in the tombstone; ErasureStep::ALL; FaultPoints at each step.",
+    "tests": "A crash at every erasure step leaves a vault that opens and verifies; removal of each ErasureStep fails a test; hand mutant dropping a step; a re-delivery after erasure as question 26's default says.",
+    "acceptance": "A crash at every erasure step leaves a vault that opens and verifies; ErasureStep removal fails a test; the hand mutant that drops a step fails; the result lists sibling, witness and same-hash copies."
+  },
+  {
+    "id": "F5.2",
+    "title": "Erasure canary, remains check and matching copies",
+    "crates": [
+      "pneuma-vault",
+      "pneuma-verify"
+    ],
+    "depends_on": [
+      "F5.1b"
+    ],
+    "deliverables": "Canary test over every file under the vault and the test's temporary folder (log.db, -wal, -shm, keys, keys.recovery, blobs, snapshot, idempotency map, similarity, later exports) for the canary text, record id, content hash, blob id, salt, data key and wrapped data key; the remains check against the tombstone's classes; verifier reports erased separately.",
+    "tests": "Canary capture with a paste copy erased; search every file; open the old key-file generation; run CER verify_store; recall of the erased record's words.",
+    "acceptance": "MVP (e) and (k) on Linux: no file holds the canary text, salt, data key or wrapped key; every hit of the record id, content hash or blob id lies in a class the tombstone lists; the paste copy is named, and recall finds it and never the erased record; the old generation no longer opens; verify_store passes."
+  },
+  {
+    "id": "F5.3",
+    "title": "Checkpoint, anchor file and offline export",
+    "crates": [
+      "pneuma-vault",
+      "pneuma-verify"
+    ],
+    "depends_on": [
+      "F4.2b"
+    ],
+    "deliverables": "checkpoint through a &dyn Signer; pneuma-anchor/0 file (log_id, store_key, checkpoint object, signature line, size, head, root); check_anchor with consistency proof after growth and root compare at equal size; FaultPoints at each step of an anchor file write; export adds codes by name as decimal strings and rule-set records; finding anchor-mismatch.",
+    "tests": "spikes/vectors/vault/anchor.json built with SeedSigner, MemLog and ScriptClock; growth and equal-size checks; mismatched log_id, signature and root; identical-bytes retries.",
+    "acceptance": "The anchor file is checked after growth and at equal size; exports verify offline in a fresh process (MVP (c))."
+  },
+  {
+    "id": "F5.4",
+    "title": "erase-one scenario, seeded erasures and gate B",
+    "crates": [
+      "pneuma-synth",
+      "pneuma-state",
+      "pneuma-verify"
+    ],
+    "depends_on": [
+      "F5.2",
+      "F5.3"
+    ],
+    "deliverables": "scenarios/erase-one.json; seeded erasures interleaved in every scripted session through SqliteLog; gate B note in docs/decisions.md.",
+    "tests": "Replay from logged check facts versus written grades with erasures at random points (seeded); byte re-checks.",
+    "acceptance": "Replay gives the written grades, with erased the only report; gate B recorded, or the amendment to design 5 and 6 written for the owner (question 4)."
+  },
+  {
+    "id": "F5.5",
+    "title": "Recovery key format and restore",
+    "crates": [
+      "pneuma-vault"
+    ],
+    "depends_on": [
+      "F5.1b"
+    ],
+    "deliverables": "The recovery public key in the key file; keys.recovery holding the current generation's key-encryption key sealed to it (X25519 key agreement, then XChaCha20-Poly1305), written at every rotation before the previous one is deleted; restore(dir, secret, into); x25519-dalek 3.0.0 (default-features = false, zeroize and static_secrets) added to the msrv and deny jobs; spikes/vectors/vault/recovery.json layout vector.",
+    "tests": "Two erasures and rotations, then a restore from the recovery secret alone into an empty key store; a rotation with the recovery secret absent; the layout vector; msrv and deny jobs.",
+    "acceptance": "After two erasures and rotations, a restore from the recovery secret alone opens every surviving blob and neither erased one; no rotation reads the secret; the layout vector matches; the msrv and deny jobs pass with the new crates."
+  },
+  {
+    "id": "F6.1",
+    "title": "pneuma-similar with the integer test model",
+    "crates": [
+      "pneuma-similar"
+    ],
+    "depends_on": [
+      "F3.2"
+    ],
+    "deliverables": "docs/contracts/similar.md; tools/ref/similar.py; spikes/vectors/similar/{model,ties}.json; crates/pneuma-similar: Hundredths, SimilarityModel trait, TestModel (64 buckets by SHA-256 of a fixed label and the word), exact hundredths, brute-force search with id ties, floor and limit parameters, failure to empty list and notice, build beside and swap, drop_record; floats only in the adapter module.",
+    "tests": "Vectors from Python; identical lists across two runs; failing model; rebuild while serving; erasure removes entries in every folder.",
+    "acceptance": "Vectors agree with Python; ties by id; failure gives an empty list and a notice; build beside and swap; pneuma-scan deps confirms no deciding crate reaches it; zero unexplained mutants."
+  },
+  {
+    "id": "F6.2",
+    "title": "50,000-record generator with the stated shape and per-push determinism",
+    "crates": [
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F4.7",
+      "F6.1"
+    ],
+    "deliverables": "Seeded 50,000-record vault generator (seed 193) through the real write path, with the shape of docs/foundation.md 3.3 (about one prompt per reply; sessions mostly of 2 to 10 turns with a few of several hundred; log-normal reply lengths with a tail to about 150,000 characters; bursty periods; a share of empty replies; tool turns with JSON payloads); a 2,000-record version in the rust job comparing outputs of two runs in two processes.",
+    "tests": "Two processes build the 2,000-record vault and answer a fixed query set; outputs compared byte for byte; length, session and period statistics of the generated vault against the stated shape.",
+    "acceptance": "Two runs, in two processes, give identical outputs; the generated vault's length, session and period statistics match the stated shape."
+  },
+  {
+    "id": "F6.3",
+    "title": "Timing binaries, scale job and gate C",
+    "crates": [
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F6.2",
+      "F5.4"
+    ],
+    "deliverables": "Release timing binaries for every measure in docs/foundation.md 5.11 except the quote check (write, exact recall, full recount, capture wait during an idle batch, checkpoint, erase one, index load and rebuild, verify, brute-force similarity, memory); the recount timed as a pneuma-state fold from scratch writing due events in batches, and the capture wait against a writer of 200-event batches; nightly scale job writing timings.json; gate C note in docs/decisions.md.",
+    "tests": "Median and p95 per measure at 50,000 records on the CI runner.",
+    "acceptance": "Those measures within their limits, or within 3 times with gate C's amendment recorded; beyond 3 times, wider work stops until the owner picks the amendment."
+  },
+  {
+    "id": "F6.4",
+    "title": "Similarity model comparison spike",
+    "crates": [],
+    "depends_on": [
+      "F6.1"
+    ],
+    "deliverables": "spikes/similarity/, excluded from the workspace, with its own manual similarity-models job: the two candidate models of design 12, item 3, run on synthetic text; a spike note under docs/spikes/ and an entry in docs/decisions.md.",
+    "tests": "For each model: build time, query time at 50,000 entries, added size, and identical lists across two runs on one machine.",
+    "acceptance": "Build time, query time at 50,000 entries, added size and identical lists across two runs on one machine, for each model, recorded in a spike note and docs/decisions.md; the floor and the 0.01 step stay open; if the models' files cannot be fetched, the note says so and section 11's row stands."
+  },
+  {
+    "id": "F7.1",
+    "title": "pneuma-match quotes and the quote-check timing",
+    "crates": [
+      "pneuma-match",
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F3.2",
+      "F6.3"
+    ],
+    "deliverables": "docs/contracts/match.md part 2; tools/ref quote spans over ASCII text; spikes/vectors/match/quotes.json; quotes() with ScopeCounter, maximal spans on word boundaries, min_words and max_other from the evidence set, siblings as one, mirror rule, one use per (reply, record) by first byte offset; QuoteCheck::ALL; the quote-check timing binary added to the scale job.",
+    "tests": "11 and 12 words; a span in two returned records; 2 and 3 other records in scope; siblings; mirror; CRLF against LF; first qualifying span; removal; the timing at turn close (a 2,000-word reply against 20 returned records).",
+    "acceptance": "The quote vectors pass in Rust and Python; QuoteCheck removal passes; the scale job times the quote check at turn close inside its gate C limit; zero unexplained mutants."
+  },
+  {
+    "id": "F7.2",
+    "title": "Quote-pair labelling harness",
+    "crates": [
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F7.1",
+      "F6.2"
+    ],
+    "deliverables": "A binary that samples (reply, record) pairs from a vault whose quote check sits near its limits (10 to 14 words; 2 to 4 other records), writes them with the rule's verdict to a JSON file for a person to label, reads the labels back and reports false uses with the bound that zero false uses in n pairs gives.",
+    "tests": "A synthetic vault; a fixture of 300 labelled pairs with no false use; one with a false use.",
+    "acceptance": "On a synthetic vault it writes pairs near both limits with the rule's verdict and reads labels back; a fixture of 300 labelled pairs with no false use reports a bound below 1% at 95% confidence, and one with a false use reports it."
+  },
+  {
+    "id": "F8.1a",
+    "title": "Turn close in full: siblings, display copies, idle timeout and lateness",
+    "crates": [
+      "pneuma-capture"
+    ],
+    "depends_on": [
+      "F4.7"
+    ],
+    "deliverables": "Siblings (repeated stops, rewinds, edits), display copies that match or differ, idle-timeout close, late and out-of-order deliveries (a stop after its next prompt closed at once; a delivery after its session ended written alone, flagged late), CloseCause::ALL.",
+    "tests": "spikes/vectors/capture/turns.json event scripts to batches for close, siblings, copies and lateness; every event delivered twice writes once; removal.",
+    "acceptance": "The capture vectors for close, siblings, copies and lateness pass; MVP (p)."
+  },
+  {
+    "id": "F8.1b",
+    "title": "Care events: automated prompts, pastes, cards and acts",
+    "crates": [
+      "pneuma-capture"
+    ],
+    "depends_on": [
+      "F8.1a"
+    ],
+    "deliverables": "Automated prompts with a non-person actor; pastes matched and unmatched; capture cards (numbered, Collapsed then Thin); acts (copy, reuse, attach once per record per UTC day) raising the grade by a lineage event; provenance from client data only; CaptureRule::ALL; scenarios/pastes-and-siblings.json.",
+    "tests": "Capture vectors for care; pastes-and-siblings; removal.",
+    "acceptance": "The capture vectors for care pass; pastes-and-siblings passes; MVP (l); a copy or reuse raises the grade by a lineage event (the write side of MVP (q))."
+  },
+  {
+    "id": "F8.1c",
+    "title": "Taint sources: ToolUsed, taint_sources and taint events",
+    "crates": [
+      "pneuma-capture"
+    ],
+    "depends_on": [
+      "F8.1a"
+    ],
+    "deliverables": "ToolUse { session, turn, kind: ToolKind } and the ToolUsed event; taint facts for the evidence set's taint_sources list; taint events on turns; taint lasting to the session's end.",
+    "tests": "An outside read before a reply taints it; the same read after the reply taints the next; a kind not in the list taints nothing; a changed list is a new rule version.",
+    "acceptance": "The taint-source vectors pass; a changed list is a new rule version."
+  },
+  {
+    "id": "F8.2",
+    "title": "Verified use at turn close, unused counts and outside-read",
+    "crates": [
+      "pneuma-capture",
+      "pneuma-recall"
+    ],
+    "depends_on": [
+      "F8.1b",
+      "F8.1c",
+      "F7.1"
+    ],
+    "deliverables": "verified_uses through pneuma-decide evidence rules; unused_counts; ScopeCounter implemented by ExactIndex; scenarios/quoting-turns.json and scenarios/outside-read.json; UseCheck::ALL.",
+    "tests": "uses.json and unused.json vectors; a model's own recall or get adds nothing; a tainted reply adds nothing; quoting-turns with expected grades from Python; outside-read.",
+    "acceptance": "quoting-turns (B Durable at the full score, A at levels (3, 2, 3), 192) and outside-read pass; MVP (q) and (s)."
+  },
+  {
+    "id": "F8.3",
+    "title": "Model-written records, place claims, moves, retractions, standing and taint",
+    "crates": [
+      "pneuma-capture",
+      "pneuma-state"
+    ],
+    "depends_on": [
+      "F8.2"
+    ],
+    "deliverables": "Write paths for notes, decisions, supersessions, contradictions, place claims with their four states, moves of several records and retractions with labelled actors; model-written cap; taint from received records; scenarios/supersede-chain.json.",
+    "tests": "supersede-chain; W cases end to end; a tainted record asking for a supersession; a place correction compared byte for byte; a move of several records.",
+    "acceptance": "supersede-chain passes; a place correction leaves the turn's id and bytes unchanged (MVP (j)); a move of several records is one batch with one event per record; the write side of MVP (b) and (w)."
+  },
+  {
+    "id": "F9.1a",
+    "title": "Recall's exact half in full",
+    "crates": [
+      "pneuma-recall"
+    ],
+    "depends_on": [
+      "F4.5",
+      "F8.3",
+      "F6.3"
+    ],
+    "deliverables": "Full order key, budgets with truncated and why_not budget, scope as a key range, siblings and copies joined into one hit at query time (with siblings count and unfolded), sealed pneuma-snapshot/0 with header and index identity (normaliser and text-view versions, char::UNICODE_VERSION, rule hashes), hit verification through the vault, SkipReason::ALL, OrderKey::ALL, the Unicode-version test.",
+    "tests": "queries.json, order.json, abstain.json from tools/ref/recall.py; insertion-order property; unknown terms leave the index byte-identical; stale header and changed identity rebuild; FactorIndex query equals query_by_division; a term in 75% of records matches; three siblings before and after the fold; a JSON tool payload indexed by its string values only; recall re-timed in the scale job.",
+    "acceptance": "MVP (d), (i), (m), (n); the recall measure re-timed in the scale job within gate C's limit; zero unexplained mutants."
+  },
+  {
+    "id": "F9.1b",
+    "title": "Recall's similarity half: inferred[], labels, notice and taint kept out",
+    "crates": [
+      "pneuma-recall"
+    ],
+    "depends_on": [
+      "F9.1a",
+      "F6.1"
+    ],
+    "deliverables": "inferred[] labelled similar with the notice, never a hit; taint kept out of inferred[]; failure of the model gives an empty list and a notice.",
+    "tests": "Recall vectors for an abstaining recall with inferred[] entries; identical inferred lists on one machine with the test model; a planted token from a tool output reaches no similarity entry; runs leave the state unchanged.",
+    "acceptance": "MVP (o), (r) with the test model, (v); a planted token reaches no similarity entry."
+  },
+  {
+    "id": "F9.2",
+    "title": "get, brief, why, the known-and-unknown harness and two clients",
+    "crates": [
+      "pneuma-recall",
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F9.1b"
+    ],
+    "deliverables": "get with withheld or absent and why_not; brief (session's last turns plus implied recall, untainted, fixed size, use fact); why tokens through one template; known-and-unknown harness (lengths 4, 8, 16, 32; seeds 193, 42, 7) with present, absent and borderline classes as docs/foundation.md 5.10 states; scenarios/two-clients.json.",
+    "tests": "Harness report with exact counts per class; two-clients; taint scenarios on the read side.",
+    "acceptance": "MVP (a) with synthetic clients; the read side of (w); the harness's counts per class as section 5.10 states."
+  },
+  {
+    "id": "F9.3",
+    "title": "Views: lineage, history, places and session",
+    "crates": [
+      "pneuma-recall"
+    ],
+    "depends_on": [
+      "F9.1a",
+      "F8.3"
+    ],
+    "deliverables": "lineage(record) with run stamps and recomputed why and why-not; history(record) at each seq where grade, place or links changed (question 27); places(scope) with codes as decimal strings and counts placed, never unmet or uncovered counts; session(id) in log order; refusals out-of-scope and unknown-record as values; spikes/vectors/recall/views.json.",
+    "tests": "View vectors; lineage on supersede-chain; no view writes a use fact or returns record text.",
+    "acceptance": "The view vectors pass; lineage shows supersede-chain's supersessions beside their targets (MVP (b)); codes are decimal strings; no view writes a use fact."
+  },
+  {
+    "id": "F10.1",
+    "title": "pneuma-idle pass",
+    "crates": [
+      "pneuma-idle"
+    ],
+    "depends_on": [
+      "F9.1b",
+      "F5.3"
+    ],
+    "deliverables": "RunKey, pneuma/idle-run@1 events (started, stopped, finished), resume, steps (fold siblings, propose links from shared use, recount, uncovered counts, similarity rebuild), Budget, one checkpoint per finished run, IdleStep::ALL.",
+    "tests": "tools/ref idle expectations for small logs; second run appends nothing; resume after k writes equals one run for every k; removal.",
+    "acceptance": "MVP (t); resume after k writes equals one run, for every k; zero unexplained mutants."
+  },
+  {
+    "id": "F10.2",
+    "title": "Links end to end, relinking, a new rule version and idle-rerun",
+    "crates": [
+      "pneuma-idle",
+      "pneuma-state"
+    ],
+    "depends_on": [
+      "F10.1"
+    ],
+    "deliverables": "Links rule set wired through the idle pass; a move or place correction retires and adds links and recounts both records in one batch; a re-run after rule set n + 1 ships; scenarios/idle-rerun.json.",
+    "tests": "N5 and N6 end to end; idle-rerun; every grade or link change in a run has an event; old events verify under n and new ones name n + 1.",
+    "acceptance": "MVP (b) and (u); N5 and N6 end to end; after set n + 1 ships, old events verify under n and new ones name n + 1."
+  },
+  {
+    "id": "F10.3",
+    "title": "pneuma-verify in full",
+    "crates": [
+      "pneuma-verify"
+    ],
+    "depends_on": [
+      "F10.2",
+      "F5.4"
+    ],
+    "deliverables": "All findings (adding decay-mismatch, demotion-mismatch, rule-replay-mismatch, rule-set-unknown, negative-age, anchor-mismatch), rule-run replay through pneuma-state, the unsigned tail's count, verify_without, Finding::ALL.",
+    "tests": "One planted edit per finding kind; removal of each check; every synthetic vault; a log built without rule set n's record.",
+    "acceptance": "MVP (g) and (x); every planted edit found; removing any check loses one; a log without set n's record gives rule-set-unknown; the unsigned tail is counted."
+  },
+  {
+    "id": "F11.1",
+    "title": "Contract freeze (gate D) as a checklist CI runs",
+    "crates": [
+      "pneuma-profile"
+    ],
+    "depends_on": [
+      "F10.3",
+      "F9.2",
+      "F9.3",
+      "F6.3",
+      "F5.5"
+    ],
+    "deliverables": "Kinds, field names and schema hashes frozen; every docs/contracts spec complete; a checklist job (template sections and a default for every reading in each contract; case-id coverage; leak scan and a link check over docs/; schema hashes equal the files; every vector in Rust, Python and Node); readings and owner answers recorded in docs/decisions.md.",
+    "tests": "The checklist job on the repository, and on fixtures with a missing section, a reading without a default and a stale schema hash.",
+    "acceptance": "The checklist passes: every contract has the template's sections and a default for every reading; every case id in its tables has a vector; the leak scan and a link check over docs/ pass; the schema hashes equal the files; every vector passes in Rust, Python and Node. The owner's review of kinds and readings is recorded in docs/decisions.md, outside this acceptance."
+  },
+  {
+    "id": "F11.2a",
+    "title": "Content canary over everything the vault produces",
+    "crates": [
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F11.1"
+    ],
+    "deliverables": "A content canary test over the log, events, reasons, run reports, errors and exports of every scenario.",
+    "tests": "Canary texts planted in prompts, replies, tool inputs and outputs and pastes in every scenario.",
+    "acceptance": "Zero hits in the log, events, reasons, run reports, errors and exports."
+  },
+  {
+    "id": "F11.2b",
+    "title": "Mutants across the workspace",
+    "crates": [],
+    "depends_on": [
+      "F11.1"
+    ],
+    "deliverables": "cargo mutants over the workspace with survivors killed or explained in .cargo/mutants.toml; the hand-mutant list complete.",
+    "tests": "cargo mutants over the workspace; tools/hand_mutants.py.",
+    "acceptance": "Zero unexplained mutants; every hand mutant fails its case."
+  },
+  {
+    "id": "F11.2c",
+    "title": "The MVP suite",
+    "crates": [
+      "pneuma-synth"
+    ],
+    "depends_on": [
+      "F11.1"
+    ],
+    "deliverables": "The MVP matrix suite in pneuma-synth, every scenario on both log kinds, and the nightly 50,000-record run.",
+    "tests": "Every MVP check CI can run; nightly 50,000-record run; no-network job.",
+    "acceptance": "Every MVP check CI can run passes on both log kinds; the nightly 50,000-record run is within gate C's limits; no reading is open without a default."
+  }
+]

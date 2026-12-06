@@ -17,6 +17,7 @@ The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-an
 - [docs/design.md](docs/design.md): the design.
 - [docs/decisions.md](docs/decisions.md): the owner's decisions, with dates.
 - [docs/auth.md](docs/auth.md): the plan for accounts and sign-in, which arrive with the hosted parts.
+- [docs/foundation.md](docs/foundation.md): the plan for the Rust foundation, with its steps in [docs/foundation-steps.json](docs/foundation-steps.json).
 - [docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md): the codes-and-walks spike.
 - [AGENTS.md](AGENTS.md): rules for anyone, person or agent, who changes this repository.
 
