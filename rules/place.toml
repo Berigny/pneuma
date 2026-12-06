@@ -52,7 +52,8 @@ name = "later_claim"
 args = ["record", "record"]
 origin = "checked"
 
-# The person retracted this claim.
+# The person retracted this claim. The viewer retracts the person's own
+# claims; should a retraction name a model's claim, it refuses it alike.
 [[predicate]]
 name = "retracted"
 args = ["record"]
@@ -142,10 +143,11 @@ id = "replaced"
 targets = ["by-model", "by-person"]
 body = [["replaced", "?c"]]
 
-# A retracted claim places nothing and replaces nothing.
+# A retracted claim places nothing and replaces nothing, whatever its
+# source.
 [[overturn]]
 id = "retracted"
-targets = ["by-person", "later-replaces"]
+targets = ["by-model", "by-person", "later-replaces"]
 body = [["retracted", "?c"]]
 
 # One place per record.

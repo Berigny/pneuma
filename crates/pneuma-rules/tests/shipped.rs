@@ -273,7 +273,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (93, 91));
+    assert_eq!((count, queries), (95, 94));
 }
 
 #[test]
@@ -447,13 +447,15 @@ fn a_rule_that_decides_nothing_fails_removal() {
     let rs = load("place");
     let mut s = Spec::of(&rs, rs.limits());
     let dead = Atom::new(["place", "?r", "?a", "model"].map(String::from));
+    // A claim that is both the person's and a model's: plain code writes
+    // no such pair, so no case holds one.
     let body = vec![
         Atom::new(["model_claim", "?r", "?c", "?a"].map(String::from)),
-        Atom::new(["retracted", "?c"].map(String::from)),
+        Atom::new(["person_claim", "?r", "?c", "?a"].map(String::from)),
     ];
     s.rules.push((
         Rule {
-            id: "by-retracted-model".to_string(),
+            id: "by-both".to_string(),
             kind: RuleKind::Default,
             head: dead,
             body: body.iter().cloned().collect(),
@@ -463,18 +465,15 @@ fn a_rule_that_decides_nothing_fails_removal() {
     s.outranks.retain(|p| p.higher != "by-person");
     s.outranks.push(Outranks {
         higher: "by-person".to_string(),
-        lower: "by-retracted-model".to_string(),
+        lower: "by-both".to_string(),
     });
     s.outranks.push(Outranks {
-        higher: "by-retracted-model".to_string(),
+        higher: "by-both".to_string(),
         lower: "by-model".to_string(),
     });
     let with = parse_toml(&render(&s)).unwrap();
     assert_eq!(check(&with), []);
-    assert_eq!(
-        idle_parts(&with, &cases("place")),
-        ["rule:by-retracted-model"]
-    );
+    assert_eq!(idle_parts(&with, &cases("place")), ["rule:by-both"]);
 
     let rs = load("recall");
     let mut s = Spec::of(&rs, rs.limits());

@@ -120,6 +120,7 @@ test = { package = "pneuma-rules", target = "shipped", name = "the_evidence_and_
 [[mutant]]
 name = "a closed later claim still replaces the earlier"
 file = "rules/place.toml"
+after = 'id = "closed"'
 old = 'targets = ["by-model", "by-person", "later-replaces"]'
 new = 'targets = ["by-model", "by-person"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
@@ -217,4 +218,12 @@ old = '''key_a = [0]
 key_b = [0]'''
 new = '''key_a = []
 key_b = []'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a model's claim the person retracted still places"
+file = "rules/place.toml"
+after = 'id = "retracted"'
+old = 'targets = ["by-model", "by-person", "later-replaces"]'
+new = 'targets = ["by-person", "later-replaces"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

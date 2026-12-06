@@ -131,6 +131,46 @@ reason = "refused"
 fates = [["overturned", "retracted"]]
 
 [[case]]
+name = "P4-model"
+about = "a model claims Images and the person retracts that claim: it places nothing, and the default returns"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["retracted", "@m1"],
+]
+held = [["place", "@r", "b1", "default"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "P4-model-later"
+about = "a model claims Images, then Sound, and the person retracts the later claim: Images is in force again"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["model_claim", "@r", "@m2", "b3"],
+  ["later_claim", "@m1", "@m2"],
+  ["retracted", "@m2"],
+]
+held = [["place", "@r", "b2", "model"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@m1"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b3", "model"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
 name = "P5"
 about = "a model claims a pair while pairs are closed: refused, and the default stays"
 facts = [
