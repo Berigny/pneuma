@@ -83,6 +83,24 @@ fn under_and_exactly_at_read_the_place_not_also() {
     assert!(!Query::Under(actions).holds(d, r).unwrap());
     assert!(!Query::ExactlyAt(actions).holds(d, r).unwrap());
     assert!(Query::Includes(Mode::Actions).holds(d, r).unwrap());
+    // The other way round: placed at Actions, also at Text. The also code
+    // would refuse "under Actions" if it were read; it is not.
+    let text = Category::block(1).unwrap();
+    let r = pneuma_codes::Record {
+        place: pneuma_lattice::Place::new(actions).unwrap(),
+        citations: 1,
+        truth: true,
+        care: true,
+        also: vec![pneuma_lattice::Place::new(text).unwrap()],
+    }
+    .codes(d)
+    .unwrap();
+    assert_eq!(r.len(), 2);
+    assert!(Query::Under(actions).holds(d, &r).unwrap());
+    assert!(Query::ExactlyAt(actions).holds(d, &r).unwrap());
+    assert!(!Query::Under(text).holds(d, &r).unwrap());
+    assert!(!Query::ExactlyAt(text).holds(d, &r).unwrap());
+    assert!(Query::Includes(Mode::Text).holds(d, &r).unwrap());
     // Cites at least 0 holds for every record, stopped ones included; at
     // least 17 for none (spec section 7, item 6).
     for codes in records.values() {
