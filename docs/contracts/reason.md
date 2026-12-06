@@ -8,7 +8,7 @@ This contract fixes the rule engine `pneuma-reason/0` of design section 9: the T
 
 | Path | What it holds |
 |---|---|
-| `tools/make_reason_vectors.py` | The generator: the cases of this contract as rule sets in TOML, with their facts and queries. It asserts every case's claims (held atoms, undecided records, errors, lints, why and why not), the same outcome under 64 seeded shuffles and a reversal of every list, that removing any one part of each accepted set changes some case of it, that each hand mutant fails its case, and that each lint fixture gives its lint and nothing else, before it writes anything. It draws the 2,000 random sets of R1 and asserts their bounds, that a reversal and two shuffles leave each outcome as it was, and their tally; and it writes the texts of H1-H14, asserting which share H1's hash and that every other hash is its own. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. |
+| `tools/make_reason_vectors.py` | The generator: the cases of this contract as rule sets in TOML, with their facts and queries. It asserts every case's claims (held atoms, undecided records, errors, lints, why and why not), the same outcome under 64 seeded shuffles and a reversal of every list, that removing any one part of each accepted set changes some case of it, that each hand mutant fails its case, that each lint fixture gives its lint and nothing else, and each L14 set its findings, before it writes anything. It draws the 2,000 random sets of R1 and asserts their bounds, that a reversal and two shuffles leave each outcome as it was, and their tally; and it writes the texts of H1-H14, asserting which share H1's hash and that every other hash is its own. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. |
 | `tools/ref/reason.py` | The reference engine: `parse_toml` (with `tomllib`), `check`, `normalise` and `digest`, `parts` and `without`, `compile_set`, `fact_error`, `run`, `why` and `why_not`. Standard library only. |
 | `spikes/vectors/reason/conformance.json` | The X cases: a rule set, facts and queries; its id, hash and lints, and for an accepted set the run with its trace, why and why not. X12's cases hold each part's removal. |
 | `spikes/vectors/reason/lints.json` | The L cases, one or more fixtures per lint; the P cases, every load error and every fact refusal. |
@@ -136,6 +136,7 @@ A rule whose own heads may conflict with each other, as in X24, is not flagged: 
 
 - **L1-L12** (`lints.json`). Each fixture gives its lint and no other, and passes the checker with that lint left out.
 - **L13.** Three lints in one set come in `ALL` order, and leaving each out removes only its own findings.
+- **L14** (`lints.json`). The edges of the lints' matching, each set with the findings the reference gives, none, one or several: which conflict a built-in reads, constants and variables at key positions, a team of one shape, ranked within or not, a team that beats another one way only, a pair's two sides, an overturn condition and a rule with one id, outranking through unknown rules, built-ins and given heads in the two least fixpoints, chains the fixpoints climb in reverse name order, and conflicts that chain into one node. A second engine can pass L1-L13 and still part from the reference here.
 - **X5, X7, X9, X13-X16, X20.** The refused sets of foundation 5.2's table give their lints; X5 and X7 without `may_be_undecided` give `unranked-conflict`.
 
 ## 3. Stages
@@ -270,7 +271,7 @@ The parts of a set are its rules, overturn conditions, conflicts and outranking 
 Every file follows the envelope of [README.md](README.md). A rule set is carried as `rules`, its TOML text as a list of lines, each ending in a line feed when joined.
 
 - **`conformance.json`.** `input`: `rules`, `facts` (atoms), and optionally `why` (atoms) and `why_not` (`{rule, head}`). `expect`: `id`, `hash`, `lints`; for an accepted set `run`, which is the run of 4.6 or `{"error": ...}`; and `why` and `why_not`, one result per query. An X12 case's `expect` is `{parts, without}`, each entry `{part, parts, lints}`, `parts` being those of the set less that part, and, when that set is accepted, `run` as `{held, undecided}` or `{"error": ...}`.
-- **`lints.json`.** An L case: `input.rules`, `expect.lints`; L13 adds `expect.without`, one `{lint, lints}` per lint present. A P case for loading: `input.rules`, `expect.load`, the codes. A P case for a fact: `input.rules` and `input.fact`, `expect.fact`, the code.
+- **`lints.json`.** An L case: `input.rules`, `expect.lints`; L13 adds `expect.without`, one `{lint, lints}` per lint present. An L14 case's `expect.lints` may be empty or hold several lints. A P case for loading: `input.rules`, `expect.load`, the codes. A P case for a fact: `input.rules` and `input.fact`, `expect.fact`, the code.
 - **`random.json`.** An R1 case, named `R1-` and its seed's number in four digits: `input`: `rules`, `facts`, and, when the run concludes, `why` and `why_not` with one query each; `expect` as in `conformance.json`: `id`, `hash`, `lints` (always empty), `run`, and `why` and `why_not` when asked. Its rule sets' TOML is written with literal strings, so the file holds no escaped quotes.
 - **`hash.json`.** An H case: `input.rules`; `expect`: `id`, `hash`, and, for H1 and each set whose hash is not H1's, `normalised`, the value of section 6 whose canonical bytes the hash is of.
 
@@ -326,6 +327,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | L11 | a conflict between `p` and `q <- p`; a conflict naming a checked predicate that `p <- b` does not read | `conflict-across-stages` |
 | L12 | two default rules under a conflict, unranked | `unranked-conflict` |
 | L13 | three lints at once | in `ALL` order; each left out alone |
+| L14 | L14-builtin-conflict, L14-key-constants, L14-key-variable, L14-key-variables, L14-key-same, L14-one-shape, L14-one-shape-ranked, L14-team, L14-pair-sides, L14-pair-arity, L14-overturn-id, L14-outranks-unknown, L14-builtin-rests, L14-given-head-rests, L14-checked-chain, L14-given-head-written, L14-written-chain, L14-conflict-chain: the edges of 2.3 | the reference's findings, none or several |
 
 ### Refusals before a run
 
@@ -337,15 +339,15 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | P4 | a rule kind as an integer; P4-float: a parameter as a TOML float | `wrong-type` |
 | P5 | `id = "rules-p/0"` | `bad-id` |
 | P6 | `engine = "pneuma-reason/1"` | `wrong-engine` |
-| P7 | a rule id with a capital letter; P7-reserved: a predicate named `below` | `bad-name` |
-| P8 | an argument of kind `enum:colour`, which no enum declares | `bad-kind` |
-| P9 | the constant `t9`, which `thing` lacks; an enum list holding it; the address `b0-s1` | `bad-value` |
+| P7 | a rule id with a capital letter; P7-reserved: a predicate named `below`; P7-reserved-pair: a pair conflict's side named `below` | `bad-name` |
+| P8 | an argument of kind `enum:colour`, which no enum declares; P8-constant: a constant at that position, which is not also `bad-value` | `bad-kind` |
+| P9 | the constant `t9`, which `thing` lacks; an enum list holding it; the address `b0-s1`; P9-empty-enum: an enum with no values | `bad-value` |
 | P10 | two predicates named `a` | `duplicate` |
-| P11 | `a` with two arguments, of arity 1 | `bad-atom` |
+| P11 | `a` with two arguments, of arity 1; P11-comparison: a comparison over a constant; P11-builtin-head: a built-in as a head | `bad-atom` |
 | P12 | `?t` as a thing and as a count; a comparison over a thing; a pair conflict keyed on a thing and a count | `kind-mismatch` |
 | P13 | a comparison over a variable no atom binds | `unbound-comparison` |
 | P14 | a comparison naming no parameter | `unknown-param` |
-| P15 | a conflict key past its predicate's arity; P15-past-safe: a key position of 2^53, refused in phase 1 | `bad-key` |
+| P15 | a conflict key past its predicate's arity; P15-lengths: a pair's keys of different lengths; P15-same-sides: a pair with `a` equal to `b`; P15-one-side: one side's key past its arity; P15-past-safe: a key position of 2^53, refused in phase 1 | `bad-key` |
 | P16 | a bad id and a wrong engine | both codes |
 | P17 | a bad id and an unknown parameter | `bad-id` only (phase 2 does not run) |
 | P18 | the fact `zz(t1)` | `unknown-predicate` |
@@ -488,7 +490,7 @@ Changes that removal cannot make, each with the case that must fail (foundation 
 
 ## How this was checked
 
-- The generator asserts every case's claims, the shuffle and reversal of every list (64 seeded shuffles per case), X12 over every accepted set, the hand mutants, and each lint fixture alone and with its lint left out; for R1, each set's bounds, its outcome under a reversal and two shuffles, and the tally above; for H1-H14, which texts share H1's hash, that each other hash is its own, and that eight texts of each changed set with every aspect varied give its hash. It runs in about 20 seconds; `random.json` is about 15 MB.
+- The generator asserts every case's claims, the shuffle and reversal of every list (64 seeded shuffles per case), X12 over every accepted set, the hand mutants, each lint fixture alone and with its lint left out, and each L14 set's findings under a reversal and a shuffle; for R1, each set's bounds, its outcome under a reversal and two shuffles, and the tally above; for H1-H14, which texts share H1's hash, that each other hash is its own, and that eight texts of each changed set with every aspect varied give its hash. It runs in about 20 seconds; `random.json` is about 15 MB.
 - `tools/ref/tests/test_reason.py` runs the generator twice, in two processes with other `PYTHONHASHSEED` values, each on its own copy of `tools/`, and compares every file byte for byte with the other run and with the committed file. It also checks R1's bounds, shapes and tally against this contract, H1-H14's hashes and normalised values, that a variant with another hash, a variant that is H1's text and a change that keeps H1's hash each fail the build, and that each aspect alone gives another text of one set.
 - `tools/ref/tests/test_reason.py` checks that `--check` fails when an X case or an L case of this contract has no vector case, that the build fails when a claim or a lint fixture is lost, and the engine's units: phases, completion, removal, shuffles, limits and why-not.
 - Nothing is checked against CER here; `pneuma-decide` checks the hash against CER's `canon::digest` (foundation 3.3).

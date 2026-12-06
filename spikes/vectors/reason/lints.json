@@ -677,6 +677,602 @@
       }
     },
     {
+      "name": "L14-builtin-conflict",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\", \"?c\"], body = [[\"undecided:c1\", \"?t\"], [\"h\", \"?c\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c1\", predicate = \"x\", key = [0] },",
+          "  { id = \"c2\", predicate = \"y\", key = [0, 1] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
+      "name": "L14-key-constants",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"q\", \"t1\", \"one\"], body = [[\"g\", \"t1\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"t2\", \"two\"], body = [[\"g\", \"t2\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
+      "name": "L14-key-variable",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"q\", \"?t\", \"one\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"t1\", \"two\"], body = [[\"g\", \"t1\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "unranked-conflict",
+            "part": "conflict:c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-key-variables",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"q\", \"?t\", \"one\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"?u\", \"two\"], body = [[\"g\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "unranked-conflict",
+            "part": "conflict:c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-key-same",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"q\", \"t1\", \"one\"], body = [[\"g\", \"t1\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"t1\", \"two\"], body = [[\"g2\", \"t1\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "unranked-conflict",
+            "part": "conflict:c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-one-shape",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"q\", \"?t\", \"?c\"], body = [[\"g\", \"?t\"], [\"h\", \"?c\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"?t\", \"?c\"], body = [[\"g2\", \"?t\"], [\"h\", \"?c\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "unranked-conflict",
+            "part": "conflict:c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-one-shape-ranked",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"q\", \"?t\", \"?c\"], body = [[\"g\", \"?t\"], [\"h\", \"?c\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"?t\", \"?c\"], body = [[\"g2\", \"?t\"], [\"h\", \"?c\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"ra\", lower = \"rb\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
+      "name": "L14-team",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra1\", kind = \"default\", head = [\"q\", \"?t\", \"one\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"ra2\", kind = \"default\", head = [\"q\", \"?t\", \"one\"], body = [[\"g2\", \"?t\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"q\", \"?t\", \"two\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c\", predicate = \"q\", key = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"ra1\", lower = \"rb\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
+      "name": "L14-pair-sides",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"a1\", kind = \"default\", head = [\"a\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"a2\", kind = \"default\", head = [\"a\", \"?t\"], body = [[\"g2\", \"?t\"]] },",
+          "  { id = \"b1\", kind = \"default\", head = [\"b\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"b2\", kind = \"default\", head = [\"b\", \"?t\"], body = [[\"g2\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"p\", a = \"a\", b = \"b\", key_a = [0], key_b = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"a1\", lower = \"b1\" },",
+          "  { higher = \"a1\", lower = \"b2\" },",
+          "  { higher = \"a2\", lower = \"b1\" },",
+          "  { higher = \"a2\", lower = \"b2\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
+      "name": "L14-pair-arity",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"a\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"a1\", kind = \"default\", head = [\"a\", \"?t\", \"one\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"b1\", kind = \"default\", head = [\"b\", \"t1\"], body = [[\"g\", \"t1\"]] },",
+          "  { id = \"b2\", kind = \"default\", head = [\"b\", \"?t\"], body = [[\"g2\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"p\", a = \"a\", b = \"b\", key_a = [0], key_b = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "unranked-conflict",
+            "part": "conflict:p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-overturn-id",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"r1\", targets = [\"r1\"], body = [[\"g2\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "duplicate-id",
+            "part": "overturn:r1"
+          },
+          {
+            "lint": "duplicate-id",
+            "part": "rule:r1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-outranks-unknown",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"r1\", lower = \"zz\" },",
+          "  { higher = \"zz\", lower = \"r1\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "unknown-rule",
+            "part": "outranks:r1>zz"
+          },
+          {
+            "lint": "unknown-rule",
+            "part": "outranks:zz>r1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-builtin-rests",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"i\", args = [\"enum:thing\"], origin = \"inferred\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"n\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "  { name = \"m\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"i\", \"?t\"]] },",
+          "  { id = \"rn\", kind = \"default\", head = [\"n\", \"?t\"], body = [[\"undecided:c1\", \"?t\"]] },",
+          "  { id = \"rm\", kind = \"default\", head = [\"m\", \"?t\"], body = [[\"undecided:c2\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c1\", predicate = \"x\", key = [0] },",
+          "  { id = \"c2\", predicate = \"y\", key = [0] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:rm"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-given-head-rests",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"i\", args = [\"enum:thing\"], origin = \"inferred\" },",
+          "  { name = \"c\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"ri\", kind = \"default\", head = [\"i\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rc\", kind = \"default\", head = [\"c\", \"?t\"], body = [[\"i\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "derived-and-given",
+            "part": "predicate:i"
+          },
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:rc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-checked-chain",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"z\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"c\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"rz\", kind = \"default\", head = [\"z\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"ra\", kind = \"default\", head = [\"a\", \"?t\"], body = [[\"z\", \"?t\"]] },",
+          "  { id = \"rc\", kind = \"default\", head = [\"c\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
+      "name": "L14-given-head-written",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"w\", args = [\"enum:thing\"], origin = \"checked\", model_writable = true },",
+          "  { name = \"i\", args = [\"enum:thing\"], origin = \"inferred\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ri\", kind = \"default\", head = [\"i\", \"?t\"], body = [[\"w\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o\", targets = [\"rp\"], body = [[\"i\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "derived-and-given",
+            "part": "predicate:i"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-written-chain",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"w\", args = [\"enum:thing\"], origin = \"checked\", model_writable = true },",
+          "  { name = \"z\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rz\", kind = \"default\", head = [\"z\", \"?t\"], body = [[\"w\", \"?t\"]] },",
+          "  { id = \"ra\", kind = \"default\", head = [\"a\", \"?t\"], body = [[\"z\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o\", targets = [\"rp\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "overturn-reads-model-writable",
+            "part": "overturn:o"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-conflict-chain",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"w\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rw\", kind = \"default\", head = [\"w\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"w\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"g2\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c1\", a = \"x\", b = \"y\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "  { id = \"c2\", a = \"y\", b = \"w\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "conflict-across-stages",
+            "part": "conflict:c1"
+          },
+          {
+            "lint": "conflict-across-stages",
+            "part": "conflict:c2"
+          }
+        ]
+      }
+    },
+    {
       "name": "P1",
       "input": {
         "rules": [
@@ -1227,6 +1823,33 @@
       }
     },
     {
+      "name": "P7-reserved-pair",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "conflict = [{ id = \"c1\", a = \"below\", b = \"p\", key_a = [0], key_b = [0] }]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-name"
+        ]
+      }
+    },
+    {
       "name": "P8",
       "input": {
         "rules": [
@@ -1253,6 +1876,32 @@
       }
     },
     {
+      "name": "P8-constant",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"enum:colour\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"], [\"n\", \"?t\", \"red\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-kind"
+        ]
+      }
+    },
+    {
       "name": "P9",
       "input": {
         "rules": [
@@ -1269,6 +1918,32 @@
           "]",
           "rule = [",
           "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"t9\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-value"
+        ]
+      }
+    },
+    {
+      "name": "P9-empty-enum",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], none = [] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
           "]"
         ]
       },
@@ -1374,6 +2049,58 @@
           "]",
           "rule = [",
           "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-atom"
+        ]
+      }
+    },
+    {
+      "name": "P11-comparison",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"], [\"at-least\", \"t\", \"min_n\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-atom"
+        ]
+      }
+    },
+    {
+      "name": "P11-builtin-head",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"undecided:c1\", \"?t\"], body = [[\"a\", \"?t\"]] },",
           "]"
         ]
       },
@@ -1533,6 +2260,87 @@
           "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
           "]",
           "conflict = [{ id = \"c1\", predicate = \"p\", key = [1] }]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-key"
+        ]
+      }
+    },
+    {
+      "name": "P15-lengths",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "conflict = [{ id = \"c1\", a = \"a\", b = \"n\", key_a = [0], key_b = [0, 1] }]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-key"
+        ]
+      }
+    },
+    {
+      "name": "P15-same-sides",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "conflict = [{ id = \"c1\", a = \"a\", b = \"a\", key_a = [0], key_b = [0] }]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-key"
+        ]
+      }
+    },
+    {
+      "name": "P15-one-side",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "conflict = [{ id = \"c1\", a = \"a\", b = \"p\", key_a = [0], key_b = [1] }]"
         ]
       },
       "expect": {

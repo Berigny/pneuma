@@ -571,6 +571,82 @@ L13 = ruleset("l13", given("a", "b") + derived("p", args=(T, T)) + derived("q"),
               conflicts=[functional("pc", "p", [0])])
 L13_LINTS = [("unknown-predicate", "rule:rs"), ("derived-and-given", "predicate:a"), ("head-var-unbound", "rule:rp")]
 
+# L14: the edges of the lints' matching, each set with the findings the
+# reference gives, none or several. An engine that passes L1-L13 can still
+# part from the reference here: which conflict a built-in reads, constants
+# and variables at key positions, teams of one shape, a pair's two sides,
+# the order of the fixpoints, and conflicts that chain into one node.
+CH = "enum:choice"
+EDGE_GIVEN = given("g", "g2") + given("h", args=(CH,))
+EDGE_Q = derived("q", args=(T, CH))
+EDGE_QC = [functional("c", "q", [0])]
+
+
+def edge(preds, rules, overturns=(), **parts):
+    return ruleset("l14", EDGE_GIVEN + preds, rules, overturns, enums=(THING, CHOICE), **parts)
+
+
+UNRANKED_C = [("unranked-conflict", "conflict:c")]
+L14_CASES = [
+    ("L14-builtin-conflict", edge(derived("x") + derived("y", args=(T, CH)),
+                                  [rule("rx", ["x", "?t"], ["g", "?t"]),
+                                   rule("ry", ["y", "?t", "?c"], ["undecided:c1", "?t"], ["h", "?c"])],
+                                  conflicts=[functional("c1", "x", [0]), functional("c2", "y", [0, 1])]), []),
+    ("L14-key-constants", edge(EDGE_Q, [rule("ra", ["q", "t1", "one"], ["g", "t1"]),
+                                        rule("rb", ["q", "t2", "two"], ["g", "t2"])], conflicts=EDGE_QC), []),
+    ("L14-key-variable", edge(EDGE_Q, [rule("ra", ["q", "?t", "one"], ["g", "?t"]),
+                                       rule("rb", ["q", "t1", "two"], ["g", "t1"])], conflicts=EDGE_QC), UNRANKED_C),
+    ("L14-key-variables", edge(EDGE_Q, [rule("ra", ["q", "?t", "one"], ["g", "?t"]),
+                                        rule("rb", ["q", "?u", "two"], ["g", "?u"])], conflicts=EDGE_QC), UNRANKED_C),
+    ("L14-key-same", edge(EDGE_Q, [rule("ra", ["q", "t1", "one"], ["g", "t1"]),
+                                   rule("rb", ["q", "t1", "two"], ["g2", "t1"])], conflicts=EDGE_QC), UNRANKED_C),
+    ("L14-one-shape", edge(EDGE_Q, [rule("ra", ["q", "?t", "?c"], ["g", "?t"], ["h", "?c"]),
+                                    rule("rb", ["q", "?t", "?c"], ["g2", "?t"], ["h", "?c"])], conflicts=EDGE_QC),
+     UNRANKED_C),
+    ("L14-one-shape-ranked", edge(EDGE_Q, [rule("ra", ["q", "?t", "?c"], ["g", "?t"], ["h", "?c"]),
+                                           rule("rb", ["q", "?t", "?c"], ["g2", "?t"], ["h", "?c"])],
+                                  conflicts=EDGE_QC, outranks=ranks(("ra", "rb"))), []),
+    ("L14-team", edge(EDGE_Q, [rule("ra1", ["q", "?t", "one"], ["g", "?t"]), rule("ra2", ["q", "?t", "one"], ["g2", "?t"]),
+                               rule("rb", ["q", "?t", "two"], ["g", "?t"])], conflicts=EDGE_QC,
+                      outranks=ranks(("ra1", "rb"))), []),
+    ("L14-pair-sides", edge(derived("a", "b"), [rule("a1", ["a", "?t"], ["g", "?t"]), rule("a2", ["a", "?t"], ["g2", "?t"]),
+                                                rule("b1", ["b", "?t"], ["g", "?t"]), rule("b2", ["b", "?t"], ["g2", "?t"])],
+                            conflicts=[pair("p", "a", "b")],
+                            outranks=ranks(("a1", "b1"), ("a1", "b2"), ("a2", "b1"), ("a2", "b2"))), []),
+    ("L14-pair-arity", edge(derived("a", args=(T, CH)) + derived("b"),
+                            [rule("a1", ["a", "?t", "one"], ["g", "?t"]), rule("b1", ["b", "t1"], ["g", "t1"]),
+                             rule("b2", ["b", "?t"], ["g2", "?t"])], conflicts=[pair("p", "a", "b")]),
+     [("unranked-conflict", "conflict:p")]),
+    ("L14-overturn-id", edge(derived("p"), [rule("r1", ["p", "?t"], ["g", "?t"])], [overturn("r1", ["r1"], ["g2", "?t"])]),
+     [("duplicate-id", "overturn:r1"), ("duplicate-id", "rule:r1")]),
+    ("L14-outranks-unknown", edge(derived("p"), [rule("r1", ["p", "?t"], ["g", "?t"])],
+                                  outranks=ranks(("r1", "zz"), ("zz", "r1"))),
+     [("unknown-rule", "outranks:r1>zz"), ("unknown-rule", "outranks:zz>r1")]),
+    ("L14-builtin-rests", edge(given("i", origin="inferred") + derived("x", "y") + derived("n", "m", counted=True),
+                               [rule("rx", ["x", "?t"], ["g", "?t"]), rule("ry", ["y", "?t"], ["i", "?t"]),
+                                rule("rn", ["n", "?t"], ["undecided:c1", "?t"]), rule("rm", ["m", "?t"], ["undecided:c2", "?t"])],
+                               conflicts=[functional("c1", "x", [0]), functional("c2", "y", [0])]),
+     [("inferred-only-counted", "rule:rm")]),
+    ("L14-given-head-rests", edge(given("i", origin="inferred") + derived("c", counted=True),
+                                  [rule("ri", ["i", "?t"], ["g", "?t"]), rule("rc", ["c", "?t"], ["i", "?t"])]),
+     [("derived-and-given", "predicate:i"), ("inferred-only-counted", "rule:rc")]),
+    ("L14-checked-chain", edge(derived("z", "a") + derived("c", counted=True),
+                               [rule("rz", ["z", "?t"], ["g", "?t"]), rule("ra", ["a", "?t"], ["z", "?t"]),
+                                rule("rc", ["c", "?t"], ["a", "?t"])]), []),
+    ("L14-given-head-written", edge(given("w", writable=True) + given("i", origin="inferred") + derived("p"),
+                                    [rule("ri", ["i", "?t"], ["w", "?t"]), rule("rp", ["p", "?t"], ["g", "?t"])],
+                                    [overturn("o", ["rp"], ["i", "?t"])]),
+     [("derived-and-given", "predicate:i")]),
+    ("L14-written-chain", edge(given("w", writable=True) + derived("z", "a", "p"),
+                               [rule("rz", ["z", "?t"], ["w", "?t"]), rule("ra", ["a", "?t"], ["z", "?t"]),
+                                rule("rp", ["p", "?t"], ["g", "?t"])], [overturn("o", ["rp"], ["a", "?t"])]),
+     [("overturn-reads-model-writable", "overturn:o")]),
+    ("L14-conflict-chain", edge(derived("x", "y", "w"), [rule("rw", ["w", "?t"], ["g", "?t"]), rule("rx", ["x", "?t"], ["w", "?t"]),
+                                                         rule("ry", ["y", "?t"], ["g2", "?t"])],
+                                conflicts=[pair("c1", "x", "y", undecided=True), pair("c2", "y", "w", undecided=True)]),
+     [("conflict-across-stages", "conflict:c1"), ("conflict-across-stages", "conflict:c2")]),
+]
+
 GOOD = ruleset("p", given("a") + given("n", args=(T, "count")) + given("k", args=ALL_KINDS) + derived("p"),
                [rule("r1", ["p", "?t"], ["a", "?t"])], params=[("min_n", "2")])
 
@@ -587,6 +663,7 @@ def edit(lines, old, new):
 
 RULE_LINE = "  " + rule("r1", ["p", "?t"], ["a", "?t"]) + ","
 LIMITS_LINE = "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }"
+N_LINE = '  { name = "n", args = ["enum:thing", "count"], origin = "checked" },'
 
 
 def with_rule(*body, head=("p", "?t")):
@@ -626,9 +703,16 @@ LOAD_CASES = [
      ["bad-name"]),
     ("P7-reserved", edit(GOOD, '  { name = "n", args = ["enum:thing", "count"], origin = "checked" },',
                          '  { name = "below", args = ["enum:thing", "count"], origin = "checked" },'), ["bad-name"]),
+    ("P7-reserved-pair", GOOD + ['conflict = [{ id = "c1", a = "below", b = "p", key_a = [0], key_b = [0] }]'],
+     ["bad-name"]),
     ("P8", edit(GOOD, '  { name = "n", args = ["enum:thing", "count"], origin = "checked" },',
                 '  { name = "n", args = ["enum:thing", "enum:colour"], origin = "checked" },'), ["bad-kind"]),
+    # A constant of a kind no enum declares is not also a bad value.
+    ("P8-constant", edit(with_rule(["a", "?t"], ["n", "?t", "red"]), N_LINE,
+                         '  { name = "n", args = ["enum:thing", "enum:colour"], origin = "checked" },'), ["bad-kind"]),
     ("P9", with_rule(["a", "t9"]), ["bad-value"]),
+    ("P9-empty-enum", edit(GOOD, 'enums = { thing = ["t1", "t2", "t3", "t4"] }',
+                           'enums = { thing = ["t1", "t2", "t3", "t4"], none = [] }'), ["bad-value"]),
     ("P9-enum-list", edit(GOOD, "params = { min_n = 2 }",
                           'params = { min_n = 2, some = { enum = "thing", values = ["t9"] } }'), ["bad-value"]),
     ("P9-address", with_rule(["a", "?t"], ["k", "?r", "?s", "?p", "?c", "b0-s1", "?m", "?o"]), ["bad-value"]),
@@ -636,6 +720,8 @@ LOAD_CASES = [
                  ['  { name = "a", args = ["enum:thing"], origin = "checked" },',
                   '  { name = "a", args = ["enum:thing"], origin = "inferred" },']), ["duplicate"]),
     ("P11", with_rule(["a", "?t", "?t"]), ["bad-atom"]),
+    ("P11-comparison", with_rule(["a", "?t"], ["at-least", "t", "min_n"]), ["bad-atom"]),
+    ("P11-builtin-head", with_rule(["a", "?t"], head=("undecided:c1", "?t")), ["bad-atom"]),
     ("P12", with_rule(["a", "?t"], ["n", "t1", "?t"]), ["kind-mismatch"]),
     ("P12-comparison", with_rule(["a", "?t"], ["at-least", "?t", "min_n"]), ["kind-mismatch"]),
     ("P12-pair", GOOD + ['conflict = [{ id = "c1", a = "a", b = "n", key_a = [0], key_b = [1] }]'],
@@ -643,6 +729,12 @@ LOAD_CASES = [
     ("P13", with_rule(["a", "?t"], ["at-least", "?c", "min_n"]), ["unbound-comparison"]),
     ("P14", with_rule(["n", "?t", "?c"], ["at-least", "?c", "max_n"]), ["unknown-param"]),
     ("P15", GOOD + ['conflict = [{ id = "c1", predicate = "p", key = [1] }]'], ["bad-key"]),
+    ("P15-lengths", GOOD + ['conflict = [{ id = "c1", a = "a", b = "n", key_a = [0], key_b = [0, 1] }]'],
+     ["bad-key"]),
+    ("P15-same-sides", GOOD + ['conflict = [{ id = "c1", a = "a", b = "a", key_a = [0], key_b = [0] }]'],
+     ["bad-key"]),
+    ("P15-one-side", GOOD + ['conflict = [{ id = "c1", a = "a", b = "p", key_a = [0], key_b = [1] }]'],
+     ["bad-key"]),
     ("P15-past-safe", GOOD + ['conflict = [{ id = "c1", predicate = "zz", key = [9007199254740992] }]'],
      ["bad-key"]),
     ("P16", edit(edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "rules-p/0"'), 'engine = "pneuma-reason/0"',
@@ -890,6 +982,14 @@ def build_lints():
             require(rest == [f for f in findings if f["lint"] != lint], f"L13: without {lint}")
             without.append({"lint": lint, "lints": rest})
     cases.append({"name": "L13", "input": {"rules": list(L13)}, "expect": {"lints": findings, "without": without}})
+
+    for name, lines, want in L14_CASES:
+        rs = reason.parse_toml(text(lines))
+        findings = reason.check(rs)
+        require([(f["lint"], f["part"]) for f in findings] == want, f"{name}: lints {findings}")
+        for other in (reversed_set(rs), shuffled(rs, random.Random(f"{SEED}-{name}"))):
+            require(reason.check(other) == findings, f"{name}: order changed the lints")
+        cases.append({"name": name, "input": {"rules": list(lines)}, "expect": {"lints": findings}})
 
     codes = set()
     for name, lines, want in LOAD_CASES:
