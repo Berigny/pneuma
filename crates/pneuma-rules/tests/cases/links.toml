@@ -8,6 +8,7 @@
 a = "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
 b = "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
 c = "sha256:3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c"
+d = "sha256:3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"
 
 [[case]]
 name = "N1"
@@ -24,6 +25,16 @@ about = "confirmed by the person's joint use"
 facts = [
   ["proposed", "@a", "@b"],
   ["joint_use", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case]]
+name = "N2-beside-note"
+about = "the person's joint use confirms a pair in a batch that also holds a model-written note: the note refuses nothing of it"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["joint_use", "@a", "@b"],
+  ["model_written", "@c"],
 ]
 held = [["confirmed", "@a", "@b"]]
 
@@ -191,6 +202,30 @@ reason = "missing"
 missing = [["proposed", "@a", "@b"]]
 
 [[case]]
+name = "N4-other-proposed"
+about = "every confirming fact for a pair nobody proposed, beside two proposed pairs that each share one of its records: no link"
+facts = [
+  ["proposed", "@c", "@b"],
+  ["proposed", "@a", "@c"],
+  ["verified_between", "@a", "@b", "@a"],
+  ["joint_use", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-joint-use"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["proposed", "@a", "@b"]]
+
+[[case.why_not]]
+rule = "confirm-by-shared-kind"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["proposed", "@a", "@b"]]
+
+[[case]]
 name = "N5"
 about = "a link in force is retired after one of its records moves"
 facts = [
@@ -293,11 +328,39 @@ held = [
 ]
 
 [[case]]
+name = "N6-mixed"
+about = "one idle-pass batch: the person attaches model-written note a with b, a and c share a kind, and the link of d and c moved: both pairs confirmed and the moved link retired"
+facts = [
+  ["model_written", "@a"],
+  ["proposed", "@a", "@b"],
+  ["joint_use", "@a", "@b"],
+  ["proposed", "@a", "@c"],
+  ["shared_kind", "@a", "@c"],
+  ["in_force", "@d", "@c"],
+  ["moved", "@d", "@c"],
+]
+held = [
+  ["confirmed", "@a", "@b"],
+  ["confirmed", "@a", "@c"],
+  ["retired", "@d", "@c"],
+]
+
+[[case]]
 name = "N7-kind"
 about = "two records whose places share a kind on a synthetic kind path: confirmed"
 facts = [
   ["proposed", "@a", "@b"],
   ["shared_kind", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case]]
+name = "N7-kind-beside-note"
+about = "a shared kind confirms a pair in a batch that also holds a model-written note: the note refuses nothing of it"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+  ["model_written", "@c"],
 ]
 held = [["confirmed", "@a", "@b"]]
 

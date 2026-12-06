@@ -339,3 +339,40 @@ after = 'id = "erased"'
 old = 'targets = ["eligible"]'
 new = 'targets = ["eligible", "abstain-unknown-terms"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a model-written note in the batch refuses every joint use"
+file = "rules/links.toml"
+old = 'targets = ["confirm-by-quote"]'
+new = 'targets = ["confirm-by-quote", "confirm-by-joint-use"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a model-written note in the batch keeps every moved link"
+file = "rules/links.toml"
+old = 'targets = ["confirm-by-quote"]'
+new = 'targets = ["confirm-by-quote", "retire-after-move"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "joint use confirms a pair when another pair with its second record was proposed"
+file = "rules/links.toml"
+old = 'body = [["proposed", "?a", "?b"], ["joint_use", "?a", "?b"]]'
+new = 'body = [["proposed", "?z", "?b"], ["joint_use", "?a", "?b"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a shared kind confirms a pair when another pair with its first record was proposed"
+file = "rules/links.toml"
+old = 'body = [["proposed", "?a", "?b"], ["shared_kind", "?a", "?b"]]'
+new = 'body = [["proposed", "?a", "?z"], ["shared_kind", "?a", "?b"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key narrowed: a confirmation stops every link sharing its second record retiring"
+file = "rules/links.toml"
+old = '''key_a = [0, 1]
+key_b = [0, 1]'''
+new = '''key_a = [1]
+key_b = [1]'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
