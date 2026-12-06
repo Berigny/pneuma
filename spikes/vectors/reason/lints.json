@@ -495,6 +495,48 @@
       }
     },
     {
+      "name": "L10-conflict",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l10/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"h\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"ra\", kind = \"default\", head = [\"p\", \"?t\", \"one\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rb\", kind = \"default\", head = [\"p\", \"?t\", \"two\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"fixed\", head = [\"q\", \"?t\", \"one\"], body = [[\"b\", \"?t\"]] },",
+          "  { id = \"rh\", kind = \"default\", head = [\"h\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"oh\", targets = [\"rh\"], body = [[\"p\", \"?t\", \"two\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"one-p\", predicate = \"p\", key = [0] },",
+          "  { id = \"pq\", a = \"p\", b = \"q\", key_a = [0, 1], key_b = [0, 1] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"ra\", lower = \"rb\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "overturn-reads-model-writable",
+            "part": "overturn:oh"
+          }
+        ]
+      }
+    },
+    {
       "name": "L11",
       "input": {
         "rules": [

@@ -258240,57 +258240,192 @@
           "id = 'pneuma-rules-random-883/0'",
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
-          "params = { min_n = -1, cap = '0', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
+          "params = { min_n = -1, cap = '4', kinds = { enum = 'choice', values = ['two'] } }",
+          "limits = { max_facts = 100, max_candidates = 1000, max_held = 1000 }",
           "predicate = [",
-          "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked', model_writable = true },",
-          "  { name = 'b', args = ['enum:thing', 'count'], origin = 'checked' },",
-          "  { name = 'c', args = ['enum:thing', 'enum:choice'], origin = 'inferred' },",
-          "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
-          "  { name = 'q', args = ['enum:thing', 'count'], origin = 'derived' },",
-          "  { name = 'r', args = ['enum:thing', 'enum:thing'], origin = 'derived' },",
+          "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked' },",
+          "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
+          "  { name = 'q', args = ['enum:thing'], origin = 'derived' },",
           "]",
           "rule = [",
-          "  { id = 'r1', kind = 'default', head = ['q', '?u', '2'], body = [['c', '?u', 'two']] },",
-          "  { id = 'r2', kind = 'default', head = ['p', '?u'], body = [['b', '?u', '?n']] },",
-          "  { id = 'r3', kind = 'default', head = ['r', '?u', '?t'], body = [['a', '?u', '?t'], ['b', '?u', '2']] },",
+          "  { id = 'r1', kind = 'default', head = ['p', '?u', 'two'], body = [['a', '?u', '?u']] },",
+          "  { id = 'r2', kind = 'default', head = ['q', 't1'], body = [] },",
+          "  { id = 'r3', kind = 'default', head = ['p', '?t', 'two'], body = [['a', '?t', '?t'], ['a', '?t', '?u']] },",
+          "  { id = 'r4', kind = 'default', head = ['p', '?u', 'two'], body = [['a', '?t', '?u'], ['a', 't2', '?u']] },",
+          "  { id = 'r5', kind = 'default', head = ['p', 't3', 'two'], body = [['a', '?t', '?t']] },",
+          "  { id = 'r6', kind = 'default', head = ['p', 't1', 'one'], body = [] },",
+          "  { id = 'r7', kind = 'default', head = ['p', '?t', 'one'], body = [['a', '?u', '?u'], ['a', '?t', '?t']] },",
           "]",
           "overturn = [",
-          "  { id = 'o1', targets = ['r1', 'r3'], body = [['c', 't3', '?c']] },",
-          "  { id = 'o2', targets = ['r1'], body = [['c', '?u', '?c']] },",
-          "  { id = 'o3', targets = ['r1'], body = [['p', '?t']] },",
+          "  { id = 'o1', targets = ['r7'], body = [['a', '?u', '?u'], ['a', '?t', '?u']] },",
           "]",
           "conflict = [",
-          "  { id = 'c1', a = 'r', b = 'p', key_a = [0], key_b = [0] },",
+          "  { id = 'c1', predicate = 'p', key = [0], may_be_undecided = true },",
           "]",
           "outranks = [",
-          "  { higher = 'r2', lower = 'r3' },",
+          "  { higher = 'r7', lower = 'r6' },",
+          "  { higher = 'r3', lower = 'r6' },",
+          "  { higher = 'r3', lower = 'r1' },",
+          "  { higher = 'r3', lower = 'r5' },",
+          "  { higher = 'r6', lower = 'r1' },",
+          "  { higher = 'r6', lower = 'r4' },",
+          "  { higher = 'r1', lower = 'r5' },",
+          "  { higher = 'r4', lower = 'r5' },",
           "]"
         ],
         "facts": [
           [
             "a",
-            "t2",
-            "t2"
+            "t3",
+            "t1"
           ],
           [
-            "b",
+            "a",
             "t2",
-            "1"
+            "t3"
+          ],
+          [
+            "a",
+            "t1",
+            "t2"
           ]
+        ],
+        "why": [
+          [
+            "p",
+            "t1",
+            "one"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "r3",
+            "head": [
+              "p",
+              "t3",
+              "two"
+            ]
+          }
         ]
       },
       "expect": {
         "id": "pneuma-rules-random-883/0",
-        "hash": "sha256:a56e865ad8d6dfc31b78bb1c32f9b06e7076713b1d2beed5c65ca02ee8394fb2",
+        "hash": "sha256:6c1486a7089ea0d5b36849ff7111b7b34cccde3f2d3cd89fb710ea1028447bb0",
         "lints": [],
         "run": {
-          "error": {
-            "code": "limit",
-            "limit": "max_candidates",
-            "stage": 1
+          "held": [
+            [
+              "p",
+              "t1",
+              "one"
+            ],
+            [
+              "p",
+              "t3",
+              "two"
+            ],
+            [
+              "q",
+              "t1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p",
+                "q"
+              ],
+              "candidates": [
+                {
+                  "rule": "r2",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t1"
+                  ],
+                  "body": [],
+                  "fate": "held"
+                },
+                {
+                  "rule": "r4",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t3",
+                    "two"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2",
+                      "t3"
+                    ],
+                    [
+                      "a",
+                      "t2",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "r6",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t1",
+                    "one"
+                  ],
+                  "body": [],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "t1",
+                  "one"
+                ],
+                [
+                  "p",
+                  "t3",
+                  "two"
+                ],
+                [
+                  "q",
+                  "t1"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "by": [
+              {
+                "rule": "r6",
+                "kind": "default",
+                "body": []
+              }
+            ]
           }
-        }
+        ],
+        "why_not": [
+          {
+            "reason": "missing",
+            "missing": [
+              [
+                "a",
+                "t3",
+                "t3"
+              ]
+            ]
+          }
+        ]
       }
     },
     {
@@ -440147,71 +440282,84 @@
           "id = 'pneuma-rules-random-1503/0'",
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
-          "params = { min_n = 2, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 1000, max_held = 1000 }",
+          "params = { min_n = 0, cap = '2', kinds = { enum = 'choice', values = ['one'] } }",
+          "limits = { max_facts = 100, max_candidates = 13, max_held = 1000 }",
           "predicate = [",
-          "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
-          "  { name = 'b', args = ['enum:thing'], origin = 'checked', model_writable = true },",
-          "  { name = 'p', args = ['enum:thing', 'enum:thing'], origin = 'derived' },",
-          "  { name = 'q', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
-          "  { name = 'r', args = ['enum:thing', 'count'], origin = 'derived' },",
+          "  { name = 'a', args = ['enum:thing'], origin = 'checked', model_writable = true },",
+          "  { name = 'b', args = ['enum:thing', 'enum:thing'], origin = 'checked' },",
+          "  { name = 'c', args = ['enum:thing'], origin = 'checked' },",
+          "  { name = 'p', args = ['enum:thing'], origin = 'derived', counted = true },",
+          "  { name = 'q', args = ['enum:thing', 'count'], origin = 'derived' },",
           "]",
           "rule = [",
-          "  { id = 'r1', kind = 'default', head = ['p', '?u', '?u'], body = [['r', '?u', '?n']] },",
-          "  { id = 'r2', kind = 'default', head = ['p', '?t', '?t'], body = [['q', '?t', '?c']] },",
-          "  { id = 'r3', kind = 'default', head = ['q', '?t', '?c'], body = [['a', '?t', '?c']] },",
-          "  { id = 'r4', kind = 'default', head = ['r', 't3', '0'], body = [['a', 't1', '?c'], ['b', 't2']] },",
+          "  { id = 'r1', kind = 'default', head = ['p', '?t'], body = [['c', 't1'], ['q', '?t', '?m'], ['b', '?t', '?u']] },",
+          "  { id = 'r2', kind = 'default', head = ['p', '?t'], body = [['undecided:c1', '?u'], ['undecided:c1', '?t']] },",
+          "  { id = 'r3', kind = 'default', head = ['q', '?t', '2'], body = [['b', '?u', '?t'], ['c', '?t'], ['c', '?u']] },",
+          "  { id = 'r4', kind = 'default', head = ['q', '?t', '0'], body = [['a', 't3'], ['a', '?u'], ['a', '?t']] },",
+          "  { id = 'r5', kind = 'default', head = ['q', '?u', '1'], body = [['c', '?u'], ['b', 't1', 't1']] },",
+          "  { id = 'r6', kind = 'default', head = ['q', '?t', '1'], body = [['a', '?t']] },",
+          "  { id = 'r7', kind = 'default', head = ['p', '?u'], body = [['b', '?u', '?u']] },",
           "]",
           "overturn = [",
-          "  { id = 'o1', targets = ['r1'], body = [['q', '?t', '?c']] },",
+          "  { id = 'o1', targets = ['r4'], body = [['c', '?u']] },",
+          "  { id = 'o2', targets = ['r1', 'r5'], body = [['c', '?t'], ['c', '?u']] },",
           "]",
           "conflict = [",
-          "  { id = 'c1', a = 'r', b = 'q', key_a = [0], key_b = [0], may_be_undecided = true },",
+          "  { id = 'c1', predicate = 'q', key = [0], may_be_undecided = true },",
           "]",
           "outranks = [",
           "  { higher = 'r2', lower = 'r3' },",
+          "  { higher = 'r5', lower = 'r6' },",
+          "  { higher = 'r6', lower = 'r3' },",
+          "  { higher = 'r3', lower = 'r4' },",
           "]"
         ],
         "facts": [
           [
+            "c",
+            "t2"
+          ],
+          [
             "a",
-            "t1",
-            "one"
+            "t2"
+          ],
+          [
+            "a",
+            "t3"
           ]
         ],
         "why": [
           [
-            "q",
-            "t1",
-            "one"
+            "a",
+            "t3"
           ]
         ],
         "why_not": [
           {
-            "rule": "r1",
+            "rule": "r5",
             "head": [
-              "p",
-              "t2",
-              "t2"
+              "q",
+              "t3",
+              "1"
             ]
           }
         ]
       },
       "expect": {
         "id": "pneuma-rules-random-1503/0",
-        "hash": "sha256:27ce336502f18fa1d2b575382abded900699e20e1e2ac73a33384398493e984c",
+        "hash": "sha256:cc3b90ee48fa15a6e5b0201bd8d19ab4723b2ac5356d5f6df4971797730b69f3",
         "lints": [],
         "run": {
           "held": [
             [
-              "p",
-              "t1",
-              "t1"
+              "q",
+              "t2",
+              "1"
             ],
             [
               "q",
-              "t1",
-              "one"
+              "t3",
+              "1"
             ]
           ],
           "undecided": [],
@@ -440219,23 +440367,145 @@
             {
               "stage": 1,
               "predicates": [
-                "q",
-                "r"
+                "q"
               ],
               "candidates": [
                 {
-                  "rule": "r3",
+                  "rule": "r4",
                   "kind": "default",
                   "head": [
                     "q",
-                    "t1",
-                    "one"
+                    "t2",
+                    "0"
                   ],
                   "body": [
                     [
                       "a",
-                      "t1",
-                      "one"
+                      "t2"
+                    ],
+                    [
+                      "a",
+                      "t2"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1"
+                  ]
+                },
+                {
+                  "rule": "r4",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t2",
+                    "0"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "r6"
+                  ]
+                },
+                {
+                  "rule": "r4",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t3",
+                    "0"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1"
+                  ]
+                },
+                {
+                  "rule": "r4",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t3",
+                    "0"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t3"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ],
+                    [
+                      "a",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "r6"
+                  ]
+                },
+                {
+                  "rule": "r6",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t2",
+                    "1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "r6",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t3",
+                    "1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t3"
                     ]
                   ],
                   "fate": "held"
@@ -440244,8 +440514,13 @@
               "held": [
                 [
                   "q",
-                  "t1",
-                  "one"
+                  "t2",
+                  "1"
+                ],
+                [
+                  "q",
+                  "t3",
+                  "1"
                 ]
               ],
               "undecided": []
@@ -440255,52 +440530,15 @@
               "predicates": [
                 "p"
               ],
-              "candidates": [
-                {
-                  "rule": "r2",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t1",
-                    "t1"
-                  ],
-                  "body": [
-                    [
-                      "q",
-                      "t1",
-                      "one"
-                    ]
-                  ],
-                  "fate": "held"
-                }
-              ],
-              "held": [
-                [
-                  "p",
-                  "t1",
-                  "t1"
-                ]
-              ],
+              "candidates": [],
+              "held": [],
               "undecided": []
             }
           ]
         },
         "why": [
           {
-            "stage": 1,
-            "by": [
-              {
-                "rule": "r3",
-                "kind": "default",
-                "body": [
-                  [
-                    "a",
-                    "t1",
-                    "one"
-                  ]
-                ]
-              }
-            ]
+            "given": true
           }
         ],
         "why_not": [
@@ -440308,9 +440546,13 @@
             "reason": "missing",
             "missing": [
               [
-                "r",
-                "t2",
-                "?n"
+                "b",
+                "t1",
+                "t1"
+              ],
+              [
+                "c",
+                "t3"
               ]
             ]
           }
@@ -582369,420 +582611,108 @@
           "id = 'pneuma-rules-random-1994/0'",
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
-          "params = { min_n = 3, cap = '0', kinds = { enum = 'choice', values = ['one'] } }",
+          "params = { min_n = 1, cap = '1', kinds = { enum = 'choice', values = ['two'] } }",
           "limits = { max_facts = 100, max_candidates = 1000, max_held = 1000 }",
           "predicate = [",
-          "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'inferred', model_writable = true },",
-          "  { name = 'b', args = ['enum:thing', 'enum:thing'], origin = 'inferred' },",
-          "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
-          "  { name = 'q', args = ['enum:thing', 'enum:thing'], origin = 'derived' },",
-          "  { name = 'r', args = ['enum:thing'], origin = 'derived' },",
-          "  { name = 's', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
+          "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
+          "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
+          "  { name = 'c', args = ['enum:thing'], origin = 'checked' },",
+          "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
+          "  { name = 'q', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
+          "  { name = 'r', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
           "]",
           "rule = [",
-          "  { id = 'r1', kind = 'default', head = ['q', '?u', '?u'], body = [['b', 't2', 't2'], ['undecided:c1', '?u']] },",
-          "  { id = 'r2', kind = 'default', head = ['r', '?u'], body = [['b', '?u', '?u']] },",
-          "  { id = 'r3', kind = 'default', head = ['q', '?t', '?t'], body = [['undecided:c1', '?t']] },",
-          "  { id = 'r4', kind = 'default', head = ['q', '?u', '?u'], body = [['r', '?u'], ['undecided:c1', '?u']] },",
-          "  { id = 'r5', kind = 'default', head = ['p', '?t'], body = [['a', '?t', '?c'], ['a', '?u', '?c']] },",
-          "  { id = 'r6', kind = 'default', head = ['s', 't2', 'one'], body = [] },",
+          "  { id = 'r1', kind = 'default', head = ['p', '?t', 'two'], body = [['a', '?t'], ['c', 't1'], ['b', '?t']] },",
+          "  { id = 'r2', kind = 'default', head = ['p', 't3', 'one'], body = [['a', '?u']] },",
+          "  { id = 'r3', kind = 'default', head = ['q', '?u', 'one'], body = [['b', '?u']] },",
+          "  { id = 'r4', kind = 'default', head = ['p', '?t', 'one'], body = [['a', '?t'], ['c', '?t']] },",
+          "  { id = 'r5', kind = 'default', head = ['r', '?t', 'one'], body = [['b', 't3'], ['c', '?t']] },",
+          "  { id = 'r6', kind = 'default', head = ['p', 't2', 'two'], body = [['b', 't3']] },",
+          "  { id = 'r7', kind = 'fixed', head = ['r', '?u', 'one'], body = [['c', '?u']] },",
+          "  { id = 'r8', kind = 'fixed', head = ['r', '?u', 'two'], body = [['a', '?u']] },",
           "]",
           "overturn = [",
-          "  { id = 'o1', targets = ['r1', 'r4'], body = [['r', '?u']] },",
+          "  { id = 'o1', targets = ['r4'], body = [['c', '?u'], ['b', 't3']] },",
+          "  { id = 'o2', targets = ['r1'], body = [['c', '?t'], ['b', '?t']] },",
           "]",
           "conflict = [",
-          "  { id = 'c1', a = 'r', b = 'p', key_a = [0], key_b = [0], may_be_undecided = true },",
-          "  { id = 'c2', predicate = 'q', key = [0], may_be_undecided = true },",
+          "  { id = 'c1', predicate = 'p', key = [0], may_be_undecided = true },",
           "]",
           "outranks = [",
-          "  { higher = 'r5', lower = 'r3' },",
-          "  { higher = 'r3', lower = 'r1' },",
-          "  { higher = 'r4', lower = 'r1' },",
+          "  { higher = 'r3', lower = 'r7' },",
+          "  { higher = 'r3', lower = 'r2' },",
+          "  { higher = 'r6', lower = 'r4' },",
+          "  { higher = 'r7', lower = 'r8' },",
+          "  { higher = 'r2', lower = 'r8' },",
+          "  { higher = 'r1', lower = 'r4' },",
           "]"
         ],
         "facts": [
           [
-            "a",
-            "t2",
-            "two"
+            "b",
+            "t3"
           ],
           [
             "b",
-            "t1",
-            "t1"
-          ],
-          [
-            "b",
-            "t1",
-            "t2"
-          ],
-          [
-            "a",
-            "t3",
-            "two"
-          ],
-          [
-            "b",
-            "t2",
-            "t2"
-          ],
-          [
-            "a",
-            "t2",
-            "two"
-          ],
-          [
-            "a",
-            "t1",
-            "two"
-          ],
-          [
-            "a",
-            "t2",
-            "two"
-          ],
-          [
-            "b",
-            "t1",
-            "t1"
+            "t3"
           ]
         ],
         "why": [
           [
             "b",
-            "t1",
-            "t2"
+            "t3"
           ]
         ],
         "why_not": [
           {
-            "rule": "r4",
+            "rule": "r7",
             "head": [
-              "q",
+              "r",
               "t3",
-              "t3"
+              "one"
             ]
           }
         ]
       },
       "expect": {
         "id": "pneuma-rules-random-1994/0",
-        "hash": "sha256:bd142037b4ae875849e2397a8b16f78c701cd235da31cd66163dd76918bb8c10",
+        "hash": "sha256:8cfa345930de3bf25deb381b06a62652f9e55e8ce0710a862bfe05e3bd236094",
         "lints": [],
         "run": {
           "held": [
             [
               "p",
-              "t3"
+              "t2",
+              "two"
             ],
             [
               "q",
-              "t1",
-              "t1"
-            ],
-            [
-              "q",
-              "t2",
-              "t2"
-            ],
-            [
-              "s",
-              "t2",
+              "t3",
               "one"
             ]
           ],
-          "undecided": [
-            {
-              "conflict": "c1",
-              "key": [
-                "t1"
-              ],
-              "heads": [
-                [
-                  "p",
-                  "t1"
-                ],
-                [
-                  "r",
-                  "t1"
-                ]
-              ],
-              "rules": [
-                "r2",
-                "r5"
-              ]
-            },
-            {
-              "conflict": "c1",
-              "key": [
-                "t2"
-              ],
-              "heads": [
-                [
-                  "p",
-                  "t2"
-                ],
-                [
-                  "r",
-                  "t2"
-                ]
-              ],
-              "rules": [
-                "r2",
-                "r5"
-              ]
-            }
-          ],
+          "undecided": [],
           "trace": [
             {
               "stage": 1,
               "predicates": [
                 "p",
-                "r",
-                "s"
+                "q",
+                "r"
               ],
               "candidates": [
                 {
-                  "rule": "r2",
+                  "rule": "r3",
                   "kind": "default",
                   "head": [
-                    "r",
-                    "t1"
+                    "q",
+                    "t3",
+                    "one"
                   ],
                   "body": [
                     [
                       "b",
-                      "t1",
-                      "t1"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r5"
-                  ]
-                },
-                {
-                  "rule": "r2",
-                  "kind": "default",
-                  "head": [
-                    "r",
-                    "t2"
-                  ],
-                  "body": [
-                    [
-                      "b",
-                      "t2",
-                      "t2"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r5"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t1"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t1",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t1",
-                      "two"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r2"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t1"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t1",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t2",
-                      "two"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r2"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t2"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t1",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t2",
-                      "two"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r2"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t1"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t1",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t3",
-                      "two"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r2"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t3"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t1",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t3",
-                      "two"
-                    ]
-                  ],
-                  "fate": "held"
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t2"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t2",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t2",
-                      "two"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r2"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t2"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t2",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t3",
-                      "two"
-                    ]
-                  ],
-                  "fate": "undecided",
-                  "against": [
-                    "r2"
-                  ]
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t3"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t2",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t3",
-                      "two"
-                    ]
-                  ],
-                  "fate": "held"
-                },
-                {
-                  "rule": "r5",
-                  "kind": "default",
-                  "head": [
-                    "p",
-                    "t3"
-                  ],
-                  "body": [
-                    [
-                      "a",
-                      "t3",
-                      "two"
-                    ],
-                    [
-                      "a",
-                      "t3",
-                      "two"
+                      "t3"
                     ]
                   ],
                   "fate": "held"
@@ -582791,159 +582721,29 @@
                   "rule": "r6",
                   "kind": "default",
                   "head": [
-                    "s",
+                    "p",
                     "t2",
-                    "one"
+                    "two"
                   ],
-                  "body": [],
+                  "body": [
+                    [
+                      "b",
+                      "t3"
+                    ]
+                  ],
                   "fate": "held"
                 }
               ],
               "held": [
                 [
                   "p",
-                  "t3"
+                  "t2",
+                  "two"
                 ],
                 [
-                  "s",
-                  "t2",
+                  "q",
+                  "t3",
                   "one"
-                ]
-              ],
-              "undecided": [
-                {
-                  "conflict": "c1",
-                  "key": [
-                    "t1"
-                  ],
-                  "heads": [
-                    [
-                      "p",
-                      "t1"
-                    ],
-                    [
-                      "r",
-                      "t1"
-                    ]
-                  ],
-                  "rules": [
-                    "r2",
-                    "r5"
-                  ]
-                },
-                {
-                  "conflict": "c1",
-                  "key": [
-                    "t2"
-                  ],
-                  "heads": [
-                    [
-                      "p",
-                      "t2"
-                    ],
-                    [
-                      "r",
-                      "t2"
-                    ]
-                  ],
-                  "rules": [
-                    "r2",
-                    "r5"
-                  ]
-                }
-              ]
-            },
-            {
-              "stage": 2,
-              "predicates": [
-                "q"
-              ],
-              "candidates": [
-                {
-                  "rule": "r1",
-                  "kind": "default",
-                  "head": [
-                    "q",
-                    "t1",
-                    "t1"
-                  ],
-                  "body": [
-                    [
-                      "b",
-                      "t2",
-                      "t2"
-                    ],
-                    [
-                      "undecided:c1",
-                      "t1"
-                    ]
-                  ],
-                  "fate": "held"
-                },
-                {
-                  "rule": "r1",
-                  "kind": "default",
-                  "head": [
-                    "q",
-                    "t2",
-                    "t2"
-                  ],
-                  "body": [
-                    [
-                      "b",
-                      "t2",
-                      "t2"
-                    ],
-                    [
-                      "undecided:c1",
-                      "t2"
-                    ]
-                  ],
-                  "fate": "held"
-                },
-                {
-                  "rule": "r3",
-                  "kind": "default",
-                  "head": [
-                    "q",
-                    "t1",
-                    "t1"
-                  ],
-                  "body": [
-                    [
-                      "undecided:c1",
-                      "t1"
-                    ]
-                  ],
-                  "fate": "held"
-                },
-                {
-                  "rule": "r3",
-                  "kind": "default",
-                  "head": [
-                    "q",
-                    "t2",
-                    "t2"
-                  ],
-                  "body": [
-                    [
-                      "undecided:c1",
-                      "t2"
-                    ]
-                  ],
-                  "fate": "held"
-                }
-              ],
-              "held": [
-                [
-                  "q",
-                  "t1",
-                  "t1"
-                ],
-                [
-                  "q",
-                  "t2",
-                  "t2"
                 ]
               ],
               "undecided": []
@@ -582960,11 +582760,7 @@
             "reason": "missing",
             "missing": [
               [
-                "r",
-                "t3"
-              ],
-              [
-                "undecided:c1",
+                "c",
                 "t3"
               ]
             ]

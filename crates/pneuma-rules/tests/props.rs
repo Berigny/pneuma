@@ -685,7 +685,7 @@ fn every_random_set_holds_the_properties_the_pair_property_narrowed() {
             Err(e) => panic!("{name}: {e}"),
         }
     }
-    // 1,850 of the 2,000 runs conclude.
+    // 1,851 of the 2,000 runs conclude.
     assert!(runs * EVERY > 1700, "{runs} runs");
     assert!(
         tried.pairs > runs && tried.compared > tried.pairs,

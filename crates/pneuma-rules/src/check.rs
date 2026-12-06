@@ -534,7 +534,17 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
             .iter()
             .any(|p| writable.contains(p))
     };
-    for _ in 0..concluded.len() {
+    // A derived predicate joins the set through a rule's body or through a
+    // conflict with a predicate in the set: a model's fact can then block
+    // one of its atoms and so let another be held. Each pass that grows the
+    // set adds a name, concluded or named by a conflict, so a pass per such
+    // name reaches the fixpoint; the bound keeps every pass finite.
+    let names = concluded.len()
+        + rs.conflicts
+            .iter()
+            .map(|c| c.predicates().len())
+            .sum::<usize>();
+    for _ in 0..names {
         let mut grown = false;
         for (name, rules) in &concluded {
             if writable.contains(name) || given(name) {
@@ -546,6 +556,17 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
             {
                 writable.insert(name);
                 grown = true;
+            }
+        }
+        for c in &rs.conflicts {
+            let ps = c.predicates();
+            if ps.iter().any(|p| writable.contains(p)) {
+                for p in ps {
+                    if !writable.contains(p) && !given(p) {
+                        writable.insert(p);
+                        grown = true;
+                    }
+                }
             }
         }
         if !grown {

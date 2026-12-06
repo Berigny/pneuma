@@ -110,7 +110,7 @@ An undeclared predicate is not a load error: it is the checker's `unknown-predic
 - **Readable.** A body or overturn atom is readable when its predicate is declared and given, or declared, derived and the head of some rule; a built-in is readable when its conflict exists.
 - **The dependency graph.** An edge runs from predicate `s` to predicate `t` when a rule concluding `t` reads `s` in its body, or an overturn condition targeting such a rule reads `s`. A built-in reads every predicate of its conflict.
 - **What rests on checked facts.** The least set holding every `checked` predicate, and every derived predicate whose concluding rules, of which there is at least one, each read a body atom in the set. A built-in is in the set when every predicate of its conflict is. A comparison is never in it.
-- **What a model can write.** The least set holding every given predicate marked `model_writable`, and every derived predicate some concluding rule of which reads a body atom in the set. A built-in is in the set when some predicate of its conflict is.
+- **What a model can write.** The least set holding every given predicate marked `model_writable`, every derived predicate some concluding rule of which reads a body atom in the set, and every derived predicate that a conflict joins to a predicate in the set. A built-in is in the set when some predicate of its conflict is.
 - **Outranking** is the declared pairs that name two rules, and their transitive completion, computed once.
 - **Teams.** For a conflict, a team is the default rules whose heads conflict under it and are equal up to renaming their variables. Team `T` beats team `U` when every rule of `U` is outranked by some rule of `T`.
 - **May conflict.** Two head patterns may conflict under a functional conflict when both are its predicate, no key position holds two different constants, and some other position does not hold one constant in both. Under a pair, when one is `a` and the other `b` and no pair of key positions holds two different constants.
@@ -389,7 +389,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | L7 | an overturn condition targeting a fixed rule | `overturn-on-fixed` |
 | L8 | `p(?t, ?u) <- a(?t)` | `head-var-unbound` |
 | L9 | a counted head from an inferred atom, directly or through a derived predicate | `inferred-only-counted` |
-| L10 | an overturn condition reading a model-writable predicate, directly or through a derived one | `overturn-reads-model-writable` |
+| L10 | an overturn condition reading a model-writable predicate, directly, through a derived one, or through a derived one that a conflict joins to one a fixed rule concludes from a model-writable predicate | `overturn-reads-model-writable` |
 | L11 | a conflict between `p` and `q <- p`; a conflict naming a checked predicate that `p <- b` does not read | `conflict-across-stages` |
 | L12 | two default rules under a conflict, unranked | `unranked-conflict` |
 | L13 | three lints at once | in `ALL` order; each left out alone |
@@ -433,31 +433,31 @@ What the 2,000 cases hold, which the generator asserts exactly:
 
 | Outcome | Count |
 |---|---|
-| runs that conclude | 1,850 |
+| runs that conclude | 1,851 |
 | runs ending in `fixed-conflict` | 48 |
 | runs ending in `limit` `max_facts` | 34 |
-| runs ending in `limit` `max_candidates` | 29 |
+| runs ending in `limit` `max_candidates` | 28 |
 | runs ending in `limit` `max_held` | 39 |
-| runs that meet a limit exactly | 140 |
-| runs with an undecided record | 166 |
-| runs with 1 stage | 939 |
-| runs with 2 stages | 803 |
+| runs that meet a limit exactly | 141 |
+| runs with an undecided record | 165 |
+| runs with 1 stage | 941 |
+| runs with 2 stages | 802 |
 | runs with 3 stages | 108 |
-| candidates held | 9,384 |
-| candidates overturned | 2,135 |
+| candidates held | 9,381 |
+| candidates overturned | 2,137 |
 | candidates blocked | 504 |
-| candidates outranked | 525 |
-| candidates undecided | 1,027 |
-| candidates reading a built-in | 96 |
+| candidates outranked | 527 |
+| candidates undecided | 1,019 |
+| candidates reading a built-in | 92 |
 | candidates comparing with `at-least` | 633 |
 | candidates comparing with `below` | 489 |
-| why given | 594 |
+| why given | 595 |
 | why held | 646 |
 | why undecided | 41 |
 | why null | 569 |
 | why not `held` | 612 |
 | why not `refused` | 249 |
-| why not `missing` | 960 |
+| why not `missing` | 961 |
 | why not `no-joint-match` | 29 |
 
 ### The hash
@@ -573,7 +573,7 @@ The F1 review's fixes ran it with `--in-diff` over the lines they change in `src
 - Nothing is checked against CER here; `pneuma-decide` checks the hash against CER's `canon::digest` (foundation 3.3).
 - F1.2's tests, `crates/pneuma-rules/tests/vectors.rs`, load every set of `lints.json`, `conformance.json` and `hash.json` and compare its load codes, id, hash, normalised value, lints, parts and each part's removal with the file; give every P fact case's fact and compare its code; leave out each lint of `Lint::ALL` and find a fixture that then passes; and refuse a float parameter in TOML and in JSON. `tests/api.rs` reads one set back through every accessor, `Compiled` and `Facts` included. Unit tests cover the spellings, the TOML edges of reading 27 and the lexer that finds them, the RFC 8785 bytes, the parts' names and the parameter's refusals.
 - F1.3's tests, `crates/pneuma-rules/tests/runs.rs`, run every X case's set on its facts and compare the run or its error, and every why and why-not answer, with `conformance.json`, and X12's removals' held atoms and undecided records or errors with theirs. They check that every fate, every why-not reason and both run errors appear; that X11, X21, X21-held and X21-facts fail with their limit or clash and give no run; that raising each limit to 2^53 - 1 lets its case conclude ("Ablation"); that every candidate a why or why-not answer names is an entry of the trace; that each stage of the trace is a stage of the set, with only earlier stages read (3.1); and every case under the orders of reading 32. Unit tests in `src/run.rs` cover comparisons at every size, matching, the index's probe, the bindings a join forms and where it stops, the grouping of heads by conflict and key, instantiating, the limit test and the codes; those in `src/why.rs` edit a run's trace and see why and why not follow it (reading 31); `tests/api.rs` adds each side's key of a conflict and the spellings of kinds and limits. The file takes about 2 seconds unoptimised and 12 optimised.
-- F1.4's tests: `tests/random.rs` gives every R1 case's answer equal to the file's, member for member, writes the file again from the crate's answers byte for byte as committed, reads and writes the file unchanged to the same bytes, and counts the crate's answers to the table of "Random sets", the built-in and comparison rows included. `tests/props.rs` checks the three properties of 4.8 in the release build on every set of `random.json`, 1,850 runs that conclude and 34,920 runs with a pair added, comparing 107,766 held atoms at stages that read as they did, and on 1,024 drawn sets, about 23,000 runs with a pair added (proptest seeds each run afresh); unoptimised, on every sixteenth set of `random.json` and 32 drawn sets. It runs both sets of 4.8's "Where the second stops", which the reference, run by hand on the same texts, answers alike, and hands each check a broken trace. The release build takes about 12 seconds for the properties and 1 for `random.json`; the unoptimised build about 5 and 5. `python3 tools/hand_mutants.py` kills the four hand mutants; a check outside the runner put each change into the file and found only its named case changed.
+- F1.4's tests: `tests/random.rs` gives every R1 case's answer equal to the file's, member for member, writes the file again from the crate's answers byte for byte as committed, reads and writes the file unchanged to the same bytes, and counts the crate's answers to the table of "Random sets", the built-in and comparison rows included. `tests/props.rs` checks the three properties of 4.8 in the release build on every set of `random.json`, 1,851 runs that conclude and 34,981 runs with a pair added, comparing 107,871 held atoms at stages that read as they did, and on 1,024 drawn sets, about 23,000 runs with a pair added (proptest seeds each run afresh); unoptimised, on every sixteenth set of `random.json` and 32 drawn sets. It runs both sets of 4.8's "Where the second stops", which the reference, run by hand on the same texts, answers alike, and hands each check a broken trace. The release build takes about 12 seconds for the properties and 1 for `random.json`; the unoptimised build about 5 and 5. `python3 tools/hand_mutants.py` kills the four hand mutants; a check outside the runner put each change into the file and found only its named case changed.
 - F1.5's tests, `crates/pneuma-rules/tests/shipped.rs`, take the six sets under `rules/` through the checker, their 89 hand-written cases, the removal of each of their 66 parts, a refused removal on its repair, and every order of section 9.2, and `pneuma-scan rules` takes them through the checker; the reference engine, run by hand over the same files, agrees on every case and removal, each refused removal repaired as there. The release build takes about 18 seconds for the file, the unoptimised build about 3.
 
 ## Readings
@@ -584,7 +584,7 @@ Where the design and the foundation are unclear or silent, and the reading taken
 2. **Derived predicates are declared.** Foundation 3.3 gives `origin` as `checked | inferred`, but a rule's head needs argument kinds too. Reading: a third origin, `derived`, for predicates rules conclude; `checked` and `inferred` predicates are given, and `derived-and-given` refuses a rule concluding one.
 3. **Counted conclusions.** Design 9 names them (an evidence item, a confirmed link, a hit, eligibility, a band, an opening) but no format marks them. Reading: `counted = true` on a derived predicate.
 4. **"All inferred".** Foundation 3.3's `inferred-only-counted` refuses "a rule whose body is all `inferred`". Reading: a body none of whose atoms rests on checked facts (2.1), so an inferred fact cannot reach a counted conclusion through a derived predicate either (L9-derived). A comparison rests on nothing.
-5. **What a model can write.** `model_writable` marks given predicates; a derived predicate is model-writable when a rule concluding it reads one, and a built-in when its conflict names one (L10-derived).
+5. **What a model can write.** `model_writable` marks given predicates; a derived predicate is model-writable when a rule concluding it reads one, and a built-in when its conflict names one (L10-derived). A derived predicate is model-writable too when a conflict, directly or through a chain of conflicts, joins it to one a model can write: a fixed rule concluding `q` from a model's fact can block an atom of `p` under a pair conflict and so let a rival atom of `p` be held, and an overturn condition reading `p` would then be tripped by the model's fact (L10-conflict), against design 9's "overturn conditions read only evidence a model cannot write". The built-in's clause already treated a conflict as passing a model's influence on; this clause does the same for the predicates the conflict decides. Like the rest of the set it over-approximates: three of the random sets drawn before it, R1-0883, R1-1503 and R1-1994, were refused by it and drawn again, one of them harmlessly, since an outranking pair keeps the model's fact from deciding anything there. No shipped set is touched: the place set's only conflict is on `place`, which no overturn condition reads, and the links set's pair conflict joins no predicate a model can write.
 6. **Enum-list parameters.** Foundation 3.3 allows them but gives rules no way to read them. Reading: they are hashed data for plain code (1.3); rules read only integer and decimal parameters, in comparisons.
 7. **Comparisons.** Reading: `at-least` is "at least" and `below` "less than"; both compare exact integers of any size, so a decimal parameter past 2^53 compares exactly (X23).
 8. **Outranked or undecided.** Foundation 3.3 says when a head is held and that conflicting heads none of which is held are undecided. Reading: a head beaten by a rival's whole team is outranked, and only a head no rival dominates is undecided (4.3), so a chain such as X3 records no undecided.

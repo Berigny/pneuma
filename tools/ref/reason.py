@@ -932,6 +932,9 @@ def check(rs, without=None):
             return False
         return any(p in writable for p in _sources(atom, rs.conflicts))
 
+    # A derived predicate joins through a rule's body, or through a conflict
+    # with a predicate in the set: a model's fact can then block one of its
+    # atoms and so let another be held.
     changed = True
     while changed:
         changed = False
@@ -941,6 +944,12 @@ def check(rs, without=None):
             if any(written(a) for r in rules for a in r.body):
                 writable.add(name)
                 changed = True
+        for c in rs.conflicts:
+            if any(p in writable for p in c.predicates()):
+                for p in c.predicates():
+                    if p not in writable and not (p in preds and preds[p].given):
+                        writable.add(p)
+                        changed = True
     for o in rs.overturns:
         if any(written(a) for a in o.body):
             add("overturn-reads-model-writable", f"overturn:{o.id}")
