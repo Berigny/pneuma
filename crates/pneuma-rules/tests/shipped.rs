@@ -6,9 +6,12 @@
 //! - Each hand-written case in `tests/cases/` (P, V, W, L and N of
 //!   foundation 5.4) holds exactly the atoms it lists and leaves nothing
 //!   undecided, and each why-not query gets its answer.
+//! - Each predicate's origin, model-writable and counted flags are of its
+//!   design 9 class.
 //! - Removing any one rule, overturn condition, conflict or outranking pair
-//!   changes the lints, or the held atoms, undecided records or error of
-//!   some case (contract 7.1, X12).
+//!   changes the held atoms, undecided records or error of some case, a
+//!   removal the checker refuses being run on its repair (contract 7.1,
+//!   X12, and reading 62); a rule that decides nothing is found so.
 //! - No order of any list changes a set's hash or any case's run, trace
 //!   and why-not answers included: each list alone in every order or in
 //!   seeded orders (contract, reading 32), and every list at once.
@@ -29,7 +32,8 @@ use std::path::PathBuf;
 
 use common::{orders, permuted, render, shuffle_every_list, Spec, Stream, AT_ONCE};
 use pneuma_rules::{
-    check, compile, hash, parse_toml, run, Atom, Compiled, Param, RuleSet, WhyNot, ENGINE_ID,
+    check, compile, hash, parse_toml, run, Atom, Compiled, Lint, Origin, Outranks, Param, PartId,
+    Rule, RuleKind, RuleSet, Subject, WhyNot, ENGINE_ID,
 };
 use serde_json::{json, Value};
 
@@ -224,9 +228,12 @@ fn rules_holds_the_six_sets_and_each_passes_the_checker() {
 #[test]
 fn each_case_holds_what_the_design_says() {
     let mut reasons = BTreeSet::new();
+    let (mut count, mut queries) = (0, 0);
     for name in WITH_CASES {
         let c = compiled(name);
         let all = cases(name);
+        count += all.len();
+        queries += all.iter().map(|k| k.why_not.len()).sum::<usize>();
         assert!(!all.is_empty(), "{name}");
         let names: BTreeSet<&str> = all.iter().map(|k| k.name.as_str()).collect();
         assert_eq!(names.len(), all.len(), "{name}: a case named twice");
@@ -264,6 +271,8 @@ fn each_case_holds_what_the_design_says() {
     // The cases name refusals both ways: a candidate refused, and a body
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
+    // Contract 9.2's counts, so that a case dropped is a case missed.
+    assert_eq!((count, queries), (89, 89));
 }
 
 #[test]
@@ -293,32 +302,202 @@ fn the_cases_cover_foundation_5_4() {
     }
 }
 
+/// The pairs a list of outranking pairs completes to: a rule outranks
+/// every rule that one it outranks outranks (contract 4.2).
+fn completion(pairs: &[Outranks]) -> BTreeSet<(String, String)> {
+    let mut gt: BTreeSet<(String, String)> = pairs
+        .iter()
+        .map(|p| (p.higher.clone(), p.lower.clone()))
+        .collect();
+    loop {
+        let more: Vec<(String, String)> = gt
+            .iter()
+            .flat_map(|(x, y)| {
+                gt.iter()
+                    .filter(move |(y2, _)| y2 == y)
+                    .map(move |(_, z)| (x.clone(), z.clone()))
+            })
+            .filter(|p| !gt.contains(p))
+            .collect();
+        if more.is_empty() {
+            return gt;
+        }
+        gt.extend(more);
+    }
+}
+
+/// A set without one part, made well-formed with the least change when the
+/// checker refuses it, so that its cases can run (contract, reading 62). A
+/// rule's removal keeps the outranking the set completed to among the rules
+/// left; a conflict whose rivals no outranking then decides may stay
+/// undecided; and a derived predicate that no rule now concludes is given
+/// by no fact.
+fn repaired(rs: &RuleSet, part: &PartId) -> Compiled {
+    let less = rs.without(part);
+    let mut spec = Spec::of(&less, less.limits());
+    if let PartId::Rule(_) = part {
+        let left: BTreeSet<&str> = spec.rules.iter().map(|(r, _)| r.id.as_str()).collect();
+        let declared: BTreeSet<(String, String)> = spec
+            .outranks
+            .iter()
+            .map(|p| (p.higher.clone(), p.lower.clone()))
+            .collect();
+        let kept: Vec<Outranks> = completion(rs.outranks())
+            .into_iter()
+            .filter(|(x, y)| left.contains(x.as_str()) && left.contains(y.as_str()))
+            .filter(|p| !declared.contains(p))
+            .map(|(higher, lower)| Outranks { higher, lower })
+            .collect();
+        spec.outranks.extend(kept);
+    }
+    for _ in 0..=rs.parts().len() {
+        let again = parse_toml(&render(&spec)).unwrap_or_else(|e| panic!("{part}: {e}"));
+        let findings = match compile(again) {
+            Ok(c) => return c,
+            Err(findings) => findings,
+        };
+        for f in findings {
+            match (f.lint, &f.part) {
+                (Lint::UnrankedConflict, Subject::Part(PartId::Conflict(id))) => {
+                    for c in &mut spec.conflicts {
+                        if &c.id == id {
+                            c.may_be_undecided = true;
+                        }
+                    }
+                }
+                (Lint::UnknownPredicate, _) => {
+                    let concluded: BTreeSet<&str> =
+                        spec.rules.iter().map(|(r, _)| r.head.predicate()).collect();
+                    for p in &mut spec.predicates {
+                        if p.origin == Origin::Derived && !concluded.contains(p.name.as_str()) {
+                            p.origin = Origin::Checked;
+                            p.counted = false;
+                        }
+                    }
+                }
+                _ => panic!("{part}: refused with {f}, which no repair answers"),
+            }
+        }
+    }
+    panic!("{part}: no repair is well-formed")
+}
+
+/// The parts of a set whose removal changes no case's held atoms,
+/// undecided records or error, a refused removal being judged by its
+/// repair.
+fn idle_parts(rs: &RuleSet, all: &[Case]) -> Vec<String> {
+    let c = compile(rs.clone()).unwrap();
+    let base: Vec<Value> = all.iter().map(|k| decided(&c, k)).collect();
+    rs.parts()
+        .into_iter()
+        .filter(|part| {
+            let less = repaired(rs, part);
+            all.iter().zip(&base).all(|(k, b)| decided(&less, k) == *b)
+        })
+        .map(|part| part.to_string())
+        .collect()
+}
+
 #[test]
 fn removing_any_part_changes_some_case() {
+    // Design 9: every rule and overturn condition must change some outcome,
+    // shown by tests that remove each one. A removal the checker refuses
+    // changes the lints (contract 7.1, X12), but a refusal is not an
+    // outcome, so the cases run on its repair (reading 62).
     let mut removed = 0;
-    for name in SETS {
+    let mut refused = 0;
+    for name in WITH_CASES {
         let rs = load(name);
-        let all = if name == "decay" {
-            Vec::new()
-        } else {
-            cases(name)
-        };
-        let c = compile(rs.clone()).unwrap();
-        let base: Vec<Value> = all.iter().map(|k| decided(&c, k)).collect();
+        assert_eq!(
+            idle_parts(&rs, &cases(name)),
+            Vec::<String>::new(),
+            "{name}"
+        );
         for part in rs.parts() {
             removed += 1;
-            let less = rs.without(&part);
-            let changed = match compile(less) {
-                Err(lints) => !lints.is_empty(),
-                Ok(less) => all.iter().zip(&base).any(|(k, b)| decided(&less, k) != *b),
-            };
-            assert!(changed, "{name}: removing {part} changes no case");
+            if !check(&rs.without(&part)).is_empty() {
+                refused += 1;
+            }
         }
     }
     // Rules, overturn conditions, conflicts and outranking pairs of the five
     // sets with rules; the decay windows have none.
     assert!(load("decay").parts().is_empty());
-    assert!(removed >= 60, "{removed}");
+    assert_eq!(removed, 69);
+    assert!(refused > 0 && refused < removed, "{refused}");
+}
+
+#[test]
+fn a_rule_that_decides_nothing_fails_removal() {
+    // Two rules that pass the checker and decide nothing in any case, each
+    // placed inside an outranking chain, so that removing it alone leaves
+    // the chain's ends unranked and the checker refuses the removal. Each
+    // is found idle.
+    let rs = load("place");
+    let mut s = Spec::of(&rs, rs.limits());
+    let dead = Atom::new(["place", "?r", "?a", "model"].map(String::from));
+    let body = vec![
+        Atom::new(["model_claim", "?r", "?c", "?a"].map(String::from)),
+        Atom::new(["retracted", "?c"].map(String::from)),
+    ];
+    s.rules.push((
+        Rule {
+            id: "by-retracted-model".to_string(),
+            kind: RuleKind::Default,
+            head: dead,
+            body: body.iter().cloned().collect(),
+        },
+        body,
+    ));
+    s.outranks.retain(|p| p.higher != "by-person");
+    s.outranks.push(Outranks {
+        higher: "by-person".to_string(),
+        lower: "by-retracted-model".to_string(),
+    });
+    s.outranks.push(Outranks {
+        higher: "by-retracted-model".to_string(),
+        lower: "by-model".to_string(),
+    });
+    let with = parse_toml(&render(&s)).unwrap();
+    assert_eq!(check(&with), []);
+    assert_eq!(
+        idle_parts(&with, &cases("place")),
+        ["rule:by-retracted-model"]
+    );
+
+    let rs = load("recall");
+    let mut s = Spec::of(&rs, rs.limits());
+    let body = vec![
+        Atom::new(["out_of_scope"].map(String::from)),
+        Atom::new(["in_scope", "?r"].map(String::from)),
+    ];
+    s.rules.push((
+        Rule {
+            id: "abstain-dead".to_string(),
+            kind: RuleKind::Default,
+            head: Atom::new(["abstain", "no-match"].map(String::from)),
+            body: body.iter().cloned().collect(),
+        },
+        body,
+    ));
+    for (o, targets, _) in &mut s.overturns {
+        if o.id == "has-hit" {
+            o.targets.insert("abstain-dead".to_string());
+            targets.push("abstain-dead".to_string());
+        }
+    }
+    s.outranks.retain(|p| p.higher != "abstain-none-verified");
+    s.outranks.push(Outranks {
+        higher: "abstain-none-verified".to_string(),
+        lower: "abstain-dead".to_string(),
+    });
+    s.outranks.push(Outranks {
+        higher: "abstain-dead".to_string(),
+        lower: "abstain-no-match".to_string(),
+    });
+    let with = parse_toml(&render(&s)).unwrap();
+    assert_eq!(check(&with), []);
+    assert_eq!(idle_parts(&with, &cases("recall")), ["rule:abstain-dead"]);
 }
 
 /// The lists whose order carries no meaning, each permuted alone with the
@@ -445,6 +624,163 @@ fn every_list_shuffled_at_once() {
                 assert_eq!(outcome(&c, case), *want, "{name} {} shuffled", case.name);
             }
         }
+    }
+}
+
+/// A set's predicates as (name, argument kinds, origin, model-writable,
+/// counted).
+type Row = (String, Vec<String>, &'static str, bool, bool);
+
+fn table(name: &str) -> Vec<Row> {
+    load(name)
+        .predicates()
+        .values()
+        .map(|p| {
+            (
+                p.name.clone(),
+                p.args.iter().map(ToString::to_string).collect(),
+                p.origin.code(),
+                p.model_writable,
+                p.counted,
+            )
+        })
+        .collect()
+}
+
+fn row(name: &str, args: &[&str], origin: &'static str, model: bool, counted: bool) -> Row {
+    (
+        name.to_string(),
+        args.iter().map(|a| a.to_string()).collect(),
+        origin,
+        model,
+        counted,
+    )
+}
+
+#[test]
+fn each_predicate_is_of_the_design_s_class() {
+    // Design 9, "Inference proposes, determinism confirms": checked facts
+    // come from plain code over the log (byte and hash matches, verify
+    // results, counts, ages, taint and the person's acts); inferred facts
+    // from models and the similarity half (a neighbour, a model's place
+    // claim, the claims in a model-written record), which a model can
+    // write. Counted are the conclusions no all-inferred rule may reach:
+    // an evidence item, a confirmed link, a hit, eligibility, a band or an
+    // opening. The checker's two guards rest on these flags and no run
+    // reads them, so they are pinned here, by name in order.
+    let (c, i, d) = ("checked", "inferred", "derived");
+    let rec = "record";
+    let want: [(&str, Vec<Row>); 5] = [
+        (
+            "evidence",
+            vec![
+                // The person's act, as of the reply's write.
+                row("already_counted", &[rec, rec], c, false, false),
+                // Evidence items.
+                row("citation", &[rec, rec, "enum:how"], d, false, true),
+                // A byte and hash match.
+                row("copy_match", &[rec, rec], c, false, false),
+                // A byte match of an id in the reply's text.
+                row("id_match", &[rec, rec], c, false, false),
+                row("later_citation", &[rec, rec, "enum:how"], d, false, true),
+                // The log's author of the record.
+                row("model_written", &[rec], c, false, false),
+                // The log: the record has no capture.
+                row("not_captured", &[rec], c, false, false),
+                row("quote_match", &[rec, rec], c, false, false),
+                row("quote_truth", &[rec, rec], d, false, true),
+                // The log's capture paths.
+                row("repeat_path", &[rec, rec], c, false, false),
+                row("same_path", &[rec, rec], c, false, false),
+                // Taint.
+                row("tainted", &[rec], c, false, false),
+                // A byte match: a paste no capture matches.
+                row("unmatched_paste", &[rec], c, false, false),
+                // A verify result.
+                row("verified", &[rec], c, false, false),
+                row("witness", &[rec, rec], d, false, true),
+            ],
+        ),
+        (
+            "links",
+            vec![
+                // A confirmed link.
+                row("confirmed", &[rec, rec], d, false, true),
+                // The log's links and moves.
+                row("in_force", &[rec, rec], c, false, false),
+                // The person's act.
+                row("joint_use", &[rec, rec], c, false, false),
+                row("model_written", &[rec], c, false, false),
+                row("moved", &[rec, rec], c, false, false),
+                // In the first slice, by shared use only: the person's acts.
+                row("proposed", &[rec, rec], c, false, false),
+                row("retired", &[rec, rec], d, false, false),
+                // Places in force, which the person's acts or the set decide.
+                row("shared_kind", &[rec, rec], c, false, false),
+                row("tainted", &[rec], c, false, false),
+                // A verify result.
+                row("verified_between", &[rec, rec, rec], c, false, false),
+            ],
+        ),
+        (
+            "place",
+            vec![
+                // The log: the type list's place for the record.
+                row("closed", &[rec], c, false, false),
+                row("default_place", &[rec, "address"], c, false, false),
+                // The log's order of claims by one source.
+                row("later_claim", &[rec, rec], c, false, false),
+                // A model's place claim.
+                row("model_claim", &[rec, rec, "address"], i, true, false),
+                // The log's session of the claim.
+                row("other_session", &[rec], c, false, false),
+                // The person's acts.
+                row("person_claim", &[rec, rec, "address"], c, false, false),
+                row("place", &[rec, "address", "source"], d, false, false),
+                row("replaced", &[rec], d, false, false),
+                row("retracted", &[rec], c, false, false),
+            ],
+        ),
+        (
+            "recall",
+            vec![
+                row("abstain", &["enum:reason"], d, false, false),
+                // Eligibility and a hit.
+                row("eligible", &[rec], d, false, true),
+                row("hit", &[rec], d, false, true),
+                // Plain code's scope, place and match checks.
+                row("in_scope", &[rec], c, false, false),
+                row("matches", &[rec], c, false, false),
+                row("out_of_scope", &[], c, false, false),
+                // Counts and ages.
+                row("state", &[rec, "enum:state"], c, false, false),
+                row("unknown_place", &[], c, false, false),
+                row("unknown_terms", &[], c, false, false),
+                // A verify result.
+                row("verified", &[rec], c, false, false),
+            ],
+        ),
+        (
+            "standing",
+            vec![
+                row("contradiction_stands", &[rec, rec], d, false, false),
+                // The claims in a model-written record.
+                row("contradicts", &[rec, rec], i, true, false),
+                row("demoted", &[rec], d, false, false),
+                row("disputed", &[rec], d, false, false),
+                // Counts.
+                row("maker_established", &[rec], c, false, false),
+                // The person's act.
+                row("retracted", &[rec], c, false, false),
+                row("supersedes", &[rec, rec], i, true, false),
+                row("supersession_stands", &[rec, rec], d, false, false),
+                row("tainted", &[rec], c, false, false),
+                row("thin", &[rec], c, false, false),
+            ],
+        ),
+    ];
+    for (name, rows) in want {
+        assert_eq!(table(name), rows, "{name}");
     }
 }
 
