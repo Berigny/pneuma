@@ -52,3 +52,38 @@ jobs:
           python-version: "3.13"
       - name: Regenerate and compare
         run: python3 tools/make_codes_walks_vectors.py --check
+
+  msrv:
+    name: builds on the workspace's rust-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89.0
+      - name: The workspace still declares 1.89
+        run: grep -qx 'rust-version = "1.89"' Cargo.toml
+      - name: Check every crate and target on 1.89
+        run: cargo +1.89.0 check --workspace --all-targets --locked
+
+  deny:
+    name: advisories, bans, licences and sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # cargo-deny reads the dependency graph through cargo metadata.
+      - uses: dtolnay/rust-toolchain@1.89.0
+      # The tool itself needs a newer Rust than 1.89, so the job takes its
+      # release binary, checked against the SHA-256 published with it.
+      - name: Install cargo-deny 0.22.3
+        env:
+          VERSION: "0.22.3"
+          SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+        run: |
+          name="cargo-deny-$VERSION-x86_64-unknown-linux-musl"
+          curl -sSfL -o "$RUNNER_TEMP/deny.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/deny.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.cargo/bin"
+          tar -xzf "$RUNNER_TEMP/deny.tar.gz" -C "$HOME/.cargo/bin" --strip-components=1 "$name/cargo-deny"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Check deny.toml
+        run: cargo deny --version && cargo deny --locked check
