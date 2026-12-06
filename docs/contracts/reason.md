@@ -140,7 +140,7 @@ A rule whose own heads may conflict with each other, as in X24, is not flagged: 
 
 - **L1-L12** (`lints.json`). Each fixture gives its lint and no other, and passes the checker with that lint left out.
 - **L13.** Three lints in one set come in `ALL` order, and leaving each out removes only its own findings.
-- **L14** (`lints.json`). The edges of the lints' matching, each set with the findings the reference gives, none, one or several: which conflict a built-in reads, constants and variables at key positions, a team of one shape, ranked within or not, a team that beats another one way only, a pair's two sides, an overturn condition and a rule with one id, outranking through unknown rules, built-ins and given heads in the two least fixpoints, chains the fixpoints climb in reverse name order, and conflicts that chain into one node. A second engine can pass L1-L13 and still part from the reference here.
+- **L14** (`lints.json`). The edges of the lints' matching, each set with the findings the reference gives, none, one or several: which conflict a built-in reads, constants and variables at key positions, a team of one shape, ranked within or not, a team that beats another one way only, a pair's two sides, an overturn condition and a rule with one id, outranking through unknown rules, built-ins and given heads in the two least fixpoints, chains the fixpoints climb in reverse name order, a conflict that joins a given predicate to one a model can write and so passes it nothing, and conflicts that chain into one node. A second engine can pass L1-L13 and still part from the reference here.
 - **X5, X7, X9, X13-X16, X20.** The refused sets of foundation 5.2's table give their lints; X5 and X7 without `may_be_undecided` give `unranked-conflict`.
 
 ## 3. Stages
@@ -393,7 +393,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | L11 | a conflict between `p` and `q <- p`; a conflict naming a checked predicate that `p <- b` does not read | `conflict-across-stages` |
 | L12 | two default rules under a conflict, unranked | `unranked-conflict` |
 | L13 | three lints at once | in `ALL` order; each left out alone |
-| L14 | L14-builtin-conflict, L14-key-constants, L14-key-variable, L14-key-variables, L14-key-same, L14-one-shape, L14-one-shape-ranked, L14-team, L14-pair-sides, L14-pair-arity, L14-overturn-id, L14-outranks-unknown, L14-builtin-rests, L14-given-head-rests, L14-checked-chain, L14-given-head-written, L14-written-chain, L14-conflict-chain: the edges of 2.3 | the reference's findings, none or several |
+| L14 | L14-builtin-conflict, L14-key-constants, L14-key-variable, L14-key-variables, L14-key-same, L14-one-shape, L14-one-shape-ranked, L14-team, L14-pair-sides, L14-pair-arity, L14-overturn-id, L14-outranks-unknown, L14-builtin-rests, L14-given-head-rests, L14-checked-chain, L14-given-head-written, L14-written-chain, L14-given-conflict-written, L14-conflict-chain: the edges of 2.3 | the reference's findings, none or several |
 
 ### Refusals before a run
 
@@ -575,12 +575,15 @@ F1.4 ran it over the whole crate, as the mutants workflow runs every crate each 
 
 The F1 review's fixes ran it with `--in-diff` over the lines they change in `src/` since F1.5: the readable index and its probe, the depth-first join and its count, the overturn joins and the grouping of heads by conflict and key. It tested 54 mutants and missed none, with no timeout. A probe that kept its own index into the atoms could be made to loop forever, so it walks slice iterators instead; and its unit test pins the group it picks, so a mutant that picks a larger group, which changes no outcome, fails there.
 
+The gate A audit's fixes ran it with `--in-diff` over the lines they change in `src/` since F1's review: the conflict clause of the model-writable fixpoint and its bound. It tested 7 mutants. The first run missed one, which let a conflict pass a model's write to a given predicate; a conflict naming a given predicate is refused anyway, so only an overturn condition reading that predicate could tell, and L14-given-conflict-written now does. The second run missed none, with no timeout.
+
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
 | `pneuma-rules` (F1.2) | 591 | 0 | 533 | 58 | 0 | 0 |
 | `pneuma-rules` (F1.3, the lines it changes) | 163 | 0 | 141 | 22 | 0 | 0 |
 | `pneuma-rules` (F1.4, the whole crate) | 753 | 0 | 674 | 79 | 0 | 0 |
 | `pneuma-rules` (F1 review fixes, the lines they change) | 54 | 0 | 50 | 4 | 0 | 0 |
+| `pneuma-rules` (gate A audit fixes, the lines they change) | 7 | 0 | 6 | 1 | 0 | 0 |
 
 ## How this was checked
 
