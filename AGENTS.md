@@ -26,7 +26,7 @@ These rules apply to people and agents alike. The design is [docs/design.md](doc
 
 ## Accounts, when they arrive
 
-The first build has no account. When the hosted parts arrive, these hold from the first line of code, each with a test:
+The first build has no account. The plan is [docs/auth.md](docs/auth.md). When the hosted parts arrive, these hold from the first line of code, each with a test:
 
 - A caller never names their own identity. No identity is taken from a cookie, header, form field or query parameter.
 - A key is never bound to an existing identity on first use. Adding a method to an identity takes that identity's own session.
