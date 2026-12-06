@@ -141,7 +141,7 @@ Each crate is still run by hand with `cargo mutants -p <crate>` before it lands,
 | `test` | The test that must fail: `{ package, target, name }`, where `package` is a Cargo package, `target` is an integration test's name or `lib` for the library's unit tests, and `name` is the test's full path within that target. |
 | `after` | Optional. A text that occurs in the file exactly once. The change then goes at the first occurrence of `old` after the end of this text, so an entry can name one copy of a line that repeats, such as one case's copy of a rule set's line in a vector file (F1.4). |
 
-The list starts with one entry, the runner's sample against `pneuma-walks` (Mutants). The rule sets, erasure and grades add theirs as their steps land: a default rule made fixed, an outranking pair reversed, a conflict key widened, a parameter moved by one, an erasure step dropped (foundation 2.5). F1.4 adds the first four for the rule engine's vector sets ([reason.md](reason.md), "Mutants").
+The list starts with one entry, the runner's sample against `pneuma-walks` (Mutants). The rule sets, erasure and grades add theirs as their steps land: a default rule made fixed, an outranking pair reversed, a conflict key widened, a parameter moved by one, an erasure step dropped (foundation 2.5). F1.4 adds the first four for the rule engine's vector sets, and the draft sets under `rules/` add fourteen of their own, the same four kinds among them ([reason.md](reason.md), "Mutants").
 
 ### 5.2 A run
 

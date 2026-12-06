@@ -20,7 +20,8 @@
 # entries as their steps land (a default rule made fixed, an outranking pair
 # reversed, a conflict key widened, a parameter moved by one, an erasure
 # step dropped). The first entry is the runner's sample; the rule engine's
-# vector sets follow (docs/contracts/reason.md, "Mutants").
+# vector sets follow, then the draft rule sets under rules/
+# (docs/contracts/reason.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -65,3 +66,112 @@ after = '"name": "X23",'
 old = '"params = { min_n = 2, cap = \"9007199254740993\" }"'
 new = '"params = { min_n = 3, cap = \"9007199254740993\" }"'
 test = { package = "pneuma-rules", target = "runs", name = "x23_decides_as_written" }
+
+# The draft rule sets (foundation step F1.5): each changes one line of a
+# file under rules/, and the shipped-set test that compares each case's held
+# atoms with the design's, or the one that pins the parameters, must fail.
+# The first four are foundation 2.5's kinds; the rest drop a body atom or a
+# target that removal cannot drop alone.
+
+[[mutant]]
+name = "a default rule made fixed: the default place stands against every claim"
+file = "rules/place.toml"
+after = 'id = "by-default"'
+old = 'kind = "default"'
+new = 'kind = "fixed"'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an outranking pair reversed: an id outranks a quote"
+file = "rules/evidence.toml"
+old = """higher = "cite-by-quote"
+lower = "cite-by-id""""
+new = """higher = "cite-by-id"
+lower = "cite-by-quote""""
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key widened: a record holds a place per address"
+file = "rules/place.toml"
+old = 'key = [0]'
+new = 'key = [0, 1]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a parameter moved by one: a quote needs 13 words"
+file = "rules/evidence.toml"
+old = 'min_words = 12'
+new = 'min_words = 13'
+test = { package = "pneuma-rules", target = "shipped", name = "the_evidence_and_place_parameters_are_the_design_s" }
+
+[[mutant]]
+name = "a closed later claim still replaces the earlier"
+file = "rules/place.toml"
+old = 'targets = ["by-model", "by-person", "later-replaces"]'
+new = 'targets = ["by-model", "by-person"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a quote of a record that fails to verify is a citation"
+file = "rules/evidence.toml"
+after = 'id = "cite-by-quote"'
+old = 'body = [["quote_match", "?x", "?y"], ["verified", "?y"]]'
+new = 'body = [["quote_match", "?x", "?y"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a quote of a record that fails to verify adds truth"
+file = "rules/evidence.toml"
+after = 'id = "quote-adds-truth"'
+old = 'body = [["quote_match", "?x", "?y"], ["verified", "?y"]]'
+new = 'body = [["quote_match", "?x", "?y"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a supersession stands whatever its maker's count"
+file = "rules/standing.toml"
+old = 'body = [["supersedes", "?s", "?t"], ["maker_established", "?s"]]'
+new = 'body = [["supersedes", "?s", "?t"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a contradiction stands whatever its maker's count"
+file = "rules/standing.toml"
+old = 'body = [["contradicts", "?s", "?t"], ["maker_established", "?s"]]'
+new = 'body = [["contradicts", "?s", "?t"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a hit needs no match"
+file = "rules/recall.toml"
+old = 'body = [["eligible", "?r"], ["matches", "?r"], ["verified", "?r"]]'
+new = 'body = [["eligible", "?r"], ["verified", "?r"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a verified quote confirms a pair nobody proposed"
+file = "rules/links.toml"
+old = 'body = [["proposed", "?a", "?b"], ["verified_between", "?a", "?b", "?c"]]'
+new = 'body = [["verified_between", "?a", "?b", "?c"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "joint use confirms a pair nobody proposed"
+file = "rules/links.toml"
+old = 'body = [["proposed", "?a", "?b"], ["joint_use", "?a", "?b"]]'
+new = 'body = [["joint_use", "?a", "?b"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a shared kind confirms a pair nobody proposed"
+file = "rules/links.toml"
+old = 'body = [["proposed", "?a", "?b"], ["shared_kind", "?a", "?b"]]'
+new = 'body = [["shared_kind", "?a", "?b"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a link in force retires without a move"
+file = "rules/links.toml"
+old = 'body = [["in_force", "?a", "?b"], ["moved", "?a", "?b"]]'
+new = 'body = [["in_force", "?a", "?b"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

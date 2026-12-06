@@ -548,6 +548,23 @@ Changes that removal cannot make, each with the case that must fail (foundation 
 
 Each test runs its case and compares its lints, and its held atoms and undecided records or its error, with the file's, leaving out the id and hash that any change of text moves (reading 36). All four are killed, each by what its rules decide: X5-a then holds `q(t1, no)` where it held `q(t1, yes)`; X3's reversed pair leaves `ra` and `rc` unranked under `xz`, which the checker refuses with `unranked-conflict`; X24 holds both grades of `t1`, which were undecided; X23 no longer holds `enough(t2, 2)`.
 
+The draft sets under `rules/` add their own (AGENTS.md: a change to rule text adds the mutant its tests must kill). Each changes one line of a set, and `shipped.rs`'s `each_case_holds_what_the_design_says` must fail, or, for the parameter, `the_evidence_and_place_parameters_are_the_design_s`. Removal cannot make these changes: the first four are foundation 2.5's kinds, and the rest drop one body atom or one target, each of which a case pins (9.3). The reference, run by hand on each, fails the same cases.
+
+| Set | Change | Case that fails |
+|---|---|---|
+| `place` | `by-default` made fixed | 11 of the place cases, P1 among them: the default stands against every claim |
+| `place` | `one-place`'s key `[0]` widened to `[0, 1]` | the same 11, each record holding a place per address |
+| `place` | `later-replaces` dropped from `closed`'s targets | P5-after-claim and P5-person |
+| `evidence` | `min_words` 12 moved to 13 | the parameters' pin |
+| `evidence` | `cite-by-quote` over `cite-by-id` reversed | V1-and-id, the id outranking the quote |
+| `evidence` | `verified(y)` dropped from `cite-by-quote`, and from `quote-adds-truth` | V2-unverified-quote |
+| `standing` | `maker_established` dropped from `supersession-stands`, and from `contradiction-stands` | W2 and W7-before, and W2-contradiction |
+| `recall` | `matches` dropped from `hit` | L7-no-match-verified |
+| `links` | `proposed` dropped from each of the three confirming rules | N4-unproposed |
+| `links` | `moved` dropped from `retire-after-move` | N5-unmoved |
+
+All fourteen are killed.
+
 ### cargo-mutants
 
 `cargo mutants -p pneuma-rules` with `.cargo/mutants.toml`, before the crate lands. F1.1a has no Rust. F1.2 ran it over the whole crate. The first run missed 81 mutants and timed out on 16. The timeouts were loops that a mutant could keep from ending: the TOML lexer's cursor, the checker's two least fixpoints and its union-find. Each now walks a bounded range, so a mutant can make it wrong but not endless. The survivors were killed by L14, the new P variants, the lexer's and the parameter's unit tests and `tests/api.rs`. In the second run one mutant survived. It made a pair of rules that one outranks directly pass only if their teams are ranked too, which differs only for two rules of one shape. L14-one-shape-ranked kills it, and a rerun over `check.rs` caught every mutant of that file. The table counts the second run, with that mutant caught. F1.3 and F1.4 run it again over what they add, and F1.4 records the crate's result after its own run.
