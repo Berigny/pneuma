@@ -13,8 +13,8 @@ use evidence_coordinate::{Dictionary, Error, Values};
 use pneuma_lattice::dictionaries::sha256_id;
 use pneuma_lattice::{
     block_kind, block_name, lattice_routes, modes_of, route_outward, BlockKind, Category,
-    Dictionaries, DictionaryName, Mode, Position, Step, LATTICE_PROFILE, NEXT_PRIME, PAIRS, PRIMES,
-    TRIOS,
+    Dictionaries, DictionaryName, Mode, Place, Position, Step, LATTICE_PROFILE, NEXT_PRIME, PAIRS,
+    PRIMES, TRIOS,
 };
 use serde_json::Value;
 
@@ -163,7 +163,12 @@ fn t1_the_canonical_form_is_rfc_8785_as_cer_writes_it() {
 fn t1_dictionaries_load_and_look_up() {
     let all = Dictionaries::load().expect("all 703 load");
     assert_eq!(all.len(), 703);
+    assert!(!all.is_empty());
     assert_eq!(all.lattice().profile(), LATTICE_PROFILE);
+    // A name displays as its profile id.
+    for name in DictionaryName::all() {
+        assert_eq!(name.to_string(), name.profile());
+    }
     let b12 = all.by_profile("pneuma-kinds-b12/0").expect("held");
     let (name, by_id) = all.by_id(b12.id()).expect("held by id");
     assert_eq!(name.profile(), "pneuma-kinds-b12/0");
@@ -195,6 +200,15 @@ fn t1_dictionaries_load_and_look_up() {
         all.holding(Category::block(12).unwrap()).profile(),
         LATTICE_PROFILE
     );
+    // A position's facet id is named only by the dictionary that holds it.
+    let b12 = Category::block(12).unwrap();
+    let node_0 = Position::node(0);
+    let in_lattice = DictionaryName::Lattice;
+    let in_kinds = DictionaryName::Kinds(b12);
+    assert_eq!(in_lattice.facet(b12, node_0).as_deref(), Some("b12.p2"));
+    assert_eq!(in_kinds.facet(kind, node_0).as_deref(), Some("s3.p2"));
+    assert_eq!(in_lattice.facet(kind, node_0), None);
+    assert_eq!(in_kinds.facet(b12, node_0), None);
 }
 
 #[test]
@@ -354,9 +368,62 @@ fn blocks_positions_and_routes_match_lattice_json() {
             Category::CORE.prime(Position::new(i as u8).unwrap())
         );
     }
+    assert_eq!(Category::block(27), None);
     let routes: Vec<[u8; 2]> = serde_json::from_value(lattice["lattice_routes"].clone()).unwrap();
     assert_eq!(routes, lattice_routes());
     assert_eq!(routes.len(), 74);
+}
+
+/// Each position reads as `lattice.json` names it: truth and care are the
+/// centre, and node k is a rest node for 0, 2, 4 and 6, a step node for 1
+/// and 5, and an exit node for 3 and 7 (spec section 1.2; design 2).
+#[test]
+fn positions_are_truth_care_and_rest_step_and_exit_nodes() {
+    let lattice = read_json("lattice.json");
+    let listed = lattice["positions"].as_array().unwrap();
+    assert_eq!(listed.len(), 10);
+    for (position, entry) in Position::all().zip(listed) {
+        assert_eq!(entry["position"], u64::from(position.index()));
+        let name = entry["name"].as_str().unwrap();
+        let node = name.strip_prefix("node ").map(|k| k.parse::<u8>().unwrap());
+        assert_eq!(position.node_number(), node, "{name}");
+        assert_eq!(position.is_centre(), node.is_none(), "{name}");
+        let roles = [position.is_rest(), position.is_step(), position.is_exit()];
+        let expected = match node {
+            None => [false, false, false],
+            Some(0 | 2 | 4 | 6) => [true, false, false],
+            Some(1 | 5) => [false, true, false],
+            Some(3 | 7) => [false, false, true],
+            Some(k) => panic!("node {k}"),
+        };
+        assert_eq!(roles, expected, "{name}");
+    }
+    assert_eq!(Position::new(10), None);
+}
+
+/// A mode reads back from its block and from its plain name, as
+/// `lattice.json` names the six mode blocks; no other block or name is a
+/// mode.
+#[test]
+fn modes_read_back_from_their_blocks_and_names() {
+    let lattice = read_json("lattice.json");
+    let mut modes = Vec::new();
+    for block in lattice["blocks"].as_array().unwrap() {
+        let b = u8::try_from(block["block"].as_u64().unwrap()).unwrap();
+        let name = block["name"].as_str().unwrap();
+        if block["kind"] == "mode" {
+            let mode = Mode::from_block(b).unwrap();
+            assert_eq!((mode.block(), mode.name()), (b, name));
+            assert_eq!(Mode::from_name(name), Some(mode));
+            modes.push(mode);
+        } else {
+            assert_eq!(Mode::from_block(b), None, "{name}");
+            assert_eq!(Mode::from_name(name), None, "{name}");
+        }
+    }
+    assert_eq!(modes, Mode::ALL);
+    assert_eq!(Mode::from_block(27), None);
+    assert_eq!(Mode::from_name("text"), None);
 }
 
 /// A kind is joined only to its parent and its own kinds (spec section 3.2;
@@ -473,6 +540,14 @@ fn addresses_and_steps_read_and_write_back() {
     for text in ["b0.p2", "b12-s3.p9", "b26-s26-s26.p0"] {
         assert_eq!(Step::parse(text).unwrap().to_string(), text);
     }
+    // A place is any category but the core.
+    for text in ["b1", "b12-s3", "b26-s26-s26"] {
+        let place = Place::parse(text).unwrap();
+        assert_eq!(place.to_string(), text);
+        assert_eq!(Some(place.category()), Category::parse(text));
+    }
+    assert_eq!(Place::parse("b0"), None);
+    assert_eq!(Place::parse("b27"), None);
     let kind = Step::parse("b12-s3.p2").unwrap();
     assert_eq!((kind.facet(), kind.prime()), ("s3.p2".to_string(), 137));
     let sound = Step::parse("b3.p2").unwrap();
