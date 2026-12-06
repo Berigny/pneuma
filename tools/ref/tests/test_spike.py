@@ -13,11 +13,15 @@ class Owned(unittest.TestCase):
             out = Path(tmp)
             for rel in ("lattice.json", "stray.json", "dictionaries/pneuma-lattice-0.json",
                         "dictionaries/deeper/x.json", "reason/conformance.json", "grades/x/y.json",
-                        "notes.txt"):
+                        "notes.txt", "lattice.json.orig", "dictionaries/readme.md", "dictionaries/deeper/x.csv",
+                        ".DS_Store", "dictionaries/.hidden", "dictionaries/.cache/x.json"):
                 (out / rel).parent.mkdir(parents=True, exist_ok=True)
                 (out / rel).write_text("{}\n", encoding="utf-8")
+            # Every file directly in the folder and under dictionaries/,
+            # whatever it ends in, but hidden names.
             self.assertEqual(spike.owned(out), {
                 "lattice.json", "stray.json", "dictionaries/pneuma-lattice-0.json", "dictionaries/deeper/x.json",
+                "notes.txt", "lattice.json.orig", "dictionaries/readme.md", "dictionaries/deeper/x.csv",
             })
 
     def test_the_committed_spike_files_are_the_eleven_it_writes(self):

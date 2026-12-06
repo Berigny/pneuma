@@ -1439,12 +1439,14 @@ def cer_checks(cer):
 
 
 def owned(out):
-    """The JSON files this script answers for under out: those directly in
-    it and those under dictionaries/. --check fails on any of them that a
-    fresh run does not write."""
-    paths = [p for p in out.glob("*.json") if p.is_file()]
-    paths += [p for p in (out / "dictionaries").rglob("*.json") if p.is_file()]
-    return {p.relative_to(out).as_posix() for p in paths}
+    """The files this script answers for under out, whatever their names
+    end in: those directly in it and those under dictionaries/, but names
+    that start with "." (docs/contracts/README.md, reading 10). --check
+    fails on any of them that a fresh run does not write."""
+    paths = [p for p in out.iterdir() if p.is_file()]
+    paths += [p for p in (out / "dictionaries").rglob("*") if p.is_file()]
+    rels = (p.relative_to(out) for p in paths)
+    return {r.as_posix() for r in rels if not any(part.startswith(".") for part in r.parts)}
 
 
 USAGE = "usage: make_codes_walks_vectors.py [--check] [--cer DIR]\n"
