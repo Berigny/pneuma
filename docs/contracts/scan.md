@@ -144,7 +144,7 @@ AGENTS.md bars model names from the repository and from commit text beyond the a
 
 ### 5.1 Tests
 
-- **S21.** A listed word fails in any case and beside any separator, and with digits or a camel hump after it, but not inside a longer word or after a hump; a listed pair fails when adjacent, across one line break with the next line's comment or quote markers, and not across a blank line, punctuation or a third word. Model names in fixtures are made-up words whose digests the test lists itself.
+- **S21.** A listed word fails in any case and beside any separator, and with digits or a camel hump after it, but not inside a longer word, at the start of a longer word in capitals, or after a hump; a listed pair fails when adjacent, across one line break with the next line's comment or quote markers, and not across a blank line, punctuation or a third word. Model names in fixtures are made-up words whose digests the test lists itself.
 - **S23.** A path is scanned; the repository's list loads.
 
 ## 6. Commit messages
@@ -278,11 +278,11 @@ With Cargo, for each pure crate present: `cargo tree -p <name> -e normal --prefi
 
 ### 10.4 Tests
 
-- **S42.** Each of the seven names fails in code, a comment and a string; braced imports over one line or several; names inside longer words pass; the list is section 10.1's, entry by entry. Each shape of float literal and each float type in code fails, at its line; integers in every base and with suffixes, ranges, methods and fields on integers, tuple indexes, floats in comments and strings, and longer names holding `f32` or `f64` pass.
+- **S42.** Each of the seven names fails in code, a comment and a string; braced imports over one line or several; names inside longer words pass; the list is section 10.1's, entry by entry. Each shape of float literal and each float type in code fails, at its line; integers in every base and with suffixes, ranges (to names that read as an exponent or a suffix too), methods and fields on integers, tuple indexes (a two-digit one before another too), floats in comments and strings, and longer names holding `f32` or `f64` pass.
 - **S43.** Roots: deny and forbid, split over several attributes; allow, warn, an outer attribute, a comment, a string, a lint without `clippy::` or under another tool's name, and an unclosed attribute deny nothing, nor does a deny that ends before a later allow; any crate's root and the float lint.
 - **S44.** `cargo tree` on a fixture workspace: an impure crate through another crate fails, a dev-dependency does not; output that does not list the crate is `cargo`.
 - **S45.** Clippy on fixture crates, under every pure crate's own settings and without them, as in 10.2.
-- **S57.** Each loosening level of each pure lint and group, inner, outer, in a `cfg_attr`, beside other lints, spaced, in capitals and in a module, fails at the lint's line; other lints, `deny` and `forbid`, comments, strings, calls named `allow`, and another tool's lints pass; the adapter's allow with a reason passes, without one, with a blank one or with a misspelt key fails, and its `warn`, `clippy::all` and `warnings` fail; another crate's float lint and its groups fail, `clippy::all` passes; a run reads each crate's `src/` under its rule, not `pneuma-synth` or tests; the lists are this section's.
+- **S57.** Each loosening level of each pure lint and group, inner, outer, in a `cfg_attr`, beside other lints, spaced, in capitals and in a module, fails at the lint's line; other lints, `deny` and `forbid`, comments, strings, calls named `allow`, brackets that no `#` opens, a lint inside a bracketed item of a list, and another tool's lints pass; the adapter's allow with a reason passes, without one, with a blank one or with a misspelt key fails, and its `warn`, `clippy::all` and `warnings` fail; another crate's float lint and its groups fail, `clippy::all` passes; a run reads each crate's `src/` under its rule, not `pneuma-synth` or tests; the lists are this section's.
 - **S46.** A run over a fixture repository: sources, roots and missing files of the crates present, the adapter, tests, other crates and other files; trees through Cargo; the repository passes.
 
 ## 11. The word-to-prime check
@@ -320,7 +320,7 @@ So a list of counts, sizes or versions beside words is no table once one of them
 ### 11.4 Tests
 
 - **S47.** Tables fail: keyed by word, nested, keyed records, rows either way round, records with named fields, decimal strings, a table with one more word beside an empty string, phrases, other scripts, the last lattice primes, two tables in one file; in TOML under a header, inline, as arrays of tables and in other bases; in CSV with and without a header, quoted, with doubled quotes and a quote inside a cell, with CRLF.
-- **S48.** Two words; a word beside a number that is not prime, negative, past 64 bits or a decimal string of one, `"0"` among them; decimal strings with a leading zero or a sign; primes past the lattice; text that is not a word, a carriage return inside a CSV cell among them; floats; words and primes in different slots; lists of primes; other file types; empty files. Rows of 1,000 and 10,000 decimal strings and an element of 2,000 fields open almost no slots (`slots`), rows that mix words and integers no more than the bound, and a table in the first cells of wide rows is still found.
+- **S48.** Two words; a word beside a number that is not prime, negative, past 64 bits or a decimal string of one, `"0"` among them; decimal strings with a leading zero or a sign; primes past the lattice; text that is not a word, a carriage return inside a CSV cell among them; floats; words and primes in different slots; lists of primes; other file types; empty files. Rows of 1,000 and 10,000 decimal strings and an element of 2,000 fields open almost no slots (`slots`), rows that mix words and integers no more than the bound, and a table in the first cells of wide rows is still found; two words beside two integers open exactly four slots, and a null, a boolean and a float beside them none.
 - **S49.** The lattice's own data passes; the same table at a near path fails; the lattice's vectors fail at another path.
 - **S50.** JSON and TOML that do not parse, at their line, a line break inside a string among them; a data file that is not UTF-8; the JSON reader against `serde_json` on 34 inputs, escapes and surrogate pairs, and its depth.
 - **S51.** The lattice primes are `lattice.json`'s 270; a run reads every data file; the repository passes.
@@ -358,7 +358,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S8 | A term of several pieces split by spaces, hyphens, underscores and a line break | One hit, at its first line |
 | S9 | A shorter term inside a longer one | The longest term, once |
 | S10 | A term that begins an alias of one or several words, with and without the rest after it | No hit where the whole rest follows, in any case or a plural; each word but the last ends on a boundary |
-| S11 | Terms in code spans that name a file or an id, in bare spans, unclosed runs and fenced blocks | Spans that name a file or an id pass; bare spans, unclosed runs and fences are scanned |
+| S11 | Terms in code spans that name a file or an id, in bare spans, in spans whose dot follows a space or a bracket, unclosed runs and fenced blocks | Spans that name a file or an id pass; bare spans, those dots, unclosed runs and fences are scanned |
 | S12 | Terms inside and after section 2 of the design, and the same text at another path | Only the design's section 2 passes |
 | S13 | Every ordinary word in prose, comments, bindings, literals and values | No finding |
 | S14 | Every ordinary word in 23 declared forms, and in code spans in a heading | One finding per form; none in a span that names a file, one in a bare span |
@@ -450,10 +450,14 @@ None: the scan has no rule text. Its lists are data the tests load, and each lis
 | F0.4, `data.rs` and `deletes.rs` again | 193 | 0 | 175 | 17 | 1 | 0 |
 | F0.4, `integer` and `crate_root` again | 30 | 0 | 30 | 0 | 0 | 0 |
 | F0.4, the JSON reader's `string` again | 36 | 0 | 36 | 0 | 0 | 0 |
+| F0 fixes, the lines they change (`--in-diff`) | 259 | 0 | 194 | 17 | 31 | 17 |
+| F0 fixes, the functions that held survivors again | 85 | 0 | 85 | 0 | 0 | 0 |
 
 F0.3's one exclusion is equivalent: `Names::is_empty` is always false, because a names list never loads empty (`empty-names`). Earlier runs found the survivors that the tests named in S10, S11, S15, S16, S25 and S28 now kill: a two-word alias with a word that ends in a digit, a blanked span of wide characters before a later line, the reader's handling of fences, escapes, lifetimes, numbers, raw strings and generics, an allow pattern that reaches back into the line before, a blank line of spaces before a lone trailer, and `Check`'s display. The readers walk their text with character iterators rather than index cursors, and TOML keys come from the `toml` crate's parser, so no mutant can stall a reader into a timeout.
 
 A first F0.4 run over the whole crate was stopped when it stalled on the JSON reader's cursor: a mutant that stops it moving never ends. The reader's loops, and the lattice's sieve, are now bounded by their input (reading 35), and no run since has timed out. The second run's 43 survivors are dead: the JSON reader's surrogate pairs and its offsets for a line break in a string (S50); the CSV reader's quotes, doubled quotes and line ends (S47, S48), whose rewrite as one pass over characters also leaves no mutant that changes nothing; the mark's line, now read before and after the call (S53); the test-item reader's brackets, its start after the attribute and an attribute left open at the end of a file (S54); a leading zero and an empty string beside a word (S47, S48); and another tool's lints of the same names and a deny that ends before a later allow (S43). The reruns confirm it.
+
+The F0 review's fixes ran it with `--in-diff` over the lines they change in `src/` since F0.4. Its 31 survivors are dead: a dot after a space or a bracket in a code span (S11); a word in capitals that starts with a listed name (S21); the exact count of slots, beside a null, a boolean and a float (S48); brackets that no `#` opens and a bracketed item in a lint list (S57); and a two-digit tuple index and ranges to names that read as an exponent or a suffix (S42). The rest changed nothing a case could see: a helper that measured each number, whose work the scan of the next word repeats, and an attribute's tokens read from one token earlier or later. Its 17 timeouts were mutants that stopped the float scan's or the lint level reader's cursor. Both now walk without a cursor: a run's words split at its dots, and each attribute from its `[`. The rerun, over the functions that held the survivors, kills all 85 mutants, with no timeout.
 
 ## How this was checked
 
