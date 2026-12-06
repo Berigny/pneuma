@@ -692,7 +692,8 @@ fn decide(
         })
         .collect();
     // A stable sort, so two instances of one rule with one sorted body keep
-    // the order of their bindings.
+    // the order of their bindings: each binding compared as its (variable,
+    // value) pairs, sorted by variable, strings by their bytes (4.6).
     candidates.sort_by(|a, b| (&a.rule, &a.body).cmp(&(&b.rule, &b.body)));
 
     Ok(Stage {

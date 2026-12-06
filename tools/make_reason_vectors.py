@@ -386,6 +386,11 @@ X28 = ruleset("x28", given("fa") + derived("p", "q", "u", "v", "m", "r", "s"),
               conflicts=[pair("zc", "p", "q", undecided=True), pair("bc", "u", "v", undecided=True),
                          pair("ac", "r", "s", undecided=True)])
 
+# Two bindings of one rule that give one sorted body: the candidates keep
+# the order of their bindings, not of their heads.
+X29 = ruleset("x29", given("link", args=(T, T)) + derived("p"),
+              [rule("rp", ["p", "?y"], ["link", "?x", "?y"], ["link", "?y", "?x"])])
+
 
 def A(*atom):
     return tuple(atom)
@@ -567,6 +572,8 @@ CASES = [
       "undecided": [undecided("ac", ["t1"], ["rr", "rs"]), undecided("bc", ["t1"], ["ru", "rv"]),
                     undecided("zc", ["t1"], ["rp", "rq"])],
       "stage_undecided": [["bc", "zc"], ["ac"]]}),
+    ("X29", X29, [A("link", "t1", "t2"), A("link", "t2", "t1")], [], [],
+     {**held(A("p", "t1"), A("p", "t2")), "candidate_heads": [[["p", "t2"], ["p", "t1"]]]}),
 ]
 
 # X12: the removal of each part, recorded for two sets.
@@ -946,6 +953,9 @@ def assert_claims(name, expect, claims):
     if "stage_undecided" in claims:
         require([[u["conflict"] for u in st["undecided"]] for st in result["trace"]] == claims["stage_undecided"],
                 f"{name}: each stage's undecided records")
+    if "candidate_heads" in claims:
+        require([[c["head"] for c in st["candidates"]] for st in result["trace"]] == claims["candidate_heads"],
+                f"{name}: each stage's candidates")
     for got_why, want_why in zip(expect.get("why", []), claims.get("why", [])):
         if want_why is None:
             require(got_why is None, f"{name}: why {got_why}")

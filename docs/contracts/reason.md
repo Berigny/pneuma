@@ -205,13 +205,14 @@ Each is exceeded when the total is greater than it. At a stage the order is: `ma
 
 ### 4.6 The run and its trace
 
-A run is `{held, undecided, trace}`: every held head, sorted; every undecided record, sorted by conflict and key; and one trace entry per stage, `{stage, predicates, candidates, held, undecided}`, its undecided records sorted the same way, whatever order the text lists conflicts in. A candidate is `{rule, kind, head, body, fate}`, its body instantiated and sorted, its fate one of `held`, `overturned`, `blocked`, `outranked`, `undecided`, with `overturned_by`, `blocked_by`, `outranked_by` or `against` when they apply. Candidates sort by rule and body. Every list is sorted, so no output depends on the order of rules, facts, overturn conditions, conflicts, outranking pairs or body atoms. Strings sort by their bytes, and atoms as lists of strings, element by element, a list before any longer list it begins.
+A run is `{held, undecided, trace}`: every held head, sorted; every undecided record, sorted by conflict and key; and one trace entry per stage, `{stage, predicates, candidates, held, undecided}`, its undecided records sorted the same way, whatever order the text lists conflicts in. A candidate is `{rule, kind, head, body, fate}`, its body instantiated and sorted, its fate one of `held`, `overturned`, `blocked`, `outranked`, `undecided`, with `overturned_by`, `blocked_by`, `outranked_by` or `against` when they apply. Candidates sort by rule and body; two candidates of one rule with one sorted body keep the order of their bindings, each binding compared as its list of (variable, value) pairs sorted by variable, strings by their bytes (X29). Every list is sorted, so no output depends on the order of rules, facts, overturn conditions, conflicts, outranking pairs or body atoms. Strings sort by their bytes, and atoms as lists of strings, element by element, a list before any longer list it begins.
 
 ### 4.7 Tests
 
-- **X1-X8, X10, X11, X17, X18, X21-X28** (`conformance.json`). Each gives its held atoms, undecided records or error, and its trace.
+- **X1-X8, X10, X11, X17, X18, X21-X29** (`conformance.json`). Each gives its held atoms, undecided records or error, and its trace.
 - **X27.** Keys in their declared order: a pair conflict with `key_b = [1, 0]` compares `x`'s first argument with `y`'s second, so `x(t1, t2)` and `y(t2, t1)` conflict and `x(t1, t2)` and `y(t1, t2)` do not; with `key_b = [0, 1]` the other way round; a functional key `[1, 0]` is undecided as `[t2, t1]`, and the built-in that reads it binds its variables in that order.
 - **X28.** Three conflicts written `zc`, `bc`, `ac`: stage 1's records come as `bc` then `zc`, and the run's as `ac`, `bc`, `zc`, though `ac` is stage 2's.
+- **X29.** `p(?y) <- link(?x, ?y), link(?y, ?x)` on `link(t1, t2)` and `link(t2, t1)` gives two candidates with one sorted body; `p(t2)`'s comes first, its binding `?x = t1` sorting first, though `p(t1)` sorts before `p(t2)`.
 - **Every X case**, in the generator, gives the same outcome under 64 seeded shuffles and a reversal of every list; F1.3's tests run every permutation up to 8 items, else 2,000 seeded ones (foundation 5.2, reading 32).
 - **X1-two.** Two overturn conditions, one with two targets, so that their order is tried: a candidate both match names both, in either order.
 - **X11, X21.** A limit or a clash at a later stage leaves nothing held.
@@ -368,6 +369,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | X26 | an argument of every kind but `enum`, at its edges (`b0`, `b26-s26-s26`, the seq 2^64), and constants of kinds in a body | each fact read, and the constants matched |
 | X27 | a pair conflict `rev` of `x` and `y`, `key_a = [0, 1]`, `key_b = [1, 0]`, `may_be_undecided`; facts `f(t1, t2)` and `g(t2, t1)` (X27-same-order: `g(t1, t2)`); X27-ascending and X27-ascending-same-order: `key_b = [0, 1]`; X27-builtin: a functional conflict `pc` on `w` keyed `[1, 0]`, with `flag(?a, ?b) <- undecided:pc(?a, ?b)` | `rev` undecided over `[t1, t2]` (X27-same-order: both held); X27-ascending holds both, and X27-ascending-same-order leaves them undecided; X27-builtin: `pc` undecided over `[t2, t1]`, and `flag(t2, t1)` held |
 | X28 | conflicts written `zc`, `bc`, `ac`, each `may_be_undecided`: `zc` and `bc` at stage 1, `ac` at stage 2, which reads `m` | stage 1's records `bc` then `zc`, stage 2's `ac`; the run's `ac`, `bc`, `zc` |
+| X29 | `p(?y) <- link(?x, ?y), link(?y, ?x)` on `link(t1, t2)` and `link(t2, t1)` | `p(t1)` and `p(t2)` held; the trace lists `p(t2)`'s candidate first, by its binding |
 
 ### The checker
 
@@ -499,7 +501,7 @@ The expected outcomes of foundation 5.2's table, recomputed by the generator.
 | X9, X13-X16, X20: refused | each refused with the lint above | Confirmed |
 | X10: why-not names `m` missing | `missing: [m(t1)]` | Confirmed |
 | X11: `Limit` error; nothing concluded | `limit` `max_candidates` at stage 5; no run | Confirmed |
-| X12: removing any one part changes some case | true for every part of the 32 accepted sets | Confirmed |
+| X12: removing any one part changes some case | true for every part of the 33 accepted sets | Confirmed |
 | X17: both held | `warrant(t1, open)`, `warrant(t1, walk)` | Confirmed |
 | X18: why-not comes from the trace | every reason from the trace's candidates and fates | Confirmed |
 | X19: one id and hash | one hash for both texts, another after a parameter change | Confirmed |
@@ -623,6 +625,7 @@ Where the design and the foundation are unclear or silent, and the reading taken
 50. **No match has no condition.** Reading: `abstain-no-match` has an empty body, so it applies to every query no hit survives and loses to any other reason that applies, and a query where none verified lists it among the reasons that applied. An overturn condition reading an eligible match would keep it off that list but change no abstain reason, so removal would flag it as deciding nothing (design 9, "Lesson from DSS"); F3.3d decides how the query's `why_not` shows it.
 51. **Confirmation outranks retirement.** Foundation 3.3's draft has retirement outrank confirmation. Reading: the other way round. Design 5 retires, after a move, "the links its old category path confirmed", and question 19's default keeps those its new path supports, so a move retires a link in force that no checked fact confirms any longer, and a pair that a verified quote, the person's joint use or a shared kind still confirms keeps its link (N5-quote, N5-joint-use, N5-kind). Plain code proposes a moved pair again with its current facts, and `in_force(a, b)`, which the draft does not list, is a confirmed link no event has retired.
 52. **Limits and size.** Reading: the limits are drafts, 100,000 of each for a batch of records or uses and 1,000,000 for a query or an idle-pass batch, and the decay set's are 0, since it holds no rule; gate C and F3.4 set them from measured batches. The rule text is written one table per entry, 558 lines without comments or blank lines against design 9's estimate of 150-300, since the table form reads better in review; the vectors' inline form would take about a third of that.
+53. **Candidates of one rule with one body.** 4.6 sorts candidates by rule and body, but two bindings can give one sorted body, as `link(?x, ?y), link(?y, ?x)` does under `?x = t1, ?y = t2` and its mirror. Reading: such candidates keep the order of their bindings, each compared as its list of (variable, value) pairs sorted by variable, strings by their bytes, which both engines' sort keeps since it is stable; X29 shows it, its head order being the other way round.
 
 ## Done when
 

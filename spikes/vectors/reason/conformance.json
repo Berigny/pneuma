@@ -8831,6 +8831,117 @@
       }
     },
     {
+      "name": "X29",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x29/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"link\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?y\"], body = [[\"link\", \"?x\", \"?y\"], [\"link\", \"?y\", \"?x\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "link",
+            "t1",
+            "t2"
+          ],
+          [
+            "link",
+            "t2",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x29/0",
+        "hash": "sha256:a16eb2a48397f5422898f5680ff6db21c309aa20f49f0c6029f1a79f5851dfbc",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "p",
+              "t1"
+            ],
+            [
+              "p",
+              "t2"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "rp",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "link",
+                      "t1",
+                      "t2"
+                    ],
+                    [
+                      "link",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "rp",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "link",
+                      "t1",
+                      "t2"
+                    ],
+                    [
+                      "link",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "t1"
+                ],
+                [
+                  "p",
+                  "t2"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "X12-x5",
       "input": {
         "rules": [
