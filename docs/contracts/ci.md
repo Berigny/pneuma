@@ -404,6 +404,11 @@ For F0.6, on 2026-12-06:
 - Both workflow files read the same through this repository's reader and a full YAML library.
 - Not run: the workflows on GitHub's runners, the manual run with `stable_fails` that shows a failing `stable` job leaves the run passing, and the `macos` job on `macos-latest`. They are first seen in the first runs after a push.
 
+On GitHub's runners, on 2026-12-06, the checks F0.5 and F0.6 could not run here:
+
+- The push run of commit 09fab93 (run 47652809240) passed all ten jobs. The `rust`, `no-network` and `macos` jobs each printed `rustc 1.100.1 (20ddd0171 2026-11-25)` and the check's two lines, the second `char::UNICODE_VERSION is 18.0.0, as recorded beside the pin`, on `ubuntu-latest` and on `macos-latest`. The `no-network` job's canary failed to connect inside the namespace and its release tests passed there.
+- The manual run with `stable_fails` set (run 47653169088) failed the `stable` job and passed the run; the other nine jobs passed.
+
 For the F0 review's fixes, on 2026-12-06:
 
 - `python3 -B -m unittest discover -s tools/tests -t tools`, as root, with J2 and J3 making namespaces here; `cargo test -p pneuma-scan --test workflows` (J45).
