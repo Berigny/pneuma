@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import canary
@@ -193,6 +194,28 @@ class Canary(unittest.TestCase):
         self.assertIn(f"TCP connect to 127.0.0.1:{port} connected", done.stdout)
         self.assertIn("lookup of localhost found", done.stdout)
         self.assertIn("canary: FAILED", done.stdout)
+
+    def test_j42_the_canary_fails_unless_both_attempts_pass(self):
+        connect_ok = (True, "failed: network is unreachable")
+        lookup_ok = (True, "failed: temporary failure in name resolution")
+        for connect, lookup in (
+            (connect_ok, (False, "found 1 address(es)")),
+            ((False, "connected"), lookup_ok),
+            ((False, "connected"), (False, "found 1 address(es)")),
+        ):
+            out = io.StringIO()
+            with unittest.mock.patch.object(canary, "try_connect", return_value=connect), unittest.mock.patch.object(
+                canary, "try_lookup", return_value=lookup
+            ):
+                self.assertEqual(canary.main([], out=out), 1, (connect, lookup))
+            self.assertIn("canary: FAILED", out.getvalue())
+            self.assertNotIn("canary: passed", out.getvalue())
+        out = io.StringIO()
+        with unittest.mock.patch.object(canary, "try_connect", return_value=connect_ok), unittest.mock.patch.object(
+            canary, "try_lookup", return_value=lookup_ok
+        ):
+            self.assertEqual(canary.main([], out=out), 0)
+        self.assertIn("canary: passed: nothing leaves this namespace", out.getvalue())
 
     def test_j7_bad_arguments_exit_2(self):
         for argv in (["--connect", "nohost"], ["--connect", "h:0"], ["--connect"], ["--other", "x"]):

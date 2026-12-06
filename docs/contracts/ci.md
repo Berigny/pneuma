@@ -73,6 +73,7 @@ It fails, exit 1, when either succeeds, and when either fails another way, since
 - **J5.** A lookup that fails with `EAI_AGAIN` passes; one that fails with `EAI_NONAME`, `EAI_FAIL` or another error fails, and so does one that finds an address.
 - **J6.** Run outside any namespace against a listening socket on `127.0.0.1` and the name `localhost`, the canary exits 1 and says that it connected and found the name: the job fails if the canary connects.
 - **J7.** Bad arguments exit 2; the defaults are the public address and name above.
+- **J42.** With only the connect passing, only the lookup, or neither, the canary exits 1 with its `FAILED` line; with both, it exits 0 and says it passed.
 
 ## 3. The workflow test
 
@@ -344,6 +345,7 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J39 | `ci.yml` without `pull_request` or `push` | Each fails |
 | J40 | Each rule removed in turn, against its planted fault | The fault passes only without its rule |
 | J41 | A pin and a workflow with problems, one that cannot be read, one missing | The path and each problem, exit 1 |
+| J42 | The canary with only the connect passing, only the lookup, neither, and both | Exit 1 and `FAILED` for the first three; exit 0 and `passed` for both |
 | J43 | Each step of `GUARDS` removed, changed, late, soft or with a shell; its job soft or removed | Each fails |
 | J44 | The `rust` job's toolchain tests removed, changed, twice, soft or with a shell; the job soft or renamed | Each fails |
 | J45 | The workflows' text, through `cargo test`; each step of `GUARDS` removed, changed or soft, its job soft or renamed | No problem on the repository; each fault fails |
