@@ -10,7 +10,7 @@ Pneuma copies replies from bytes on the machine, writes each capture at once to 
 
 Phase 0: decisions, contract and spikes (design section 10). Nothing to install yet.
 
-The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md)) is in Rust under `crates/`: the lattice and its dictionaries, loaded through CER's `evidence-coordinate`; movement rules and derived walks; codes, queries and factor rows; shared depth. `cargo test` checks them against `spikes/vectors/` and runs the Node round trip; `cargo test --release` adds the all-pairs depth test.
+The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md)) is in Rust under `crates/`: the lattice and its dictionaries, loaded through CER's `evidence-coordinate`; movement rules and derived walks; codes, queries and factor rows; shared depth. `cargo test` checks them against `spikes/vectors/` and runs the Node round trip; `cargo test --release` adds the all-pairs depth test. `rust-toolchain.toml` pins the Rust release they build with; `rustup toolchain install`, run in the repository, installs it.
 
 ## Documents
 
