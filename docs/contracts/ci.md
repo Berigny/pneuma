@@ -45,7 +45,7 @@ Steps 5 and 6 name `bash tools/offline.sh enter {0}` as their shell. GitHub writ
 
 - **`open`** fails, exit 1, when `unshare` or `nsenter` is missing. It then makes a user namespace holding a network namespace, `unshare --user --map-current-user --net`, and where user namespaces are off, a network namespace through sudo, `sudo -n unshare --net`; when neither works it fails. A holder process, which only sleeps, keeps the namespace alive from step to step. The record, in `$RUNNER_TEMP/pneuma-offline`, holds the holder's process id, the way the namespace was made and the namespace's id as `/proc` names it (`net:[<inode>]`). `open` fails if the holder does not start within ten seconds, if its namespace cannot be read, or if it is the caller's own, and then leaves no record; it fails too if a namespace is already open.
 - **`enter SCRIPT`** fails unless the holder still holds the recorded namespace, which is not the caller's own, so a holder that has gone cannot leave its process id to an unrelated process. It runs `bash --noprofile --norc -eo pipefail SCRIPT`, as GitHub runs a bash step, in the namespace, as the caller's own user: in a user namespace through `nsenter --preserve-credentials`; through sudo with `nsenter --setuid --setgid` of the caller, the environment kept and `PATH` and `HOME` passed. The script holds no capability the caller lacks, so file permissions hold inside as they do outside.
-- **`close`** ends the holder and removes the record. The job does not call it: the runner ends a job's processes when the job ends.
+- **`close`** ends the holder and removes the record: the files `pid`, `pid.new`, `mode` and `net`, then the folder, which is then empty. It removes nothing else: a folder that holds any other file or folder, or that is a link, is refused, exit 1, with nothing removed, since `PNEUMA_OFFLINE_DIR` may name any folder. A failed `open` removes its record the same way. The job does not call it: the runner ends a job's processes when the job ends.
 - A new network namespace holds only its loopback interface, which stays down, so nothing sent inside it can leave, not even to the machine's own services.
 
 ### 1.3 Tests
@@ -53,6 +53,7 @@ Steps 5 and 6 name `bash tools/offline.sh enter {0}` as their shell. GitHub writ
 - **J1.** `open` fails with `offline: unshare is missing` when `unshare` is not on the path, and with `offline: nsenter is missing` when only `nsenter` is not, leaving no record. `enter` with no namespace open fails, and an unknown command exits 2.
 - **J2.** Where a namespace can be made: a step entered twice sees the same network namespace, not the caller's, as the caller's own user, with no capability for a caller that is not root; the canary passes there; a failing command and a failing pipeline fail the step; a second `open` fails; after `close`, `enter` fails.
 - **J3.** Where a namespace can be made: `enter` fails when the holder has gone.
+- **J46.** `close` with nothing open passes; a stale record and an empty folder are removed; a folder that also holds another file, a hidden one, or a record's name as a folder, and a link to a folder, are refused and kept whole.
 
 J2 and J3 are skipped, saying so, where no namespace can be made; the job's steps 4 to 6 run the same path on every push in any case.
 
@@ -349,6 +350,7 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J43 | Each step of `GUARDS` removed, changed, late, soft or with a shell; its job soft or removed | Each fails |
 | J44 | The `rust` job's toolchain tests removed, changed, twice, soft or with a shell; the job soft or renamed | Each fails |
 | J45 | The workflows' text, through `cargo test`; each step of `GUARDS` removed, changed or soft, its job soft or renamed | No problem on the repository; each fault fails |
+| J46 | `close` with nothing, a stale record, an empty folder, a folder holding anything else, a link | Exit 0 and removed for the first three; exit 1 and kept whole for the rest |
 
 ## Claims
 

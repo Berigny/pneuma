@@ -19,8 +19,10 @@
 # loopback, which stays down, so nothing it sends can leave.
 #
 # The namespace's record lives in $PNEUMA_OFFLINE_DIR, by default
-# $RUNNER_TEMP/pneuma-offline, else $TMPDIR/pneuma-offline. PNEUMA_OFFLINE_MODE
-# (user or sudo) picks one way of making it, for tests.
+# $RUNNER_TEMP/pneuma-offline, else $TMPDIR/pneuma-offline: the files pid,
+# pid.new, mode and net. close removes those files and then the folder, and
+# refuses, removing nothing, a folder that holds anything else or is a link.
+# PNEUMA_OFFLINE_MODE (user or sudo) picks one way of making it, for tests.
 set -euo pipefail
 
 dir="${PNEUMA_OFFLINE_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/pneuma-offline}"
@@ -56,6 +58,33 @@ read_record() {
     fail "the namespace's holder shares this shell's network"
 }
 
+# The files of a record.
+RECORD="pid pid.new mode net"
+
+# Whether $dir is a folder, not a link, that holds only a record's files.
+only_record() {
+  [ -d "$dir" ] && [ ! -L "$dir" ] || return 1
+  local f
+  for f in "$dir"/* "$dir"/.[!.]* "$dir"/..?*; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    [ -f "$f" ] && [ ! -L "$f" ] || return 1
+    case " $RECORD " in
+      *" ${f##*/} "*) ;;
+      *) return 1 ;;
+    esac
+  done
+}
+
+# Removes the record's files from $dir, then $dir, which is then empty:
+# nothing else is ever removed.
+remove_record() {
+  local f
+  for f in $RECORD; do
+    rm -f -- "$dir/$f"
+  done
+  rmdir -- "$dir"
+}
+
 # Ends the holder in $dir, if it still holds the namespace $dir/net names,
 # and removes the record.
 end_holder() {
@@ -70,7 +99,7 @@ end_holder() {
       fi
     fi
   fi
-  rm -rf -- "$dir"
+  remove_record
 }
 
 open_namespace() {
@@ -117,7 +146,7 @@ open_namespace() {
     if [ -n "$pid" ]; then
       if [ "$mode" = sudo ]; then sudo -n kill "$pid" || true; else kill "$pid" || true; fi
     fi
-    rm -rf -- "$dir"
+    remove_record || true
     [ -n "$pid" ] || fail "the namespace's holder did not start"
     [ -n "$net" ] || fail "cannot read the namespace's holder"
     fail "the namespace's holder shares this shell's network"
@@ -147,7 +176,8 @@ enter_namespace() {
 }
 
 close_namespace() {
-  [ -e "$dir" ] || return 0
+  [ -e "$dir" ] || [ -L "$dir" ] || return 0
+  only_record || fail "$dir is not only a namespace's record; nothing removed"
   end_holder
 }
 

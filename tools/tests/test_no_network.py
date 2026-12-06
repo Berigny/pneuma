@@ -118,6 +118,47 @@ class Namespace(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("no namespace is open", done.stderr)
 
+    def test_j46_close_removes_only_a_record(self):
+        # Nothing open: nothing to do.
+        self.assertEqual(offline(self.state, "close").returncode, 0)
+        # A stale record, whose holder is gone, is removed with its folder.
+        self.state.mkdir()
+        for name, text in (("pid", "999999999"), ("pid.new", "1"), ("mode", "user"), ("net", "net:[1]")):
+            (self.state / name).write_text(text + "\n")
+        done = offline(self.state, "close")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse(self.state.exists())
+        # An empty folder holds nothing to lose.
+        self.state.mkdir()
+        self.assertEqual(offline(self.state, "close").returncode, 0)
+        self.assertFalse(self.state.exists())
+        # A folder that holds anything else, beside a record or not, is kept
+        # whole.
+        for other in ("notes.txt", ".hidden", "..dots", "pid.old"):
+            self.state.mkdir()
+            (self.state / "mode").write_text("user\n")
+            (self.state / other).write_text("kept\n")
+            done = offline(self.state, "close")
+            self.assertEqual(done.returncode, 1, other)
+            self.assertIn("is not only a namespace's record; nothing removed", done.stderr)
+            self.assertEqual((self.state / other).read_text(), "kept\n")
+            self.assertTrue((self.state / "mode").exists())
+            shutil.rmtree(self.state)
+        # A record's name that is a folder, and a folder reached through a
+        # link, are kept too.
+        self.state.mkdir()
+        (self.state / "net").mkdir()
+        self.assertEqual(offline(self.state, "close").returncode, 1)
+        self.assertTrue((self.state / "net").is_dir())
+        shutil.rmtree(self.state)
+        target = self.tmp / "target"
+        target.mkdir()
+        (target / "mode").write_text("user\n")
+        self.state.symlink_to(target)
+        self.assertEqual(offline(self.state, "close").returncode, 1)
+        self.assertTrue((target / "mode").exists())
+        self.state.unlink()
+
     @unittest.skipUnless(NAMESPACES, "no network namespace can be made here")
     def test_j3_enter_refuses_when_the_holder_is_gone(self):
         self.assertEqual(offline(self.state, "open").returncode, 0)
