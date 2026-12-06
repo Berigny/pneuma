@@ -9,8 +9,8 @@ mod common;
 
 use std::process::{Command, Stdio};
 
-use common::{config, terms, what, Fixture};
-use pneuma_scan::{digest, files, run, run_checks, run_without, Check, Input, NAMES};
+use common::{config, stand_in, terms, what, Fixture};
+use pneuma_scan::{digest, files, run, run_checks, run_without, CargoCommand, Check, Input, NAMES};
 
 /// A term that is not ordinary and no alias may follow.
 fn term() -> String {
@@ -41,40 +41,159 @@ fn summary(findings: &[pneuma_scan::Finding]) -> Vec<String> {
     findings.iter().map(ToString::to_string).collect()
 }
 
+/// The fixture of `planted`, made a Cargo workspace with a plant for each
+/// of the other four checks: a pure crate whose root names std's file
+/// module, a crate that names SQLite as a dependency, a table of words
+/// mapped to lattice primes, and an unmarked removal. Its lockfile is
+/// written, so Cargo runs with `--locked`.
+fn planted_all() -> (Fixture, String) {
+    let (f, message) = planted();
+    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n";
+    f.workspace(
+        &[
+            ("pneuma-lattice", ""),
+            (
+                "pneuma-vault",
+                &format!("[dependencies]\n{}\n", stand_in("rusqlite", "")),
+            ),
+        ],
+        &[("rusqlite", "0.43.0", "")],
+    );
+    f.write(
+        "crates/pneuma-vault/src/lib.rs",
+        b"#![deny(clippy::float_arithmetic)]\n",
+    );
+    f.write("crates/pneuma-lattice/clippy.toml", b"");
+    f.write(
+        "crates/pneuma-lattice/src/lib.rs",
+        format!("{roots}pub use std::fs;\n").as_bytes(),
+    );
+    f.write(
+        "data/words.json",
+        b"{\"north\": 2, \"south\": 3, \"east\": 5}\n",
+    );
+    f.write(
+        "tools/clean.rs",
+        b"fn clean(p: &str) {\n    let _ = std::fs::remove_file(p);\n}\n",
+    );
+    let lock = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .args(["generate-lockfile", "--offline", "--quiet"])
+        .current_dir(&f.root)
+        .status()
+        .expect("cargo runs");
+    assert!(lock.success());
+    (f, message)
+}
+
 #[test]
 fn s28_each_check_finds_its_own_plant() {
-    let (f, message) = planted();
+    let (f, message) = planted_all();
     let t = term();
+    let cargo = CargoCommand::new(&f.root, &["--locked", "--offline"]);
     let input = Input {
         root: &f.root,
         messages: Some(&message),
+        cargo: Some(&cargo),
     };
-    let leak = format!("docs/a.md:3: {t}");
     let all = summary(&run(input).expect("a run"));
-    assert_eq!(all.len(), 3, "{all:?}");
-    assert_eq!(all[0], leak);
-    assert!(all[1].starts_with("docs/b.md:1: model name "), "{all:?}");
-    assert_eq!(all[2], format!("commit 1:3: {t}"));
-    // Removing each check removes its finding and only its finding.
-    for (check, gone) in [(Check::Leak, 0), (Check::Names, 1), (Check::Commits, 2)] {
-        let without = summary(&run_without(check, input).expect("a run"));
-        let mut want = all.clone();
-        want.remove(gone);
-        assert_eq!(without, want, "without {check}");
+    assert_eq!(all.len(), 7, "{all:?}");
+    let want = [
+        (
+            Check::Purity,
+            "crates/pneuma-lattice/src/lib.rs:2: std::fs".to_owned(),
+        ),
+        (
+            Check::Primes,
+            "data/words.json:1: words mapped to lattice primes".to_owned(),
+        ),
+        (Check::Leak, format!("docs/a.md:3: {t}")),
+        (Check::Names, "docs/b.md:1: model name ".to_owned()),
+        (
+            Check::Deletes,
+            "tools/clean.rs:2: remove_file without DELETE-OK".to_owned(),
+        ),
+        (
+            Check::Deps,
+            "crates/pneuma-vault/Cargo.toml:0: rusqlite as a dependency".to_owned(),
+        ),
+        (Check::Commits, format!("commit 1:3: {t}")),
+    ];
+    for (found, (check, line)) in all.iter().zip(&want) {
+        assert!(found.starts_with(line.as_str()), "{check}: {found}");
     }
-    assert_eq!(Check::ALL.len(), 3);
+    // Removing each check removes its finding and only its finding.
+    for (gone, (check, _)) in want.iter().enumerate() {
+        let without = summary(&run_without(*check, input).expect("a run"));
+        let mut rest = all.clone();
+        rest.remove(gone);
+        assert_eq!(without, rest, "without {check}");
+    }
+    assert_eq!(Check::ALL.len(), 7);
     for check in Check::ALL {
         assert_eq!(check.to_string(), check.code());
+        assert!(want.iter().any(|(c, _)| *c == check));
     }
     let codes: Vec<&str> = Check::ALL.iter().map(|c| c.code()).collect();
-    assert_eq!(codes, ["leak", "names", "commits"]);
-    // No messages: nothing for the commit check to read.
+    assert_eq!(
+        codes,
+        ["leak", "names", "commits", "primes", "deps", "purity", "deletes"]
+    );
+    // No messages: nothing for the commit check to read. No Cargo: nothing
+    // for the dependency check, nor for the purity check's trees.
     let no_messages = Input {
+        messages: None,
+        ..input
+    };
+    assert_eq!(summary(&run(no_messages).expect("a run")), all[..6]);
+    let no_cargo = Input {
+        cargo: None,
+        ..input
+    };
+    assert_eq!(summary(&run(no_cargo).expect("a run")), {
+        let mut v = all.clone();
+        v.remove(5);
+        v
+    });
+    assert!(run_checks(&[], input).expect("a run").is_empty());
+    // Each check alone finds its own plant only.
+    for (k, (check, _)) in want.iter().enumerate() {
+        assert_eq!(
+            summary(&run_checks(&[*check], input).expect("a run")),
+            all[k..=k],
+            "{check} alone"
+        );
+    }
+}
+
+#[test]
+fn s28_the_purity_check_reads_trees_only_through_cargo() {
+    let (f, _) = planted_all();
+    f.write(
+        "crates/pneuma-lattice/Cargo.toml",
+        format!(
+            "[package]\nname = \"pneuma-lattice\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n{}\n",
+            stand_in("rusqlite", "")
+        )
+        .as_bytes(),
+    );
+    f.write("crates/pneuma-lattice/src/lib.rs", b"#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n");
+    let cargo = CargoCommand::new(&f.root, &["--offline"]);
+    let input = Input {
         root: &f.root,
         messages: None,
+        cargo: Some(&cargo),
     };
-    assert_eq!(run(no_messages).expect("a run").len(), 2);
-    assert!(run_checks(&[], input).expect("a run").is_empty());
+    assert_eq!(
+        summary(&run_checks(&[Check::Purity], input).expect("a run")),
+        ["crates/pneuma-lattice/Cargo.toml:0: rusqlite in cargo tree -e normal"]
+    );
+    let input = Input {
+        cargo: None,
+        ..input
+    };
+    assert!(run_checks(&[Check::Purity], input)
+        .expect("a run")
+        .is_empty());
 }
 
 #[test]
@@ -86,6 +205,7 @@ fn s17_an_unused_allow_entry_fails() {
     let input = Input {
         root: &f.root,
         messages: None,
+        cargo: None,
     };
     let found = summary(&run(input).expect("a run"));
     assert_eq!(found, ["scan/allow.toml:8: unused allow entry"]);
@@ -100,6 +220,7 @@ fn s27_a_run_reports_a_file_that_is_not_utf8_once() {
     let input = Input {
         root: &f.root,
         messages: None,
+        cargo: None,
     };
     assert_eq!(
         summary(&run(input).expect("a run")),
@@ -109,6 +230,20 @@ fn s27_a_run_reports_a_file_that_is_not_utf8_once() {
         summary(&run_without(Check::Leak, input).expect("a run")),
         ["docs/bad.md:0: not UTF-8"]
     );
+    // The checks that read only Rust or data files report only those.
+    f.write("src/bad.rs", b"bad \xff byte\n");
+    f.write("data/bad.csv", b"bad \xff byte\n");
+    for (checks, want) in [
+        (&[Check::Deletes][..], &["src/bad.rs:0: not UTF-8"][..]),
+        (&[Check::Purity], &["src/bad.rs:0: not UTF-8"]),
+        (&[Check::Primes], &["data/bad.csv:0: not UTF-8"]),
+    ] {
+        assert_eq!(
+            summary(&run_checks(checks, input).expect("a run")),
+            want,
+            "{checks:?}"
+        );
+    }
 }
 
 #[test]
@@ -121,12 +256,14 @@ fn s3_a_run_with_no_lexicon_fails() {
     let input = Input {
         root: &f.root,
         messages: None,
+        cargo: None,
     };
     assert_eq!(run(input), Err(pneuma_scan::ScanError::EmptyLexicon));
     let empty = Fixture::empty();
     let input = Input {
         root: &empty.root,
         messages: None,
+        cargo: None,
     };
     assert_eq!(
         run(input),
@@ -249,11 +386,16 @@ fn s31_the_binary_refuses_bad_use_and_bad_lists() {
         &["leak", "commits"],
         &["--root"],
         &["leak", "extra"],
+        &["deps", "purity"],
+        &["Primes"],
     ] {
         let (code, err) = binary(&f.root, args, "");
         assert_eq!(
             (code, err.as_str()),
-            (2, "usage: pneuma-scan [--root DIR] leak | commits\n"),
+            (
+                2,
+                "usage: pneuma-scan [--root DIR] leak | commits | primes | deps | purity | deletes\n"
+            ),
             "{args:?}"
         );
     }
@@ -266,6 +408,60 @@ fn s31_the_binary_refuses_bad_use_and_bad_lists() {
             "pneuma-scan leak: empty-names: scan/names.toml lists no digest\n"
         )
     );
+}
+
+#[test]
+fn s31_the_binary_runs_each_new_check_on_its_own() {
+    let (f, _) = planted_all();
+    for (command, line) in [
+        (
+            "primes",
+            "data/words.json:1: words mapped to lattice primes",
+        ),
+        (
+            "deps",
+            "crates/pneuma-vault/Cargo.toml:0: rusqlite as a dependency",
+        ),
+        ("purity", "crates/pneuma-lattice/src/lib.rs:2: std::fs"),
+        ("deletes", "tools/clean.rs:2: remove_file without DELETE-OK"),
+    ] {
+        let (code, err) = binary(&f.root, &[command], "");
+        assert_eq!(
+            (code, err),
+            (1, format!("{line}\npneuma-scan {command}: 1 findings\n"))
+        );
+    }
+    // Cargo runs with --locked: a manifest the lockfile does not match is
+    // an error, as is a folder Cargo cannot run in. (An empty folder here
+    // would not do: Cargo would find the repository's own workspace above
+    // it.)
+    f.write(
+        "crates/pneuma-vault/Cargo.toml",
+        b"[package]\nname = \"pneuma-vault\"\nversion = \"0.2.0\"\nedition = \"2021\"\n",
+    );
+    let empty = Fixture::empty();
+    let missing = empty.root.join("missing");
+    for (root, command, cargo) in [
+        (&f.root, "deps", "metadata"),
+        (&f.root, "purity", "tree"),
+        (&missing, "deps", "metadata"),
+    ] {
+        let (code, err) = binary(root, &[command], "");
+        assert_eq!(code, 2, "{err}");
+        // Cargo's own message, if any, comes first.
+        let last = format!(
+            "pneuma-scan {command}: cargo: cargo {cargo} failed or gave output the scan cannot read\n"
+        );
+        assert!(err.ends_with(&last), "{err}");
+    }
+    // With no pure crate, the purity check asks Cargo nothing.
+    for command in ["primes", "deletes", "purity"] {
+        let (code, err) = binary(&empty.root, &[command], "");
+        assert_eq!(
+            (code, err),
+            (0, format!("pneuma-scan {command}: no findings\n"))
+        );
+    }
 }
 
 #[test]
@@ -295,13 +491,20 @@ fn s31_the_binary_needs_text_on_standard_input() {
 #[test]
 fn s30_the_repository_passes() {
     let root = common::root();
+    let cargo = CargoCommand::new(&root, &["--locked"]);
     let found = run(Input {
         root: &root,
         messages: None,
+        cargo: Some(&cargo),
     })
     .expect("the repository's run");
     assert_eq!(summary(&found), Vec::<String>::new());
-    let (code, err) = binary(&root, &["leak"], "");
-    assert_eq!((code, err.as_str()), (0, "pneuma-scan leak: no findings\n"));
+    for command in ["leak", "primes", "deps", "purity", "deletes"] {
+        let (code, err) = binary(&root, &[command], "");
+        assert_eq!(
+            (code, err),
+            (0, format!("pneuma-scan {command}: no findings\n"))
+        );
+    }
     assert!(what(&found).is_empty());
 }

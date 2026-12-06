@@ -2,8 +2,6 @@
 //! and binary so local runs match CI. See `docs/contracts/scan.md` and
 //! foundation section 3.3.
 //!
-//! This step holds three of them:
-//!
 //! - **Leak.** The internal terms of design section 2, read from the design
 //!   at run time, in every file outside section 2 and code spans. Terms
 //!   that are also ordinary words (`scan/ordinary.toml`) are refused only
@@ -13,18 +11,37 @@
 //!   and pair of adjacent words against `scan/names.toml`, which holds only
 //!   the hashes.
 //! - **Commits.** Both, over commit messages, without their trailer.
+//! - **Primes.** No JSON, TOML or CSV file outside the lattice's own data
+//!   maps words to lattice primes.
+//! - **Deps.** Foundation section 3.2's dependency rules, over `cargo
+//!   metadata`.
+//! - **Purity.** Pure crates name no file, network, process, thread or
+//!   clock item, deny the lints their `clippy.toml` feeds, and pull none of
+//!   the crates that reach those, as `cargo tree -e normal` lists them.
+//!   Every other crate's root denies the float lint, but `pneuma-synth`'s.
+//! - **Deletes.** Only the vault's erasure module and its orphan sweep
+//!   remove files; elsewhere, outside tests, a removal is marked
+//!   `DELETE-OK(<reason>)` on its line.
 //!
-//! A finding gives a path, a line and the term, never the line's text.
+//! A finding gives a path, a line and what was found, never the line's
+//! text.
 
 #![deny(clippy::float_arithmetic)]
 
+mod cargo;
 mod commits;
+mod data;
 mod declared;
+mod deletes;
+mod deps;
 mod files;
 mod lexicon;
 mod lists;
 mod matcher;
 mod names;
+mod primes;
+mod purity;
+mod rust;
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -32,18 +49,22 @@ use std::fs;
 use std::ops::Range;
 use std::path::Path;
 
+pub use cargo::{Cargo, CargoCommand};
+pub use deletes::{deletes, MARK, OWNERS, REMOVALS};
+pub use deps::{deps, DepPolicy, Sqlite};
 pub use files::files;
 pub use lexicon::{lexicon, section_two, Lexicon, Term, DESIGN};
 pub use lists::{
     allow, names, ordinary, Allow, AllowEntry, Names, Ordinary, ALLOW, NAMES, ORDINARY,
 };
 pub use names::digest;
+pub use primes::{lattice_primes, primes, LATTICE_PRIMES, PRIMES_EXEMPT, TABLE_WORDS};
+pub use purity::{crate_root, source, tree, ADAPTER, FLOAT_LINT, IMPURE_NAMES, PURE_LINTS};
 
 use matcher::{mask_code_spans, Matcher};
 
 /// The checks of this crate, each one part a run can leave out
-/// (`run_without`). Foundation step F0.4 adds the dependency, purity,
-/// word-to-prime and delete checks, and F1 the rule-set check.
+/// (`run_without`). Foundation step F3.4 adds the rule-set check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Check {
     /// Internal terms in the repository's files.
@@ -52,11 +73,27 @@ pub enum Check {
     Names,
     /// Internal terms and model names in commit messages.
     Commits,
+    /// Data files that map words to lattice primes.
+    Primes,
+    /// The dependency rules, over `cargo metadata`.
+    Deps,
+    /// Pure crates' sources, roots and normal trees.
+    Purity,
+    /// File removals outside the modules that own them.
+    Deletes,
 }
 
 impl Check {
     /// Every check, in the order a run makes them.
-    pub const ALL: [Check; 3] = [Check::Leak, Check::Names, Check::Commits];
+    pub const ALL: [Check; 7] = [
+        Check::Leak,
+        Check::Names,
+        Check::Commits,
+        Check::Primes,
+        Check::Deps,
+        Check::Purity,
+        Check::Deletes,
+    ];
 
     /// The check's fixed kebab-case code.
     pub fn code(self) -> &'static str {
@@ -64,6 +101,10 @@ impl Check {
             Check::Leak => "leak",
             Check::Names => "names",
             Check::Commits => "commits",
+            Check::Primes => "primes",
+            Check::Deps => "deps",
+            Check::Purity => "purity",
+            Check::Deletes => "deletes",
         }
     }
 }
@@ -82,7 +123,8 @@ pub struct Finding {
     /// The 1-based line, or 0 for the path itself.
     pub line: u32,
     /// The internal term; `model name` and the start of its digest; or what
-    /// else failed, such as `not UTF-8` or `unused allow entry`.
+    /// else failed, such as `not UTF-8`, `unused allow entry` or `tokio as
+    /// a dependency`.
     pub what: String,
 }
 
@@ -133,6 +175,9 @@ pub enum ScanError {
     /// Git could not list the checkout's files.
     #[error("git: could not list the checkout's files")]
     Git,
+    /// Cargo could not answer, or its answer could not be read.
+    #[error("cargo: cargo {command} failed or gave output the scan cannot read")]
+    Cargo { command: &'static str },
 }
 
 impl ScanError {
@@ -150,6 +195,7 @@ impl ScanError {
             ScanError::EmptyNames => "empty-names",
             ScanError::Read { .. } => "read",
             ScanError::Git => "git",
+            ScanError::Cargo { .. } => "cargo",
         }
     }
 }
@@ -311,7 +357,7 @@ pub fn declared(path: &str, text: &str) -> Vec<Range<usize>> {
     declared::spans(path, text)
 }
 
-fn finding(path: &str, line: u32, what: &str) -> Finding {
+pub(crate) fn finding(path: &str, line: u32, what: &str) -> Finding {
     Finding {
         path: path.to_owned(),
         line,
@@ -319,14 +365,18 @@ fn finding(path: &str, line: u32, what: &str) -> Finding {
     }
 }
 
-/// What a run reads: the repository at `root`, and commit messages for the
-/// commit check.
+/// What a run reads: the repository at `root`, commit messages for the
+/// commit check, and Cargo for the checks that read the workspace's
+/// dependencies.
 #[derive(Clone, Copy, Debug)]
 pub struct Input<'a> {
     /// The repository root.
     pub root: &'a Path,
     /// Commit messages, as `commits` reads them; none skips that check.
     pub messages: Option<&'a str>,
+    /// Cargo, run in the workspace; none skips the dependency check and
+    /// the purity check's reading of `cargo tree`.
+    pub cargo: Option<&'a dyn Cargo>,
 }
 
 /// Every check in `Check::ALL`.
@@ -340,44 +390,147 @@ pub fn run_without(check: Check, input: Input<'_>) -> Result<Vec<Finding>, ScanE
     run_checks(&checks, input)
 }
 
-/// The given checks. Findings come file by file in path order, each
-/// file's by line and each once; then allow entries that no hit used, a
-/// finding only when the leak check runs, since only a run over every file
-/// can tell; then the commit messages in input order.
-pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, ScanError> {
-    let config = Config::load(input.root)?;
-    let has = |c: Check| checks.contains(&c);
+/// The workspace's crates under `crates/`, by folder name: those the
+/// files list with a `crates/<name>/Cargo.toml`.
+fn crate_names(paths: &[String]) -> Vec<&str> {
+    paths
+        .iter()
+        .filter_map(|p| p.strip_prefix("crates/")?.strip_suffix("/Cargo.toml"))
+        .filter(|name| !name.contains('/'))
+        .collect()
+}
+
+/// The purity findings of the file at `path`, holding `text`, in one of
+/// `crates`: for a pure crate's source, the names it may not hold; for a
+/// pure crate's root, the lints it must deny; for any other crate's root,
+/// the float lint, unless `policy` lets that crate use floats. A root is
+/// `src/lib.rs` or `src/main.rs`.
+fn purity_of(crates: &[&str], policy: &DepPolicy, path: &str, text: &str) -> Vec<Finding> {
+    let Some((name, rest)) = path.strip_prefix("crates/").and_then(|p| p.split_once('/')) else {
+        return Vec::new();
+    };
+    if !crates.contains(&name) || !path.ends_with(".rs") {
+        return Vec::new();
+    }
+    let pure = policy.pure.contains(&name);
     let mut out = Vec::new();
-    if has(Check::Leak) || has(Check::Names) {
-        let mut used = BTreeSet::new();
-        for path in files(input.root)? {
-            let bytes = fs::read(input.root.join(&path))
-                .map_err(|_| ScanError::Read { path: path.clone() })?;
-            let mut found = Vec::new();
+    if pure && rest.starts_with("src/") && !purity::in_adapter(path) {
+        out.extend(source(path, text));
+    }
+    if rest == "src/lib.rs" || rest == "src/main.rs" {
+        if pure {
+            out.extend(crate_root(path, text, &PURE_LINTS));
+        } else if !policy.floats.contains(&name) {
+            out.extend(crate_root(path, text, &[FLOAT_LINT]));
+        }
+    }
+    out
+}
+
+/// The given checks. Findings come file by file in path order, each
+/// file's sorted and each once; then allow entries that no hit used, a
+/// finding only when the leak check runs, since only a run over every file
+/// can tell; then the purity check's findings about whole crates (a
+/// missing root or `clippy.toml`, and `cargo tree`), then the dependency
+/// rules', each sorted; then the commit messages in input order.
+pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, ScanError> {
+    let has = |c: Check| checks.contains(&c);
+    let config = if has(Check::Leak) || has(Check::Names) || has(Check::Commits) {
+        Some(Config::load(input.root)?)
+    } else {
+        None
+    };
+    let reads_files = [
+        Check::Leak,
+        Check::Names,
+        Check::Primes,
+        Check::Purity,
+        Check::Deletes,
+    ]
+    .into_iter()
+    .any(has);
+    let paths = if reads_files {
+        files(input.root)?
+    } else {
+        Vec::new()
+    };
+    let policy = DepPolicy::REPOSITORY;
+    let crates = crate_names(&paths);
+    let pure: Vec<&str> = crates
+        .iter()
+        .copied()
+        .filter(|c| policy.pure.contains(c))
+        .collect();
+    let lattice = lattice_primes();
+    let mut out = Vec::new();
+    let mut used = BTreeSet::new();
+    for path in &paths {
+        let bytes =
+            fs::read(input.root.join(path)).map_err(|_| ScanError::Read { path: path.clone() })?;
+        let mut found = Vec::new();
+        if let Some(config) = &config {
             if has(Check::Leak) {
-                let scanned = leak(&config, &path, &bytes);
+                let scanned = leak(config, path, &bytes);
                 found.extend(scanned.findings);
                 used.extend(scanned.used);
             }
             if has(Check::Names) {
-                found.extend(names_in(&config, &path, &bytes));
+                found.extend(names_in(config, path, &bytes));
             }
-            found.sort();
-            found.dedup();
-            out.extend(found);
         }
-        if has(Check::Leak) {
-            for (k, entry) in config.allow.entries().iter().enumerate() {
-                if !used.contains(&k) {
-                    out.push(finding(ALLOW, entry.at, "unused allow entry"));
+        if has(Check::Primes) {
+            found.extend(primes(path, &bytes, &lattice));
+        }
+        let reads_rust = has(Check::Deletes) || has(Check::Purity);
+        match std::str::from_utf8(&bytes) {
+            Ok(text) => {
+                if has(Check::Deletes) {
+                    found.extend(deletes(path, text));
                 }
+                if has(Check::Purity) {
+                    found.extend(purity_of(&crates, &policy, path, text));
+                }
+            }
+            Err(_) if reads_rust && path.ends_with(".rs") => {
+                found.push(finding(path, 0, "not UTF-8"));
+            }
+            Err(_) => {}
+        }
+        found.sort();
+        found.dedup();
+        out.extend(found);
+    }
+    if let (Some(config), true) = (&config, has(Check::Leak)) {
+        for (k, entry) in config.allow.entries().iter().enumerate() {
+            if !used.contains(&k) {
+                out.push(finding(ALLOW, entry.at, "unused allow entry"));
             }
         }
     }
-    if has(Check::Commits) {
-        if let Some(messages) = input.messages {
-            out.extend(commits(&config, messages));
+    if has(Check::Purity) {
+        let mut found = Vec::new();
+        for c in &pure {
+            for file in [
+                format!("crates/{c}/clippy.toml"),
+                format!("crates/{c}/src/lib.rs"),
+            ] {
+                if !paths.contains(&file) {
+                    found.push(finding(&file, 0, "missing"));
+                }
+            }
+            if let Some(cargo) = input.cargo {
+                let manifest = format!("crates/{c}/Cargo.toml");
+                found.extend(tree(&manifest, c, &cargo.tree(c)?, &policy)?);
+            }
         }
+        found.sort();
+        out.extend(found);
+    }
+    if let (Some(cargo), true) = (input.cargo, has(Check::Deps)) {
+        out.extend(deps(&cargo.metadata()?, &policy)?);
+    }
+    if let (Some(config), Some(messages), true) = (&config, input.messages, has(Check::Commits)) {
+        out.extend(commits(config, messages));
     }
     Ok(out)
 }

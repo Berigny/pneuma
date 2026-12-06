@@ -271,6 +271,12 @@ fn error_codes_are_fixed() {
         (ScanError::EmptyNames, "empty-names"),
         (ScanError::Read { path: "a".into() }, "read"),
         (ScanError::Git, "git"),
+        (
+            ScanError::Cargo {
+                command: "metadata",
+            },
+            "cargo",
+        ),
     ];
     for (e, code) in all {
         assert_eq!(e.code(), code);

@@ -102,6 +102,63 @@ impl Fixture {
         fs::create_dir_all(full.parent().expect("a parent folder")).expect("folders");
         fs::write(full, bytes).expect("a fixture file");
     }
+
+    /// Makes the folder a Cargo workspace. Each member is a crate under
+    /// `crates/<name>/` with an empty library and the given manifest
+    /// sections after its `[package]` table. Each stand-in is a crate under
+    /// `vendor/<name>/`, outside the workspace, at the given version and
+    /// with the given sections: members name it by path, so Cargo needs no
+    /// registry and no network.
+    pub fn workspace(&self, members: &[(&str, &str)], stand_ins: &[(&str, &str, &str)]) {
+        let list: Vec<String> = members
+            .iter()
+            .map(|(name, _)| format!("\"crates/{name}\""))
+            .collect();
+        self.write(
+            "Cargo.toml",
+            format!(
+                "[workspace]\nresolver = \"3\"\nmembers = [{}]\nexclude = [\"vendor\"]\n",
+                list.join(", ")
+            )
+            .as_bytes(),
+        );
+        for (name, sections) in members {
+            self.write(
+                &format!("crates/{name}/Cargo.toml"),
+                package(name, "0.1.0", sections).as_bytes(),
+            );
+            self.write(&format!("crates/{name}/src/lib.rs"), b"");
+        }
+        for (name, version, sections) in stand_ins {
+            self.write(
+                &format!("vendor/{name}/Cargo.toml"),
+                package(name, version, sections).as_bytes(),
+            );
+            self.write(&format!("vendor/{name}/src/lib.rs"), b"");
+        }
+    }
+}
+
+/// A crate's manifest.
+fn package(name: &str, version: &str, sections: &str) -> String {
+    format!(
+        "[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2021\"\npublish = false\n\n{sections}\n"
+    )
+}
+
+/// How a member names another member, `name`, by path.
+pub fn member(name: &str) -> String {
+    format!("{name} = {{ path = \"../{name}\" }}")
+}
+
+/// How a member names a stand-in crate, `name`, by path, with more keys.
+pub fn stand_in(name: &str, keys: &str) -> String {
+    let keys = if keys.is_empty() {
+        String::new()
+    } else {
+        format!(", {keys}")
+    };
+    format!("{name} = {{ path = \"../../vendor/{name}\"{keys} }}")
 }
 
 impl Drop for Fixture {
