@@ -112,10 +112,11 @@ kind = "default"
 head = ["place", "?r", "?a", "person"]
 body = [["person_claim", "?r", "?c", "?a"]]
 
-# A model may claim only an open category (in the first slice, a mode).
+# A place is an open category (design 3; in the first slice, a mode), for
+# a model's claim and the person's alike.
 [[overturn]]
 id = "closed"
-targets = ["by-model"]
+targets = ["by-model", "by-person"]
 body = [["closed", "?c"]]
 
 # A model may claim only its own session's records.

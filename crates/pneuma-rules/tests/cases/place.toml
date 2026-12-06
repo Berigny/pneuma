@@ -171,6 +171,30 @@ reason = "refused"
 fates = [["overturned", "closed"]]
 
 [[case]]
+name = "P5-person"
+about = "the person claims Sound, then a closed pair: refused like a model's claim, and Sound stays"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["person_claim", "@r", "@p2", "b7"],
+  ["later_claim", "@p1", "@p2"],
+  ["closed", "@p2"],
+]
+held = [["place", "@r", "b3", "person"]]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b7", "person"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@p1"]
+reason = "refused"
+fates = [["overturned", "later-closed"]]
+
+[[case]]
 name = "P6"
 about = "P3's claims in another batch order at the same seqs: the same answer"
 facts = [
