@@ -33,9 +33,11 @@ class Repository(unittest.TestCase):
         self.assertEqual(folders, {
             ".": "tools/make_codes_walks_vectors.py",
             "dictionaries": "tools/make_codes_walks_vectors.py",
+            "reason": "tools/make_reason_vectors.py",
         })
         self.assertEqual(manifest.unclaimed(ROOT, folders), [])
-        self.assertEqual(manifest.generators(folders), ["tools/make_codes_walks_vectors.py"])
+        self.assertEqual(manifest.generators(folders),
+                         ["tools/make_codes_walks_vectors.py", "tools/make_reason_vectors.py"])
 
 
 class Job(unittest.TestCase):

@@ -6,3 +6,4 @@
 [folders]
 "." = "tools/make_codes_walks_vectors.py"
 dictionaries = "tools/make_codes_walks_vectors.py"
+reason = "tools/make_reason_vectors.py"
