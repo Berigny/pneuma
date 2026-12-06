@@ -1,0 +1,18 @@
+[package]
+name = "pneuma-lattice"
+description = "The lattice: 27 blocks of ten primes, categories, steps and routes, and the pneuma-lattice/0 and kinds dictionaries, loaded through CER's evidence-coordinate unchanged."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+evidence-coordinate.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+evidence-core.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

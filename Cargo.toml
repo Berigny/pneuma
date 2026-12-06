@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/pneuma-lattice",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[workspace.dependencies]
+# CER at a pinned commit, used unchanged (design section 12; AGENTS.md).
+evidence-coordinate = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+
+serde_json = "1"
+sha2 = "0.11"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# CER's coordinate arithmetic and SHA-256 dominate the tests that run every
+# path (T6, T10, T14) in an unoptimised build. Optimise those crates in dev
+# and test builds too; nothing else changes.
+[profile.dev.package.evidence-coordinate]
+opt-level = 3
+
+[profile.dev.package.evidence-core]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
