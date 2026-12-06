@@ -156,6 +156,48 @@ reason = "refused"
 fates = [["overturned", "has-hit"]]
 
 [[case]]
+name = "L7-hit-unknown-terms"
+about = "a query with an unknown term still hits on its known terms, and does not abstain"
+facts = [
+  ["unknown_terms"],
+  ["in_scope", "@r1"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["eligible", "@r1"], ["hit", "@r1"]]
+
+[[case.why_not]]
+rule = "abstain-unknown-terms"
+head = ["abstain", "unknown-terms"]
+reason = "refused"
+fates = [["overturned", "has-hit"]]
+
+[[case]]
+name = "L7-hit-every-reason"
+about = "every query-level reason applies and a hit survives: no abstain reason holds"
+facts = [
+  ["out_of_scope"],
+  ["unknown_place"],
+  ["unknown_terms"],
+  ["in_scope", "@r1"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["eligible", "@r1"], ["hit", "@r1"]]
+
+[[case.why_not]]
+rule = "abstain-out-of-scope"
+head = ["abstain", "out-of-scope"]
+reason = "refused"
+fates = [["overturned", "has-hit"]]
+
+[[case.why_not]]
+rule = "abstain-unknown-place"
+head = ["abstain", "unknown-place"]
+reason = "refused"
+fates = [["overturned", "has-hit"]]
+
+[[case]]
 name = "L7-out-of-scope"
 about = "the query names a scope the caller cannot read"
 facts = [["out_of_scope"]]
@@ -199,6 +241,21 @@ name = "L7-no-match"
 about = "an eligible record that does not match"
 facts = [["in_scope", "@r1"]]
 held = [["eligible", "@r1"], ["abstain", "no-match"]]
+
+[[case]]
+name = "L7-no-match-verified"
+about = "an eligible record that verifies but does not match is no hit"
+facts = [
+  ["in_scope", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["eligible", "@r1"], ["abstain", "no-match"]]
+
+[[case.why_not]]
+rule = "hit"
+head = ["hit", "@r1"]
+reason = "missing"
+missing = [["matches", "@r1"]]
 
 [[case]]
 name = "L7-all-skipped"

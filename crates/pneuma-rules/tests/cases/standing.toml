@@ -45,6 +45,21 @@ reason = "missing"
 missing = [["supersession_stands", "?s", "@t"]]
 
 [[case]]
+name = "W2-contradiction"
+about = "a contradiction by a thin maker does not stand either, so its thin target is not disputed"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["thin", "@t"],
+]
+held = []
+
+[[case.why_not]]
+rule = "contradiction-stands"
+head = ["contradiction_stands", "@s", "@t"]
+reason = "missing"
+missing = [["maker_established", "@s"]]
+
+[[case]]
 name = "W3"
 about = "three versions, the newest retracted: v2 still supersedes v1, and v2 keeps its grade"
 facts = [
