@@ -10,6 +10,7 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
   - A DID is minted in the background as the person's unique identifier, keyed to the sign-in method's stable subject. The person never chooses it.
   - No wallet credentials, and no bindings of a DID that the person controls or delegates.
   - First methods: email and password with a second factor (an authenticator app or a passkey). Later: Google, then a frontier-model sign-in if its terms allow.
+- **Codes-and-walks readings.** Items 6, 12 and 13 of the spike's section 7 take their recommended readings as defaults, under the approval of recommended defaults on 2026-12-05: citations cap at 16 and recall refuses "cites at least k" above 16; codes are named `place` and `also-<address>`; a query placed at the core is an unknown place. The owner may change them before the first vault.
 
 ## 2026-12-05
 
