@@ -52,7 +52,7 @@ A cell holds items, read in this order:
 2. `;` splits the cell into groups.
 3. In a group, `,` and `:` split items, and each pair of parentheses holds items of its own, split at commas: a cell of the form `A (b, c); D` gives `A`, `b`, `c` and `D`.
 4. Runs of whitespace become one space, and an item left empty is dropped.
-5. A word of the form `M1-M6`, one prefix of capital letters and two numbers in increasing order joined by a hyphen, expands to each member, `M1` to `M6`. The rest of its item, if any, is an item of its own. A hyphenated word that is not such a range, such as `p-adic` or `base-4`, stays as written.
+5. A word of the form `Q1-Q6`, one prefix of capital letters and two numbers in increasing order joined by a hyphen, expands to each member, `Q1` to `Q6`. The rest of its item, if any, is an item of its own. A hyphenated word that is not such a range, such as `well-known` or `base-4`, stays as written.
 6. A bare number continues the head of the cell's first group when that head ends in a number: after a first group headed `Rank 6`, a bare `7` is the term `Rank 7`. With no such head, a bare number is a term of its own.
 
 Each term is kept once. The design's table gives 132 terms today, 32 of them range members or a single code, and two that begin a plain alias of the table (S5).
@@ -66,21 +66,21 @@ Each term is kept once. The design's table gives 132 terms today, 32 of them ran
 ### 2.1 Where a term matches
 
 - **Case.** A term matches only as section 2 writes it (foundation 3.3).
-- **Boundaries.** A term starts after nothing or after a character that is not a letter or digit. A term that begins with a capital and a lowercase letter may also start after a lowercase letter, as in `newKernel`. It ends before nothing or before a character that is not a letter or digit; a term that ends in a lowercase letter may also end before a capital, as in `anchorFile`. So `0xE9` and `M10` hold no term.
-- **Separators.** A term of several pieces (split at spaces, hyphens and underscores) matches with any run of whitespace, hyphens and underscores between its pieces, so `child cube`, `child-cube`, `child_cube` and the phrase broken across two lines all match, at the line where the term starts.
-- **Longest first.** Where several terms match at one place, the longest wins, and hits never overlap: `336 checksum` is one hit, not two.
-- **Aliases.** A term that begins a plain alias of the table is no hit where the rest of that alias follows it, compared without case, after separators or straight after a capital (`anchorFile`); the alias's last word may run on, as in a plural. Two terms begin aliases today: `anchor` begins "Anchor file" and `Rest` begins "Rest node". Elsewhere each is a hit like any term.
+- **Boundaries.** A term starts after nothing or after a character that is not a letter or digit. A term that begins with a capital and a lowercase letter may also start after a lowercase letter, as a term `Widget` does in `newWidget`. It ends before nothing or before a character that is not a letter or digit; a term that ends in a lowercase letter may also end before a capital, as in `anchorFile`. So `0xE9` and `M10` hold no term.
+- **Separators.** A term of several pieces (split at spaces, hyphens and underscores) matches with any run of whitespace, hyphens and underscores between its pieces, so for a term `alpha beta`, `alpha beta`, `alpha-beta`, `alpha_beta` and the phrase broken across two lines all match, at the line where the term starts.
+- **Longest first.** Where several terms match at one place, the longest wins, and hits never overlap: with terms `alpha` and `alpha beta`, the text `alpha beta` is one hit, not two.
+- **Aliases.** A term that begins a plain alias of the table is no hit where the rest of that alias follows it, compared without case, after separators or straight after a capital (`anchorFile`); the alias's last word may run on, as in a plural. Two terms begin aliases today, the first words of "Anchor file" and "Rest node". Elsewhere each is a hit like any term.
 
 ### 2.2 What is exempt
 
-- **Code spans**, in every file: a run of backticks up to the next run of the same length on the same line. A run with no match on its line is text. Spans are blanked to spaces, so lines and offsets stay where they were.
+- **Code spans that name a file or an id**, in every file and commit message, as design 2 exempts "code spans naming DSS or CER files and ids". A span is a run of backticks up to the next run of the same length on the same line; a run with no match on its line is text. A span names a file or an id when its text holds a `/`, a `::`, a `.` after a letter or digit and before a letter, or a `:` before a digit. Such a span is blanked to spaces, so lines and offsets stay where they were. Any other span, such as a bare word in backticks, is read like the text around it. An id without such a shape, such as a milestone's, passes only by an allow entry with its reason (section 4.1).
 - **Section 2 of `docs/design.md`**, in that file only.
 - Nothing else. Fenced code blocks are scanned like prose.
 
 ### 2.3 Tests
 
 - **S6.** A fixture per term of the lexicon, generated at test time: every term that is not ordinary fails in Markdown prose and in a Rust comment, and every term fails as a file name.
-- **S7-S12.** Boundaries, separators, the longest term, aliases, code spans and fences, and section 2.
+- **S7-S12.** Boundaries, separators, the longest term, aliases, code spans that name a file or an id and bare ones, unclosed runs and fences, and section 2.
 
 ## 3. Ordinary words
 
@@ -93,7 +93,7 @@ The terms listed in `scan/ordinary.toml` are also ordinary English words, or nam
 Each reader is forgiving: text it cannot follow declares nothing more, and never stops the scan.
 
 - **Paths.** A file's repository-relative path is a name pneuma declares, read at line 0 for every term, ordinary or not. Record kinds and other names that live in file names are covered here.
-- **Markdown** (`.md`). The text of each ATX heading, one to six `#` after at most three spaces and before whitespace or the line's end, outside fenced blocks. A fence opens with three or more backticks or tildes after at most three spaces, and closes on a line of the same character, at least as many, after at most three spaces. A code span in a heading is still exempt.
+- **Markdown** (`.md`). The text of each ATX heading, one to six `#` after at most three spaces and before whitespace or the line's end, outside fenced blocks. A fence opens with three or more backticks or tildes after at most three spaces, and closes on a line of the same character, at least as many, after at most three spaces. A code span that names a file or an id in a heading is still exempt.
 - **Rust** (`.rs`). The name after `fn`, `struct`, `enum`, `union`, `trait`, `type`, `mod`, `const`, `static` (with or without `mut`) and `macro_rules!`; each named field of a struct, union or braced variant; each variant of an enum. Comments, strings, raw strings, byte strings, characters, lifetimes and numbers are skipped, each where Rust ends it. A body is the first brace after the header outside angle brackets, and a tuple or unit struct has none. A `let` binding or a parameter is not a declaration here, and nor is a path in a field's type.
 - **TOML** (`.toml`). Every key, bare or quoted and each part of a dotted one, in table headers, key-value lines and inline tables at any depth, as the `toml` crate's parser reads them, quotes included. A document with errors declares the keys the parser recovers. A key named again, as by a second header of the same table, is declared where the parser first met it, so the file still fails.
 - **JSON** (`.json`). Every string a colon follows; an unclosed string runs to the end.
@@ -102,7 +102,7 @@ Each reader is forgiving: text it cannot follow declares nothing more, and never
 ### 3.3 Tests
 
 - **S13.** Every ordinary word passes in Markdown prose, lists and tables, in Rust comments, bindings and string literals, in TOML and JSON values, and in Python and YAML.
-- **S14.** Every ordinary word fails in 23 declared forms: two Markdown headings, twelve Rust declarations, six TOML keys, a JSON key, a file name and a folder name. In a code span inside a heading it passes.
+- **S14.** Every ordinary word fails in 23 declared forms: two Markdown headings, twelve Rust declarations, six TOML keys, a JSON key, a file name and a folder name. In a code span that names a file inside a heading it passes; in a bare span there it fails.
 - **S15.** Each reader on its own, with the text it cannot read.
 
 ## 4. The lists
@@ -158,7 +158,7 @@ The commit scan reads messages on standard input, as `git log --format='%H%n%B%x
 
 ### 6.1 Tests
 
-- **S24.** A fixture per term in a message's body and subject: each fails unless ordinary; a code span passes.
+- **S24.** A fixture per term in a message's body and subject: each fails unless ordinary; a code span that names a file passes, and a bare one fails.
 - **S25.** The attribution trailer is ignored, and only its lines: another trailer line beside it, of any token, is read, and so are the same lines in the body, a one-paragraph message and a last paragraph with a line that is not a trailer.
 - **S26.** Records name their commit, and a line that is not a full id is the message's first line.
 
@@ -354,10 +354,10 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S8 | A term of several pieces split by spaces, hyphens, underscores and a line break | One hit, at its first line |
 | S9 | A shorter term inside a longer one | The longest term, once |
 | S10 | A term that begins an alias of one or several words, with and without the rest after it | No hit where the whole rest follows, in any case or a plural; each word but the last ends on a boundary |
-| S11 | Terms in code spans, unclosed runs and fenced blocks | Spans pass; unclosed runs and fences are scanned |
+| S11 | Terms in code spans that name a file or an id, in bare spans, unclosed runs and fenced blocks | Spans that name a file or an id pass; bare spans, unclosed runs and fences are scanned |
 | S12 | Terms inside and after section 2 of the design, and the same text at another path | Only the design's section 2 passes |
 | S13 | Every ordinary word in prose, comments, bindings, literals and values | No finding |
-| S14 | Every ordinary word in 23 declared forms, and in a code span in a heading | One finding per form; none in the code span |
+| S14 | Every ordinary word in 23 declared forms, and in code spans in a heading | One finding per form; none in a span that names a file, one in a bare span |
 | S15 | Each declared-name reader, with text it cannot read | The names listed in section 3.2, and nothing more |
 | S16 | An allow entry, its own line, another line, another path, a file name | Only its own line passes |
 | S17 | An allow entry no hit uses | `unused allow entry` at its line in the list |
@@ -367,7 +367,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S21 | A listed word or pair in any case, beside separators, with digits or a hump after it, across one line break, a blank line or punctuation | A finding by digest for the word or its start, and for a pair across separators and one line break; none otherwise |
 | S22 | Digests in upper case, short, long, not hex, twice, none; the repository's list | `not-a-digest`, `listed-twice`, `empty-names`; the list is sorted |
 | S23 | A path holding a listed word; the repository's list | A finding at line 0; the list loads |
-| S24 | A generated fixture per term in a commit's body and subject; a code span | Every term that is not ordinary fails; the span passes |
+| S24 | A generated fixture per term in a commit's body and subject; code spans | Every term that is not ordinary fails; a span that names a file passes, a bare one fails |
 | S25 | The attribution's lines at the end, in the body, alone, or mixed with other lines; other trailer lines beside them | Only the attribution's lines in a last paragraph of trailers after another paragraph are skipped |
 | S26 | Records with 40- and 64-digit ids, with none, and with a short id | `commit <id>` or `commit <n>`, lines from the subject |
 | S27 | A file that is not UTF-8; Rust and data files that are not | `not UTF-8` at line 0, once per run; the delete guard and purity check report the Rust file, the word-to-prime check the data file |
@@ -461,16 +461,16 @@ A first F0.4 run over the whole crate was stopped when it stalled on the JSON re
 Where the design or the plan is unclear or silent, and the reading taken. None is a default from foundation section 12.
 
 1. **Case.** The plan matches case-sensitively, so a term written in another case passes, and so does a plural the table does not list, since a letter after a term is no boundary. Reading: as planned; the scan backs review up and does not replace it.
-2. **Letter boundaries.** The plan says "letter boundaries" but section 2 holds codes such as `M1` and `G0`. Reading: letters and digits both bind, so `M10` and `0xE9` hold no term; a capitalised term may also start at a camel-case hump, and a term ending in lower case may end at one, so `newKernel` and `anchorFile` read as names.
-3. **Separators.** Reading: a term of several pieces matches across any run of whitespace, hyphens and underscores, so it cannot escape as `child_cube` or across a line break.
+2. **Letter boundaries.** The plan says "letter boundaries" but section 2 holds codes, a capital and a digit. Reading: letters and digits both bind, so `0xE9`, and a code with another digit after it, such as `Q10` beside a term `Q1`, hold no term; a capitalised term may also start at a camel-case hump, and a term ending in lower case may end at one, so `newWidget` and `anchorFile` read as names.
+3. **Separators.** Reading: a term of several pieces matches across any run of whitespace, hyphens and underscores, so it cannot escape as `alpha_beta` or across a line break.
 4. **Aliases.** The plan names two aliases a term begins. Reading: the table gives them, and the rest of the alias is compared without case, after separators or a camel-case hump, with a plural allowed.
-5. **Code spans everywhere.** The plan exempts Markdown code spans, and AGENTS.md those that name DSS or CER files and ids. Reading: every code span, in every file and commit message, since a Rust doc comment or a commit body names those files the same way. The scan cannot tell what a span names; review keeps spans to such names.
+5. **Which code spans.** The plan exempts Markdown code spans; design 2 and AGENTS.md exempt only those that name DSS or CER files and ids, and the design wins. Reading: a span is exempt, in every file and commit message, since a Rust doc comment or a commit body names those files the same way, when its text has the shape of a path or an id: a `/`, a `::`, a `.` after a letter or digit and before a letter (an extension or a dotted id), or a `:` before a digit (a line). A bare word in backticks is read, so an internal term cannot pass by being put in a span. An id with none of these shapes, such as a CER milestone, needs an allow entry with its reason. Examples in this repository's own text use made-up words.
 6. **Fences are scanned.** Reading: only code spans and section 2 are exempt, so a fenced block, which can hold shipped text such as a prompt or a usage line, is read like prose.
 7. **Where pneuma declares names.** The plan lists Markdown headings, Rust items, fields and variants, and TOML and JSON keys. Reading: those, plus every file and folder name, which is where record kinds and other names live; Python, YAML and JavaScript are not read for declarations, so an ordinary word there passes, and their file names are still read.
 8. **Readers, not parsers.** Reading: TOML keys come from the `toml` crate's recovering parser, which the scan already needs for its lists and which gives each key's byte span; Markdown, Rust and JSON have small lexical readers. The plan's `serde_json` is not added: JSON keys need byte spans, which its value parser does not give.
 9. **Bytes that are not UTF-8.** The plan says such a file fails. Reading: a finding, `not UTF-8` at line 0, rather than an error, so one run reports it beside every other finding.
 10. **The allow pattern.** Reading: `line` is literal text the line must contain, not a pattern language, compared on the line as written; an entry never covers a file's name; and the list itself is scanned.
-11. **A design item that reads as a qualifier.** Section 2's cell for regrading gives, after a comma, the words `during and between turns`, which the rules of 1.2 read as a term. Reading: the scan cannot tell a qualifier from a term, so it keeps the item, and the two lines that use those words as plain English, design 5's heading and the plan's citation of it, are allowed with reasons.
+11. **A design item that reads as a qualifier.** Section 2's cell for regrading gives, after a comma, words that say when it happens, which the rules of 1.2 read as a term. Reading: the scan cannot tell a qualifier from a term, so it keeps the item, and the two lines that use those words as plain English, design 5's heading and the plan's citation of it, are allowed with reasons.
 12. **Bare numbers.** Reading: a bare number after a first group headed by words and a number continues that head; otherwise it stands alone, as the full score does.
 13. **`R` is ordinary.** A single capital letter is a command's flag, a generic type parameter or a one-letter helper. Reading: listed as ordinary, so it fails only in a declared name; the movement rules `R1` to `R11` are not it, by 2.1's boundaries.
 14. **Pairs.** The plan hashes "each pair of adjacent words". Reading: adjacent means separated only by spaces, tabs, hyphens or underscores and at most one line break, after which the next line's indentation and comment or quote markers may come, since a wrapped paragraph, comment or commit body still sets the two words side by side, as the leak scan's terms match across a line (reading 3). A blank line or other punctuation separates, so a pair never spans a sentence or a paragraph.

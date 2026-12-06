@@ -208,10 +208,12 @@ fn s24_every_term_fails_in_a_commit_message() {
 }
 
 #[test]
-fn s24_code_spans_in_a_message_are_exempt() {
+fn s24_code_spans_in_a_message_that_name_a_file_are_exempt() {
     let t = term();
-    let message = format!("area: a subject\n\nThe file `{t}` is named.\n");
+    let message = format!("area: a subject\n\nThe file `docs/{t}.md` is named.\n");
     assert!(commits(config(), &message).is_empty());
+    let bare = format!("area: a subject\n\nThe word `{t}` is named.\n");
+    assert_eq!(what(&commits(config(), &bare)), [t.as_str()]);
 }
 
 /// The attribution trailer's lines, as this repository's commits end.

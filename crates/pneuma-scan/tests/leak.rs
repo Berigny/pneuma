@@ -261,25 +261,74 @@ fn s10_an_alias_of_several_words_must_follow_in_full() {
 }
 
 #[test]
-fn s11_code_spans_are_exempt_and_fences_are_not() {
+fn s11_code_spans_that_name_a_file_or_an_id_are_exempt() {
     let t = plain_term();
+    for span in [
+        format!("`docs/{t}.md`"),
+        format!("`{t}.py`"),
+        format!("`{t}::new`"),
+        format!("`{t}:12`"),
+        format!("`a/{t}`"),
+        format!("``x {t} ` y.z``"),
+        format!("`{t} 2.rs`"),
+    ] {
+        assert_eq!(
+            scan("a.md", &format!("See {span} here.\n")),
+            Vec::<String>::new(),
+            "{span}"
+        );
+    }
     assert_eq!(
-        scan("a.md", &format!("See `{t}` and ``x {t} ` y`` here.\n")),
+        scan("a.rs", &format!("/// See `crates/{t}.rs`.\nfn f() {{}}\n")),
         Vec::<String>::new()
     );
+}
+
+#[test]
+fn s11_a_bare_term_in_a_code_span_fails() {
+    let t = plain_term();
+    for span in [
+        format!("`{t}`"),
+        format!("``x {t} ` y``"),
+        format!("`{t}.`"),
+        format!("`.{t}`"),
+        format!("`{t} at 3.5`"),
+        format!("`{t}._`"),
+        format!("`{t}:x`"),
+        format!("`{t}: 1`"),
+    ] {
+        assert_eq!(
+            scan("a.md", &format!("See {span} here.\n")),
+            [t.as_str()],
+            "{span}"
+        );
+    }
     assert_eq!(
         scan("a.rs", &format!("/// See `{t}`.\nfn f() {{}}\n")),
-        Vec::<String>::new()
+        [t.as_str()]
     );
+    // A bare span and a span that names a file, on one line, either way
+    // round: only the bare one is read.
+    assert_eq!(scan("a.md", &format!("`{t}` and `a/{t}`\n")), [t.as_str()]);
+    assert_eq!(scan("a.md", &format!("`a/{t}` and `{t}`\n")), [t.as_str()]);
+    assert_eq!(
+        scan("a.md", &format!("`a/{t}` `{t}` `b/{t}`\n")),
+        [t.as_str()]
+    );
+}
+
+#[test]
+fn s11_unclosed_runs_and_fences_are_scanned() {
+    let t = plain_term();
     // An unclosed run of backticks is text; a run closes only on a run of
     // the same length, on the same line.
     assert_eq!(scan("a.md", &format!("A ` then {t}.\n")), [t.as_str()]);
     assert_eq!(scan("a.md", &format!("A `` then {t} `.\n")), [t.as_str()]);
-    assert_eq!(scan("a.md", &format!("A `x\n{t} y`.\n")), [t.as_str()]);
-    assert_eq!(scan("a.md", &format!("`x` {t} `y`\n")), [t.as_str()]);
+    assert_eq!(scan("a.md", &format!("A `x/\n{t} y`.\n")), [t.as_str()]);
+    assert_eq!(scan("a.md", &format!("`x/a` {t} `y/b`\n")), [t.as_str()]);
     assert_eq!(scan("a.md", &format!("``` {t} ``\n")), [t.as_str()]);
     // A blanked span keeps its bytes, so a later line is still its own.
-    let wide = format!("See `\u{e9}\u{e9}\u{e9}`.\n{t} here.\n");
+    let wide = format!("See `\u{e9}/\u{e9}\u{e9}`.\n{t} here.\n");
     let found = leak(config(), "a.md", wide.as_bytes()).findings;
     assert_eq!((what(&found), found[0].line), (vec![t.clone()], 2));
     // A fenced block is scanned like any other text.
@@ -369,12 +418,13 @@ fn s14_every_ordinary_word_fails_as_a_declared_name() {
 }
 
 #[test]
-fn s14_an_ordinary_word_in_a_code_span_of_a_heading_passes() {
+fn s14_an_ordinary_word_in_a_heading_passes_only_in_a_span_that_names_a_file() {
     for w in config().ordinary.words() {
         assert_eq!(
-            scan("a.md", &format!("## The `{w}` field\n")),
+            scan("a.md", &format!("## The `docs/{w}.md` file\n")),
             Vec::<String>::new()
         );
+        assert_eq!(scan("a.md", &format!("## The `{w}` field\n")), [w]);
     }
 }
 

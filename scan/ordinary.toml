@@ -3,7 +3,7 @@
 # lets each pass in prose and refuses it only where pneuma names something:
 # a file or folder name, a Markdown heading, a Rust item, field or variant,
 # or a TOML or JSON key. Every other term is refused everywhere outside
-# section 2 and code spans.
+# section 2 and code spans that name a file or an id.
 #
 # Each entry is a term exactly as the scan reads it from section 2, with
 # the reason it is ordinary. An entry that is not a term, or has no reason,

@@ -15,3 +15,8 @@ reason = "Design 5's heading: the plain alias, then the words that design 2's ta
 path = "docs/foundation.md"
 line = "(design 5, \"Regrading "
 reason = "The plan cites design 5's heading by its title."
+
+[[allow]]
+path = "docs/design.md"
+line = "CER's real-data gate (milestone `"
+reason = "CER's own milestone id, in a code span. Design 2 exempts spans that name CER files and ids, but this id has no path's shape, so the scan cannot tell it from a bare term."

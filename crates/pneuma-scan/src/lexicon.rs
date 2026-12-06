@@ -224,7 +224,7 @@ fn continue_head(heads: &[String], number: &str) -> String {
     }
 }
 
-/// A range such as `M1-M6`, expanded: one prefix of capital letters, two
+/// A range such as `Q1-Q6`, expanded: one prefix of capital letters, two
 /// numbers in order.
 fn range(word: &str) -> Option<Vec<String>> {
     fn split(s: &str) -> Option<(&str, u32)> {

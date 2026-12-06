@@ -3,7 +3,8 @@
 //! foundation section 3.3.
 //!
 //! - **Leak.** The internal terms of design section 2, read from the design
-//!   at run time, in every file outside section 2 and code spans. Terms
+//!   at run time, in every file outside section 2 and code spans that
+//!   name a file or an id. Terms
 //!   that are also ordinary words (`scan/ordinary.toml`) are refused only
 //!   where pneuma names something. Lines in `scan/allow.toml` pass, each
 //!   with a reason.
@@ -266,7 +267,8 @@ pub struct Scanned {
 
 /// The leak scan of the file at `path` holding `bytes`. Its path is a
 /// name pneuma declares, so every term in it is a finding at line 0. Its
-/// text, outside code spans and, in the design, outside section 2, is
+/// text, outside code spans that name a file or an id and, in the design,
+/// outside section 2, is
 /// scanned for every term; an ordinary word counts only inside a declared
 /// name. A file that is not UTF-8 is a finding.
 pub fn leak(config: &Config, path: &str, bytes: &[u8]) -> Scanned {

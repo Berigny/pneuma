@@ -69,7 +69,7 @@ fn is_word(c: char) -> bool {
 
 /// Where a term may start: after no character, after one outside a word,
 /// or, for a capitalised word such as a step name, after a lowercase letter
-/// (`newKernel`). A term in capitals and digits, such as a range's member,
+/// (`newWidget` holds a term `Widget`). A term in capitals and digits, such as a range's member,
 /// needs a character outside a word, so `0xE9` holds no term.
 fn starts_ok(term: &str, prev: Option<char>) -> bool {
     let mut chars = term.chars();
@@ -153,10 +153,30 @@ fn alias_follows(term: &Term, text: &str, end: usize) -> bool {
     })
 }
 
-/// `text` with every code span blanked to spaces, so byte offsets and lines
-/// stay where they were. A span is a run of backticks closed by the next
-/// run of the same length on the same line; a run with no closing run is
-/// text.
+/// Whether a code span's text names a file or an id, as design section 2
+/// exempts spans that name DSS or CER files and ids: it holds a `/` (a path
+/// or a versioned id), a `::` (a Rust path), a `.` after a letter or digit
+/// and before a letter (a file's extension or a dotted id), or a `:` before
+/// a digit (a line).
+pub(crate) fn names_a_file_or_id(span: &str) -> bool {
+    let chars: Vec<char> = span.chars().collect();
+    let at = |k: usize, test: fn(&char) -> bool| chars.get(k).is_some_and(test);
+    span.contains('/')
+        || span.contains("::")
+        || (0..chars.len()).any(|k| {
+            (chars[k] == '.'
+                && k > 0
+                && at(k - 1, |c| c.is_alphanumeric())
+                && at(k + 1, |c| c.is_alphabetic()))
+                || (chars[k] == ':' && at(k + 1, char::is_ascii_digit))
+        })
+}
+
+/// `text` with every code span that names a file or an id blanked to
+/// spaces, so byte offsets and lines stay where they were. A span is a run
+/// of backticks closed by the next run of the same length on the same
+/// line; a run with no closing run is text. A span that names neither, such
+/// as a bare word, is read like the text around it.
 pub(crate) fn mask_code_spans(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
@@ -170,15 +190,20 @@ pub(crate) fn mask_code_spans(text: &str) -> String {
                 }
             }
         }
-        let mut copied = 0;
+        // How far the output holds the line, and where the last span ended:
+        // no span opens inside another.
+        let (mut copied, mut taken) = (0, 0);
         for (k, &(start, n)) in runs.iter().enumerate() {
-            if start < copied {
+            if start < taken {
                 continue;
             }
             if let Some(&(close, m)) = runs[k + 1..].iter().find(|&&(_, m)| m == n) {
-                out.push_str(&line[copied..start]);
-                blank(&mut out, &line[start..close + m]);
-                copied = close + m;
+                if names_a_file_or_id(&line[start + n..close]) {
+                    out.push_str(&line[copied..start]);
+                    blank(&mut out, &line[start..close + m]);
+                    copied = close + m;
+                }
+                taken = close + m;
             }
         }
         out.push_str(&line[copied..]);
