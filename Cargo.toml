@@ -1,5 +1,7 @@
 [workspace]
-resolver = "2"
+# Resolver 3 picks only versions whose rust-version this workspace's
+# rust-version allows, so `cargo update` stays within 1.89 (foundation 4.1).
+resolver = "3"
 members = [
     "crates/pneuma-lattice",
     "crates/pneuma-walks",
@@ -26,8 +28,17 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 
+# The lint floor every crate inherits with `[lints] workspace = true`
+# (foundation 4.2). A crate cannot add lints beside that line, so pure crates
+# add theirs at the crate root and in their own clippy.toml.
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+print_stdout = "deny"   # stdout will carry the MCP channel
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"    # clippy.toml allows it in tests
 
 # CER's coordinate arithmetic and SHA-256 dominate the tests that run every
 # path (T6, T10, T14) in an unoptimised build. Optimise those crates in dev

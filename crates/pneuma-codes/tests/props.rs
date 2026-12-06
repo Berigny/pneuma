@@ -2,6 +2,10 @@
 //! `evidence-coordinate`, the code type's syntax and serde form, exact
 //! multiplication, records' codes, and factor rows against division.
 
+// Helpers outside #[test] functions unwrap as the tests do: clippy's
+// allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
+#![allow(clippy::unwrap_used)]
+
 mod common;
 
 use std::collections::BTreeMap;

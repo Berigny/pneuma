@@ -1,6 +1,10 @@
 //! T8 (spec section 2.6): the design's worked numbers, recomputed here from
 //! the derived walk, not copied, and compared with `claims.json`.
 
+// Helpers outside #[test] functions unwrap as the tests do: clippy's
+// allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
+#![allow(clippy::unwrap_used)]
+
 mod common;
 
 use pneuma_codes::{Code, Record};

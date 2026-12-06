@@ -2,6 +2,10 @@
 //! up to it, lawful walks are lawful in every prefix, and a walk written as
 //! primes gets the verdict of the same walk written as steps.
 
+// Helpers outside #[test] functions unwrap as the tests do: clippy's
+// allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
+#![allow(clippy::unwrap_used)]
+
 use pneuma_lattice::{Category, Place, Position, Step, SLOTS};
 use pneuma_walks::{check_prime_walk, check_steps, check_walk, derive_walk, Open, Verdict};
 use proptest::prelude::*;

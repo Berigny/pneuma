@@ -1,6 +1,10 @@
 //! T5 and T6 (spec section 2.6): records' walks and codes against
 //! `records.json`, and the codes of every path at every citation count.
 
+// Helpers outside #[test] functions unwrap as the tests do: clippy's
+// allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
+#![allow(clippy::unwrap_used)]
+
 mod common;
 
 use std::collections::BTreeMap;

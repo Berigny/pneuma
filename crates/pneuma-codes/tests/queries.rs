@@ -2,6 +2,10 @@
 //! computed only with `divides` on decimal strings. Also the factor rows
 //! that answer them in an index, against exact division.
 
+// Helpers outside #[test] functions unwrap as the tests do: clippy's
+// allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
+#![allow(clippy::unwrap_used)]
+
 mod common;
 
 use std::collections::{BTreeMap, BTreeSet};

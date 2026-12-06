@@ -1,0 +1,6 @@
+# Clippy settings for every crate without a clippy.toml of its own
+# (foundation 4.2). Clippy reads only the nearest file, so a crate's own
+# clippy.toml replaces this one and repeats this setting.
+
+# The workspace denies clippy::unwrap_used; tests may unwrap.
+allow-unwrap-in-tests = true

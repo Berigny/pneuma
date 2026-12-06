@@ -2,6 +2,10 @@
 //! `spikes/vectors/walks.json`, every derived walk, and each check shown to
 //! decide something.
 
+// Helpers outside #[test] functions unwrap as the tests do: clippy's
+// allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
+#![allow(clippy::unwrap_used)]
+
 use std::path::PathBuf;
 
 use pneuma_lattice::{Category, Place, Position, Step, MAX_DEPTH, SLOTS};
