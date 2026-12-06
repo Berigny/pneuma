@@ -68,6 +68,15 @@ class Good(unittest.TestCase):
         value["cases"][0]["input"].update({"valid": 1, "account": 2, "seqx": 3, "kind": 4})
         self.assertEqual(envelope.problems(value), [])
 
+    def test_coordinates_and_generations_are_decimal_members(self):
+        for name in ("coordinate", "coordinates", "start_coordinate", "generation", "key-generation", "generations"):
+            value = good()
+            value["cases"][0]["input"][name] = 7
+            self.assertEqual(codes(envelope.problems(value)), ["decimal-not-string"], name)
+            value["cases"][0]["input"][name] = "7"
+            self.assertEqual(envelope.problems(value), [], name)
+        self.assertEqual(envelope.DECIMAL_MEMBERS, ("code", "coordinate", "seq", "period", "count", "generation", "id"))
+
     def test_a_contract_may_add_decimal_members(self):
         value = good()
         value["cases"][0]["input"]["day"] = 3

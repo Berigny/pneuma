@@ -40,7 +40,7 @@ WHAT = {
     "not-ascii": "text that is not printable ASCII outside utf8_hex",
     "unsafe-integer": "an integer beyond 2^53 - 1",
     "float": "a number with a fraction or exponent",
-    "decimal-not-string": "a JSON number or boolean where a code, seq, period, count or id belongs",
+    "decimal-not-string": "a JSON number or boolean where a code, coordinate, seq, period, count, generation or id belongs",
     "bad-utf8-hex": "a utf8_hex carrier that is not lowercase hex of UTF-8 bytes, with at most a note beside it",
 }
 ALL = tuple(WHAT)
@@ -66,10 +66,11 @@ ABOUT = re.compile(r"docs/contracts/[a-z][a-z0-9]*(-[a-z0-9]+)*\.md( .*)?")
 PRINTABLE = canon.PRINTABLE
 
 # Members whose values are decimal strings or ids, never JSON numbers:
-# codes, seqs, periods, counts and record ids (foundation 2.2). A member
-# matches when its name is one of these, its plural, or ends in "_" or "-"
-# and one of them; a contract may add its own.
-DECIMAL_MEMBERS = ("code", "seq", "period", "count", "id")
+# codes and the coordinates they are, seqs, periods, counts, generations
+# and record ids (foundation 2.2, and 3.3's profile data). A member matches
+# when its name is one of these, its plural, or ends in "_" or "-" and one
+# of them; a contract may add its own.
+DECIMAL_MEMBERS = ("code", "coordinate", "seq", "period", "count", "generation", "id")
 
 
 def is_decimal_member(name, extra=()):

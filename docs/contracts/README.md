@@ -62,7 +62,7 @@ Every vector file of a contract has one shape:
 - Text is printable ASCII, U+0020 to U+007E, member names included.
 - Other text goes in a carrier, `{ "utf8_hex": "<lowercase hex of its UTF-8 bytes>", "note": "<optional ASCII note>" }`, with nothing else beside the two. Byte offsets into it are then unambiguous. Bytes that are not UTF-8 are a plain hex string.
 - Integers lie within ±(2^53 − 1). There are no floats.
-- Codes, seqs, periods, counts and record ids are JSON strings. A member named `code`, `seq`, `period`, `count` or `id`, or the plural of one, or a name ending in `_` or `-` and one of those (`record_id`, `read-seq`, `codes`), holds no JSON number or boolean at any depth. A contract may add names (`decimal_members`), and says so in its Conformance section.
+- Codes, coordinates, seqs, periods, counts, generations and record ids are JSON strings. A member named `code`, `coordinate`, `seq`, `period`, `count`, `generation` or `id`, or the plural of one, or a name ending in `_` or `-` and one of those (`record_id`, `read-seq`, `codes`, `key-generation`), holds no JSON number or boolean at any depth. A contract may add names (`decimal_members`), and says so in its Conformance section.
 - A JSON number appears only for a small structural value, such as a level or a prime.
 - An input that must hold a shape these rules refuse, such as a count given as a JSON number for a negative case, is carried as its JSON text in a string, or as hex, and the contract says which.
 
