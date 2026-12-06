@@ -246,6 +246,9 @@ INSTALLERS = ("dtolnay/rust-toolchain", "actions-rs/toolchain", "actions-rust-la
 COMMAND = re.compile(r"(?:^|(?<=[\s;&|(]))(cargo|rustc|rustup|rustfmt|rustdoc)(?=\s|$)")
 # A cargo command, and its first argument.
 CARGO = re.compile(r"(?:^|(?<=[\s;&|(]))cargo(?=\s|$)(?:\s+(\S+))?")
+# The variable rustup puts before the pin, in a step's commands: set for
+# one command, exported, or written to $GITHUB_ENV for the steps after.
+NAMES_TOOLCHAIN = re.compile(r"RUSTUP_TOOLCHAIN")
 # Commands that choose a toolchain other than the one the pin names.
 SWITCH = re.compile(
     r"(?:^|(?<=[\s;&|(]))(?:(?:cargo|rustc|rustdoc|rustfmt)\s+\+\S*"
@@ -335,6 +338,8 @@ def rule_pinned(flows):
                     out.append(f"{where}: {name_of(i, s)} installs a toolchain other than the pin")
                 if env_sets(s.get("env"), "RUSTUP_TOOLCHAIN"):
                     out.append(f"{where}: {name_of(i, s)} sets RUSTUP_TOOLCHAIN")
+                if NAMES_TOOLCHAIN.search(run_of(s)):
+                    out.append(f"{where}: {name_of(i, s)} names RUSTUP_TOOLCHAIN in its commands")
                 if SWITCH.search(run_of(s)):
                     out.append(f"{where}: {name_of(i, s)} chooses another toolchain")
     return out
@@ -389,6 +394,8 @@ def rule_stable(flows):
             out.append(f"{where}: {name_of(i, s)} installs a release other than the newest")
         if env_sets(s.get("env"), "RUSTUP_TOOLCHAIN"):
             out.append(f"{where}: {name_of(i, s)} sets RUSTUP_TOOLCHAIN")
+        if NAMES_TOOLCHAIN.search(run_of(s)):
+            out.append(f"{where}: {name_of(i, s)} names RUSTUP_TOOLCHAIN in its commands")
         if SWITCH.search(run_of(s)):
             out.append(f"{where}: {name_of(i, s)} chooses another toolchain")
     if [run_of(s) for s in steps(job)].count(REPORT) != 1:

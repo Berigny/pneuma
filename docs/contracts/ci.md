@@ -224,7 +224,7 @@ A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `purity` a
 2. the second runs exactly `rustc -V` and then `python3 -B tools/toolchain.py check`: the job prints `rustc -V` and compares it, and the Unicode version, with the pin before it runs anything else;
 3. neither of the two has `if` or `continue-on-error`, and the job has no `continue-on-error`, so a rustc that is not the pin fails the run;
 4. no step uses a toolchain action (`dtolnay/rust-toolchain`, `actions-rs/toolchain`, `actions-rust-lang/setup-rust-toolchain`);
-5. nothing chooses another toolchain: no `RUSTUP_TOOLCHAIN` in the workflow's, the job's or a step's `env`, no `+toolchain` after `cargo`, `rustc`, `rustdoc` or `rustfmt`, and no `rustup run`, `default`, `override`, `update`, `install` or `toolchain install` of a named toolchain.
+5. nothing chooses another toolchain: no `RUSTUP_TOOLCHAIN` in the workflow's, the job's or a step's `env`, or anywhere in a step's commands (set for one command, exported, or written to `$GITHUB_ENV` for the steps after), no `+toolchain` after `cargo`, `rustc`, `rustdoc` or `rustfmt`, and no `rustup run`, `default`, `override`, `update`, `install` or `toolchain install` of a named toolchain.
 
 Actions, such as checkout and setup-python, may come before or between the two commands. Each pinned job sets up Python 3.13 before the check. rustup passes the toolchain it chose to the processes it starts, so Cargo run by a test, or by cargo-mutants in its copy of the tree, runs the pin too.
 
@@ -235,14 +235,14 @@ Actions, such as checkout and setup-python, may come before or between the two c
 ### 7.3 Tests
 
 - **J33.** The repository's pin and both workflows pass the rules of section 10, and `jobs` says so; the pinned jobs are the eight above.
-- **J34.** The `rust` job taking `dtolnay/rust-toolchain@stable` instead of the install fails, naming both. The install removed from any pinned job, or the check removed, fails, naming the job. An install of a named toolchain, a check without `rustc -V`, the check after a Cargo step, `if` or `continue-on-error` on either step, and `continue-on-error` on the job each fail. `RUSTUP_TOOLCHAIN` in the workflow's, a job's or a step's `env` fails, and so does each way of choosing another toolchain in a run. A pinned job removed fails; a new job that runs Cargo, or that uses a toolchain action, without the pin fails; a new job that runs no Rust passes.
+- **J34.** The `rust` job taking `dtolnay/rust-toolchain@stable` instead of the install fails, naming both. The install removed from any pinned job, or the check removed, fails, naming the job. An install of a named toolchain, a check without `rustc -V`, the check after a Cargo step, `if` or `continue-on-error` on either step, and `continue-on-error` on the job each fail. `RUSTUP_TOOLCHAIN` in the workflow's, a job's or a step's `env` fails, and so does the variable in a step's commands, for one command, exported, through `env` or written to `$GITHUB_ENV`, and each way of choosing another toolchain in a run. A pinned job removed fails; a new job that runs Cargo, or that uses a toolchain action, without the pin fails; a new job that runs no Rust passes.
 - **J35.** `deny` running a bare `cargo`, `msrv` naming `+1.90.0`, and `msrv` installing `stable` each fail; `cargo-deny`, a command of its own, is not taken for Cargo.
 
 ## 8. The stable job
 
 ### 8.1 Its steps
 
-`stable` runs on `ubuntu-latest` on every push and pull request, with no `if`. Its `env` sets `RUSTUP_TOOLCHAIN: stable`, which rustup puts before the toolchain file, and its one toolchain action, `dtolnay/rust-toolchain@stable` with `rustfmt` and `clippy`, installs the newest stable release. Then it sets up Python 3.13 and Node 22, prints `rustc -V` and runs `python3 -B tools/toolchain.py report` in one step, and runs the `rust` job's Cargo steps: format, clippy, the debug tests and the release tests, each step equal to the `rust` job's, in the same order. No step in it sets `RUSTUP_TOOLCHAIN` or names another toolchain.
+`stable` runs on `ubuntu-latest` on every push and pull request, with no `if`. Its `env` sets `RUSTUP_TOOLCHAIN: stable`, which rustup puts before the toolchain file, and its one toolchain action, `dtolnay/rust-toolchain@stable` with `rustfmt` and `clippy`, installs the newest stable release. Then it sets up Python 3.13 and Node 22, prints `rustc -V` and runs `python3 -B tools/toolchain.py report` in one step, and runs the `rust` job's Cargo steps: format, clippy, the debug tests and the release tests, each step equal to the `rust` job's, in the same order. No step in it sets `RUSTUP_TOOLCHAIN`, in its `env` or its commands, or names another toolchain.
 
 ### 8.2 It cannot block a merge
 
@@ -254,7 +254,7 @@ The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, 
 
 ### 8.3 Tests
 
-- **J36.** The job removed fails. Without `RUSTUP_TOOLCHAIN: stable`, with the pinned release's action instead of `@stable`, without `clippy`, with `if`, on a macOS runner, with `+1.100.1` in a step, or with `RUSTUP_TOOLCHAIN` in a step's `env`, it fails. A Cargo step changed in `stable` only, removed from `stable` only, or added to `rust` only fails; the same step removed from both passes. Without the report step it fails.
+- **J36.** The job removed fails. Without `RUSTUP_TOOLCHAIN: stable`, with the pinned release's action instead of `@stable`, without `clippy`, with `if`, on a macOS runner, with `+1.100.1` in a step, or with `RUSTUP_TOOLCHAIN` in a step's `env` or written to `$GITHUB_ENV` by a step, it fails. A Cargo step changed in `stable` only, removed from `stable` only, or added to `rust` only fails; the same step removed from both passes. Without the report step it fails.
 - **J37.** Without `continue-on-error: true`, or with `false`, it fails. A job in `ci.yml` or `mutants.yml` that needs `stable`, alone or in a list, fails. The planted step removed, or with another `if`, fails; so does the manual trigger removed, its input given another type, or true by default.
 
 ## 9. The macos job
@@ -330,9 +330,9 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J31 | `report` on a newer, the same and an older release; a pin it cannot read | Exit 0, saying how each differs, with a warning on GitHub; exit 2 |
 | J32 | Bad arguments | Exit 2 |
 | J33 | The repository's pin and workflows | No problem; exit 0 |
-| J34 | A pinned job without the pin's install or check, with them late, changed or soft, with another toolchain chosen; a pinned job removed; a new job that runs Rust | Each fails; a job with no Rust passes |
+| J34 | A pinned job without the pin's install or check, with them late, changed or soft, with another toolchain chosen, in `env` or in a step's commands; a pinned job removed; a new job that runs Rust | Each fails; a job with no Rust passes |
 | J35 | `msrv` and `deny` with a bare or wrong `cargo +` | Each fails |
-| J36 | `stable` removed, on the pin, without its env, components or report, with a Cargo step that differs from the `rust` job's | Each fails |
+| J36 | `stable` removed, on the pin, without its env, components or report, with `RUSTUP_TOOLCHAIN` in a step, with a Cargo step that differs from the `rust` job's | Each fails |
 | J37 | `stable` without `continue-on-error: true`; a job that needs it; no planted step or manual input | Each fails |
 | J38 | `macos` removed, on another runner, soft, without the check or a spike crate's tests | Each fails; more test steps pass |
 | J39 | `ci.yml` without `pull_request` or `push` | Each fails |

@@ -359,6 +359,20 @@ class Jobs(unittest.TestCase):
         f = flows()
         step(job(f, "hand-mutants", tc.MUTANTS), run="python3 -B tools/hand_mutants.py")["env"] = {"RUSTUP_TOOLCHAIN": "x"}
         self.assertFails(f, "job hand-mutants: step", "sets RUSTUP_TOOLCHAIN")
+        # The variable named in a step's commands, for one command, for the
+        # step, or for every step after it.
+        for run in (
+            "RUSTUP_TOOLCHAIN=stable cargo fmt --all --check",
+            "export RUSTUP_TOOLCHAIN=stable\ncargo fmt --all --check",
+            'echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"',
+            "env RUSTUP_TOOLCHAIN=1.101.0 cargo fmt --all --check",
+        ):
+            f = flows()
+            step(job(f, "rust"), name="Format")["run"] = run
+            self.assertFails(f, "job rust: step", "(Format) names RUSTUP_TOOLCHAIN in its commands")
+            f = flows()
+            step(job(f, "hand-mutants", tc.MUTANTS), run="python3 -B tools/hand_mutants.py")["run"] = run
+            self.assertFails(f, "job hand-mutants: step", "names RUSTUP_TOOLCHAIN in its commands")
         for run in (
             "cargo +stable test --workspace --locked",
             "rustc +nightly -V",
@@ -442,6 +456,9 @@ class Jobs(unittest.TestCase):
         f = flows()
         step(job(f, "stable"), name="Clippy")["env"] = {"RUSTUP_TOOLCHAIN": CHANNEL}
         self.assertFails(f, "(Clippy) sets RUSTUP_TOOLCHAIN")
+        f = flows()
+        job(f, "stable")["steps"].insert(0, {"name": "Pin", "run": f'echo "RUSTUP_TOOLCHAIN={CHANNEL}" >> "$GITHUB_ENV"'})
+        self.assertFails(f, "job stable: step 1 (Pin) names RUSTUP_TOOLCHAIN in its commands")
         f = flows()
         for name in ("rust", "stable"):
             del job(f, name)["steps"][at(job(f, name), name="Clippy")]
