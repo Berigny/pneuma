@@ -530,32 +530,55 @@ fn s41_the_repository_keeps_the_rules() {
         (p.sqlite.name, p.sqlite.user, p.sqlite.req, p.sqlite.feature),
         ("rusqlite", "pneuma-synth", "=0.43", "bundled")
     );
-    assert_eq!(p.pure.len(), 13);
-    for spike in [
-        "pneuma-lattice",
-        "pneuma-walks",
-        "pneuma-codes",
-        "pneuma-depth",
-    ] {
-        assert!(p.pure.contains(&spike), "{spike}");
-    }
-    for d in p.deciders {
-        assert!(*d != p.similar);
-    }
-    // Foundation 3.2's four, CER's step's own, and the banned crates.
-    for c in [
-        "rusqlite",
-        "libsqlite3-sys",
-        "getrandom",
-        "evidence-store",
-        "tokio",
-        "axum",
-    ]
-    .iter()
-    .chain(p.banned)
-    {
-        assert!(p.impure.contains(c), "{c}");
-    }
+    // Each list is section 9.2's, entry by entry, so a misspelt or
+    // changed entry fails here rather than dropping its rule.
+    assert_eq!(
+        p.deciders,
+        [
+            "pneuma-rules",
+            "pneuma-decide",
+            "pneuma-grade",
+            "pneuma-state",
+            "pneuma-place",
+            "pneuma-capture",
+            "pneuma-profile",
+        ]
+    );
+    assert_eq!(
+        p.pure,
+        [
+            "pneuma-lattice",
+            "pneuma-walks",
+            "pneuma-codes",
+            "pneuma-depth",
+            "pneuma-rules",
+            "pneuma-profile",
+            "pneuma-grade",
+            "pneuma-match",
+            "pneuma-place",
+            "pneuma-decide",
+            "pneuma-state",
+            "pneuma-screen",
+            "pneuma-similar",
+        ]
+    );
+    // Foundation 3.2's four, CER's step's own, the banned crates, and the
+    // system keychain's.
+    assert_eq!(
+        p.impure,
+        [
+            "rusqlite",
+            "libsqlite3-sys",
+            "evidence-store",
+            "getrandom",
+            "tokio",
+            "rmcp",
+            "reqwest",
+            "hyper",
+            "axum",
+            "security-framework",
+        ]
+    );
     assert_eq!(p.floats, ["pneuma-synth"]);
 }
 

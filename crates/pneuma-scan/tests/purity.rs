@@ -45,7 +45,19 @@ fn s42_each_impure_name_fails_in_a_pure_crate_s_source() {
     ] {
         assert!(source("a.rs", text).is_empty(), "{text}");
     }
-    assert_eq!(IMPURE_NAMES.len(), 7);
+    // The names are section 10.1's, each spelt as it stands there.
+    assert_eq!(
+        IMPURE_NAMES,
+        [
+            "std::fs",
+            "std::net",
+            "std::process",
+            "std::thread",
+            "SystemTime",
+            "Instant",
+            "UNIX_EPOCH",
+        ]
+    );
 }
 
 #[test]

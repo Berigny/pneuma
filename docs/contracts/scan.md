@@ -246,7 +246,7 @@ A crate's **tree** is every crate reachable from it over its own dependencies of
 - **S33.** A workspace shaped as foundation 3.2 plans, with stand-ins for CER and SQLite, passes.
 - **S34-S39.** Each rule fails: directly, as a dev-dependency, through another crate, renamed and for another platform; a build-dependency of a dependency is in the tree and its dev-dependency is not; a crate the rule does not name passes; SQLite at another version, with a requirement that is not exact, with none, or without `bundled`.
 - **S40.** Metadata with a part missing or of the wrong type, and Cargo failing on a broken manifest or a missing folder: `cargo`.
-- **S41.** The repository keeps the rules, and the policy's lists are foundation 3.2's.
+- **S41.** The repository keeps the rules, and the policy's lists are foundation 3.2's, compared entry by entry with section 9.2's, so a misspelt entry fails rather than dropping its rule.
 - **S56.** One workspace breaks every rule once; with each list of the policy emptied, its own finding goes and only that one.
 
 ## 10. The purity check
@@ -275,7 +275,7 @@ With Cargo, for each pure crate present: `cargo tree -p <name> -e normal --prefi
 
 ### 10.4 Tests
 
-- **S42.** Each of the seven names fails in code, a comment and a string; braced imports over one line or several; names inside longer words pass.
+- **S42.** Each of the seven names fails in code, a comment and a string; braced imports over one line or several; names inside longer words pass; the list is section 10.1's, entry by entry.
 - **S43.** Roots: deny and forbid, split over several attributes; allow, warn, an outer attribute, a comment, a string, a lint without `clippy::` or under another tool's name, and an unclosed attribute deny nothing, nor does a deny that ends before a later allow; any crate's root and the float lint.
 - **S44.** `cargo tree` on a fixture workspace: an impure crate through another crate fails, a dev-dependency does not; output that does not list the crate is `cargo`.
 - **S45.** Clippy on fixture crates, under every pure crate's own settings and without them, as in 10.2.
@@ -384,7 +384,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S38 | SQLite in other crates and kinds; in the test crate at `=0.42`, `0.43`, no version, `0.43.0`, without `bundled` | `rusqlite as a <kind>`; `rusqlite at <req>, not =0.43`; `rusqlite without bundled`; only `=0.43` with `bundled` as a dev-dependency passes |
 | S39 | Every impure crate in a pure crate's normal tree, through another crate; as dev- and build-dependencies; in a crate that is not pure | `<name> in its normal tree` for the normal tree only |
 | S40 | Metadata with parts missing or of the wrong type; a broken manifest; a missing folder | `cargo`, naming the command |
-| S41 | The repository; the policy | No finding; the lists are foundation 3.2's |
+| S41 | The repository; the policy | No finding; each list is foundation 3.2's, entry by entry |
 | S42 | Each impure name in code, a comment and a string; braced imports; names inside longer words | One finding per name, at its line; braced modules as `std::<module>`; none inside longer words |
 | S43 | Roots that deny, forbid, allow or warn the lints, outer, commented, quoted, unqualified, another tool's or unclosed; a deny before a later allow | `does not deny <lint>` for each not denied by an inner `deny` or `forbid` |
 | S44 | `cargo tree` on a fixture with an impure crate through another crate, and as a dev-dependency; output without the crate | `<name> in cargo tree -e normal` for the normal tree only; `cargo` without the crate's line |
