@@ -8,6 +8,7 @@
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
 #![allow(clippy::unwrap_used)]
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use pneuma_lattice::{Category, Place, Position, Step, MAX_DEPTH, SLOTS};
@@ -137,6 +138,53 @@ fn reasons_are_those_walks_json_lists() {
             "no vector is refused with {reason}"
         );
     }
+}
+
+/// A rule and a reason display as the codes the vectors hold, so a refusal
+/// reads the same in a message as in `walks.json`.
+#[test]
+fn rules_and_reasons_display_as_their_codes() {
+    let rules = [
+        Rule::R1,
+        Rule::R2,
+        Rule::R3,
+        Rule::R4,
+        Rule::R5,
+        Rule::R6,
+        Rule::R7,
+        Rule::R8,
+        Rule::R9,
+        Rule::R10,
+        Rule::R11,
+    ];
+    let shown: BTreeSet<String> = rules.iter().map(ToString::to_string).collect();
+    let named: BTreeSet<String> = cases().into_iter().flat_map(|c| c.rules).collect();
+    assert_eq!(shown, named);
+
+    let walks = read_json("walks.json");
+    let listed: Vec<&str> = walks["reasons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["reason"].as_str().unwrap())
+        .collect();
+    let shown: Vec<String> = Reason::ALL.iter().map(ToString::to_string).collect();
+    assert_eq!(shown, listed);
+
+    let mut refused = 0;
+    for case in &cases() {
+        let verdict = match (&case.steps, &case.primes) {
+            (Some(steps), _) => check_walk(steps, &case.open, case.truth, case.care),
+            (None, Some(primes)) => check_prime_walk(primes, &case.open, case.truth, case.care),
+            (None, None) => panic!("{}: no walk", case.name),
+        };
+        if let Verdict::Refused { rule, reason, .. } = verdict {
+            assert_eq!(format!("{rule}"), case.expect["rule"], "{}", case.name);
+            assert_eq!(format!("{reason}"), case.expect["reason"], "{}", case.name);
+            refused += 1;
+        }
+    }
+    assert_eq!(refused, 85);
 }
 
 /// One passing and one refusing walk per rule. R5 and R8 name no reason of
