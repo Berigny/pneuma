@@ -1,0 +1,42 @@
+# Rules for changing pneuma
+
+These rules apply to people and agents alike. The design is [docs/design.md](docs/design.md); when this file and the design disagree, the design wins and this file is wrong.
+
+## Meaning
+
+- A prime stands for a meaning, never a word. Never map words to primes. Words get term ids in their own keyspace (design section 3).
+- Codes are coordinate/0 decimal strings in every layer: Rust, indexes, MCP, the viewer's JavaScript and exports. Never JSON numbers or fixed-width integers.
+- Similarity is never evidence. It proposes; plain code and the rule engine confirm (design section 9).
+- Every change to a grade, place or link is an event that can be reproduced from the log seq, the rule version and the model version.
+- No output waits for approval. Care is inferred from the setting and the person's later acts.
+
+## Words
+
+- Internal terms appear only in section 2 of the design. Code, docs, UI text and commit messages use the plain aliases: the rule engine, default rule, fixed rule, overturn condition, outranks, stages. Code spans that name DSS or CER files and ids are exempt.
+
+## CER
+
+- CER is a dependency at a pinned commit. Never modify it, and never add pneuma files, fixtures or CI to it. CER stays free of this app's terms.
+- The lattice, its positions and its rules are this app's own and are tested here against the pinned CER commit.
+
+## Data
+
+- Spikes and tests use synthetic data only: scripted chats in throwaway projects.
+- Never commit secrets, tokens, real conversations or personal details.
+
+## Accounts, when they arrive
+
+The first build has no account. When the hosted parts arrive, these hold from the first line of code, each with a test:
+
+- A caller never names their own identity. No identity is taken from a cookie, header, form field or query parameter.
+- A key is never bound to an existing identity on first use. Adding a method to an identity takes that identity's own session.
+- A credential id is not a bearer token, and no session is minted from an email address alone.
+- No service token is forwarded on a caller's behalf without a check of the caller and an allowlisted role.
+- Roles never come from a record that the person or an open service can write.
+- No fallback maps an unknown account to a privileged identity.
+- When a check cannot run, refuse (503) rather than allow.
+- Every reflected value is escaped.
+
+## Commits
+
+- Plain subjects that say what changed. No model names in code or docs, and none in commit text beyond an attribution trailer.
