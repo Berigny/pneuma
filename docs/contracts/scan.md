@@ -1,0 +1,300 @@
+# Scan: contract
+
+This contract fixes what `pneuma-scan` checks as foundation step F0.3 builds it: the leak scan of internal terms, the model-name scan, the commit scan, and the CI job that runs them. It implements design section 2 ("a CI leak scan blocks internal terms in shipped text") and the AGENTS.md rules on words and commits, as foundation section 3.3 plans the crate. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong. Step F0.4 adds the dependency, purity, word-to-prime and delete checks to the same crate, and F3.4 the rule-set check; each extends `Check::ALL` and this contract.
+
+**Sources.** Design section 2; AGENTS.md, "Words" and "Commits"; foundation sections 3.2 (the crate's dependencies), 3.3 (`pneuma-scan`), 4.5 (the `scan` job), 4.7 (errors), 5.1 (its row of the matrix) and 7.1 (F0.3); `docs/decisions.md`, "Defaults taken" (the mutation policy). DSS `scripts/pub1_esoteric_scan.py:247-253` for the path-and-line report and the scan of commit history, and DSS `scripts/pub1_esoteric_scan.py:129-138` for what to avoid: a lexicon matched without case, which flags ordinary words. No CER file is used.
+
+**Files.**
+
+| Path | What it holds |
+|---|---|
+| `crates/pneuma-scan/src/lib.rs` | `Check`, `Finding`, `ScanError`, `Config`, the three checks, and a run over a repository. |
+| `crates/pneuma-scan/src/main.rs` | The binary, `pneuma-scan leak` and `pneuma-scan commits` (section 8). |
+| `crates/pneuma-scan/src/lexicon.rs` | The lexicon, read from design section 2 (section 1). |
+| `crates/pneuma-scan/src/matcher.rs` | Finding terms in text, and blanking code spans (section 2). |
+| `crates/pneuma-scan/src/declared.rs` | The names a file declares (section 3.2). |
+| `crates/pneuma-scan/src/lists.rs` | The three lists (section 4). |
+| `crates/pneuma-scan/src/names.rs` | The model-name scan (section 5). |
+| `crates/pneuma-scan/src/commits.rs` | Commit messages and their trailers (section 6). |
+| `crates/pneuma-scan/src/files.rs` | The files a run reads (section 7). |
+| `scan/allow.toml` | Lines that may hold a term, each with a reason. |
+| `scan/ordinary.toml` | Terms that are also ordinary words, each with a reason. |
+| `scan/names.toml` | SHA-256 digests of lowercased model names, and nothing else. |
+| `.github/workflows/ci.yml`, job `scan` | The leak and model-name scans of the checkout, and the commit scan of the push or PR range (section 8). |
+
+The scan has no generator, no Python reference and no vector folder (foundation 5.1: "none (fixtures)"). Its tests write their fixtures from the live lexicon, so a term added to design section 2 gets its failing fixture on the day it is added. Each case id below names the Rust tests whose names begin with it in lower case: S6 is `s6_every_term_not_ordinary_fails_in_prose` and `s6_every_term_fails_as_a_file_name`, in `crates/pneuma-scan/tests/`.
+
+## 1. The lexicon
+
+### 1.1 Where it comes from
+
+The lexicon is read from `docs/design.md` on every run, so it can never drift from the design (foundation 3.3).
+
+- Section 2 runs from its `## 2.` heading to the next `## ` heading, or the end of the file.
+- Its table is the first in section 2 whose header's first two cells are `Internal term` and `Plain alias`. It ends at the first line that is not a row, and no table after section 2 is read.
+- Each row's first cell gives terms and its second cell gives aliases, by the rules of 1.2. The third cell is not read.
+- No section 2, no such table, a table with no rows, or rows that give no term: `empty-lexicon`. A row with fewer than two cells: `design-table`, with its line.
+
+### 1.2 Cell items
+
+A cell holds items, read in this order:
+
+1. Double quotes are dropped.
+2. `;` splits the cell into groups.
+3. In a group, `,` and `:` split items, and each pair of parentheses holds items of its own, split at commas: a cell of the form `A (b, c); D` gives `A`, `b`, `c` and `D`.
+4. Runs of whitespace become one space, and an item left empty is dropped.
+5. A word of the form `M1-M6`, one prefix of capital letters and two numbers in increasing order joined by a hyphen, expands to each member, `M1` to `M6`. The rest of its item, if any, is an item of its own. A hyphenated word that is not such a range, such as `p-adic` or `base-4`, stays as written.
+6. A bare number continues the head of the cell's first group when that head ends in a number: after a first group headed `Rank 6`, a bare `7` is the term `Rank 7`. With no such head, a bare number is a term of its own.
+
+Each term is kept once. The design's table gives 132 terms today, 32 of them range members or a single code, and two that begin a plain alias of the table (S5).
+
+### 1.3 Tests
+
+- **S1-S5.** Synthetic tables of made-up words for ranges, groups, parentheses, heads, and each way to an empty lexicon or a bad row; the design's own table by shape and counts, so the test file spells no term.
+
+## 2. Matching
+
+### 2.1 Where a term matches
+
+- **Case.** A term matches only as section 2 writes it (foundation 3.3).
+- **Boundaries.** A term starts after nothing or after a character that is not a letter or digit. A term that begins with a capital and a lowercase letter may also start after a lowercase letter, as in `newKernel`. It ends before nothing or before a character that is not a letter or digit; a term that ends in a lowercase letter may also end before a capital, as in `anchorFile`. So `0xE9` and `M10` hold no term.
+- **Separators.** A term of several pieces (split at spaces, hyphens and underscores) matches with any run of whitespace, hyphens and underscores between its pieces, so `child cube`, `child-cube`, `child_cube` and the phrase broken across two lines all match, at the line where the term starts.
+- **Longest first.** Where several terms match at one place, the longest wins, and hits never overlap: `336 checksum` is one hit, not two.
+- **Aliases.** A term that begins a plain alias of the table is no hit where the rest of that alias follows it, compared without case, after separators or straight after a capital (`anchorFile`); the alias's last word may run on, as in a plural. Two terms begin aliases today: `anchor` begins "Anchor file" and `Rest` begins "Rest node". Elsewhere each is a hit like any term.
+
+### 2.2 What is exempt
+
+- **Code spans**, in every file: a run of backticks up to the next run of the same length on the same line. A run with no match on its line is text. Spans are blanked to spaces, so lines and offsets stay where they were.
+- **Section 2 of `docs/design.md`**, in that file only.
+- Nothing else. Fenced code blocks are scanned like prose.
+
+### 2.3 Tests
+
+- **S6.** A fixture per term of the lexicon, generated at test time: every term that is not ordinary fails in Markdown prose and in a Rust comment, and every term fails as a file name.
+- **S7-S12.** Boundaries, separators, the longest term, aliases, code spans and fences, and section 2.
+
+## 3. Ordinary words
+
+### 3.1 The rule
+
+The terms listed in `scan/ordinary.toml` are also ordinary English words, or names that std and CER use. Each passes in prose and fails only where pneuma names something (foundation 3.3): in a file or folder name, a Markdown heading, a Rust item, field or variant, or a TOML or JSON key. Every other term fails everywhere outside section 2 and code spans. The list holds 16 terms today: eight capitalised words that also start sentences, two of them std's `Context` and `Sink` types; six lowercase words, among them Rust's words for an anonymous function and for a match that covers every case, and CER's `epoch` field; the one-letter `R`; and `336`, the full score that displays may show (design 2).
+
+### 3.2 Declared names
+
+Each reader is forgiving: text it cannot follow declares nothing more, and never stops the scan.
+
+- **Paths.** A file's repository-relative path is a name pneuma declares, read at line 0 for every term, ordinary or not. Record kinds and other names that live in file names are covered here.
+- **Markdown** (`.md`). The text of each ATX heading, one to six `#` after at most three spaces and before whitespace or the line's end, outside fenced blocks. A fence opens with three or more backticks or tildes after at most three spaces, and closes on a line of the same character, at least as many, after at most three spaces. A code span in a heading is still exempt.
+- **Rust** (`.rs`). The name after `fn`, `struct`, `enum`, `union`, `trait`, `type`, `mod`, `const`, `static` (with or without `mut`) and `macro_rules!`; each named field of a struct, union or braced variant; each variant of an enum. Comments, strings, raw strings, byte strings, characters, lifetimes and numbers are skipped, each where Rust ends it. A body is the first brace after the header outside angle brackets, and a tuple or unit struct has none. A `let` binding or a parameter is not a declaration here, and nor is a path in a field's type.
+- **TOML** (`.toml`). Every key, bare or quoted and each part of a dotted one, in table headers, key-value lines and inline tables at any depth, as the `toml` crate's parser reads them, quotes included. A document with errors declares the keys the parser recovers. A key named again, as by a second header of the same table, is declared where the parser first met it, so the file still fails.
+- **JSON** (`.json`). Every string a colon follows; an unclosed string runs to the end.
+- **Other files**, such as Python, YAML, JavaScript and lock files: their path only.
+
+### 3.3 Tests
+
+- **S13.** Every ordinary word passes in Markdown prose, lists and tables, in Rust comments, bindings and string literals, in TOML and JSON values, and in Python and YAML.
+- **S14.** Every ordinary word fails in 23 declared forms: two Markdown headings, twelve Rust declarations, six TOML keys, a JSON key, a file name and a folder name. In a code span inside a heading it passes.
+- **S15.** Each reader on its own, with the text it cannot read.
+
+## 4. The lists
+
+All three are TOML. A list that TOML cannot read, or a field a list does not know, is `not-readable` with its line.
+
+### 4.1 `scan/allow.toml`
+
+`[[allow]]` tables of `path`, `line` and `reason`.
+
+- An entry passes every hit on a line of the file at `path`, repository-relative and compared exactly, whose text contains `line` exactly. A pattern with a line break therefore never matches.
+- A missing or blank `path` or `line` is `missing-field`; a missing or blank `reason` is `missing-reason`; each with the entry's line.
+- An entry that no hit of the run uses is a finding, `unused allow entry`, at its line in the list.
+- An entry never covers a path's own name.
+- The list is scanned like any other file, so an entry's `line` must not hold the term it allows.
+
+### 4.2 `scan/ordinary.toml`
+
+`[[word]]` tables of `term` and `reason`. A term that is not a term of the lexicon is `not-a-term`; one listed twice is `listed-twice`; a missing term is `missing-field`; a missing or blank reason is `missing-reason`.
+
+### 4.3 `scan/names.toml`
+
+One array, `sha256`, of digests. An entry that is not 64 lowercase hex digits is `not-a-digest`; one listed twice is `listed-twice`; an empty array is `empty-names`, like an empty lexicon.
+
+### 4.4 Tests
+
+- **S16-S20.** An allow entry passes its own lines only, and fails unused; each list refuses an entry without a reason or a field; an ordinary word must be a term, listed once; the repository's lists load.
+- **S22.** Digests: case, length, hex, twice, empty; the repository's are sorted.
+
+## 5. Model names
+
+AGENTS.md bars model names from the repository and from commit text beyond the attribution trailer. The repository never names one, not even in its list.
+
+- A word is a run of letters and digits. Two words are adjacent when only spaces, tabs, hyphens and underscores separate them, so a pair never spans a line break or punctuation.
+- Each word, lowercased, and each pair of adjacent words, lowercased and joined by one space, is hashed with SHA-256 and looked up in `scan/names.toml`.
+- Code spans are not exempt here. A file's path is scanned too, at line 0.
+- A finding reads `model name` and the first 12 hex digits of the digest, so a reader can find the entry without the repository spelling the name. A file that is not UTF-8 is a finding, `not UTF-8`.
+
+### 5.1 Tests
+
+- **S21.** A listed word fails in any case and beside any separator, and not inside a longer word; a listed pair fails when adjacent, and not across a line, punctuation or a third word. Model names in fixtures are made-up words whose digests the test lists itself.
+- **S23.** A path is scanned; the repository's list loads.
+
+## 6. Commit messages
+
+The commit scan reads messages on standard input, as `git log --format='%H%n%B%x00' <range>` writes them.
+
+- Records are split at NUL bytes, and leading line breaks are dropped. A record whose first line is 40 or 64 lowercase hex digits names its commit, and its message starts on the next line. An empty record is skipped; input with no NUL byte is one message.
+- The trailer is blanked: the message's last paragraph, when another paragraph comes before it and every one of its lines has the form `Token: value`, with a token of letters, digits and hyphens that starts with a letter or digit, and a value that is not blank. The attribution trailer is never read.
+- Code spans are blanked. Every term that is not ordinary is then a finding, as in prose: a message declares no names. Model names are found as in section 5.
+- A finding's path is `commit <id>`, or `commit <n>` for the n-th message when its record names no commit; its line counts from the subject, line 1. Findings come in message order, then by line.
+
+### 6.1 Tests
+
+- **S24.** A fixture per term in a message's body and subject: each fails unless ordinary; a code span passes.
+- **S25.** The trailer is ignored, and only the trailer: the same lines in the body are read, and so is a one-paragraph message or a last paragraph with a line that is not a trailer.
+- **S26.** Records name their commit, and a line that is not a full id is the message's first line.
+
+## 7. Files and a run
+
+- **Files.** In a Git checkout, a root that holds `.git`: `git ls-files -z --cached --others --exclude-standard`, so a new file is scanned before its first commit and ignored files never are; a tracked file deleted from the working tree is skipped. Elsewhere, as in a test's folder: every file under the root, leaving out names that start with `.` and folders named `target`. Paths are sorted, with `/` separators.
+- **Bytes.** Every file is read. One that is not UTF-8 is a finding at line 0, reported once however many checks read it; the repository holds no binary file today.
+- **A run.** `Config::load` reads the design and the three lists; any error stops the run. For each file in path order, the leak and model-name findings, sorted by line and each once; then the allow entries no hit used, when the leak check runs, since only a run over every file can tell; then the commit findings, in input order.
+
+### 7.1 Tests
+
+- **S27.** A file that is not UTF-8 fails, once.
+- **S28.** Each check finds its own planted case, and a run without it finds the rest only.
+- **S30.** The repository passes, through the library and the binary.
+- **S32.** Which files a folder and a checkout list.
+
+## 8. The binary and the CI job
+
+`pneuma-scan [--root DIR] leak` runs the leak and model-name checks over the repository at `DIR`, by default the current folder. `pneuma-scan [--root DIR] commits` runs the commit check over standard input.
+
+- **Output.** On standard error only: one `path:line: what` line per finding, then `pneuma-scan <command>: <n> findings` or `pneuma-scan <command>: no findings`. Standard output stays empty. A finding never holds the line's text (foundation 3.3).
+- **Exit status.** 0 with no finding; 1 with findings; 2 when the run cannot be made, with `pneuma-scan <command>: ` and the error's code and message; 2 with a usage line for unknown or repeated arguments; 2 when standard input is not UTF-8.
+
+The `scan` job runs on every push and pull request, on a full clone:
+
+1. `cargo run --locked -p pneuma-scan -- leak`;
+2. the commit scan of the range: `base..head` of a pull request; `before..after` of a push when `before` is a commit the clone holds; otherwise, as for a new branch, every commit reachable from the pushed one. It runs `git log --format='%H%n%B%x00' "$range" | cargo run --locked -p pneuma-scan -- commits` with `pipefail`, so a bad range fails the job too.
+
+F0.4 adds `primes` and `deletes` to the job, and F3.4 `rules` (foundation 4.5).
+
+### 8.1 Tests
+
+- **S29.** A finding is its path, line and term, and never the line's text.
+- **S31.** The binary's output, exit status and usage, a list it cannot load, and standard input that is not UTF-8.
+
+## Cases
+
+Every named case, one row each. Each id names the Rust tests whose names begin with it in lower case; there are no vector cases.
+
+| Case | Input | Expected |
+|---|---|---|
+| S1 | Synthetic tables with ranges, and hyphens that are not ranges | Ranges expand to their members; other hyphenated words stay |
+| S2 | Groups, parentheses, colons, quotes and bare numbers after a numbered head; a term whose alias is itself | One term per item, each once; a bare number continues the head; a term begins only a longer alias |
+| S3 | A design with no section 2, no table, no rows, a header with only one of the two cells, or its table after section 2; a run with no lexicon or no design | `empty-lexicon`, or `read` for a missing design; only a header of both cells starts the table, which ends at its last row |
+| S4 | A row without two cells | `design-table`, with its line |
+| S5 | Section 2's bounds; the design's own table | From `## 2.` to the next `## `; 132 sorted, trimmed terms, 32 range members or codes, two that begin an alias |
+| S6 | A generated fixture per term: prose, a Rust comment, a file name | Every term that is not ordinary fails in text; every term fails as a file name |
+| S7 | Terms beside letters, digits, punctuation and camel-case humps | A hit only on a boundary |
+| S8 | A term of several pieces split by spaces, hyphens, underscores and a line break | One hit, at its first line |
+| S9 | A shorter term inside a longer one | The longest term, once |
+| S10 | A term that begins an alias of one or several words, with and without the rest after it | No hit where the whole rest follows, in any case or a plural; each word but the last ends on a boundary |
+| S11 | Terms in code spans, unclosed runs and fenced blocks | Spans pass; unclosed runs and fences are scanned |
+| S12 | Terms inside and after section 2 of the design, and the same text at another path | Only the design's section 2 passes |
+| S13 | Every ordinary word in prose, comments, bindings, literals and values | No finding |
+| S14 | Every ordinary word in 23 declared forms, and in a code span in a heading | One finding per form; none in the code span |
+| S15 | Each declared-name reader, with text it cannot read | The names listed in section 3.2, and nothing more |
+| S16 | An allow entry, its own line, another line, another path, a file name | Only its own line passes |
+| S17 | An allow entry no hit uses | `unused allow entry` at its line in the list |
+| S18 | Allow entries without a reason, a path or a line, with an unknown field, or unreadable | `missing-reason`, `missing-field` or `not-readable`, with the line |
+| S19 | Ordinary entries without a reason or term, not a term, or listed twice; each bad list in a config | `missing-reason`, `missing-field`, `not-a-term`, `listed-twice`; the config refuses each |
+| S20 | The repository's lists | Load, with a reason on every entry |
+| S21 | A listed word or pair in any case, beside separators, across a line or punctuation | A finding by digest when adjacent; none otherwise |
+| S22 | Digests in upper case, short, long, not hex, twice, none; the repository's list | `not-a-digest`, `listed-twice`, `empty-names`; the list is sorted |
+| S23 | A path holding a listed word; the repository's list | A finding at line 0; the list loads |
+| S24 | A generated fixture per term in a commit's body and subject; a code span | Every term that is not ordinary fails; the span passes |
+| S25 | Trailer lines at the end, in the body, alone, or mixed with other lines | Only a last paragraph of trailers after another paragraph is skipped |
+| S26 | Records with 40- and 64-digit ids, with none, and with a short id | `commit <id>` or `commit <n>`, lines from the subject |
+| S27 | A file that is not UTF-8 | `not UTF-8` at line 0, once per run |
+| S28 | A planted term, model name and commit message | Each check finds its own; a run without it finds only the others |
+| S29 | A finding on a line with a marker word | `path:line: term`, without the marker |
+| S30 | The repository | No finding, through the library and the binary |
+| S31 | The binary with findings, none, bad arguments, an empty names list, and bad standard input | Exit 1, 0 or 2; output on standard error only |
+| S32 | A folder with hidden names and `target`; a Git checkout with tracked, new, ignored and deleted files | The files listed in section 7 |
+
+## Claims
+
+None: design section 2 quotes no number for the scan. The counts in S5 describe the design's table as it is today and change with it.
+
+## Conformance
+
+- **Files and envelope.** None: the scan writes no vector files, and no second implementation is planned.
+- **Error codes.** `ScanError`, in `crates/pneuma-scan/src/lib.rs`: `empty-lexicon`, `design-table`, `not-readable`, `missing-field`, `missing-reason`, `not-a-term`, `listed-twice`, `not-a-digest`, `empty-names`, `read` and `git`. Its variants carry lines and paths, so it has no `ALL`; `error_codes_are_fixed` names every variant with its code, and each message begins with its code. A finding is not an error: it is a `Finding`, and the binary exits 1.
+- **Decimal members.** None.
+- **Byte for byte.** The binary's lines, `path:line: what`, and the digests in `scan/names.toml`, which are the SHA-256 of the lowercased UTF-8 name.
+- **Carried as text or hex.** Model names are carried only as digests.
+
+## Ablation
+
+| Part | `ALL` list | Seam | A case that fails without it |
+|---|---|---|---|
+| The leak scan | `Check::ALL` | `run_without(Check::Leak, _)` | S28, S17 |
+| The model-name scan | `Check::ALL` | `run_without(Check::Names, _)` | S28 |
+| The commit scan | `Check::ALL` | `run_without(Check::Commits, _)` | S28 |
+
+## Mutants
+
+### Hand list
+
+None: the scan has no rule text. Its lists are data the tests load, and each list's refusals are cases above.
+
+### cargo-mutants
+
+`cargo mutants -p pneuma-scan` with `.cargo/mutants.toml`, before the crate lands.
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-scan` | 538 | 1 | 464 | 73 | 0 | 0 |
+
+The one exclusion is equivalent: `Names::is_empty` is always false, because a names list never loads empty (`empty-names`). Earlier runs found the survivors that the tests named in S10, S11, S15, S16, S25 and S28 now kill: a two-word alias with a word that ends in a digit, a blanked span of wide characters before a later line, the reader's handling of fences, escapes, lifetimes, numbers, raw strings and generics, an allow pattern that reaches back into the line before, a blank line of spaces before a lone trailer, and `Check`'s display. The readers walk their text with character iterators rather than index cursors, and TOML keys come from the `toml` crate's parser, so no mutant can stall a reader into a timeout.
+
+## How this was checked
+
+- `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time.
+- `cargo run -p pneuma-scan -- leak` on the repository: no findings. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
+- The `scan` job's commands, run locally over this step's own range.
+- cargo-mutants, as above.
+
+## Readings
+
+Where the design or the plan is unclear or silent, and the reading taken. None is a default from foundation section 12.
+
+1. **Case.** The plan matches case-sensitively, so a term written in another case passes, and so does a plural the table does not list, since a letter after a term is no boundary. Reading: as planned; the scan backs review up and does not replace it.
+2. **Letter boundaries.** The plan says "letter boundaries" but section 2 holds codes such as `M1` and `G0`. Reading: letters and digits both bind, so `M10` and `0xE9` hold no term; a capitalised term may also start at a camel-case hump, and a term ending in lower case may end at one, so `newKernel` and `anchorFile` read as names.
+3. **Separators.** Reading: a term of several pieces matches across any run of whitespace, hyphens and underscores, so it cannot escape as `child_cube` or across a line break.
+4. **Aliases.** The plan names two aliases a term begins. Reading: the table gives them, and the rest of the alias is compared without case, after separators or a camel-case hump, with a plural allowed.
+5. **Code spans everywhere.** The plan exempts Markdown code spans, and AGENTS.md those that name DSS or CER files and ids. Reading: every code span, in every file and commit message, since a Rust doc comment or a commit body names those files the same way. The scan cannot tell what a span names; review keeps spans to such names.
+6. **Fences are scanned.** Reading: only code spans and section 2 are exempt, so a fenced block, which can hold shipped text such as a prompt or a usage line, is read like prose.
+7. **Where pneuma declares names.** The plan lists Markdown headings, Rust items, fields and variants, and TOML and JSON keys. Reading: those, plus every file and folder name, which is where record kinds and other names live; Python, YAML and JavaScript are not read for declarations, so an ordinary word there passes, and their file names are still read.
+8. **Readers, not parsers.** Reading: TOML keys come from the `toml` crate's recovering parser, which the scan already needs for its lists and which gives each key's byte span; Markdown, Rust and JSON have small lexical readers. The plan's `serde_json` is not added: JSON keys need byte spans, which its value parser does not give.
+9. **Bytes that are not UTF-8.** The plan says such a file fails. Reading: a finding, `not UTF-8` at line 0, rather than an error, so one run reports it beside every other finding.
+10. **The allow pattern.** Reading: `line` is literal text the line must contain, not a pattern language, compared on the line as written; an entry never covers a file's name; and the list itself is scanned.
+11. **A design item that reads as a qualifier.** Section 2's cell for regrading gives, after a comma, the words `during and between turns`, which the rules of 1.2 read as a term. Reading: the scan cannot tell a qualifier from a term, so it keeps the item, and the two lines that use those words as plain English, design 5's heading and the plan's citation of it, are allowed with reasons.
+12. **Bare numbers.** Reading: a bare number after a first group headed by words and a number continues that head; otherwise it stands alone, as the full score does.
+13. **`R` is ordinary.** A single capital letter is a command's flag, a generic type parameter or a one-letter helper. Reading: listed as ordinary, so it fails only in a declared name; the movement rules `R1` to `R11` are not it, by 2.1's boundaries.
+14. **Pairs.** The plan hashes "each pair of adjacent words". Reading: adjacent means separated only by spaces, tabs, hyphens or underscores, so a pair never spans a line or a sentence and two unrelated words cannot form a name by accident.
+15. **Which names are listed.** Reading: the names of language models and their families, as a reader would write them. The similarity-model candidates that design sections 9 and 12 name, and the names of clients and companies, are not hashed, because the design itself names them; whether the design should name them is for the owner.
+16. **The trailer.** The plan ignores "the attribution trailer". Reading: Git's trailer block, the last paragraph when every line of it is a trailer and another paragraph comes before it; any other lines are read.
+17. **Which files.** Reading: in a checkout, every tracked file and every untracked file Git does not ignore, so a local run catches a new file before it is committed; outside a checkout, such as a test's folder, a walk that skips hidden names and `target`.
+18. **Two subcommands, three checks.** The plan's binary takes `leak | commits | primes | deps | deletes | rules`. Reading: `leak` runs both the leak and the model-name checks over the files, and `commits` the commit check; `Check::Names` is its own part so removal can test it.
+19. **Standard error only.** The workspace denies printing to standard output (`clippy::print_stdout`). Reading: findings and the summary go to standard error, which CI shows the same way.
+20. **The API's shape.** The plan's sketch has `leak(lex, allow, path, bytes)` return a result and `run_without(check, root)`. Reading: `leak(config, path, bytes)` returns its findings and the allow entries it used, since a file is never an error, and `run_without(check, input)` takes the root and the commit messages, so the removal test covers the commit check too.
+
+## Done when
+
+- `cargo test --workspace --locked`, in debug and release, passes every case above.
+- `cargo run --locked -p pneuma-scan -- leak` finds nothing in the repository, and the commit scan finds nothing in the step's range.
+- Every part in "Ablation" fails a case when removed.
+- `cargo mutants -p pneuma-scan` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
+- Every reading is recorded here.
