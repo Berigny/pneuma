@@ -8,7 +8,7 @@ Phase 0's "Codes and walks" item (design section 10), written as a spec that tes
 
 | Path | What it holds |
 |---|---|
-| `tools/make_codes_walks_vectors.py` | The generator: this note's rules in Python, standard library only. `--check` fails if the committed vectors differ from a fresh run; `--cer DIR` adds checks against a CER checkout at the pinned commit. It asserts every number in section 2.5 before it writes anything. |
+| `tools/make_codes_walks_vectors.py` | The generator: this note's rules in Python, standard library only. `--check` fails if the committed vectors differ from a fresh run; `--cer DIR` adds checks against a CER checkout at the pinned commit. It asserts every number in section 2.5 before it writes anything. It owns the files directly in `spikes/vectors/` and those in `dictionaries/`, and its `--check` leaves other folders there to their own generators (`tools/vectors.toml`). |
 | `spikes/vectors/dictionaries/pneuma-lattice-0.json` | The lattice dictionary. |
 | `spikes/vectors/dictionaries/pneuma-kinds-b12-0.json`, `pneuma-kinds-b12-s3-0.json` | Two kinds dictionaries, as samples. |
 | `spikes/vectors/lattice.json` | The 270 primes, the ten positions, the 27 blocks, the 74 lattice routes, and the profile and id of all 703 dictionaries. |

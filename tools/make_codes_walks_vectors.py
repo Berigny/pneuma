@@ -2,9 +2,11 @@
 """Generate the vectors for docs/spikes/codes-and-walks.md.
 
 The spec is the source; this script is its reference implementation in
-Python, using only the standard library. It writes every file under
+Python, using only the standard library. It writes its files under
 spikes/vectors/ from the rules, and asserts the numbers the design quotes
-before writing anything.
+before writing anything. It owns the files directly in spikes/vectors/ and
+those in spikes/vectors/dictionaries/; every other folder there belongs to
+another generator (tools/vectors.toml), and --check leaves it alone.
 
     python3 tools/make_codes_walks_vectors.py           write the files
     python3 tools/make_codes_walks_vectors.py --check   fail if a fresh run differs
@@ -1436,6 +1438,15 @@ def cer_checks(cer):
     sys.stderr.write(f"CER checks passed: {len(ids['valid'])} dictionary ids; blocks 0-6 use the primes of `kernel/2`\n")
 
 
+def owned(out):
+    """The JSON files this script answers for under out: those directly in
+    it and those under dictionaries/. --check fails on any of them that a
+    fresh run does not write."""
+    paths = [p for p in out.glob("*.json") if p.is_file()]
+    paths += [p for p in (out / "dictionaries").rglob("*.json") if p.is_file()]
+    return {p.relative_to(out).as_posix() for p in paths}
+
+
 USAGE = "usage: make_codes_walks_vectors.py [--check] [--cer DIR]\n"
 
 
@@ -1465,8 +1476,7 @@ def main():
             path = OUT / rel
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 bad.append(rel)
-        known = {str(p.relative_to(OUT)) for p in OUT.rglob("*.json")}
-        bad += sorted(known - set(files))
+        bad += sorted(owned(OUT) - set(files))
         if bad:
             sys.stderr.write("vectors differ from a fresh run: " + ", ".join(bad) + "\n")
             return 1
