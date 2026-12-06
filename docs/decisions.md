@@ -19,6 +19,7 @@ Recommended defaults from [foundation.md](foundation.md) section 12, taken as th
 - **Mutation policy** (question 22, for F0.5; its per-crate part is taken at F0.1, where `.cargo/mutants.toml` lands, and the rest at F0.5, where `.github/workflows/mutants.yml` and `tools/hand_mutants.toml` land): cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`; nightly over the workspace and `--in-diff` on PRs; a hand list for rule text.
 - **Python reference depth** (question 12, for F0.2): section 2.2's table, about 2,800-4,200 lines of standard-library Python in `tools/ref/`, with published data instead of Python for AEAD and word breaks.
 - **Vector layout** (question 13, for F0.2): one folder per generator under `spikes/vectors/`, the manifest `tools/vectors.toml`, and the spike's `--check` narrowed to its own top-level files and `dictionaries/`.
+- **Rule-engine semantics** (question 6, for F1.1a): team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter. The contract's readings are in [contracts/reason.md](contracts/reason.md), "Readings".
 
 ## 2026-12-05
 
