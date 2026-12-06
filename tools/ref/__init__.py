@@ -1,0 +1,18 @@
+"""The Python reference for pneuma's contracts (docs/contracts/README.md).
+
+Standard library only. Each contract's generator, tools/make_<name>_vectors.py,
+is a thin script over this package:
+
+    canon     the vector files' writer and the canonical bytes behind ids,
+              lifted from the codes-and-walks spike
+    envelope  the one shape every vector file has
+    cases     the case ids in a contract's case tables, and which of them
+              no vector case covers
+    run       a generator's three modes: write, --check and --cer DIR
+
+One module per contract joins these as each contract lands.
+"""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
