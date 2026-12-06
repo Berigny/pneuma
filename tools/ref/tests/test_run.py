@@ -172,6 +172,22 @@ class Generator(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn("demo: no checks against CER for this contract", err)
 
+    def test_contract_checks_read_the_contract_and_the_build(self):
+        seen = []
+
+        def checks(markdown, files):
+            seen.append((markdown, sorted(files)))
+            return ["a table the build does not match"] if "| X3 |" in markdown else []
+
+        self.assertEqual(self.main([], contract_checks=checks)[0], 0)
+        self.assertEqual(seen, [(CONTRACT, ["one.json", "sub/two.json"])])
+        self.contract.write_text(CONTRACT + "| X3 | three | held |\n", encoding="utf-8")
+        status, err = self.main(["--check"], build=lambda: {"one.json": envelope("X1", "X2", "X3")},
+                                contract_checks=checks)
+        self.assertEqual(status, 1)
+        self.assertIn("docs/contracts/demo.md: a table the build does not match", err)
+        self.assertIn("demo: 1 problem; nothing compared", err)
+
     def test_unknown_arguments_are_refused(self):
         for argv in (["--cer"], ["--chek"], ["x"]):
             with self.subTest(argv):

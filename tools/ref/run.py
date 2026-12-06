@@ -11,7 +11,9 @@ The generator's build() asserts its contract's numbers and rules and returns
 anything is written or compared, every file must pass the envelope checks
 (tools/ref/envelope.py) and the writer's (tools/ref/canon.py), and every
 case id in the tables of docs/contracts/<name>.md must name a vector case
-(tools/ref/cases.py). A run with a problem writes nothing.
+(tools/ref/cases.py). A generator may also check the contract's text against
+what it builds (contract_checks), such as a table that lists an enum. A run
+with a problem writes nothing.
 
 --check then fails when a committed file differs from the fresh one, is
 missing, or when the folder holds a file the generator does not write. It
@@ -45,10 +47,10 @@ def parse_args(argv):
     return check, cer
 
 
-def problems(name, files, root=ROOT, errors=None, decimal_members=()):
+def problems(name, files, root=ROOT, errors=None, decimal_members=(), contract_checks=None):
     """Every problem with a fresh build, before anything is written: each
     file's name, envelope and text, then the contract's case ids that no
-    case covers."""
+    case covers, then what contract_checks(contract text, files) finds."""
     out = []
     texts = {}
     names = []
@@ -76,13 +78,16 @@ def problems(name, files, root=ROOT, errors=None, decimal_members=()):
     if not contract.is_file():
         out.append(f"docs/contracts/{name}.md: no such contract")
     else:
+        markdown = contract.read_text(encoding="utf-8")
         try:
-            ids = cases.case_ids(contract.read_text(encoding="utf-8"))
+            ids = cases.case_ids(markdown)
         except cases.CaseTableError as err:
             out += [f"docs/contracts/{name}.md: {p}" for p in err.problems]
         else:
             for case_id in cases.uncovered(ids, names):
                 out.append(f"docs/contracts/{name}.md: case {case_id} has no vector case")
+        if contract_checks is not None:
+            out += [f"docs/contracts/{name}.md: {p}" for p in contract_checks(markdown, files)]
     return out, texts
 
 
@@ -102,12 +107,15 @@ def differences(folder, texts):
     return bad
 
 
-def main(argv, name, build, cer_checks=None, root=ROOT, errors=None, decimal_members=(), script=None):
+def main(argv, name, build, cer_checks=None, root=ROOT, errors=None, decimal_members=(), script=None,
+         contract_checks=None):
     """Run a generator; returns the exit status.
 
     name: the contract, its folder under spikes/vectors/ and the middle of
     the generator's file name. build: () -> {file name: envelope}.
     cer_checks: (cer_dir) -> None, raising on a failed check.
+    contract_checks: (contract text, {file name: envelope}) -> [problem], each
+    a line naming what in the contract the build does not match.
     """
     args = parse_args(argv)
     if args is None:
@@ -120,7 +128,7 @@ def main(argv, name, build, cer_checks=None, root=ROOT, errors=None, decimal_mem
             sys.stderr.write(f"{name}: no checks against CER for this contract\n")
         else:
             cer_checks(cer)
-    found, texts = problems(name, files, root, errors, decimal_members)
+    found, texts = problems(name, files, root, errors, decimal_members, contract_checks)
     if found:
         done = "nothing compared" if check else "nothing written"
         sys.stderr.write(f"{name}: {plural(len(found), 'problem')}; {done}\n")
