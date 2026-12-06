@@ -89,13 +89,15 @@ fn s42_float_types_and_literals_fail_in_a_pure_crate_s_code() {
             "{text}"
         );
     }
-    // Integers, ranges, methods on integers, tuple indexes, and floats in
-    // comments and strings pass.
+    // Integers, ranges (to names that read as an exponent or a suffix
+    // too), methods on integers, tuple indexes, and floats in comments
+    // and strings pass.
     for text in [
         "let x = 2 + 0x1e3 + 0o17 + 0b1 + 1u8 + 255_u32 + 1_000;",
         "let x = 0..2; let y = 0..=n; let z = 1..;",
         "let x = 1.max(2); let y = 1.min_value; let z = 1._x;",
-        "let x = t.0.1 + t.0;",
+        "let x = t.0.1 + t.0 + t.10.0;",
+        "let x = 0..e2; let y = 1..f32_max;",
         "// 2.5 and 1e3 as f64\n/* f32 */ let s = \"2.5 f64\";",
         "let s = r#\"1.5f32\"#; let c = '2';",
         "let f64s = 1; let x_f32 = 2; let f64_bits = 3;",

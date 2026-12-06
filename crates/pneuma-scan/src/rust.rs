@@ -50,47 +50,18 @@ pub(crate) fn float_literals(text: &str) -> Vec<usize> {
     let mut out = Vec::new();
     for run in runs {
         // A run the token reader skips may hold several of Rust's numbers,
-        // as `0..2.5` or `2.0.max` does.
+        // as `0..2.5` or `2.0.max` does. Its dots part it into words of
+        // letters, digits and underscores: one that starts with a digit is
+        // a number, and the text after it says whether it is a float.
         let mut at = run.start;
-        while at < run.end {
-            let rest = &text[at..run.end];
-            let c = rest.chars().next().unwrap_or('.');
-            if c.is_ascii_digit() {
-                if is_float(text, at) {
-                    out.push(at);
-                }
-                at += number(rest);
-            } else if c == '_' || c.is_alphanumeric() {
-                at += rest
-                    .find(|c: char| !(c == '_' || c.is_alphanumeric()))
-                    .unwrap_or(rest.len());
-            } else {
-                at += c.len_utf8();
+        for word in text[run].split('.') {
+            if word.starts_with(|c: char| c.is_ascii_digit()) && is_float(text, at) {
+                out.push(at);
             }
+            at += word.len() + 1;
         }
     }
     out
-}
-
-/// The length of the number `rest` starts with, as Rust's lexer reads it:
-/// letters, digits and underscores, and a `.` not followed by another `.`
-/// (a range), an underscore or a letter (a method or a field).
-fn number(rest: &str) -> usize {
-    let mut end = 0;
-    for (j, c) in rest.char_indices() {
-        let part = c == '_'
-            || c.is_alphanumeric()
-            || (c == '.'
-                && !rest[j + 1..]
-                    .chars()
-                    .next()
-                    .is_some_and(|n| n == '.' || n == '_' || n.is_alphabetic()));
-        if !part {
-            break;
-        }
-        end = j + c.len_utf8();
-    }
-    end
 }
 
 /// Whether the number that starts at `at` is a float literal.
@@ -161,13 +132,11 @@ fn lex(text: &str, numbers: &mut Vec<Range<usize>>) -> Vec<Token> {
                 });
             }
             (c, _) if c.is_ascii_digit() => {
-                let mut end = i + 1;
-                while let Some((j, c)) =
-                    chars.next_if(|&(_, c)| c == '_' || c == '.' || c.is_alphanumeric())
-                {
-                    end = j + c.len_utf8();
-                }
-                numbers.push(i..end);
+                while chars
+                    .next_if(|&(_, c)| c == '_' || c == '.' || c.is_alphanumeric())
+                    .is_some()
+                {}
+                numbers.push(i..chars.peek().map_or(text.len(), |&(j, _)| j));
             }
             (c, _) if c.is_whitespace() => {}
             (c, _) => out.push(Token {
