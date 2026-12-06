@@ -7,7 +7,7 @@
 //!   foundation 5.4) holds exactly the atoms it lists and leaves nothing
 //!   undecided, and each why-not query gets its answer.
 //! - Each predicate's origin, model-writable and counted flags are of its
-//!   design 9 class.
+//!   design 9 class, and each rule's kind is the one the design names.
 //! - Removing any one rule, overturn condition, conflict or outranking pair
 //!   changes the held atoms, undecided records or error of some case, a
 //!   removal the checker refuses being run on its repair (contract 7.1,
@@ -849,6 +849,30 @@ fn each_predicate_is_of_the_design_s_class() {
     for (name, rows) in want {
         assert_eq!(table(name), rows, "{name}");
     }
+}
+
+#[test]
+fn each_rule_is_of_the_kind_the_design_names() {
+    // Design 9: anything that must be blockable is a default rule. Two rules
+    // are fixed: recall's `hit`, since hits are picked by fixed rules, not
+    // the calling model (design 3, item 19; contract, reading 49), and the
+    // standing set's `demote`, one step however many supersessions stand,
+    // which blocks the Disputed mark (reading 47). No run tells a fixed rule
+    // that nothing overturns, blocks or outranks from a default one, and the
+    // checker's overturn-on-fixed rests on the kind, so each is pinned here.
+    let mut fixed = Vec::new();
+    let mut default = 0;
+    for name in SETS {
+        for r in load(name).rules() {
+            match r.kind {
+                RuleKind::Fixed => fixed.push(format!("{name}:{}", r.id)),
+                RuleKind::Default => default += 1,
+            }
+        }
+    }
+    fixed.sort();
+    assert_eq!(fixed, ["recall:hit", "standing:demote"]);
+    assert_eq!(default, 23);
 }
 
 /// An enum-list parameter of `enum_name` holding `values`.

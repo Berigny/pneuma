@@ -188,3 +188,10 @@ file = "rules/links.toml"
 old = 'body = [["in_force", "?a", "?b"], ["moved", "?a", "?b"]]'
 new = 'body = [["in_force", "?a", "?b"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a hit by a default rule"
+file = "rules/recall.toml"
+old = 'kind = "fixed"'
+new = 'kind = "default"'
+test = { package = "pneuma-rules", target = "shipped", name = "each_rule_is_of_the_kind_the_design_names" }
