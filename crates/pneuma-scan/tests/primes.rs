@@ -9,7 +9,8 @@ mod common;
 
 use common::Fixture;
 use pneuma_scan::{
-    lattice_primes, primes, run_checks, Check, Input, LATTICE_PRIMES, PRIMES_EXEMPT, TABLE_WORDS,
+    lattice_primes, primes, run_checks, slots, Check, Input, LATTICE_PRIMES, PRIMES_EXEMPT,
+    ROW_CELLS, TABLE_WORDS,
 };
 
 fn found(path: &str, text: &str) -> Vec<String> {
@@ -190,6 +191,65 @@ fn s48_data_that_is_not_such_a_table_passes() {
         assert_eq!(found(path, text), Vec::<String>::new(), "{path}: {text}");
     }
     assert_eq!(TABLE_WORDS, 3);
+}
+
+#[test]
+fn s48_a_wide_row_opens_slots_only_for_words_beside_integers() {
+    let lattice = lattice_primes();
+    let row = |n: usize, cell: &dyn Fn(usize) -> String| -> String {
+        let cells: Vec<String> = (0..n).map(|k| format!("\"{}\"", cell(k))).collect();
+        format!("[{}]", cells.join(","))
+    };
+    let case = |rows: &[String]| -> String {
+        format!(
+            "{{\"cases\":[{{\"name\":\"many\",\"input\":{{\"codes\":[{}]}}}}]}}",
+            rows.join(",")
+        )
+    };
+    // Rows of decimal strings, as vectors carry codes: no word, so no slot
+    // of cells, however wide the row. The smaller row first, so a
+    // quadratic reader fails here before the wider one can stall it.
+    for n in [1_000, 10_000] {
+        let text = case(&[row(n, &|k| (k % 50 + 2).to_string())]);
+        assert!(found("a.json", &text).is_empty());
+        let opened = slots("a.json", text.as_bytes(), &lattice);
+        assert!(opened < 16, "{n} cells opened {opened} slots");
+    }
+    // One element with many string fields that are not words.
+    let fields: Vec<String> = (0..2_000).map(|k| format!("\"f{k}\":\"{k}\"")).collect();
+    let text = format!("[{{{}}}]", fields.join(","));
+    assert!(slots("a.json", text.as_bytes(), &lattice) < 16);
+    // Rows that mix words and integers: only the first ROW_CELLS cells of
+    // each pair, words with integers.
+    let mixed = |k: usize| {
+        if k.is_multiple_of(2) {
+            "north".to_owned()
+        } else {
+            "4".to_owned()
+        }
+    };
+    let rows: Vec<String> = (0..3).map(|_| row(1_000, &mixed)).collect();
+    let text = case(&rows);
+    let opened = slots("a.json", text.as_bytes(), &lattice);
+    assert!(opened <= ROW_CELLS * ROW_CELLS / 4 + 16, "{opened} slots");
+    // A table in the first cells of wide rows is still found.
+    let words = ["north", "south", "east", "west"];
+    let rows: Vec<String> = words
+        .iter()
+        .zip([2, 3, 5, 7])
+        .map(|(w, p)| {
+            row(400, &|k| match k {
+                0 => (*w).to_owned(),
+                1 => p.to_string(),
+                _ => "-".to_owned(),
+            })
+        })
+        .collect();
+    let text = format!("[{}]", rows.join(","));
+    assert_eq!(
+        found("a.json", &text),
+        ["a.json:1: words mapped to lattice primes"]
+    );
 }
 
 #[test]

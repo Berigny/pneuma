@@ -14,6 +14,11 @@ pub const LATTICE_PRIMES: usize = 270;
 /// The fewest distinct words a table pairs with lattice primes.
 pub const TABLE_WORDS: usize = 3;
 
+/// The most cells of a row, or fields of an element, that the check pairs:
+/// a bound on its work, which grows with the words of a row times its
+/// integers.
+pub const ROW_CELLS: usize = 256;
+
 /// Where the lattice keeps its own data, which names its blocks, positions
 /// and steps beside their primes, and why each may.
 pub const PRIMES_EXEMPT: [(&str, &str); 2] = [
@@ -59,14 +64,27 @@ pub fn exempt(path: &str) -> bool {
 /// that does not parse is a finding at the line where it stops, and a
 /// file that is not UTF-8 is a finding at line 0.
 pub fn primes(path: &str, bytes: &[u8], lattice: &BTreeSet<u64>) -> Vec<Finding> {
+    read(path, bytes, lattice).0
+}
+
+/// How many slots the check opens for the data file at `path` holding
+/// `bytes`, over all its containers: a measure of its work, which grows
+/// with the pairs of words and integers it reads, never with the square of
+/// a row's width.
+pub fn slots(path: &str, bytes: &[u8], lattice: &BTreeSet<u64>) -> usize {
+    read(path, bytes, lattice).1
+}
+
+/// The findings of `primes`, and the slots of `slots`.
+fn read(path: &str, bytes: &[u8], lattice: &BTreeSet<u64>) -> (Vec<Finding>, usize) {
     let ext = path
         .rsplit_once('.')
         .map_or(String::new(), |(_, e)| e.to_ascii_lowercase());
     if exempt(path) || !matches!(ext.as_str(), "json" | "toml" | "csv") {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
     let Ok(text) = std::str::from_utf8(bytes) else {
-        return vec![finding(path, 0, "not UTF-8")];
+        return (vec![finding(path, 0, "not UTF-8")], 0);
     };
     let read = match ext.as_str() {
         "json" => data::json(text).map_err(|at| (at, "not JSON")),
@@ -75,10 +93,11 @@ pub fn primes(path: &str, bytes: &[u8], lattice: &BTreeSet<u64>) -> Vec<Finding>
     };
     let node = match read {
         Ok(node) => node,
-        Err((at, what)) => return vec![finding(path, line_of(text, at), what)],
+        Err((at, what)) => return (vec![finding(path, line_of(text, at), what)], 0),
     };
     let mut out = Vec::new();
-    tables(&node, lattice, &mut |at| {
+    let mut opened = 0;
+    tables(&node, lattice, &mut opened, &mut |at| {
         out.push(finding(
             path,
             line_of(text, at),
@@ -87,7 +106,7 @@ pub fn primes(path: &str, bytes: &[u8], lattice: &BTreeSet<u64>) -> Vec<Finding>
     });
     out.sort();
     out.dedup();
-    out
+    (out, opened)
 }
 
 /// Whether `s` is a word or a phrase of words: letters, with single spaces
@@ -156,11 +175,32 @@ impl Tally {
     }
 }
 
+/// The first `ROW_CELLS` of `items`, by index: those holding a word, and
+/// those holding an integer. Only these pairs can feed a slot, so the
+/// others open none.
+fn words_and_integers<T>(
+    items: &[T],
+    value: impl Fn(&T) -> &Node,
+) -> (Vec<(usize, &str)>, Vec<usize>) {
+    let mut words = Vec::new();
+    let mut integers = Vec::new();
+    for (k, item) in items.iter().take(ROW_CELLS).enumerate() {
+        let node = value(item);
+        match &node.value {
+            Value::Text(word) if is_word(word) => words.push((k, word.as_str())),
+            _ if integer(node).is_some() => integers.push(k),
+            _ => {}
+        }
+    }
+    (words, integers)
+}
+
 /// Calls `found` with the offset of every container under `node`, itself
 /// included, that is a table: one of its slots pairs at least
 /// `TABLE_WORDS` distinct words with lattice primes and no word with an
-/// integer that is not prime.
-fn tables(node: &Node, lattice: &BTreeSet<u64>, found: &mut dyn FnMut(usize)) {
+/// integer that is not prime. Adds to `opened` the slots each container
+/// opens.
+fn tables(node: &Node, lattice: &BTreeSet<u64>, opened: &mut usize, found: &mut dyn FnMut(usize)) {
     let mut slots: BTreeMap<Slot<'_>, Tally> = BTreeMap::new();
     let mut children: Vec<&Node> = Vec::new();
     match &node.value {
@@ -185,28 +225,26 @@ fn tables(node: &Node, lattice: &BTreeSet<u64>, found: &mut dyn FnMut(usize)) {
             for item in items {
                 match &item.value {
                     Value::Array(cells) => {
-                        for (i, a) in cells.iter().enumerate() {
-                            let Value::Text(word) = &a.value else {
-                                continue;
-                            };
-                            for (j, b) in cells.iter().enumerate().filter(|&(j, _)| j != i) {
+                        let (words, integers) = words_and_integers(cells, |c| c);
+                        for &(i, word) in &words {
+                            for &j in &integers {
                                 slots
                                     .entry(Slot::Cells(i, j))
                                     .or_default()
-                                    .add(word, b, lattice);
+                                    .add(word, &cells[j], lattice);
                             }
                         }
                     }
                     Value::Object(fields) => {
-                        for (f, a) in fields {
-                            let Value::Text(word) = &a.value else {
-                                continue;
-                            };
-                            for (g, b) in fields.iter().filter(|(g, _)| g != f) {
+                        let (words, integers) = words_and_integers(fields, |(_, v)| v);
+                        for &(i, word) in &words {
+                            // A name given twice pairs with itself in no slot.
+                            for &j in integers.iter().filter(|&&j| fields[j].0 != fields[i].0) {
+                                let (f, g) = (&fields[i].0, &fields[j]);
                                 slots
-                                    .entry(Slot::Fields(f, g))
+                                    .entry(Slot::Fields(f, &g.0))
                                     .or_default()
-                                    .add(word, b, lattice);
+                                    .add(word, &g.1, lattice);
                             }
                         }
                     }
@@ -217,6 +255,7 @@ fn tables(node: &Node, lattice: &BTreeSet<u64>, found: &mut dyn FnMut(usize)) {
         }
         _ => {}
     }
+    *opened += slots.len();
     if slots
         .values()
         .any(|t| !t.composite && t.words.len() >= TABLE_WORDS)
@@ -224,6 +263,6 @@ fn tables(node: &Node, lattice: &BTreeSet<u64>, found: &mut dyn FnMut(usize)) {
         found(node.at);
     }
     for child in children {
-        tables(child, lattice, found);
+        tables(child, lattice, opened, found);
     }
 }

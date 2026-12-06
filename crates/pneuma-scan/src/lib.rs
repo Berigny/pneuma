@@ -61,7 +61,9 @@ pub use lists::{
     allow, names, ordinary, Allow, AllowEntry, Names, Ordinary, ALLOW, NAMES, ORDINARY,
 };
 pub use names::digest;
-pub use primes::{lattice_primes, primes, LATTICE_PRIMES, PRIMES_EXEMPT, TABLE_WORDS};
+pub use primes::{
+    lattice_primes, primes, slots, LATTICE_PRIMES, PRIMES_EXEMPT, ROW_CELLS, TABLE_WORDS,
+};
 pub use purity::{crate_root, source, tree, ADAPTER, FLOAT_LINT, IMPURE_NAMES, PURE_LINTS};
 
 use matcher::{mask_code_spans, Matcher};
