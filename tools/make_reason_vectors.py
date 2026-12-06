@@ -8,7 +8,10 @@ undecided, the error, the lints, and why and why not), that every outcome
 is the same under shuffled rules, facts, overturn conditions, conflicts,
 outranking pairs and body atoms, that removing any one part of an accepted
 set changes some case of that set, and that each lint fixture gives its lint
-and nothing else.
+and nothing else. It draws 2,000 small rule sets from seeded streams for
+random.json and asserts their bounds, their order independence and their
+tally; and it writes one set in many TOML texts, and with each part changed,
+for hash.json, asserting which texts share one hash.
 
     python3 tools/make_reason_vectors.py           write the files
     python3 tools/make_reason_vectors.py --check   fail if a fresh run differs
@@ -17,9 +20,12 @@ A rule set is carried in the vectors as its TOML text, one line per string.
 There are no checks against CER for this contract.
 """
 
+import copy
 import json
 import random
+import re
 import sys
+import tomllib
 from collections import defaultdict
 
 from ref import reason, run
@@ -894,10 +900,778 @@ def build_lints():
     return {"about": ABOUT, "contract": "reason", "version": "1", "cases": cases}
 
 
-def build():
-    # F1.1b adds random.json and hash.json here, from the same engine.
+# ---------------------------------------------------------------------------
+# Rule sets as data, and the many TOML texts of one set (random.json and
+# hash.json)
+#
+# A spec is a rule set as plain data: "id" and "engine"; "enums", "params"
+# and "limits" as lists of (name, value), an enum-list parameter as
+# {"enum": name, "values": [...]}; and each array of tables as a list of
+# dicts, a flag present only when it is true. A Writer turns a spec into
+# TOML lines.
+
+ARRAYS = ("predicate", "rule", "overturn", "conflict", "outranks")
+KEYED = ("enums", "params", "limits")
+MEMBERS = {
+    "predicate": ("name", "args", "origin", "model_writable", "counted"),
+    "rule": ("id", "kind", "head", "body"),
+    "overturn": ("id", "targets", "body"),
+    "conflict": ("id", "predicate", "key", "a", "b", "key_a", "key_b", "may_be_undecided"),
+    "outranks": ("higher", "lower"),
+}
+FLAGS = {"predicate": ("model_writable", "counted"), "conflict": ("may_be_undecided",)}
+# The members holding lists whose order carries no meaning (contract 6).
+FREE = {"rule": ("body",), "overturn": ("targets", "body")}
+# What a Writer may vary (contract, "The hash").
+ASPECTS = ("order", "keys", "space", "forms", "lists")
+PLAIN_TEXT = re.compile(r"[!#-&(-\[\]-~]+")
+
+
+class Writer:
+    """TOML text for a spec. With no aspect the text is plain: inline tables,
+    one entry of an array per line, members and entries in the spec's order,
+    strings in double quotes (or single, if `literal`), integers in decimal.
+    Each aspect named is varied from a seeded stream:
+
+        order   the top-level sections, and the entries of each array
+        keys    the keys of every table and inline table
+        space   spacing, blank lines, indentation and comments
+        forms   tables, arrays of tables and dotted keys for inline ones;
+                quoted keys; literal, multi-line and escaped strings; signed,
+                hexadecimal, octal, binary and underscored integers; absent
+                flags written out as false
+        lists   the lists whose order carries no meaning: enum values,
+                enum-list values, bodies and targets
+
+    Every text it writes is TOML 1.0, so tomllib and the crate's parser read
+    the same data from it."""
+
+    def __init__(self, aspects=(), seed=None, literal=False):
+        unknown = set(aspects) - set(ASPECTS)
+        if unknown or (aspects and seed is None):
+            raise ValueError(f"aspects {sorted(unknown)}, seed {seed!r}")
+        self.aspects = frozenset(aspects)
+        self.rng = random.Random(f"{SEED}-text-{seed}")
+        self.literal = literal
+
+    def on(self, aspect):
+        return aspect in self.aspects
+
+    def choose(self, options):
+        return self.rng.choice(options)
+
+    # Atoms of text
+
+    def key(self, name):
+        return self.choose((name, name, f'"{name}"', f"'{name}'")) if self.on("forms") else name
+
+    def string(self, s):
+        if not PLAIN_TEXT.fullmatch(s):
+            raise ValueError(f"a string the writer does not take: {s!r}")
+        if self.literal:
+            return f"'{s}'"
+        if self.on("forms"):
+            form = self.rng.randrange(6)
+            if form == 0:
+                return f"'{s}'"
+            if form == 1:
+                return f'"""{s}"""'
+            if form == 2:
+                return f"'''{s}'''"
+            if form == 3:
+                i = self.rng.randrange(len(s))
+                return f'"{s[:i]}\\u{ord(s[i]):04x}{s[i + 1:]}"'
+        return f'"{s}"'
+
+    def integer(self, n):
+        if self.on("forms"):
+            form = self.rng.randrange(6)
+            if n >= 0 and form == 0:
+                return f"+{n}"
+            if n >= 0 and form == 1:
+                return f"0x{n:x}"
+            if n >= 0 and form == 2:
+                return f"0o{n:o}"
+            if n >= 0 and form == 3:
+                return f"0b{n:b}"
+            digits = str(abs(n))
+            if form == 4 and len(digits) > 1:
+                return ("-" if n < 0 else "") + digits[0] + "_" + digits[1:]
+        return str(n)
+
+    def eq(self):
+        return self.choose((" = ", "=", "  =  ", " =", "= ")) if self.on("space") else " = "
+
+    def comma(self):
+        return self.choose((", ", ",", " , ", ",  ")) if self.on("space") else ", "
+
+    def pad(self):
+        return self.choose(("", " ", "  ")) if self.on("space") else ""
+
+    def lead(self):
+        return self.choose(("", "", "  ", "    ")) if self.on("space") else ""
+
+    def comment(self):
+        return self.choose(("", "", " # a note", "  #note")) if self.on("space") else ""
+
+    def gap(self, lines):
+        """Maybe a blank line or a comment line."""
+        if self.on("space"):
+            lines += self.choose(([], [], [""], ["# a comment line"], ["", "#"]))
+
+    def header(self, *parts, array=False):
+        name = ".".join(self.key(p) for p in parts)
+        pad = self.choose(("", " ")) if self.on("space") else ""
+        return f"[[{pad}{name}{pad}]]" if array else f"[{pad}{name}{pad}]"
+
+    def value(self, v, free=False):
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        if isinstance(v, int):
+            return self.integer(v)
+        if isinstance(v, str):
+            return self.string(v)
+        if isinstance(v, dict):
+            return self.inline(self.enum_list(v))
+        items = list(v)
+        if free and self.on("lists"):
+            self.rng.shuffle(items)
+        pad = self.pad()
+        return "[" + pad + self.comma().join(self.value(x) for x in items) + pad + "]"
+
+    def keyed(self, pairs):
+        pairs = list(pairs)
+        if self.on("keys"):
+            self.rng.shuffle(pairs)
+        return pairs
+
+    def inline(self, pairs):
+        """An inline table, which TOML 1.0 keeps on one line."""
+        body = self.comma().join(f"{self.key(k)}{self.eq()}{self.value(v, free)}" for k, v, free in pairs)
+        pad = self.pad() if self.on("space") else " "
+        return "{" + pad + body + pad + "}" if body else "{}"
+
+    def enum_list(self, v):
+        return self.keyed([("enum", v["enum"], False), ("values", v["values"], True)])
+
+    def members(self, kind, entry):
+        """(key, value, free) for each member an entry writes."""
+        names = [m for m in MEMBERS[kind] if m in entry]
+        if self.on("forms"):
+            names += [f for f in FLAGS.get(kind, ()) if f not in entry and self.rng.randrange(2)]
+        return self.keyed((m, entry.get(m, False), m in FREE.get(kind, ())) for m in names)
+
+    # Sections: each gives ("top", lines) for key/value lines that belong
+    # before every table header, or ("table", lines).
+
+    def keyed_section(self, section, items):
+        """enums, params or limits: an inline table, a table, or dotted keys."""
+        items = self.keyed(items)
+        free = section == "enums"
+        form = self.choose(("inline", "table", "dotted")) if self.on("forms") else "inline"
+        if form == "inline":
+            return "top", [f"{self.lead()}{self.key(section)}{self.eq()}"
+                           f"{self.inline([(n, v, free) for n, v in items])}{self.comment()}"]
+        lines, subtables = [], []
+        if form == "table":
+            lines.append(self.header(section))
+        for name, v in items:
+            self.gap(lines)
+            split = isinstance(v, dict) and self.rng.randrange(2)
+            if form == "dotted" and split:
+                for k, x, f in self.enum_list(v):
+                    lines.append(f"{self.lead()}{self.key(section)}.{self.key(name)}.{self.key(k)}{self.eq()}"
+                                 f"{self.value(x, f)}{self.comment()}")
+            elif form == "table" and split:
+                subtables.append([self.header(section, name)] + [
+                    f"{self.lead()}{self.key(k)}{self.eq()}{self.value(x, f)}{self.comment()}"
+                    for k, x, f in self.enum_list(v)])
+            else:
+                where = f"{self.key(section)}." if form == "dotted" else ""
+                lines.append(f"{self.lead()}{where}{self.key(name)}{self.eq()}{self.value(v, free)}{self.comment()}")
+        for sub in subtables:
+            self.gap(lines)
+            lines += sub
+        return ("top" if form == "dotted" else "table"), lines
+
+    def array_section(self, section, entries):
+        """An array of tables: inline tables in an array, or [[section]]."""
+        entries = list(entries)
+        if self.on("order"):
+            self.rng.shuffle(entries)
+        form = self.choose(("inline", "inline", "one-line", "table")) if self.on("forms") else "inline"
+        if form == "table":
+            lines = []
+            for entry in entries:
+                self.gap(lines)
+                lines.append(self.header(section, array=True))
+                for k, v, free in self.members(section, entry):
+                    lines += self.member(k, v, free)
+            return "table", lines
+        rendered = [self.inline(self.members(section, entry)) for entry in entries]
+        start = f"{self.lead()}{self.key(section)}{self.eq()}["
+        if form == "one-line":
+            return "top", [start + self.comma().join(rendered) + "]" + self.comment()]
+        lines = [start + self.comment()]
+        for i, item in enumerate(rendered):
+            self.gap(lines)
+            last = i == len(rendered) - 1
+            comma = self.choose((",", "")) if last and self.on("space") else ","
+            lines.append(f"{self.lead() or '  '}{item}{comma}{self.comment()}")
+        lines.append("]")
+        return "top", lines
+
+    def member(self, k, v, free):
+        """One key of a [[section]] table; a list of atoms may take a line
+        each."""
+        if self.on("forms") and isinstance(v, list) and v and isinstance(v[0], list) and self.rng.randrange(2):
+            items = list(v)
+            if free and self.on("lists"):
+                self.rng.shuffle(items)
+            lines = [f"{self.lead()}{self.key(k)}{self.eq()}[{self.comment()}"]
+            for item in items:
+                self.gap(lines)
+                lines.append(f"  {self.value(item)},{self.comment()}")
+            return lines + ["]"]
+        return [f"{self.lead()}{self.key(k)}{self.eq()}{self.value(v, free)}{self.comment()}"]
+
+    def lines(self, spec):
+        top = [[f"{self.lead()}{self.key(k)}{self.eq()}{self.value(spec[k])}{self.comment()}"]
+               for k in ("id", "engine")]
+        tables = []
+        for section in KEYED + ARRAYS:
+            items = spec.get(section) or []
+            if not items:
+                continue
+            where, lines = (self.keyed_section if section in KEYED else self.array_section)(section, items)
+            (top if where == "top" else tables).append(lines)
+        if self.on("order"):
+            self.rng.shuffle(top)
+            self.rng.shuffle(tables)
+        out = []
+        for block in top + tables:
+            self.gap(out)
+            out += block
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Random sets (contract, "Random sets")
+
+RANDOM_CASES = 2000
+RANDOM_SHUFFLES = 2  # per case, beside a reversal of every list
+RANDOM_ATTEMPTS = 50
+RANDOM_TIGHT = 0.12  # the share of sets with one limit set at its total, or one below
+RANDOM_LIMITS = (100, 1000, 1000)
+MAX_PREDICATES, MAX_RULES, MAX_OVERTURNS, MAX_FACTS = 6, 8, 3, 10
+
+C = "enum:choice"
+RANDOM_THINGS = ("t1", "t2", "t3")
+RANDOM_CHOICES = ("one", "two")
+VARS = {T: ("?t", "?u"), C: ("?c",), "count": ("?n", "?m")}
+VALUES = {T: RANDOM_THINGS, C: RANDOM_CHOICES, "count": ("0", "1", "2", "3")}
+GIVEN_SIGS = (((T,), 4), ((T, T), 2), ((T, "count"), 2), ((T, C), 2))
+DERIVED_SIGS = (((T,), 4), ((T, C), 3), ((T, T), 1), ((T, "count"), 1))
+
+
+def weighted(rng, options):
+    """One of (item, weight) pairs, by weight."""
+    x = rng.randrange(sum(w for _, w in options))
+    for item, w in options:
+        if x < w:
+            return item
+        x -= w
+    raise AssertionError("unreachable")
+
+
+def conflict_predicates(c):
+    return [c["predicate"]] if "predicate" in c else [c["a"], c["b"]]
+
+
+def draw_atom(rng, name, kinds):
+    """A predicate atom: each argument a variable of its kind, or a value."""
+    return [name] + [rng.choice(VARS[k]) if rng.random() < 0.8 else rng.choice(VALUES[k]) for k in kinds]
+
+
+def draw_set(rng, index):
+    """A spec within the bounds of foundation 5.2: up to 6 predicates, 8
+    rules and 3 overturn conditions, with acyclic outranking. Derived
+    predicates take levels; a rule reads given predicates and those of lower
+    levels, and the built-ins of conflicts wholly below it, so the set has no
+    loop; a pair conflict joins predicates of one level."""
+    n_given = rng.randint(1, 3)
+    n_derived = rng.randint(1, min(4, MAX_PREDICATES - n_given))
+    given_ = []
+    for name in "abc"[:n_given]:
+        p = {"name": name, "args": list(weighted(rng, GIVEN_SIGS)),
+             "origin": "inferred" if rng.random() < 0.3 else "checked"}
+        if rng.random() < 0.2:
+            p["model_writable"] = True
+        given_.append(p)
+    derived_, level = [], {p["name"]: 0 for p in given_}
+    for name in "pqrs"[:n_derived]:
+        p = {"name": name, "args": list(weighted(rng, DERIVED_SIGS)), "origin": "derived"}
+        if rng.random() < 0.15:
+            p["counted"] = True
+        derived_.append(p)
+        level[name] = rng.randint(1, 3)
+    kinds = {p["name"]: p["args"] for p in given_ + derived_}
+
+    conflicts = []
+    for k in range(weighted(rng, ((0, 2), (1, 5), (2, 3)))):
+        functional_ = [p["name"] for p in derived_ if len(p["args"]) == 2]
+        pairs_ = [(x["name"], y["name"]) for i, x in enumerate(derived_) for y in derived_[i + 1:]
+                  if level[x["name"]] == level[y["name"]]]
+        if functional_ and (not pairs_ or rng.random() < 0.5):
+            c = {"id": f"c{k + 1}", "predicate": rng.choice(functional_), "key": [0]}
+        elif pairs_:
+            a, b = rng.choice(pairs_)
+            if rng.random() < 0.5:
+                a, b = b, a
+            c = {"id": f"c{k + 1}", "a": a, "b": b, "key_a": [0], "key_b": [0]}
+        else:
+            continue
+        if rng.random() < 0.3:
+            c["may_be_undecided"] = True
+        conflicts.append(c)
+
+    heads = [p["name"] for p in derived_]
+    joined = [n for c in conflicts for n in conflict_predicates(c)]
+    n_rules = rng.randint(n_derived, MAX_RULES)
+    while len(heads) < n_rules:
+        heads.append(rng.choice(joined) if joined and rng.random() < 0.6 else rng.choice(derived_)["name"])
+    rng.shuffle(heads)
+    rules = []
+    for i, head_name in enumerate(heads):
+        below = [n for n in kinds if level[n] < level[head_name]]
+        builtins = [c for c in conflicts if all(level[n] < level[head_name] for n in conflict_predicates(c))]
+        body = []
+        for _ in range(weighted(rng, ((0, 1), (1, 6), (2, 6), (3, 3)))):
+            if builtins and rng.random() < 0.35:
+                atom = ["undecided:" + rng.choice(builtins)["id"], rng.choice(VARS[T])]
+            else:
+                name = rng.choice(below)
+                atom = draw_atom(rng, name, kinds[name])
+            if atom not in body:
+                body.append(atom)
+        bound = {a for atom in body for a in atom[1:] if a.startswith("?")}
+        counts = sorted(v for v in bound if v in VARS["count"])
+        if counts and rng.random() < 0.5:
+            body.append([rng.choice(("at-least", "below")), rng.choice(counts), rng.choice(("min_n", "cap"))])
+        head = [head_name]
+        for k in kinds[head_name]:
+            mine = [v for v in VARS[k] if v in bound]
+            head.append(rng.choice(mine) if mine and rng.random() < 0.85 else rng.choice(VALUES[k]))
+        rules.append({"id": f"r{i + 1}", "kind": "fixed" if rng.random() < 0.15 else "default", "head": head,
+                      "body": body})
+
+    defaults = [r for r in rules if r["kind"] == "default"]
+    writable = {p["name"] for p in given_ if p.get("model_writable")}
+    overturns = []
+    for k in range(weighted(rng, ((0, 3), (1, 3), (2, 2), (3, 1))) if defaults else 0):
+        targets = rng.sample(defaults, min(len(defaults), weighted(rng, ((1, 3), (2, 1)))))
+        floor = min(level[r["head"][0]] for r in targets)
+        sources = [n for n in kinds if level[n] < floor and not (n in writable and rng.random() < 0.9)]
+        if not sources:
+            continue
+        body = []
+        for _ in range(weighted(rng, ((1, 3), (2, 1)))):
+            name = rng.choice(sources)
+            atom = draw_atom(rng, name, kinds[name])
+            if atom not in body:
+                body.append(atom)
+        overturns.append({"id": f"o{k + 1}", "targets": [r["id"] for r in targets], "body": body})
+
+    order = [r["id"] for r in rules]
+    rng.shuffle(order)
+    heads_of = {r["id"]: r["head"][0] for r in rules}
+    outranks = []
+    for i, higher in enumerate(order):
+        for lower in order[i + 1:]:
+            related = any({heads_of[higher], heads_of[lower]} <= set(conflict_predicates(c)) for c in conflicts)
+            if rng.random() < (0.45 if related else 0.05):
+                outranks.append({"higher": higher, "lower": lower})
+
+    return {
+        "id": f"pneuma-rules-random-{index}/0",
+        "engine": reason.ENGINE,
+        "enums": [("thing", list(RANDOM_THINGS)), ("choice", list(RANDOM_CHOICES))],
+        "params": [("min_n", rng.randint(-1, 3)), ("cap", str(rng.randint(0, 4))),
+                   ("kinds", {"enum": "choice", "values": rng.sample(RANDOM_CHOICES, rng.randint(1, 2))})],
+        "limits": list(zip(reason.LIMITS, RANDOM_LIMITS)),
+        "predicate": given_ + derived_,
+        "rule": rules,
+        "overturn": overturns,
+        "conflict": conflicts,
+        "outranks": outranks,
+    }
+
+
+def random_lines(spec):
+    return Writer(literal=True).lines(spec)
+
+
+def accepted_set(rng, index):
+    """A drawn set the checker accepts: a conflict the checker finds
+    unranked is marked may_be_undecided, and a set with any other finding is
+    drawn again from the same stream."""
+    for _ in range(RANDOM_ATTEMPTS):
+        spec = draw_set(rng, index)
+        findings = reason.check(reason.parse_toml(text(random_lines(spec))))
+        if findings and all(f["lint"] == "unranked-conflict" for f in findings):
+            unranked = {f["part"] for f in findings}
+            for c in spec["conflict"]:
+                if f"conflict:{c['id']}" in unranked:
+                    c["may_be_undecided"] = True
+            findings = reason.check(reason.parse_toml(text(random_lines(spec))))
+        if not findings:
+            return spec
+    raise Failed(f"R1-{index:04d}: no accepted set in {RANDOM_ATTEMPTS} draws")
+
+
+def ground(rng, rs, head):
+    """A head pattern with each variable given a value of its kind."""
+    kinds = {p.name: p.args for p in rs.predicates}[head[0]]
+    values = {}
+    for arg, kind in zip(head[1:], kinds):
+        if reason.is_var(arg):
+            values.setdefault(arg, rng.choice(VALUES[kind]))
+    return [values.get(a, a) for a in head]
+
+
+def draw_queries(rng, rs, r):
+    """One why and one why-not query for a run."""
+    held_ = [list(a) for a in r.held()]
+    facts = sorted(list(a) for a in r.facts)
+    built = [["undecided:" + u["conflict"]] + u["key"] for u in r.undecided()]
+    pool = rng.choice([p for p in (held_, facts, built) if p] + [None])
+    derived_ = sorted(p.name for p in rs.predicates if not p.given)
+    if pool is None:
+        p = rng.choice(derived_)
+        atom = ground(rng, rs, [p] + ["?" + chr(ord("a") + i) for i in range(len(r.compiled.preds[p].args))])
+    else:
+        atom = rng.choice(pool)
+    rule_id = rng.choice(sorted(r.compiled.rules))
+    rule_ = r.compiled.rules[rule_id]
+    mine = [c["head"] for st in r.trace for c in st["candidates"] if c["rule"] == rule_id]
+    head = rng.choice(mine) if mine and rng.randrange(2) else ground(rng, rs, list(rule_.head))
+    return [atom], [(rule_id, tuple(head))]
+
+
+def random_case(index):
+    rng = random.Random(f"{SEED}-random-{index}")
+    spec = accepted_set(rng, index)
+    facts = []
+    for _ in range(rng.randint(0, MAX_FACTS)):
+        p = rng.choice([p for p in spec["predicate"] if p["origin"] != "derived"])
+        facts.append([p["name"]] + [rng.choice(VALUES[k]) for k in p["args"]])
+    rs = reason.parse_toml(text(random_lines(spec)))
+    require(len(rs.predicates) <= MAX_PREDICATES and len(rs.rules) <= MAX_RULES
+            and len(rs.overturns) <= MAX_OVERTURNS and len(facts) <= MAX_FACTS, f"R1-{index:04d}: past the bounds")
+    # Some sets have one limit at its total, or one below it.
+    if rng.random() < RANDOM_TIGHT:
+        try:
+            r = reason.run(reason.compile_set(rs), facts)
+        except reason.RunError:
+            pass
+        else:
+            totals = {"max_facts": len(r.facts), "max_held": len(r.held()),
+                      "max_candidates": sum(len(st["candidates"]) for st in r.trace)}
+            name = rng.choice(reason.LIMITS)
+            spec["limits"] = [(n, max(0, totals[n] - rng.randrange(2)) if n == name else v)
+                              for n, v in spec["limits"]]
+            rs = reason.parse_toml(text(random_lines(spec)))
+    why_, why_not_ = (), ()
     try:
-        return {"conformance.json": build_conformance(), "lints.json": build_lints()}
+        r = reason.run(reason.compile_set(rs), facts)
+    except reason.RunError:
+        pass
+    else:
+        why_, why_not_ = draw_queries(rng, rs, r)
+    lines = random_lines(spec)
+    name = f"R1-{index:04d}"
+    expect = evaluate(rs, facts, why_, why_not_)
+    order = random.Random(f"{SEED}-random-{index}-order")
+    variants = [(reversed_set(rs), list(reversed(facts)))]
+    for _ in range(RANDOM_SHUFFLES):
+        f = list(facts)
+        order.shuffle(f)
+        variants.append((shuffled(rs, order), f))
+    for other, f in variants:
+        require(evaluate(other, f, why_, why_not_) == expect, f"{name}: order changed the outcome")
+    case = {"name": name, "input": {"rules": lines, "facts": facts}}
+    if why_:
+        case["input"]["why"] = facts_of(why_)
+        case["input"]["why_not"] = [{"rule": rid, "head": list(h)} for rid, h in why_not_]
+    case["expect"] = expect
+    return case
+
+
+def random_tally(cases):
+    """What the random cases cover (contract, "Random sets")."""
+    tally = defaultdict(int)
+    for case in cases:
+        result = case["expect"]["run"]
+        if "error" in result:
+            err = result["error"]
+            tally[f"runs ending in {err['code']}" + (f" {err['limit']}" if err["code"] == "limit" else "")] += 1
+            continue
+        tally["runs that conclude"] += 1
+        stages = len(result["trace"])
+        tally[f"runs with {stages} stage" + ("" if stages == 1 else "s")] += 1
+        if result["undecided"]:
+            tally["runs with an undecided record"] += 1
+        for st in result["trace"]:
+            for c in st["candidates"]:
+                tally[f"candidates {c['fate']}"] += 1
+                firsts = {a[0] for a in c["body"]}
+                if any(f.startswith(reason.UNDECIDED) for f in firsts):
+                    tally["candidates reading a built-in"] += 1
+                for test in reason.COMPARISONS:
+                    if test in firsts:
+                        tally[f"candidates comparing with {test}"] += 1
+        found = case["expect"]["why"][0]
+        tally["why " + ("given" if found == {"given": True} else "null" if found is None
+                        else "undecided" if "undecided" in found else "held")] += 1
+        tally["why not " + case["expect"]["why_not"][0]["reason"]] += 1
+        tight = tomllib.loads(text(case["input"]["rules"]))["limits"] != dict(zip(reason.LIMITS, RANDOM_LIMITS))
+        if tight:
+            tally["runs that meet a limit exactly"] += 1
+    return dict(sorted(tally.items()))
+
+
+# The tally of the 2,000 cases, as the contract's table gives it.
+RANDOM_TALLY = {
+    "candidates blocked": 504,
+    "candidates comparing with at-least": 633,
+    "candidates comparing with below": 489,
+    "candidates held": 9384,
+    "candidates outranked": 525,
+    "candidates overturned": 2135,
+    "candidates reading a built-in": 96,
+    "candidates undecided": 1027,
+    "runs ending in fixed-conflict": 48,
+    "runs ending in limit max_candidates": 29,
+    "runs ending in limit max_facts": 34,
+    "runs ending in limit max_held": 39,
+    "runs that conclude": 1850,
+    "runs that meet a limit exactly": 140,
+    "runs with 1 stage": 939,
+    "runs with 2 stages": 803,
+    "runs with 3 stages": 108,
+    "runs with an undecided record": 166,
+    "why given": 594,
+    "why held": 646,
+    "why not held": 612,
+    "why not missing": 960,
+    "why not no-joint-match": 29,
+    "why not refused": 249,
+    "why null": 569,
+    "why undecided": 41,
+}
+
+
+def build_random():
+    cases = [random_case(i) for i in range(RANDOM_CASES)]
+    require(len({c["name"] for c in cases}) == RANDOM_CASES, "random: names repeat")
+    tally = random_tally(cases)
+    require(tally == RANDOM_TALLY, f"random: the tally is {tally}")
+    require(all(n > 0 for n in tally.values()), "random: an outcome no case has")
+    return {"about": ABOUT, "contract": "reason", "version": "1", "cases": cases}
+
+
+# ---------------------------------------------------------------------------
+# The hash (contract, "The hash")
+
+HASH_TEXTS = 256  # texts of H1's set with every aspect varied, all checked
+HASH_WRITTEN = 16  # of which H7 writes these
+HASH_RETEXTS = 8  # texts of each changed set, checked against its plain text
+
+HASH_BASE = {
+    "id": "pneuma-rules-hash/0",
+    "engine": reason.ENGINE,
+    "enums": [("thing", ["t1", "t2", "t3"]), ("choice", ["one", "two", "three"])],
+    "params": [("min_n", 2), ("cap", BIG), ("kinds", {"enum": "choice", "values": ["one", "three"]}),
+               ("spare", -70), ("floor", "12")],
+    "limits": [("max_facts", 50), ("max_candidates", 200), ("max_held", 60)],
+    "predicate": [
+        {"name": "a", "args": [T], "origin": "checked"},
+        {"name": "b", "args": [T], "origin": "inferred", "model_writable": True},
+        {"name": "e", "args": [T], "origin": "checked"},
+        {"name": "n", "args": [T, "count"], "origin": "checked"},
+        {"name": "p", "args": [T], "origin": "derived", "counted": True},
+        {"name": "x", "args": [T], "origin": "derived"},
+        {"name": "y", "args": [T], "origin": "derived"},
+        {"name": "pick", "args": [T, "enum:choice"], "origin": "derived"},
+        {"name": "flag", "args": [T], "origin": "derived"},
+        {"name": "grade", "args": [T, "enum:choice"], "origin": "derived"},
+    ],
+    "rule": [
+        {"id": "rp", "kind": "fixed", "head": ["p", "?t"],
+         "body": [["a", "?t"], ["n", "?t", "?c"], ["at-least", "?c", "min_n"], ["below", "?c", "cap"]]},
+        {"id": "rx", "kind": "default", "head": ["x", "?t"], "body": [["a", "?t"], ["b", "?t"]]},
+        {"id": "ry", "kind": "default", "head": ["y", "?t"], "body": [["e", "?t"]]},
+        {"id": "r1", "kind": "default", "head": ["pick", "?t", "one"], "body": [["a", "?t"]]},
+        {"id": "r2", "kind": "default", "head": ["pick", "?t", "two"], "body": [["b", "?t"]]},
+        {"id": "r3", "kind": "fixed", "head": ["pick", "?t", "three"], "body": [["e", "?t"], ["p", "?t"]]},
+        {"id": "rf", "kind": "default", "head": ["flag", "?t"], "body": [["undecided:pc", "?t"]]},
+        {"id": "rg", "kind": "default", "head": ["grade", "?t", "two"], "body": [["n", "?t", "?c"]]},
+    ],
+    "overturn": [
+        {"id": "o1", "targets": ["r1", "rx"], "body": [["e", "?t"]]},
+        {"id": "o2", "targets": ["r2"], "body": [["n", "?t", "?c"], ["at-least", "?c", "min_n"]]},
+    ],
+    "conflict": [
+        {"id": "pc", "predicate": "pick", "key": [0], "may_be_undecided": True},
+        {"id": "xy", "a": "x", "b": "y", "key_a": [0], "key_b": [0]},
+        {"id": "gc", "predicate": "grade", "key": [0]},
+    ],
+    "outranks": [{"higher": "r1", "lower": "r2"}, {"higher": "ry", "lower": "rx"}],
+}
+DROP = object()
+
+
+def hash_spec(**changes):
+    """H1's set with some top-level members replaced."""
+    spec = copy.deepcopy(HASH_BASE)
+    spec.update(copy.deepcopy(changes))
+    return spec
+
+
+def with_params(*extra, **values):
+    """H1's set with parameters changed (DROP removes one) or added."""
+    kept = [(n, values.get(n, v)) for n, v in HASH_BASE["params"] if values.get(n) is not DROP]
+    return hash_spec(params=kept + list(extra))
+
+
+def changed(section, index, **members):
+    """H1's set with members of one entry of an array changed (DROP removes
+    one)."""
+    entries = copy.deepcopy(HASH_BASE[section])
+    for k, v in members.items():
+        if v is DROP:
+            del entries[index][k]
+        else:
+            entries[index][k] = v
+    return hash_spec(**{section: entries})
+
+
+def params_line(**texts):
+    """The plain text's params line, with some values written as given."""
+    plain = Writer()
+    return "params = { " + ", ".join(f"{n} = {texts.get(n) or plain.value(v)}" for n, v in HASH_BASE["params"]) + " }"
+
+
+def hash_cases():
+    """(name, lines, spec, same): `same` when the text is H1's set in another
+    form; otherwise `spec` is the set, which the build writes in other forms
+    too."""
+    plain = Writer().lines(HASH_BASE)
+    line = params_line()
+
+    def notation(**texts):
+        return edit(plain, line, params_line(**texts))
+
+    def other(name, spec):
+        return (name, Writer().lines(spec), spec, False)
+
+    out = [("H1", plain, HASH_BASE, False)]
+    for case_id, aspect, count in (("H2", "order", 4), ("H3", "keys", 4), ("H4", "space", 4), ("H5", "forms", 6),
+                                   ("H6", "lists", 4)):
+        out += [(f"{case_id}-{i}", Writer([aspect], seed=f"{case_id}-{i}").lines(HASH_BASE), None, True)
+                for i in range(1, count + 1)]
+    out += [(f"H7-{i}", Writer(ASPECTS, seed=f"H7-{i}").lines(HASH_BASE), None, True)
+            for i in range(1, HASH_WRITTEN + 1)]
+    out += [
+        # H8: the integer parameters, min_n = 2 and spare = -70.
+        ("H8-plus", notation(min_n="+2"), None, True),
+        ("H8-hex", notation(min_n="0x2"), None, True),
+        ("H8-octal", notation(min_n="0o2"), None, True),
+        ("H8-binary", notation(min_n="0b10"), None, True),
+        ("H8-underscore", notation(spare="-7_0"), None, True),
+        other("H8-up", with_params(min_n=3)),
+        other("H8-down", with_params(min_n=1)),
+        other("H8-sign", with_params(spare=70)),
+        other("H8-spare-up", with_params(spare=-69)),
+        # H9: the decimal parameter cap, 2^53 + 1.
+        ("H9-literal", notation(cap=f"'{BIG}'"), None, True),
+        ("H9-escape", notation(cap=f'"\\u0039{BIG[1:]}"'), None, True),
+        ("H9-multi-line", notation(cap=f'"""{BIG}"""'), None, True),
+        ("H9-multi-line-literal", notation(cap=f"'''{BIG}'''"), None, True),
+        other("H9-up", with_params(cap="9007199254740994")),
+        other("H9-down", with_params(cap="9007199254740992")),
+        # H10: the enum-list parameter kinds.
+        ("H10-order", notation(kinds='{ enum = "choice", values = ["three", "one"] }'), None, True),
+        ("H10-keys", notation(kinds='{ values = ["one", "three"], enum = "choice" }'), None, True),
+        ("H10-table", [x for x in plain if x != line] + [
+            "", "[params]", "min_n = 2", f'cap = "{BIG}"', "spare = -70", 'floor = "12"',
+            "", "[params.kinds]", 'values = ["one", "three"]', 'enum = "choice"'], None, True),
+        ("H10-dotted", edit(plain, line, [
+            "params.floor = '12'", "params.kinds.values = ['three', 'one']", "params.min_n = 2",
+            "params.kinds.enum = 'choice'", f"params.cap = '{BIG}'", "params.spare = -70"]), None, True),
+        other("H10-added", with_params(kinds={"enum": "choice", "values": ["one", "three", "two"]})),
+        other("H10-removed", with_params(kinds={"enum": "choice", "values": ["one"]})),
+        other("H10-replaced", with_params(kinds={"enum": "choice", "values": ["one", "two"]})),
+        other("H10-enum", with_params(kinds={"enum": "thing", "values": ["t1", "t3"]})),
+        # H11: a parameter in another of the three forms.
+        other("H11-integer-as-decimal", with_params(min_n="2")),
+        other("H11-decimal-as-integer", with_params(floor=12)),
+        # H12: a parameter added, removed or renamed.
+        other("H12-added", with_params(("extra", 1))),
+        other("H12-removed", with_params(spare=DROP)),
+        other("H12-renamed", with_params(("spare_b", -70), spare=DROP)),
+        # H13: other changes of meaning.
+        other("H13-id", hash_spec(id="pneuma-rules-hash/1")),
+        other("H13-kind", changed("rule", 2, kind="fixed")),
+        other("H13-body", changed("rule", 1, body=[["a", "?t"], ["e", "?t"]])),
+        other("H13-head", changed("rule", 4, head=["pick", "?t", "three"])),
+        other("H13-may-be-undecided", changed("conflict", 1, may_be_undecided=True)),
+        other("H13-key", changed("conflict", 2, key=[1])),
+        other("H13-outranks", changed("outranks", 1, higher="rx", lower="ry")),
+        other("H13-target", changed("overturn", 1, targets=["r2", "ry"])),
+        other("H13-counted", changed("predicate", 4, counted=DROP)),
+        other("H13-limit", hash_spec(limits=[("max_facts", 50), ("max_candidates", 200), ("max_held", 61)])),
+        other("H13-enum", hash_spec(enums=[("thing", ["t1", "t2", "t3", "t4"]), ("choice", ["one", "two", "three"])])),
+        # H14: the same meaning in other data, which the hash reads as written.
+        other("H14-variables", changed("rule", 0, head=["p", "?s"], body=[
+            ["a", "?s"], ["n", "?s", "?k"], ["at-least", "?k", "min_n"], ["below", "?k", "cap"]])),
+        other("H14-sides", changed("conflict", 1, a="y", b="x")),
+    ]
+    return out
+
+
+def build_hash():
+    plain = Writer().lines(HASH_BASE)
+    require(params_line() in plain, "H1: no params line")
+    base = reason.parse_toml(text(plain))
+    require(reason.check(base) == [], "H1: the set is refused")
+    want, norm = reason.digest(base), reason.normalise(base)
+    for i in range(1, HASH_TEXTS + 1):
+        rs = reason.parse_toml(text(Writer(ASPECTS, seed=f"H7-{i}").lines(HASH_BASE)))
+        require(reason.digest(rs) == want, f"H7-{i}: another hash")
+    cases, seen = [], {}
+    for name, lines, spec, same in hash_cases():
+        rs = reason.parse_toml(text(lines))
+        got = reason.digest(rs)
+        expect = {"id": rs.id, "hash": got}
+        if same:
+            require(lines != plain, f"{name}: the text of H1")
+            require(got == want and reason.normalise(rs) == norm, f"{name}: another hash")
+        else:
+            require(got not in seen, f"{name}: the hash of {seen.get(got)}")
+            seen[got] = name
+            for i in range(HASH_RETEXTS):
+                retext = reason.parse_toml(text(Writer(ASPECTS, seed=f"{name}-{i}").lines(spec)))
+                require(reason.digest(retext) == got, f"{name}: another hash in another text")
+            expect["normalised"] = reason.normalise(rs)
+        cases.append({"name": name, "input": {"rules": lines}, "expect": expect})
+    return {"about": ABOUT, "contract": "reason", "version": "1", "cases": cases}
+
+
+def build():
+    try:
+        return {"conformance.json": build_conformance(), "lints.json": build_lints(),
+                "random.json": build_random(), "hash.json": build_hash()}
     except Failed as err:
         raise SystemExit(f"reason: {err}") from None
 
