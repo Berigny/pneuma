@@ -403,6 +403,12 @@ For F0.6, on 2026-12-06:
 - Both workflow files read the same through this repository's reader and a full YAML library.
 - Not run: the workflows on GitHub's runners, the manual run with `stable_fails` that shows a failing `stable` job leaves the run passing, and the `macos` job on `macos-latest`. They are first seen in the first runs after a push.
 
+For the F0 review's fixes, on 2026-12-06:
+
+- `python3 -B -m unittest discover -s tools/tests -t tools`, as root, with J2 and J3 making namespaces here; `cargo test -p pneuma-scan --test workflows` (J45).
+- Each new case failed on the code before its fix: J34 and J36 with `RUSTUP_TOOLCHAIN` unread in run text, J45 with the toolchain tests' step removed from `ci.yml` and the workflow test's step given `if` (`check_workflow.py` and `toolchain.py jobs` failed on the same file), J42 with the verdict on either attempt, J46 with the old `close`, and J25 with a zero timeout taken.
+- Hand mutants of the boundaries, each killed: the release line unanchored, the probe's exit status ignored, releases compared as text, any runner but macOS taken for Linux, the step right after the open left unread, only the release tests counted before the canary, and the enter shell compared after trimming.
+
 ## Readings
 
 Where the design or the plan is unclear or silent, and the reading taken. Question 22 of foundation section 12, the mutation policy, is taken as a default (`docs/decisions.md`, "Defaults taken"); the rest are this step's own readings.
