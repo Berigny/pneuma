@@ -48,7 +48,7 @@ fn summary(findings: &[pneuma_scan::Finding]) -> Vec<String> {
 /// written, so Cargo runs with `--locked`.
 fn planted_all() -> (Fixture, String) {
     let (f, message) = planted();
-    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n";
+    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n";
     f.workspace(
         &[
             ("pneuma-lattice", ""),
@@ -176,7 +176,7 @@ fn s28_the_purity_check_reads_trees_only_through_cargo() {
         )
         .as_bytes(),
     );
-    f.write("crates/pneuma-lattice/src/lib.rs", b"#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n");
+    f.write("crates/pneuma-lattice/src/lib.rs", b"#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n");
     let cargo = CargoCommand::new(&f.root, &["--offline"]);
     let input = Input {
         root: &f.root,

@@ -80,10 +80,10 @@ fn s42_a_braced_import_of_an_impure_module_fails() {
 }
 
 #[test]
-fn s43_a_pure_crate_s_root_denies_the_three_lints() {
-    let all = "#![deny(\n    clippy::float_arithmetic,\n    clippy::disallowed_methods,\n    clippy::disallowed_types\n)]\n";
+fn s43_a_pure_crate_s_root_denies_its_four_lints() {
+    let all = "#![deny(\n    clippy::float_arithmetic,\n    clippy::disallowed_methods,\n    clippy::disallowed_types,\n    clippy::print_stderr\n)]\n";
     assert!(crate_root("lib.rs", all, &PURE_LINTS).is_empty());
-    let split = "#![forbid(clippy::float_arithmetic)]\n#![deny(clippy::disallowed_methods, unused)]\n#![deny(clippy::disallowed_types)]\n";
+    let split = "#![forbid(clippy::float_arithmetic)]\n#![deny(clippy::disallowed_methods, unused)]\n#![deny(clippy::disallowed_types)]\n#![forbid(clippy::print_stderr)]\n";
     assert!(crate_root("lib.rs", split, &PURE_LINTS).is_empty());
     let missing = |text: &str| -> Vec<String> {
         crate_root("lib.rs", text, &PURE_LINTS)
@@ -116,13 +116,19 @@ fn s43_a_pure_crate_s_root_denies_the_three_lints() {
         assert_eq!(missing(text), every, "{text}");
     }
     assert_eq!(
-        missing("#![deny(clippy::float_arithmetic, clippy::disallowed_types)]\n"),
+        missing(
+            "#![deny(clippy::float_arithmetic, clippy::disallowed_types, clippy::print_stderr)]\n"
+        ),
         ["does not deny clippy::disallowed_methods"]
+    );
+    assert_eq!(
+        missing("#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n"),
+        ["does not deny clippy::print_stderr"]
     );
     assert_eq!(
         lines(&crate_root(
             "crates/a/src/lib.rs",
-            "#![deny(clippy::disallowed_methods, clippy::disallowed_types)]",
+            "#![deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]",
             &PURE_LINTS
         )),
         ["crates/a/src/lib.rs:0: does not deny clippy::float_arithmetic"]
@@ -143,7 +149,15 @@ fn s43_a_pure_crate_s_root_denies_the_three_lints() {
         ["main.rs:0: does not deny clippy::float_arithmetic"]
     );
     assert!(crate_root("main.rs", "", &[]).is_empty());
-    assert_eq!(PURE_LINTS[0], FLOAT_LINT);
+    assert_eq!(
+        PURE_LINTS,
+        [
+            FLOAT_LINT,
+            "clippy::disallowed_methods",
+            "clippy::disallowed_types",
+            "clippy::print_stderr",
+        ]
+    );
 }
 
 #[test]
@@ -223,7 +237,7 @@ fn inner_attributes(root: &str) -> String {
 }
 
 /// The planted uses, one per line: what each is, and its code.
-const PLANTS: [(&str, &str); 9] = [
+const PLANTS: [(&str, &str); 18] = [
     (
         "HashMap",
         "pub fn map() -> usize { std::collections::HashMap::<u8, u8>::new().len() }",
@@ -232,7 +246,12 @@ const PLANTS: [(&str, &str); 9] = [
         "HashSet",
         "pub fn set() -> usize { std::collections::HashSet::<u8>::new().len() }",
     ),
-    ("f64", "pub fn half(x: f64) -> f64 { x / 2.0 }"),
+    ("float arithmetic", "pub fn half(x: f64) -> f64 { x / 2.0 }"),
+    (
+        "float method",
+        "pub fn bits(x: u32) -> u32 { f64::from(x).log2().ceil() as u32 }",
+    ),
+    ("float cast", "pub fn cast(x: u32) -> f32 { x as f32 }"),
     (
         "file",
         "pub fn file() -> bool { std::fs::metadata(\"x\").is_ok() }",
@@ -257,7 +276,41 @@ const PLANTS: [(&str, &str); 9] = [
         "monotonic clock",
         "pub fn tick() -> std::time::Instant { std::time::Instant::now() }",
     ),
+    (
+        "environment",
+        "pub fn env() -> bool { std::env::var(\"X\").is_ok() }",
+    ),
+    (
+        "working folder",
+        "pub fn here() -> bool { std::env::current_dir().is_ok() }",
+    ),
+    (
+        "arguments",
+        "pub fn args() -> usize { std::env::args().count() }",
+    ),
+    (
+        "standard input",
+        "pub fn input() -> usize { let mut s = String::new(); std::io::stdin().read_line(&mut s).unwrap_or(0) }",
+    ),
+    (
+        "standard output",
+        "pub fn out() { use std::io::Write; let _ = writeln!(std::io::stdout(), \"x\"); }",
+    ),
+    ("standard error", "pub fn err() { eprintln!(\"x\"); }"),
+    (
+        "hash seed",
+        "pub fn seed() -> u64 { use std::hash::BuildHasher; std::hash::RandomState::new().hash_one(1u8) }",
+    ),
 ];
+
+/// The line of the plant named `what` under `attributes`.
+fn plant_line(attributes: &str, what: &str) -> u32 {
+    let k = PLANTS
+        .iter()
+        .position(|(w, _)| *w == what)
+        .expect("a plant of that name");
+    plant_lines(attributes)[k]
+}
 
 /// A fixture crate holding the plants under `attributes`, with
 /// `clippy_toml` if given: the lines clippy refuses, and whether it passed.
@@ -267,9 +320,10 @@ fn clippy(attributes: &str, clippy_toml: Option<&str>) -> (bool, Vec<u32>) {
         "Cargo.toml",
         b"[package]\nname = \"pure-fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\npublish = false\n\n[workspace]\n",
     );
-    if let Some(toml) = clippy_toml {
-        f.write("clippy.toml", toml.as_bytes());
-    }
+    // Clippy reads the nearest clippy.toml, looking up from the crate, and
+    // the fixture lies inside the repository: an empty one stands for none,
+    // so the repository's own settings never reach the fixture.
+    f.write("clippy.toml", clippy_toml.unwrap_or("").as_bytes());
     let mut lib = attributes.to_owned();
     for (_, code) in PLANTS {
         lib.push_str(code);
@@ -348,10 +402,16 @@ fn s45_without_the_settings_the_plants_pass() {
     let lib = std::fs::read_to_string(dir.join("src/lib.rs")).expect("the crate's root");
     let toml = std::fs::read_to_string(dir.join("clippy.toml")).expect("its clippy.toml");
     let attributes = inner_attributes(&lib);
-    let lines = plant_lines(&attributes);
-    // Without the crate's clippy.toml, only the float lint refuses.
+    // Without the crate's clippy.toml, only the root's own lints refuse:
+    // float arithmetic and writing to standard error.
     let (_, refused) = clippy(&attributes, None);
-    assert_eq!(refused, [lines[2]]);
+    assert_eq!(
+        refused,
+        [
+            plant_line(&attributes, "float arithmetic"),
+            plant_line(&attributes, "standard error")
+        ]
+    );
     // Without the root's attributes, clippy only warns, and passes.
     let (passed, refused) = clippy("", Some(&toml));
     assert!(passed && refused.is_empty());
@@ -360,7 +420,7 @@ fn s45_without_the_settings_the_plants_pass() {
 #[test]
 fn s46_a_run_reads_only_the_crates_present() {
     let f = Fixture::empty();
-    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n";
+    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n";
     f.workspace(
         &[
             ("pneuma-lattice", ""),
@@ -379,7 +439,7 @@ fn s46_a_run_reads_only_the_crates_present() {
     f.write("crates/pneuma-lattice/src/clock.rs", b"// SystemTime\n");
     f.write(
         "crates/pneuma-walks/src/lib.rs",
-        b"#![deny(clippy::disallowed_methods, clippy::disallowed_types)]\n",
+        b"#![deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n",
     );
     std::fs::remove_file(f.root.join("crates/pneuma-walks/clippy.toml")).expect("removed");
     f.write("crates/pneuma-codes/Cargo.toml", b"[package]\n");
@@ -432,7 +492,7 @@ fn s46_a_run_reads_only_the_crates_present() {
 #[test]
 fn s46_a_run_reads_each_pure_crate_s_tree() {
     let f = Fixture::empty();
-    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types)]\n";
+    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n";
     f.workspace(
         &[
             (

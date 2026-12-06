@@ -4,3 +4,10 @@
 
 # The workspace denies clippy::unwrap_used; tests may unwrap.
 allow-unwrap-in-tests = true
+
+# Standard output will carry the MCP channel, so the workspace denies
+# clippy::print_stdout; a handle to it is refused for the same reason. The
+# crate that serves MCP allows it in that one place, with its reason.
+disallowed-methods = [
+    { path = "std::io::stdout", reason = "standard output will carry the MCP channel (foundation 4.2)" },
+]

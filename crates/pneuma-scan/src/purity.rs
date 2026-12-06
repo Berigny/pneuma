@@ -28,12 +28,13 @@ const MODULES: [&str; 4] = ["fs", "net", "process", "thread"];
 /// floats (foundation 3.2).
 pub const FLOAT_LINT: &str = "clippy::float_arithmetic";
 
-/// The lints a pure crate's root denies, so that its `clippy.toml` lists
-/// and the float lint are errors.
-pub const PURE_LINTS: [&str; 3] = [
+/// The lints a pure crate's root denies, so that its `clippy.toml` lists,
+/// the float lint and writing to standard error are errors.
+pub const PURE_LINTS: [&str; 4] = [
     FLOAT_LINT,
     "clippy::disallowed_methods",
     "clippy::disallowed_types",
+    "clippy::print_stderr",
 ];
 
 /// The similarity crate's adapter: the one part of a pure crate that may

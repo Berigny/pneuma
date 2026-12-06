@@ -2,14 +2,16 @@
 # each pure crate, since clippy reads only the nearest clippy.toml.
 #
 # A pure crate reads its inputs as arguments: it never touches files,
-# clocks, threads, processes or the network, and it uses ordered maps so
-# that iteration order never varies between processes. These lists name the
-# std items that reach those, after CER's crates/evidence-coordinate/clippy.toml
-# at the pinned commit, so clippy finds a use however it is written: a braced
-# import, an alias or a method call. The crate root denies
-# clippy::disallowed_methods and clippy::disallowed_types. A test file that
-# reads vectors from disk or runs a program allows them in that file, with
-# its reason.
+# clocks, threads, processes or the network, uses integers only, and uses
+# ordered maps so that iteration order never varies between processes. These
+# lists name the std items that reach those, after CER's
+# crates/evidence-coordinate/clippy.toml at the pinned commit, so clippy finds
+# a use however it is written: a braced import, an alias or a method call.
+# They add the float types, the process's environment and standard streams,
+# and the per-process hash seed, none of which is an input (foundation 2.4).
+# The crate root denies clippy::disallowed_methods and
+# clippy::disallowed_types. A test file that reads vectors from disk or runs
+# a program allows them in that file, with its reason.
 
 # This file replaces the workspace's clippy.toml, so it repeats its setting:
 # the workspace denies clippy::unwrap_used, and tests may unwrap.
@@ -43,9 +45,27 @@ disallowed-types = [
     { path = "std::time::SystemTime", reason = "a pure crate reads no clock; seq and period are arguments" },
     { path = "std::collections::HashMap", reason = "iteration order varies between processes; use BTreeMap" },
     { path = "std::collections::HashSet", reason = "iteration order varies between processes; use BTreeSet" },
+    { path = "std::hash::RandomState", reason = "seeded per process, so hashes and their order vary between runs" },
+    { path = "std::collections::hash_map::RandomState", reason = "seeded per process, so hashes and their order vary between runs" },
+    { path = "f32", reason = "integers only: an exact value is a fraction of integers (foundation 1.2)" },
+    { path = "f64", reason = "integers only: an exact value is a fraction of integers (foundation 1.2)" },
 ]
 
 disallowed-methods = [
+    { path = "std::env::args", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::args_os", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::current_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::current_exe", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::home_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::set_current_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::temp_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::var", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::var_os", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::vars", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::vars_os", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::io::stdin", reason = "a pure crate reads no standard stream; the caller passes data in" },
+    { path = "std::io::stdout", reason = "a pure crate writes no standard stream; it returns what it finds" },
+    { path = "std::io::stderr", reason = "a pure crate writes no standard stream; it returns what it finds" },
     { path = "std::fs::canonicalize", reason = "a pure crate has no file system; the caller passes data in" },
     { path = "std::fs::copy", reason = "a pure crate has no file system; the caller passes data in" },
     { path = "std::fs::create_dir", reason = "a pure crate has no file system; the caller passes data in" },
