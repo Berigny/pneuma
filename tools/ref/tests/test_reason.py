@@ -3,8 +3,12 @@
 import contextlib
 import io
 import itertools
+import os
 import shutil
+import subprocess
+import sys
 import tempfile
+import tomllib
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -87,20 +91,22 @@ class Coverage(unittest.TestCase):
             status = run.main(argv, "reason", lambda: files or build(), root=self.root, errors=())
         return status, err.getvalue()
 
-    def without(self, case_id):
-        """The build less every case that covers one id."""
+    def without(self, case_id=None):
+        """The build less every case that covers one id. random.json keeps
+        one case at most, so each run stays quick; a coverage problem is
+        found before any file is compared."""
         out = {}
         for rel, value in build().items():
-            kept = [c for c in value["cases"] if not cases.covers(case_id, c["name"])]
-            out[rel] = {**value, "cases": kept}
+            kept = [c for c in value["cases"] if case_id is None or not cases.covers(case_id, c["name"])]
+            out[rel] = {**value, "cases": kept[:1] if rel == "random.json" else kept}
         return out
 
     def test_write_then_check_passes(self):
         self.assertEqual(self.main([])[0], 0)
-        self.assertEqual(self.main(["--check"]), (0, "reason: 2 vector files match a fresh run\n"))
+        self.assertEqual(self.main(["--check"]), (0, "reason: 4 vector files match a fresh run\n"))
 
     def test_an_x_case_with_no_vector_fails_check(self):
-        self.main([])
+        self.main([], self.without())
         for case_id in ("X3", "X12", "X22"):
             with self.subTest(case_id):
                 status, err = self.main(["--check"], self.without(case_id))
@@ -108,22 +114,30 @@ class Coverage(unittest.TestCase):
                 self.assertIn(f"docs/contracts/reason.md: case {case_id} has no vector case", err)
 
     def test_a_lint_with_no_vector_fails_check(self):
-        self.main([])
+        self.main([], self.without())
         for case_id in ("L1", "L5", "L12"):
             with self.subTest(case_id):
                 status, err = self.main(["--check"], self.without(case_id))
                 self.assertEqual(status, 1)
                 self.assertIn(f"docs/contracts/reason.md: case {case_id} has no vector case", err)
 
+    def test_a_random_or_hash_case_with_no_vector_fails_check(self):
+        self.main([], self.without())
+        for case_id in ("R1", "H1", "H7", "H10", "H14"):
+            with self.subTest(case_id):
+                status, err = self.main(["--check"], self.without(case_id))
+                self.assertEqual(status, 1)
+                self.assertIn(f"docs/contracts/reason.md: case {case_id} has no vector case", err)
+
     def test_a_case_added_to_the_contract_fails_check(self):
-        self.main([])
+        self.main([], self.without())
         text = CONTRACT.read_text(encoding="utf-8")
         for row, case_id in (("| X24 | ", "X99"), ("| L13 | ", "L99")):
             with self.subTest(case_id):
                 line = next(line for line in text.splitlines() if line.startswith(row))
                 self.contract.write_text(text.replace(line, line + f"\n| {case_id} | more | more |"),
                                          encoding="utf-8")
-                status, err = self.main(["--check"])
+                status, err = self.main(["--check"], self.without())
                 self.assertEqual(status, 1)
                 self.assertIn(f"case {case_id} has no vector case", err)
 
@@ -188,6 +202,214 @@ class Generator(unittest.TestCase):
     def test_a_hand_mutant_that_survives_fails(self):
         mutants = [("a no-op", "X1", 'engine = "pneuma-reason/0"', 'engine = "pneuma-reason/0"')]
         self.assertFails("X1: survives a no-op", HAND_MUTANTS=mutants)
+
+
+class TwoProcesses(unittest.TestCase):
+    """Two runs of the generator, in two processes with different string
+    hashing, write the same bytes, which are the committed files."""
+
+    def test_two_runs_write_the_same_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trees, procs = [], []
+            for seed in ("0", "1"):
+                tree = Path(tmp) / f"run-{seed}"
+                shutil.copytree(ROOT / "tools", tree / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+                (tree / "docs" / "contracts").mkdir(parents=True)
+                shutil.copyfile(CONTRACT, tree / "docs" / "contracts" / "reason.md")
+                env = {**os.environ, "PYTHONHASHSEED": seed}
+                procs.append(subprocess.Popen([sys.executable, "-B", str(tree / "tools" / "make_reason_vectors.py")],
+                                              env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
+                trees.append(tree / "spikes" / "vectors" / "reason")
+            for proc in procs:
+                _, err = proc.communicate(timeout=900)
+                self.assertEqual(proc.returncode, 0, err.decode())
+            names = sorted(path.name for path in trees[0].iterdir())
+            self.assertEqual(names, ["conformance.json", "hash.json", "lints.json", "random.json"])
+            self.assertEqual(sorted(path.name for path in trees[1].iterdir()), names)
+            committed = ROOT / "spikes" / "vectors" / "reason"
+            for name in names:
+                with self.subTest(name):
+                    first = (trees[0] / name).read_bytes()
+                    self.assertTrue(first == (trees[1] / name).read_bytes(), f"{name} differs between the runs")
+                    self.assertTrue(first == (committed / name).read_bytes(), f"{name} differs from the committed file")
+
+
+class RandomSets(unittest.TestCase):
+    """random.json: 2,000 seeded small sets (contract, "Random sets")."""
+
+    def setUp(self):
+        self.cases = build()["random.json"]["cases"]
+
+    def test_there_are_2000_cases_named_by_their_seed(self):
+        self.assertEqual([c["name"] for c in self.cases], [f"R1-{i:04d}" for i in range(2000)])
+
+    def test_every_set_is_small_accepted_and_ranked_without_a_cycle(self):
+        for case in self.cases:
+            rs = reason.parse_toml(gen.text(case["input"]["rules"]))
+            self.assertLessEqual(len(rs.predicates), 6, case["name"])
+            self.assertLessEqual(len(rs.rules), 8, case["name"])
+            self.assertLessEqual(len(rs.overturns), 3, case["name"])
+            self.assertLessEqual(len(case["input"]["facts"]), 10, case["name"])
+            self.assertEqual(case["expect"]["lints"], [], case["name"])
+            self.assertFalse(any(a == b for a, b in reason.completion(rs.outranks)), case["name"])
+            self.assertEqual(sorted(value[0] for _, value in rs.params), ["decimal", "enum", "integer"])
+
+    def test_a_case_has_held_atoms_undecided_and_trace_or_an_error(self):
+        for case in self.cases:
+            result = case["expect"]["run"]
+            if "error" in result:
+                self.assertEqual(list(result), ["error"])
+                self.assertNotIn("why", case["input"])
+            else:
+                self.assertEqual(list(result), ["held", "undecided", "trace"])
+                self.assertEqual(len(case["input"]["why"]), 1)
+                self.assertEqual(len(case["input"]["why_not"]), 1)
+
+    def test_the_contract_gives_the_tally(self):
+        lines = CONTRACT.read_text(encoding="utf-8").splitlines()
+        start = lines.index("| Outcome | Count |") + 2
+        found = {}
+        for line in itertools.takewhile(lambda x: x.startswith("|"), lines[start:]):
+            what, count = cases.cells(line)
+            found[what.replace("`", "")] = int(count.replace(",", ""))
+        self.assertEqual(found, gen.RANDOM_TALLY)
+        self.assertEqual(gen.random_tally(self.cases), gen.RANDOM_TALLY)
+
+    def test_a_tally_that_differs_fails(self):
+        with mock.patch.object(gen, "RANDOM_CASES", 5), self.assertRaises(gen.Failed) as caught:
+            gen.build_random()
+        self.assertIn("random: the tally is", str(caught.exception))
+
+    def test_a_case_is_its_seed_alone(self):
+        self.assertEqual(gen.random_case(17), next(c for c in self.cases if c["name"] == "R1-0017"))
+
+    def test_a_set_the_checker_refuses_is_drawn_again(self):
+        draws = []
+        real = gen.draw_set
+
+        def draw(rng, index):
+            spec = real(rng, index)
+            if not draws:
+                spec["rule"].append(dict(spec["rule"][0]))  # a second rule with its id
+            draws.append(spec)
+            return spec
+
+        with mock.patch.object(gen, "draw_set", draw):
+            spec = gen.accepted_set(gen.random.Random("x"), 0)
+        self.assertGreaterEqual(len(draws), 2)
+        self.assertIs(spec, draws[-1])
+
+    def test_an_unranked_conflict_is_marked_may_be_undecided(self):
+        spec = {"id": "pneuma-rules-u/0", "engine": reason.ENGINE, "enums": [("thing", ["t1"])],
+                "limits": [("max_facts", 9), ("max_candidates", 9), ("max_held", 9)],
+                "predicate": [{"name": "a", "args": [gen.T], "origin": "checked"},
+                              {"name": "p", "args": [gen.T], "origin": "derived"},
+                              {"name": "q", "args": [gen.T], "origin": "derived"}],
+                "rule": [{"id": "r1", "kind": "default", "head": ["p", "?t"], "body": [["a", "?t"]]},
+                         {"id": "r2", "kind": "default", "head": ["q", "?t"], "body": [["a", "?t"]]}],
+                "conflict": [{"id": "c1", "a": "p", "b": "q", "key_a": [0], "key_b": [0]}]}
+        with mock.patch.object(gen, "draw_set", lambda rng, index: spec):
+            got = gen.accepted_set(gen.random.Random("x"), 0)
+        self.assertTrue(got["conflict"][0]["may_be_undecided"])
+
+
+class HashCases(unittest.TestCase):
+    """hash.json: one hash for H1's set in every text, another for every
+    change (contract, "The hash")."""
+
+    def setUp(self):
+        self.cases = {c["name"]: c for c in build()["hash.json"]["cases"]}
+        self.h1 = self.cases["H1"]["expect"]["hash"]
+
+    def test_texts_of_h1_share_its_hash_and_changes_do_not(self):
+        same = [n for n in self.cases if n.split("-")[0] in ("H2", "H3", "H4", "H5", "H6", "H7")]
+        same += ["H8-plus", "H8-hex", "H8-octal", "H8-binary", "H8-underscore", "H9-literal", "H9-escape",
+                 "H9-multi-line", "H9-multi-line-literal", "H10-order", "H10-keys", "H10-table", "H10-dotted"]
+        self.assertEqual(len(same), 51)
+        self.assertEqual(same, [n for n, _, _, alike in gen.hash_cases() if alike])
+        for name, case in self.cases.items():
+            with self.subTest(name):
+                rs = reason.parse_toml(gen.text(case["input"]["rules"]))
+                self.assertEqual(reason.digest(rs), case["expect"]["hash"])
+                if name in same:
+                    self.assertEqual(case["expect"]["hash"], self.h1)
+                    self.assertNotIn("normalised", case["expect"])
+                else:
+                    self.assertEqual(case["expect"]["normalised"], reason.normalise(rs))
+        others = [c["expect"]["hash"] for n, c in self.cases.items() if n not in same]
+        self.assertEqual(len(others), len(set(others)))
+
+    def test_each_parameter_form_is_written_and_changed(self):
+        h1 = reason.parse_toml(gen.text(self.cases["H1"]["input"]["rules"]))
+        self.assertEqual(dict(h1.params), {"min_n": ("integer", 2), "cap": ("decimal", gen.BIG),
+                                           "kinds": ("enum", "choice", ("one", "three")),
+                                           "spare": ("integer", -70), "floor": ("decimal", "12")})
+        for prefix in ("H8", "H9", "H10"):
+            names = [n for n in self.cases if n.startswith(prefix + "-")]
+            hashes = {self.cases[n]["expect"]["hash"] for n in names}
+            self.assertIn(self.h1, hashes, prefix)
+            self.assertGreater(len(hashes), 2, prefix)
+
+    def test_a_variant_with_another_hash_fails(self):
+        def cases_():
+            plain = gen.Writer().lines(gen.HASH_BASE)
+            return [("H1", plain, gen.HASH_BASE, False),
+                    ("H8-bad", gen.edit(plain, gen.params_line(), gen.params_line(min_n="3")), None, True)]
+
+        with mock.patch.object(gen, "hash_cases", cases_), self.assertRaises(gen.Failed) as caught:
+            gen.build_hash()
+        self.assertIn("H8-bad: another hash", str(caught.exception))
+
+    def test_a_variant_that_is_h1_text_fails(self):
+        def cases_():
+            plain = gen.Writer().lines(gen.HASH_BASE)
+            return [("H1", plain, gen.HASH_BASE, False), ("H2-same", list(plain), None, True)]
+
+        with mock.patch.object(gen, "hash_cases", cases_), self.assertRaises(gen.Failed) as caught:
+            gen.build_hash()
+        self.assertIn("H2-same: the text of H1", str(caught.exception))
+
+    def test_a_change_that_keeps_the_hash_fails(self):
+        def cases_():
+            spec = gen.with_params(min_n=2)
+            return [("H1", gen.Writer().lines(gen.HASH_BASE), gen.HASH_BASE, False),
+                    ("H8-none", gen.Writer().lines(spec), spec, False)]
+
+        with mock.patch.object(gen, "hash_cases", cases_), self.assertRaises(gen.Failed) as caught:
+            gen.build_hash()
+        self.assertIn("H8-none: the hash of H1", str(caught.exception))
+
+
+class Writing(unittest.TestCase):
+    """The writer of the random and hash sets' TOML text."""
+
+    def test_each_aspect_alone_gives_another_text_of_one_set(self):
+        plain = gen.Writer().lines(gen.HASH_BASE)
+        want = reason.normalise(reason.parse_toml(gen.text(plain)))
+        for aspect in gen.ASPECTS:
+            for seed in range(8):
+                with self.subTest(aspect=aspect, seed=seed):
+                    lines = gen.Writer([aspect], seed=f"test-{seed}").lines(gen.HASH_BASE)
+                    self.assertNotEqual(lines, plain)
+                    self.assertEqual(reason.normalise(reason.parse_toml(gen.text(lines))), want)
+
+    def test_every_line_is_printable_ascii(self):
+        for seed in range(32):
+            for line in gen.Writer(gen.ASPECTS, seed=f"test-{seed}").lines(gen.HASH_BASE):
+                self.assertRegex(line, r"^[ -~]*$")
+
+    def test_the_text_is_toml_1_0_and_reads_as_the_spec(self):
+        data = tomllib.loads(gen.text(gen.Writer(gen.ASPECTS, seed="test").lines(gen.HASH_BASE)))
+        self.assertEqual(data["params"]["kinds"]["values"].__class__, list)
+        self.assertEqual(sorted(data["params"]), ["cap", "floor", "kinds", "min_n", "spare"])
+        self.assertEqual(len(data["rule"]), len(gen.HASH_BASE["rule"]))
+
+    def test_the_writer_refuses_what_it_cannot_write(self):
+        self.assertRaises(ValueError, gen.Writer, ["colour"], seed="x")
+        self.assertRaises(ValueError, gen.Writer, ["order"])
+        for bad in ("a b", "a'b", 'a"b', "a\\b", ""):
+            with self.subTest(bad):
+                self.assertRaises(ValueError, gen.Writer().string, bad)
 
 
 class Loading(unittest.TestCase):
