@@ -1,0 +1,3540 @@
+{
+  "about": "movement rules R1-R11 over walks; spec section 3",
+  "always_open": [
+    "b0",
+    "b1",
+    "b2",
+    "b3",
+    "b4",
+    "b5",
+    "b6"
+  ],
+  "reasons": [
+    {
+      "reason": "empty",
+      "rule": "R10"
+    },
+    {
+      "reason": "not-in-dictionary",
+      "rule": "R11"
+    },
+    {
+      "reason": "closed",
+      "rule": "R9"
+    },
+    {
+      "reason": "not-node-0",
+      "rule": "R10 at the start, R7 on a hop"
+    },
+    {
+      "reason": "self-loop",
+      "rule": "R11"
+    },
+    {
+      "reason": "hop-not-from-exit",
+      "rule": "R7"
+    },
+    {
+      "reason": "no-route",
+      "rule": "R9"
+    },
+    {
+      "reason": "inward-before-full-round",
+      "rule": "R7"
+    },
+    {
+      "reason": "rest-node-not-to-truth",
+      "rule": "R1"
+    },
+    {
+      "reason": "truth-unearned",
+      "rule": "R2"
+    },
+    {
+      "reason": "truth-not-to-care",
+      "rule": "R1"
+    },
+    {
+      "reason": "care-unearned",
+      "rule": "R2"
+    },
+    {
+      "reason": "care-not-to-odd-node",
+      "rule": "R3"
+    },
+    {
+      "reason": "step-node-not-to-next",
+      "rule": "R4"
+    },
+    {
+      "reason": "down-before-full-round",
+      "rule": "R6"
+    },
+    {
+      "reason": "no-such-move",
+      "rule": "R6"
+    }
+  ],
+  "cases": [
+    {
+      "name": "table-5",
+      "rules": [
+        "R2"
+      ],
+      "design_row": "5",
+      "open": [
+        "b12"
+      ],
+      "truth": false,
+      "care": true,
+      "steps": [
+        "b0.p2"
+      ],
+      "primes": [
+        5
+      ],
+      "expect": {
+        "verdict": "lawful-stopped",
+        "missing": "truth"
+      }
+    },
+    {
+      "name": "table-5-2",
+      "rules": [
+        "R2"
+      ],
+      "design_row": "5 2",
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": false,
+      "steps": [
+        "b0.p2",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2
+      ],
+      "expect": {
+        "verdict": "lawful-stopped",
+        "missing": "care"
+      }
+    },
+    {
+      "name": "table-one-citation",
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "design_row": "5 2 3 7 11 2 3 13",
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        13
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "table-two-citations",
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "design_row": "5 2 3 7 11 2 3 7 11 2 3 13",
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        13
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "table-outward-hops",
+      "rules": [
+        "R7",
+        "R9"
+      ],
+      "design_row": "5 2 3 13 → Text 41 31 37 53 → Text+Actions 677 661 673",
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        677,
+        661,
+        673
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "table-3-to-0-early",
+      "rules": [
+        "R6"
+      ],
+      "design_row": "5 2 3 13 → Text 41 31 37 53 41",
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        41
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R6",
+        "reason": "down-before-full-round"
+      }
+    },
+    {
+      "name": "table-closed-pair",
+      "rules": [
+        "R9"
+      ],
+      "design_row": "Text 53 → Text+Images 883",
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b15.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        883
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "no-items",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": false,
+      "care": false,
+      "steps": [
+        "b0.p2"
+      ],
+      "primes": [
+        5
+      ],
+      "expect": {
+        "verdict": "lawful-stopped",
+        "missing": "truth"
+      }
+    },
+    {
+      "name": "no-truth-continues",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": false,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R2",
+        "reason": "truth-unearned"
+      }
+    },
+    {
+      "name": "no-care-continues",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": true,
+      "care": false,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 2,
+        "rule": "R2",
+        "reason": "care-unearned"
+      }
+    },
+    {
+      "name": "no-care-later-pass",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": true,
+      "care": false,
+      "steps": [
+        "b0.p2",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2
+      ],
+      "expect": {
+        "verdict": "lawful-stopped",
+        "missing": "care"
+      }
+    },
+    {
+      "name": "both-items-ends-at-node-0",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2"
+      ],
+      "primes": [
+        5
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "both-items-ends-at-truth",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "rest-node-skips-centre",
+      "rules": [
+        "R1"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p3"
+      ],
+      "primes": [
+        5,
+        7
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R1",
+        "reason": "rest-node-not-to-truth"
+      }
+    },
+    {
+      "name": "rest-node-to-care",
+      "rules": [
+        "R1"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p1"
+      ],
+      "primes": [
+        5,
+        3
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R1",
+        "reason": "rest-node-not-to-truth"
+      }
+    },
+    {
+      "name": "node-2-skips-centre",
+      "rules": [
+        "R1"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p5"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        13
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 5,
+        "rule": "R1",
+        "reason": "rest-node-not-to-truth"
+      }
+    },
+    {
+      "name": "truth-to-a-node",
+      "rules": [
+        "R1"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p3"
+      ],
+      "primes": [
+        5,
+        2,
+        7
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 2,
+        "rule": "R1",
+        "reason": "truth-not-to-care"
+      }
+    },
+    {
+      "name": "hop-from-truth",
+      "rules": [
+        "R1",
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        41
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 2,
+        "rule": "R7",
+        "reason": "hop-not-from-exit"
+      }
+    },
+    {
+      "name": "hop-from-care",
+      "rules": [
+        "R1",
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        41
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 3,
+        "rule": "R7",
+        "reason": "hop-not-from-exit"
+      }
+    },
+    {
+      "name": "care-to-even-node",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p4"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        11
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 3,
+        "rule": "R3",
+        "reason": "care-not-to-odd-node"
+      }
+    },
+    {
+      "name": "care-to-node-0",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 3,
+        "rule": "R3",
+        "reason": "care-not-to-odd-node"
+      }
+    },
+    {
+      "name": "care-to-truth",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 3,
+        "rule": "R3",
+        "reason": "care-not-to-odd-node"
+      }
+    },
+    {
+      "name": "write-pass-to-read-node",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        19
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 3,
+        "rule": "R3",
+        "reason": "care-not-to-odd-node"
+      }
+    },
+    {
+      "name": "read-pass-to-write-node",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        7
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 7,
+        "rule": "R3",
+        "reason": "care-not-to-odd-node"
+      }
+    },
+    {
+      "name": "read-pass-to-node-5",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "read-pass-to-node-7",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "node-2-back-to-node-1",
+      "rules": [
+        "R3"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        7
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "node-1-to-node-3",
+      "rules": [
+        "R4"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p5"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        13
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R4",
+        "reason": "step-node-not-to-next"
+      }
+    },
+    {
+      "name": "node-1-to-truth",
+      "rules": [
+        "R4"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R4",
+        "reason": "step-node-not-to-next"
+      }
+    },
+    {
+      "name": "node-5-to-node-7",
+      "rules": [
+        "R4"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7",
+        "b0.p9"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19,
+        29
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R4",
+        "reason": "step-node-not-to-next"
+      }
+    },
+    {
+      "name": "node-5-to-node-6",
+      "rules": [
+        "R4"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7",
+        "b0.p8"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19,
+        23
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "3-to-4-without-full-round",
+      "rules": [
+        "R5"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "3-to-4-in-a-mode",
+      "rules": [
+        "R5"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b1.p6"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        59
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "core-3-to-0-early",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R6",
+        "reason": "down-before-full-round"
+      }
+    },
+    {
+      "name": "7-to-0-early",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R6",
+        "reason": "down-before-full-round"
+      }
+    },
+    {
+      "name": "full-round-7-to-0-then-3-to-0",
+      "rules": [
+        "R6",
+        "R8",
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7",
+        "b0.p8",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19,
+        23,
+        2,
+        3,
+        29,
+        5,
+        2,
+        3,
+        13,
+        5
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "full-round-7-to-0-twice",
+      "rules": [
+        "R6",
+        "R8"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7",
+        "b0.p8",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19,
+        23,
+        2,
+        3,
+        29,
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29,
+        5
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "7-to-4",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p6"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29,
+        17
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "7-to-4-after-full-round",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7",
+        "b0.p8",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p6"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19,
+        23,
+        2,
+        3,
+        29,
+        17
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 16,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "7-to-5",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p7"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29,
+        19
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "7-to-truth",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29,
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "3-to-2",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p4"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        11
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "3-to-1",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p3"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        7
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "3-to-5",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p7"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        19
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "3-to-truth",
+      "rules": [
+        "R6"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R6",
+        "reason": "no-such-move"
+      }
+    },
+    {
+      "name": "hop-from-node-2",
+      "rules": [
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        41
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 5,
+        "rule": "R7",
+        "reason": "hop-not-from-exit"
+      }
+    },
+    {
+      "name": "hop-lands-on-truth",
+      "rules": [
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p0"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        31
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R7",
+        "reason": "not-node-0"
+      }
+    },
+    {
+      "name": "hop-lands-on-node-3",
+      "rules": [
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p5"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        53
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R7",
+        "reason": "not-node-0"
+      }
+    },
+    {
+      "name": "outward-hop-from-node-7",
+      "rules": [
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        29,
+        41
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "inward-before-full-round",
+      "rules": [
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R7",
+        "reason": "inward-before-full-round"
+      }
+    },
+    {
+      "name": "inward-after-full-round",
+      "rules": [
+        "R7",
+        "R8"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p3",
+        "b1.p4",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b1.p6",
+        "b1.p0",
+        "b1.p1",
+        "b1.p7",
+        "b1.p8",
+        "b1.p0",
+        "b1.p1",
+        "b1.p9",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        43,
+        47,
+        31,
+        37,
+        53,
+        59,
+        31,
+        37,
+        61,
+        67,
+        31,
+        37,
+        71,
+        5
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "inward-pair-to-mode-early",
+      "rules": [
+        "R7"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        41
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R7",
+        "reason": "inward-before-full-round"
+      }
+    },
+    {
+      "name": "inward-pair-to-mode-after-full-round",
+      "rules": [
+        "R7",
+        "R8"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p3",
+        "b12.p4",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b12.p6",
+        "b12.p0",
+        "b12.p1",
+        "b12.p7",
+        "b12.p8",
+        "b12.p0",
+        "b12.p1",
+        "b12.p9",
+        "b1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        683,
+        691,
+        661,
+        673,
+        701,
+        709,
+        661,
+        673,
+        719,
+        727,
+        661,
+        673,
+        733,
+        41
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "inward-pair-to-other-mode",
+      "rules": [
+        "R7",
+        "R8"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p3",
+        "b12.p4",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b12.p6",
+        "b12.p0",
+        "b12.p1",
+        "b12.p7",
+        "b12.p8",
+        "b12.p0",
+        "b12.p1",
+        "b12.p9",
+        "b6.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        683,
+        691,
+        661,
+        673,
+        701,
+        709,
+        661,
+        673,
+        719,
+        727,
+        661,
+        673,
+        733,
+        307
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "new-round-on-entry",
+      "rules": [
+        "R8",
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p3",
+        "b0.p4",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p6",
+        "b0.p0",
+        "b0.p1",
+        "b0.p7",
+        "b0.p8",
+        "b0.p0",
+        "b0.p1",
+        "b0.p9",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p3",
+        "b1.p4",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b1.p6",
+        "b1.p0",
+        "b1.p1",
+        "b1.p7",
+        "b1.p8",
+        "b1.p0",
+        "b1.p1",
+        "b1.p9",
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        7,
+        11,
+        2,
+        3,
+        13,
+        17,
+        2,
+        3,
+        19,
+        23,
+        2,
+        3,
+        29,
+        41,
+        31,
+        37,
+        43,
+        47,
+        31,
+        37,
+        53,
+        59,
+        31,
+        37,
+        61,
+        67,
+        31,
+        37,
+        71,
+        5,
+        2,
+        3,
+        13,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 36,
+        "rule": "R6",
+        "reason": "down-before-full-round"
+      }
+    },
+    {
+      "name": "start-in-a-mode",
+      "rules": [
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1.p2",
+        "b1.p0",
+        "b1.p1"
+      ],
+      "primes": [
+        41,
+        31,
+        37
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "start-at-truth",
+      "rules": [
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p0"
+      ],
+      "primes": [
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R10",
+        "reason": "not-node-0"
+      }
+    },
+    {
+      "name": "start-at-node-3",
+      "rules": [
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p5"
+      ],
+      "primes": [
+        13
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R10",
+        "reason": "not-node-0"
+      }
+    },
+    {
+      "name": "start-in-a-closed-pair",
+      "rules": [
+        "R9",
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b15.p2"
+      ],
+      "primes": [
+        883
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "start-in-an-open-pair",
+      "rules": [
+        "R10"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b12.p2",
+        "b12.p0",
+        "b12.p1"
+      ],
+      "primes": [
+        677,
+        661,
+        673
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "empty",
+      "rules": [
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [],
+      "primes": [],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R10",
+        "reason": "empty"
+      }
+    },
+    {
+      "name": "mode-to-mode",
+      "rules": [
+        "R9"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b2.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        83
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "mode-to-opposite-mode",
+      "rules": [
+        "R9"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b4.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        191
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "mode-to-pair-without-it",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b7"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b7.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        367
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "mode-to-trio",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b20"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b20.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        1237
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "core-to-closed-pair",
+      "rules": [
+        "R9"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b15.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        883
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "core-to-open-pair",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "core-to-open-trio",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b20"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b20.p2",
+        "b20.p0",
+        "b20.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        1237,
+        1229,
+        1231
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "pair-to-its-trio",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b20"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b20.p2",
+        "b20.p0",
+        "b20.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        1237,
+        1229,
+        1231
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "pair-to-its-closed-trio",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b20.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        1237
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "pair-to-other-trio",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b19"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b19.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        1171
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "pair-to-pair",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b11"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b11.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        617
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "trio-to-its-pair",
+      "rules": [
+        "R7",
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b20"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b20.p2",
+        "b20.p0",
+        "b20.p1",
+        "b20.p3",
+        "b20.p4",
+        "b20.p0",
+        "b20.p1",
+        "b20.p5",
+        "b20.p6",
+        "b20.p0",
+        "b20.p1",
+        "b20.p7",
+        "b20.p8",
+        "b20.p0",
+        "b20.p1",
+        "b20.p9",
+        "b12.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        1237,
+        1229,
+        1231,
+        1249,
+        1259,
+        1229,
+        1231,
+        1277,
+        1279,
+        1229,
+        1231,
+        1283,
+        1289,
+        1229,
+        1231,
+        1291,
+        677
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "core-to-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b12-s3"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12-s3.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        137
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "block-to-its-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b12-s3"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b12-s3.p2",
+        "b12-s3.p0",
+        "b12-s3.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        137,
+        127,
+        131
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "block-to-its-closed-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b12-s3.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        137
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "kind-to-its-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b12-s3",
+        "b12-s3-s5"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b12-s3.p2",
+        "b12-s3.p0",
+        "b12-s3.p1",
+        "b12-s3.p5",
+        "b12-s3-s5.p2",
+        "b12-s3-s5.p0",
+        "b12-s3-s5.p1"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        677,
+        661,
+        673,
+        701,
+        137,
+        127,
+        131,
+        151,
+        241,
+        233,
+        239
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "mode-to-its-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b1-s1"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b1-s1.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        41
+      ],
+      "expect": {
+        "verdict": "lawful"
+      }
+    },
+    {
+      "name": "mode-to-another-blocks-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b12-s3"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b12-s3.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        137
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "kind-to-sibling-kind",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b12-s3",
+        "b12-s4"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b12-s3.p2",
+        "b12-s3.p0",
+        "b12-s3.p1",
+        "b12-s3.p5",
+        "b12-s4.p2"
+      ],
+      "primes": [
+        137,
+        127,
+        131,
+        151,
+        191
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "kind-to-grandchild",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b12",
+        "b12-s3",
+        "b12-s3-s5"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b12.p2",
+        "b12.p0",
+        "b12.p1",
+        "b12.p5",
+        "b12-s3-s5.p2"
+      ],
+      "primes": [
+        677,
+        661,
+        673,
+        701,
+        241
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "kind-inward-before-full-round",
+      "rules": [
+        "R7"
+      ],
+      "open": [
+        "b12",
+        "b12-s3"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b12-s3.p2",
+        "b12-s3.p0",
+        "b12-s3.p1",
+        "b12-s3.p5",
+        "b12.p2"
+      ],
+      "primes": [
+        137,
+        127,
+        131,
+        151,
+        677
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R7",
+        "reason": "inward-before-full-round"
+      }
+    },
+    {
+      "name": "self-loop-node",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R11",
+        "reason": "self-loop"
+      }
+    },
+    {
+      "name": "self-loop-truth",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p0"
+      ],
+      "primes": [
+        5,
+        2,
+        2
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 2,
+        "rule": "R11",
+        "reason": "self-loop"
+      }
+    },
+    {
+      "name": "self-loop-in-a-kind",
+      "rules": [
+        "R11"
+      ],
+      "open": [
+        "b1-s1"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1-s1.p2",
+        "b1-s1.p2"
+      ],
+      "primes": [
+        41,
+        41
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R11",
+        "reason": "self-loop"
+      }
+    },
+    {
+      "name": "prime-not-in-lattice",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "primes": [
+        5,
+        2,
+        3,
+        4
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 3,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "prime-after-lattice",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "primes": [
+        1741
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "earlier-refusal-first",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "primes": [
+        5,
+        3,
+        4
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R1",
+        "reason": "rest-node-not-to-truth"
+      }
+    },
+    {
+      "name": "same-prime-other-dictionary",
+      "rules": [
+        "R11"
+      ],
+      "open": [
+        "b12",
+        "b12-s3"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b3.p2",
+        "b12-s3.p2"
+      ],
+      "primes": [
+        137,
+        137
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R7",
+        "reason": "hop-not-from-exit"
+      }
+    },
+    {
+      "name": "order-hop-not-from-exit-before-no-route",
+      "rules": [
+        "R7",
+        "R9"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p3",
+        "b2.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        43,
+        83
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R7",
+        "reason": "hop-not-from-exit"
+      }
+    },
+    {
+      "name": "order-no-route-before-closed",
+      "rules": [
+        "R9"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b7.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        367
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "order-closed-before-not-node-0",
+      "rules": [
+        "R9",
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b12.p3"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        683
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 4,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "order-not-node-0-before-full-round",
+      "rules": [
+        "R7"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b0.p3"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        41,
+        31,
+        37,
+        53,
+        7
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
+        "rule": "R7",
+        "reason": "not-node-0"
+      }
+    },
+    {
+      "name": "order-closed-before-not-node-0-at-start",
+      "rules": [
+        "R9",
+        "R10"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b15.p3"
+      ],
+      "primes": [
+        887
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
+      "name": "order-self-loop-before-rest-node",
+      "rules": [
+        "R11",
+        "R1"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p2"
+      ],
+      "primes": [
+        5,
+        5
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R11",
+        "reason": "self-loop"
+      }
+    },
+    {
+      "name": "order-move-before-earned",
+      "rules": [
+        "R1",
+        "R2"
+      ],
+      "open": [],
+      "truth": false,
+      "care": false,
+      "steps": [
+        "b0.p2",
+        "b0.p1"
+      ],
+      "primes": [
+        5,
+        3
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R1",
+        "reason": "rest-node-not-to-truth"
+      }
+    },
+    {
+      "name": "bad-step-01",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b27.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-02",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1.p10"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-03",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0-s1.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-04",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1-s27.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-05",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1-s0.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-06",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1-s1-s1-s1.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-07",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b01.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-08",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "B1.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-09",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1.p2\n"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-10",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        " b1.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-11",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1.P2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-12",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1-s01.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-13",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1.p٢"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    },
+    {
+      "name": "bad-step-14",
+      "rules": [
+        "R11"
+      ],
+      "open": [],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R11",
+        "reason": "not-in-dictionary"
+      }
+    }
+  ]
+}

@@ -1,0 +1,515 @@
+{
+  "about": "section 3's queries over records.json; spec section 2",
+  "queries": [
+    {
+      "record": "uncited-text",
+      "query": "under",
+      "category": "b1",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "37"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "under",
+      "category": "b1",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "37"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "under",
+      "category": "b12",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "673"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3",
+      "query": "under",
+      "category": "b12",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "673"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3",
+      "query": "under",
+      "category": "b12-s3",
+      "test": {
+        "dictionary": "pneuma-kinds-b12/0",
+        "divides": [
+          "131"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3-s5",
+      "query": "under",
+      "category": "b12-s3",
+      "test": {
+        "dictionary": "pneuma-kinds-b12/0",
+        "divides": [
+          "131"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3-s5",
+      "query": "under",
+      "category": "b12-s3-s5",
+      "test": {
+        "dictionary": "pneuma-kinds-b12-s3/0",
+        "divides": [
+          "239"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3",
+      "query": "under",
+      "category": "b12-s4",
+      "test": {
+        "dictionary": "pneuma-kinds-b12/0",
+        "divides": [
+          "181"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "uncited-text",
+      "query": "under",
+      "category": "b12-s3",
+      "test": {
+        "dictionary": "pneuma-kinds-b12/0",
+        "divides": [
+          "131"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "stopped-no-care",
+      "query": "under",
+      "category": "b1",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "37"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "stopped-in-a-kind",
+      "query": "under",
+      "category": "b12",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "673"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "text-also-actions",
+      "query": "under",
+      "category": "b6",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "293"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "exactly-at",
+      "category": "b12",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "677"
+        ],
+        "does_not_divide": [
+          "701"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3",
+      "query": "exactly-at",
+      "category": "b12",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "677"
+        ],
+        "does_not_divide": [
+          "701"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "kind-b12-s3",
+      "query": "exactly-at",
+      "category": "b12-s3",
+      "test": {
+        "dictionary": "pneuma-kinds-b12/0",
+        "divides": [
+          "137"
+        ],
+        "does_not_divide": [
+          "151"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "kind-b12-s3-s5",
+      "query": "exactly-at",
+      "category": "b12-s3",
+      "test": {
+        "dictionary": "pneuma-kinds-b12/0",
+        "divides": [
+          "137"
+        ],
+        "does_not_divide": [
+          "151"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "kind-b12-s3-s5",
+      "query": "exactly-at",
+      "category": "b12-s3-s5",
+      "test": {
+        "dictionary": "pneuma-kinds-b12-s3/0",
+        "divides": [
+          "241"
+        ],
+        "does_not_divide": [
+          "263"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "stopped-no-truth",
+      "query": "exactly-at",
+      "category": "b0",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "5"
+        ],
+        "does_not_divide": [
+          "13"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "uncited-text",
+      "query": "exactly-at",
+      "category": "b0",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "5"
+        ],
+        "does_not_divide": [
+          "13"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "cites-at-least",
+      "k": 1,
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "11"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "cites-at-least",
+      "k": 2,
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "121"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "uncited-text",
+      "query": "cites-at-least",
+      "k": 1,
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "11"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "max-kind-of-trio-26",
+      "query": "cites-at-least",
+      "k": 16,
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "45949729863572161"
+        ]
+      },
+      "expect": true
+    },
+    {
+      "record": "max-kind-of-trio-26",
+      "query": "cites-at-least",
+      "k": 17,
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "505447028499293771"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "citations-over-16",
+      "query": "cites-at-least",
+      "k": 17,
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "divides": [
+          "505447028499293771"
+        ]
+      },
+      "expect": false
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "includes",
+      "mode": "Text",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "37",
+          "613",
+          "673",
+          "881",
+          "953",
+          "1163",
+          "1231",
+          "1301",
+          "1399"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": true
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "includes",
+      "mode": "Actions",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "293",
+          "421",
+          "557",
+          "673",
+          "821",
+          "1231",
+          "1399",
+          "1531",
+          "1667"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": true
+    },
+    {
+      "record": "one-citation-text-actions",
+      "query": "includes",
+      "mode": "Images",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "79",
+          "359",
+          "421",
+          "881",
+          "1021",
+          "1163",
+          "1231",
+          "1459",
+          "1531"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": false
+    },
+    {
+      "record": "uncited-text",
+      "query": "includes",
+      "mode": "Text",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "37",
+          "613",
+          "673",
+          "881",
+          "953",
+          "1163",
+          "1231",
+          "1301",
+          "1399"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": true
+    },
+    {
+      "record": "uncited-text",
+      "query": "includes",
+      "mode": "Actions",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "293",
+          "421",
+          "557",
+          "673",
+          "821",
+          "1231",
+          "1399",
+          "1531",
+          "1667"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": false
+    },
+    {
+      "record": "text-also-actions",
+      "query": "includes",
+      "mode": "Actions",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "293",
+          "421",
+          "557",
+          "673",
+          "821",
+          "1231",
+          "1399",
+          "1531",
+          "1667"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": true
+    },
+    {
+      "record": "max-kind-of-trio-26",
+      "query": "includes",
+      "mode": "Motion",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "181",
+          "743",
+          "821",
+          "1021",
+          "1091",
+          "1459",
+          "1531",
+          "1601",
+          "1667"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": true
+    },
+    {
+      "record": "max-kind-of-trio-26",
+      "query": "includes",
+      "mode": "Text",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "37",
+          "613",
+          "673",
+          "881",
+          "953",
+          "1163",
+          "1231",
+          "1301",
+          "1399"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": false
+    },
+    {
+      "record": "stopped-also-actions",
+      "query": "includes",
+      "mode": "Text",
+      "test": {
+        "dictionary": "pneuma-lattice/0",
+        "any_divides": [
+          "37",
+          "613",
+          "673",
+          "881",
+          "953",
+          "1163",
+          "1231",
+          "1301",
+          "1399"
+        ],
+        "codes": "place and also lattice codes"
+      },
+      "expect": false
+    }
+  ]
+}

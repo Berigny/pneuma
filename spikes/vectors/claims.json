@@ -1,0 +1,82 @@
+{
+  "about": "the design's worked numbers, recomputed; spec section 2",
+  "claims": [
+    {
+      "claim": "An uncited turn in Text: 5·2·3·13·41·31·37 = 18,340,530",
+      "section": "3",
+      "value": "18340530",
+      "verdict": "confirmed",
+      "detail": "equals the derived walk's lattice code"
+    },
+    {
+      "claim": "One citation, in Text+Actions: 5·2·3·7·11·2·3·13·677·661·673 = 54,263,996,366,580",
+      "section": "3",
+      "value": "54263996366580",
+      "verdict": "confirmed",
+      "detail": "equals the derived walk's lattice code"
+    },
+    {
+      "claim": "Each verified citation multiplies a code by 462",
+      "section": "3",
+      "value": "462",
+      "verdict": "confirmed",
+      "detail": "7·11·2·3; checked for every block and 0 to 15 citations"
+    },
+    {
+      "claim": "At its second citation the Text+Actions example passes 2^53 − 1",
+      "section": "3",
+      "value": "25069966321359960",
+      "verdict": "confirmed",
+      "detail": "first citation count above 2^53 − 1: 2; one citation gives 46 bits"
+    },
+    {
+      "claim": "A Text code passes 2^64 at five citations and 2^128 at twelve",
+      "section": "3",
+      "value": "386030624528029440960 / 1734265514474239789036537372460422471680",
+      "verdict": "confirmed",
+      "detail": "first counts: 5 and 12"
+    },
+    {
+      "claim": "A trio-26 code passes 2^64 at three citations and 2^128 at ten",
+      "section": "3",
+      "value": "177940464293223712080 / 799408107143234574263095765666487408640",
+      "verdict": "confirmed",
+      "detail": "first counts: 3 and 10"
+    },
+    {
+      "claim": "The largest, 16 citations in a kind of trio 26, has 194 bits",
+      "section": "3",
+      "value": "13207292023030205732745883381584504824830361771672278794240",
+      "verdict": "confirmed",
+      "detail": "194 bits, 59 digits; the largest code of any place with 16 citations"
+    },
+    {
+      "claim": "Primes 2 to 1733 over 27 blocks, 270 facets",
+      "section": "3",
+      "value": "2..1733",
+      "verdict": "confirmed",
+      "detail": "the first 270 primes"
+    },
+    {
+      "claim": "Kinds dictionaries use primes 31 to 1733",
+      "section": "3",
+      "value": "31..1733",
+      "verdict": "confirmed",
+      "detail": "slots 1 to 26"
+    },
+    {
+      "claim": "18,278 valid paths",
+      "section": "7",
+      "value": "18278",
+      "verdict": "confirmed",
+      "detail": "26 + 676 + 17,576"
+    },
+    {
+      "claim": "Stopped codes are 5 or 10",
+      "section": "3",
+      "value": "5 / 10",
+      "verdict": "confirmed",
+      "detail": ""
+    }
+  ]
+}

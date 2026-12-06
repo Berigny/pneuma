@@ -1,0 +1,465 @@
+# Spike: codes and walks
+
+Phase 0's "Codes and walks" item (design section 10), written as a spec that tests can be built from. It fixes the lattice and kinds dictionaries, how a record's codes are derived and read, the movement rules as checks with reasons, shared depth, and the round trip of a long code. Section 7 lists every place where the design was unclear and the reading taken here. This note changes nothing in the design; where the two disagree, the design wins and this note is wrong.
+
+**Sources.** Design sections 3 (categories and primes), 4 (movement rules), 5 (truth and care items), 7 (queries and shared depth), 10 and 12; decision D5 of 2026-12-05; CER's `spec/coordinate-0.md` at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`, called coordinate/0 below. "Design 3" means design section 3. Each rule names the design section it comes from.
+
+**Files.**
+
+| Path | What it holds |
+|---|---|
+| `tools/make_codes_walks_vectors.py` | The generator: this note's rules in Python, standard library only. `--check` fails if the committed vectors differ from a fresh run; `--cer DIR` adds checks against a CER checkout at the pinned commit. It asserts every number in section 2.5 before it writes anything. |
+| `spikes/vectors/dictionaries/pneuma-lattice-0.json` | The lattice dictionary. |
+| `spikes/vectors/dictionaries/pneuma-kinds-b12-0.json`, `pneuma-kinds-b12-s3-0.json` | Two kinds dictionaries, as samples. |
+| `spikes/vectors/lattice.json` | The 270 primes, the ten positions, the 27 blocks, the 74 lattice routes, and the profile and id of all 703 dictionaries. |
+| `spikes/vectors/coordinate.json` | encode, decode and divides cases over these dictionaries, in the shapes of CER's own vector files. |
+| `spikes/vectors/records.json` | Records, their derived walks and their codes. |
+| `spikes/vectors/claims.json` | The design's worked numbers, recomputed, each confirmed or wrong. |
+| `spikes/vectors/walks.json` | 110 walks with their verdicts, including every row of design 4's table. |
+| `spikes/vectors/queries.json` | Design 3's four queries over the records. |
+| `spikes/vectors/shared-depth.json` | Path rules, sample pairs, counts and a digest of the depth of every pair. |
+| `spikes/vectors/round-trip.json` | The 194-bit code in an MCP message, an export file and the double it must never become. |
+
+Every code in these files is a JSON string. Primes are JSON numbers, as in coordinate/0 dictionaries.
+
+## 0. Notation
+
+- **P[n]** is the prime at index n, counting from P[0] = 2 (design 3, "Blocks of ten primes").
+- **Positions.** Block b, position i holds P[10b + i]. Position 0 is truth, 1 is care (together the centre), 2 to 5 are write-path nodes 0 to 3, 6 to 9 are read-path nodes 4 to 7 (design 3). So node k is position k + 2.
+- **Node types** (design 2, 4). Rest nodes are 0, 2, 4 and 6; step nodes are 1 and 5; exit nodes are 3 and 7. The write path is nodes 0 to 3, the read path 4 to 7.
+- **Paths.** A place is a path of one to three slots: (x1) for a mode, pair or trio, (x1, x2) for a kind of it, (x1, x2, x3) for a kind of that kind, with x1 in 1 to 26 and x2, x3 in 1 to 26 (design 3, "Kinds"; design 7). The core is block 0 and is never a place.
+- **Category address.** A path written as text: `b12` for (12), `b12-s3` for (12, 3), `b12-s3-s5` for (12, 3, 5); the core is `b0`. In full: `b` and a block number 0 to 26, then zero, one or two of `-s` and a slot number 1 to 26, numbers in decimal without leading zeros, nothing else (no kinds under `b0`). The whole string must match: no trailing newline, ASCII digits only. This is the same spelling as the parent part of a kinds profile id (`pneuma-kinds-b12-s3/0` holds the kinds of `b12-s3`).
+- **Step.** One position of one category: the address, `.p` and the position digit, such as `b1.p2` (Text's node 0) or `b12-s3.p2` (node 0 of kind 3 of Text+Actions). A step names its dictionary, facet and prime:
+
+  | Category | Dictionary | Facet | Prime |
+  |---|---|---|---|
+  | `bN` | `pneuma-lattice/0` | `bN.p<i>` | P[10N + i] |
+  | `<parent>-sM` | `pneuma-kinds-<parent>/0` | `sM.p<i>` | P[10M + i] |
+
+  For a lattice category the step text is its facet id. A prime alone names a step only in the lattice, where primes are unique; kinds dictionaries reuse primes, so walks that reach a kind are written as steps (section 7, item 9).
+
+## 1. The dictionaries
+
+### 1.1 Primes
+
+The lattice uses the first 270 primes, P[0] = 2 to P[269] = 1733 (design 3). The next prime, 1741, is in no pneuma dictionary. The generator builds them by trial division and asserts the count, the ends and every prime design 3 quotes (31, 37, 41, 53, 661, 673, 677, 883 and the mode table). Confirmed.
+
+Blocks 0 to 6 hold P[0] to P[69] = 349, the same 70 primes as CER's `kernel/2` dictionary with other meanings (design 3). `--cer` checks this against CER's `kernel-2` vector. Confirmed.
+
+### 1.2 Positions
+
+| Position | Meaning | Core prime | Core step (design 3) |
+|---|---|---|---|
+| 0 | Truth | 2 | A truth item exists |
+| 1 | Care | 3 | A care item exists |
+| 2 | Node 0, rest | 5 | Arrival |
+| 3 | Node 1, step | 7 | Draws on a record |
+| 4 | Node 2, rest | 11 | Source verified |
+| 5 | Node 3, exit | 13 | Write step |
+| 6 | Node 4, rest | 17 | Query posed |
+| 7 | Node 5, step | 19 | Chosen by the index |
+| 8 | Node 6, rest | 23 | Quoted with source |
+| 9 | Node 7, exit | 29 | Returned |
+
+### 1.3 Blocks
+
+Block order is design 3's: 0 the core, 1 to 6 the modes, 7 to 18 the pairs, 19 to 26 the trios. Mode b is opposite mode b + 3 (Text and Motion, Images and Measurements, Sound and Actions); a pair joins two modes that are not opposite, and a trio holds one mode from each opposite pair (design 3, "Modes"). The generator asserts that the lists below are exactly the 12 such pairs and the 8 such trios, and that every pair inside a trio is one of the 12.
+
+| Block | Category | Type | Truth | Care | Node 0 | Node 3 | Node 7 |
+|---|---|---|---|---|---|---|---|
+| 0 | Core | core | 2 | 3 | 5 | 13 | 29 |
+| 1 | Text | mode | 31 | 37 | 41 | 53 | 71 |
+| 2 | Images | mode | 73 | 79 | 83 | 101 | 113 |
+| 3 | Sound | mode | 127 | 131 | 137 | 151 | 173 |
+| 4 | Motion | mode | 179 | 181 | 191 | 199 | 229 |
+| 5 | Measurements | mode | 233 | 239 | 241 | 263 | 281 |
+| 6 | Actions | mode | 283 | 293 | 307 | 317 | 349 |
+| 7 | Images+Sound | pair | 353 | 359 | 367 | 383 | 409 |
+| 8 | Images+Actions | pair | 419 | 421 | 431 | 443 | 463 |
+| 9 | Sound+Measurements | pair | 467 | 479 | 487 | 503 | 541 |
+| 10 | Measurements+Actions | pair | 547 | 557 | 563 | 577 | 601 |
+| 11 | Text+Sound | pair | 607 | 613 | 617 | 641 | 659 |
+| 12 | Text+Actions | pair | 661 | 673 | 677 | 701 | 733 |
+| 13 | Sound+Motion | pair | 739 | 743 | 751 | 769 | 809 |
+| 14 | Motion+Actions | pair | 811 | 821 | 823 | 839 | 863 |
+| 15 | Text+Images | pair | 877 | 881 | 883 | 911 | 941 |
+| 16 | Text+Measurements | pair | 947 | 953 | 967 | 983 | 1013 |
+| 17 | Images+Motion | pair | 1019 | 1021 | 1031 | 1049 | 1069 |
+| 18 | Motion+Measurements | pair | 1087 | 1091 | 1093 | 1109 | 1151 |
+| 19 | Text+Images+Sound | trio | 1153 | 1163 | 1171 | 1193 | 1223 |
+| 20 | Text+Images+Actions | trio | 1229 | 1231 | 1237 | 1277 | 1291 |
+| 21 | Text+Sound+Measurements | trio | 1297 | 1301 | 1303 | 1321 | 1373 |
+| 22 | Text+Measurements+Actions | trio | 1381 | 1399 | 1409 | 1429 | 1451 |
+| 23 | Images+Sound+Motion | trio | 1453 | 1459 | 1471 | 1487 | 1511 |
+| 24 | Images+Motion+Actions | trio | 1523 | 1531 | 1543 | 1559 | 1583 |
+| 25 | Sound+Motion+Measurements | trio | 1597 | 1601 | 1607 | 1619 | 1657 |
+| 26 | Motion+Measurements+Actions | trio | 1663 | 1667 | 1669 | 1699 | 1733 |
+
+The core and the modes are open from install; pairs and trios are closed until opened (design 3; design 10, "First slice").
+
+### 1.4 `pneuma-lattice/0` as a coordinate/0 dictionary
+
+Exactly these members (coordinate/0, "Dictionary"):
+
+- `v`: `"coordinate-dictionary/0"`.
+- `profile`: `"pneuma-lattice/0"` (design 12, "Name").
+- `families`: one per block, `{"name": "b<N>", "values": "multiset"}` for N = 0 to 26. Every block is a `multiset` family, as in `kernel/2`, because a code repeats 2, 3, 7 and 11 (design 3; design 12, "Codes; words; kinds"; D5). The array is sorted by name in code point order, not by number: `b0, b1, b10, b11, …, b19, b2, b20, …, b26, b3, b4, …, b9`. A numeric sort fails coordinate/0's step 5d (`family-order`).
+- `facets`: 270 entries `{"id": "b<N>.p<i>", "prime": P[10N + i]}`, in ascending prime order, which is block order and then position order: `b0.p0` (2) first, `b26.p9` (1733) last. Ids are neutral (design 3): the dictionary holds no names or meanings.
+
+**Canonical form and id.** The canonical form is RFC 8785 of that object, as coordinate/0 says ("Dictionary id"): members sorted (`facets`, `families`, `profile`, `v`; inside, `id` before `prime` and `name` before `values`), no whitespace, primes as plain integers. It is 8,552 bytes and begins `{"facets":[{"id":"b0.p0","prime":2},{"id":"b0.p1","prime":3},` and ends `{"name":"b9","values":"multiset"}],"profile":"pneuma-lattice/0","v":"coordinate-dictionary/0"}`. The id is `"sha256:"` and the lowercase hex SHA-256 of those bytes:
+
+`sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2`
+
+The id is of the canonical form, never of the file: the committed file is laid out with two-space indentation and loads to the same id.
+
+### 1.5 Kinds dictionaries
+
+Each category that can have kinds has one dictionary for its 26 slots, laid out like the lattice (design 3, "Kinds"):
+
+- `profile`: `pneuma-kinds-<address>/0`, where the address is the parent's: `pneuma-kinds-b12/0` for the kinds of Text+Actions, `pneuma-kinds-b12-s3/0` for the kinds under its slot 3. Each matches coordinate/0's profile pattern (a letter first, no dot).
+- `families`: `s1` to `s26`, each `multiset`, in code point order (`s1, s10, …, s19, s2, s20, …, s26, s3, …, s9`).
+- `facets`: `s<M>.p<i>` at P[10M + i] for M = 1 to 26: 260 facets, primes 31 to 1733.
+
+The parents are blocks 1 to 26 and their 676 slots, so there are 702 kinds dictionaries; there are none for the core or under a third slot (section 7, item 8). All 702 differ only in `profile`, so each has its own id. `lattice.json` lists all 703 ids; the two sample files are:
+
+| Profile | Id |
+|---|---|
+| `pneuma-kinds-b12/0` | `sha256:723167d5e6c3dd54ecfef836446e96b8ca6a2b4d4dd0a95ef7cd3a22debebb4d` |
+| `pneuma-kinds-b12-s3/0` | `sha256:35a47b09cbd5f658e8847fcb156fef443c51157b6526e2f77d7dd05d45e2f358` |
+
+A kinds code is read only under its own dictionary (design 3; coordinate/0, "Tagged form"). Its primes repeat the lattice's, so the same string means different things under different dictionaries: `2279269` (137 × 127 × 131) is node 0, truth and care of kind 3 under `pneuma-kinds-b12/0`, and of Sound under the lattice (`coordinate.json`, `kind-code-under-…` cases).
+
+### 1.6 Tests
+
+- **T1.** The lattice file, the two sample kinds files, and every kinds dictionary built in code from the rule above, load under `evidence-coordinate` at the pinned commit with the ids in `lattice.json`. A dictionary built in code and the committed file give the same id.
+- **T2.** The dictionary built in code equals the rule: 270 facets, `P[10N+i]` at `bN.p<i>`, families in code point order, all `multiset`. Blocks 0 to 6 hold the 70 primes of `kernel/2`, and the lattice id differs from `kernel/2`'s.
+- **T3.** The 703 ids are distinct.
+
+## 2. Codes
+
+A record's code is the product of the primes its walk visits (design 3; design 2, "Record code"). A code is derived, never stored in the record or part of its id (coordinate/0, "Purpose and scope").
+
+### 2.1 The derived walk
+
+The app derives one walk per record from stored inputs, the claims and events in force at a log position (design 3, "What a record carries"). Inputs: the place (a path), the number k of distinct verified citations (a record cited twice by one record counts once), and whether the record has at least one truth item and at least one care item (design 5). The walk, as steps:
+
+1. **Core.** `b0.p2` (5). Then `b0.p0` (2), `b0.p1` (3). Then, min(k, 16) times, `b0.p3` (7), `b0.p4` (11), `b0.p0` (2), `b0.p1` (3). Then `b0.p5` (13).
+2. **One hop** from 13 to the path's first slot x1: a mode, an open pair or an open trio. The walk never passes through a pair's modes (design 3, item 2).
+3. **Ancestors the short way.** For each ancestor of the place, from x1 down: node 0, truth, care, node 3 (`.p2`, `.p0`, `.p1`, `.p5`), then a hop to the next kind's node 0 (design 3, item 3).
+4. **At the place:** node 0, truth, care (`.p2`, `.p0`, `.p1`) (design 3, item 4).
+
+**Stopped walks.** One truth item and one care item earn every centre pass. With no truth item the walk is `b0.p2` alone (code 5); with a truth item and no care item it is `b0.p2 b0.p0` (code 10). A stopped walk is lawful; the record is written but collapsed, and the place enters the code once the missing item arrives (design 3; design 4, rows "5" and "5 2").
+
+**Citations above 16.** The walk holds at most 16 citation loops; a record with more verified citations has the same code as one with 16 (`records.json`, `citations-over-16`). Section 7, item 6.
+
+**Example** (`records.json`, `kind-b12-s3`): place `b12-s3`, one citation:
+
+`b0.p2 b0.p0 b0.p1 b0.p3 b0.p4 b0.p0 b0.p1 b0.p5 | b12.p2 b12.p0 b12.p1 b12.p5 | b12-s3.p2 b12-s3.p0 b12-s3.p1`
+
+which is the primes 5 2 3 7 11 2 3 13 677 661 673 701, then 137 127 131 in the kinds dictionary.
+
+### 2.2 From walk to codes
+
+Each step's facet goes into the code of the step's dictionary (design 3: "Each category's primes go into the code of the dictionary that holds it").
+
+- **Place codes.** A record carries one code per dictionary on its place's path, in path order: the lattice code; for a place at depth 2, also a `pneuma-kinds-b<x1>/0` code; at depth 3, also a `pneuma-kinds-b<x1>-s<x2>/0` code. A stopped record carries the same set, with every kinds code `"1"` (section 7, item 11).
+- **"Also" codes.** Each "also" entry gets codes as if it were the place: the whole derived walk with that entry as the place, core part included, giving one code per dictionary on its path (design 3). Section 7, item 10.
+- **Names.** Proposed here: the place's codes are named `place` and each "also" entry's codes `also-<address>`, such as `also-b6`. Within one name the profiles differ, so (profile, name) is unique per record, as coordinate/0's index rows need ("Indexing"). Section 7, item 12.
+- **Code of a list of facets.** coordinate/0's `encode` of the facets, each repeated as often as the walk visits it. The order of the list does not matter.
+
+Kinds codes are small: the largest is at most four primes of block 26's size, 43 bits. Only the lattice code grows with citations.
+
+### 2.3 encode, decode and divides
+
+These are coordinate/0's operations, used unchanged through `evidence-coordinate` at the pinned commit (coordinate/0, "Operations"):
+
+- A code is a JSON string matching `^[1-9][0-9]*$` as a whole string, below 2^1024. `"1"` is the empty code.
+- `encode(dictionary, facets)` errors, in order: `P_COORDINATE_UNKNOWN_FACET` (first unknown id in list order), `P_COORDINATE_CARDINALITY`, `P_COORDINATE_RANGE`. Every pneuma family is a multiset, so `P_COORDINATE_CARDINALITY` can never arise for a pneuma dictionary.
+- `decode(dictionary, code)` gives `{id, exponent}` in ascending prime order. Errors, in order: `P_COORDINATE_SYNTAX` (including a JSON number), `P_COORDINATE_RANGE`, `P_COORDINATE_UNKNOWN_FACTOR`.
+- `divides(dictionary, query, code)` decodes the query, then the code; the first error is the result. A query with a factor outside the dictionary is an error, never `false`.
+
+`coordinate.json` holds 39 cases over the pneuma dictionaries in CER's vector shapes (`{name, dictionary, facets|coordinate|query, expect|error}`, with `dictionary` a profile id). Among them: the design's two worked codes; the stopped codes; the 194-bit code; `"4"` (2², the core repeats); 1741, the prime after the lattice (`P_COORDINATE_UNKNOWN_FACTOR`); a kinds facet named in the lattice and a lattice facet named in a kinds dictionary (`P_COORDINATE_UNKNOWN_FACET`); 2^1023 and 2^1024; and the JSON number 18340530 in place of a code (`P_COORDINATE_SYNTAX`).
+
+### 2.4 Queries
+
+Design 3's queries are divisibility tests on the code of the dictionary that holds X. "Under" and "exactly at" read the place's codes, never "also" codes. "Any of" is the query layer's, as coordinate/0 leaves it ("What coordinate/0 does not do").
+
+| Query | Test | Code read |
+|---|---|---|
+| Under X | X's care divides | The place's code under X's dictionary; false if the record has none |
+| Exactly at X | X's node 0 divides and X's node 3 does not | The same |
+| Cites at least k verified | 11^k divides | The place's lattice code |
+| Includes mode M | Any of nine cares divides: M's, and those of the four pairs and four trios that contain M | The place's lattice code and each "also" entry's lattice code |
+
+"Exactly at" works because every category a walk leaves has its node 3 in the code, and the place's does not. `queries.json` holds 34 cases with the query codes spelled out. They include: a Text+Actions record is under Text+Actions only and includes Text and Actions (design 3); a record at `b12-s3` is under `b12` and `b12-s3` and exactly at `b12-s3`, not at `b12`; a record placed in Text with "also" Actions includes Actions and is not under Actions; stopped records are under nothing and include nothing; cites at least 17 is false for every record, even one with 20 citations (section 7, item 6).
+
+### 2.5 The design's numbers, recomputed
+
+Each was recomputed by the generator (`claims.json`), which fails if any is wrong.
+
+| Claim (design 3 unless noted) | Recomputed | Verdict |
+|---|---|---|
+| An uncited turn in Text: 5·2·3·13·41·31·37 = 18,340,530 | 18,340,530, 25 bits, and the derived walk of place `b1`, k = 0, gives it | Confirmed |
+| One citation in Text+Actions: 5·2·3·7·11·2·3·13·677·661·673 = 54,263,996,366,580 | 54,263,996,366,580, 46 bits, and the derived walk gives it | Confirmed |
+| Each verified citation multiplies a code by 462 | 7·11·2·3 = 462, for every block and every count from 0 to 16 | Confirmed |
+| At its second citation the Text+Actions example passes 2^53 − 1 | 1 citation: 46 bits, below; 2 citations: 25,069,966,321,359,960 (55 bits), above | Confirmed |
+| A Text code passes 2^64 at five citations and 2^128 at twelve | 4: 60 bits; 5: 69 bits; 11: 122 bits; 12: 131 bits | Confirmed |
+| A trio-26 code passes 2^64 at three and 2^128 at ten | 2: 59 bits; 3: 68 bits; 9: 121 bits; 10: 130 bits | Confirmed |
+| The largest, 16 citations in a kind of trio 26, has 194 bits | 13207292023030205732745883381584504824830361771672278794240: 194 bits, 59 digits; the largest lattice code any place can have | Confirmed |
+| Primes 2 to 1733, 27 blocks, 270 facets | The first 270 primes end at 1733 | Confirmed |
+| Kinds use primes 31 to 1733 | P[10] = 31 to P[269] = 1733 | Confirmed |
+| Stopped codes are 5 or 10 | `b0.p2` gives 5; `b0.p2 b0.p0` gives 10 | Confirmed |
+| 18,278 valid paths (design 7) | 26 + 676 + 17,576 | Confirmed |
+
+The 194-bit code is 5 · 2^17 · 3^17 · 7^16 · 11^16 · 13 · 1669 · 1663 · 1667 · 1699: the core with 16 citations, then block 26 the short way (node 0, truth, care, node 3). A kind at depth 3 has the same lattice code; its extra slot goes into a kinds code. The ceiling is well below coordinate/0's 2^1024.
+
+### 2.6 Tests
+
+- **T4.** Every case in `coordinate.json` gives its `expect` or `error` through `evidence-coordinate`, compared as canonical JSON, as CER's own vectors are.
+- **T5.** For every record in `records.json`, the derived walk equals `expect.walks`, the codes equal `expect.codes` (name, profile, dictionary id and coordinate), each code decodes to its `facets`, and `check` of the walk's facets against each code is ok.
+- **T6.** For every path (18,278) and every k from 0 to 20, and for each of (truth, care) = (no, either), (yes, no), (yes, yes): the codes encode, decode back to the walk's facets, and stay below 2^1024; the lattice code with 16 or more citations at `b26-s26` is the largest, with 194 bits.
+- **T7.** Every case in `queries.json` gives its `expect`, computed only with `divides` on decimal strings.
+- **T8.** The numbers in `claims.json` are recomputed in Rust from the derived walk, not copied.
+
+## 3. Walks and movement rules
+
+Movement rules decide which walks are lawful. They are plain code that names a reason for each refusal, not rules of the rule engine (design 4; design 9, "What stays plain code").
+
+### 3.1 The checker
+
+`check_walk(steps, open, truth, care)`:
+
+- `steps`: a list of step strings. A walk inside the lattice may also be given as a list of primes; each prime is mapped to its lattice step, and a number that is not a lattice prime is refused with `not-in-dictionary` at its index, unless an earlier step was refused first. Both forms give the same verdict.
+- `open`: addresses of the open categories besides the core and the six modes, which are always open.
+- `truth`, `care`: whether the record has at least one truth item and at least one care item. One of each earns every centre pass (design 3; design 4, R2).
+
+It gives one of:
+
+- `{"verdict": "lawful"}`;
+- `{"verdict": "lawful-stopped", "missing": "truth" | "care"}`: lawful, and the walk ends just before an unearned half (section 3.4);
+- `{"verdict": "refused", "at": i, "rule": "R<n>", "reason": "<code>"}`: step i (counting from 0) is the first that breaks a rule.
+
+Every non-empty prefix of a lawful walk is lawful; the generator asserts this for every lawful case.
+
+### 3.2 Routes (R9)
+
+Routes join categories, inner to outer, and a hop may follow a route only to an open category (design 4, R9; design 3):
+
+- core to every block 1 to 26 (26 routes);
+- each mode to the four pairs that contain it (24);
+- each pair to the two trios that contain both its modes (24);
+- each block 1 to 26 to its 26 kinds, and each depth-2 kind to its 26 kinds.
+
+| Mode | Its pairs |
+|---|---|
+| 1 Text | 11, 12, 15, 16 |
+| 2 Images | 7, 8, 15, 17 |
+| 3 Sound | 7, 9, 11, 13 |
+| 4 Motion | 13, 14, 17, 18 |
+| 5 Measurements | 9, 10, 16, 18 |
+| 6 Actions | 8, 10, 12, 14 |
+
+| Pair | Its trios | Pair | Its trios | Pair | Its trios |
+|---|---|---|---|---|---|
+| 7 | 19, 23 | 11 | 19, 21 | 15 | 19, 20 |
+| 8 | 20, 24 | 12 | 20, 22 | 16 | 21, 22 |
+| 9 | 21, 25 | 13 | 23, 25 | 17 | 23, 24 |
+| 10 | 22, 26 | 14 | 24, 26 | 18 | 25, 26 |
+
+No route joins two modes, a mode to a trio, two pairs, a pair to a trio it is not in, the core to a kind, two sibling kinds, or a category to a kind two levels below it. `lattice.json` lists the 74 lattice routes as `[inner, outer]`. In the lattice the outer end always has the higher primes (design 3), but a kind's primes are often lower than its parent's, so direction comes from the route, never from comparing primes.
+
+A hop from S to T is **outward** if a route runs from S out to T, **inward** if one runs from T out to S, and has **no route** otherwise.
+
+### 3.3 The rules, step by step
+
+The checker reads the steps in order. It keeps the current step, the set of nodes visited since the walk last entered the current category, and, inside a centre, the rest node the pass started from. The first step that fails a check is refused, with the first check it fails in the order below; nothing after it is read.
+
+**The first step** (design 4, R10, R9, R11):
+
+1. Not a valid step: `not-in-dictionary` (R11).
+2. Its category is not open: `closed` (R9).
+3. Not node 0 (`.p2`): `not-node-0` (R10).
+
+The walk then stands on node 0, with node 0 visited. A walk may start at node 0 of any open category; a record walk starts at the core's (section 7, item 5). The empty walk is refused at 0 with `empty` (R10).
+
+**Every later step:**
+
+1. Not a valid step: `not-in-dictionary` (R11).
+2. The same step as the current one: `self-loop` (R11).
+3. **A hop**, when its category differs from the current one (R7, R9, R10):
+   1. The current position is not an exit node (node 3 or 7): `hop-not-from-exit` (R7). This includes a hop from truth or care, since a centre is not a node (R1).
+   2. No route joins the two categories: `no-route` (R9).
+   3. The new category is not open: `closed` (R9).
+   4. The step is not node 0: `not-node-0` (R7).
+   5. The hop is inward and the current category's visited set does not hold all eight nodes: `inward-before-full-round` (R7, R8).
+
+   The walk then stands on node 0 of the new category, and the visited set is just node 0: entering starts a new round (R10). An outward hop needs no full round (R7).
+4. **A move inside the category**, by the current position:
+
+   | Current | Allowed next | Otherwise | Rule |
+   |---|---|---|---|
+   | Rest node (0, 2, 4, 6) | Truth, if the record has a truth item | `rest-node-not-to-truth`; with no truth item, `truth-unearned` | R1, R2 |
+   | Truth | Care, if the record has a care item | `truth-not-to-care`; with no care item, `care-unearned` | R1, R2 |
+   | Care, after a pass from node 0 or 2 | Node 1 or 3 | `care-not-to-odd-node` | R3 |
+   | Care, after a pass from node 4 or 6 | Node 5 or 7 | `care-not-to-odd-node` | R3 |
+   | Node 1 | Node 2 | `step-node-not-to-next` | R4 |
+   | Node 5 | Node 6 | `step-node-not-to-next` | R4 |
+   | Node 3 | Node 4, always; node 0 after a full round | `down-before-full-round` for node 0 without one; `no-such-move` for anything else | R5, R6 |
+   | Node 7 | Node 0 after a full round | `down-before-full-round` for node 0 without one; `no-such-move` for anything else | R6 |
+
+   The rule's move is checked before the earned half: from a rest node, a step to care is `rest-node-not-to-truth` even when the record has no truth item. Moving to a node adds it to the visited set; a 3 to 0 or 7 to 0 move keeps the set (R10). Truth and care are never in it (R1).
+
+A **full round** is all eight nodes, 0 to 7, in the visited set (R8). Once a stay in a category has made one, 3 to 0, 7 to 0 and inward hops stay allowed until the walk leaves.
+
+What each rule becomes, as a testable statement:
+
+| Rule (design 4) | Testable statement | Reasons | Vectors |
+|---|---|---|---|
+| R1 | From a rest node the only move is to that category's truth, and from truth only to care. Truth and care are not nodes: they never count toward a round, and no hop leaves them. | `rest-node-not-to-truth`, `truth-not-to-care`, `hop-not-from-exit` | `rest-node-…`, `node-2-skips-centre`, `truth-to-a-node`, `hop-from-truth`, `hop-from-care` |
+| R2 | Entering truth needs a truth item and entering care a care item; a walk that tries is refused there, and one that ends there is lawful-stopped. | `truth-unearned`, `care-unearned` | `table-5`, `table-5-2`, `no-…`, `both-items-…` |
+| R3 | After care, the next step is an odd node of the path the pass started on: 1 or 3 after a pass from 0 or 2, 5 or 7 after one from 4 or 6. "Always above care" holds by layout (section 7, item 3). | `care-not-to-odd-node` | `care-to-…`, `write-pass-to-read-node`, `read-pass-to-…`, `node-2-back-to-node-1` |
+| R4 | From node 1 the only move is to node 2; from node 5, to node 6. | `step-node-not-to-next` | `node-1-…`, `node-5-…` |
+| R5 | 3 to 4 is lawful in every category, with or without a full round. | none | `3-to-4-…` |
+| R6 | The only moves down outside a centre are 3 to 0 and 7 to 0, each after a full round. There is no 7 to 4. A move from an exit node to anything but node 4 (from node 3), node 0 or a hop is refused. Consequence, checked by enumeration: inside one stay, every lawful 3 to 0 comes after a 7 to 0. | `down-before-full-round`, `no-such-move` | `core-3-to-0-early`, `7-to-…`, `3-to-…`, `full-round-…`, `table-3-to-0-early` |
+| R7 | A hop leaves node 3 or 7 and lands on node 0. Outward needs no full round; inward needs one in the category being left. | `hop-not-from-exit`, `not-node-0`, `inward-before-full-round` | `hop-…`, `outward-hop-from-node-7`, `inward-…`, `kind-inward-before-full-round` |
+| R8 | A full round is all eight nodes visited since entering the category. | (through R6 and R7) | `full-round-…`, `inward-after-full-round`, `new-round-on-entry` |
+| R9 | Hops follow section 3.2's routes, and only to open categories; a walk starts only in an open one. | `no-route`, `closed` | `mode-to-…`, `core-to-…`, `pair-to-…`, `kind-to-…`, `block-to-…`, `table-closed-pair` |
+| R10 | A walk starts on node 0; every entry starts a new round; 3 to 0 and 7 to 0 keep the visited set. | `empty`, `not-node-0` | `start-…`, `new-round-on-entry`, `empty` |
+| R11 | Every step is a facet of a pneuma dictionary; no step repeats the step before it. Every walk ends lawful or refused with one reason. | `not-in-dictionary`, `self-loop` | `self-loop-…`, `prime-…`, `bad-step-01` to `bad-step-14`, `same-prime-other-dictionary` |
+
+`walks.json` also holds seven `order-…` cases in which one step breaks two checks, so the order above is tested, and lists every reason with its rule under `reasons`.
+
+### 3.4 Stopped walks
+
+A lawful walk is **stopped** when it ends on a rest node and the record has no truth item (`missing: truth`), or ends on truth and the record has no care item (`missing: care`). Since an unearned half cannot be entered, a stopped walk is always `b0.p2` or `b0.p2 b0.p0` for a record walk (design 4, rows "5" and "5 2"). The verdict depends on the items as well as the steps: `5` is lawful-stopped without a truth item and plainly lawful with one, so every walk vector carries `truth` and `care`. Codes 5 and 10 mean the record is collapsed (design 3; design 5).
+
+### 3.5 Derived walks, and the rules they never meet
+
+Every derived walk is lawful when its place and the place's ancestors are open, and lawful-stopped when an item is missing; the generator checks every path at k = 0, 1 and 16. A derived walk climbs the core's write path (R1 to R4), hops outward from the core's node 3 (R7, R9, R10), crosses ancestors the short way, and ends on the place's care. With the place open only R2 can shorten it (design 4).
+
+So these rules, and these parts of rules, never apply to a record walk in the first slice:
+
+- **R5, R6, R8**, and R7's inward hops: no record walk uses the read path (design 4).
+- **R3's read-path half** (5 or 7) and **R4's 5 to 6**: the same.
+- **R9's mode-to-pair and pair-to-trio routes**: a derived walk hops from the core straight to its top category and never passes through a pair's modes (design 3).
+- **R9's core-to-pair and core-to-trio routes**: pairs and trios are closed in the first slice (design 10, "First slice").
+- **R9's routes to kinds**, and the kinds dictionaries in any code: kinds arrive in phase 3 (design 10).
+
+What does apply: R1, R2 (the only rule that shortens a record walk), R3's write-path half, R4's 1 to 2, R7's outward hop from node 3, R9's core-to-mode routes, R10 and R11. The rest stay for later walks, such as phase 3's optional node judgement, and are tested now so that they exist when those walks arrive. The core's read path (17, pass, 19, 23, pass, 29) explains a recall; it is not a walk and is never logged (design 4).
+
+### 3.6 Design 4's table as vectors
+
+Text+Actions (`b12`) open, Text+Images (`b15`) closed, as the design says.
+
+| Design row | Vector | Truth, care | Verdict |
+|---|---|---|---|
+| 5 | `table-5` | no, yes | lawful-stopped, missing truth |
+| 5 2 | `table-5-2` | yes, no | lawful-stopped, missing care |
+| 5 2 3 7 11 2 3 13 | `table-one-citation` | yes, yes | lawful |
+| 5 2 3 7 11 2 3 7 11 2 3 13 | `table-two-citations` | yes, yes | lawful |
+| 5 2 3 13 → Text 41 31 37 53 → Text+Actions 677 661 673 | `table-outward-hops` | yes, yes | lawful (a rule test, not a derived walk) |
+| 5 2 3 13 → Text 41 31 37 53 41 | `table-3-to-0-early` | yes, yes | refused at 8: R6, `down-before-full-round` |
+| Text 53 → Text+Images 883 | `table-closed-pair`, as `5 2 3 13 41 31 37 53 883` | yes, yes | refused at 8: R9, `closed` |
+
+The arrows are not steps: a hop is a step whose category differs from the one before. The last row is a fragment that does not start on node 0, so the vector prefixes it with the core and Text's short way (section 7, item 4). Each case in `walks.json` carries `design_row` where it comes from the table.
+
+### 3.7 Tests
+
+- **T9.** Every case in `walks.json` gives its `expect` exactly, from `steps` and, where present, from `primes`.
+- **T10.** For every path and k from 0 to 16, the derived walk is lawful with its ancestors open, and lawful-stopped with the matching `missing` when an item is missing. With one of its pairs, trios or kinds closed, it is refused with `closed` at the hop into that category.
+- **T11.** Every non-empty prefix of a lawful vector walk is lawful.
+- **T12.** Every lawful walk inside the core up to 30 steps (371 walks, 17 of them ending in a 3 to 0) has a 7 to 0 before each 3 to 0.
+- **T13.** Removing any one check from the checker makes at least one case in `walks.json` fail, so every rule decides something (design 9, "Lesson from DSS"). This holds for the Python reference: each of its 22 refusal and stop checks, removed in turn, fails between 1 and 14 cases.
+
+## 4. Shared depth
+
+Design 7 ("The exact half") and D5.
+
+- **Paths.** A path is three integers (x1, x2, x3) with x1 in 1 to 26, x2 and x3 in 0 to 26, and x3 = 0 whenever x2 = 0; 0 means absent. A path's length is the number of non-zero slots. There are 26 + 26² + 26³ = 18,278 valid paths: 26 of length 1, 676 of length 2, 17,576 of length 3. Values that are not integers (`1.0`, `true`), lists of another length, and anything out of range are invalid (`shared-depth.json`, `validity`).
+- **z.** z = x1 + x2·29 + x3·29². Every slot is below 29, so z is distinct for every valid path, from 1 to 22,646.
+- **Shared depth of two paths.** For two identical paths, their length (1, 2 or 3). For two different paths, the number of leading slots they share: 0 if x1 differs, else 1 if x2 differs, else 2. Every slot after an absent one is absent, so two paths that agree up to an absent slot are identical: between different paths, the leading slots shared are never absent ones.
+- **The arithmetic form.** For two different paths, shared depth is the number of times 29 divides z_a − z_b. This holds because each slot difference lies between −26 and 26 and is not 0 where the slots differ. Integers only; never floating point.
+
+Section 5 of the design counts a shared depth of 2 or more as a shared kind; two records at the same pair have depth 1 and share no kind.
+
+**Path order**, for the table below: x1 ascending, then x2, then x3, with 0 before 1: (1,0,0), (1,1,0), (1,1,1), …, (1,1,26), (1,2,0), …, (26,26,26). Each x1 owns 703 consecutive paths, and each (x1, x2) with x2 > 0 owns 27.
+
+**The test over every pair (T14).** For every ordered pair (a, b) of the 18,278 paths, 334,085,284 pairs:
+
+1. compute shared depth by leading slots, and, for a ≠ b, by the powers of 29 dividing z_a − z_b; the two must agree;
+2. check symmetry: depth(a, b) = depth(b, a);
+3. write the depth as one byte, rows a and columns b in path order, and hash the 334,085,284 bytes with SHA-256.
+
+Expected (`shared-depth.json`, `table`):
+
+- SHA-256: `464ba3f00e8656f2d09bf94dacaa54b8d915a89dd56cf143d47ccc354f228085`;
+- different pairs by depth: 0: 321,235,850; 1: 12,356,604; 2: 474,552;
+- identical pairs by depth: 1: 26; 2: 676; 3: 17,576.
+
+The counts follow from the layout: 18,278² − 26·703² pairs differ in x1; 26·(703² − (1 + 26·27²)) share only x1; 26·26·(27² − 27) share x1 and x2. The generator builds every row both ways and compares them before hashing. `pairs` holds 377 sample pairs with their z values and depths, including the boundary cases (a path against its own parent, its sibling and its child; (1,0,0) against (26,26,26)).
+
+## 5. The round trip
+
+Design 10: "a 194-bit code round-trips as a decimal string through MCP, the viewer's JavaScript and exports". Design 3 and AGENTS.md: codes are decimal strings in every layer, never JSON numbers or fixed-width integers.
+
+**The code.** The lattice code of `max-kind-of-trio-26`, 13207292023030205732745883381584504824830361771672278794240 (194 bits, 59 digits), in tagged form (coordinate/0, "Tagged form"):
+
+```json
+{"profile": "pneuma-lattice/0",
+ "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+ "coordinate": "13207292023030205732745883381584504824830361771672278794240"}
+```
+
+**What each layer does.**
+
+- **Rust.** Holds the code as the `String` that `evidence-coordinate` returns. No `u64`, `u128`, `i64` or `f64` anywhere a code passes, and no `serde_json` number.
+- **MCP.** A JSON string member. `round-trip.json` holds a JSON-RPC result message with the tagged forms twice: in `structuredContent`, and as JSON text inside a `content` text item, as hosts that read only text content would see it. The result's shape is illustrative; design 7 fixes which tools return codes, not where.
+- **Viewer JavaScript.** Reads the string with `JSON.parse`, keeps it as a string, shows it as a string, and uses `BigInt(code)` for any arithmetic. Never `Number(code)`, `parseInt` or a JSON number.
+- **Export.** The tagged form under its name (section 2.2). `round-trip.json` holds a synthetic export file with two-space indentation and a final line feed. Its shape is a placeholder for the export format, which is not specified yet.
+
+**The test (T15).** In Rust and in Node 22:
+
+1. Encode the walk of `max-kind-of-trio-26` and get the code string above.
+2. Parse `mcp_message`. At both paths in `mcp_paths`, the value is a string equal to the code. Serialize and parse again: still equal.
+3. In Node, `BigInt(code).toString() === code`, the bit length is 194, and each of `bigint_checks` holds: 11^16 divides and 11^17 does not, 13 divides, trio 26's care (1667) and node 3 (1699) divide, Text's care (37) does not, 2^17 divides and 2^18 does not.
+4. Parse `export_file`; at `export_path` the value equals the code, and decoding it under the lattice gives `facets`.
+5. The number form fails as it should: `as_json_number.text` holds the code as a JSON number. evidence/0's parser refuses it with `E_NUMBER_RANGE`, coordinate/0's decode of the number gives `P_COORDINATE_SYNTAX`, and Node's `JSON.parse` turns it into the double 1.3207292023030205e+58, whose exact value differs from the code.
+
+All five steps pass today in Node 22 against CER's JavaScript reference (section 6). The Rust side is part of the Rust tests that follow this note.
+
+The 194-bit code is used, not the two-citation Text+Actions code, because that one happens to survive a double: 25,069,966,321,359,960 is a multiple of 8 below 2^55, so `Number` holds it exactly though it is not a safe integer. A test on that value alone would pass with the bug it is meant to catch (section 7, item 15).
+
+## 6. How this was checked
+
+- The generator asserts every rule and number above and builds the depth table two ways. With `--cer` and a CER checkout at the pinned commit, it also reproduces the ids of all ten of CER's valid coordinate/0 dictionaries with its own canonical form and checks the 70 shared primes. It runs in about nine seconds.
+- CER's JavaScript reference (`tools/reference/coordinate.mjs` at the pinned commit), run unchanged from a scratch script: the three dictionary files load with the listed ids; all 702 kinds dictionaries, built from the rule in JavaScript, have the ids in `lattice.json`; every `coordinate.json` case, every record code, every query and every round-trip step gives the expected result.
+- `evidence-coordinate`, as a git dependency at the pinned rev in a scratch crate: the three files load with the same ids, the uncited Text walk encodes to 18340530, and the 194-bit code decodes and divides as expected. Cargo fetched the git dependency here without `net.git-fetch-with-cli`.
+
+## 7. Ambiguities and the readings taken
+
+1. **D5 says less than this item needs.** `docs/decisions.md` records D5 as "codes are coordinate/0 decimal strings in every layer; shared depth is tested over all 18,278 valid paths". The multiset families, the derived walk and the kinds dictionaries are in design 3 and design 12 ("Codes; words; kinds"), which D5 accepted as design v3's defaults. Reading: cite design 3, 4, 7 and 12 for those rules and D5 for the two it states.
+2. **"Centre pass … to a step node" against R3.** Design 2 glosses a centre pass as "from a rest node to a step node", but R3 allows node 1 or 3 after care, and every derived walk goes 5 2 3 13, from node 0 to node 3, an exit node. Reading: R3 decides; the gloss covers only the step-node case.
+3. **"Always above care" (R3).** Nodes are positions 2 to 9 and care is position 1, and primes rise with position, so every node of a block is above its care. Reading: no separate check; it holds by layout.
+4. **The table's last row is a fragment.** "Text 53 → Text+Images 883" starts on node 3; under R10 a walk that starts anywhere but node 0 is refused at its first step, before the hop the row means to test. Reading: the vector prefixes it with `5 2 3 13 41 31 37`, so the hop is step 8 and is refused as `closed`.
+5. **Where a walk may start.** R10 says entering at the start of a walk lands on node 0 but names no category. Reading: any open category (needed for fragments and for later walks), and a start in a closed category is `closed`, since routes reach open categories only (R9). Record walks always start at the core.
+6. **"Up to 16" citations.** Design 3 says "per verified citation (up to 16)" and gives 194 bits as the largest code, but nothing in design 5 stops a record citing more. Reading: a cap. The walk holds min(k, 16) citation loops; extra citations still count as link items for the grade. Consequence: "cites at least k" is exact only for k up to 16, and for k of 17 or more it is false for every record. Proposed: recall refuses k above 16 with a reason rather than answering from the code. To confirm with the owner.
+7. **Stopped against refused.** The table calls `5` and `5 2` lawful and stopped, and R2 says "an unearned half stops the walk". Reading: a walk that ends before an unearned half is lawful-stopped; one that tries to enter it is refused (`truth-unearned`, `care-unearned`). So the verdict depends on the items, and `5` with a truth item is plainly lawful.
+8. **Which categories have kinds.** "An open category has 26 kind slots" could include the core, which is category 0. Reading: no. The core is never a place (design 3, "Who picks the place"), design 7's x1 runs from 1 to 26, and R9's routes from the core go to modes, pairs and trios only. So kinds dictionaries exist for blocks 1 to 26 and their slots: 702 in all, none named `pneuma-kinds-b0…`, and none under a third slot, since paths stop at depth 3.
+9. **Routes and walks inside a kinds dictionary.** Kinds are "laid out like the lattice", with slots 1 to 6 for kinds and 7 to 26 for two- and three-kind blends, which could suggest kind-to-blend routes like mode-to-pair. R9 lists only "category to its kinds". Reading: every slot is reached only from its parent; no route joins sibling slots, and no hop skips a level. The blend layout numbers slots; which kinds a blend joins is phase 3's question. Because kinds reuse lattice primes, a walk that reaches a kind is written as steps, not primes (R11's "dictionary primes only" then means: every step is a facet of its own dictionary).
+10. **What an "also" code holds.** "As if it were the place" could mean the also entry's own primes only. Reading: the whole derived walk with the entry as place, core included, so an also code reads exactly like a place code and "includes" can test it the same way. Only "also" lattice codes count for "includes": a kinds code is in another dictionary.
+11. **A stopped record placed in a kind.** Its walk never reaches the kinds dictionaries. Reading: it carries every code on its path anyway, the kinds codes as `"1"`, so the set of codes depends on the place alone. `"1"` decodes to no facets and matches no "under" query; coordinate/0's indexes find it by its per-object row.
+12. **Code names.** Design 3 says exports carry "each code by name in coordinate/0's tagged form" but names none, and coordinate/0 needs a name for each of a profile's several coordinates per object. Proposed: `place` and `also-<address>`, each holding one tagged form per dictionary on its path, in path order. This is a list per name, where coordinate/0's example has one tagged form per name; the pair (name, profile) is what is unique. To settle with the export format. The round trip depends only on the coordinate string.
+13. **"Exactly at" the core.** Stopped records (5 and 10) are "exactly at" the core: 5 divides and 13 does not. Harmless, since the core is never a place, but recall should treat `place: core` as an unknown place rather than return stopped records.
+14. **Tagged-form errors.** coordinate/0 defines no codes for a tagged form whose profile does not match or whose dictionary the reader lacks; CER leaves them to its milestone M4b. Reading: until then pneuma refuses such a tagged form with its own reason and, where the coordinate fails to decode, the decode error.
+15. **"Beyond it, JavaScript numbers are inexact."** Not every code above 2^53 − 1 loses digits as a double: the two-citation Text+Actions code survives exactly, being a multiple of 8 below 2^55. Reading: "not guaranteed exact". The round-trip test uses the 194-bit code, whose double is wrong, and checks that the value is a string, not only its digits.
+16. **"Numbered by path in bijective base 26."** Design 3 gives no formula and nothing reads the number. Reading: slots are digits 1 to 26 with no zero digit, which is why there are 26 + 26² + 26³ paths; absent slots are 0 only in design 7's z. No code here needs a single path number. If one is wanted, reading the slots as a bijective base-26 numeral with x1 first maps the paths one to one onto 1 to 18,278.
+17. **Every block a multiset.** Only the core's primes ever repeat in a derived walk, so `set` families for blocks 1 to 26 would catch a walk that repeats a place's primes. Reading: follow design 3 and D5, every block `multiset`; the walk checker and `check` against the derived walk catch that bug instead.
+18. **Inward hops and open categories.** R9 says routes lead to open categories, which settles outward hops. Reading: every hop's target must be open, inward too. Inner categories are open whenever their outer ones are (design 8's prerequisites), so this only matters for an open set that breaks them, and the checker does not check that the open set is consistent; that belongs to category claims.
+19. **"Outward is always allowed" (R7).** Reading: always without a full round, but still only along a route to an open category (R9).
+20. **The R6 consequence.** "3 to 0 can happen only after a 7 to 0" is read as a consequence of the full-round rule and R10's kept visited set, not a further check. T12 tests it by enumeration.
+
+## 8. Done when
+
+- T1 to T15 pass in Rust against `evidence-coordinate` at the pinned commit, and T15 in Node 22 as well.
+- `python3 tools/make_codes_walks_vectors.py --check` passes, so the vectors match the rules in this note.
+- Items 6, 12 and 13 of section 7 are confirmed or changed by the owner; the others stand unless the design changes.

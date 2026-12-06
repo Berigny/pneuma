@@ -1,0 +1,4747 @@
+{
+  "about": "pneuma-lattice/0 and the kinds dictionaries; docs/spikes/codes-and-walks.md section 1",
+  "primes": [
+    2,
+    3,
+    5,
+    7,
+    11,
+    13,
+    17,
+    19,
+    23,
+    29,
+    31,
+    37,
+    41,
+    43,
+    47,
+    53,
+    59,
+    61,
+    67,
+    71,
+    73,
+    79,
+    83,
+    89,
+    97,
+    101,
+    103,
+    107,
+    109,
+    113,
+    127,
+    131,
+    137,
+    139,
+    149,
+    151,
+    157,
+    163,
+    167,
+    173,
+    179,
+    181,
+    191,
+    193,
+    197,
+    199,
+    211,
+    223,
+    227,
+    229,
+    233,
+    239,
+    241,
+    251,
+    257,
+    263,
+    269,
+    271,
+    277,
+    281,
+    283,
+    293,
+    307,
+    311,
+    313,
+    317,
+    331,
+    337,
+    347,
+    349,
+    353,
+    359,
+    367,
+    373,
+    379,
+    383,
+    389,
+    397,
+    401,
+    409,
+    419,
+    421,
+    431,
+    433,
+    439,
+    443,
+    449,
+    457,
+    461,
+    463,
+    467,
+    479,
+    487,
+    491,
+    499,
+    503,
+    509,
+    521,
+    523,
+    541,
+    547,
+    557,
+    563,
+    569,
+    571,
+    577,
+    587,
+    593,
+    599,
+    601,
+    607,
+    613,
+    617,
+    619,
+    631,
+    641,
+    643,
+    647,
+    653,
+    659,
+    661,
+    673,
+    677,
+    683,
+    691,
+    701,
+    709,
+    719,
+    727,
+    733,
+    739,
+    743,
+    751,
+    757,
+    761,
+    769,
+    773,
+    787,
+    797,
+    809,
+    811,
+    821,
+    823,
+    827,
+    829,
+    839,
+    853,
+    857,
+    859,
+    863,
+    877,
+    881,
+    883,
+    887,
+    907,
+    911,
+    919,
+    929,
+    937,
+    941,
+    947,
+    953,
+    967,
+    971,
+    977,
+    983,
+    991,
+    997,
+    1009,
+    1013,
+    1019,
+    1021,
+    1031,
+    1033,
+    1039,
+    1049,
+    1051,
+    1061,
+    1063,
+    1069,
+    1087,
+    1091,
+    1093,
+    1097,
+    1103,
+    1109,
+    1117,
+    1123,
+    1129,
+    1151,
+    1153,
+    1163,
+    1171,
+    1181,
+    1187,
+    1193,
+    1201,
+    1213,
+    1217,
+    1223,
+    1229,
+    1231,
+    1237,
+    1249,
+    1259,
+    1277,
+    1279,
+    1283,
+    1289,
+    1291,
+    1297,
+    1301,
+    1303,
+    1307,
+    1319,
+    1321,
+    1327,
+    1361,
+    1367,
+    1373,
+    1381,
+    1399,
+    1409,
+    1423,
+    1427,
+    1429,
+    1433,
+    1439,
+    1447,
+    1451,
+    1453,
+    1459,
+    1471,
+    1481,
+    1483,
+    1487,
+    1489,
+    1493,
+    1499,
+    1511,
+    1523,
+    1531,
+    1543,
+    1549,
+    1553,
+    1559,
+    1567,
+    1571,
+    1579,
+    1583,
+    1597,
+    1601,
+    1607,
+    1609,
+    1613,
+    1619,
+    1621,
+    1627,
+    1637,
+    1657,
+    1663,
+    1667,
+    1669,
+    1693,
+    1697,
+    1699,
+    1709,
+    1721,
+    1723,
+    1733
+  ],
+  "positions": [
+    {
+      "position": 0,
+      "name": "truth",
+      "core_step": "Truth",
+      "core_prime": 2
+    },
+    {
+      "position": 1,
+      "name": "care",
+      "core_step": "Care",
+      "core_prime": 3
+    },
+    {
+      "position": 2,
+      "name": "node 0",
+      "core_step": "Arrival",
+      "core_prime": 5
+    },
+    {
+      "position": 3,
+      "name": "node 1",
+      "core_step": "Draws on a record",
+      "core_prime": 7
+    },
+    {
+      "position": 4,
+      "name": "node 2",
+      "core_step": "Source verified",
+      "core_prime": 11
+    },
+    {
+      "position": 5,
+      "name": "node 3",
+      "core_step": "Write step",
+      "core_prime": 13
+    },
+    {
+      "position": 6,
+      "name": "node 4",
+      "core_step": "Query posed",
+      "core_prime": 17
+    },
+    {
+      "position": 7,
+      "name": "node 5",
+      "core_step": "Chosen by the index",
+      "core_prime": 19
+    },
+    {
+      "position": 8,
+      "name": "node 6",
+      "core_step": "Quoted with source",
+      "core_prime": 23
+    },
+    {
+      "position": 9,
+      "name": "node 7",
+      "core_step": "Returned",
+      "core_prime": 29
+    }
+  ],
+  "blocks": [
+    {
+      "block": 0,
+      "kind": "core",
+      "name": "Core",
+      "modes": [],
+      "family": "b0",
+      "primes": [
+        2,
+        3,
+        5,
+        7,
+        11,
+        13,
+        17,
+        19,
+        23,
+        29
+      ]
+    },
+    {
+      "block": 1,
+      "kind": "mode",
+      "name": "Text",
+      "modes": [
+        1
+      ],
+      "family": "b1",
+      "primes": [
+        31,
+        37,
+        41,
+        43,
+        47,
+        53,
+        59,
+        61,
+        67,
+        71
+      ]
+    },
+    {
+      "block": 2,
+      "kind": "mode",
+      "name": "Images",
+      "modes": [
+        2
+      ],
+      "family": "b2",
+      "primes": [
+        73,
+        79,
+        83,
+        89,
+        97,
+        101,
+        103,
+        107,
+        109,
+        113
+      ]
+    },
+    {
+      "block": 3,
+      "kind": "mode",
+      "name": "Sound",
+      "modes": [
+        3
+      ],
+      "family": "b3",
+      "primes": [
+        127,
+        131,
+        137,
+        139,
+        149,
+        151,
+        157,
+        163,
+        167,
+        173
+      ]
+    },
+    {
+      "block": 4,
+      "kind": "mode",
+      "name": "Motion",
+      "modes": [
+        4
+      ],
+      "family": "b4",
+      "primes": [
+        179,
+        181,
+        191,
+        193,
+        197,
+        199,
+        211,
+        223,
+        227,
+        229
+      ]
+    },
+    {
+      "block": 5,
+      "kind": "mode",
+      "name": "Measurements",
+      "modes": [
+        5
+      ],
+      "family": "b5",
+      "primes": [
+        233,
+        239,
+        241,
+        251,
+        257,
+        263,
+        269,
+        271,
+        277,
+        281
+      ]
+    },
+    {
+      "block": 6,
+      "kind": "mode",
+      "name": "Actions",
+      "modes": [
+        6
+      ],
+      "family": "b6",
+      "primes": [
+        283,
+        293,
+        307,
+        311,
+        313,
+        317,
+        331,
+        337,
+        347,
+        349
+      ]
+    },
+    {
+      "block": 7,
+      "kind": "pair",
+      "name": "Images+Sound",
+      "modes": [
+        2,
+        3
+      ],
+      "family": "b7",
+      "primes": [
+        353,
+        359,
+        367,
+        373,
+        379,
+        383,
+        389,
+        397,
+        401,
+        409
+      ]
+    },
+    {
+      "block": 8,
+      "kind": "pair",
+      "name": "Images+Actions",
+      "modes": [
+        2,
+        6
+      ],
+      "family": "b8",
+      "primes": [
+        419,
+        421,
+        431,
+        433,
+        439,
+        443,
+        449,
+        457,
+        461,
+        463
+      ]
+    },
+    {
+      "block": 9,
+      "kind": "pair",
+      "name": "Sound+Measurements",
+      "modes": [
+        3,
+        5
+      ],
+      "family": "b9",
+      "primes": [
+        467,
+        479,
+        487,
+        491,
+        499,
+        503,
+        509,
+        521,
+        523,
+        541
+      ]
+    },
+    {
+      "block": 10,
+      "kind": "pair",
+      "name": "Measurements+Actions",
+      "modes": [
+        5,
+        6
+      ],
+      "family": "b10",
+      "primes": [
+        547,
+        557,
+        563,
+        569,
+        571,
+        577,
+        587,
+        593,
+        599,
+        601
+      ]
+    },
+    {
+      "block": 11,
+      "kind": "pair",
+      "name": "Text+Sound",
+      "modes": [
+        1,
+        3
+      ],
+      "family": "b11",
+      "primes": [
+        607,
+        613,
+        617,
+        619,
+        631,
+        641,
+        643,
+        647,
+        653,
+        659
+      ]
+    },
+    {
+      "block": 12,
+      "kind": "pair",
+      "name": "Text+Actions",
+      "modes": [
+        1,
+        6
+      ],
+      "family": "b12",
+      "primes": [
+        661,
+        673,
+        677,
+        683,
+        691,
+        701,
+        709,
+        719,
+        727,
+        733
+      ]
+    },
+    {
+      "block": 13,
+      "kind": "pair",
+      "name": "Sound+Motion",
+      "modes": [
+        3,
+        4
+      ],
+      "family": "b13",
+      "primes": [
+        739,
+        743,
+        751,
+        757,
+        761,
+        769,
+        773,
+        787,
+        797,
+        809
+      ]
+    },
+    {
+      "block": 14,
+      "kind": "pair",
+      "name": "Motion+Actions",
+      "modes": [
+        4,
+        6
+      ],
+      "family": "b14",
+      "primes": [
+        811,
+        821,
+        823,
+        827,
+        829,
+        839,
+        853,
+        857,
+        859,
+        863
+      ]
+    },
+    {
+      "block": 15,
+      "kind": "pair",
+      "name": "Text+Images",
+      "modes": [
+        1,
+        2
+      ],
+      "family": "b15",
+      "primes": [
+        877,
+        881,
+        883,
+        887,
+        907,
+        911,
+        919,
+        929,
+        937,
+        941
+      ]
+    },
+    {
+      "block": 16,
+      "kind": "pair",
+      "name": "Text+Measurements",
+      "modes": [
+        1,
+        5
+      ],
+      "family": "b16",
+      "primes": [
+        947,
+        953,
+        967,
+        971,
+        977,
+        983,
+        991,
+        997,
+        1009,
+        1013
+      ]
+    },
+    {
+      "block": 17,
+      "kind": "pair",
+      "name": "Images+Motion",
+      "modes": [
+        2,
+        4
+      ],
+      "family": "b17",
+      "primes": [
+        1019,
+        1021,
+        1031,
+        1033,
+        1039,
+        1049,
+        1051,
+        1061,
+        1063,
+        1069
+      ]
+    },
+    {
+      "block": 18,
+      "kind": "pair",
+      "name": "Motion+Measurements",
+      "modes": [
+        4,
+        5
+      ],
+      "family": "b18",
+      "primes": [
+        1087,
+        1091,
+        1093,
+        1097,
+        1103,
+        1109,
+        1117,
+        1123,
+        1129,
+        1151
+      ]
+    },
+    {
+      "block": 19,
+      "kind": "trio",
+      "name": "Text+Images+Sound",
+      "modes": [
+        1,
+        2,
+        3
+      ],
+      "family": "b19",
+      "primes": [
+        1153,
+        1163,
+        1171,
+        1181,
+        1187,
+        1193,
+        1201,
+        1213,
+        1217,
+        1223
+      ]
+    },
+    {
+      "block": 20,
+      "kind": "trio",
+      "name": "Text+Images+Actions",
+      "modes": [
+        1,
+        2,
+        6
+      ],
+      "family": "b20",
+      "primes": [
+        1229,
+        1231,
+        1237,
+        1249,
+        1259,
+        1277,
+        1279,
+        1283,
+        1289,
+        1291
+      ]
+    },
+    {
+      "block": 21,
+      "kind": "trio",
+      "name": "Text+Sound+Measurements",
+      "modes": [
+        1,
+        3,
+        5
+      ],
+      "family": "b21",
+      "primes": [
+        1297,
+        1301,
+        1303,
+        1307,
+        1319,
+        1321,
+        1327,
+        1361,
+        1367,
+        1373
+      ]
+    },
+    {
+      "block": 22,
+      "kind": "trio",
+      "name": "Text+Measurements+Actions",
+      "modes": [
+        1,
+        5,
+        6
+      ],
+      "family": "b22",
+      "primes": [
+        1381,
+        1399,
+        1409,
+        1423,
+        1427,
+        1429,
+        1433,
+        1439,
+        1447,
+        1451
+      ]
+    },
+    {
+      "block": 23,
+      "kind": "trio",
+      "name": "Images+Sound+Motion",
+      "modes": [
+        2,
+        3,
+        4
+      ],
+      "family": "b23",
+      "primes": [
+        1453,
+        1459,
+        1471,
+        1481,
+        1483,
+        1487,
+        1489,
+        1493,
+        1499,
+        1511
+      ]
+    },
+    {
+      "block": 24,
+      "kind": "trio",
+      "name": "Images+Motion+Actions",
+      "modes": [
+        2,
+        4,
+        6
+      ],
+      "family": "b24",
+      "primes": [
+        1523,
+        1531,
+        1543,
+        1549,
+        1553,
+        1559,
+        1567,
+        1571,
+        1579,
+        1583
+      ]
+    },
+    {
+      "block": 25,
+      "kind": "trio",
+      "name": "Sound+Motion+Measurements",
+      "modes": [
+        3,
+        4,
+        5
+      ],
+      "family": "b25",
+      "primes": [
+        1597,
+        1601,
+        1607,
+        1609,
+        1613,
+        1619,
+        1621,
+        1627,
+        1637,
+        1657
+      ]
+    },
+    {
+      "block": 26,
+      "kind": "trio",
+      "name": "Motion+Measurements+Actions",
+      "modes": [
+        4,
+        5,
+        6
+      ],
+      "family": "b26",
+      "primes": [
+        1663,
+        1667,
+        1669,
+        1693,
+        1697,
+        1699,
+        1709,
+        1721,
+        1723,
+        1733
+      ]
+    }
+  ],
+  "lattice_routes": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      0,
+      8
+    ],
+    [
+      0,
+      9
+    ],
+    [
+      0,
+      10
+    ],
+    [
+      0,
+      11
+    ],
+    [
+      0,
+      12
+    ],
+    [
+      0,
+      13
+    ],
+    [
+      0,
+      14
+    ],
+    [
+      0,
+      15
+    ],
+    [
+      0,
+      16
+    ],
+    [
+      0,
+      17
+    ],
+    [
+      0,
+      18
+    ],
+    [
+      0,
+      19
+    ],
+    [
+      0,
+      20
+    ],
+    [
+      0,
+      21
+    ],
+    [
+      0,
+      22
+    ],
+    [
+      0,
+      23
+    ],
+    [
+      0,
+      24
+    ],
+    [
+      0,
+      25
+    ],
+    [
+      0,
+      26
+    ],
+    [
+      1,
+      11
+    ],
+    [
+      1,
+      12
+    ],
+    [
+      1,
+      15
+    ],
+    [
+      1,
+      16
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      2,
+      8
+    ],
+    [
+      2,
+      15
+    ],
+    [
+      2,
+      17
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      3,
+      9
+    ],
+    [
+      3,
+      11
+    ],
+    [
+      3,
+      13
+    ],
+    [
+      4,
+      13
+    ],
+    [
+      4,
+      14
+    ],
+    [
+      4,
+      17
+    ],
+    [
+      4,
+      18
+    ],
+    [
+      5,
+      9
+    ],
+    [
+      5,
+      10
+    ],
+    [
+      5,
+      16
+    ],
+    [
+      5,
+      18
+    ],
+    [
+      6,
+      8
+    ],
+    [
+      6,
+      10
+    ],
+    [
+      6,
+      12
+    ],
+    [
+      6,
+      14
+    ],
+    [
+      7,
+      19
+    ],
+    [
+      7,
+      23
+    ],
+    [
+      8,
+      20
+    ],
+    [
+      8,
+      24
+    ],
+    [
+      9,
+      21
+    ],
+    [
+      9,
+      25
+    ],
+    [
+      10,
+      22
+    ],
+    [
+      10,
+      26
+    ],
+    [
+      11,
+      19
+    ],
+    [
+      11,
+      21
+    ],
+    [
+      12,
+      20
+    ],
+    [
+      12,
+      22
+    ],
+    [
+      13,
+      23
+    ],
+    [
+      13,
+      25
+    ],
+    [
+      14,
+      24
+    ],
+    [
+      14,
+      26
+    ],
+    [
+      15,
+      19
+    ],
+    [
+      15,
+      20
+    ],
+    [
+      16,
+      21
+    ],
+    [
+      16,
+      22
+    ],
+    [
+      17,
+      23
+    ],
+    [
+      17,
+      24
+    ],
+    [
+      18,
+      25
+    ],
+    [
+      18,
+      26
+    ]
+  ],
+  "dictionaries": [
+    {
+      "profile": "pneuma-lattice/0",
+      "id": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+      "file": "dictionaries/pneuma-lattice-0.json"
+    },
+    {
+      "profile": "pneuma-kinds-b1/0",
+      "id": "sha256:fd620f4f0efe5ef384becafccf905e649536b5966797f0deb98e5c3171a953f3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2/0",
+      "id": "sha256:d0268f57a1c33198b286337b8470ac9f1f23e94a8f4c9099442c07c0d6e88835",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3/0",
+      "id": "sha256:02e1fb0648a14c26285d4026b42af5593dce7f9e3ae8b88b83bcb71f7e0e9448",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4/0",
+      "id": "sha256:88fb74f033da7f2be063b4bb74c4392d3a1c17f5cf93a1aeff912f62fada886c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5/0",
+      "id": "sha256:44048b7ab6c9da1bd701388d9c7c15b8b25dc59a4c04a3464f648e9ac375003d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6/0",
+      "id": "sha256:77e467b0c67d3c0b64bf80b7508c9143a15afaec82ee6854d6e57a9ce9acc89c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7/0",
+      "id": "sha256:642a872e1fe09658bd00768d4d84a54b61dc65813606e5d61feffc9a092aec15",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8/0",
+      "id": "sha256:145493825bccada706df6ab77cea27b594bb592dfba7c37a0879ae2ec7346e80",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9/0",
+      "id": "sha256:197eefc94f9f1ed7585acdfa6b781ab60ac40a59005bee9b4fe56475f9cbd461",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10/0",
+      "id": "sha256:f2bed0a0e5cf653983e67b51241b372321440eb3b4790e1468de7ab2e4d19895",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11/0",
+      "id": "sha256:ca90d71577582ba7257bb4ea17fcb3b63bf7d4c7c06d4155ce0dd258bbb13d14",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12/0",
+      "id": "sha256:723167d5e6c3dd54ecfef836446e96b8ca6a2b4d4dd0a95ef7cd3a22debebb4d",
+      "file": "dictionaries/pneuma-kinds-b12-0.json"
+    },
+    {
+      "profile": "pneuma-kinds-b13/0",
+      "id": "sha256:443986a6d58ffa2e729afc2bdf196b9e78f2123db35856203d29788e4850cf2f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14/0",
+      "id": "sha256:05f2b308996f830095cc61e2e56b293a44a5e5cfd961316b7f6670a7c1bdda0e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15/0",
+      "id": "sha256:ad10fc7cd3a7858ee09ec0924ad864968d80046348a1c29c9974402c19c63022",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16/0",
+      "id": "sha256:b72277da77de7766f59ef29e8fd2a79b02fd1d87a1c789e57886c019833804f2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17/0",
+      "id": "sha256:5d9f98e4455a81c71e11e9fd7a0c2d74fb2688035741e78fabf9d503ed283bef",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18/0",
+      "id": "sha256:0abac896701939ff4a524654188255e71aaca2b88470d17bc8576510ef3b4d0d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19/0",
+      "id": "sha256:93a1b9986d9e310fd5be7928cd377b46f5b11570eed43d3c8be34b4312d7d4a7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20/0",
+      "id": "sha256:cb7d4487f2eb6f2140cbfa745cb8f0f9e94c317cdc2b7b9a9e42002114c8e312",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21/0",
+      "id": "sha256:3362647894e64291977b4d1cc311bcba0522c72aebf56d5517d0ed78e44412f4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22/0",
+      "id": "sha256:f34e9109cb9d8ec5725db5669213213e76d47c861ac8b11d525619e8b6fb0022",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23/0",
+      "id": "sha256:d71546763c89dbee9c147c5dd308d7b12772558abb15cda2a013518bbfa372fc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24/0",
+      "id": "sha256:418712ad34820920a2f85b03e3b21e7d47b311235d726f6fdad5675e3f927513",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25/0",
+      "id": "sha256:e0dce394251c7af79b86be6daa980ea378b1935756753441476ad24e19d055a9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26/0",
+      "id": "sha256:0f3f6f13039d9467de8c9b351e79ebfad65361ebcf9fd7221c6dd635fe597159",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s1/0",
+      "id": "sha256:092bd43a25ef723b8e2fe65c452a65bd8c6c10e0194f1f35d38e27ea5d104a15",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s2/0",
+      "id": "sha256:ceaeab938e78d410fcb88320607dec34cb77972c38b6d4244dcaacc82fd7cd26",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s3/0",
+      "id": "sha256:56ba57807ae08e5a131cd53c6995a5346e9fb77bb5294e9d898b092c2c5aba37",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s4/0",
+      "id": "sha256:808285a1b6f211b311f218d919a3d9d0358b930b794c3c0418a2dc557cdd1d43",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s5/0",
+      "id": "sha256:b7fb2eba70edcdab3f8233e6de23675b779bf61a66ffb770534b2d876d037e17",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s6/0",
+      "id": "sha256:19d6418e21f55b53332b6df6eceefa688cf50dfe96feb57ae7274dc6b0ec7cfb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s7/0",
+      "id": "sha256:9afe385c121eaa90c59ee0c86c190bf69a701a990b59f43f12694d8090f4680a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s8/0",
+      "id": "sha256:e727e10226d28cd8931b3ff8237b4f4b43901af88552f49e8547e62cd82a7c5d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s9/0",
+      "id": "sha256:b866acfdcbb5d28a48da3c576a408183cdb06834c1cb1f8f80ad485d444af3a1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s10/0",
+      "id": "sha256:4bbba46dbd40f50f41844f1f73bd0e0ee8b4d1f3bdf40c1103d0cf63d9a515e2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s11/0",
+      "id": "sha256:7b4dfe0ac32f45a4d282e2cebcdbe9ebea94248c2b597760cb282d126468d9e6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s12/0",
+      "id": "sha256:318888b9f3fa88bb29461886a8f3bbe7a91efa1d114341e3d3463710f2f23bd1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s13/0",
+      "id": "sha256:eb345deee3659857520d24555577547efebf04097ab41f1193c548ea3f356847",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s14/0",
+      "id": "sha256:5499b0b843ec1aa3954007fdf91b6f707ea2a14f3ada47d800dce647c15056c5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s15/0",
+      "id": "sha256:49ec0bf2dfed174dc311c892b188c05f573aeb3d05af719373a3c5c6e487c752",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s16/0",
+      "id": "sha256:15f291e42fb52c2ac1f8f8f800fba1d2a5add2389cfca6b03fb08975c1601e4e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s17/0",
+      "id": "sha256:30916004b9a2318058e00e9bdc3069efd637a82bb10e41cc2f744687b0db7d35",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s18/0",
+      "id": "sha256:312812a2c5ad335c8a5a97e154278e4195e1ca1a679facbae54c5ff36e4ec98c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s19/0",
+      "id": "sha256:906322a51b32cfde6c1419211c62ff235c4fa7164e216b61661223a5582360b2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s20/0",
+      "id": "sha256:82fa22c636193cffcd3620426dafc95c6b3a5949922986f337808ce166b9c81b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s21/0",
+      "id": "sha256:042c5740b23dc5cfcbeb5cc76226f82a676337c356a9f7bc6c467eec6c7d6960",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s22/0",
+      "id": "sha256:c0d944cd0673652459bff6101bab8e8279a6c9f3be3b7daca247e969d78eec83",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s23/0",
+      "id": "sha256:1123029367806bc4b84ac8582f21742c548138cdd3655d16e4a1ed83b7516f98",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s24/0",
+      "id": "sha256:6bdd1350161cb4d67340d3ba48d76b400261bd4ed045b694f92dd53f309057fb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s25/0",
+      "id": "sha256:552d267a954df1cc4edd9ed143320d0742bb388eb10aafba132552755e061cc5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b1-s26/0",
+      "id": "sha256:a4a634f068881c972b84360833a22186b49f7d1d33fe920f8f14691f326cc46c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s1/0",
+      "id": "sha256:d7f5be7850f82727de07f316d4f37fb12ec2345f9dd904d4102bf2bc3cb8f056",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s2/0",
+      "id": "sha256:7df3e00c8d8be65d4b05bdbb14cc6b6d7131cdb59a51cee07a9fcfbd1c5f8b13",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s3/0",
+      "id": "sha256:9178499f153813afdc6410d8bdbbef029550621889c301b58efbd7f24f7d56f5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s4/0",
+      "id": "sha256:781c5cd18ebafe9dc2d46c753e90bca16d185a56cdfb69486e9349f77723e85e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s5/0",
+      "id": "sha256:52433fff0e14db012f4169a304edb1faf1861d2656f64458772d844c5ad4f034",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s6/0",
+      "id": "sha256:09d12c8be4beb7a14e5d62013762ad2a2cd1369686063e169c3a310850a551a1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s7/0",
+      "id": "sha256:11c418b55dc2b8fe275d86f85293d824eed60d9a343d8c27c1a97a039798ac9b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s8/0",
+      "id": "sha256:92a22088b6edacfd7c90c87f0e05f71c811b8e4cbf11f613e677bcb0e86a564a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s9/0",
+      "id": "sha256:65c48f44c2022e7ceeb453d8869d10006d66df3e49922486f7afc64e8896afa5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s10/0",
+      "id": "sha256:540e753f2cb937ef59e45d8abe68e1d41aedd089a7c34f4d148ecc1b87c85b88",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s11/0",
+      "id": "sha256:6a189d2fa2bb091176aa9e41a8a729563da246bf1d0109b69468749e5900911b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s12/0",
+      "id": "sha256:e6d4baa06ea843c4d4fcf16ff9cbb42a6f4bbadd8bd985a757dde68db2079f39",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s13/0",
+      "id": "sha256:284d62916c5bcac246302bf2ec0bea637e52360419ae44d5ef954a082a359434",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s14/0",
+      "id": "sha256:a0476e8b56bb12e44ea96723b2b47b86b652ee8c33d5a4279b1aa9646e3e9c67",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s15/0",
+      "id": "sha256:1abf4cb5662eff36b45195060af1569fe4216b06e5aa5429e069e4c0e0e0c819",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s16/0",
+      "id": "sha256:359cd64220e1ee556ff9af75403d64e941b3afd5324742b514f250a5b4002cb5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s17/0",
+      "id": "sha256:ce29b4668588da676b22461aec242b7e3a923dd8522c0e9af9d51aec916fd402",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s18/0",
+      "id": "sha256:cf4a5a073ceff5c13659efb6ef15254fa2de4d04997e8b90aa4383b1871fcc66",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s19/0",
+      "id": "sha256:b8283569441312fee891d78e26649266ab66f9a7afed08544b4c09d6cced6c42",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s20/0",
+      "id": "sha256:f7f75e04ceed107ef74430a4b9c2c515617dc92aa880ac4b7cdba7f13215fcf0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s21/0",
+      "id": "sha256:9405290a7860727313abae99f014a8ae71364a45097764dede5fe73c6d64dfb5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s22/0",
+      "id": "sha256:70f8b26e30ad9bc208b2961404c28543340aa848b8388ad2eacc489e2bf22743",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s23/0",
+      "id": "sha256:2dc7338dc1ed6084eca4e3807c2da765836177b6df7c42c019b633d523d50a96",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s24/0",
+      "id": "sha256:e6082a4ae3fb7ec62846e22f89b723b43eafd13e004891110c91020bd8678d17",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s25/0",
+      "id": "sha256:09df00516a3898cdbe89d9299ac7a20394e00f9f8bdd5b310dbb479a05e8811d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b2-s26/0",
+      "id": "sha256:dd2ef07da153f898f8ff64e5ddb2798c3bfea39fdb012a84445b9474c05be170",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s1/0",
+      "id": "sha256:35d261c1589ca1663a8fbaa7801565ae906912bc8742d5209ff791b3896099bd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s2/0",
+      "id": "sha256:583605b8eb32461eecabb2375ed0f70bfe6b938e847b79a5c9394d0e6f2bb6fc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s3/0",
+      "id": "sha256:101d0c533ce124b3f481b66371fcb5b4086a5bcb10e232524d26c93467ba6df6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s4/0",
+      "id": "sha256:4d18de00f349fe1f77374e751938d076d58df6f4ddea8008b50a2cbe281336f9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s5/0",
+      "id": "sha256:03756837205d9708ce60aa3db39ddc8080389927de48eff0b0cebd5d1ffe0cb4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s6/0",
+      "id": "sha256:49aaba22bdab58ccc9e9e8ffd613534a3fee8166e05cab670ee602c8f3350545",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s7/0",
+      "id": "sha256:217f62b712dabb63ec31804d0a1c24f047f069019ae78323df13d877c5e24a55",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s8/0",
+      "id": "sha256:5d8ee76460650f2e7b8a7b8b731c7c61886e17ddeff0f1c25e38d5e35772220a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s9/0",
+      "id": "sha256:df0bfd158e9f6ca97c9504520a8385ba678df0711376115fa21e2c6c4d329b06",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s10/0",
+      "id": "sha256:278ccffa5c4fc8ad6265720b9368f81db5d221ae85d03eca36e49e3396a990ae",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s11/0",
+      "id": "sha256:957b579a631ebd23180f7cfc8db0668fa563128e895a35aab3b6c1a62b376427",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s12/0",
+      "id": "sha256:0be0ca7ddd19ea4e4c1977f9e6415408796fe913d4cdf0bc8685adfb392a89a7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s13/0",
+      "id": "sha256:6e5a4a4f86a5b4e3c303c095f7f2235f01f8098a9e9e3da976eabfc35413580a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s14/0",
+      "id": "sha256:64695f6cf75875bc0ccfc0cedf97be2ac14196a91196d68afb6a71a960ed8050",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s15/0",
+      "id": "sha256:770ca89c5ac092c7c6f0bbe75e51d9cda90bf93c1265f529ecdc4cf3ed671677",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s16/0",
+      "id": "sha256:516b5834047cb2f710857e19752bd1d7b57d2231444af1d87297e782b66e4ff7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s17/0",
+      "id": "sha256:609dd495cd6b3ff87008fedda6acc042bcac1c2242ac9a340934fb3bf62064d6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s18/0",
+      "id": "sha256:545f5af5f021df1ce55cc96c2c3636f0ca9c71c343d8798beb0ee529119d9547",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s19/0",
+      "id": "sha256:ca5546beb72d2d05101abd92a77d7beeb65b98afe5de34d344b4ad5101c985b7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s20/0",
+      "id": "sha256:b7a41e124137836eaa210547c1c167a8807f900dc04ecc3b72ae1e48ab6f6933",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s21/0",
+      "id": "sha256:564884d327a0762a23c1c289f43efbbb8ec0b9325560bbdb3f3e165e1277511f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s22/0",
+      "id": "sha256:e83ae0972af1409bc2f5c99064cbea672500393b3980d058a42598539929fbeb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s23/0",
+      "id": "sha256:066beb9e7c5dbe1d37f187faf525f59f1ab821bf956765a1afd9edd44f95adb9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s24/0",
+      "id": "sha256:b92f67914d65ad50e587e7bf2189b2f060228a6435ee3b26076e410f882f9aeb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s25/0",
+      "id": "sha256:2468c4769f2473a98337937138b3919a7764d4c38c73c259f08ac58b88456ba2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b3-s26/0",
+      "id": "sha256:b8bb15778a3a76727f43a42ae2d97d2ef20197a40666117fa91b0915a5912a3e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s1/0",
+      "id": "sha256:1397982f55d0adec0e2ceedfc454d4bb056f59f33bffcf8d9a067cba703ba6ff",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s2/0",
+      "id": "sha256:914263f4d120ced070d67b0b51bf2cbb82dd98681e701995f087d22f78f1df25",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s3/0",
+      "id": "sha256:7c05706bbda4b321fa1ac8eed5edacfd1f30924603e09af8312fee4567e417b6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s4/0",
+      "id": "sha256:7cf60fc120532996f1757b6f61f63a396aafda67f1d84a61cff18aea7abdaaa8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s5/0",
+      "id": "sha256:b80f6bbaef1a17d9ea284aca270cc9cb887bb56d3dbb8be24daf5fd0b0a5ff38",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s6/0",
+      "id": "sha256:00295710622cfdde5611b1241b065bcf79f2e628edbf027916b5a211d168c56a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s7/0",
+      "id": "sha256:04f8f47900a3c5b61b7ddc703847a058275dc80f3edc55caeb56885d66043cf0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s8/0",
+      "id": "sha256:d7886df4d3f7be4c880c3e0235bb75a0fb2243a51cbbfc90e82ba48ec34af534",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s9/0",
+      "id": "sha256:fbbe8682dfdc90bcf12fb73f5eb929e3351c3bd61a660fff3a71814ccbf96672",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s10/0",
+      "id": "sha256:30961aa3ab7815675599341b7f5bced134d241e554d314b5aaae1da0b5c37928",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s11/0",
+      "id": "sha256:6f036dc706e72514a0014990826ce048552915817df90cf67aaf61dd3306aa80",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s12/0",
+      "id": "sha256:d17fc2cb768d9db51f022470222de0d75153d3356f528742a8f269dfbddc981f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s13/0",
+      "id": "sha256:82b3e67a9ea138dedb806f7bed80f8b70e5065f0bcb5a8d59d495cf0668a7a43",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s14/0",
+      "id": "sha256:96d0921b03af581b305fd30ca86964e7c70a5392356930626c7e47801aa2dfc9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s15/0",
+      "id": "sha256:05b4306ee192559f9b7c6f3f1c4915c38ddf9051d2bb046a6d9e1eba182ea897",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s16/0",
+      "id": "sha256:87e7838cb3e43d853d127291c154c1659e1c367233a8dd436edd7f670ee1c479",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s17/0",
+      "id": "sha256:546e7560b9824be5fa2353ee67d1e48a983aa5fcdd66d98825b218250a4870a9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s18/0",
+      "id": "sha256:4b81423fe38388e7f818418be3e974318a320d1d64b04db41f0871be913d0d14",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s19/0",
+      "id": "sha256:1c2b164e8c486fa64514e1b6b3a27bc1acb70e01db000d2373f6abd803d03241",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s20/0",
+      "id": "sha256:30d7d4525524e72fe15f7df59493b87d1d884d1e0bc401d36ccc7e1d047d57af",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s21/0",
+      "id": "sha256:f1ca07fa9df0829fe63cc4b2efca538dacc875cdc4c39e2134080ee451ef4cbe",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s22/0",
+      "id": "sha256:ac3b2cf630223de89c6d098cf215a0e39428b32bb50d6cc48d5d0a776b5e3417",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s23/0",
+      "id": "sha256:b1e934a2566f01f49b63b3f9bfc920d56625e4b91d2ba28ed4d2abc1f900e43a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s24/0",
+      "id": "sha256:4aa6512b9dd26666171fbc3f752e37ccbc3e08165e5407e9e1c6a9188e3c7e6d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s25/0",
+      "id": "sha256:bfc1ec2a221b03d5327b3fa29160141515e9cd01cd8bc7388399d83d367dee32",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b4-s26/0",
+      "id": "sha256:f67bc13901c170ca529f6bc72e60608b5900a5a251281ab07a1a24e424a301be",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s1/0",
+      "id": "sha256:72861cf452a33fe17827e14fbd5ef062116ca5aa02e29cd7879d1b9b0a3218a2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s2/0",
+      "id": "sha256:9ad7fe4cebe86f7fca8014eec950eda15133ff8717dacae6ae4bb2a2e6848699",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s3/0",
+      "id": "sha256:480f4eab6ba8caabd89086169bedf593398b0c6b19b8124c91b8cf64d7d36ca0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s4/0",
+      "id": "sha256:e02508d83948849e1fc47bf77d0c04a726b684b01760f366d02df262ceee1bc2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s5/0",
+      "id": "sha256:bba0b19c78b69edf5d0e6025e4f6fd993d31e492b6623b42cdf2750bda5026ea",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s6/0",
+      "id": "sha256:7f904991ec1f3225ead474f5e4c2afc3c4c410c7a40c679482e13c823de56413",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s7/0",
+      "id": "sha256:f271b97b83a7005ed4226fd0f919701cf70885ebeef6dd5e2b820681d33488de",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s8/0",
+      "id": "sha256:f23d4c4fdc2a70dfa13e4e8430776561adb5691db05691d9388388e9daa83d3b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s9/0",
+      "id": "sha256:2082b8ff102cfb1f57134abd60f18ff139602bf3bf13dab0bb223b712c528dc0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s10/0",
+      "id": "sha256:dd6db80dc09053f7c4e62c7491a6b7863539d02ca0965b1fcbcf32aed3aa3792",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s11/0",
+      "id": "sha256:c6fec0ef3dc77216ba87f2bbb5c5d73c501ebef946aabdf49c3f734f5412728c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s12/0",
+      "id": "sha256:16b3d4fccb0d4bfaec1702a25b5df87f6d0a15bd0d53f99e42529c8ea0bbdb03",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s13/0",
+      "id": "sha256:df3843ab2cb49e6a4f9d60726013bdaf90230f4dca0953acd69eb7d7baa214d2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s14/0",
+      "id": "sha256:e48e917cb4603cd0c56d0b2666f7856719524aae28e99fdd186b956c35316ca7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s15/0",
+      "id": "sha256:1d20923a52cf1c95694eb995796722f942d4ff45d87594de113b80a9624d8706",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s16/0",
+      "id": "sha256:65642e825fd47ab375a0ecf08a78437228cd30406c7bef958b2e066a0326b678",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s17/0",
+      "id": "sha256:762fb8fd1c64a2f7494265b415fcb328c3b78a1375aad354d5879e8a8cd8919c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s18/0",
+      "id": "sha256:34d7893cc298c3050562c013c6ac57e270fd7a7e805cca693e2dd7079ced468e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s19/0",
+      "id": "sha256:baeab0f3cfd126a0fd1981fcdd21953c3498c0d26f99a284e3a72f5307b54494",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s20/0",
+      "id": "sha256:a8182bfe9e76258bc5d5ff0ed62d5a6c03a77878eb8197265a5e01dd953120fc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s21/0",
+      "id": "sha256:479db91f5e60b8c18191a1aa5cbf0c5c8b9e7e57785ee2a4403963a8f5027644",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s22/0",
+      "id": "sha256:b4eaf15b5ccba82bba75875e52a9e85c327a2cc0c53ffbceca019fff54a7c346",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s23/0",
+      "id": "sha256:c26f209b312010146b7e750c1f372689db6a849f409b79f6abec79bb1ae4a2cb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s24/0",
+      "id": "sha256:16662a4e96682830865c27788ddd7d0f34ebdfedf3cd8e1ff015858d6a508c64",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s25/0",
+      "id": "sha256:44c2f1d72ed1a7cf17ccfe870b8fea9bfd826f9aa57cb2f0ee011fea50a1406f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b5-s26/0",
+      "id": "sha256:119e818b99595ff42a762dfb13b7469a53a7a645a54f8cf3c6cd25763a80b905",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s1/0",
+      "id": "sha256:3059f85fecd4561bd19266f198655fe29945bba3e1736136c69d780fa507bf8b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s2/0",
+      "id": "sha256:e8a56b71663a58ded79a0b5b2e3bade48047aeb9c1146f9b4a5b5e10b6952915",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s3/0",
+      "id": "sha256:d1d5ff27f65d132b743373a0ef78d6324cfa873695869aba1db113d03bf14666",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s4/0",
+      "id": "sha256:c90ef08f555cbae5e87d9d2b887d347f67bb2e0f9885bdf1fdb0ed7cca90e4fa",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s5/0",
+      "id": "sha256:6793af5d8e596a16617a5b74565b9dae60f6d3b5e854b5383cfe83be2a6fc180",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s6/0",
+      "id": "sha256:b22aecc6601ce0ef6129ec8b01458cb963884b655e8c49235ef2fd630f2b3e0c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s7/0",
+      "id": "sha256:29a9ca146d37576730b85f11a3c4eb28988fa86daddc33ff2bd1610d0179e497",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s8/0",
+      "id": "sha256:f8d7f1ed0e1401a8414b3ef1d886ddedeb15565c7f2a8be81de26cb5e5749604",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s9/0",
+      "id": "sha256:1b191036f86f05e4d67934d9e2b44ab1cacb8c9d5580fdc6896070e4de835c7c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s10/0",
+      "id": "sha256:1d82297e93730ce63bfdd5484611c1062997499194c8d55f558e60be01bfa182",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s11/0",
+      "id": "sha256:4ace45f294c18fa0796bbc94df7df14f64d27efb5d1198b2c3e7da679bd55ca3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s12/0",
+      "id": "sha256:fda1a2f50529c9fe9dbf6bcd8cacd41e8fb02bfadcc3370780c3c95d4ff887c0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s13/0",
+      "id": "sha256:06fdb314cfc18c661cd51a4fb790a773d906221b9376a6d5dbe2f54f190eb485",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s14/0",
+      "id": "sha256:e350bb7b6f9e09edc775fe13e8877e95c840461e8e39e88262f1a1f487d75238",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s15/0",
+      "id": "sha256:45561da21a23ae2f20f6d0ec1a8e07de5ed46088e5fbd3a96285c3cb08b3e522",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s16/0",
+      "id": "sha256:571f631e7a7dd41bd439f3a5c18cb3df2970c34ffc9a1fda43b9832866dbab3d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s17/0",
+      "id": "sha256:d52548fe8ec6125c8c28f95ec12dd1ab5467b2f71fda0876fc84523fe26745cd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s18/0",
+      "id": "sha256:0f2106bf8ab4985e901499680a6de7cf2030e88bcfe55520601192f5da8fc38d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s19/0",
+      "id": "sha256:d3bedaf25d325d355b909d25d0645a6c8d48578f05f338dd069b966eeff50818",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s20/0",
+      "id": "sha256:363edc4c7a0e07367fdbc6193fd97d46c0793f89ce83329f35c5f37b2f1376c1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s21/0",
+      "id": "sha256:9fad175dc5759015cca0596ecac757dc762a3984f1fdc1767b99299b32c3eed3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s22/0",
+      "id": "sha256:973d4e77c981800cd8f98a84a2ae2630d323357b8fdf12d8e5396add3638ae3a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s23/0",
+      "id": "sha256:007c86743e919dc9d1af96c99b9b4de02b6a45a5ae6189d52ebef6290d6eaccb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s24/0",
+      "id": "sha256:df8e7fd1bdcb580780a318032035f92c929c1ef98b3056e855f4b32e220c826c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s25/0",
+      "id": "sha256:72a462a1033877789f2a077c9ca8a29cca9b97e663d7d34ea1fa9a3c4c8f0936",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b6-s26/0",
+      "id": "sha256:34e7d28ec9ba3398ec7713fa5747718d9766365d2d522544f3bdefe4f10cf9a2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s1/0",
+      "id": "sha256:9b487c3fb3aa41e270fdc607f903e5e2b2a2becb61b2cef66f46cbb9fbe8893b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s2/0",
+      "id": "sha256:5c129140d5183207c7d6f7cf6dad3b609100da5ad4cd9fb6b6f270c1452c3daa",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s3/0",
+      "id": "sha256:11bec5bfe4411f21f1c5371c5b3bf99b3e2ddca55e82664e5a5aee2a0d3fec50",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s4/0",
+      "id": "sha256:b871be1b778bf9caf4f0ccf79c2af960bd55fc3b463b499fcb8f8dec49e4faf3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s5/0",
+      "id": "sha256:a37b9e2791f2a2428097ff88d63d1a4aa159003669907487356bfd03bb670034",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s6/0",
+      "id": "sha256:4de4b673372afcc7ddb2d57e4f8a1d66df436316668088bb159c248ba1e4f5f5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s7/0",
+      "id": "sha256:4b5166f716f908bdd3ee7e9bfdb97f1a31aa76fc21e43e82e02684883df3349d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s8/0",
+      "id": "sha256:c57412f2ae7f50c030f0f2f553019a572fbab698783fde063d91b300d1c5a838",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s9/0",
+      "id": "sha256:f9d8f9dccdf518a8f3a0e6d804e496d9e06f9a88f401fe2631668a566f5c55ab",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s10/0",
+      "id": "sha256:660fb3ea46a05c889bb3242b374c35570cb536adbfa9799e1a0cfbec073c5926",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s11/0",
+      "id": "sha256:5716590706fa4154861cd41fdb29db5b15051ce8156bb1090e0a217bb9c2a623",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s12/0",
+      "id": "sha256:b3912ce09a046e5346287f6ee6a44ae435092d4cf06db6d7bc946684b157c7b5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s13/0",
+      "id": "sha256:fcfeb8464b8d18591eaefedbfae89c53bbf0c02d2d0e3c9d7827bbe0a955d531",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s14/0",
+      "id": "sha256:c8df66d78cb34f640da65b830f76c83225baaf0eddaebc28807d04588d8333da",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s15/0",
+      "id": "sha256:2d428e7fade4d7dcbd3ea10ffdd90d1ec8f9b325ba197f2909cd0ebc70db0e7e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s16/0",
+      "id": "sha256:738339a4b4c0d2f16fe1cb32a5ae28dbd6a1e0ce83f0d792cfa55d110b34ffdf",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s17/0",
+      "id": "sha256:d81177634a3b99e390549c6a368f61c42edca4563264f0618b0bc99d2ef6e472",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s18/0",
+      "id": "sha256:09e1ae9ccbd3d226c92fdcfbd3b128111755be975d2b23a858d6d91c89876c25",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s19/0",
+      "id": "sha256:80fcd3da690d11e8ee617334406393acff36d3fa6851eff5673c8b2d62c09e60",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s20/0",
+      "id": "sha256:3596f40622cab4b1957de3ddaa26ea73dd94d06d928092eb435d714f284b8742",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s21/0",
+      "id": "sha256:6161084a99bdb4fd70b2bcfa4eb964cc5929154ebae2474e60b955b088b61ae0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s22/0",
+      "id": "sha256:6cf6e2dce385cb8bc582d713e8bd05faf674f2f7f67e7faa1c4dde91dead7c9c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s23/0",
+      "id": "sha256:5852ec70f4da1bdd0da2332da2b8bd5af640e7ba678d4ce73c8f62bb4bcdf1e1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s24/0",
+      "id": "sha256:6e81a15365d7e46ee2abb5004d6b17570c4847f1d5e3d5e945ebbd47d51c623e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s25/0",
+      "id": "sha256:467fbe8d131e34aa5d36c00d7e3edc650028d6109391b6b0f488b45260d9a357",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b7-s26/0",
+      "id": "sha256:b2543fe208e6e1405e64352a57924fea35673cb3198e6e21912840473ecdf710",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s1/0",
+      "id": "sha256:0ea373a86afed5243cf882ac8ca0137cf176fef086ea77995d1063855459e151",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s2/0",
+      "id": "sha256:4cd4eb2d498a71c3f17b240ad902e4fd13d24bc19a415d7a6d3ec71cd611b7ba",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s3/0",
+      "id": "sha256:eef1790d6acef71cbd0961c7364eea0ff8cc8934077d67ed54c6e2d3e22d7b3a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s4/0",
+      "id": "sha256:0358af3db0052166868bcdba0b54e4d327a5c088236ae895b46a689eec8d9503",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s5/0",
+      "id": "sha256:bec3919f512f636f70dbdc287fc951832ffaff19fd9cb0432ae12f841526107e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s6/0",
+      "id": "sha256:117c6274aca4ca5ba950bf0cd5e310832660b7f24353f940706cbed9109a1853",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s7/0",
+      "id": "sha256:9a7ad884b8d77f77853c4aeda3935da912e44dfbcf451fc945481f9d73f00709",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s8/0",
+      "id": "sha256:f268254a7095d737f8d49d5d542fbecfacf8b83735c0d24117c8a67513e0a299",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s9/0",
+      "id": "sha256:ff1f75c3890f7e61cd9732ad7ada6018596e5c4b185fe4759234e954e27b18a1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s10/0",
+      "id": "sha256:90ba4f571811ac8c1057215551656262aadfd766789ccb21b7ad8e2ab5f0aebc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s11/0",
+      "id": "sha256:dd0d5f65b540055123f20819095eeb79224f34f68584d88d5587babf4d9f0985",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s12/0",
+      "id": "sha256:601167f8e0bcd3dcd1c1ea578c804901193c3291b719675a98fbc170fb9ce557",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s13/0",
+      "id": "sha256:3235e1429a40a6714aa8491afe9792eacaa82a8f24f8c2bc2ef868724ba90144",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s14/0",
+      "id": "sha256:761c347e04635df058d00cc0023c715877f915dfef94886bb0c341a63fbfa841",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s15/0",
+      "id": "sha256:1eecfc73dab509d3a88e327e87f58caa09101ca6060bdbdeaf97d9d692365fcb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s16/0",
+      "id": "sha256:cd0bef9bf0b229590e0daadab71b582d8330cddeb67f1158e5b2856e5c858efa",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s17/0",
+      "id": "sha256:e4b59f259b7fe3531b7ec0f24f26c862f6555ecdbda84a7238e5e372eb4b13af",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s18/0",
+      "id": "sha256:0bd09d4a9864e15c5ce6d9333abc48f3c037ae7c57677d4d24deed02f53f3cf5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s19/0",
+      "id": "sha256:d86b67e569dedf22df34f97d0e19660503e12a7825bfd9801cd1301dc42ba530",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s20/0",
+      "id": "sha256:1bfe06eccf2ba74caf3d453a7386ba981e9279c29b150f6e44c4e6e3cc389c65",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s21/0",
+      "id": "sha256:f7a2aee2fb498d7da886de3f9ece84d6bf08d630405c9c2e6eeac89f8c02f4e0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s22/0",
+      "id": "sha256:00c2b044f74b9db807de4d085ee722e82c8964c2adbc202c5e3ad30d94acf2dc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s23/0",
+      "id": "sha256:06be92aad6c831da0c588a9f59a529e0553fa9c18517f8fd2652269e3d204645",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s24/0",
+      "id": "sha256:db37dc836413c92e50a754e50b1fea728d08efdf8497de1f5db26ac4daf44ba8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s25/0",
+      "id": "sha256:1e23d1d99db98a3ec9bb8fb33132594fb4e907f68b04f857fd868a58918a4fb8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b8-s26/0",
+      "id": "sha256:11dbe93e842305a914005d5426ead24914d1d51b0fe1310d91dc70ecc32b0cec",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s1/0",
+      "id": "sha256:89b43ba9f63e1247721ff92e4f1dde10b79a906ce53dc852170a1f9786620282",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s2/0",
+      "id": "sha256:13d7c0724ab134cb982db4c231dfc867af2c3073387066eedc80d44ce10e06d4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s3/0",
+      "id": "sha256:d333f3ab2adfd17c451977a5baa43f13bf399f9e8d673460207fe2d67c0bda5a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s4/0",
+      "id": "sha256:b8f980d11597df2a4b3fe3c26e1147ccbae247f6b57e573d8cc2e1c14cb501fd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s5/0",
+      "id": "sha256:57b226de0b93f9cb2613262f92fb602f5b33dc095cbbe5d016e7aa64772ce903",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s6/0",
+      "id": "sha256:e6732a418428723a37322eda125b9c8417c392eb054319415aa782b709f7e436",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s7/0",
+      "id": "sha256:ee2f8e6da50042281b6aee6a79121e24b84575273763f42ebefc40169df7f616",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s8/0",
+      "id": "sha256:5836cd3011b05ea1b20103db4b1727463322e78e76a0cb4fd05a49924f0c5c91",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s9/0",
+      "id": "sha256:7458530c4069725d3ace32d39d3562f9ac0ba8941af8bf5fdf6b6b0b92c14ce6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s10/0",
+      "id": "sha256:bd12634cb370b1f5f4c97673125fb1322151ec02aac79eea707ba57c28c6fd46",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s11/0",
+      "id": "sha256:ea37b8ed840ba4f8a89137d94e3b0033cde91849e3cd2e7a448ee58c3998ed36",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s12/0",
+      "id": "sha256:284cb52a62f14473e9e1ce6885f8eba11c68c384740111376ac37dc043054628",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s13/0",
+      "id": "sha256:44fb4cad147c5cbfd645c4a23e9c36de9a10894d570652e6b9bc996eb6caf041",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s14/0",
+      "id": "sha256:b6989de30e8c996c33a726b0359a644ef3b0fdeeb110984c5ae96e9399c5b5dc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s15/0",
+      "id": "sha256:b59e503c7e958caa05bbc77163e11b875c1782095af022c3ddf784ecf56306f6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s16/0",
+      "id": "sha256:6351085818f697e5c4ca1e48e6efc602923344a83748e32c27a55611f5356b53",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s17/0",
+      "id": "sha256:ae5da0a52f5e119258fbae6c0a2e94b9a56dbeda790909d4464a8f1b62f0b423",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s18/0",
+      "id": "sha256:7a79fca09a6fdea5af3745270023783702cfd2988c48a6f3dabd17d72892e120",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s19/0",
+      "id": "sha256:9141101b6899de12f127518b530c1a7a20800b703711d59951207b7c9e47addb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s20/0",
+      "id": "sha256:0a0428d0cc3c658a0b1aed9e02e5d19623add059789e98a7a0abda9b4aae1529",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s21/0",
+      "id": "sha256:6d57e3ce5ceab2a3df80184feb9e827e6eb044fa3cd010c4f49b9f2befac8158",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s22/0",
+      "id": "sha256:606ceefdb1e9f14b9a38f53b09031516cc08732e8d54683cb9effe0d679a758b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s23/0",
+      "id": "sha256:239f9b6bf0acb47645df120b9f051314645ff8fdffba5004500de9a217952b99",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s24/0",
+      "id": "sha256:1b005e09f6671e36a8ff7e0be4fa073b4ae7c9c3aa767bbf0d414465d9cca163",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s25/0",
+      "id": "sha256:0cd3e26e76fce620dbf70d39a2fc0e5f6af88727e8c081ed5ceba28305066f9a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b9-s26/0",
+      "id": "sha256:e5ef2be9473f363b871d19b80cdb519ef947ea8f183a6942bcd3a862045ec087",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s1/0",
+      "id": "sha256:746e19d02cf266a333a0da5c4eefc66f7eeee4157f77ea9ca3b7ad3e623e287f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s2/0",
+      "id": "sha256:23a19c447870bda55e4a86525a2e6e429720bfd0228962c28e63c52e523194ec",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s3/0",
+      "id": "sha256:d12cc840b294dfa733b6c0329e8626b4937cb0b1b36a9d75015d559a85ee9bbe",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s4/0",
+      "id": "sha256:8eae3a7009f61b03a10cb654c6de4921777549c8b0c831a0319f653668ab57d1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s5/0",
+      "id": "sha256:5920e7b423ef52e22aa31aac95bc955187b99b849f213f8783c235e3d77f5e92",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s6/0",
+      "id": "sha256:7bf8e2db9d372487022798e1d5bfea437f3219e00da0ac08e112f053cc8a5c8f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s7/0",
+      "id": "sha256:65565f17ca464e9d93dfe73162437bcf4c8ac6a62a4385df4b67e323e87279c7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s8/0",
+      "id": "sha256:3b7d9bb46c681ffd9171330e2d7a2e999bc295714e50312f5914c49eab78b1f3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s9/0",
+      "id": "sha256:5c06d3f464ad923defc96500f2a8eca7afc2b175dbcd9362f6e8c8b4826d4c93",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s10/0",
+      "id": "sha256:175180bddce5578de5e45d94dcb3d456062710d2635bf39d8100a9dea665b0b9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s11/0",
+      "id": "sha256:786872eb1f29e22582f7cdadae897ab70a68f1b127e96fdd4647890f25039e46",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s12/0",
+      "id": "sha256:e3048101da15c3f83158a36c237047721ef0cbee1fe1df14ae1529610cd52454",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s13/0",
+      "id": "sha256:f6cd86c7873588e286735d2540b397f3e0d16d01866f61056e11b669f1ee1318",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s14/0",
+      "id": "sha256:306b719f92c0361856c3292cf9075022f82ebfb528f8752638002fad7e6475e0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s15/0",
+      "id": "sha256:19f6dd8f55d778cd05d5dbcce5366e59a8d070735cd3f496e755effe931b482d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s16/0",
+      "id": "sha256:0bd11fab871d2bad42939fc5e63846e758872108728fd28463f7c760c3a59c56",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s17/0",
+      "id": "sha256:ad5a11652386967a48b7088891059132cae34a89f5820ca5170beacf7cc030c5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s18/0",
+      "id": "sha256:3c1a7a99bc2c43712814512472f686cb96a1969bfa53eac3ec631b1b1bdc094b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s19/0",
+      "id": "sha256:886593814de5d7adb4ff1b9a0ce3887b03eff5e124c5a5a61db2c567eee85cc0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s20/0",
+      "id": "sha256:ce254fd6a0db60da5efbd5a9eb5c61845ffd8e1196a27f82775c26de44260c02",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s21/0",
+      "id": "sha256:13c04558dad9e3e2c9a1db3cb2e7c4e532dee14abb80236dbcb101acaf0d67c7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s22/0",
+      "id": "sha256:d67bb4a9dd84e331bf516d02b16a48795107be17f6f372ef2789dbcc96c9d049",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s23/0",
+      "id": "sha256:0d72079671f445549c616b899036c315ff89b42e05eea68dfc55b7b06caed1e6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s24/0",
+      "id": "sha256:5b79b60415206f998ae13dcd2a7b92ab8073a45f97b9254bf8fbcf79014bb4b8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s25/0",
+      "id": "sha256:397379536d326c0846405ce5f82427feb66f4c2f592b1298e9511f4ab6c12f2a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b10-s26/0",
+      "id": "sha256:e1958d29ca7ef1d67f3b1da948fd9cdc943fd414026a8c6d1cba2c85d5bfc5f7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s1/0",
+      "id": "sha256:b2502b118da15558826d8650fb6ebe795bebc63dfd12da97f93d7991db216bdf",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s2/0",
+      "id": "sha256:071a5a1663393ca5d0f44d1e6dda219daa9590f429ed9603603435e3bda04fb0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s3/0",
+      "id": "sha256:d7319c5c37057e8e14b843be00ead350cee0a615cbc17f5051e519371f7948ee",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s4/0",
+      "id": "sha256:87275c37d588097a90ba867c9154ca4defca2bcbcae7361c88203c3a50650fb0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s5/0",
+      "id": "sha256:528f74cf32153f9788ecd6669df5263d8e0ebb91736cb776730e1edb22acbbfb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s6/0",
+      "id": "sha256:5dd0da0dab038ff0478a6399cc030f995a3d22cf7943f3fa1131194c17e82038",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s7/0",
+      "id": "sha256:910212b12c4061fa3ce13d6faea3ba0bbcbea0c64e6c085992d652e399cb03e4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s8/0",
+      "id": "sha256:dc04536fa96a74e8ddf214485da8ba0aa41dc231c03fbf7fff242943b9f1cf6a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s9/0",
+      "id": "sha256:6519a5d9d530ec86d853fbf06bb05425d2e6d69b18d2ad5cfe9ece5d7cbc68db",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s10/0",
+      "id": "sha256:f8138aa61331486d2be6a5e6f66f6af3700b36f1d45e6b8367d6e36904b89dd4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s11/0",
+      "id": "sha256:2ebb5756cafe5d56a8ff45416ff01c923a1f64c1c5bc875c4d70460562281578",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s12/0",
+      "id": "sha256:7db0f194bdc12cc412fe2133bb7dcb9b1067287b94cb637aba8385d3769924d3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s13/0",
+      "id": "sha256:0638c26392f2ce556e613947941cfe53cfba2edbc4eab95c8765cd12c876588e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s14/0",
+      "id": "sha256:30a5cf89d95d64fe65b2ef9228a85055fc644c2369ba1c5dfcb0e98abafc2e18",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s15/0",
+      "id": "sha256:83cfa6235dad21069cd7af79d5158ab048944a3a1eccf3a60810dc338630de52",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s16/0",
+      "id": "sha256:9bf98cfdf957e69e68fbe0fea4431fe3ad9c419f590949d41fc750661cd8c5ec",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s17/0",
+      "id": "sha256:09c1173fbab22af729680ee8432390e2e22b4845f1c8de9b78337ccd6a600077",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s18/0",
+      "id": "sha256:1bf075e19e29251f850691f216694c447a5b409cd18d506ef05909e851755459",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s19/0",
+      "id": "sha256:8c59d77469bb7eee3460b1e2943cf04f4e5601ef069c170364386d6c72e17486",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s20/0",
+      "id": "sha256:5656ca79af2c1b2f26ba306261544c976ba75f226ca7086aca46bbdbb3ecbd28",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s21/0",
+      "id": "sha256:d40777d7ef4e2143ad692e19d107280cd5b181a9a00a11105fa2f9a0adb4d2de",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s22/0",
+      "id": "sha256:b6bd75be51efe6a879865c2b74ccd23db1789b9bbf5c038c9c5eae8c12cc0da6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s23/0",
+      "id": "sha256:517e2b578cc900953480609733ad7c44e11cb8a965a4c1d099c845ce8800178c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s24/0",
+      "id": "sha256:c7a759ed346a8c4464808aa37459d130f7f7f436ca8355444768034c6eb482d2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s25/0",
+      "id": "sha256:74b1462fd4f17435c5d5f2bfab88ec56c9b8477123e0dd07abab692729ce5028",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b11-s26/0",
+      "id": "sha256:41535f20f1da91642af8658960aa66e6e29b31a5a7ff7788a3203118ecc2392f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s1/0",
+      "id": "sha256:40b1df39a199b5307c76807bac2772803263ab61a92e0be7ba03f25e64452289",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s2/0",
+      "id": "sha256:29853e0e17b6e9b8be78834eaa97e9eb965409076f6a94e898cc9d34ff1c28d7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s3/0",
+      "id": "sha256:35a47b09cbd5f658e8847fcb156fef443c51157b6526e2f77d7dd05d45e2f358",
+      "file": "dictionaries/pneuma-kinds-b12-s3-0.json"
+    },
+    {
+      "profile": "pneuma-kinds-b12-s4/0",
+      "id": "sha256:1e71f9a4ac22e93f7cda6cb0129f9f23491b83f34b7051b5c7577a6638f8f2e7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s5/0",
+      "id": "sha256:7c0af6fe55a225f07bc520c0482505c3eee91c70d5d63370e931931c3bc45e9b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s6/0",
+      "id": "sha256:262ce47392a66631444a3784753ff5dea8a1be130c0ede3636ed0bf1d461d307",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s7/0",
+      "id": "sha256:8fb13c6634cbbbae12236aa133b398aa105b47037da30be6bf735bc0bed72185",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s8/0",
+      "id": "sha256:a3bf7c4c0f373ee26dab5a74b6b3f7af53c9d63c6ee1a56dfbe369ca655e642e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s9/0",
+      "id": "sha256:8078d6e011df6e2894564fdd1532005aba14c746c2e4ef38551f44664fae9ac2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s10/0",
+      "id": "sha256:f1b9cb60079088dba01291ecf46fbe01bedc5048d002d7435920124d0d054f3f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s11/0",
+      "id": "sha256:ff9ac88da2e65b05ec3ce59a577bdd455d22f78422cd903764936c9f7a82fbed",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s12/0",
+      "id": "sha256:c5c7082e0cc37641f530ac893a084a009c3492480e5d3946ae86465e2887b269",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s13/0",
+      "id": "sha256:d3284a1573f59b50ee81eebcaca429c969026c6b2d32ef37fd74338cc5948eac",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s14/0",
+      "id": "sha256:be24bcc89b6840be55c7815c238cbec95116377f575a2d41c13fdaab509559a2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s15/0",
+      "id": "sha256:fb8e36afe4a7aec5249680c0be3bfad6ccba869b73b82bd0e9033ea28d699542",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s16/0",
+      "id": "sha256:478800964991ac0fa47174cfe91f15cf37209e64291cc9e2243eac917704a490",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s17/0",
+      "id": "sha256:702fa6adef15d3e4e72f55bc7509c5e2ea480f12d706f5b110767aefc74dc2c2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s18/0",
+      "id": "sha256:8a1a4de6cfd56ad2783bc89c0709831156f6834b0c0a3cad968473bbecd3d7bd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s19/0",
+      "id": "sha256:5c1476d84a143d8844988e5713d4e2f9567732581ff35773621252a22adbb5ec",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s20/0",
+      "id": "sha256:22061789a45d0bb81fe88db2c4f7b8e10704e504e2586752ba97f7c5f031e6de",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s21/0",
+      "id": "sha256:afc2fd69c9037a2401d4bbbcee1ca99f39445ec5a0c9b7b3c0e853d192205e06",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s22/0",
+      "id": "sha256:b2cbd28f6127b14f3895cb87cd46e608f18c8c1d929a855c31bf3dfb64e2222d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s23/0",
+      "id": "sha256:5ed5675aa2da7d37c67578a94841d53dd6227303ce5165808f6fb028f6fa1f03",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s24/0",
+      "id": "sha256:f720c96a19d3bae01c2048e28f2afec081e53a37fd4ecd54199c8fa3361c5efd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s25/0",
+      "id": "sha256:9d272b94d0055b058965ed82d34a00a45994b9486371ad738237c0729ef8b56f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b12-s26/0",
+      "id": "sha256:dd3b2027c1aabe8faa463a47fea83d0a9de6bf062911bf7bc4e4bf421af47be2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s1/0",
+      "id": "sha256:fcbffe0706d1c95bf41ffd72e8810277eddc58ab3536a0e66354ee536c95dacc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s2/0",
+      "id": "sha256:3a9be6539decd7d080bb3578b40551a0697d7cb0a0f791f870c667edb36a6690",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s3/0",
+      "id": "sha256:0ceb5581d8ae115ca8fd303aad780228a546906f841c55ed343f74e7310fea95",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s4/0",
+      "id": "sha256:452549975c7d6688bdd7f95f3b6274bc72f4352a1dcb3c076d6e561e5cb9a48a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s5/0",
+      "id": "sha256:0e94764e26e339ffb496a28f0df4c7437219c5ab8fb82cb5bdb26c6446678a82",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s6/0",
+      "id": "sha256:2825a6d2aa2c4e6e88e8ec51cfd26ce25849d7b1cdc8fc317530add59229e200",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s7/0",
+      "id": "sha256:a8fd28324e7956ac442f4115b1f2c49c30a6d2dcf027a122d1880e8d44f02bbb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s8/0",
+      "id": "sha256:835a72d93846405cb1888c7c0f920c97f2ac7f733bd3cefc231ca34d4d226e7e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s9/0",
+      "id": "sha256:7c1b137e1b34da245baa1d6197a99971925a204df4a271145137f4f3997aa4c4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s10/0",
+      "id": "sha256:ce2db65e4ee248d6010f37fb5347cb2b7463c126169bbd06a1581d0a45086c8d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s11/0",
+      "id": "sha256:7f7f5548b01de3af40a564002fa5881688cbc7e0802d1e5df3bc005f3b361e46",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s12/0",
+      "id": "sha256:d30d377d693f142eb38d5c5905ba15af525e0b4633f1d0e111ecab19ee51022d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s13/0",
+      "id": "sha256:8edb407e7addaa15c5731cbdd928885789f8b356a9f8cc60f9839274cd246f0b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s14/0",
+      "id": "sha256:763b330c6de870ac40310aa9f6b295f3b60e0c355c8fcd1f26319fa62d3c5446",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s15/0",
+      "id": "sha256:79a8cda88ced8492d81b2effd89fe59d01ce9e7c53074f2d488f30378de137d6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s16/0",
+      "id": "sha256:d4f5c8116ae289e78e11fe1f3322bd30b99a85e088ea74061f8f370b149e8928",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s17/0",
+      "id": "sha256:6de5343fea32bdaff45e0624c488ed1ae1eaecb22826655112746733d6014112",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s18/0",
+      "id": "sha256:e37f759b71e93db99e9352fe8d017a9b02c0d54c7dab82048381efdad0aa4e2c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s19/0",
+      "id": "sha256:aec43b47ba227deee7533dab5fa53357f2e12ccaf52e9a5d8dd5cf2726448beb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s20/0",
+      "id": "sha256:44e09565fa435233d4b8210d8d797aee453b20637ed6b3738522ce6a113ec044",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s21/0",
+      "id": "sha256:0be00aa3a40452ad30db5186ee35363c2d61b1baf080bd80f3d3ac381d12939b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s22/0",
+      "id": "sha256:dd4829b7b7f644278e3220487569b9f2717cc5c9c0d21fdf641f88d74c3963d3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s23/0",
+      "id": "sha256:acfd50a7f3af843901a5b3ae25d35d1a400ad586ce99fa43593ecfb7efaae669",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s24/0",
+      "id": "sha256:d1ebabe0a59081f95f733bb166c38b8249d8626f2fd3676b12194d03278342f9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s25/0",
+      "id": "sha256:9b73055405adbd2316a218afffc1ade7d4b6bd302803461f5e75d3b7172df4c2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b13-s26/0",
+      "id": "sha256:b2517c7a4bb82bb74a57c5432b8018666e4ff84aeec5aa96989c9d610403578d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s1/0",
+      "id": "sha256:6f679d0f494c83f0925731a56e347ed3a8a347b76f87a9def594c686e1859976",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s2/0",
+      "id": "sha256:fe6b23ae7e5b84017d7635a8ed97b1713c1c9660ede2229e73f807690032118a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s3/0",
+      "id": "sha256:2997895071770919763d46d77133ddc590842fa13a3b714baa20042a6ca3e72f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s4/0",
+      "id": "sha256:d2286d06ea921a977aa02f07cea48d194d02654acc22bb46426fca26d580ca98",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s5/0",
+      "id": "sha256:5ab280108f49291bf71927834fc3e8764134ff5b082d423ed3d611e4bf374c59",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s6/0",
+      "id": "sha256:89501488e42cf851666d1d8ae450d20b347494ee709544deef0e196b90a96fb4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s7/0",
+      "id": "sha256:ec4ed8a52733b829993a73efcb2861f3a3856eaac6991349cb92c5073727685f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s8/0",
+      "id": "sha256:54dea9df410e0f2339200c9e59fbab09587777e02a828d8dc556fce6763185d7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s9/0",
+      "id": "sha256:65f1afa4a0b48237ebc14d8c6e7dfcf3e016582d444943b4f75d07da8f62f6ba",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s10/0",
+      "id": "sha256:1fc1d37f0f2b1e4ad258d12b221afec4cae2edabe55ee6aec4f2e38418e31e83",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s11/0",
+      "id": "sha256:2df3bfb1cd92924d92ddb47a6d9c16f1d63705ad0f2f080d0b39a52770771541",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s12/0",
+      "id": "sha256:3136eb7f41162d65855a739d70cb4cac869b7effb8f6454e6ce9208410c8f549",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s13/0",
+      "id": "sha256:33a5a9577708c4c3ac0bdb5da38ad7fb7b7bfaf25cf98c995c1cc07957bdab13",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s14/0",
+      "id": "sha256:9396b5c6908375b126dd1552fe2e5137927078841ea765d89bfb4392029b6f7a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s15/0",
+      "id": "sha256:d2d8807511a63e7a8d95c56db446e81fb69b9592cfc00a8415bcf4d6e1840222",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s16/0",
+      "id": "sha256:5fcd19911853f7fb39b2f61f168f9d9d1cf06527628327ff114015009a16341c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s17/0",
+      "id": "sha256:f084b655b6001ee4e222c0d04399584726460151b673eaa66c8e73b2dca427fc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s18/0",
+      "id": "sha256:cda74022a6a5ef17ef3bbfedf4b01a3317262f2b6d216f53e8d86656e7002f1b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s19/0",
+      "id": "sha256:5993787c25e16044be2c170e3d32cf8d503f0773c3320527cf0e3ece99af71b4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s20/0",
+      "id": "sha256:488e7110684ca0338c7d8e55c1f6f16259fa1f8b28a8e60d808b8a447480962f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s21/0",
+      "id": "sha256:f52d9c764cb2eeb8af012995235f7af16c4bdc4b86b2371e4d8249b53b24f4cf",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s22/0",
+      "id": "sha256:2cb49a2eabd9f06587ea568798d27670bc1ec1acc54afe321a0b21a2b9442373",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s23/0",
+      "id": "sha256:09302a73d30a17efebdd61985a8422638dcbadc8ad28665d9c389b9b6d845e81",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s24/0",
+      "id": "sha256:19185727ac225a3cdd265135fefb58e760a27614d6e37d32b786fc6757ab7013",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s25/0",
+      "id": "sha256:6be245db0a27d9d64598bb44a1e7a71ecce173341c0644cee5f34e136644f389",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b14-s26/0",
+      "id": "sha256:d705670b13cbac80c9ae6b5559ff540982b0ba71ae2daffdddf00d625cdfedf5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s1/0",
+      "id": "sha256:1a6834c3c1009592f929208dbd68ada58e85e7f374b54bd14101de37a8c97088",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s2/0",
+      "id": "sha256:880b8124ec6424bb5de0478cf37cc6a1aee469615d782cf9738833ec2005cf10",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s3/0",
+      "id": "sha256:8f40f676c219ece34482edbccf6d7da813b1ae54a9b26893c1be73cf1f611275",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s4/0",
+      "id": "sha256:0306df995bb7c6b4a95375364088fa6e30e7a4658db90252414e7114536f5cc5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s5/0",
+      "id": "sha256:81b1c7d011f041bbe10845936f4a4634f3ebfd415e7ea9572477b2cbf3ad861e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s6/0",
+      "id": "sha256:838d8c57a504b147d1f1fd184f8a702b1628e340f77f8822de84f150528b305b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s7/0",
+      "id": "sha256:0613cc0ac23cfece812c4eb190feb09313f88ac9703a8bcb1e031060279d6c10",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s8/0",
+      "id": "sha256:3132645bbcc777362874fc838bd8f8125c09a4b206c59959f68d6a34b3c01344",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s9/0",
+      "id": "sha256:f9ff9025f221a1cc4c1e8028ca8b8c1106a9854e0a4872f823112abf2bffd91e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s10/0",
+      "id": "sha256:c5f07a68989a7f91925442f9f8d319d96178abbccbe33d1fa2a4222d68a884a8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s11/0",
+      "id": "sha256:6fc5958ef7620d01e5c652f2463205e6c9bf33b99c3bef8d8e40c7633d1aa043",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s12/0",
+      "id": "sha256:6bd0a165b839357b222e0895c9c7175a6aa0fdeebc7b13bc686398b6dd6186f0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s13/0",
+      "id": "sha256:4ac7fc010b958582e0466039fd05ea8c18ee68ac72abdf7be0e646c03fe23bf5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s14/0",
+      "id": "sha256:78735587f84a4d23d43b1c499297a2e6f995ee58a31f018903fadf4636b1314a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s15/0",
+      "id": "sha256:2c8bf7e61db3b96085175888e9be28fc9cdbd9c5c57248f1759a015a619fb257",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s16/0",
+      "id": "sha256:65f64ed7eae3b82870ce0b7297ea4632d5ca9b6c3ea98fc88e90187e2631093c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s17/0",
+      "id": "sha256:f4706cf8ccad86bd6161d6e0d40454db9e2419b26beba944bb1d7b934789655e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s18/0",
+      "id": "sha256:81c8ba383c279f7f74868458094ec156eeb3f5bf1927cee6c483560d85d9fde5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s19/0",
+      "id": "sha256:c3edd568d27c093056a1ba7c3c5fa956089501b8e173a59c833b992aab0661e4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s20/0",
+      "id": "sha256:31ad3dabd489b88180d3a38bf3c2a23a65f6136e2e201906084198960ae79b86",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s21/0",
+      "id": "sha256:acd600c51bb941d94f516e63d49bc3d3e221ef218570d784ae037f052779854e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s22/0",
+      "id": "sha256:3874051022416aca4b0447de64dce15483febf68000945db0b47a567fdf2e632",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s23/0",
+      "id": "sha256:3bae11d44af4ec5ba8d0df6f8872e57e8a63b51a54a75c13b73c562dead50b03",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s24/0",
+      "id": "sha256:890dc89daaef594fc511d46bd6c85a1d887cd66f8c9d687893a0838dddd18768",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s25/0",
+      "id": "sha256:9746bf2c491ce6d0d0e8e2208ba8ae2516290388ce5f8c350d5d9fdd7691d29c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b15-s26/0",
+      "id": "sha256:dee6f7e1fac39fbec2b832f965cf05675216ba8e028079762d6f1b51ccb90550",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s1/0",
+      "id": "sha256:7046b7b46eefadaa1fe6f7756789e5038cc36232038ceecbfa7cadc9d871b971",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s2/0",
+      "id": "sha256:f5a2952be1bd3a10e55fa0e512172c0488fb941db95a8f505eec733eb6c31575",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s3/0",
+      "id": "sha256:a718063c9daefba9ccd7aa9ed8f7746fcfa0659df4927ee5fc00f228c9b766d3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s4/0",
+      "id": "sha256:918af7459ccd8e6a77b4e8fcd5d7e3ee6eb981ec3487e550d575d5e67710fe76",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s5/0",
+      "id": "sha256:4a81eb21c842b66fce3d0012a11dd266efc9c9e8aa50a1c83ff827bd04364c7a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s6/0",
+      "id": "sha256:864ee103271f5fb35e8eb2cbdbee3c46e1b877d17faef8f467ff09f2f30d2da7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s7/0",
+      "id": "sha256:b40b6841dcdcdf7d38a757a00c5c83577c54404de301adafd3cb9983dff29746",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s8/0",
+      "id": "sha256:a5eaebad3cc903f390ec40d5bf7415184247d4b4119e879bd5343031cc419682",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s9/0",
+      "id": "sha256:591a767d588c33e2f81b9e78d282a09b9d788fc7b6d09a632e7ea43ec418a885",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s10/0",
+      "id": "sha256:a238f5ba9dd5c5292bdf4ee5adca491c129f79878be3ccd64bac517aff3f43c0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s11/0",
+      "id": "sha256:800ef61109f345d5b05f3b56c20e91316b4457899415c6bf3bdf172529a72a73",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s12/0",
+      "id": "sha256:7092accd16c52eae2642fd11b6256e9a35815a0aec063eb61532f9bf28b6aa55",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s13/0",
+      "id": "sha256:b80d511f3ce9dc8bb939aeb582a8733c65b70eeb824c83ca1e0dde580712a2de",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s14/0",
+      "id": "sha256:ac5c5ae39d3c62411ad410cb714e952f50229f47d7fc4bdd25d61c86df64937d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s15/0",
+      "id": "sha256:6f32fcdf5a68152b5ff6e73b42cd484abf91ba151b13e6143a762380887b60d5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s16/0",
+      "id": "sha256:f19283d7c0a20282e65f252d0d89ab87264fd4fb1ace1fdc2f4ba5a0f89c182d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s17/0",
+      "id": "sha256:22cec7309fac2789f02a6c2b0a287c6dfd0914e0e8e67a521bd67f54a7953197",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s18/0",
+      "id": "sha256:ee03555bcfad35911ce712e57e23922a6b443cef40e2a27e33defce8dc5509c1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s19/0",
+      "id": "sha256:bcb4f8f07a0d12977c66e19663486bb1c5be237390b7cc8bc208d58fc2dc34e4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s20/0",
+      "id": "sha256:fe5335d5c42c72b0f813aeb8f063263364d300303bf6642375acbe54c6fb3e82",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s21/0",
+      "id": "sha256:e9cbae579c0771408718e2b8c9bcd651a89440af9b8d05c41f996f2c21627402",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s22/0",
+      "id": "sha256:c136b8017561e9647a5ded6fc28be800522169633fec7093dd25cf0894410582",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s23/0",
+      "id": "sha256:c39ac8791ec5558ee81f681846ca3c9f54349b7f00bad858e4029aec63a42de5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s24/0",
+      "id": "sha256:f8fd21df282a1fd6518eb28045d47833a18796259632cb816ee605b42220a1be",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s25/0",
+      "id": "sha256:5606195e8d5858d53af349a77598cf8f4878528659060ba4ac30c045609766d8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b16-s26/0",
+      "id": "sha256:8924c363d373e732c3deef5df1ddc53b5dd9b3750ed2ce485868a216aee19d80",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s1/0",
+      "id": "sha256:02719f70e4c9ffaf093eb47b820832de48c7bf7e7571a0270fbba7c456633925",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s2/0",
+      "id": "sha256:0bde3530be3fef4a1c97259ba819b3847a12b95750cffa1ee45989dc3ad1b9be",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s3/0",
+      "id": "sha256:eb9b0ad0dc17daa331a18ec98abf352b5e550249c015ac76fb4a40b30ad4444c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s4/0",
+      "id": "sha256:8a005a48858ea835d50e0857417dab8f34e669b99fa1476b8d9cb70dc9c3dea4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s5/0",
+      "id": "sha256:3f27a5e68f874b9c447c8310a79ba583560153407c0b429890a2bccc2259200c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s6/0",
+      "id": "sha256:6aef6c9276b42e7305326e1ebbdbfb2ba6d80929e9b0938c5f3409c8c835341f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s7/0",
+      "id": "sha256:d92b2e0085ca08e7bfb0706336f54da6dacb01511ed28333a25b7eaa5eae33dc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s8/0",
+      "id": "sha256:1f6a10af680e2fb0f799ce239e161e816e2ddb6d0d55ffffab78c5fd2f38aaa4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s9/0",
+      "id": "sha256:4c82f169a9b780045ede6607df54691fd8bc07d35e72f69eb891a5c50636e6fc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s10/0",
+      "id": "sha256:c4de92f6abf2e9c64e161f07ea01cfa6311e3fc785607aac80701c89b429c7cb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s11/0",
+      "id": "sha256:74d35f6f6daebd69feeaf7d85c330e029741d50807b191158ec4e168c0cd048a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s12/0",
+      "id": "sha256:4f13c661e40fe9a3b22598eb839ba0d60e1a76a115fcef435b932771f1adee59",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s13/0",
+      "id": "sha256:8355ca0f72e86c77829961880edfa7937b66223e38a038d87faee315776d36d7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s14/0",
+      "id": "sha256:2e3d023ff3c88add12059f62c9ba3fe9e52e78e9fe246a7a984fa475db0e449b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s15/0",
+      "id": "sha256:a21d2cda92b352d1db4f8f65c7f14606439831883ad96798529f891e50fa0820",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s16/0",
+      "id": "sha256:de1e3fec9c04c843ce29f60316680b7b8998fd2cf5f468f8b536b840d89a559e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s17/0",
+      "id": "sha256:5dad9cdf65e82ef65485618b08e1f3e9af92b1d213b663c67264dd28f959f825",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s18/0",
+      "id": "sha256:fb02a3a370fc5e664b6b1f32bdc84f3dfd3b7d19bcba851f0002131f24415ad4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s19/0",
+      "id": "sha256:83495a334e679716d712e790a24fdd379a7dd9f3d19d93129c28fec658830503",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s20/0",
+      "id": "sha256:e2b517e1c6a7fc752b1c6a0984d922e05a900b786a6c2e65fc5327abe7b37810",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s21/0",
+      "id": "sha256:848894efb6c74255c5c4025a0288f1490a9ba817d294646af0d57e2927b34618",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s22/0",
+      "id": "sha256:db67bcb92d7e7bcd4d5a068e574107c41108377e8c827d447d5a4ff94fc7adf3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s23/0",
+      "id": "sha256:a1930fe2f1368beabea3cf9a524f90a6945de93350c6de7cad56e7da1fe2ea14",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s24/0",
+      "id": "sha256:f65217a057648ab16aedb563f958b3f5a3fdbd7d69ad351d3c7a1641703b5894",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s25/0",
+      "id": "sha256:7652a5e771b4f37232854f8c03077040f2084c03fce7415ff68fb986820b7cd6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b17-s26/0",
+      "id": "sha256:c3c4a1b147a0a50e3feb7687d4e05e88c2a16c98553928976800618c6414a8f6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s1/0",
+      "id": "sha256:d7078f3408a66e02459e64d744974b8a4faa2c848fd37c2924259d48d069c794",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s2/0",
+      "id": "sha256:511417107a11b14e6fe269ad74a63e101c4d56e8fe8406eb5284e2b6cb1a674c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s3/0",
+      "id": "sha256:ad6085b9c2806ebd922501469d47902bf121d81775b772477d899383e88a5278",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s4/0",
+      "id": "sha256:dd9a651a4ddcb238573dc4a125738a1b990de02ace4b3165bdc89f16ad21f24f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s5/0",
+      "id": "sha256:989d9f2dfba214d0930321bb7d90c6cec56de9df0635aed4fc739bd3c855dc36",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s6/0",
+      "id": "sha256:1e467fd5f9c0803da9c3204ca97f03296a22acb87ad4caac9f6e19e684fbde52",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s7/0",
+      "id": "sha256:d6983a905b45bb50fc7670aa8eb97058e484540db4b71ae717c6c90b009eefce",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s8/0",
+      "id": "sha256:875101c50205439d580bcba823159575736abbc22873330f26148db60ef1fc92",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s9/0",
+      "id": "sha256:149873cd46d0140a33d6d3e1c926bc0f98b6bfeefc907ad7300f69cddd568631",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s10/0",
+      "id": "sha256:9c3d0227384a6f97dd30e7d5869628dea046b26142912c7419d5b6c0d0d57408",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s11/0",
+      "id": "sha256:584c709ca403720b8723de76665fc46a53bec5b2fc36e792c634d54453787016",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s12/0",
+      "id": "sha256:ddcc9e9c73014484bbf0201a8dacfff4214db029601f06202991333d6fa4790f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s13/0",
+      "id": "sha256:3393438c471386342957aad3b5ecf3700e8297e4de09b45d173c4a9fb536d306",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s14/0",
+      "id": "sha256:4126392b36efe4e5a6c936d278130c315524cf9061ed61944ceb55e9e41eb9c0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s15/0",
+      "id": "sha256:ee0e6fa7a1749d0a3cba513e5587f4bf328e4c4fc4b5a5717a6a071889f03165",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s16/0",
+      "id": "sha256:65c6c424f1482001489b9d986b1c2a2d7dc0d03e10199078d155db6bad2548bc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s17/0",
+      "id": "sha256:e39bd526654522bc5e2dc3aa45a5642579b2c853658bb1f839d4ffe2e4f243bc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s18/0",
+      "id": "sha256:3f37c3676f5763be525222f89f699c99438bebd5550d3c1f8bbe5aa3088cb17d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s19/0",
+      "id": "sha256:b1f452139fa0c332f08bfdbc47a6c1b96f32975a755622cbf62c99487eff54cb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s20/0",
+      "id": "sha256:c9e26c531762658a1b182c46a2777477b7c6a5fdb63e25ca5efc8e3bd1105457",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s21/0",
+      "id": "sha256:97a36df99b9307a578102b031912f93761bc595314c0e62106fc0bf7335b6671",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s22/0",
+      "id": "sha256:0cd4dbec3ce84198d3e535e8625f651e75b8aa12a1abeb08abf8c61ba4f82c75",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s23/0",
+      "id": "sha256:1f333ac18ee9101cf2cac1c803fd026c6160424751531aa5de282fe854c92957",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s24/0",
+      "id": "sha256:8ec4790617bc5d42538013ad03e2f57add2ea9e098cabce20d596658307d529f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s25/0",
+      "id": "sha256:8d14d0e6dc374abc6103caa8b46bff4511c10f994aaf2df352fe0e2b733a2280",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b18-s26/0",
+      "id": "sha256:85f244cf5a82144a7c125b09e763490aa72c3c6d3052a52442bd4aca41879d2a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s1/0",
+      "id": "sha256:a1358547919a82761b2d1990834736aff76f5fd410e06131184312897d1a4472",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s2/0",
+      "id": "sha256:39ae8a9e862173db13869501d83db12b84e773d9689912e6753ebff841fc599b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s3/0",
+      "id": "sha256:bb92188459ce656a02ff2d88dfb1cb45349049e99b4a12de98c531bd7f517e55",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s4/0",
+      "id": "sha256:6ced013e0c269958f762b4d1bdfff68fdaa487738666302da6edf92c14fabede",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s5/0",
+      "id": "sha256:194a904d8d3bd69d8a125be74f2cb4ad84bc9ecbe4621e0e2c98dc0323a9e6d3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s6/0",
+      "id": "sha256:9ab4718c83eb9543ac2e454a2c50dfb969331ad617896b5d686993175775fc32",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s7/0",
+      "id": "sha256:ad7d8bd927e1663656a733b8e1a12a3cc16e41103abf21d8535569e4d3b77bc1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s8/0",
+      "id": "sha256:4ed5236c783b1bfdcf5f733c90531f414ea4d36c4c2a7e9b2bb9c83f5231e30c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s9/0",
+      "id": "sha256:dba9042da596e0a11fc90c966d0dcd7484077e1fb6b7d091b0ffc67cd27e584c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s10/0",
+      "id": "sha256:cbe093af93f3e7465294b8cd584d6dc98253e7fd949434bbd976fd28b1b54aa9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s11/0",
+      "id": "sha256:8d054a9c855c88bc650ecfb5db38ab32dd175ccee75f4f99a4e58c89272efdcb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s12/0",
+      "id": "sha256:ed5d86603a8be611273cab37a739b6be3a172df0e4765ca767cd62eba19c3a23",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s13/0",
+      "id": "sha256:5792a45a11d92a744782578f656ca9bd1c949a2d924ab18b13a42e92c7b1014a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s14/0",
+      "id": "sha256:d2ef12effb1754b0c5068c03665cab410aedfa2d8416a5731acac6f9edfaa812",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s15/0",
+      "id": "sha256:b44356173aaf610d9b9db955b8d1510bdbf1bb4f01aef9e6ad92439b818f349e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s16/0",
+      "id": "sha256:e38d7a99758959206c1513d09e8fada8406eb00070a676c7925f1856d6f29770",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s17/0",
+      "id": "sha256:6bcf0d6766fe51cdf135360c714a9d97132673795e62a5d956135fd4c354ebc4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s18/0",
+      "id": "sha256:86448067518c80b8561cc1eb9153bf827635b5a167f79ffaed61edc08e720bff",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s19/0",
+      "id": "sha256:34c2939184baac7ac5d4f78971596042cb6daad0ce04d0b328d40588f9ae4de1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s20/0",
+      "id": "sha256:edbfc06d347014fe6d366da8824d336f3e168ac7b8f1dccf26b6a0fce64a9814",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s21/0",
+      "id": "sha256:674d4fd1c5d3cb1e550f20a638de9530a7b6130f22c4b7e64e6652f4fd007f96",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s22/0",
+      "id": "sha256:93e7f1c97aa5d73c942a39a51d57316fe72e5da5233bf25fb5a37acf23b86274",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s23/0",
+      "id": "sha256:f757d806e563cf07650cfc5970a2c380cc1d1def338d649526a9a256bcc0d25f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s24/0",
+      "id": "sha256:a3f0cbf7645fbdbe1a56af833f178ec455226f6c83918f37b0081e2eaf9df651",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s25/0",
+      "id": "sha256:7f53e255e103e0884d64e0f92725df3ea1b2355f45e250ec0f12b404b76fd607",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b19-s26/0",
+      "id": "sha256:2fe2bc82102a045856a52a7f917afe1b5998c757ff78f4e1bbade1fff337e936",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s1/0",
+      "id": "sha256:e442320af32ae43407fb585458abf992fabd968f78bed2b1a6308389494504c4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s2/0",
+      "id": "sha256:cafae509e54067b6be8095bc7509451b746b4f2eb69dc200eabf5d0f1c2005db",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s3/0",
+      "id": "sha256:ffa571fa7b0050b523f35fbd61021feef69d97c5f3641905de3daea1d5e4cfd8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s4/0",
+      "id": "sha256:04300290134e96e29cae54b99b6d49b1e420f0df1b1a85111dc3d4fd78bd8ddc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s5/0",
+      "id": "sha256:7df5f54a4b236311fa1c1cdcb637bf9e5edada71082e611a4aca5cd8860c6714",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s6/0",
+      "id": "sha256:b24b7de8b93b6b03feaf0600f0957a64b36fa9f878f0e1888cfa0465a0022c51",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s7/0",
+      "id": "sha256:836fc3b3ee1ef220a878677a8f80d6e80c5ee91ef581441bead4ae048df63229",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s8/0",
+      "id": "sha256:ae4feabbc4ceba0d509193f9cdc3492b331eeb07a10a959a7b3e789ab0878e18",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s9/0",
+      "id": "sha256:8362afc4ba0546961b5e54c6932d4cb3c9ebea205bb987c75348e35c2a7da550",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s10/0",
+      "id": "sha256:c47436eff8e76ea6a958ef15031c8640e6f354085dbfeff7a75e54f24d720203",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s11/0",
+      "id": "sha256:1b4d2a4ebe14e48e9ecae1bc658003ef629a26e5beae9c4d7ef84e4fcbe2a964",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s12/0",
+      "id": "sha256:19ed45614354e446708ae0d5baf3f28b1abfad7cb1c4d1fdc34aa7c099140919",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s13/0",
+      "id": "sha256:5accbd2b0c51bcca6c2f84c20f1a0d0ac6528a6caf1ede7398e78a3fd56442e1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s14/0",
+      "id": "sha256:4f060a9d56bf761ff67953236e23b50c1c448f0829a7ea623359bf3d9517b68e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s15/0",
+      "id": "sha256:f766ccf28012a9716f262ab0b9c0aab101ef04cc1ce7f22d876228009c9bbde4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s16/0",
+      "id": "sha256:0e9c4492e74eb557f164f38ef48a0cafc01315865b10008e3a35532194737665",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s17/0",
+      "id": "sha256:7b606bfea39663336369ef82086b2c55f6087379b7b269d6ad0b7340e3b019d4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s18/0",
+      "id": "sha256:abb8ffc7bbe84d3c3daaa9bab6d54fc06701961b808f061d6c53e70b908ef2bf",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s19/0",
+      "id": "sha256:99c3adf13aab26797095fce19f41eadd467175bc70e4396eac685143fa2d5710",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s20/0",
+      "id": "sha256:58aa11cfe50511789ada09b1fa1de0d1939a36cf2c6f48fb6809b666db366364",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s21/0",
+      "id": "sha256:a43a56ba4f6d35fbdc8c61a739ab1ef22ccdbb9db6fe940c76958a4c2207509d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s22/0",
+      "id": "sha256:3a24a17ea5ff1610580aee2cccf65ec40f82dc2dafb4d02a57278f2c13f19919",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s23/0",
+      "id": "sha256:29f04f60b18cea57b74642457d21c8a34da68a86ba673aecbe194dcf1c7f3d04",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s24/0",
+      "id": "sha256:4e2feb1751688a6c312750f925c48482a4d0db55c1a181ffb76dde69228669c7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s25/0",
+      "id": "sha256:90905222833cd9bb04273207ea685aa8fde8a962841fab24412ec8e8ff8edab7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b20-s26/0",
+      "id": "sha256:b36e122af02873d355de28113b088c353245fc47a9fd958052e7a128c69c9837",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s1/0",
+      "id": "sha256:0fbc17236dc905ae410191abcec96f707e5a50353aa145ed09d5323a63fa1c74",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s2/0",
+      "id": "sha256:12b7d98da02227b19892b3c76cb5e26ce2285fe0bd4389002e3f60157c9f3237",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s3/0",
+      "id": "sha256:e2af91185abc67c5dc0b91f15b5dc3f09f5af0aa13bebbbef23bde881eb9e750",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s4/0",
+      "id": "sha256:3a8c1a259035f9ed8d64f6ef65c4391495e2c54024e2e624f2666e2a1d3e1fd4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s5/0",
+      "id": "sha256:82042c41473b4fc23b079f8ea2e2613383dfb00abb15c29b69c43389f2ded85c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s6/0",
+      "id": "sha256:581bc95680032919fa7f827d355bf884565348938187639035c25cc303f8b339",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s7/0",
+      "id": "sha256:02f1c7dbdac1ee4045056e820889e483050b3e94be40670887d57f3e43eaf420",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s8/0",
+      "id": "sha256:24ff3d54409e13d7333df9ecebb7f41f660fb3160312514fac84c0dea70425b8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s9/0",
+      "id": "sha256:3a56696acb3b12e36649def0cbeac351149077ca7e1e858e1afa6fb269ad04e8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s10/0",
+      "id": "sha256:ffc58c6a8862f0aadd0f2007caebbaea106200cc31811676dba6482d850242eb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s11/0",
+      "id": "sha256:082eb226aea498cfad181e4e724d2372c228fbbf459beaf81d91525b9a4986cc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s12/0",
+      "id": "sha256:843576a17de8505f23c4f956f273ce39aa1e5bd69cc55440d3c8954c64e8cd4c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s13/0",
+      "id": "sha256:4e1fb23448b86fcb7c7e0f260d7674c21bc942304d7cab3e73951baec40883b5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s14/0",
+      "id": "sha256:ce1b788707805e67fd9e681ba69fe32cfcbf464d05a36294b445604b86c35ccf",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s15/0",
+      "id": "sha256:53f1c54217e019fec786593539bea65c2de0655dea47614dd35ef1c1d881e58f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s16/0",
+      "id": "sha256:2b5a7d03df99275d8d0661c929c9ec6e8f820c1236bbf0125deb2730a9462681",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s17/0",
+      "id": "sha256:e34292b28e9d8074cb24f4dac657e04be0bab4d11aa49c92130df1a46375e7dd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s18/0",
+      "id": "sha256:a77bed2eae349951cbd4c0aca734cf20981cef263b7f8be14a6abb2de5e1722e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s19/0",
+      "id": "sha256:9670f4be920629fffd64de94e496555997c6b162d7d9a2c19b7d69fdbf06d7d8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s20/0",
+      "id": "sha256:c4dab541a595279108e8f60809c60a295148e133beaa2372db0e003363b8dbb7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s21/0",
+      "id": "sha256:7ea29229b41d9850062182f4eeb5743d9f15ad3241304499ff9d589a2a2020e9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s22/0",
+      "id": "sha256:12f8c5e75e394245aa67204b9f780ca5b571ac08441c475b38e36ed183f8dcc6",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s23/0",
+      "id": "sha256:08457b40b937dda76da67f35af086f87aa834fbeeb33b20ee975574708f0deb5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s24/0",
+      "id": "sha256:d7cbd8730dd3aa8794289e29562f9b322237dfff8014dae6af2c44b371da2b3c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s25/0",
+      "id": "sha256:37a7f9e41b6eeac3b13099b6239faf90e6264b81c70e44197cabab522512d85d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b21-s26/0",
+      "id": "sha256:4ae8725554ab075c2baf65677c078bca3aa6d47dbd8786bae69cd73a7f608797",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s1/0",
+      "id": "sha256:7011aaa8894582946de5566fd1c371fbbbebf6dafa49f3825509074fae4bfadb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s2/0",
+      "id": "sha256:e2148c569e613af55f41e570d963ce153a31b6653b595f174a03334f4eedb888",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s3/0",
+      "id": "sha256:a9c03746a0272ca62d05520ebcb763f3a68c0877cd2c53a94b7d054c59a52552",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s4/0",
+      "id": "sha256:83025bcc59950e941fcdfed6919860d346fd82c1488c1d6bf49aa635801f1a4e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s5/0",
+      "id": "sha256:8354b9f0b501ad3ae3e4b23d52691ca56fe93a772e0b46a96df732c459b23246",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s6/0",
+      "id": "sha256:d9bb9a579c8c5366e99f5a74e19309c8dc0dfb55fac1529f6a7aa18191f22c51",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s7/0",
+      "id": "sha256:ac985a074620798d0ecc68625032023e8a431f198e9d25214e18865f673f4147",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s8/0",
+      "id": "sha256:909051e301677dd10ecd8e5c00215502e05bbed16cdc8e5d3992a3b6a15228f2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s9/0",
+      "id": "sha256:0057a0001f863e1bee72fb1aac67e4d6f350e3c803c64c8307b9e1737ba71ad2",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s10/0",
+      "id": "sha256:62014273e625bddf3fc3c82121654218a1af1cc9c63adec2be486992a1ecaf55",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s11/0",
+      "id": "sha256:ef9f1f5c21682955fc2eab0891c57d1292c71b240e7e3a8a30ef3eea7079cf99",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s12/0",
+      "id": "sha256:dabd51eb4682185ced178df1efb56cc4a122e0a6ed22ec799368a965beba2806",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s13/0",
+      "id": "sha256:4d29419a5940167280c0d9a6a650d9fe2317e6a1ed4b8fb40bd700031cf1fe88",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s14/0",
+      "id": "sha256:acbbdc8646e014efe646b829a95243c92d7aaafb11b01d78b340e4e5f80524a1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s15/0",
+      "id": "sha256:1fee44a6ab90f5ae25532c53c4d93429a67ae257a42bed408c4d5360e8496bbe",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s16/0",
+      "id": "sha256:bfbda6f24ab37d6cee04f8120c1fdf52b361387feb442c024563fa79b1e008cb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s17/0",
+      "id": "sha256:71d182b4a8d075d459254c63f97db437257120e1362eaab52aee58f251d844bb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s18/0",
+      "id": "sha256:2dc79c8addb1f06164e55b31485cf34ba8b734a0523c89eea62035d0b8bb4937",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s19/0",
+      "id": "sha256:6d7c76f2e8145fec1a84bbe98a06133c703e81453424c373d475e5340eb48ee3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s20/0",
+      "id": "sha256:23fd26678c3868b1d50cc7829179893cfde14fa55be6c66e35d8846d6d4c1381",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s21/0",
+      "id": "sha256:2e542b2fb719be5b0eff999cecc9d07e60e7e2f213d01fb9adf6a0f078afbf54",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s22/0",
+      "id": "sha256:cce950ee6cda113810ecf6d1067c644cde717356181fd9b43692ddcd9eeb64b0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s23/0",
+      "id": "sha256:b60d7a3025b0365a9b4b0491320cb7330307e5030601926748c86f68dd4452f4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s24/0",
+      "id": "sha256:58594c250c0e82ce1c1c14612b3d171a323e35fbcf5ebcdcf3acc7741bda18ae",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s25/0",
+      "id": "sha256:8026342cd0c46be2c87365b2f1ffe97d9888f692cb3949b419dfed972d381a11",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b22-s26/0",
+      "id": "sha256:8fbea2a5cc73b337b3270c1a4286506414062093ec2718b9c0a51d9614e727a5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s1/0",
+      "id": "sha256:cf55cc7450dcc2d41c8765c49db1b8921cc0fa7deb163fe594bed93daadec44c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s2/0",
+      "id": "sha256:d6bbb277ebe4d3e820924ce4e1c82dfa04eac773a5c64b45a8da372d7468a98e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s3/0",
+      "id": "sha256:c3017991e9c2cb847fff1fcb66d65f5d2f581a13c36dc05cda7e92e985136089",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s4/0",
+      "id": "sha256:979c74754d685b2c60700b46d90d8afc2eb1c6750a04b62af35c4140c7f72d26",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s5/0",
+      "id": "sha256:733b0d6eafdc84a35c1d74baee63d61a0dd4db24eb11092ad42c31266bc3e0ed",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s6/0",
+      "id": "sha256:673ea7406f493d651f25bb708df5291780dbd98424df8b1e996d84b386f5871a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s7/0",
+      "id": "sha256:9c6887ae438917cd866da715bbbbd3309c337e34b9e3628a4a27f0bc2c161477",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s8/0",
+      "id": "sha256:3bb962090ce630596571d8e23b80fb010c13192ed4beef0a76a5441c92b593bf",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s9/0",
+      "id": "sha256:76507279db0f66748c0204c35a5b0340d0fe5fa204c012636ca62f0b68ad0caa",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s10/0",
+      "id": "sha256:a7a8afa2311d5e2b3349aaf0b81f59e562bb7e585d60c99ee966934fc40e75b7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s11/0",
+      "id": "sha256:55d9f6b2e92938d916c77afbdc3ceeab18a1985764036002ee2e0ac9d48a14b5",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s12/0",
+      "id": "sha256:b4511b4392fe81ef3c9c440887bf8b30cac0217e43527017913b1c1c2a6a7a1f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s13/0",
+      "id": "sha256:888fa9fbd5aea79ba55ebc1a7a168d6502c3121a4c769d25c34c4c6d3e42282a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s14/0",
+      "id": "sha256:246711fdc4cfff90ca0a0535938f49cad0b041593dcb78259775e5397316e729",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s15/0",
+      "id": "sha256:4bb1d4b6929d77876947c7b4dbeaa4572dd119a838b0b6536d8af294d6bc865d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s16/0",
+      "id": "sha256:88bad43aa2dc4cee821c36df7a6bc98f74d32341ec9f684f87193f7c01ef2c86",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s17/0",
+      "id": "sha256:894deb82cb498f52d2e2d1f436f042d0168d1b9ec0edd72c301d0427c9bb0e9c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s18/0",
+      "id": "sha256:67e9e895499d5f77bde72d6a468570d489fbd8646f226b9f90b8894ff2cbcb40",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s19/0",
+      "id": "sha256:24af2e5083823b5ac04b2d39a5eb5a40e6fce59b7178985e7b1d159c1ed76937",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s20/0",
+      "id": "sha256:bd116831f840e41e21717f091fbeabff4c13da8e992da64d341485537f97819b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s21/0",
+      "id": "sha256:0a7d560192ce5fc638232014d12494a5c59c08245cf8f90eb6760c49db4777bd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s22/0",
+      "id": "sha256:5899143bb7510cc5b87b8d4b962d2d794dc288f34a5fef555da7aa23b15bbc0f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s23/0",
+      "id": "sha256:7808c82421f8d9cb825924a68d610161e84c816a9fa9bfcd1aa738e3a6b40826",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s24/0",
+      "id": "sha256:2407aa998d89e70ee45afca519b07f08fd7a80a3037f040304c7b76fce1c2848",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s25/0",
+      "id": "sha256:42297ef6ebe69898ecf468094371a85f6e23139f1835d1ec6e4f302b26c0746b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b23-s26/0",
+      "id": "sha256:742d25086f465e310c3620e221e1ef1ee5c7edaad931b2b9d5ff4a08a2eb44d0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s1/0",
+      "id": "sha256:bb2f8276e2b6226260f26886b8085a392a6d2b71eadfce9d646a249cba7df250",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s2/0",
+      "id": "sha256:7377df7a291ae508bbf124fe698781f4efe5a9d8c181a8b568a360c172cb45f8",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s3/0",
+      "id": "sha256:5c168249af268f79875861fb267b71c85817ffdd881f10c57ac7e2cde23474dd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s4/0",
+      "id": "sha256:ed421bf8b2cd3e44af4aeb5894aa053d1243f260de7582118297d388c843120e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s5/0",
+      "id": "sha256:8f3f815bcc84200cd1e99d90f9fc37c8b35879ea6735c8f75acda1cbcec12274",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s6/0",
+      "id": "sha256:3f06ff1a1cc87f6e7f63b934388bc6abf4b5c696db0f2a136efdc701727edcb7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s7/0",
+      "id": "sha256:fc7016ed4a5bd04bb8d0aee185b1bfe56435ad8e93293d7e73bd0c5c665c13bb",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s8/0",
+      "id": "sha256:3f552e65459ca61f1d4c0bf957938d3da11b8d29e218c9268f790a9deacc12ed",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s9/0",
+      "id": "sha256:fb8539229ee28d9119d238c85c5c9744aac891d2b66977f808e1feffdfbb9f67",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s10/0",
+      "id": "sha256:516ea031ab4e919fdb12fb4e3ea5f35be4099d00596955aba06fa16c3c1d8db9",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s11/0",
+      "id": "sha256:4234813a201fff154b20586b20d3a72341001b1a91b47324351028c0004a769a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s12/0",
+      "id": "sha256:8b3b30706c1a97cd34c0cbc4e5f7dde693301589c4d0277c2596e95cd035aae4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s13/0",
+      "id": "sha256:20d6b415ee8af648734a700a93bb2fe8e48a6efc1fdc813334bba7b51ef86d32",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s14/0",
+      "id": "sha256:17d22d6251cd2c02bb734b672808bc68058c38f55db594235994d91dc52621ca",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s15/0",
+      "id": "sha256:7251d68dce9e3750394742e73a37fe89cb87bb95f5c342db91119915bef1ed76",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s16/0",
+      "id": "sha256:d36e1a607cd6c22e5db2a5cbcb3622cd332651d48573c1fd6a58542f2e80b987",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s17/0",
+      "id": "sha256:83142a4b0eff096a04f1f9ca587536b9483ed57a6101544f0f4c699a48bb7f67",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s18/0",
+      "id": "sha256:8097a7c61369ce1f11aad6fc0db6fa3b0e0dce6bff313c6def73f19d6b5b7590",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s19/0",
+      "id": "sha256:c8f3987d2a99987b02264df6465fd106a0859d2a734095d574a83c17b2d5c795",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s20/0",
+      "id": "sha256:841ab56e82995830be0029ff85d7be3286f46c8242b39e642ce7e666950219e0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s21/0",
+      "id": "sha256:bfd3b671d52d3b91e851120f15f1ee1ff1aa3c29aea910386eb93d6e7deb7db0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s22/0",
+      "id": "sha256:321dae25ade9ecfbe62cac8c37e59f67327d88d3576abfe707d0773353fcb222",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s23/0",
+      "id": "sha256:df1fd44d7e4396d7dc1adc95579ed1c92792324746e4eb19ee5194c33e42c942",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s24/0",
+      "id": "sha256:35b7ff669e4e25ae897d777a1afa33a53e1cf71101df6d2615cb1299e1280344",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s25/0",
+      "id": "sha256:c9003285d7af5183b6a2abc77cc0d3646b762811fccbdcbed982b85c13adaa4b",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b24-s26/0",
+      "id": "sha256:bea7ea56b8762c0dbcf301e4fb2c2809f08e4eabf215c14aa39cf456e166eaa3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s1/0",
+      "id": "sha256:aad7cd62b2279eef2081a52f8fc7725b950ae68a277e64c65b400ba1ece3e351",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s2/0",
+      "id": "sha256:76d9f6c732f75f6a697a30fc44509cc8bbaf98ade7c349c1dc1fe9e45a751fba",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s3/0",
+      "id": "sha256:fa5b82bb32a661d47c0b1ac4d11bcef23bd5d3337c99b2ecd6867b42e2b7bdf3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s4/0",
+      "id": "sha256:8cc2621fe5e096c7672e416e01c84640b084cc3d8dbf4c555b4e0d8ae68b7f90",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s5/0",
+      "id": "sha256:75ee6e486712f047e60d68afb10fb81fde2242aaaf08165808d10635d8ab2b9d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s6/0",
+      "id": "sha256:d84f885d089d6b9fe4ee9f12207865e2ec38837fa0e493d43957b5d1300a59e1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s7/0",
+      "id": "sha256:294e0c411298acadc7219bcc0817f4c44364a4823004efdbfda1d52299d1d3ac",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s8/0",
+      "id": "sha256:80673f69ce30b8b6ad220f4db25e48e5fe0494d1652f523d6ec6916c11748478",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s9/0",
+      "id": "sha256:d899b01bafaa2de8f8dcec4daad59f4ce0510959fcbc4ca4615d18972b2873f3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s10/0",
+      "id": "sha256:5904f8ab9b71c9b05680bffd3ca442be4afa109e56ebd374ffbc5083bbeb594a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s11/0",
+      "id": "sha256:82711d397659e701ebb83477cd0876960fe778d3a519372278579e5115f6184d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s12/0",
+      "id": "sha256:0c340f13122c5fb45ac173150a14a6c21a28196ab09ef5491c2cffff38196251",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s13/0",
+      "id": "sha256:06128dd18b52dae948980eac7dc22cd6663fc3066c89271de02cbaa3f03e8d35",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s14/0",
+      "id": "sha256:e766fee4048184e529bf70c34264d0bd551700ef7993056440e58affc94b3b15",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s15/0",
+      "id": "sha256:bf5785003330412ef741aade222be066d2d5112d7ad8b4c28beff9fcfaef0ad3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s16/0",
+      "id": "sha256:3ffbec3b2d844c5c5d4aa078443d7dbde2449dbcab0c066bb3f3f4b3cb3f9eb1",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s17/0",
+      "id": "sha256:4a683561726aa139726f8e0d9ff19364371d889aa7784224a7cdbec001099079",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s18/0",
+      "id": "sha256:653746c0ecba4d2333c70c82466bdd072d8bcb979750cd5dcb4b1ec39b9b50e0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s19/0",
+      "id": "sha256:dc997b80e4d9641e38d3480c3aef55e7fed99b3cce4b8d219136b8a732cd41f3",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s20/0",
+      "id": "sha256:83136e97347542ca7a5c5dc937d66ceb6530ea6648b2cffe6fcccc73acaad197",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s21/0",
+      "id": "sha256:62db103eb25dfb84afc390428446d01319a8defbadd50518b450585fe116a872",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s22/0",
+      "id": "sha256:7ba8263969d0d12981c9a04981667fb133e7b05e300a979fb8106c6cdd4a9af7",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s23/0",
+      "id": "sha256:582c2bf1bc25cd788930212391ced68cde0f53ce8f9b21466d7bfbe8e7dc3485",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s24/0",
+      "id": "sha256:83a2f6814a95cbc469307faec17dc7925771523ac9f3692aa73745190237637a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s25/0",
+      "id": "sha256:46f8be660cede98807fe5767eba8cb03960dd55bd9dbe8fc5be8e5fd3d542189",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b25-s26/0",
+      "id": "sha256:18356933f962955ab85ed29e535f64ac7179efd6a69facbd6cabddc4cd422a40",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s1/0",
+      "id": "sha256:dc2894c042a1539af44750efca260e38d4ebbb4671cc4d6ed42b82edf29c8b90",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s2/0",
+      "id": "sha256:f7d80da066f193cee8e240f9695bb67c5a5e8834f580e08c60d22fc1d553db30",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s3/0",
+      "id": "sha256:5af0d13e0def36a576e6bfe05be5daea166ad6e78a4f0bb5b78f4321ce6e12ab",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s4/0",
+      "id": "sha256:53d5367cdc1966e6dd550ecbc745b732dab77f2b1e88def7d25a033f081be29c",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s5/0",
+      "id": "sha256:9e3da3348ab4770f0b712832091f266f4950059ef3444c6373b3a2e150598f09",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s6/0",
+      "id": "sha256:7ce1ef8f76f7e41502078983a0431047210c42206f61aa253c5621bc8c223487",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s7/0",
+      "id": "sha256:3c4314942bd1474a85d1d5d1bd5d7c71f5f9083b6a773eaa7d7bff5145937f89",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s8/0",
+      "id": "sha256:104f812bc18eccac22ac2cb825725b3b0a08d1916361cde6f3e6e08e5b9837bd",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s9/0",
+      "id": "sha256:f0243825d23de13c689cb089fc32b3adc382a643dfbe01f1fe55df1880205d13",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s10/0",
+      "id": "sha256:2cfe52da8375a77695c3e70ccd4f849e2f78f5de53736171edd48be59284c93e",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s11/0",
+      "id": "sha256:37bb8d7afdbe2217b578441e7ee7e27060514ee5f0affaf812ab309999eb48a0",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s12/0",
+      "id": "sha256:9ed2903ed38f156eae924bf85d5c68bf1c94abb2634eef407bb937f6c897e600",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s13/0",
+      "id": "sha256:5b77dda12b523a4eac99abc09eb4cefdb52428920bc0573a0388ba4c1ce4371d",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s14/0",
+      "id": "sha256:505df8038f996eae5173cbeb01ca40a6022cebc6442def813370c3304ff7ef35",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s15/0",
+      "id": "sha256:5ede3d61c475bd910b5d90c6e207d128b7ea00fe8acdb7b0d3d8b4cdb9bcf0c4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s16/0",
+      "id": "sha256:32104a178fc6ad288a7c320c36555a6d59f933ebb8459ae97ab74d48a2bde164",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s17/0",
+      "id": "sha256:ef78fe744ab82c9b62957fd90724eadf11f9f9386a0231b4282784ff041eacc4",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s18/0",
+      "id": "sha256:abcaba6047d5727a9ab3ee08899be12a3e7fe5f94f782ad2a5380b56f051932f",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s19/0",
+      "id": "sha256:95d8a82d713fced8d5578b95a5634c1cca4c61022b8db379246cd23500574897",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s20/0",
+      "id": "sha256:aa41f318635294168edc4b04f24889970a467e71a09aa744e48988e0c83e3d9a",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s21/0",
+      "id": "sha256:107cb6d2a07417fecd6afa18207defb6cfa79ebcb9ae5bf95991a08bee4b4807",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s22/0",
+      "id": "sha256:3a5a0ddcb6ccb6ae52f999a56c6c134217f9fd785723eed9766ec6d0b08e10fc",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s23/0",
+      "id": "sha256:2bd0bcea7303e760a96e6b58791d3ad8ee18d2935b0fd4c27548efa56d497eee",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s24/0",
+      "id": "sha256:4bba65e4e9625e23b25af9c9171f005a5e5031a29f5026b65bec3457d5df4cec",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s25/0",
+      "id": "sha256:e3b09cda6c9b82ba2447c2d73141a3257d0061dd08ebb17683f759700d633b04",
+      "file": null
+    },
+    {
+      "profile": "pneuma-kinds-b26-s26/0",
+      "id": "sha256:6486301c4b12acac4d6269ccf4824deb95f54fae5a3239465e20125261b6f633",
+      "file": null
+    }
+  ]
+}

@@ -1,0 +1,3223 @@
+{
+  "about": "records, their derived walks and codes; spec section 2",
+  "records": [
+    {
+      "name": "stopped-no-truth",
+      "note": "section 3: code 5",
+      "record": {
+        "place": "b1",
+        "citations": 0,
+        "truth": false,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2"
+          ]
+        },
+        "primes": {
+          "place": [
+            5
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "5",
+            "bits": 3,
+            "facets": [
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stopped-no-care",
+      "note": "section 3: code 10",
+      "record": {
+        "place": "b1",
+        "citations": 0,
+        "truth": true,
+        "care": false,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "10",
+            "bits": 4,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stopped-no-items",
+      "note": "section 3: code 5",
+      "record": {
+        "place": "b1",
+        "citations": 0,
+        "truth": false,
+        "care": false,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2"
+          ]
+        },
+        "primes": {
+          "place": [
+            5
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "5",
+            "bits": 3,
+            "facets": [
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stopped-in-a-kind",
+      "note": "kinds codes are 1 while stopped",
+      "record": {
+        "place": "b12-s3-s5",
+        "citations": 2,
+        "truth": true,
+        "care": false,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "10",
+            "bits": 4,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b12/0",
+            "dictionary": "sha256:723167d5e6c3dd54ecfef836446e96b8ca6a2b4d4dd0a95ef7cd3a22debebb4d",
+            "coordinate": "1",
+            "bits": 1,
+            "facets": []
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b12-s3/0",
+            "dictionary": "sha256:35a47b09cbd5f658e8847fcb156fef443c51157b6526e2f77d7dd05d45e2f358",
+            "coordinate": "1",
+            "bits": 1,
+            "facets": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "uncited-text",
+      "note": "section 3: 18,340,530",
+      "record": {
+        "place": "b1",
+        "citations": 0,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "18340530",
+            "bits": 25,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "one-citation-text-actions",
+      "note": "section 3: 54,263,996,366,580",
+      "record": {
+        "place": "b12",
+        "citations": 1,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b12.p2",
+            "b12.p0",
+            "b12.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            677,
+            661,
+            673
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "54263996366580",
+            "bits": 46,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two-citations-text-actions",
+      "note": "section 3: passes 2^53 - 1",
+      "record": {
+        "place": "b12",
+        "citations": 2,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b12.p2",
+            "b12.p0",
+            "b12.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            677,
+            661,
+            673
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "25069966321359960",
+            "bits": 55,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 3
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 3
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-4-citations",
+      "note": "below 2^64",
+      "record": {
+        "place": "b1",
+        "citations": 4,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "835564122355042080",
+            "bits": 60,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 5
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 5
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 4
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 4
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-5-citations",
+      "note": "section 3: passes 2^64",
+      "record": {
+        "place": "b1",
+        "citations": 5,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "386030624528029440960",
+            "bits": 69,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 6
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 6
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 5
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 5
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-11-citations",
+      "note": "below 2^128",
+      "record": {
+        "place": "b1",
+        "citations": 11,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "3753821459900951924321509464200048640",
+            "bits": 122,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 12
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 12
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 11
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 11
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-12-citations",
+      "note": "section 3: passes 2^128",
+      "record": {
+        "place": "b1",
+        "citations": 12,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "1734265514474239789036537372460422471680",
+            "bits": 131,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 13
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 13
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 12
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 12
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "trio-26-2-citations",
+      "note": "below 2^64",
+      "record": {
+        "place": "b26",
+        "citations": 2,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b26.p2",
+            "b26.p0",
+            "b26.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            1669,
+            1663,
+            1667
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "385152520115202840",
+            "bits": 59,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 3
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 3
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "trio-26-3-citations",
+      "note": "section 3: passes 2^64",
+      "record": {
+        "place": "b26",
+        "citations": 3,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b26.p2",
+            "b26.p0",
+            "b26.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            1669,
+            1663,
+            1667
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "177940464293223712080",
+            "bits": 68,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 4
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 4
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 3
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 3
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "trio-26-9-citations",
+      "note": "below 2^128",
+      "record": {
+        "place": "b26",
+        "citations": 9,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b26.p2",
+            "b26.p0",
+            "b26.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            1669,
+            1663,
+            1667
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "1730320578232109468101938886723998720",
+            "bits": 121,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 10
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 10
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 9
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 9
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "trio-26-10-citations",
+      "note": "section 3: passes 2^128",
+      "record": {
+        "place": "b26",
+        "citations": 10,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b26.p2",
+            "b26.p0",
+            "b26.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            1669,
+            1663,
+            1667
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "799408107143234574263095765666487408640",
+            "bits": 130,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 11
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 11
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 10
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 10
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "max-kind-of-trio-26",
+      "note": "section 3: 194 bits",
+      "record": {
+        "place": "b26-s26",
+        "citations": 16,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b26.p2",
+            "b26.p0",
+            "b26.p1",
+            "b26.p5",
+            "b26-s26.p2",
+            "b26-s26.p0",
+            "b26-s26.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            1669,
+            1663,
+            1667,
+            1699,
+            1669,
+            1663,
+            1667
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "13207292023030205732745883381584504824830361771672278794240",
+            "bits": 194,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b26/0",
+            "dictionary": "sha256:0f3f6f13039d9467de8c9b351e79ebfad65361ebcf9fd7221c6dd635fe597159",
+            "coordinate": "4626836849",
+            "bits": 33,
+            "facets": [
+              {
+                "id": "s26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "max-kind-of-trio-26-depth-3",
+      "note": "same lattice code",
+      "record": {
+        "place": "b26-s26-s26",
+        "citations": 16,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b26.p2",
+            "b26.p0",
+            "b26.p1",
+            "b26.p5",
+            "b26-s26.p2",
+            "b26-s26.p0",
+            "b26-s26.p1",
+            "b26-s26.p5",
+            "b26-s26-s26.p2",
+            "b26-s26-s26.p0",
+            "b26-s26-s26.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            1669,
+            1663,
+            1667,
+            1699,
+            1669,
+            1663,
+            1667,
+            1699,
+            1669,
+            1663,
+            1667
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "13207292023030205732745883381584504824830361771672278794240",
+            "bits": 194,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b26.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b26/0",
+            "dictionary": "sha256:0f3f6f13039d9467de8c9b351e79ebfad65361ebcf9fd7221c6dd635fe597159",
+            "coordinate": "7860995806451",
+            "bits": 43,
+            "facets": [
+              {
+                "id": "s26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p2",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b26-s26/0",
+            "dictionary": "sha256:6486301c4b12acac4d6269ccf4824deb95f54fae5a3239465e20125261b6f633",
+            "coordinate": "4626836849",
+            "bits": 33,
+            "facets": [
+              {
+                "id": "s26.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s26.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "citations-over-16",
+      "note": "capped at 16: same code as text-16-citations",
+      "record": {
+        "place": "b1",
+        "citations": 20,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "79010259928817961993191242382765018623477739028480",
+            "bits": 166,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-16-citations",
+      "note": "",
+      "record": {
+        "place": "b1",
+        "citations": 16,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "79010259928817961993191242382765018623477739028480",
+            "bits": 166,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 17
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 16
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "kind-b12-s3",
+      "note": "one code per dictionary on the path",
+      "record": {
+        "place": "b12-s3",
+        "citations": 1,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b12.p2",
+            "b12.p0",
+            "b12.p1",
+            "b12.p5",
+            "b12-s3.p2",
+            "b12-s3.p0",
+            "b12-s3.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            677,
+            661,
+            673,
+            701,
+            137,
+            127,
+            131
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "38039061452972580",
+            "bits": 56,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b12/0",
+            "dictionary": "sha256:723167d5e6c3dd54ecfef836446e96b8ca6a2b4d4dd0a95ef7cd3a22debebb4d",
+            "coordinate": "2279269",
+            "bits": 22,
+            "facets": [
+              {
+                "id": "s3.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s3.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s3.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "kind-b12-s3-s5",
+      "note": "",
+      "record": {
+        "place": "b12-s3-s5",
+        "citations": 0,
+        "truth": true,
+        "care": true,
+        "also": []
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b12.p2",
+            "b12.p0",
+            "b12.p1",
+            "b12.p5",
+            "b12-s3.p2",
+            "b12-s3.p0",
+            "b12-s3.p1",
+            "b12-s3.p5",
+            "b12-s3-s5.p2",
+            "b12-s3-s5.p0",
+            "b12-s3-s5.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            13,
+            677,
+            661,
+            673,
+            701,
+            137,
+            127,
+            131,
+            151,
+            241,
+            233,
+            239
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "82335630850590",
+            "bits": 47,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b12.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b12/0",
+            "dictionary": "sha256:723167d5e6c3dd54ecfef836446e96b8ca6a2b4d4dd0a95ef7cd3a22debebb4d",
+            "coordinate": "344169619",
+            "bits": 29,
+            "facets": [
+              {
+                "id": "s3.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s3.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s3.p2",
+                "exponent": 1
+              },
+              {
+                "id": "s3.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "place",
+            "profile": "pneuma-kinds-b12-s3/0",
+            "dictionary": "sha256:35a47b09cbd5f658e8847fcb156fef443c51157b6526e2f77d7dd05d45e2f358",
+            "coordinate": "13420567",
+            "bits": 24,
+            "facets": [
+              {
+                "id": "s5.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s5.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s5.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-also-actions",
+      "note": "an also entry gets codes as if it were the place",
+      "record": {
+        "place": "b1",
+        "citations": 0,
+        "truth": true,
+        "care": true,
+        "also": [
+          "b6"
+        ]
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ],
+          "also-b6": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b6.p2",
+            "b6.p0",
+            "b6.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ],
+          "also-b6": [
+            5,
+            2,
+            3,
+            13,
+            307,
+            283,
+            293
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "18340530",
+            "bits": 25,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "also-b6",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "9927891870",
+            "bits": 34,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b6.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b6.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b6.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text-also-a-kind",
+      "note": "",
+      "record": {
+        "place": "b1",
+        "citations": 1,
+        "truth": true,
+        "care": true,
+        "also": [
+          "b6",
+          "b1-s2"
+        ]
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1"
+          ],
+          "also-b1-s2": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b1.p2",
+            "b1.p0",
+            "b1.p1",
+            "b1.p5",
+            "b1-s2.p2",
+            "b1-s2.p0",
+            "b1-s2.p1"
+          ],
+          "also-b6": [
+            "b0.p2",
+            "b0.p0",
+            "b0.p1",
+            "b0.p3",
+            "b0.p4",
+            "b0.p0",
+            "b0.p1",
+            "b0.p5",
+            "b6.p2",
+            "b6.p0",
+            "b6.p1"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37
+          ],
+          "also-b1-s2": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            41,
+            31,
+            37,
+            53,
+            83,
+            73,
+            79
+          ],
+          "also-b6": [
+            5,
+            2,
+            3,
+            7,
+            11,
+            2,
+            3,
+            13,
+            307,
+            283,
+            293
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "8473324860",
+            "bits": 33,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "also-b1-s2",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "449086217580",
+            "bits": 39,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b1.p5",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "also-b1-s2",
+            "profile": "pneuma-kinds-b1/0",
+            "dictionary": "sha256:fd620f4f0efe5ef384becafccf905e649536b5966797f0deb98e5c3171a953f3",
+            "coordinate": "478661",
+            "bits": 19,
+            "facets": [
+              {
+                "id": "s2.p0",
+                "exponent": 1
+              },
+              {
+                "id": "s2.p1",
+                "exponent": 1
+              },
+              {
+                "id": "s2.p2",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "also-b6",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "4586686043940",
+            "bits": 43,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p1",
+                "exponent": 2
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p3",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p4",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p5",
+                "exponent": 1
+              },
+              {
+                "id": "b6.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b6.p1",
+                "exponent": 1
+              },
+              {
+                "id": "b6.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stopped-also-actions",
+      "note": "",
+      "record": {
+        "place": "b1",
+        "citations": 0,
+        "truth": true,
+        "care": false,
+        "also": [
+          "b6"
+        ]
+      },
+      "expect": {
+        "walks": {
+          "place": [
+            "b0.p2",
+            "b0.p0"
+          ],
+          "also-b6": [
+            "b0.p2",
+            "b0.p0"
+          ]
+        },
+        "primes": {
+          "place": [
+            5,
+            2
+          ],
+          "also-b6": [
+            5,
+            2
+          ]
+        },
+        "codes": [
+          {
+            "name": "place",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "10",
+            "bits": 4,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              }
+            ]
+          },
+          {
+            "name": "also-b6",
+            "profile": "pneuma-lattice/0",
+            "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+            "coordinate": "10",
+            "bits": 4,
+            "facets": [
+              {
+                "id": "b0.p0",
+                "exponent": 1
+              },
+              {
+                "id": "b0.p2",
+                "exponent": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

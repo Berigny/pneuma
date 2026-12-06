@@ -1,0 +1,115 @@
+{
+  "about": "a 194-bit code through JSON, MCP, Node's BigInt and an export file; spec section 5",
+  "record": "max-kind-of-trio-26",
+  "code": "13207292023030205732745883381584504824830361771672278794240",
+  "bits": 194,
+  "digits": 59,
+  "tagged": {
+    "profile": "pneuma-lattice/0",
+    "dictionary": "sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2",
+    "coordinate": "13207292023030205732745883381584504824830361771672278794240"
+  },
+  "facets": [
+    {
+      "id": "b0.p0",
+      "exponent": 17
+    },
+    {
+      "id": "b0.p1",
+      "exponent": 17
+    },
+    {
+      "id": "b0.p2",
+      "exponent": 1
+    },
+    {
+      "id": "b0.p3",
+      "exponent": 16
+    },
+    {
+      "id": "b0.p4",
+      "exponent": 16
+    },
+    {
+      "id": "b0.p5",
+      "exponent": 1
+    },
+    {
+      "id": "b26.p0",
+      "exponent": 1
+    },
+    {
+      "id": "b26.p1",
+      "exponent": 1
+    },
+    {
+      "id": "b26.p2",
+      "exponent": 1
+    },
+    {
+      "id": "b26.p5",
+      "exponent": 1
+    }
+  ],
+  "mcp_message": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"hits\\\":[{\\\"id\\\":\\\"synthetic-record-0001\\\",\\\"codes\\\":{\\\"place\\\":[{\\\"profile\\\":\\\"pneuma-lattice/0\\\",\\\"dictionary\\\":\\\"sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2\\\",\\\"coordinate\\\":\\\"13207292023030205732745883381584504824830361771672278794240\\\"},{\\\"profile\\\":\\\"pneuma-kinds-b26/0\\\",\\\"dictionary\\\":\\\"sha256:0f3f6f13039d9467de8c9b351e79ebfad65361ebcf9fd7221c6dd635fe597159\\\",\\\"coordinate\\\":\\\"4626836849\\\"}]}}]}\"}],\"structuredContent\":{\"hits\":[{\"id\":\"synthetic-record-0001\",\"codes\":{\"place\":[{\"profile\":\"pneuma-lattice/0\",\"dictionary\":\"sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2\",\"coordinate\":\"13207292023030205732745883381584504824830361771672278794240\"},{\"profile\":\"pneuma-kinds-b26/0\",\"dictionary\":\"sha256:0f3f6f13039d9467de8c9b351e79ebfad65361ebcf9fd7221c6dd635fe597159\",\"coordinate\":\"4626836849\"}]}}]}}}",
+  "mcp_paths": [
+    "result.structuredContent.hits[0].codes.place[0].coordinate",
+    "JSON.parse(result.content[0].text).hits[0].codes.place[0].coordinate"
+  ],
+  "export_file": "{\n  \"records\": [\n    {\n      \"id\": \"synthetic-record-0001\",\n      \"codes\": {\n        \"place\": [\n          {\n            \"profile\": \"pneuma-lattice/0\",\n            \"dictionary\": \"sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2\",\n            \"coordinate\": \"13207292023030205732745883381584504824830361771672278794240\"\n          },\n          {\n            \"profile\": \"pneuma-kinds-b26/0\",\n            \"dictionary\": \"sha256:0f3f6f13039d9467de8c9b351e79ebfad65361ebcf9fd7221c6dd635fe597159\",\n            \"coordinate\": \"4626836849\"\n          }\n        ]\n      }\n    }\n  ]\n}\n",
+  "export_path": "records[0].codes.place[0].coordinate",
+  "bigint_checks": [
+    {
+      "what": "cites at least 16",
+      "query": "45949729863572161",
+      "divides": true
+    },
+    {
+      "what": "cites at least 17",
+      "query": "505447028499293771",
+      "divides": false
+    },
+    {
+      "what": "write step",
+      "query": "13",
+      "divides": true
+    },
+    {
+      "what": "under trio 26 (its care)",
+      "query": "1667",
+      "divides": true
+    },
+    {
+      "what": "trio 26 node 3: deeper than trio 26",
+      "query": "1699",
+      "divides": true
+    },
+    {
+      "what": "under Text",
+      "query": "37",
+      "divides": false
+    },
+    {
+      "what": "2^17",
+      "query": "131072",
+      "divides": true
+    },
+    {
+      "what": "2^18",
+      "query": "262144",
+      "divides": false
+    }
+  ],
+  "as_double": {
+    "shortest": "1.3207292023030205e+58",
+    "exact_value_of_that_double": "13207292023030205007592864906695875170835391903093653241856",
+    "equals_code": false
+  },
+  "as_json_number": {
+    "text": "{\"profile\":\"pneuma-lattice/0\",\"dictionary\":\"sha256:23f0f24b8550ac116dc3c8500d1afddf7be6414253d4938d520a44eae06f41b2\",\"coordinate\":13207292023030205732745883381584504824830361771672278794240}",
+    "evidence0_parse": "E_NUMBER_RANGE",
+    "decode_of_the_number": {
+      "code": "P_COORDINATE_SYNTAX"
+    }
+  }
+}
