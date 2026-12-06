@@ -41,3 +41,4 @@ The first build has no account. The plan is [docs/auth.md](docs/auth.md). When t
 
 - Plain subjects that say what changed. No model names in code or docs, and none in commit text beyond an attribution trailer.
 - Before a commit, `cargo run -p pneuma-scan -- leak` checks every file for internal terms and model names. CI's `scan` job runs it and checks the commit messages of the push or pull request too ([docs/contracts/scan.md](docs/contracts/scan.md)).
+- CI's `scan` job also refuses a JSON, TOML or CSV file that maps words to lattice primes (`pneuma-scan primes`), and a file removal outside the vault's erasure module and orphan sweep unless its line carries `DELETE-OK(<reason>)` (`pneuma-scan deletes`). Its `purity` job checks the dependency rules of foundation section 3.2 and that pure crates touch no files, clocks, threads, processes or network (`pneuma-scan deps` and `purity`).
