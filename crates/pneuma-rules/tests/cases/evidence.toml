@@ -1,6 +1,7 @@
 # Hand-written fact cases for rules/evidence.toml (foundation 5.4, V1-V9;
-# docs/contracts/reason.md, section 9). Reply x uses record y; reply r has
-# copies w and w2. Each case gives the facts plain code writes once it has
+# docs/contracts/reason.md, section 9). Reply x uses record y, and in
+# V1-several also y2, which reply x2 of another session uses too; reply r
+# has copies w and w2. Each case gives the facts plain code writes once it has
 # found the matches, every atom the run holds, and why a rule does not
 # conclude a head where the case names a refusal. Synthetic ids only: an
 # argument "@name" stands for ids.name.
@@ -8,6 +9,8 @@
 [ids]
 x = "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
 y = "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2"
+x2 = "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
+y2 = "sha256:d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5"
 r = "sha256:d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3"
 w = "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
 w2 = "sha256:e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2"
@@ -50,6 +53,28 @@ rule = "used-by-id"
 head = ["later_citation", "@y", "@x", "id"]
 reason = "refused"
 fates = [["outranked", "used-by-quote"]]
+
+[[case]]
+name = "V1-several"
+about = "a reply quotes two records, and a reply of another session quotes one of them: each use counts on its own"
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["quote_match", "@x", "@y2"],
+  ["quote_match", "@x2", "@y"],
+  ["verified", "@y"],
+  ["verified", "@y2"],
+]
+held = [
+  ["citation", "@x", "@y", "quote"],
+  ["citation", "@x", "@y2", "quote"],
+  ["citation", "@x2", "@y", "quote"],
+  ["later_citation", "@y", "@x", "quote"],
+  ["later_citation", "@y", "@x2", "quote"],
+  ["later_citation", "@y2", "@x", "quote"],
+  ["quote_truth", "@y", "@x"],
+  ["quote_truth", "@y", "@x2"],
+  ["quote_truth", "@y2", "@x"],
+]
 
 [[case]]
 name = "V2"
@@ -122,6 +147,22 @@ reason = "refused"
 fates = [["overturned", "tainted"]]
 
 [[case]]
+name = "V3-id"
+about = "a tainted reply's citation by id: the used record gains nothing either"
+facts = [
+  ["id_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["tainted", "@x"],
+]
+held = [["citation", "@x", "@y", "id"]]
+
+[[case.why_not]]
+rule = "used-by-id"
+head = ["later_citation", "@y", "@x", "id"]
+reason = "refused"
+fates = [["overturned", "tainted"]]
+
+[[case]]
 name = "V4"
 about = "a quote from a record that is not a captured turn: the used record gains nothing"
 facts = [
@@ -144,6 +185,22 @@ reason = "refused"
 fates = [["overturned", "not-captured"]]
 
 [[case]]
+name = "V4-id"
+about = "a citation by id from a record that is not a captured turn: the used record gains nothing either"
+facts = [
+  ["id_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["not_captured", "@x"],
+]
+held = [["citation", "@x", "@y", "id"]]
+
+[[case.why_not]]
+rule = "used-by-id"
+head = ["later_citation", "@y", "@x", "id"]
+reason = "refused"
+fates = [["overturned", "not-captured"]]
+
+[[case]]
 name = "V5"
 about = "a model-written record's citation by id: the cited record gains nothing"
 facts = [
@@ -156,6 +213,28 @@ held = [["citation", "@x", "@y", "id"]]
 [[case.why_not]]
 rule = "used-by-id"
 head = ["later_citation", "@y", "@x", "id"]
+reason = "refused"
+fates = [["overturned", "model-written"]]
+
+[[case]]
+name = "V5-quote"
+about = "a model-written record's quote: the quoted record gains nothing either"
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["model_written", "@x"],
+]
+held = [["citation", "@x", "@y", "quote"]]
+
+[[case.why_not]]
+rule = "used-by-quote"
+head = ["later_citation", "@y", "@x", "quote"]
+reason = "refused"
+fates = [["overturned", "model-written"]]
+
+[[case.why_not]]
+rule = "quote-adds-truth"
+head = ["quote_truth", "@y", "@x"]
 reason = "refused"
 fates = [["overturned", "model-written"]]
 
@@ -178,6 +257,22 @@ fates = [["overturned", "already-counted"]]
 [[case.why_not]]
 rule = "quote-adds-truth"
 head = ["quote_truth", "@y", "@x"]
+reason = "refused"
+fates = [["overturned", "already-counted"]]
+
+[[case]]
+name = "V6-id"
+about = "a second use by id from a session that already counted for the record: nothing more to it either"
+facts = [
+  ["id_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["already_counted", "@y", "@x"],
+]
+held = [["citation", "@x", "@y", "id"]]
+
+[[case.why_not]]
+rule = "used-by-id"
+head = ["later_citation", "@y", "@x", "id"]
 reason = "refused"
 fates = [["overturned", "already-counted"]]
 
