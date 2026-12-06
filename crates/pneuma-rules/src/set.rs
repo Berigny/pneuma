@@ -1,0 +1,401 @@
+//! A loaded rule set and its parts (`docs/contracts/reason.md`, section 1).
+//!
+//! Lists whose order carries no meaning are sets here: an enum's values, an
+//! enum list's values, a body and an overturn condition's targets. Each is
+//! refused at load when it holds a repeat, so nothing is lost. Lists whose
+//! order the checker reads, or that may hold one id twice in a set the
+//! checker refuses, stay lists: rules, overturn conditions, conflicts and
+//! outranking pairs.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+use crate::syntax::{COMPARISONS, UNDECIDED};
+
+/// The engine every set names.
+pub const ENGINE_ID: &str = "pneuma-reason/0";
+
+/// An atom: a predicate name, then its arguments. An argument that starts
+/// with `?` is a variable. Atoms order as lists of strings, element by
+/// element, a list before any longer list it begins (section 4.6).
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Atom(Vec<String>);
+
+impl Atom {
+    /// An atom from its parts: the predicate name first.
+    pub fn new<I, S>(parts: I) -> Atom
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Atom(parts.into_iter().map(Into::into).collect())
+    }
+
+    /// Every part, the predicate name first.
+    pub fn parts(&self) -> &[String] {
+        &self.0
+    }
+
+    /// The parts, given back.
+    pub fn into_parts(self) -> Vec<String> {
+        self.0
+    }
+
+    /// The first part: a predicate, a comparison or a built-in. Empty for an
+    /// empty atom, which only a refused fact can be.
+    pub fn predicate(&self) -> &str {
+        self.0.first().map(String::as_str).unwrap_or_default()
+    }
+
+    /// The parts after the first.
+    pub fn args(&self) -> &[String] {
+        self.0.get(1..).unwrap_or_default()
+    }
+
+    /// Whether this is a comparison, `at-least` or `below`.
+    pub fn is_comparison(&self) -> bool {
+        COMPARISONS.contains(&self.predicate())
+    }
+
+    /// The conflict a built-in `undecided:<conflict id>` atom names.
+    pub fn undecided_conflict(&self) -> Option<&str> {
+        self.predicate().strip_prefix(UNDECIDED)
+    }
+
+    /// The variables among the arguments, in order, repeats included.
+    pub fn variables(&self) -> impl Iterator<Item = &str> {
+        self.args()
+            .iter()
+            .map(String::as_str)
+            .filter(|a| crate::syntax::is_var(a))
+    }
+}
+
+impl fmt::Display for Atom {
+    /// `name(arg, arg)`, as the contract writes atoms in prose.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}({})", self.predicate(), self.args().join(", "))
+    }
+}
+
+/// The kind of a predicate's argument (section 1.2).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Kind {
+    /// `sha256:` and 64 lowercase hex digits.
+    Record,
+    /// A decimal without leading zeros.
+    Seq,
+    /// A decimal without leading zeros.
+    Period,
+    /// A decimal without leading zeros; the only kind a comparison reads.
+    Count,
+    /// A category address.
+    Address,
+    /// One of the six modes.
+    Mode,
+    /// A place source: `default`, `model` or `person`.
+    Source,
+    /// A value of the named enum.
+    Enum(String),
+}
+
+impl Kind {
+    /// The kind a spelling names, or `None` when it names none. An
+    /// `enum:<name>` kind names its enum whether or not the set declares it.
+    pub fn parse(text: &str) -> Option<Kind> {
+        Some(match text {
+            "record" => Kind::Record,
+            "seq" => Kind::Seq,
+            "period" => Kind::Period,
+            "count" => Kind::Count,
+            "address" => Kind::Address,
+            "mode" => Kind::Mode,
+            "source" => Kind::Source,
+            _ => {
+                let name = text.strip_prefix("enum:")?;
+                if !crate::syntax::is_name(name) {
+                    return None;
+                }
+                Kind::Enum(name.to_string())
+            }
+        })
+    }
+}
+
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Kind::Record => f.write_str("record"),
+            Kind::Seq => f.write_str("seq"),
+            Kind::Period => f.write_str("period"),
+            Kind::Count => f.write_str("count"),
+            Kind::Address => f.write_str("address"),
+            Kind::Mode => f.write_str("mode"),
+            Kind::Source => f.write_str("source"),
+            Kind::Enum(name) => write!(f, "enum:{name}"),
+        }
+    }
+}
+
+/// Where a predicate's atoms come from (section 1.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Origin {
+    /// Given by the caller, from a check that plain code made.
+    Checked,
+    /// Given by the caller, from inference (design section 9, "Inference
+    /// proposes").
+    Inferred,
+    /// Concluded by rules.
+    Derived,
+}
+
+impl Origin {
+    /// Every origin, in the contract's order.
+    pub const ALL: [Origin; 3] = [Origin::Checked, Origin::Inferred, Origin::Derived];
+
+    /// The origin's spelling in a rule set.
+    pub fn code(self) -> &'static str {
+        match self {
+            Origin::Checked => "checked",
+            Origin::Inferred => "inferred",
+            Origin::Derived => "derived",
+        }
+    }
+
+    /// Whether atoms of this origin are given as facts.
+    pub fn is_given(self) -> bool {
+        self != Origin::Derived
+    }
+}
+
+/// A declared predicate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Predicate {
+    /// Its name.
+    pub name: String,
+    /// The kind of each argument, in order.
+    pub args: Vec<Kind>,
+    /// Where its atoms come from.
+    pub origin: Origin,
+    /// A given predicate a model can write (design section 9).
+    pub model_writable: bool,
+    /// A derived predicate whose conclusions are counted (design section 9:
+    /// an evidence item, a confirmed link, a hit, eligibility, a band or an
+    /// opening).
+    pub counted: bool,
+}
+
+/// Whether a rule's conclusions stand against defaults (section 4.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RuleKind {
+    /// A fixed rule: every candidate is held.
+    Fixed,
+    /// A default rule: a candidate can be overturned, blocked or outranked.
+    Default,
+}
+
+impl RuleKind {
+    /// The kind's spelling in a rule set.
+    pub fn code(self) -> &'static str {
+        match self {
+            RuleKind::Fixed => "fixed",
+            RuleKind::Default => "default",
+        }
+    }
+}
+
+/// A rule: when every body atom matches, its head is a candidate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Rule {
+    /// Its id, in the one space of ids it shares with overturn conditions
+    /// and conflicts.
+    pub id: String,
+    /// Fixed or default.
+    pub kind: RuleKind,
+    /// The atom it concludes.
+    pub head: Atom,
+    /// Predicate atoms, comparisons and built-ins, as a set.
+    pub body: BTreeSet<Atom>,
+}
+
+/// An overturn condition: when its body matches, a default candidate of its
+/// targets is overturned.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Overturn {
+    /// Its id.
+    pub id: String,
+    /// The rules it targets, as a set.
+    pub targets: BTreeSet<String>,
+    /// Predicate atoms, comparisons and built-ins, as a set.
+    pub body: BTreeSet<Atom>,
+}
+
+/// What a conflict joins (section 4.2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ConflictForm {
+    /// Two atoms of one predicate conflict when they differ and their keys
+    /// are equal.
+    Functional {
+        /// The predicate.
+        predicate: String,
+        /// Key positions, in their declared order.
+        key: Vec<u64>,
+    },
+    /// An atom of `a` and one of `b` conflict when their keys are equal.
+    Pair {
+        /// One predicate.
+        a: String,
+        /// The other predicate.
+        b: String,
+        /// `a`'s key positions, in their declared order.
+        key_a: Vec<u64>,
+        /// `b`'s key positions, in their declared order.
+        key_b: Vec<u64>,
+    },
+}
+
+/// A conflict between conclusions.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Conflict {
+    /// Its id, which the built-in `undecided:<id>` names.
+    pub id: String,
+    /// Functional or a pair.
+    pub form: ConflictForm,
+    /// Whether the checker may accept rules under it that no outranking
+    /// decides (section 2.2, `unranked-conflict`).
+    pub may_be_undecided: bool,
+}
+
+impl Conflict {
+    /// The predicates it joins: one for a functional conflict, `a` and `b`
+    /// for a pair.
+    pub fn predicates(&self) -> Vec<&str> {
+        match &self.form {
+            ConflictForm::Functional { predicate, .. } => vec![predicate.as_str()],
+            ConflictForm::Pair { a, b, .. } => vec![a.as_str(), b.as_str()],
+        }
+    }
+}
+
+/// A declared outranking pair.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Outranks {
+    /// The rule that outranks.
+    pub higher: String,
+    /// The rule it outranks.
+    pub lower: String,
+}
+
+/// A limit on a run (section 4.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Limit {
+    /// The facts, checked before stage 1.
+    MaxFacts,
+    /// The candidates of every stage so far.
+    MaxCandidates,
+    /// The conclusions held so far.
+    MaxHeld,
+}
+
+impl Limit {
+    /// Every limit, in the contract's order.
+    pub const ALL: [Limit; 3] = [Limit::MaxFacts, Limit::MaxCandidates, Limit::MaxHeld];
+
+    /// The limit's name in a rule set and in a run's error.
+    pub fn code(self) -> &'static str {
+        match self {
+            Limit::MaxFacts => "max_facts",
+            Limit::MaxCandidates => "max_candidates",
+            Limit::MaxHeld => "max_held",
+        }
+    }
+}
+
+/// The three limits, each from 0 to 2^53 - 1.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Limits {
+    /// `max_facts`.
+    pub max_facts: u64,
+    /// `max_candidates`.
+    pub max_candidates: u64,
+    /// `max_held`.
+    pub max_held: u64,
+}
+
+impl Limits {
+    /// One limit's value.
+    pub fn get(&self, limit: Limit) -> u64 {
+        match limit {
+            Limit::MaxFacts => self.max_facts,
+            Limit::MaxCandidates => self.max_candidates,
+            Limit::MaxHeld => self.max_held,
+        }
+    }
+}
+
+/// A rule set that loaded: every check of section 1 passed. The checker
+/// (section 2) may still refuse it; [`crate::compile`] runs the checker.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RuleSet {
+    pub(crate) id: String,
+    pub(crate) enums: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) params: BTreeMap<String, crate::Param>,
+    pub(crate) predicates: BTreeMap<String, Predicate>,
+    pub(crate) rules: Vec<Rule>,
+    pub(crate) overturns: Vec<Overturn>,
+    pub(crate) conflicts: Vec<Conflict>,
+    pub(crate) outranks: Vec<Outranks>,
+    pub(crate) limits: Limits,
+}
+
+impl RuleSet {
+    /// The set's id, `pneuma-rules-<name>/<n>`.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The engine it names, always [`ENGINE_ID`].
+    pub fn engine(&self) -> &'static str {
+        ENGINE_ID
+    }
+
+    /// The declared enums and their values.
+    pub fn enums(&self) -> &BTreeMap<String, BTreeSet<String>> {
+        &self.enums
+    }
+
+    /// The parameters, by name.
+    pub fn params(&self) -> &BTreeMap<String, crate::Param> {
+        &self.params
+    }
+
+    /// The declared predicates, by name.
+    pub fn predicates(&self) -> &BTreeMap<String, Predicate> {
+        &self.predicates
+    }
+
+    /// The rules, as declared.
+    pub fn rules(&self) -> &[Rule] {
+        &self.rules
+    }
+
+    /// The overturn conditions, as declared.
+    pub fn overturns(&self) -> &[Overturn] {
+        &self.overturns
+    }
+
+    /// The conflicts, as declared.
+    pub fn conflicts(&self) -> &[Conflict] {
+        &self.conflicts
+    }
+
+    /// The declared outranking pairs.
+    pub fn outranks(&self) -> &[Outranks] {
+        &self.outranks
+    }
+
+    /// The limits.
+    pub fn limits(&self) -> Limits {
+        self.limits
+    }
+}

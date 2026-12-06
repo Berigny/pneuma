@@ -1,0 +1,204 @@
+//! The crate's public accessors, read back from one small set: what a
+//! loaded set holds, what compiling keeps for the run, the facts, and how
+//! codes and findings are written. The vectors decide every outcome; these
+//! tests pin the views F1.3 builds on.
+
+#![allow(clippy::unwrap_used)]
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use pneuma_rules::{
+    check, compile, hash, parse_toml, Atom, FactError, Finding, Limit, Limits, Lint, LoadCode,
+    Outranks, Param, PartId, Subject, ENGINE_ID,
+};
+
+const SET: &str = r#"id = "pneuma-rules-api/0"
+engine = "pneuma-reason/0"
+enums = { thing = ["t1", "t2"] }
+params = { min_n = 2, cap = "12", kinds = { enum = "thing", values = ["t2", "t1"] } }
+limits = { max_facts = 10, max_candidates = 20, max_held = 30 }
+predicate = [
+  { name = "g", args = ["enum:thing"], origin = "checked" },
+  { name = "n", args = ["enum:thing", "count"], origin = "checked" },
+  { name = "p", args = ["enum:thing"], origin = "derived" },
+  { name = "q", args = ["enum:thing"], origin = "derived" },
+]
+rule = [
+  { id = "ra", kind = "default", head = ["p", "?t"], body = [["g", "?t"]] },
+  { id = "rb", kind = "default", head = ["q", "?t"], body = [["g", "?t"]] },
+  { id = "rc", kind = "default", head = ["q", "?t"], body = [["n", "?t", "?c"], ["at-least", "?c", "min_n"]] },
+]
+overturn = [
+  { id = "o2", targets = ["ra", "rb"], body = [["n", "?t", "?c"], ["below", "?c", "cap"]] },
+  { id = "o1", targets = ["ra"], body = [["g", "t2"]] },
+]
+conflict = [{ id = "pq", a = "p", b = "q", key_a = [0], key_b = [0] }]
+outranks = [{ higher = "ra", lower = "rb" }, { higher = "rb", lower = "rc" }]
+"#;
+
+fn ids<'a>(items: impl IntoIterator<Item = &'a String>) -> Vec<&'a str> {
+    items.into_iter().map(String::as_str).collect()
+}
+
+#[test]
+fn a_loaded_set_holds_what_its_text_says() {
+    let rs = parse_toml(SET).unwrap();
+    assert_eq!(rs.id(), "pneuma-rules-api/0");
+    assert_eq!(rs.engine(), ENGINE_ID);
+    assert_eq!(ENGINE_ID, "pneuma-reason/0");
+    assert_eq!(
+        rs.enums(),
+        &BTreeMap::from([(
+            "thing".to_string(),
+            BTreeSet::from(["t1".to_string(), "t2".to_string()])
+        )])
+    );
+    assert_eq!(
+        rs.params(),
+        &BTreeMap::from([
+            ("cap".to_string(), Param::Decimal("12".into())),
+            (
+                "kinds".to_string(),
+                Param::EnumList {
+                    enum_name: "thing".into(),
+                    values: BTreeSet::from(["t1".into(), "t2".into()]),
+                }
+            ),
+            ("min_n".to_string(), Param::Integer(2)),
+        ])
+    );
+    assert_eq!(ids(rs.predicates().keys()), ["g", "n", "p", "q"]);
+    assert_eq!(ids(rs.rules().iter().map(|r| &r.id)), ["ra", "rb", "rc"]);
+    assert_eq!(ids(rs.overturns().iter().map(|o| &o.id)), ["o2", "o1"]);
+    assert_eq!(ids(rs.conflicts().iter().map(|c| &c.id)), ["pq"]);
+    let pair = |h: &str, l: &str| Outranks {
+        higher: h.into(),
+        lower: l.into(),
+    };
+    assert_eq!(rs.outranks(), [pair("ra", "rb"), pair("rb", "rc")]);
+    let limits = Limits {
+        max_facts: 10,
+        max_candidates: 20,
+        max_held: 30,
+    };
+    assert_eq!(rs.limits(), limits);
+    let got: Vec<u64> = Limit::ALL.into_iter().map(|l| limits.get(l)).collect();
+    assert_eq!(got, [10, 20, 30]);
+}
+
+#[test]
+fn compiling_keeps_what_a_run_reads() {
+    let rs = parse_toml(SET).unwrap();
+    assert_eq!(check(&rs), []);
+    let c = compile(rs.clone()).unwrap();
+    assert_eq!(c.rule_set(), &rs);
+    assert_eq!(c.id(), "pneuma-rules-api/0");
+    assert_eq!(c.hash(), hash(&rs));
+    assert_eq!(ids(c.rules().keys()), ["ra", "rb", "rc"]);
+    assert_eq!(c.rules()["rc"].body.len(), 2);
+    // Each rule's overturn conditions, sorted by id.
+    assert_eq!(
+        ids(c.overturns_for("ra").iter().map(|o| &o.id)),
+        ["o1", "o2"]
+    );
+    assert_eq!(ids(c.overturns_for("rb").iter().map(|o| &o.id)), ["o2"]);
+    assert!(c.overturns_for("rc").is_empty());
+    assert_eq!(ids(c.conflicts().iter().map(|x| &x.id)), ["pq"]);
+    // Declared pairs and their completion; nothing else.
+    assert!(c.outranks("ra", "rb") && c.outranks("rb", "rc") && c.outranks("ra", "rc"));
+    assert!(!c.outranks("rc", "ra") && !c.outranks("rb", "ra") && !c.outranks("ra", "ra"));
+    assert_eq!(c.predicate("n").map(|p| p.args.len()), Some(2));
+    assert!(c.predicate("zz").is_none());
+}
+
+#[test]
+fn facts_are_a_checked_set() {
+    let c = compile(parse_toml(SET).unwrap()).unwrap();
+    let mut facts = c.facts();
+    assert!(facts.is_empty());
+    assert_eq!(facts.len(), 0);
+    facts.insert(Atom::new(["g", "t1"])).unwrap();
+    facts.insert(Atom::new(["g", "t1"])).unwrap();
+    assert_eq!(facts.len(), 1);
+    assert!(!facts.is_empty());
+    let longest = "9".repeat(128);
+    facts
+        .insert(Atom::new(["n", "t2", longest.as_str()]))
+        .unwrap();
+    assert_eq!(facts.len(), 2);
+    assert_eq!(
+        facts
+            .atoms()
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>(),
+        ["g(t1)".to_string(), format!("n(t2, {longest})")]
+    );
+    // A refused fact leaves the facts as they were.
+    let refusals = [
+        (
+            Atom::new(["n", "t2", "9".repeat(129).as_str()]),
+            FactError::BadValue,
+        ),
+        (Atom::new(["g", "t3"]), FactError::BadValue),
+        (Atom::new(["g"]), FactError::BadAtom),
+        (Atom::new(Vec::<String>::new()), FactError::BadAtom),
+        (Atom::new(["p", "t1"]), FactError::NotGiven),
+        (Atom::new(["zz", "t1"]), FactError::UnknownPredicate),
+    ];
+    for (atom, code) in refusals {
+        assert_eq!(facts.insert(atom.clone()), Err(code), "{atom}");
+        assert_eq!(c.fact_error(&atom), Some(code));
+    }
+    assert_eq!(facts.len(), 2);
+    let shown = format!("{facts:?}");
+    assert!(
+        shown.contains("pneuma-rules-api/0") && shown.contains("\"t2\""),
+        "{shown}"
+    );
+}
+
+#[test]
+fn atoms_give_back_their_parts() {
+    let atom = Atom::new(["n", "?t", "3"]);
+    assert_eq!(atom.to_string(), "n(?t, 3)");
+    assert_eq!(atom.predicate(), "n");
+    assert_eq!(atom.args(), ["?t", "3"]);
+    assert_eq!(atom.variables().collect::<Vec<_>>(), ["?t"]);
+    assert_eq!(atom.clone().into_parts(), atom.parts());
+    assert_eq!(atom.into_parts(), ["n", "?t", "3"]);
+    assert_eq!(Atom::default().to_string(), "()");
+}
+
+#[test]
+fn codes_and_findings_are_written_as_the_contract_spells_them() {
+    for lint in Lint::ALL {
+        assert_eq!(lint.to_string(), lint.code());
+    }
+    for code in LoadCode::ALL {
+        assert_eq!(code.to_string(), code.code());
+    }
+    for code in FactError::ALL {
+        assert_eq!(code.to_string(), code.code());
+    }
+    let finding = |lint, part: &str| Finding {
+        lint,
+        part: Subject::Part(part.parse::<PartId>().unwrap()),
+    };
+    let a = finding(Lint::UnknownPredicate, "rule:r2");
+    let b = finding(Lint::UnknownPredicate, "rule:r10");
+    let c = finding(Lint::Loop, "rule:a");
+    assert_eq!(a.to_string(), "unknown-predicate rule:r2");
+    assert_eq!(
+        Finding {
+            lint: Lint::Loop,
+            part: Subject::Predicate("p".into())
+        }
+        .to_string(),
+        "loop predicate:p"
+    );
+    // By the lint's place in ALL, then by the part as written.
+    assert_eq!(b.partial_cmp(&a), Some(std::cmp::Ordering::Less));
+    assert_eq!(a.partial_cmp(&c), Some(std::cmp::Ordering::Less));
+    assert_eq!(a.partial_cmp(&a.clone()), Some(std::cmp::Ordering::Equal));
+}

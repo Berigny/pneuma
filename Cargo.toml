@@ -8,6 +8,7 @@ members = [
     "crates/pneuma-codes",
     "crates/pneuma-depth",
     "crates/pneuma-scan",
+    "crates/pneuma-rules",
 ]
 
 [workspace.package]
