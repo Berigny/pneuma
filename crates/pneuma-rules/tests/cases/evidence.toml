@@ -174,6 +174,37 @@ reason = "refused"
 fates = [["overturned", "same-path"]]
 
 [[case]]
+name = "V7-second-paste"
+about = "a hook-captured reply pasted twice in one batch: the first paste is a witness, the second a repeat by its path"
+facts = [
+  ["copy_match", "@r", "@w"],
+  ["copy_match", "@r", "@w2"],
+  ["repeat_path", "@r", "@w2"],
+]
+held = [["witness", "@r", "@w"]]
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@r", "@w2"]
+reason = "refused"
+fates = [["overturned", "repeat-path"]]
+
+[[case]]
+name = "V7-later-paste"
+about = "the same second paste in a later batch, the first already in the log: no witness"
+facts = [
+  ["copy_match", "@r", "@w2"],
+  ["repeat_path", "@r", "@w2"],
+]
+held = []
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@r", "@w2"]
+reason = "refused"
+fates = [["overturned", "repeat-path"]]
+
+[[case]]
 name = "V8"
 about = "a quote of an unmatched paste: no truth item to it; the link and care stay"
 facts = [
