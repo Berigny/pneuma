@@ -296,6 +296,9 @@ fn s11_a_bare_term_in_a_code_span_fails() {
         format!("`{t}._`"),
         format!("`{t}:x`"),
         format!("`{t}: 1`"),
+        // A dot after a space or a bracket starts no extension.
+        format!("`{t} .md`"),
+        format!("`({t}).x`"),
     ] {
         assert_eq!(
             scan("a.md", &format!("See {span} here.\n")),

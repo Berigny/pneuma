@@ -42,6 +42,8 @@ fn s21_a_hashed_word_fails_in_any_case() {
     for text in [
         "zorblaxes",
         "unzorblax",
+        "ZORBLAXES",
+        "UNZORBLAX",
         "zorbla x",
         "MyZorblax",
         "my2zorblax",

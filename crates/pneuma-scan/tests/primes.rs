@@ -250,6 +250,11 @@ fn s48_a_wide_row_opens_slots_only_for_words_beside_integers() {
         found("a.json", &text),
         ["a.json:1: words mapped to lattice primes"]
     );
+    // The count is exact: two words beside two integers open four slots,
+    // the same four in every row, and a null, a boolean and a float open
+    // none.
+    let text = r#"[["north", 2, "south", 3, null, true, 1.5], ["east", 5, "west", 7]]"#;
+    assert_eq!(slots("a.json", text.as_bytes(), &lattice), 4);
 }
 
 #[test]
