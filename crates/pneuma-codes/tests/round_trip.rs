@@ -156,7 +156,13 @@ fn t15_serde_json_keeps_the_code_a_string() {
 
     // A JSON number is never read as a code, however small.
     assert!(serde_json::from_str::<Code>(CODE).is_err());
-    assert!(serde_json::from_str::<Code>("18340530").is_err());
+    let number = serde_json::from_str::<Code>("18340530").unwrap_err();
+    assert!(
+        number.to_string().contains(
+            "expected a coordinate/0 code: a JSON string holding a canonical decimal integer"
+        ),
+        "{number}"
+    );
     assert!(serde_json::from_str::<Code>("\"018340530\"").is_err());
     let number_form = rt["as_json_number"]["text"].as_str().unwrap();
     assert!(serde_json::from_str::<Tagged>(number_form).is_err());
@@ -251,16 +257,30 @@ fn t15_the_export_file_round_trips_through_disk() {
     let mut wrong = place[0].clone();
     wrong.profile = "pneuma-kinds-b26/0".to_string();
     assert_eq!(wrong.read(d), Err(TaggedError::ProfileMismatch));
+    assert_eq!(TaggedError::ProfileMismatch.to_string(), "profile-mismatch");
     let mut unknown = place[0].clone();
     unknown.dictionary =
         "sha256:28ec5d10ee5e6e5fd8effc7515e9adec7f049f75beeccce5064d738d922cac71".to_string();
     assert_eq!(unknown.read(d), Err(TaggedError::UnknownDictionary));
+    assert_eq!(
+        TaggedError::UnknownDictionary.to_string(),
+        "unknown-dictionary"
+    );
     let mut foreign = place[1].clone();
     foreign.coordinate = Code::parse(CODE).unwrap();
     assert_eq!(
         foreign.read(d),
         Err(TaggedError::Decode(Error::UnknownFactor))
     );
+    // A decode error displays as the decode error does, detail included.
+    let facet = Error::UnknownFacet {
+        facet: "b0".to_string(),
+    };
+    assert_eq!(
+        TaggedError::Decode(facet.clone()).to_string(),
+        "P_COORDINATE_UNKNOWN_FACET (\"b0\")"
+    );
+    assert_eq!(facet.to_string(), "P_COORDINATE_UNKNOWN_FACET (\"b0\")");
     // More or fewer than three members is not a tagged form.
     let extra = json!({"profile": "pneuma-lattice/0", "dictionary": place[0].dictionary, "coordinate": "5", "name": "x"});
     assert!(serde_json::from_value::<Tagged>(extra).is_err());
@@ -270,6 +290,13 @@ fn t15_the_export_file_round_trips_through_disk() {
     .is_err());
     // A repeated code name is refused.
     assert!(serde_json::from_str::<CodeSet>(r#"{"place": [], "place": []}"#).is_err());
+    // A set of codes is an object, never a list.
+    let list = serde_json::from_str::<CodeSet>("[]").unwrap_err();
+    assert!(
+        list.to_string()
+            .contains("expected an object of code names, each a list of tagged forms"),
+        "{list}"
+    );
 }
 
 fn to_json(v: &evidence_core::json::Value) -> Value {

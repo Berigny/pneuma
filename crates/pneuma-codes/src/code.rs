@@ -63,9 +63,8 @@ impl Code {
             digits.push(b'0' + (carry % 10) as u8);
             carry /= 10;
         }
-        while digits.len() > 1 && digits.last() == Some(&b'0') {
-            digits.pop();
-        }
+        // A code's top digit is nonzero, so the product's is too unless the
+        // factor is 0, whose string of zeros parse refuses as syntax.
         digits.reverse();
         Code::parse(std::str::from_utf8(&digits).map_err(|_| Error::Syntax)?)
     }

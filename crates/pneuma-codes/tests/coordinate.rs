@@ -160,6 +160,7 @@ fn code_syntax_and_range() {
     let c = Code::parse("18340530").unwrap();
     assert_eq!(c.times(462).unwrap().as_str(), "8473324860");
     assert_eq!(c.times(1).unwrap(), c);
+    assert_eq!(AsRef::<str>::as_ref(&c), "18340530");
     assert_eq!(c.times(0), Err(Error::Syntax));
     assert_eq!(Code::parse(&below).unwrap().times(2), Err(Error::Range));
     assert_eq!(Code::one().as_str(), "1");

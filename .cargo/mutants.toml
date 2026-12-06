@@ -23,4 +23,11 @@ exclude_re = [
     # Equivalent: every Dictionaries value holds all 703 dictionaries, so
     # is_empty is always false.
     'replace Dictionaries::is_empty -> bool with false$',
+    # Endless: Code::times's carry loop never ends, so the tests can only
+    # time out, filling memory with digits on the way.
+    'replace > with >= in Code::times$',
+    'replace /= with %= in Code::times$',
+    # Equivalent: bit_length pushing a zero limb adds a top limb of 0, which
+    # it skips when it finds the top nonzero one.
+    'replace > with >= in bit_length$',
 ]

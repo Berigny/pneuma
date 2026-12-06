@@ -173,6 +173,19 @@ fn factor_rows_answer_as_exact_division_does() {
         }
     }
     assert!(nonempty > 100);
+    // A profile's names are the names its codes were stored under, and no
+    // other profile's.
+    let mut names: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for codes in all.values() {
+        for c in codes {
+            names.entry(&c.profile).or_default().insert(c.name.clone());
+        }
+    }
+    assert!(names.len() > 1);
+    for (profile, want) in &names {
+        assert_eq!(&index.names(profile), want, "{profile}");
+    }
+    assert!(index.names("pneuma-kinds-b0/0").is_empty());
     // "1" finds every object with a code of that name, "1" codes included.
     let ones = index.query(d, "pneuma-kinds-b12/0", PLACE, "1").unwrap();
     assert!(ones.contains("stopped-in-a-kind"));
