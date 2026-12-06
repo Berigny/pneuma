@@ -41,7 +41,10 @@ max_facts = 100000
 max_candidates = 100000
 max_held = 100000
 
-# Reply x quotes a span of record y that meets the quote rule.
+# Reply x quotes a span of record y that meets the quote rule. Like a
+# citation by id, a quote counts only when y verifies at x's write (design
+# 3: a verified citation's source verifies at write), so its rules read
+# verified(y) too.
 [[predicate]]
 name = "quote_match"
 args = ["record", "record"]
@@ -53,7 +56,7 @@ name = "id_match"
 args = ["record", "record"]
 origin = "checked"
 
-# The record verifies.
+# The record verifies at the reply's write.
 [[predicate]]
 name = "verified"
 args = ["record"]
@@ -138,7 +141,7 @@ counted = true
 id = "cite-by-quote"
 kind = "default"
 head = ["citation", "?x", "?y", "quote"]
-body = [["quote_match", "?x", "?y"]]
+body = [["quote_match", "?x", "?y"], ["verified", "?y"]]
 
 [[rule]]
 id = "cite-by-id"
@@ -150,7 +153,7 @@ body = [["id_match", "?x", "?y"], ["verified", "?y"]]
 id = "used-by-quote"
 kind = "default"
 head = ["later_citation", "?y", "?x", "quote"]
-body = [["quote_match", "?x", "?y"]]
+body = [["quote_match", "?x", "?y"], ["verified", "?y"]]
 
 [[rule]]
 id = "used-by-id"
@@ -162,7 +165,7 @@ body = [["id_match", "?x", "?y"], ["verified", "?y"]]
 id = "quote-adds-truth"
 kind = "default"
 head = ["quote_truth", "?y", "?x"]
-body = [["quote_match", "?x", "?y"]]
+body = [["quote_match", "?x", "?y"], ["verified", "?y"]]
 
 [[rule]]
 id = "copy-witnesses"

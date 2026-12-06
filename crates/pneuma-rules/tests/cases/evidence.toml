@@ -15,7 +15,10 @@ w2 = "sha256:e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2"
 [[case]]
 name = "V1"
 about = "a verified quote: link and truth to both records, care to the used one"
-facts = [["quote_match", "@x", "@y"]]
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
+]
 held = [
   ["citation", "@x", "@y", "quote"],
   ["later_citation", "@y", "@x", "quote"],
@@ -79,10 +82,29 @@ reason = "missing"
 missing = [["verified", "@y"]]
 
 [[case]]
+name = "V2-unverified-quote"
+about = "a quote of a record that fails to verify at the reply's write: nothing, as for an id"
+facts = [["quote_match", "@x", "@y"]]
+held = []
+
+[[case.why_not]]
+rule = "cite-by-quote"
+head = ["citation", "@x", "@y", "quote"]
+reason = "missing"
+missing = [["verified", "@y"]]
+
+[[case.why_not]]
+rule = "quote-adds-truth"
+head = ["quote_truth", "@y", "@x"]
+reason = "missing"
+missing = [["verified", "@y"]]
+
+[[case]]
 name = "V3"
 about = "a tainted reply's quote: the used record gains nothing"
 facts = [
   ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
   ["tainted", "@x"],
 ]
 held = [["citation", "@x", "@y", "quote"]]
@@ -104,6 +126,7 @@ name = "V4"
 about = "a quote from a record that is not a captured turn: the used record gains nothing"
 facts = [
   ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
   ["not_captured", "@x"],
 ]
 held = [["citation", "@x", "@y", "quote"]]
@@ -141,6 +164,7 @@ name = "V6"
 about = "a second use from a session that already counted for the record: nothing more to it"
 facts = [
   ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
   ["already_counted", "@y", "@x"],
 ]
 held = [["citation", "@x", "@y", "quote"]]
@@ -209,6 +233,7 @@ name = "V8"
 about = "a quote of an unmatched paste: no truth item to it; the link and care stay"
 facts = [
   ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
   ["unmatched_paste", "@y"],
 ]
 held = [
@@ -225,7 +250,10 @@ fates = [["overturned", "unmatched-paste"]]
 [[case]]
 name = "V9"
 about = "a record returned only in inferred[] and quoted: admitted as any quote is"
-facts = [["quote_match", "@x", "@y"]]
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
+]
 held = [
   ["citation", "@x", "@y", "quote"],
   ["later_citation", "@y", "@x", "quote"],
