@@ -86,13 +86,25 @@ fn t9_every_vector_gives_its_verdict() {
             let got = check_walk(steps, &case.open, case.truth, case.care);
             assert_eq!(json(got), case.expect, "{} (steps)", case.name);
         }
-        // Primes name steps only inside the lattice: a walk that reaches a
-        // kind lists its primes for reference but is read as steps.
-        let in_lattice = case.steps.as_ref().is_none_or(|s| {
-            s.iter()
-                .all(|t| Step::parse(t).is_none_or(|s| s.category.is_lattice()))
-        });
-        if let (Some(primes), true) = (&case.primes, in_lattice) {
+        if let Some(primes) = &case.primes {
+            // A prime names a step only in the lattice (spec section 0), so
+            // only walks that stay in it carry primes, and their steps are
+            // those primes' lattice steps.
+            if let Some(steps) = &case.steps {
+                let from_steps: Vec<u64> = steps
+                    .iter()
+                    .map(|t| {
+                        let s = Step::parse(t).expect("a step");
+                        assert!(
+                            s.category.is_lattice(),
+                            "{}: primes past the lattice",
+                            case.name
+                        );
+                        u64::from(s.prime())
+                    })
+                    .collect();
+                assert_eq!(&from_steps, primes, "{}", case.name);
+            }
             let got = check_prime_walk(primes, &case.open, case.truth, case.care);
             assert_eq!(json(got), case.expect, "{} (primes)", case.name);
             checked_primes += 1;

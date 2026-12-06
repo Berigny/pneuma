@@ -1066,18 +1066,23 @@ def walk_vectors():
         walk = w["walk"]
         if all(isinstance(x, int) for x in walk):
             steps = steps_from_primes(walk)
-            got_p = check_prime_walk(walk, w["open"], w["truth"], w["care"])
             if None in steps:
                 steps = None
-                got = got_p
-            else:
-                got = check_walk(steps, w["open"], w["truth"], w["care"])
-                assert got == got_p, w["name"]
             primes = walk
         else:
             steps = walk
-            primes = [step_prime(*parse_step(s)) for s in steps]
+            # A prime names a step only in the lattice (section 0): a walk
+            # that reaches a kind is given as steps alone.
+            primes = None
+            if all(len(parse_step(s)[0]) == 1 for s in steps):
+                primes = [step_prime(*parse_step(s)) for s in steps]
+        got = None
+        if steps is not None:
             got = check_walk(steps, w["open"], w["truth"], w["care"])
+        if primes is not None:
+            got_p = check_prime_walk(primes, w["open"], w["truth"], w["care"])
+            assert got is None or got == got_p, (w["name"], got, got_p)
+            got = got_p
         assert got == w["expect"], (w["name"], got, w["expect"])
         case = {"name": w["name"], "rules": w["rules"]}
         if w["row"]:
@@ -1085,7 +1090,8 @@ def walk_vectors():
         case.update({"open": w["open"], "truth": w["truth"], "care": w["care"]})
         if steps is not None:
             case["steps"] = steps
-        case["primes"] = primes
+        if primes is not None:
+            case["primes"] = primes
         case["expect"] = got
         cases.append(case)
     for i, s in enumerate(BAD_ADDRESSES):

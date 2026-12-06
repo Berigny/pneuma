@@ -365,7 +365,7 @@ The arrows are not steps: a hop is a step whose category differs from the one be
 
 ### 3.7 Tests
 
-- **T9.** Every case in `walks.json` gives its `expect` exactly, from `steps` and, where present, from `primes`.
+- **T9.** Every case in `walks.json` gives its `expect` exactly, from `steps` and, where present, from `primes`. Only walks that stay in the lattice carry `primes`, since a prime names a step only there (section 0); a walk that reaches a kind has `steps` alone.
 - **T10.** For every path and k from 0 to 16, the derived walk is lawful with its ancestors open, and lawful-stopped with the matching `missing` when an item is missing. With one of its pairs, trios or kinds closed, it is refused with `closed` at the hop into that category.
 - **T11.** Every non-empty prefix of a lawful vector walk is lawful.
 - **T12.** Every lawful walk inside the core up to 30 steps (371 walks, 17 of them ending in a 3 to 0) has a 7 to 0 before each 3 to 0.
