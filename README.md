@@ -19,6 +19,7 @@ The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-an
 - [docs/auth.md](docs/auth.md): the plan for accounts and sign-in, which arrive with the hosted parts.
 - [docs/foundation.md](docs/foundation.md): the plan for the Rust foundation, with its steps in [docs/foundation-steps.json](docs/foundation-steps.json).
 - [docs/spikes/codes-and-walks.md](docs/spikes/codes-and-walks.md): the codes-and-walks spike.
+- [docs/contracts/](docs/contracts/README.md): how each part's contract and its vectors are written, with a [template](docs/contracts/TEMPLATE.md) for a new one.
 - [AGENTS.md](AGENTS.md): rules for anyone, person or agent, who changes this repository.
 
 ## Licence
