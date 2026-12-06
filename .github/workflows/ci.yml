@@ -105,8 +105,25 @@ jobs:
       - name: Check deny.toml
         run: cargo deny --version && cargo deny --locked check
 
+  purity:
+    name: dependency rules and pure crates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The purity tests run clippy on fixture crates.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      # docs/contracts/scan.md, sections 8, 9 and 10.
+      - name: The dependency rules, over cargo metadata
+        run: cargo run --locked -p pneuma-scan -- deps
+      - name: Pure crates' sources, roots and cargo tree -e normal
+        run: cargo run --locked -p pneuma-scan -- purity
+      - name: Each guard fails on its planted fixtures
+        run: cargo test --locked -p pneuma-scan --test deps --test purity
+
   scan:
-    name: internal terms, model names and commit messages
+    name: internal terms, model names, commit messages, primes and removals
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -114,10 +131,14 @@ jobs:
           # The commit scan reads the messages of the push or PR range.
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
-      # docs/contracts/scan.md, section 8. F0.4 adds primes and deletes here,
-      # and F3.4 the rule sets.
+      # docs/contracts/scan.md, sections 8, 11 and 12. F3.4 adds the rule
+      # sets.
       - name: Internal terms and model names in the repository's files
         run: cargo run --locked -p pneuma-scan -- leak
+      - name: No data file maps words to lattice primes
+        run: cargo run --locked -p pneuma-scan -- primes
+      - name: File removals only where they are owned or marked
+        run: cargo run --locked -p pneuma-scan -- deletes
       - name: Internal terms and model names in the range's commit messages
         env:
           EVENT: ${{ github.event_name }}
