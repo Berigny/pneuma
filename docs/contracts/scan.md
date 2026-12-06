@@ -151,14 +151,14 @@ AGENTS.md bars model names from the repository and from commit text beyond the a
 The commit scan reads messages on standard input, as `git log --format='%H%n%B%x00' <range>` writes them.
 
 - Records are split at NUL bytes, and leading line breaks are dropped. A record whose first line is 40 or 64 lowercase hex digits names its commit, and its message starts on the next line. An empty record is skipped; input with no NUL byte is one message.
-- The trailer is blanked: the message's last paragraph, when another paragraph comes before it and every one of its lines has the form `Token: value`, with a token of letters, digits and hyphens that starts with a letter or digit, and a value that is not blank. The attribution trailer is never read.
+- The attribution trailer is blanked, and nothing else. The trailer is the message's last paragraph, when another paragraph comes before it and every one of its lines has the form `Token: value`, with a token of letters, digits and hyphens that starts with a letter or digit, and a value that is not blank. In it, a line whose token is one of `ATTRIBUTION`, the co-author line and the session link that this repository's commits end with, compared without case as Git compares tokens, is blanked; every other trailer line is read like the body.
 - Code spans are blanked. Every term that is not ordinary is then a finding, as in prose: a message declares no names. Model names are found as in section 5.
 - A finding's path is `commit <id>`, or `commit <n>` for the n-th message when its record names no commit; its line counts from the subject, line 1. Findings come in message order, then by line.
 
 ### 6.1 Tests
 
 - **S24.** A fixture per term in a message's body and subject: each fails unless ordinary; a code span passes.
-- **S25.** The trailer is ignored, and only the trailer: the same lines in the body are read, and so is a one-paragraph message or a last paragraph with a line that is not a trailer.
+- **S25.** The attribution trailer is ignored, and only its lines: another trailer line beside it, of any token, is read, and so are the same lines in the body, a one-paragraph message and a last paragraph with a line that is not a trailer.
 - **S26.** Records name their commit, and a line that is not a full id is the message's first line.
 
 ## 7. Files and a run
@@ -367,7 +367,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S22 | Digests in upper case, short, long, not hex, twice, none; the repository's list | `not-a-digest`, `listed-twice`, `empty-names`; the list is sorted |
 | S23 | A path holding a listed word; the repository's list | A finding at line 0; the list loads |
 | S24 | A generated fixture per term in a commit's body and subject; a code span | Every term that is not ordinary fails; the span passes |
-| S25 | Trailer lines at the end, in the body, alone, or mixed with other lines | Only a last paragraph of trailers after another paragraph is skipped |
+| S25 | The attribution's lines at the end, in the body, alone, or mixed with other lines; other trailer lines beside them | Only the attribution's lines in a last paragraph of trailers after another paragraph are skipped |
 | S26 | Records with 40- and 64-digit ids, with none, and with a short id | `commit <id>` or `commit <n>`, lines from the subject |
 | S27 | A file that is not UTF-8; Rust and data files that are not | `not UTF-8` at line 0, once per run; the delete guard and purity check report the Rust file, the word-to-prime check the data file |
 | S28 | One workspace planting a term, a model name, a commit message, a word table, a SQLite dependency, `std::fs` in a pure crate and an unmarked removal | Each check finds its own, alone or with the others; a run without it finds only the others; without messages or Cargo, their checks find nothing |
@@ -474,7 +474,7 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 13. **`R` is ordinary.** A single capital letter is a command's flag, a generic type parameter or a one-letter helper. Reading: listed as ordinary, so it fails only in a declared name; the movement rules `R1` to `R11` are not it, by 2.1's boundaries.
 14. **Pairs.** The plan hashes "each pair of adjacent words". Reading: adjacent means separated only by spaces, tabs, hyphens or underscores, so a pair never spans a line or a sentence and two unrelated words cannot form a name by accident.
 15. **Which names are listed.** Reading: the names of language models and their families, as a reader would write them. The similarity-model candidates that design sections 9 and 12 name, and the names of clients and companies, are not hashed, because the design itself names them; whether the design should name them is for the owner.
-16. **The trailer.** The plan ignores "the attribution trailer". Reading: Git's trailer block, the last paragraph when every line of it is a trailer and another paragraph comes before it; any other lines are read.
+16. **The trailer.** The plan ignores "the attribution trailer". Reading: the attribution's own lines, the co-author line and the session link, in Git's trailer block, the last paragraph when every line of it is a trailer and another paragraph comes before it. Every other line is read, other trailer lines included, so a `Refs:` or a made-up token carries no term or model name unread.
 17. **Which files.** Reading: in a checkout, every tracked file and every untracked file Git does not ignore, so a local run catches a new file before it is committed; outside a checkout, such as a test's folder, a walk that skips hidden names and `target`.
 18. **Two subcommands, three checks.** The plan's binary takes `leak | commits | primes | deps | deletes | rules`. Reading: `leak` runs both the leak and the model-name checks over the files, and `commits` the commit check; `Check::Names` is its own part so removal can test it.
 19. **Standard error only.** The workspace denies printing to standard output (`clippy::print_stdout`). Reading: findings and the summary go to standard error, which CI shows the same way.

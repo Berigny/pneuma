@@ -10,7 +10,8 @@
 //! - **Names.** Model names, matched by the SHA-256 of each lowercased word
 //!   and pair of adjacent words against `scan/names.toml`, which holds only
 //!   the hashes.
-//! - **Commits.** Both, over commit messages, without their trailer.
+//! - **Commits.** Both, over commit messages, without their attribution
+//!   trailer.
 //! - **Primes.** No JSON, TOML or CSV file outside the lattice's own data
 //!   maps words to lattice primes.
 //! - **Deps.** Foundation section 3.2's dependency rules, over `cargo
@@ -50,6 +51,7 @@ use std::ops::Range;
 use std::path::Path;
 
 pub use cargo::{Cargo, CargoCommand};
+pub use commits::ATTRIBUTION;
 pub use deletes::{deletes, MARK, OWNERS, REMOVALS};
 pub use deps::{deps, DepPolicy, Sqlite};
 pub use files::files;
@@ -324,7 +326,8 @@ pub fn names_in(config: &Config, path: &str, bytes: &[u8]) -> Vec<Finding> {
 }
 
 /// The commit scan: every message on `input` (as `git log
-/// --format='%H%n%B%x00'` writes them), without its trailer, through the
+/// --format='%H%n%B%x00'` writes them), without its attribution trailer
+/// (`ATTRIBUTION`), through the
 /// leak scan as prose and the model-name scan. A finding's path is
 /// `commit <id>`, or `commit <n>` for the n-th message when the input
 /// names no id; its line counts from the message's first line. Findings

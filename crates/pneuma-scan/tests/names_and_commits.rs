@@ -5,7 +5,9 @@
 mod common;
 
 use common::{config, read, terms, what};
-use pneuma_scan::{commits, digest, names_in, Config, Names, ALLOW, DESIGN, ORDINARY};
+use pneuma_scan::{
+    commits, digest, names_in, Config, Names, ALLOW, ATTRIBUTION, DESIGN, ORDINARY,
+};
 
 /// A configuration whose names list holds the digests of `listed`.
 fn with_names(listed: &[&str]) -> Config {
@@ -140,37 +142,81 @@ fn s24_code_spans_in_a_message_are_exempt() {
     assert!(commits(config(), &message).is_empty());
 }
 
+/// The attribution trailer's lines, as this repository's commits end.
+fn attribution(name: &str) -> String {
+    format!(
+        "{}: {name} <x@example.invalid>\n{}: https://example.invalid/session\n",
+        ATTRIBUTION[0], ATTRIBUTION[1]
+    )
+}
+
 #[test]
-fn s25_the_trailer_is_ignored() {
+fn s25_the_attribution_trailer_is_ignored() {
     let c = with_names(&["zorblax"]);
     let t = term();
-    let trailer = format!("Co-Authored-By: Zorblax <x@example.invalid>\nNote-Id: {t}\n");
-    let message = format!("area: a subject\n\nA body.\n\n{trailer}");
+    let message = format!("area: a subject\n\nA body.\n\n{}", attribution("Zorblax"));
     assert!(commits(&c, &message).is_empty());
+    // Tokens compare without case, as Git compares them.
+    let lower = format!(
+        "area: s\n\nA body.\n\n{}: Zorblax\n",
+        ATTRIBUTION[0].to_lowercase()
+    );
+    assert!(commits(&c, &lower).is_empty());
     // The same lines in the body are read.
-    let body = format!("area: a subject\n\n{trailer}\nA last line.\n");
+    let body = format!("area: a subject\n\n{}\nA last line {t}.\n", attribution("Zorblax"));
     let found = commits(&c, &body);
     assert_eq!(what(&found), [label("zorblax"), t.clone()]);
-    assert_eq!((found[0].line, found[1].line), (3, 4));
+    assert_eq!((found[0].line, found[1].line), (3, 6));
+}
+
+#[test]
+fn s25_other_trailer_lines_are_read() {
+    let c = with_names(&["zorblax"]);
+    let t = term();
+    // Beside the attribution, a trailer line of any other token is read.
+    for token in ["Refs", "See", "Fixes", "Generated-By", "X", "Note-Id"] {
+        let message = format!(
+            "area: a subject\n\nA body.\n\n{token}: the {t} rewrite\n{}",
+            attribution("Zorblax")
+        );
+        let found = commits(&c, &message);
+        assert_eq!(what(&found), [t.as_str()], "{token}");
+        assert_eq!(found[0].line, 5, "{token}");
+        let named = format!("area: s\n\nA body.\n\n{token}: Zorblax\n");
+        assert_eq!(what(&commits(&c, &named)), [label("zorblax")], "{token}");
+    }
+    // A token that only begins with the attribution's is another token.
+    let longer = format!("area: s\n\nA body.\n\n{}-Note: Zorblax\n", ATTRIBUTION[0]);
+    assert_eq!(what(&commits(&c, &longer)), [label("zorblax")]);
+}
+
+#[test]
+fn s25_only_a_trailer_paragraph_holds_the_attribution() {
+    let c = with_names(&["zorblax"]);
+    let t = term();
     // A message of one paragraph has no trailer, even in trailer form.
-    let one = format!("Note-Id: {t}\n");
-    assert_eq!(what(&commits(&c, &one)), [t.as_str()]);
+    let one = attribution("Zorblax");
+    assert_eq!(what(&commits(&c, &one)), [label("zorblax")]);
     // A blank line of spaces before it is no paragraph.
-    let spaced = format!(" \nNote-Id: {t}\n");
-    assert_eq!(what(&commits(&c, &spaced)), [t.as_str()]);
-    // A last paragraph with any line that is not a trailer is read.
-    let mixed = format!("area: s\n\nNote-Id: {t}\nnot a trailer\n");
-    assert_eq!(what(&commits(&c, &mixed)), [t.as_str()]);
+    let spaced = format!(" \n{}", attribution("Zorblax"));
+    assert_eq!(what(&commits(&c, &spaced)), [label("zorblax")]);
+    // A last paragraph with any line that is not a trailer is read whole.
+    let mixed = format!("area: s\n\n{}not a trailer\n", attribution("Zorblax"));
+    assert_eq!(what(&commits(&c, &mixed)), [label("zorblax")]);
     for line in [
         format!("Note Id: {t}"),
         format!("-Note: {t}"),
         format!("Note-Id:{t}"),
     ] {
-        let message = format!("area: s\n\n{line}\n");
-        assert_eq!(what(&commits(&c, &message)), [t.as_str()], "{line:?}");
+        let message = format!("area: s\n\n{line}\n{}", attribution("Zorblax"));
+        assert_eq!(
+            what(&commits(&c, &message)),
+            [t.clone(), label("zorblax")],
+            "{line:?}"
+        );
     }
-    let empty_value = format!("area: s\n\nA body {t}.\n\nNote-Id: \n");
-    assert_eq!(what(&commits(&c, &empty_value)), [t.as_str()]);
+    let empty_value = format!("area: s\n\nA body {t}.\n\nNote-Id: \n{}", attribution("Zorblax"));
+    assert_eq!(what(&commits(&c, &empty_value)), [t.clone(), label("zorblax")]);
 }
 
 #[test]
