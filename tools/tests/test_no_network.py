@@ -395,6 +395,15 @@ class Workflow(unittest.TestCase):
         twice = insert_after(TEXT, CANARY_STEP, f"      - name: canary\n{SHELL_LINE}        run: {cw.CANARY_RUN}\n")
         self.assertFails(twice, "2 steps are named canary")
 
+    def test_j11_a_near_shell_or_a_test_step_before_the_canary_fails(self):
+        # The shell is compared whole: a near miss enters no namespace.
+        for shell in ("bash tools/offline.sh enter {0} ", "bash tools/offline.sh  enter {0}", "bash tools/offline.sh enter2 {0}"):
+            near = edit(TEXT, CANARY_STEP, SHELL_LINE, f"        shell: '{shell}'\n")
+            self.assertFails(near, "(canary) is not in the namespace")
+        # Any step that runs cargo test counts, not only the release tests.
+        early = insert_after(TEXT, OPEN_STEP, f"      - name: early tests\n{SHELL_LINE}        run: cargo test -p x\n")
+        self.assertFails(early, "(canary) comes after step", "(early tests)")
+
     def test_j12_the_tests_without_their_flags_or_out_of_the_namespace_fail(self):
         for flag in (" --offline", " --release", " --locked", " --workspace"):
             self.assertFails(edit(TEXT, TESTS_STEP, flag, ""), f"no step runs {cw.TESTS}")
@@ -419,6 +428,16 @@ class Workflow(unittest.TestCase):
         self.assertFails(FAULTS["a step outside after the open"][0](TEXT), "runs outside the namespace after it opens")
         self.assertFails(FAULTS["cargo builds before the open"][0](TEXT), "(build) runs Cargo before the namespace opens")
 
+    def test_j15_the_step_right_after_the_open_and_cargo_after_another_command_count(self):
+        right_after = insert_after(TEXT, OPEN_STEP, "      - name: right after\n        run: echo outside\n")
+        self.assertFails(right_after, "(right after) runs outside the namespace after it opens")
+        for run in ("echo; cargo build", "true && cargo check --locked", "(cargo build)"):
+            later = insert_after(TEXT, FETCH_STEP, f"      - name: build\n        run: {run}\n")
+            self.assertFails(later, "(build) runs Cargo before the namespace opens")
+        # A longer word that holds cargo is not Cargo.
+        named = insert_after(TEXT, FETCH_STEP, "      - name: list\n        run: echo cargos mycargo\n")
+        self.assertEqual(cw.check(named), [])
+
     def test_j16_a_step_or_job_that_may_be_skipped_or_soft_fails(self):
         for needle, name in ((CANARY_STEP, "canary"), (FETCH_STEP, None), (OPEN_STEP, None), (TESTS_STEP, None)):
             for key in ("if: false", "continue-on-error: true"):
@@ -429,6 +448,11 @@ class Workflow(unittest.TestCase):
         job = TEXT.replace("    name: release tests with no network\n", "    name: release tests with no network\n    if: false\n")
         self.assertFails(job, "job no-network has if")
         self.assertFails(FAULTS["the job runs on macOS"][0](TEXT), "does not run on an ubuntu runner")
+        windows = TEXT.replace(
+            "    name: release tests with no network\n    runs-on: ubuntu-latest",
+            "    name: release tests with no network\n    runs-on: windows-latest",
+        )
+        self.assertFails(windows, "does not run on an ubuntu runner")
         self.assertFails(FAULTS["no pull requests"][0](TEXT), "does not run on pull_request")
         self.assertFails(TEXT.replace("  no-network:\n", "  no-network-later:\n"), "no job no-network")
 
@@ -477,6 +501,13 @@ class Workflow(unittest.TestCase):
 
 
 class Reader(unittest.TestCase):
+    def test_j18_a_comment_after_a_plain_scalar_and_an_empty_block_read_as_written(self):
+        text = "a: value # a note\nb: a#b\nc: |\nd: x\ne:\n  - run: |\n    name: y\n"
+        self.assertEqual(
+            cw.load(text),
+            {"a": "value", "b": "a#b", "c": "", "d": "x", "e": [{"run": "", "name": "y"}]},
+        )
+
     def test_j18_the_reader_reads_the_yaml_this_repository_writes(self):
         text = (
             "# a comment\n"

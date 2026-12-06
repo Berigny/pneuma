@@ -33,7 +33,9 @@ args = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(" ".join(args) + "\\n")
 if args == ["-vV"]:
-    if os.environ.get("FAKE_NO_RELEASE"):
+    if os.environ.get("FAKE_VV"):
+        print(os.environ["FAKE_VV"])
+    elif os.environ.get("FAKE_NO_RELEASE"):
         print("rustc, of no release")
     else:
         release = os.environ["FAKE_RELEASE"]
@@ -46,7 +48,7 @@ if "-o" in args:
     assert "char::UNICODE_VERSION" in open(args[-1]).read()
     out = args[args.index("-o") + 1]
     with open(out, "w") as f:
-        f.write("#!/bin/sh\\necho '" + os.environ["FAKE_UNICODE"] + "'\\n")
+        f.write("#!/bin/sh\\necho '" + os.environ["FAKE_UNICODE"] + "'\\nexit " + os.environ.get("FAKE_PROBE_EXIT", "0") + "\\n")
     os.chmod(out, 0o755)
     sys.exit(0)
 sys.exit(3)
@@ -140,6 +142,10 @@ class Check(Fixture):
         done = self.run_tool("check", unicode="19.0.0")
         self.assertEqual(done.returncode, 1)
         self.assertIn(f"char::UNICODE_VERSION is 19.0.0 here, but {UNICODE} is recorded beside the pin", done.stderr)
+        # A release the pin's is a prefix of is another release.
+        done = self.run_tool("check", release=CHANNEL + "0")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(f"rust-toolchain.toml pins {CHANNEL}, but the rustc here is {CHANNEL}0", done.stderr)
         done = self.run_tool("check", release="1.89.0", unicode="16.0.0")
         self.assertEqual(done.returncode, 1)
         self.assertIn("the rustc here is 1.89.0", done.stderr)
@@ -159,6 +165,21 @@ class Check(Fixture):
         done = self.run_tool("check", PATH=str(self.tmp / "empty"))
         self.assertEqual(done.returncode, 2)
         self.assertIn("rustc could not run", done.stderr)
+
+    def test_j29_a_release_line_out_of_place_or_a_probe_that_fails_exits_2(self):
+        # Only a whole line `release: <one word>` names the release.
+        for vv in (
+            f"rustc {CHANNEL}\nbinary: rustc\nnot-release: {CHANNEL}",
+            f"rustc {CHANNEL}\nbinary: rustc\nrelease: {CHANNEL} and more",
+            f"rustc {CHANNEL}\nbinary: rustc release: {CHANNEL}",
+        ):
+            done = self.run_tool("check", FAKE_VV=vv)
+            self.assertEqual(done.returncode, 2, vv)
+            self.assertIn("rustc -vV names no release", done.stderr)
+        # A probe that prints a version but fails proves nothing.
+        done = self.run_tool("check", FAKE_PROBE_EXIT="3")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn(f"the probe printed no Unicode version: '{UNICODE}'", done.stderr)
 
     def test_j29_a_pin_with_a_problem_fails_before_rustc_runs(self):
         (self.root / tc.PIN).write_text(PIN_TEXT.replace(f'"{CHANNEL}"', '"stable"'))
@@ -202,6 +223,13 @@ class Report(Fixture):
         self.assertIn(f"older than the pinned {CHANNEL}", done.stdout)
         # Releases compare as numbers, not as text.
         self.assertTrue(tc.key("1.100.0") > tc.key("1.99.9"))
+        done = self.run_tool("report", release=CHANNEL + "0")
+        self.assertIn(f"rustc {CHANNEL}0 (0123456789 2026-01-01): newer than the pinned {CHANNEL}", done.stdout)
+        major, minor, update = CHANNEL.split(".")
+        done = self.run_tool("report", release=f"{major}.{minor}.{int(update) + 9}")
+        self.assertIn("newer than the pinned", done.stdout)
+        done = self.run_tool("report", release=f"{major}.{int(minor) - 1}.{int(update) + 10}")
+        self.assertIn("older than the pinned", done.stdout)
 
     def test_j31_report_without_a_readable_pin_exits_2(self):
         (self.root / tc.PIN).write_text("[toolchain]\n")
@@ -471,6 +499,11 @@ class Jobs(unittest.TestCase):
         f = flows()
         job(f, "stable")["steps"].insert(0, {"name": "Pin", "run": f'echo "RUSTUP_TOOLCHAIN={CHANNEL}" >> "$GITHUB_ENV"'})
         self.assertFails(f, "job stable: step 1 (Pin) names RUSTUP_TOOLCHAIN in its commands")
+        # A Cargo step equal but for its if or env differs.
+        for key, value in (("if", "always()"), ("env", {"CARGO_TERM_COLOR": "always"})):
+            f = flows()
+            step(job(f, "stable"), name="Clippy")[key] = value
+            self.assertFails(f, "job stable: its Cargo steps are not the rust job's")
         f = flows()
         for name in ("rust", "stable"):
             del job(f, name)["steps"][at(job(f, name), name="Clippy")]

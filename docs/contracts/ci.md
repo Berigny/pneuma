@@ -106,14 +106,14 @@ Python's standard library has no YAML reader, and a third-party one would be the
 - **J8.** The repository's `ci.yml` passes, and the script says so.
 - **J9.** The `canary` step removed fails.
 - **J10.** The `canary` step moved after the test step fails, naming both steps.
-- **J11.** The `canary` step moved before the namespace opens, taken out of the namespace, run with other arguments, renamed, or given twice fails.
+- **J11.** The `canary` step moved before the namespace opens, taken out of the namespace, run with other arguments, renamed, or given twice fails; so does a shell that differs from the enter command by a space or a word, and any step that runs `cargo test` before the canary, not only the release tests.
 - **J12.** The test step without `--offline`, `--release`, `--locked` or `--workspace`, outside the namespace, or with `|| true` fails.
 - **J13.** The fetch removed, or moved after the namespace opens, fails.
 - **J14.** No open step, two, one inside a namespace, or a step that sets `PNEUMA_OFFLINE_DIR` fails.
-- **J15.** A step outside the namespace after it opens, and a Cargo build before it opens, each fail.
-- **J16.** `if` or `continue-on-error` on the fetch, the open, the canary or the test step, `if` on the job, a macOS runner, a workflow without `pull_request`, and a job renamed each fail.
+- **J15.** A step outside the namespace after it opens, the step right after the open included, and a Cargo command before it opens, also after another command in the same run, each fail; a longer word that holds `cargo` passes.
+- **J16.** `if` or `continue-on-error` on the fetch, the open, the canary or the test step, `if` on the job, a macOS or Windows runner, a workflow without `pull_request`, and a job renamed each fail.
 - **J17.** Each rule in `RULES` alone catches one planted fault: with it removed, that fault passes.
-- **J18.** The reader reads a sample of every form it takes into the values shown in the test, refuses each form listed in 3.2 with its message, and reads both workflow files.
+- **J18.** The reader reads a sample of every form it takes into the values shown in the test, a comment after a plain scalar and an empty `|` block among them, refuses each form listed in 3.2 with its message, and reads both workflow files.
 - **J44.** The `rust` job's toolchain tests removed, changed, given twice, with `if`, `continue-on-error` or a `shell` of their own, the job with `if` or `continue-on-error`, or the job renamed, each fail.
 - **J19.** The script names the file and each problem, reports a file it cannot read with its line, and exits 2 on bad arguments.
 
@@ -173,7 +173,7 @@ J22 to J25 run the runner in a throwaway Git repository with a stand-in for Carg
 - **J22.** Each outcome is reported as the table says, and only a run of killed mutants passes; a test that fails unchanged, or whose name selects no test, is `BAD`; Cargo is called with the package, the target, `--exact` and the name, in the copy, building into `target/hand-mutants/target`, in the order of 5.2.
 - **J23.** Every problem in a list is reported, with its entry, and nothing runs: a name given twice, a replacement equal to its text, a text that occurs three times or not at all, a path outside the repository, a missing file, a test name or target that Cargo would not take, an unknown field, a missing field, a field that is not text, a test that is not a table, an unknown test field; and a file that is not TOML, is empty or holds no entries.
 - **J24.** The checkout never changes, the copy is put back after each entry so the next entry's baseline sees the original, the copy holds new files Git would keep but not ignored ones or `.git`, and a file left in the copy by an earlier run is removed.
-- **J25.** A `NAME` selects entries; one that selects nothing exits 2; `--check` runs nothing; bad options exit 2.
+- **J25.** A `NAME` selects entries; one that selects nothing exits 2; `--check` runs nothing; a timeout that is not a positive whole number, a missing value and an unknown option each exit 2 with the usage line on standard error, on a list that reads, running nothing.
 
 ## 6. The pin
 
@@ -213,10 +213,10 @@ It passes, exit 0, when the release is the pinned `channel` and the program prin
 ### 6.4 Tests
 
 - **J27.** The repository's pin reads, with an exact release and a recorded version. Each of these is reported, and a pin with several problems reports every one: a channel `stable`, `1.100`, a date channel, a name with a host, a leading zero or a number; a table other than the two; `path`; a component list without `rustfmt` or without `clippy`; a recorded version with two parts or given as a number; another key under `[recorded]`; no `[recorded]`; no `[toolchain]`; a file that is not TOML.
-- **J28.** With a stand-in for rustc: the pinned release and the recorded version pass and print both lines, and rustc is called for `-vV` and then for the probe; another release, another version, or both, fail, naming the pinned and found values.
-- **J29.** A rustc that names no release, a probe that does not build, a probe that prints no version and no rustc on the path each exit 2; a pin with a problem, or none, fails before rustc runs.
+- **J28.** With a stand-in for rustc: the pinned release and the recorded version pass and print both lines, and rustc is called for `-vV` and then for the probe; another release, one the pin's is a prefix of included, another version, or both, fail, naming the pinned and found values.
+- **J29.** A rustc that names no release, or names it only inside a longer line, a probe that does not build, a probe that prints no version, a probe that prints one but exits non-zero, and no rustc on the path each exit 2; a pin with a problem, or none, fails before rustc runs.
 - **J30.** The check passes on this repository with the rustc here, which in CI is the pin.
-- **J31.** `report` passes on a newer release with another Unicode version and says both, with a warning annotation only on GitHub; on the pinned release it says so and warns of nothing; on an older one it says older; releases compare as numbers; a pin it cannot read or a probe that does not build exits 2, and the first runs no rustc.
+- **J31.** `report` passes on a newer release with another Unicode version and says both, with a warning annotation only on GitHub; on the pinned release it says so and warns of nothing; on an older one it says older; releases compare as numbers, part by part; a pin it cannot read or a probe that does not build exits 2, and the first runs no rustc.
 - **J32.** No command, an unknown one, two, and `--root` without a folder or after the command exit 2 with the usage line.
 
 ## 7. The pinned jobs
@@ -259,7 +259,7 @@ The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, 
 
 ### 8.3 Tests
 
-- **J36.** The job removed fails. Without `RUSTUP_TOOLCHAIN: stable`, with the pinned release's action instead of `@stable`, without `clippy`, with `if`, on a macOS runner, with `+1.100.1` in a step, or with `RUSTUP_TOOLCHAIN` in a step's `env` or written to `$GITHUB_ENV` by a step, it fails. A Cargo step changed in `stable` only, removed from `stable` only, or added to `rust` only fails; the same step removed from both passes. Without the report step it fails.
+- **J36.** The job removed fails. Without `RUSTUP_TOOLCHAIN: stable`, with the pinned release's action instead of `@stable`, without `clippy`, with `if`, on a macOS runner, with `+1.100.1` in a step, or with `RUSTUP_TOOLCHAIN` in a step's `env` or written to `$GITHUB_ENV` by a step, it fails. A Cargo step changed in `stable` only, given an `if` or an `env` there only, removed from `stable` only, or added to `rust` only fails; the same step removed from both passes. Without the report step it fails.
 - **J37.** Without `continue-on-error: true`, or with `false`, it fails. A job in `ci.yml` or `mutants.yml` that needs `stable`, alone or in a list, fails. The planted step removed, or with another `if`, fails; so does the manual trigger removed, its input given another type, or true by default.
 
 ## 9. The macos job
@@ -315,12 +315,12 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J8 | The repository's `ci.yml` | No problem; exit 0 |
 | J9 | The `canary` step removed | Fails |
 | J10 | The `canary` step after the test step | Fails, naming both |
-| J11 | The `canary` step before the open, outside the namespace, with arguments, renamed, twice | Each fails |
+| J11 | The `canary` step before the open, outside the namespace, with a near shell, with arguments, renamed, twice, after another test step | Each fails |
 | J12 | The test step without each flag, outside the namespace, with `\|\| true` | Each fails |
 | J13 | The fetch removed or after the open | Each fails |
 | J14 | No open, two, one inside, a moved record | Each fails |
-| J15 | A step outside after the open; a build before it | Each fails |
-| J16 | `if` or `continue-on-error` on each step and the job; macOS; no pull requests; no job | Each fails |
+| J15 | A step outside after the open, right after it too; Cargo before it, after another command too; a word holding `cargo` | Each fails; the word passes |
+| J16 | `if` or `continue-on-error` on each step and the job; macOS or Windows; no pull requests; no job | Each fails |
 | J17 | Each rule removed in turn, against its planted fault | The fault passes only without its rule |
 | J18 | Every form the reader takes; every form it refuses; both workflow files | The values shown; the line and message; both read |
 | J19 | A file with problems, one that cannot be read, bad arguments | The path and each problem, exit 1; the line, exit 1; exit 2 |
@@ -329,11 +329,11 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J22 | Mutants killed, surviving, unviable, dying, timing out; bad baselines; Cargo's arguments | The outcome table; exit 0 only when all are killed |
 | J23 | Lists with each problem, and files that are not lists | Every problem with its entry, exit 2, nothing run |
 | J24 | Two entries on one file; new, ignored and stale files | The checkout unchanged; the copy put back; only the files Git keeps |
-| J25 | Names that select some entries and none; `--check`; bad options | The selection; exit 2; nothing run; exit 2 |
+| J25 | Names that select some entries and none; `--check`; bad timeouts and options on a list that reads | The selection; exit 2; nothing run; exit 2 with the usage line, nothing run |
 | J26 | This table and the three test files | Every id has a test, and every test an id |
 | J27 | The repository's pin; pins with each problem | Reads; every problem reported |
 | J28 | A stand-in rustc of the pinned release and Unicode version, then of others | Exit 0 with both lines; exit 1 naming the pinned and found values |
-| J29 | A rustc with no release, a probe that does not build or prints no version, no rustc; a pin with a problem | Exit 2 for each; exit 1 with no rustc run |
+| J29 | A rustc with no release line, a probe that does not build, prints no version or exits non-zero, no rustc; a pin with a problem | Exit 2 for each; exit 1 with no rustc run |
 | J30 | The check on this repository | Exit 0: the rustc here is the pin |
 | J31 | `report` on a newer, the same and an older release; a pin it cannot read | Exit 0, saying how each differs, with a warning on GitHub; exit 2 |
 | J32 | Bad arguments | Exit 2 |
