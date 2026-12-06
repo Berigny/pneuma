@@ -20,10 +20,11 @@ name = "proposed"
 args = ["record", "record"]
 origin = "checked"
 
-# A verified quote or citation joins the two records.
+# A verified quote or citation joins the two records: the third, one of
+# the two, quotes or cites the other.
 [[predicate]]
 name = "verified_between"
-args = ["record", "record"]
+args = ["record", "record", "record"]
 origin = "checked"
 
 # The person used both records together, as by attaching both to one
@@ -59,6 +60,12 @@ name = "tainted"
 args = ["record"]
 origin = "checked"
 
+# A model wrote the record.
+[[predicate]]
+name = "model_written"
+args = ["record"]
+origin = "checked"
+
 [[predicate]]
 name = "confirmed"
 args = ["record", "record"]
@@ -74,7 +81,7 @@ origin = "derived"
 id = "confirm-by-quote"
 kind = "default"
 head = ["confirmed", "?a", "?b"]
-body = [["proposed", "?a", "?b"], ["verified_between", "?a", "?b"]]
+body = [["proposed", "?a", "?b"], ["verified_between", "?a", "?b", "?c"]]
 
 [[rule]]
 id = "confirm-by-joint-use"
@@ -104,6 +111,13 @@ body = [["tainted", "?a"]]
 id = "second-tainted"
 targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]
 body = [["tainted", "?b"]]
+
+# A model-written record's quote or citation never counts toward the
+# record it cites (design 5, "Budgets and safety").
+[[overturn]]
+id = "model-written-citation"
+targets = ["confirm-by-quote"]
+body = [["model_written", "?c"]]
 
 # A pair is confirmed or retired, never both.
 [[conflict]]

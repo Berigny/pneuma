@@ -14,7 +14,7 @@ name = "N1"
 about = "confirmed by a verified quote between the pair"
 facts = [
   ["proposed", "@a", "@b"],
-  ["verified_between", "@a", "@b"],
+  ["verified_between", "@a", "@b", "@a"],
 ]
 held = [["confirmed", "@a", "@b"]]
 
@@ -32,7 +32,7 @@ name = "N3-first"
 about = "the first record is tainted: not confirmed"
 facts = [
   ["proposed", "@a", "@b"],
-  ["verified_between", "@a", "@b"],
+  ["verified_between", "@a", "@b", "@a"],
   ["tainted", "@a"],
 ]
 held = []
@@ -60,6 +60,33 @@ reason = "refused"
 fates = [["overturned", "second-tainted"]]
 
 [[case]]
+name = "N3-model-written"
+about = "a model-written note cites the other record of a proposed pair: not confirmed, and the cited record gains nothing"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["verified_between", "@a", "@b", "@a"],
+  ["model_written", "@a"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-quote"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "model-written-citation"]]
+
+[[case]]
+name = "N3-model-written-cited"
+about = "the same pair, and a captured reply quotes the note: that quote confirms the link"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["verified_between", "@a", "@b", "@a"],
+  ["verified_between", "@a", "@b", "@b"],
+  ["model_written", "@a"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case]]
 name = "N4"
 about = "a proposal with no confirming fact stays proposed, and why not names the missing fact"
 facts = [["proposed", "@a", "@b"]]
@@ -69,7 +96,7 @@ held = []
 rule = "confirm-by-quote"
 head = ["confirmed", "@a", "@b"]
 reason = "missing"
-missing = [["verified_between", "@a", "@b"]]
+missing = [["verified_between", "@a", "@b", "?c"]]
 
 [[case.why_not]]
 rule = "confirm-by-joint-use"
@@ -99,7 +126,7 @@ facts = [
   ["in_force", "@a", "@b"],
   ["moved", "@a", "@b"],
   ["proposed", "@a", "@b"],
-  ["verified_between", "@a", "@b"],
+  ["verified_between", "@a", "@b", "@a"],
 ]
 held = [["confirmed", "@a", "@b"]]
 
