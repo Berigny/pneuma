@@ -21,8 +21,9 @@ jobs reads .github/workflows/ci.yml and mutants.yml and fails, exit 1,
 listing every problem, unless every pinned job installs and checks the pin
 before it runs anything else, the jobs with a toolchain of their own name it
 in every Cargo command, the stable job runs the rust job's checks on the
-newest release and cannot fail the run, and the macos job checks the
-workspace and runs the spike's tests on macos-latest.
+newest release and cannot fail the run, the macos job checks the
+workspace and runs the spike's tests on macos-latest, and each tool's own
+tests run in their job right after the pin's check.
 
 Exit 2 means the check could not run: a usage error, a pin it cannot read
 for report, or a rustc that does not run. Standard library only.
@@ -239,6 +240,17 @@ PLANT_RUN = "exit 1"
 CHECK = "cargo check --workspace --all-targets --locked"
 SPIKE = ("pneuma-lattice", "pneuma-walks", "pneuma-codes", "pneuma-depth")
 SPIKE_TESTS = re.compile(r"cargo test --locked((?: -p [a-z0-9-]+)+)")
+
+# The steps that run each tool's own tests, by workflow and job: each is its
+# job's third command, right after the pin's check, so the tools' rules run
+# before anything else in those jobs (section 10, reading 40).
+TESTS = "python3 -B -m unittest discover -s tools/tests -t tools -p {} -v"
+GUARDS = {
+    (CI, "rust"): TESTS.format("test_toolchain.py"),
+    (CI, "no-network"): TESTS.format("test_no_network.py"),
+    (CI, "vectors"): "python3 -B -m unittest discover -s tools/ref/tests -t tools -v",
+    (MUTANTS, "hand-mutants"): TESTS.format("test_hand_mutants.py"),
+}
 
 # Actions that install a Rust toolchain.
 INSTALLERS = ("dtolnay/rust-toolchain", "actions-rs/toolchain", "actions-rust-lang/setup-rust-toolchain")
@@ -463,7 +475,30 @@ def rule_macos(flows):
     return out
 
 
-RULES = (rule_triggers, rule_pinned, rule_own, rule_stable, rule_stable_soft, rule_macos)
+def rule_guards(flows):
+    """Each job that runs a tool's own tests runs them as its third command,
+    right after the pin's check, on a job with no if and no
+    continue-on-error, from a step with no if, continue-on-error or shell of
+    its own, so no change can drop or soften them without failing a rule."""
+    out = []
+    for (path, name), want in GUARDS.items():
+        job = jobs_of(flows[path]).get(name)
+        where = f"{path}: job {name}"
+        if not isinstance(job, dict) or not steps(job):
+            out.append(f"{path}: no job {name} with a list of steps")
+            continue
+        out += [f"{where} has {key}" for key in soft(job)]
+        runs = [(i, s) for i, s in enumerate(steps(job)) if "run" in s]
+        if len(runs) < 3 or run_of(runs[2][1]) != want:
+            got = name_of(*runs[2]) if len(runs) > 2 else "nothing"
+            out.append(f"{where}: command 3 is {got}, not {want}")
+            continue
+        i, s = runs[2]
+        out += [f"{where}: {name_of(i, s)} has {key}" for key in (*soft(s), "shell") if key in s]
+    return out
+
+
+RULES = (rule_triggers, rule_pinned, rule_own, rule_stable, rule_stable_soft, rule_macos, rule_guards)
 
 
 def check_jobs(pin_text, ci_text, mutants_text, rules=RULES):
@@ -508,8 +543,8 @@ def run_jobs(root, out, err):
     channel, unicode, _ = read_pin(texts[0])
     print(
         f"toolchain: {PIN} pins {channel}, with char::UNICODE_VERSION {unicode}; every pinned job checks it, "
-        f"{STABLE} runs the {REFERENCE} job's checks on the newest release and may fail, and {MACOS} checks "
-        "the workspace and runs the spike's tests on macos-latest",
+        f"{STABLE} runs the {REFERENCE} job's checks on the newest release and may fail, {MACOS} checks "
+        "the workspace and runs the spike's tests on macos-latest, and each tool's tests run in their job",
         file=out,
     )
     return 0

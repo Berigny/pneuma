@@ -22,8 +22,9 @@ This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and th
 | `.github/workflows/ci.yml`, jobs `rust`, `vectors`, `no-network`, `macos`, `purity`, `scan`; `mutants.yml`, both jobs | The pinned jobs (section 7). |
 | `.github/workflows/ci.yml`, jobs `stable` and `macos` | The early warning (section 8) and the macOS job (section 9). |
 | `tools/tests/test_toolchain.py` | The tests of sections 6 to 10. |
+| `crates/pneuma-scan/tests/workflows.rs` | J45, which `cargo test` runs (section 10). |
 
-There is no generator, Python reference or vector folder: every case is a test of a tool, on the repository and on planted faults. Each case id names the Python tests whose names begin with `test_` and the id in lower case: J9 is `test_j9_the_canary_step_removed_fails`, and J26 checks that every id below has a test and every test an id. Run them as CI does, from the repository's root: `python3 -B -m unittest discover -s tools/tests -t tools`. Standard library only, Python 3.13 in CI.
+There is no generator, Python reference or vector folder: every case is a test of a tool, on the repository and on planted faults. Each case id names the Python tests whose names begin with `test_` and the id in lower case: J9 is `test_j9_the_canary_step_removed_fails`; J45 names Rust tests that begin with `j45_`. J26 checks that every id below has a test and every test an id. CI runs each test file in its own job, as its third command (section 10): `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network` and `test_hand_mutants.py` in `hand-mutants`, each by `python3 -B -m unittest discover -s tools/tests -t tools -p <file> -v`. All of them run together, from the repository's root, with `python3 -B -m unittest discover -s tools/tests -t tools`. Standard library only, Python 3.13 in CI.
 
 ## 1. The no-network job
 
@@ -90,6 +91,7 @@ It fails, exit 1, when either succeeds, and when either fails another way, since
 | `rule_inside` | Every step after the namespace opens is in it. |
 | `rule_before` | Before the namespace opens, no step runs Cargo but the fetch. |
 | `rule_unconditional` | The fetch, the open, the canary and every step that runs `cargo test` carry no `if` and no `continue-on-error`, so none can be skipped or fail softly. |
+| `rule_guard` | The `rust` job, with no `if` and no `continue-on-error`, has exactly one step that runs exactly `python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v`, with no `if`, `continue-on-error` or `shell`. Those tests hold `rule_guards` (section 10), which requires this job's own workflow test, so neither step can be dropped while the other runs. |
 
 `check(text, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). Exit 2 is a usage error.
 
@@ -110,6 +112,7 @@ Python's standard library has no YAML reader, and a third-party one would be the
 - **J16.** `if` or `continue-on-error` on the fetch, the open, the canary or the test step, `if` on the job, a macOS runner, a workflow without `pull_request`, and a job renamed each fail.
 - **J17.** Each rule in `RULES` alone catches one planted fault: with it removed, that fault passes.
 - **J18.** The reader reads a sample of every form it takes into the values shown in the test, refuses each form listed in 3.2 with its message, and reads both workflow files.
+- **J44.** The `rust` job's toolchain tests removed, changed, given twice, with `if`, `continue-on-error` or a `shell` of their own, the job with `if` or `continue-on-error`, or the job renamed, each fail.
 - **J19.** The script names the file and each problem, reports a file it cannot read with its line, and exits 2 on bad arguments.
 
 ## 4. The mutants workflow
@@ -284,11 +287,14 @@ Neither step has `if` or `continue-on-error`. There is no network namespace. F4.
 | `rule_stable` | `stable` runs, on the newest release, the `rust` job's Cargo steps and the report (section 8.1). |
 | `rule_stable_soft` | `stable` cannot fail the run, nothing needs it, and a manual run can plant a failure in it (section 8.2). |
 | `rule_macos` | `macos` runs on `macos-latest`, checks the workspace and then runs the spike's tests (section 9.1). |
+| `rule_guards` | Each tool's own tests run in their job as its third command, right after the pin's check: `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network`, the reference package's tests in `vectors` and `test_hand_mutants.py` in `hand-mutants` (`GUARDS`), each step exactly that command with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two. |
 
-`check_flows(flows, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). The `rust` job runs these tests, J33 among them, before its Cargo steps, as the `no-network` job runs its workflow test.
+`check_flows(flows, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). The `rust` job runs these tests, J33 among them, before its Cargo steps, as the `no-network` job runs its workflow test first. The two keep each other: `rule_guards` requires the workflow test's step and its own, and the workflow test's `rule_guard` requires the toolchain tests' step. A change that drops both at once is caught by J45, a Rust test that `cargo test` runs in the `rust`, `stable` and `no-network` jobs, which reads both workflows' text and requires each step of `GUARDS`, exactly, with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two.
 
 - **J39.** `ci.yml` without `pull_request`, or without `push`, fails.
 - **J40.** Each rule in `RULES` alone catches one planted fault: with it removed, that fault passes.
+- **J43.** `GUARDS` is the four steps above. Each removed, changed, after another command, with `if`, `continue-on-error` or a `shell`, its job with `if` or `continue-on-error`, or its job removed, fails.
+- **J45.** On the repository, each step of `GUARDS` stands in its job; each removed, changed, with `if`, `continue-on-error` or a `shell`, its job with `if` or `continue-on-error`, or its job renamed, fails; each job and its tests are named in `tools/toolchain.py`.
 - **J41.** `jobs` names each file and problem: a pin with a floating channel and a `stable` job that may fail the run; a workflow it cannot read, with the line; a workflow that is missing.
 
 ## Cases
@@ -338,6 +344,9 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J39 | `ci.yml` without `pull_request` or `push` | Each fails |
 | J40 | Each rule removed in turn, against its planted fault | The fault passes only without its rule |
 | J41 | A pin and a workflow with problems, one that cannot be read, one missing | The path and each problem, exit 1 |
+| J43 | Each step of `GUARDS` removed, changed, late, soft or with a shell; its job soft or removed | Each fails |
+| J44 | The `rust` job's toolchain tests removed, changed, twice, soft or with a shell; the job soft or renamed | Each fails |
+| J45 | The workflows' text, through `cargo test`; each step of `GUARDS` removed, changed or soft, its job soft or renamed | No problem on the repository; each fault fails |
 
 ## Claims
 
@@ -355,8 +364,8 @@ None: the design quotes no number for these checks.
 
 | Part | `ALL` list | Seam | A case that fails without it |
 |---|---|---|---|
-| Each rule of the workflow test | `check_workflow.RULES` | `check(text, rules)` with the rule left out | J17: the canary removed (`rule_canary`), the tests without `--offline` (`rule_tests`), the fetch removed (`rule_fetch`), the open removed (`rule_open`), a step outside after the open (`rule_inside`), a build before it (`rule_before`), a soft canary (`rule_unconditional`), a macOS runner (`rule_job`), no pull requests (`rule_triggers`) |
-| Each rule for the jobs that use the pin | `toolchain.RULES` | `check_flows(flows, rules)` with the rule left out | J40: the `rust` job taking the newest stable release (`rule_pinned`), `deny` running a bare `cargo` (`rule_own`), `stable`'s clippy unlike the `rust` job's (`rule_stable`), `stable` able to fail the run (`rule_stable_soft`), `macos` on another runner (`rule_macos`), no pull requests (`rule_triggers`) |
+| Each rule of the workflow test | `check_workflow.RULES` | `check(text, rules)` with the rule left out | J17: the canary removed (`rule_canary`), the tests without `--offline` (`rule_tests`), the fetch removed (`rule_fetch`), the open removed (`rule_open`), a step outside after the open (`rule_inside`), a build before it (`rule_before`), a soft canary (`rule_unconditional`), a macOS runner (`rule_job`), no pull requests (`rule_triggers`), the `rust` job without the toolchain tests (`rule_guard`) |
+| Each rule for the jobs that use the pin | `toolchain.RULES` | `check_flows(flows, rules)` with the rule left out | J40: the `scan` job taking the newest stable release (`rule_pinned`), the `rust` job without the toolchain tests (`rule_guards`), `deny` running a bare `cargo` (`rule_own`), `stable`'s clippy unlike the `rust` job's (`rule_stable`), `stable` able to fail the run (`rule_stable_soft`), `macos` on another runner (`rule_macos`), no pull requests (`rule_triggers`) |
 
 ## Mutants
 
@@ -404,7 +413,7 @@ Where the design or the plan is unclear or silent, and the reading taken. Questi
 8. **Cargo run by a test.** Reading: the test step sets `CARGO_NET_OFFLINE=true` as well as `--offline`, which reaches only the top Cargo, so a nested Cargo fails at once rather than retrying (scan.md, reading 40).
 9. **Building with no network.** Reading: only the fetch runs with the network; the tests build inside the namespace, and no step before it runs any other Cargo command (`rule_before`), so a build script that reaches out fails the job too.
 10. **Exact commands.** Reading: the workflow test compares the fetch, the open, the canary and the test commands exactly, so extra arguments, a second command or `|| true` fail it; a change to a command changes the test with it.
-11. **The workflow test's place.** Reading: Python with its own reader of the YAML this repository writes, run as the job's first step, so the job checks its own shape every time it runs; the reader refuses whatever it does not take, so it cannot misread a workflow into passing.
+11. **The workflow test's place.** Reading: Python with its own reader of the YAML this repository writes, run as the job's first command after the pin's install and check, so the job checks its own shape every time it runs; the reader refuses whatever it does not take, so it cannot misread a workflow into passing. Its step is required in turn by `rule_guards`, which the `rust` job runs, and by J45, which `cargo test` runs, so removing it fails a run.
 12. **Skipped or soft steps.** The plan says the job fails if the canary connects. Reading: the fetch, the open, the canary and the tests may carry no `if` and no `continue-on-error`, and the job neither, since either would let the job pass without them.
 13. **A workflow of its own for mutants.** A schedule in `ci.yml` would start every job in it each night. Reading: `.github/workflows/mutants.yml`, with the schedule, the manual trigger and pull requests, and no push trigger, as the plan's table gives.
 14. **Shards.** Reading: eight shards, round-robin, so each holds about an eighth of every crate's mutants; the same eight on a pull request, where most shards find no mutant in the diff and pass at once.
@@ -436,11 +445,12 @@ F0.6 takes no default of foundation section 12; these are its own readings.
 37. **The spike's tests on macOS.** Reading: `cargo test --locked` with the four spike crates in a debug build, as `cargo test` runs them, where the all-pairs depth test stays ignored; Node 22 is set up, so the codes round trip runs as on Linux. The rule asks only that the four crates' tests run after the check, so later steps add the vault's tests and the spine beside them.
 38. **The macOS runner.** Reading: exactly `macos-latest`, as the plan says, which follows GitHub's newest macOS image; the rule refuses a pinned image label.
 39. **Python in every pinned job.** Reading: `actions/setup-python` 3.13 in each job that runs the check, as the other tools run on, rather than the runner's own Python (`tomllib` needs 3.11).
-40. **Where the rules run.** Reading: `tools/toolchain.py jobs` runs through the toolchain tests (J33) in the `rust` job, before its Cargo steps, as the `no-network` job runs its own workflow test first.
+40. **Where the rules run.** Reading: `tools/toolchain.py jobs` runs through the toolchain tests (J33) in the `rust` job, before its Cargo steps, as the `no-network` job runs its own workflow test first. A test that is not run proves nothing, so each tool's tests are themselves required: `rule_guards` keeps every job's tools' tests as its third command, the workflow test's `rule_guard` keeps the toolchain tests that hold `rule_guards`, and J45, a Rust test, keeps all four from `cargo test`, which the `rust`, `stable` and `no-network` jobs all run, so dropping the tools' tests unseen would take dropping the workspace's tests from all three as well. The vectors job's reference-package tests join the three the plan names, as the same kind of step.
 
 ## Done when
 
-- `python3 -B -m unittest discover -s tools/tests -t tools` passes every case above.
+- `python3 -B -m unittest discover -s tools/tests -t tools` passes every case above but J45, which `cargo test -p pneuma-scan --test workflows` passes.
+- Each tool's tests run in their job, and dropping or softening a step that runs them fails a rule (J43, J44, J45).
 - `python3 tools/check_workflow.py` passes on the repository, and fails with the canary removed or moved after the tests (J9, J10).
 - The `no-network` job's canary fails to connect before the tests run, and the release tests pass with no network.
 - `python3 tools/hand_mutants.py` reports the sample mutant killed, and a listed test that survives fails the run (J20, J21).

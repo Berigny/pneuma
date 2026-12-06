@@ -7,7 +7,8 @@ It reads the workflow and fails, exit 1, listing every problem, unless its
 no-network job fetches every dependency, then opens one namespace with no
 network, then runs the step named canary in it, then the release tests in
 the same namespace with --offline, and nothing in between can be skipped or
-fail softly. Standard library only: the workflow is read by a small reader
+fail softly; and unless the rust job runs the toolchain tests, whose rules
+require this job's own workflow test. Standard library only: the workflow is read by a small reader
 of the YAML this repository writes, which refuses anything else.
 """
 
@@ -26,6 +27,10 @@ CANARY = "canary"
 CANARY_RUN = "python3 -B tools/canary.py"
 TESTS = "cargo test --workspace --locked --offline --release"
 RECORD = ("PNEUMA_OFFLINE_DIR", "PNEUMA_OFFLINE_MODE")
+# The rust job's step that runs the toolchain tests, whose rules require
+# this job's own workflow test: each of the two jobs keeps the other's.
+GUARD_JOB = "rust"
+GUARD = "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v"
 
 
 # --- A reader of the YAML this repository writes ------------------------
@@ -394,6 +399,23 @@ def rule_unconditional(doc, job, steps):
     return out
 
 
+def rule_guard(doc, job, steps):
+    """The rust job runs the toolchain tests, which require this job's own
+    workflow test, from one step with no if, continue-on-error or shell, on
+    a job with no if and no continue-on-error."""
+    jobs = doc.get("jobs") if isinstance(doc, dict) else None
+    rust = jobs.get(GUARD_JOB) if isinstance(jobs, dict) else None
+    found = rust.get("steps") if isinstance(rust, dict) else None
+    found = [s for s in found if isinstance(s, dict)] if isinstance(found, list) else []
+    at = index_of(found, lambda s: run_of(s) == GUARD)
+    if len(at) != 1:
+        return [f"{len(at)} steps of job {GUARD_JOB} run {GUARD}, not one"]
+    out = [f"job {GUARD_JOB} has {key}" for key in ("if", "continue-on-error") if key in rust]
+    step = found[at[0]]
+    out += [f"job {GUARD_JOB}: {label(at[0], step)} has {key}" for key in ("if", "continue-on-error", "shell") if key in step]
+    return out
+
+
 RULES = (
     rule_triggers,
     rule_job,
@@ -404,6 +426,7 @@ RULES = (
     rule_inside,
     rule_before,
     rule_unconditional,
+    rule_guard,
 )
 
 

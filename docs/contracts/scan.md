@@ -344,7 +344,7 @@ Foundation 3.3: only the vault's erasure module and its orphan sweep may remove 
 
 ## Cases
 
-Every named case, one row each. Each id names the Rust tests whose names begin with it in lower case; there are no vector cases. S56 and S57 follow S55 in time, not in section.
+Every named case, one row each. Each id names the Rust tests whose names begin with it in lower case; there are no vector cases. S56 and S57 follow S55 in time, not in section. `tests/workflows.rs` holds the CI contract's J45 instead, which this crate's tests carry so that `cargo test` reads the workflows ([ci.md](ci.md), section 10).
 
 | Case | Input | Expected |
 |---|---|---|

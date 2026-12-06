@@ -24,6 +24,7 @@ CI = ROOT / ".github" / "workflows" / "ci.yml"
 OFFLINE = ROOT / "tools" / "offline.sh"
 CANARY = ROOT / "tools" / "canary.py"
 BASH = shutil.which("bash") or "/bin/bash"
+RUST_TESTS = "crates/pneuma-scan/tests/workflows.rs"
 
 
 def can_make_namespace():
@@ -270,6 +271,7 @@ TESTS_STEP = cw.TESTS
 OPEN_STEP = cw.OPEN
 FETCH_STEP = cw.FETCH
 SHELL_LINE = f"        shell: {cw.SHELL}\n"
+GUARD_LINE = f"        run: {cw.GUARD}\n"
 
 # Each planted fault, with the rule that alone must catch it (J17).
 FAULTS = {
@@ -292,6 +294,7 @@ FAULTS = {
     ),
     "the job runs on macOS": (lambda t: t.replace("  no-network:\n    name: release tests with no network\n    runs-on: ubuntu-latest", "  no-network:\n    name: release tests with no network\n    runs-on: macos-latest"), "rule_job"),
     "no pull requests": (lambda t: t.replace("on:\n  push:\n  pull_request:\n", "on:\n  push:\n"), "rule_triggers"),
+    "the rust job without the toolchain tests": (lambda t: t.replace(GUARD_LINE, ""), "rule_guard"),
 }
 
 
@@ -364,6 +367,23 @@ class Workflow(unittest.TestCase):
         self.assertFails(FAULTS["the job runs on macOS"][0](TEXT), "does not run on an ubuntu runner")
         self.assertFails(FAULTS["no pull requests"][0](TEXT), "does not run on pull_request")
         self.assertFails(TEXT.replace("  no-network:\n", "  no-network-later:\n"), "no job no-network")
+
+    def test_j44_the_rust_job_runs_the_toolchain_tests(self):
+        self.assertEqual(TEXT.count(GUARD_LINE), 1)
+        guarded = TEXT.index(GUARD_LINE)
+        # The step removed, given twice, changed, or soft; the job soft.
+        self.assertFails(TEXT.replace(GUARD_LINE, ""), "0 steps of job rust run")
+        self.assertFails(TEXT.replace(GUARD_LINE, GUARD_LINE.replace(" -v", "")), "0 steps of job rust run")
+        twice = TEXT[:guarded] + GUARD_LINE + f"      - name: again\n{GUARD_LINE}" + TEXT[guarded + len(GUARD_LINE) :]
+        self.assertFails(twice, "2 steps of job rust run")
+        for key in ("if: false", "continue-on-error: true", "shell: bash -c 'true' {0}"):
+            planted = TEXT[:guarded] + f"        {key}\n" + TEXT[guarded:]
+            self.assertFails(planted, f"job rust: step", f"has {key.split(':')[0]}")
+        for key in ("if: false", "continue-on-error: true"):
+            planted = TEXT.replace("    name: fmt, clippy and tests\n", f"    name: fmt, clippy and tests\n    {key}\n")
+            self.assertFails(planted, f"job rust has {key.split(':')[0]}")
+        self.assertFails(TEXT.replace("  rust:\n", "  rust-later:\n"), "0 steps of job rust run")
+        self.assertEqual(cw.GUARD, "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v")
 
     def test_j17_each_rule_alone_catches_one_planted_fault(self):
         caught = set()
@@ -499,6 +519,14 @@ class Contract(unittest.TestCase):
         prefixes = set()
         for name in named:
             m = re.match(r"test_(j[1-9][0-9]*)_", name)
+            self.assertIsNotNone(m, f"{name} names no case")
+            prefixes.add(m.group(1).upper())
+        # The Rust tests that cargo test runs for this contract (J45).
+        rust = (ROOT / RUST_TESTS).read_text(encoding="utf-8")
+        tests = re.findall(r"#\[test\]\s*fn (\w+)", rust)
+        self.assertTrue(tests)
+        for name in tests:
+            m = re.match(r"(j[1-9][0-9]*)_", name)
             self.assertIsNotNone(m, f"{name} names no case")
             prefixes.add(m.group(1).upper())
         self.assertEqual(sorted(prefixes, key=lambda c: int(c[1:])), ids)

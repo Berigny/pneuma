@@ -263,6 +263,17 @@ def plant_rust_toolchain(f):
     j["steps"][at(j, run=tc.INSTALL)] = {"uses": "dtolnay/rust-toolchain@stable", "with": {"components": "rustfmt, clippy"}}
 
 
+def plant_scan_toolchain(f):
+    """The scan job takes dtolnay/rust-toolchain@stable instead of the pin."""
+    j = job(f, "scan")
+    j["steps"][at(j, run=tc.INSTALL)] = {"uses": "dtolnay/rust-toolchain@stable"}
+
+
+def plant_no_toolchain_tests(f):
+    j = job(f, "rust")
+    del j["steps"][at(j, run=tc.GUARDS[(tc.CI, "rust")])]
+
+
 def plant_deny_bare(f):
     s = step(job(f, "deny"), name="Check deny.toml")
     s["run"] = s["run"].replace("cargo +1.89.0 deny", "cargo deny")
@@ -286,7 +297,8 @@ def plant_no_pull_requests(f):
 
 # Each planted fault, with the rule that alone must catch it (J40).
 FAULTS = {
-    "the rust job takes the newest stable release": (plant_rust_toolchain, "rule_pinned"),
+    "the scan job takes the newest stable release": (plant_scan_toolchain, "rule_pinned"),
+    "the rust job without the toolchain tests": (plant_no_toolchain_tests, "rule_guards"),
     "deny runs a bare cargo": (plant_deny_bare, "rule_own"),
     "stable's clippy differs from the rust job's": (plant_stable_clippy, "rule_stable"),
     "stable may fail the run": (plant_stable_hard, "rule_stable_soft"),
@@ -539,6 +551,44 @@ class Jobs(unittest.TestCase):
         f = flows()
         del f[tc.CI]["on"]["push"]
         self.assertFails(f, f"{tc.CI}: the workflow does not run on push")
+
+    def test_j43_each_tool_s_tests_run_in_their_job_after_the_check(self):
+        self.assertEqual(
+            {k: v.split(" -s ")[1] for k, v in tc.GUARDS.items()},
+            {
+                (tc.CI, "rust"): "tools/tests -t tools -p test_toolchain.py -v",
+                (tc.CI, "no-network"): "tools/tests -t tools -p test_no_network.py -v",
+                (tc.CI, "vectors"): "tools/ref/tests -t tools -v",
+                (tc.MUTANTS, "hand-mutants"): "tools/tests -t tools -p test_hand_mutants.py -v",
+            },
+        )
+        for (path, name), run in tc.GUARDS.items():
+            where = f"{path}: job {name}"
+            self.assertTrue(run.startswith("python3 -B -m unittest discover -s tools/"), run)
+            # Removed, changed, or after another command.
+            f = flows()
+            j = job(f, name, path)
+            del j["steps"][at(j, run=run)]
+            self.assertFails(f, f"{where}: command 3 is", f"not {run}")
+            f = flows()
+            step(job(f, name, path), run=run)["run"] = run + " || true"
+            self.assertFails(f, f"{where}: command 3 is")
+            f = flows()
+            j = job(f, name, path)
+            j["steps"].insert(at(j, run=run), {"name": "first", "run": "echo first"})
+            self.assertFails(f, f"{where}: command 3 is step", "(first), not")
+            # Soft or skipped, or given a shell of its own.
+            for key, value in (("if", "false"), ("continue-on-error", "true"), ("shell", "bash -c 'true' {0}")):
+                f = flows()
+                step(job(f, name, path), run=run)[key] = value
+                self.assertFails(f, f"{where}: step", f"has {key}")
+            for key, value in (("if", "false"), ("continue-on-error", "true")):
+                f = flows()
+                job(f, name, path)[key] = value
+                self.assertFails(f, f"{where} has {key}")
+            f = flows()
+            del f[path]["jobs"][name]
+            self.assertFails(f, f"{path}: no job {name} with a list of steps")
 
     def test_j40_each_rule_alone_catches_one_planted_fault(self):
         caught = set()
