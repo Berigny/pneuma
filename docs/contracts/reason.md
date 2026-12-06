@@ -8,10 +8,12 @@ This contract fixes the rule engine `pneuma-reason/0` of design section 9: the T
 
 | Path | What it holds |
 |---|---|
-| `tools/make_reason_vectors.py` | The generator: the cases of this contract as rule sets in TOML, with their facts and queries. It asserts every case's claims (held atoms, undecided records, errors, lints, why and why not), the same outcome under 64 seeded shuffles and a reversal of every list, that removing any one part of each accepted set changes some case of it, that each hand mutant fails its case, and that each lint fixture gives its lint and nothing else, before it writes anything. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. |
+| `tools/make_reason_vectors.py` | The generator: the cases of this contract as rule sets in TOML, with their facts and queries. It asserts every case's claims (held atoms, undecided records, errors, lints, why and why not), the same outcome under 64 seeded shuffles and a reversal of every list, that removing any one part of each accepted set changes some case of it, that each hand mutant fails its case, and that each lint fixture gives its lint and nothing else, before it writes anything. It draws the 2,000 random sets of R1 and asserts their bounds, that a reversal and two shuffles leave each outcome as it was, and their tally; and it writes the texts of H1-H14, asserting which share H1's hash and that every other hash is its own. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. |
 | `tools/ref/reason.py` | The reference engine: `parse_toml` (with `tomllib`), `check`, `normalise` and `digest`, `parts` and `without`, `compile_set`, `fact_error`, `run`, `why` and `why_not`. Standard library only. |
 | `spikes/vectors/reason/conformance.json` | The X cases: a rule set, facts and queries; its id, hash and lints, and for an accepted set the run with its trace, why and why not. X12's cases hold each part's removal. |
 | `spikes/vectors/reason/lints.json` | The L cases, one or more fixtures per lint; the P cases, every load error and every fact refusal. |
+| `spikes/vectors/reason/random.json` | R1: 2,000 seeded small rule sets, each with its facts and, when its run concludes, one why and one why-not query; its id, hash, and run with held atoms, undecided records and trace, or its error. |
+| `spikes/vectors/reason/hash.json` | H1-H14: one set in many TOML texts, and the set with each parameter, and other parts, changed; each text's id and hash, and the normalised value of every set whose hash is not H1's. |
 
 Every code, seq, period, count and record id in these files is a JSON string; so is every argument of every atom.
 
@@ -203,6 +205,7 @@ A run is `{held, undecided, trace}`: every held head, sorted; every undecided re
 - **X1-X8, X10, X11, X17, X18, X21-X26** (`conformance.json`). Each gives its held atoms, undecided records or error, and its trace.
 - **Every X case**, in the generator, gives the same outcome under 64 seeded shuffles and a reversal of every list; F1.3's tests run every permutation up to 8 items, else 2,000 seeded ones (foundation 5.2).
 - **X11, X21.** A limit or a clash at a later stage leaves nothing held.
+- **R1** (`random.json`). 2,000 seeded sets give their held atoms, undecided records and trace, or their error, the same under a reversal of every list and two seeded shuffles; F1.4 compares the crate with every one.
 
 ## 5. Why and why not
 
@@ -249,7 +252,8 @@ The hash is `sha256:` and the lowercase hex SHA-256 of that value's canonical by
 
 ### 6.1 Tests
 
-- **X19.** Two texts of one set give one id and hash; the set with a parameter moved by one gives another. F1.1b's `hash.json` adds table order, key order, whitespace and each parameter form.
+- **X19.** Two texts of one set give one id and hash; the set with a parameter moved by one gives another.
+- **H1-H14** (`hash.json`). H1's set in texts that vary its table order, key order, whitespace and TOML forms, and the order of its lists that carry none, one aspect at a time and all at once, gives H1's hash; so does each parameter form written another way. Any change to a parameter of any form, and to any other part, gives another hash, each its own. Renaming a rule's variables, or swapping a pair conflict's sides, gives another hash too: the hash reads the set's data as written, and sorts only what this section sorts (reading 24).
 
 ## 7. Parts and removal
 
@@ -265,6 +269,8 @@ Every file follows the envelope of [README.md](README.md). A rule set is carried
 
 - **`conformance.json`.** `input`: `rules`, `facts` (atoms), and optionally `why` (atoms) and `why_not` (`{rule, head}`). `expect`: `id`, `hash`, `lints`; for an accepted set `run`, which is the run of 4.6 or `{"error": ...}`; and `why` and `why_not`, one result per query. An X12 case's `expect` is `{parts, without}`, each entry `{part, parts, lints}`, `parts` being those of the set less that part, and, when that set is accepted, `run` as `{held, undecided}` or `{"error": ...}`.
 - **`lints.json`.** An L case: `input.rules`, `expect.lints`; L13 adds `expect.without`, one `{lint, lints}` per lint present. A P case for loading: `input.rules`, `expect.load`, the codes. A P case for a fact: `input.rules` and `input.fact`, `expect.fact`, the code.
+- **`random.json`.** An R1 case, named `R1-` and its seed's number in four digits: `input`: `rules`, `facts`, and, when the run concludes, `why` and `why_not` with one query each; `expect` as in `conformance.json`: `id`, `hash`, `lints` (always empty), `run`, and `why` and `why_not` when asked. Its rule sets' TOML is written with literal strings, so the file holds no escaped quotes.
+- **`hash.json`.** An H case: `input.rules`; `expect`: `id`, `hash`, and, for H1 and each set whose hash is not H1's, `normalised`, the value of section 6 whose canonical bytes the hash is of.
 
 ## Cases
 
@@ -345,6 +351,74 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | P20 | the fact `a()` | `bad-atom` |
 | P21 | the fact `a(t9)`; a record, seq, address, mode and source not of their kinds | `bad-value` |
 
+### Random sets
+
+Each set is drawn from its own seeded stream (readings 18 to 22): 1 to 3 given and 1 to 4 derived predicates, 6 at most, over `enum:thing` (`t1` to `t3`), `enum:choice` (`one`, `two`) and `count` (`0` to `3`); 1 to 8 rules, each derived predicate the head of one at least, fixed about one time in seven; up to 3 overturn conditions; up to 2 conflicts, functional or pair; outranking pairs drawn along a random order of the rules, so none forms a cycle; the parameters `min_n`, an integer, `cap`, a decimal, and `kinds`, an enum list; and up to 10 facts.
+
+| Case | Setup | Expected |
+|---|---|---|
+| R1 | 2,000 sets, `R1-0000` to `R1-1999`, each with its facts, and one why and one why-not query when its run concludes | each set accepted; its run with held atoms, undecided records and trace, or its error; the why and why-not answers; the same outcome under a reversal of every list and two seeded shuffles |
+
+What the 2,000 cases hold, which the generator asserts exactly:
+
+| Outcome | Count |
+|---|---|
+| runs that conclude | 1,850 |
+| runs ending in `fixed-conflict` | 48 |
+| runs ending in `limit` `max_facts` | 34 |
+| runs ending in `limit` `max_candidates` | 29 |
+| runs ending in `limit` `max_held` | 39 |
+| runs that meet a limit exactly | 140 |
+| runs with an undecided record | 166 |
+| runs with 1 stage | 939 |
+| runs with 2 stages | 803 |
+| runs with 3 stages | 108 |
+| candidates held | 9,384 |
+| candidates overturned | 2,135 |
+| candidates blocked | 504 |
+| candidates outranked | 525 |
+| candidates undecided | 1,027 |
+| candidates reading a built-in | 96 |
+| candidates comparing with `at-least` | 633 |
+| candidates comparing with `below` | 489 |
+| why given | 594 |
+| why held | 646 |
+| why undecided | 41 |
+| why null | 569 |
+| why not `held` | 612 |
+| why not `refused` | 249 |
+| why not `missing` | 960 |
+| why not `no-joint-match` | 29 |
+
+### The hash
+
+H1's set is written as plain text: inline tables, one entry of an array per line, members in a fixed order, basic strings and decimal integers. H2 to H7 vary five aspects of that text from seeded streams (reading 23):
+
+- **order**: the top-level sections, and the entries of each array of tables;
+- **keys**: the keys of every table and inline table;
+- **space**: spacing around `=` and `,`, indentation, blank lines and comments;
+- **forms**: an array of tables as `[[rule]]` tables, as inline tables one per line, or on one line; `enums`, `params` and `limits` as inline tables, tables or dotted keys, and an enum list as an inline table, a sub-table or dotted keys; bare and quoted keys; basic, literal, multi-line and escaped strings; signed, hexadecimal, octal, binary and underscored integers; absent flags written out as `false`;
+- **lists**: the order of enum values, enum-list values, bodies and targets.
+
+Every text is TOML 1.0 (reading 16).
+
+| Case | Text | Hash |
+|---|---|---|
+| H1 | one set with every part: given and derived predicates with both flags, fixed and default rules, both comparisons, a built-in, overturn conditions with one and two targets, functional and pair conflicts, outranking pairs, limits, and five parameters: the integers `min_n = 2` and `spare = -70`, the decimals `cap = "9007199254740993"` and `floor = "12"`, and the enum list `kinds` | its own, with its normalised value |
+| H2 | H1's sections and entries in other orders; four seeds | H1's |
+| H3 | H1's keys in other orders; four seeds | H1's |
+| H4 | other spacing, indentation, blank lines and comments; four seeds | H1's |
+| H5 | other TOML forms; six seeds | H1's |
+| H6 | enum values, enum-list values, bodies and targets in other orders; four seeds | H1's |
+| H7 | every aspect at once; 16 seeds written, of 256 the generator checks | H1's |
+| H8 | the integers: `min_n` as `+2`, `0x2`, `0o2` and `0b10`, `spare` as `-7_0`; then `min_n` as 3 and as 1, `spare` as 70 and as -69 | H1's for the first five; another for each change |
+| H9 | the decimal `cap` as a literal string, with an escaped digit, and as multi-line basic and literal strings; then moved by one either way, past 2^53 | H1's for the first four; another for each change |
+| H10 | the enum list `kinds` with its values in another order, its keys in another order, as a sub-table and as dotted keys; then with a value added, one removed, one replaced, and another enum | H1's for the first four; another for each change |
+| H11 | `min_n` as the decimal `"2"`; `floor` as the integer 12 | another each |
+| H12 | a parameter added, removed or renamed | another each |
+| H13 | the id, a rule's kind, a body, a head, `may_be_undecided`, a conflict's key, an outranking pair reversed, an overturn condition's targets, a `counted` flag, a limit and an enum's values, each changed | another each |
+| H14 | the same meaning in other data: a rule's variables renamed; a pair conflict's `a` and `b` swapped | another each (reading 24) |
+
 ## Claims
 
 The expected outcomes of foundation 5.2's table, recomputed by the generator.
@@ -369,13 +443,15 @@ The expected outcomes of foundation 5.2's table, recomputed by the generator.
 | X21: error; nothing concluded | `fixed-conflict` naming `f1` and `f2` at stage 2 | Confirmed |
 | X22: `y` held | `y(t1)` | Confirmed |
 | X5 and X7 without `may_be_undecided` are refused | `unranked-conflict` on `xy` for both | Confirmed |
+| `random.json`: 2,000 seeded small rule sets (up to 6 predicates, 8 rules, 3 overturn conditions, acyclic outranking, 10 facts) with held atoms, undecided and trace | 2,000 cases, each within the bounds and accepted, the same bytes from two runs in two processes; every fate, both run errors, every limit failing and met exactly, undecided records and built-ins among them | Confirmed |
+| `hash.json`: one set in shuffled TOML gives one hash, and any parameter change another | 51 texts of H1's set give its hash, and 256 more are checked; 15 parameter changes and 13 other changes give 28 other hashes, each its own | Confirmed |
 
 ## Conformance
 
 - **Files and envelope.** Each file under `spikes/vectors/reason/` follows the envelope in [README.md](README.md), with the inputs and expectations of section 8.
 - **Error codes.** No case uses the envelope's `error` member: refusals are expectations (`load`, `fact`, `lints`, `run.error`), since a load can hold several codes and a run error carries its stage. The enums are `LoadError::ALL` (1.5), `Lint::ALL` (2.2), `FactError::ALL` (4.1), `RunError::ALL` (`limit`, `fixed-conflict`), `Limit::ALL` (`max_facts`, `max_candidates`, `max_held`), `Fate::ALL` (4.6) and `WhyNot::ALL` (5.2), each in the order written here.
 - **Decimal members.** None beyond the envelope's. Atom arguments are strings by construction; `stage` is a small structural integer.
-- **Byte for byte.** The hash, as `sha256:<hex>`, must match exactly. The rest is compared as parsed values, in the order written: every list in an expectation is sorted as this contract says, so order is part of the comparison.
+- **Byte for byte.** The hash, as `sha256:<hex>`, must match exactly. The rest is compared as parsed values, in the order written: every list in an expectation is sorted as this contract says, so order is part of the comparison. `hash.json`'s `normalised` is compared as a parsed value too; its canonical bytes are what the hash is of.
 - **Carried as text.** A rule set is TOML text, as a list of printable ASCII lines, so a reader loads the same bytes the generator did.
 
 ## Ablation
@@ -410,10 +486,11 @@ Changes that removal cannot make, each with the case that must fail (foundation 
 
 ## How this was checked
 
-- The generator asserts every case's claims, the shuffle and reversal of every list (64 seeded shuffles per case), X12 over every accepted set, the hand mutants, and each lint fixture alone and with its lint left out; it runs in about two seconds.
+- The generator asserts every case's claims, the shuffle and reversal of every list (64 seeded shuffles per case), X12 over every accepted set, the hand mutants, and each lint fixture alone and with its lint left out; for R1, each set's bounds, its outcome under a reversal and two shuffles, and the tally above; for H1-H14, which texts share H1's hash, that each other hash is its own, and that eight texts of each changed set with every aspect varied give its hash. It runs in about 20 seconds; `random.json` is about 15 MB.
+- `tools/ref/tests/test_reason.py` runs the generator twice, in two processes with other `PYTHONHASHSEED` values, each on its own copy of `tools/`, and compares every file byte for byte with the other run and with the committed file. It also checks R1's bounds, shapes and tally against this contract, H1-H14's hashes and normalised values, that a variant with another hash, a variant that is H1's text and a change that keeps H1's hash each fail the build, and that each aspect alone gives another text of one set.
 - `tools/ref/tests/test_reason.py` checks that `--check` fails when an X case or an L case of this contract has no vector case, that the build fails when a claim or a lint fixture is lost, and the engine's units: phases, completion, removal, shuffles, limits and why-not.
 - Nothing is checked against CER here; `pneuma-decide` checks the hash against CER's `canon::digest` (foundation 3.3).
-- F1.2 and F1.3 compare the crate with both vector files; F1.4 with `random.json`.
+- F1.2 and F1.3 compare the crate with `conformance.json`, `lints.json` and `hash.json`; F1.4 with `random.json`.
 
 ## Readings
 
@@ -437,10 +514,21 @@ Where the design and the foundation are unclear or silent, and the reading taken
 16. **The format's text form.** Reading: any TOML 1.0 text with the data of 1.1; the vectors use inline tables for brevity, and X19 shows the table form gives the same set. TOML 1.1 additions are not used, so `tomllib` and the crate read the same texts.
 17. **Adding an outranking pair.** Foundation 5.2's property says adding a pair never turns a held atom undecided. It holds at each stage whose candidates the pair leaves as they were, since the held test only gains pairs there, but not at a stage whose candidates change: with `x` and `y` undecided, `q(no) <- f` is held; ranking `x`'s rule over `y`'s holds `x`, which lets `q(yes) <- x` fire at the next stage, and if `q(yes)` and `q(no)` are unranked under a conflict with `may_be_undecided`, `q(no)` is now undecided. Reading: the property is claimed for the stages whose candidates the pair leaves as they were, and F1.4 tests it there.
 
+18. **What a random set is.** Foundation 5.2 gives the bounds of a random set (up to 6 predicates, 8 rules, 3 overturn conditions, random acyclic outranking, 10 facts) but not how one is drawn. Reading: each bound is a maximum, drawn per set as "Random sets" says. Derived predicates take levels, and a rule or overturn condition reads only given predicates and lower levels, so no set has a loop; a pair conflict joins two predicates of one level. Facts are drawn with repeats, and a repeat stays in the input as one fact (4.1).
+19. **Only accepted sets.** Reading: every R1 set is accepted, since a refused set has no run, and the L and P cases cover refusals. A conflict the checker finds unranked is marked `may_be_undecided`; a set with any other finding is drawn again from the same stream.
+20. **Limits in random sets.** Reading: about one set in eight has one limit, drawn, set to the total its run reaches or one less, so each limit both fails and is met exactly; the others have limits no set reaches (100 facts, 1,000 candidates, 1,000 held).
+21. **Queries in random sets.** The plan names held atoms, undecided and trace. Reading: each run that concludes also carries one why query, for one of its facts, held atoms or undecided keys or for a derived atom it may not hold, and one why-not query, for one of its rules and a head that rule has a candidate for or could have; both are views of the trace (section 5) and cost little.
+22. **The streams.** Reading: each set is drawn from Python's `random.Random` seeded with the text `20261206-random-<n>`, and its shuffles from `20261206-random-<n>-order`. The streams belong to the generator, not to this contract: a second implementation reads the sets from the file and never draws them.
+23. **"Shuffled TOML" and "any parameter change".** Reading: a text varies in the five aspects of "The hash", one at a time and all at once; a parameter change is each form's value moved by one, an integer's sign flipped, a value added to, removed from or replaced in an enum list, another enum, another of the three forms, and a parameter added, removed or renamed.
+24. **The hash reads the data as written.** Section 6 sorts the lists whose order carries no meaning, and nothing else. Reading: renaming a rule's variables, or writing a pair conflict's `a` and `b` the other way round, gives another hash though the set means the same (H14). Any change of meaning changes the hash; not every change of the hash is one of meaning.
+25. **The normalised value in the vectors.** Reading: `hash.json` carries the normalised value of H1 and of each set whose hash is not H1's, so a second implementation can compare its value before its bytes; a text of H1's set carries its hash alone.
+26. **The size of `random.json`.** Foundation 2.2 lets a huge table be committed as a digest and counts. Reading: `random.json` holds every case in full, about 15 MB in the shared layout, since F1.4 compares held atoms, undecided records and traces case by case, and a digest would not show where two engines part.
+
 ## Done when
 
 - `python3 tools/make_reason_vectors.py --check` passes, so the vectors match this contract and every case id above has a vector case.
-- F1.2 and F1.3: the crate's loader, checker, hash and run agree with both files, X1-X26 under every permutation up to 8 items, else 2,000 seeded ones.
+- F1.2 and F1.3: the crate's loader, checker, hash and run agree with `conformance.json`, `lints.json` and `hash.json`, X1-X26 under every permutation up to 8 items, else 2,000 seeded ones.
+- F1.4: the crate agrees with all 2,000 cases of `random.json`.
 - Every part in "Ablation" fails a case when removed, and every hand mutant fails its case.
 - `cargo mutants -p pneuma-rules` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
 - Every reading has a default.
