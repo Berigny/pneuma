@@ -555,6 +555,9 @@ fn t12_in_the_core_every_lawful_3_to_0_follows_a_7_to_0() {
         let mut next = Vec::new();
         for walk in frontier {
             seen += 1;
+            // A checker that lets through one walk too many can make the
+            // enumeration grow for minutes before the count below fails.
+            assert!(seen <= 371, "more than 371 lawful walks in the core");
             if walk.len() == 30 {
                 continue;
             }
