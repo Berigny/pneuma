@@ -227,9 +227,16 @@ class Lists(Fixture):
         code, out = self.run_list(text, "--check")
         self.assertEqual((code, out), (0, "2 hand mutants read; each text occurs once\n"))
         self.assertEqual(self.calls(), [])
-        for argv in (["--timeout", "0"], ["--timeout"], ["--other"]):
-            with unittest.mock.patch("sys.stderr", io.StringIO()):
-                self.assertEqual(hm.main(argv, out=io.StringIO(), root=self.repo), 2)
+        # A timeout that is not a positive whole number, a missing value and
+        # an unknown option are usage errors, on a list that reads, before
+        # anything runs.
+        code, out = self.run_list(text, "--timeout", "1", "--check")
+        self.assertEqual(code, 0, out)
+        for argv in (["--timeout", "0"], ["--timeout", "-1"], ["--timeout", "1.5"], ["--timeout"], ["--other"]):
+            with unittest.mock.patch("sys.stderr", io.StringIO()) as err:
+                code, out = self.run_list(text, *argv)
+            self.assertEqual((code, out, err.getvalue()), (2, "", hm.USAGE + "\n"), argv)
+        self.assertEqual(self.calls(), [])
 
 
 class Repository(unittest.TestCase):
