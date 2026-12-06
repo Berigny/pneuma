@@ -104,3 +104,38 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Check deny.toml
         run: cargo deny --version && cargo deny --locked check
+
+  scan:
+    name: internal terms, model names and commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit scan reads the messages of the push or PR range.
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      # docs/contracts/scan.md, section 8. F0.4 adds primes and deletes here,
+      # and F3.4 the rule sets.
+      - name: Internal terms and model names in the repository's files
+        run: cargo run --locked -p pneuma-scan -- leak
+      - name: Internal terms and model names in the range's commit messages
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+            && git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
+            range="$BEFORE..$AFTER"
+          else
+            # A new branch, or a push whose old head the clone does not
+            # hold: every commit the pushed one reaches.
+            range="$AFTER"
+          fi
+          echo "commit range: $range"
+          git log --format='%H%n%B%x00' "$range" | cargo run --locked -p pneuma-scan -- commits

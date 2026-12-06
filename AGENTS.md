@@ -40,3 +40,4 @@ The first build has no account. The plan is [docs/auth.md](docs/auth.md). When t
 ## Commits
 
 - Plain subjects that say what changed. No model names in code or docs, and none in commit text beyond an attribution trailer.
+- Before a commit, `cargo run -p pneuma-scan -- leak` checks every file for internal terms and model names. CI's `scan` job runs it and checks the commit messages of the push or pull request too ([docs/contracts/scan.md](docs/contracts/scan.md)).
