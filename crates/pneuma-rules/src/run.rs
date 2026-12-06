@@ -408,8 +408,10 @@ pub(crate) fn holds(c: &Compiled, test: &Atom, binding: &Binding) -> bool {
         return false;
     };
     let order = match c.rs.params.get(name) {
-        Some(Param::Integer(n)) if *n < 0 => Ordering::Greater,
-        Some(Param::Integer(n)) => compare_decimals(value, &n.to_string()),
+        Some(Param::Integer(n)) => match u64::try_from(*n) {
+            Ok(n) => compare_decimals(value, &n.to_string()),
+            Err(_) => Ordering::Greater,
+        },
         Some(Param::Decimal(digits)) => compare_decimals(value, digits),
         _ => return false,
     };

@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use pneuma_rules::{
-    check, compile, hash, parse_toml, Atom, FactError, Finding, Limit, Limits, Lint, LoadCode,
-    Outranks, Param, PartId, Subject, ENGINE_ID,
+    check, compile, hash, parse_toml, Atom, Conflict, ConflictForm, FactError, Finding, Limit,
+    Limits, Lint, LoadCode, Outranks, Param, PartId, RuleKind, Subject, ENGINE_ID,
 };
 
 const SET: &str = r#"id = "pneuma-rules-api/0"
@@ -181,6 +181,13 @@ fn codes_and_findings_are_written_as_the_contract_spells_them() {
     for code in FactError::ALL {
         assert_eq!(code.to_string(), code.code());
     }
+    for limit in Limit::ALL {
+        assert_eq!(limit.to_string(), limit.code());
+    }
+    assert_eq!(
+        [RuleKind::Fixed.to_string(), RuleKind::Default.to_string()],
+        ["fixed", "default"]
+    );
     let finding = |lint, part: &str| Finding {
         lint,
         part: Subject::Part(part.parse::<PartId>().unwrap()),
@@ -201,4 +208,69 @@ fn codes_and_findings_are_written_as_the_contract_spells_them() {
     assert_eq!(b.partial_cmp(&a), Some(std::cmp::Ordering::Less));
     assert_eq!(a.partial_cmp(&c), Some(std::cmp::Ordering::Less));
     assert_eq!(a.partial_cmp(&a.clone()), Some(std::cmp::Ordering::Equal));
+}
+
+#[test]
+fn a_conflict_reads_each_side_s_key() {
+    let a = |parts: &[&str]| Atom::new(parts.iter().copied());
+    // A pair whose sides keep their keys at different positions.
+    let pair = Conflict {
+        id: "xy".into(),
+        form: ConflictForm::Pair {
+            a: "x".into(),
+            b: "y".into(),
+            key_a: vec![0],
+            key_b: vec![1, 0],
+        },
+        may_be_undecided: false,
+    };
+    let x = a(&["x", "t1", "t2"]);
+    let y = a(&["y", "t2", "t1"]);
+    assert_eq!(pair.key_of(&x), Some(vec!["t1".to_string()]));
+    assert_eq!(
+        pair.key_of(&y),
+        Some(vec!["t1".to_string(), "t2".to_string()])
+    );
+    assert_eq!(pair.key_of(&a(&["z", "t1", "t2"])), None);
+    assert_eq!(pair.key_of(&a(&["y", "t1"])), None);
+    let y1 = a(&["y", "t1", "t1"]);
+    assert_eq!(
+        pair.key_of(&y1),
+        Some(vec!["t1".to_string(), "t1".to_string()])
+    );
+    assert!(!pair.joins(&x, &y), "keys of two lengths never meet");
+    let narrow = Conflict {
+        form: ConflictForm::Pair {
+            a: "x".into(),
+            b: "y".into(),
+            key_a: vec![0],
+            key_b: vec![1],
+        },
+        ..pair.clone()
+    };
+    assert!(narrow.joins(&x, &a(&["y", "t2", "t1"])));
+    assert!(narrow.joins(&a(&["y", "t2", "t1"]), &x));
+    assert!(!narrow.joins(&x, &a(&["y", "t1", "t2"])));
+    assert!(!narrow.joins(&x, &a(&["x", "t1", "t1"])));
+    assert!(!narrow.joins(&a(&["y", "t2", "t1"]), &a(&["y", "t3", "t1"])));
+    // A functional conflict: two atoms of its predicate that differ, with
+    // one key.
+    let one = Conflict {
+        id: "pick".into(),
+        form: ConflictForm::Functional {
+            predicate: "pick".into(),
+            key: vec![0],
+        },
+        may_be_undecided: false,
+    };
+    let p1 = a(&["pick", "t1", "one"]);
+    let p2 = a(&["pick", "t1", "two"]);
+    assert_eq!(one.key_of(&p1), Some(vec!["t1".to_string()]));
+    assert_eq!(one.key_of(&a(&["other", "t1", "one"])), None);
+    assert_eq!(one.key_of(&a(&["pick"])), None);
+    assert!(one.joins(&p1, &p2));
+    assert!(!one.joins(&p1, &p1));
+    assert!(!one.joins(&p1, &a(&["pick", "t2", "two"])));
+    assert!(!one.joins(&p1, &a(&["other", "t1", "two"])));
+    assert!(!one.joins(&a(&["other", "t1", "two"]), &p1));
 }

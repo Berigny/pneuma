@@ -98,22 +98,16 @@ fn stages(rs: &RuleSet) -> BTreeMap<String, u32> {
         derived.iter().map(|p| (classes.find(p), 1)).collect();
     // The checker's loop and conflict-across-stages lints leave the classes
     // no cycle, so no chain of reads has as many links as there are
-    // classes, and that many passes settle every stage. The bound keeps the
-    // work finite whatever the set holds.
+    // classes, and that many passes settle every stage. Every pass runs, so
+    // the work is finite whatever the set holds; a set has few classes.
     for _ in 0..by_class.len() {
-        let mut settled = true;
         for class in by_class.keys().cloned().collect::<Vec<_>>() {
             let read = reads.get(&class).into_iter().flatten();
             let highest = read
                 .map(|source| by_class.get(&classes.find(source)).copied().unwrap_or(0))
                 .max()
                 .unwrap_or(0);
-            if by_class.insert(class, highest + 1) != Some(highest + 1) {
-                settled = false;
-            }
-        }
-        if settled {
-            break;
+            by_class.insert(class, highest + 1);
         }
     }
     derived
