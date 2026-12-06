@@ -1,0 +1,25 @@
+# The hand list (foundation 2.5; docs/contracts/ci.md, section 5): changes
+# that removing a rule-like part cannot make, each with the test that must
+# fail when it is made. tools/hand_mutants.py runs them in a copy of the
+# repository; a mutant whose test still passes fails the run.
+#
+# Each [[mutant]] has exactly these fields:
+#   name  what the change does to a rule, as a reader would say it
+#   file  the file, from the repository's root
+#   old   the text to replace, which occurs in the file exactly once
+#   new   its replacement
+#   test  the test that must fail: { package, target, name }, where target
+#         is an integration test's file name or "lib" for unit tests, and
+#         name is the test's full path within it
+#
+# The rule sets, the erasure steps and the grade parameters add their
+# entries as their steps land (a default rule made fixed, an outranking pair
+# reversed, a conflict key widened, a parameter moved by one, an erasure
+# step dropped). The first entry is the runner's sample.
+
+[[mutant]]
+name = "an inward hop needs no full round"
+file = "crates/pneuma-walks/src/check.rs"
+old = "if on(Check::InwardBeforeFullRound) && inward && !s.full_round() {"
+new = "if on(Check::InwardBeforeFullRound) && inward && false {"
+test = { package = "pneuma-walks", target = "walks", name = "t9_every_vector_gives_its_verdict" }

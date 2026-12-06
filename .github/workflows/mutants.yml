@@ -1,0 +1,87 @@
+name: mutants
+
+# Mutation tests (foundation 2.5 and 4.5; docs/contracts/ci.md, section 4):
+# cargo-mutants over the workspace every night and on demand, over the lines
+# a pull request changes on a pull request, and the hand list every time. In
+# a workflow of its own, so the night's run starts only these jobs.
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mutants:
+    name: cargo-mutants, shard ${{ matrix.shard }} of 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The pull request's diff reads its base.
+          fetch-depth: 0
+      # pneuma-scan's tests run clippy on fixture crates.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      # The codes round trip runs Node when it is there, as in the rust job.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install cargo-mutants 27.1.0
+        run: cargo install --locked cargo-mutants --version 27.1.0
+      # .cargo/mutants.toml: each crate's mutants meet only its own tests,
+      # and every exclusion carries its reason. A missed mutant or a timeout
+      # fails the step; a shard with no mutants passes.
+      - name: Mutants in the lines the pull request changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          git diff "$BASE" HEAD > "$RUNNER_TEMP/pr.diff"
+          cargo mutants --workspace --in-diff "$RUNNER_TEMP/pr.diff" --shard "$SHARD/8" --sharding round-robin
+      - name: Mutants in every crate
+        if: github.event_name != 'pull_request'
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: cargo mutants --workspace --shard "$SHARD/8" --sharding round-robin
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutants-shard-${{ matrix.shard }}
+          path: mutants.out
+          if-no-files-found: ignore
+
+  hand-mutants:
+    name: the hand list
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: The runner's own tests, with its sample entry and a survivor
+        run: python3 -B -m unittest discover -s tools/tests -t tools -p test_hand_mutants.py -v
+      - name: Every hand mutant fails its test
+        run: python3 -B tools/hand_mutants.py
