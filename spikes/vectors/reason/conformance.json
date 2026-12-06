@@ -276,6 +276,326 @@
       }
     },
     {
+      "name": "X1-two",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x1-two/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"r2\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"r1\"], body = [[\"b\", \"?t\"]] },",
+          "  { id = \"o2\", targets = [\"r2\", \"r1\"], body = [[\"c\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "t1"
+          ],
+          [
+            "b",
+            "t1"
+          ],
+          [
+            "c",
+            "t1"
+          ],
+          [
+            "a",
+            "t2"
+          ],
+          [
+            "b",
+            "t2"
+          ],
+          [
+            "a",
+            "t3"
+          ],
+          [
+            "c",
+            "t3"
+          ],
+          [
+            "a",
+            "t4"
+          ]
+        ],
+        "why": [
+          [
+            "q",
+            "t2"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "r1",
+            "head": [
+              "p",
+              "t1"
+            ]
+          },
+          {
+            "rule": "r2",
+            "head": [
+              "q",
+              "t3"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x1-two/0",
+        "hash": "sha256:c830d1513fac4fd06b06ae20fc765cd446c1b20473f3da550caa473d19e0ee54",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "p",
+              "t4"
+            ],
+            [
+              "q",
+              "t2"
+            ],
+            [
+              "q",
+              "t4"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p",
+                "q"
+              ],
+              "candidates": [
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1",
+                    "o2"
+                  ]
+                },
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1"
+                  ]
+                },
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o2"
+                  ]
+                },
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "r2",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o2"
+                  ]
+                },
+                {
+                  "rule": "r2",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "r2",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t3"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t3"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o2"
+                  ]
+                },
+                {
+                  "rule": "r2",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t4"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "t4"
+                ],
+                [
+                  "q",
+                  "t2"
+                ],
+                [
+                  "q",
+                  "t4"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "by": [
+              {
+                "rule": "r2",
+                "kind": "default",
+                "body": [
+                  [
+                    "a",
+                    "t2"
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "a",
+                    "t1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "o1",
+                  "o2"
+                ]
+              }
+            ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "a",
+                    "t3"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "o2"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "X2",
       "input": {
         "rules": [

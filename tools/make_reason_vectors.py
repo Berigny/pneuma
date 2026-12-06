@@ -127,6 +127,13 @@ X1 = ruleset("x1", given("a", "b") + derived("p", "q"),
              [rule("r1", ["p", "?t"], ["a", "?t"]), rule("r2", ["q", "?t"], ["a", "?t"], ["b", "?t"])],
              [overturn("o1", ["r1"], ["q", "?t"])])
 
+# Two overturn conditions, one of them with two targets, so that their
+# order, and the order of a target list, are tried (F1.3's tests permute
+# every list of every case).
+X1_TWO = ruleset("x1-two", given("a", "b", "c") + derived("p", "q"),
+                 [rule("r1", ["p", "?t"], ["a", "?t"]), rule("r2", ["q", "?t"], ["a", "?t"])],
+                 [overturn("o1", ["r1"], ["b", "?t"]), overturn("o2", ["r2", "r1"], ["c", "?t"])])
+
 X2 = ruleset("x2", given("a") + derived("b", "c"),
              [rule("rb", ["b", "?t"], ["a", "?t"]), rule("rc", ["c", "?t"], ["b", "?t"], kind="fixed")])
 
@@ -373,6 +380,13 @@ CASES = [
       "why_not": [{"reason": "refused", "fates": [("overturned", "overturned_by", ["o1"])]}]}),
     ("X1-no-b", X1, [A("a", "t1")], [], [("r2", A("q", "t1"))],
      {**held(A("p", "t1")), "why_not": [{"reason": "missing", "missing": [["b", "t1"]]}]}),
+    ("X1-two", X1_TWO,
+     [A("a", "t1"), A("b", "t1"), A("c", "t1"), A("a", "t2"), A("b", "t2"), A("a", "t3"), A("c", "t3"),
+      A("a", "t4")],
+     [A("q", "t2")], [("r1", A("p", "t1")), ("r2", A("q", "t3"))],
+     {**held(A("p", "t4"), A("q", "t2"), A("q", "t4")), "why": [why_by(1, "r2")],
+      "why_not": [refusal(("overturned", "overturned_by", ["o1", "o2"])),
+                  refusal(("overturned", "overturned_by", ["o2"]))]}),
     ("X2", X2, [A("a", "t1")], [A("c", "t1")], [],
      {**held(A("b", "t1"), A("c", "t1")), "stages": [["b"], ["c"]], "why": [why_by(2, "rc")]}),
     ("X2-class", X2_CLASS, [A("a", "t1"), A("b", "t1")], [], [],
