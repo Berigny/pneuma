@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
 
-use pneuma_rules::{check, compile, hash, parse_toml, run, Atom};
+use pneuma_rules::{check, compile, hash, parse_toml, run, Atom, Limits};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
 
@@ -178,6 +178,13 @@ fn file() -> J {
     value
 }
 
+/// The limits every random set has unless one is tightened (reading 20).
+const RANDOM_LIMITS: Limits = Limits {
+    max_facts: 100,
+    max_candidates: 1000,
+    max_held: 1000,
+};
+
 /// A rule set's text: its lines, each ending in a line feed.
 fn text(case: &J) -> String {
     case.at("input")
@@ -324,6 +331,13 @@ fn the_crate_s_answers_hold_the_contract_s_counts() {
             continue;
         }
         add("concluded".into());
+        // A set whose limits are not the random sets' own was given one
+        // limit at the total its run reaches or one less (reading 20); one
+        // that concludes meets that limit exactly.
+        let limits = parse_toml(&text(case)).unwrap().limits();
+        if limits != RANDOM_LIMITS {
+            add("meets a limit exactly".into());
+        }
         let stages = r.at("trace").items();
         add(format!("stages {}", stages.len()));
         if !r.at("undecided").items().is_empty() {
@@ -361,6 +375,7 @@ fn the_crate_s_answers_hold_the_contract_s_counts() {
     }
     let want: BTreeMap<String, usize> = [
         ("concluded", 1851),
+        ("meets a limit exactly", 141),
         ("error fixed-conflict", 48),
         ("error limit max_facts", 34),
         ("error limit max_candidates", 28),
