@@ -1,0 +1,26 @@
+# cargo-mutants settings (foundation 2.5). Run it per crate before the crate
+# lands, as `cargo mutants -p <crate>`. Every mutant the tests miss is killed
+# by a new test or vector, or excluded here with a one-line reason. The
+# spike crates' baseline is in docs/spikes/codes-and-walks.md, section 9.
+
+# A crate's own tests must catch its mutants.
+test_workspace = false
+
+exclude_re = [
+    # Equivalent: Open::none's body is Open::default(), the mutant's own body.
+    'replace Open::none -> Open with Default::default\(\)$',
+    # first_primes is a const whose 270 primes the lattice tests compare with
+    # lattice.json. Equivalent: the inner loop reaching the unfilled slot
+    # reads 0, which divides nothing; the outer loop's mutant does not
+    # compile.
+    'replace < with <= in first_primes$',
+    # Equivalent: stopping the trial division at 2p > c, or never, still
+    # tries every prime up to the square root.
+    'replace \* with [+/] in first_primes$',
+    # Equivalent: a block's parent would be read from no slots, which is
+    # None as before.
+    'replace > with >= in Category::parent$',
+    # Equivalent: every Dictionaries value holds all 703 dictionaries, so
+    # is_empty is always false.
+    'replace Dictionaries::is_empty -> bool with false$',
+]
