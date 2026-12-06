@@ -270,6 +270,59 @@ fn a_run_that_fails_concludes_nothing() {
     }
 }
 
+/// What the rules decide in one named case, and nothing else: its lints,
+/// and its held atoms and undecided records or its error, compared with
+/// the file's, as X12 compares a removal.
+///
+/// The hand list (`tools/hand_mutants.toml`; contract, "Mutants") changes
+/// one line of a case's rule text in `conformance.json` and names the
+/// case's test here, which must then fail. A change of text always moves
+/// the hash, so these tests leave the id and hash out: a mutant fails here
+/// only by changing what the rules decide.
+fn decides_as_written(case_name: &str) {
+    let case = cases()
+        .into_iter()
+        .find(|c| name(c) == case_name)
+        .unwrap_or_else(|| panic!("no case {case_name}"));
+    let expect = &case["expect"];
+    let (lints, compiled) = checked(parse_toml(&text(&case)).unwrap());
+    assert_eq!(lints, expect["lints"], "{case_name}: lints");
+    let c = compiled.unwrap_or_else(|| panic!("{case_name}: refused"));
+    let got = match run(&facts_of(&c, &input(&case).facts)) {
+        Err(error) => json!({"error": error}),
+        Ok(r) => json!({"held": r.held(), "undecided": r.undecided()}),
+    };
+    let want = match expect["run"].get("error") {
+        Some(error) => json!({"error": error}),
+        None => json!({"held": expect["run"]["held"], "undecided": expect["run"]["undecided"]}),
+    };
+    assert_eq!(got, want, "{case_name}");
+}
+
+#[test]
+fn x3_decides_as_written() {
+    // The hand list reverses the outranking pair ra > rb.
+    decides_as_written("X3");
+}
+
+#[test]
+fn x5_a_decides_as_written() {
+    // The hand list makes the default rule q_no fixed.
+    decides_as_written("X5-a");
+}
+
+#[test]
+fn x23_decides_as_written() {
+    // The hand list moves the parameter min_n from 2 to 3.
+    decides_as_written("X23");
+}
+
+#[test]
+fn x24_decides_as_written() {
+    // The hand list widens the conflict gc's key from [0] to [0, 1].
+    decides_as_written("X24");
+}
+
 #[test]
 fn each_limit_decides_a_case() {
     // Contract, "Ablation": with the limit raised to 2^53 - 1, the case it

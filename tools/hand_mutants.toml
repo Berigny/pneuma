@@ -3,7 +3,7 @@
 # fail when it is made. tools/hand_mutants.py runs them in a copy of the
 # repository; a mutant whose test still passes fails the run.
 #
-# Each [[mutant]] has exactly these fields:
+# Each [[mutant]] has these fields, and only these:
 #   name  what the change does to a rule, as a reader would say it
 #   file  the file, from the repository's root
 #   old   the text to replace, which occurs in the file exactly once
@@ -11,11 +11,16 @@
 #   test  the test that must fail: { package, target, name }, where target
 #         is an integration test's file name or "lib" for unit tests, and
 #         name is the test's full path within it
+#   after (optional) a text that occurs in the file exactly once; old may
+#         then repeat, and the change goes at its first occurrence after
+#         this text, as for a rule set whose lines recur across the cases
+#         of a vector file
 #
 # The rule sets, the erasure steps and the grade parameters add their
 # entries as their steps land (a default rule made fixed, an outranking pair
 # reversed, a conflict key widened, a parameter moved by one, an erasure
-# step dropped). The first entry is the runner's sample.
+# step dropped). The first entry is the runner's sample; the rule engine's
+# vector sets follow (docs/contracts/reason.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -23,3 +28,40 @@ file = "crates/pneuma-walks/src/check.rs"
 old = "if on(Check::InwardBeforeFullRound) && inward && !s.full_round() {"
 new = "if on(Check::InwardBeforeFullRound) && inward && false {"
 test = { package = "pneuma-walks", target = "walks", name = "t9_every_vector_gives_its_verdict" }
+
+# The rule engine's vector sets (foundation 5.2): each changes one line of a
+# named case's rule text in conformance.json, and that case's test, which
+# compares only what the rules decide, must fail. The generator asserts the
+# same of the reference engine.
+
+[[mutant]]
+name = "a default rule made fixed"
+file = "spikes/vectors/reason/conformance.json"
+after = '"name": "X5-a",'
+old = '"  { id = \"q_no\", kind = \"default\",'
+new = '"  { id = \"q_no\", kind = \"fixed\",'
+test = { package = "pneuma-rules", target = "runs", name = "x5_a_decides_as_written" }
+
+[[mutant]]
+name = "an outranking pair reversed"
+file = "spikes/vectors/reason/conformance.json"
+after = '"name": "X3",'
+old = '"  { higher = \"ra\", lower = \"rb\" },"'
+new = '"  { higher = \"rb\", lower = \"ra\" },"'
+test = { package = "pneuma-rules", target = "runs", name = "x3_decides_as_written" }
+
+[[mutant]]
+name = "a conflict key widened"
+file = "spikes/vectors/reason/conformance.json"
+after = '"name": "X24",'
+old = '"  { id = \"gc\", predicate = \"grade\", key = [0] },"'
+new = '"  { id = \"gc\", predicate = \"grade\", key = [0, 1] },"'
+test = { package = "pneuma-rules", target = "runs", name = "x24_decides_as_written" }
+
+[[mutant]]
+name = "a parameter moved by one"
+file = "spikes/vectors/reason/conformance.json"
+after = '"name": "X23",'
+old = '"params = { min_n = 2, cap = \"9007199254740993\" }"'
+new = '"params = { min_n = 3, cap = \"9007199254740993\" }"'
+test = { package = "pneuma-rules", target = "runs", name = "x23_decides_as_written" }
