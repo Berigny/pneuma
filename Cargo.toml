@@ -24,6 +24,7 @@ evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd3
 
 pneuma-lattice = { path = "crates/pneuma-lattice" }
 pneuma-walks = { path = "crates/pneuma-walks" }
+pneuma-rules = { path = "crates/pneuma-rules" }
 
 proptest = "1"
 serde = { version = "1", features = ["derive"] }

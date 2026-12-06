@@ -24,6 +24,9 @@
 //! - **Deletes.** Only the vault's erasure module and its orphan sweep
 //!   remove files; elsewhere, outside tests, a removal is marked
 //!   `DELETE-OK(<reason>)` on its line.
+//! - **Rules.** Every rule set under `rules/` loads, passes
+//!   `pneuma_rules::check` and is named for its file. Foundation step F3.4
+//!   adds the comparison of each set's hash with `pneuma-decide`'s.
 //!
 //! A finding gives a path, a line and what was found, never the line's
 //! text.
@@ -43,6 +46,7 @@ mod matcher;
 mod names;
 mod primes;
 mod purity;
+mod rules;
 mod rust;
 
 use std::collections::BTreeSet;
@@ -68,11 +72,12 @@ pub use purity::{
     crate_root, levels, source, tree, Levels, ADAPTER, FLOAT_GROUPS, FLOAT_LINT, FLOAT_LITERAL,
     FLOAT_TYPES, IMPURE_NAMES, LOOSENING, PURE_GROUPS, PURE_LINTS,
 };
+pub use rules::{rule_set_name, rules, RULES_DIR};
 
 use matcher::{mask_code_spans, Matcher};
 
 /// The checks of this crate, each one part a run can leave out
-/// (`run_without`). Foundation step F3.4 adds the rule-set check.
+/// (`run_without`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Check {
     /// Internal terms in the repository's files.
@@ -89,11 +94,13 @@ pub enum Check {
     Purity,
     /// File removals outside the modules that own them.
     Deletes,
+    /// The shipped rule sets, through the rule engine's checker.
+    Rules,
 }
 
 impl Check {
     /// Every check, in the order a run makes them.
-    pub const ALL: [Check; 7] = [
+    pub const ALL: [Check; 8] = [
         Check::Leak,
         Check::Names,
         Check::Commits,
@@ -101,6 +108,7 @@ impl Check {
         Check::Deps,
         Check::Purity,
         Check::Deletes,
+        Check::Rules,
     ];
 
     /// The check's fixed kebab-case code.
@@ -113,6 +121,7 @@ impl Check {
             Check::Deps => "deps",
             Check::Purity => "purity",
             Check::Deletes => "deletes",
+            Check::Rules => "rules",
         }
     }
 }
@@ -469,6 +478,7 @@ pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, Sc
         Check::Primes,
         Check::Purity,
         Check::Deletes,
+        Check::Rules,
     ]
     .into_iter()
     .any(has);
@@ -503,6 +513,9 @@ pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, Sc
         }
         if has(Check::Primes) {
             found.extend(primes(path, &bytes, &lattice));
+        }
+        if has(Check::Rules) {
+            found.extend(rules(path, &bytes));
         }
         let reads_rust = has(Check::Deletes) || has(Check::Purity);
         match std::str::from_utf8(&bytes) {

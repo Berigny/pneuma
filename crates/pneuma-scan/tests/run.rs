@@ -42,10 +42,11 @@ fn summary(findings: &[pneuma_scan::Finding]) -> Vec<String> {
 }
 
 /// The fixture of `planted`, made a Cargo workspace with a plant for each
-/// of the other four checks: a pure crate whose root names std's file
+/// of the other five checks: a pure crate whose root names std's file
 /// module, a crate that names SQLite as a dependency, a table of words
-/// mapped to lattice primes, and an unmarked removal. Its lockfile is
-/// written, so Cargo runs with `--locked`.
+/// mapped to lattice primes, an unmarked removal, and a rule set whose rule
+/// reads a predicate it does not declare. Its lockfile is written, so Cargo
+/// runs with `--locked`.
 fn planted_all() -> (Fixture, String) {
     let (f, message) = planted();
     let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n";
@@ -76,6 +77,7 @@ fn planted_all() -> (Fixture, String) {
         "tools/clean.rs",
         b"fn clean(p: &str) {\n    let _ = std::fs::remove_file(p);\n}\n",
     );
+    f.write("rules/a.toml", RULE_SET.as_bytes());
     let lock = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .args(["generate-lockfile", "--offline", "--quiet"])
         .current_dir(&f.root)
@@ -84,6 +86,9 @@ fn planted_all() -> (Fixture, String) {
     assert!(lock.success());
     (f, message)
 }
+
+/// A rule set whose one rule reads a predicate it does not declare.
+const RULE_SET: &str = "id = \"pneuma-rules-a/0\"\nengine = \"pneuma-reason/0\"\nlimits = { max_facts = 1, max_candidates = 1, max_held = 1 }\npredicate = [{ name = \"p\", args = [\"record\"], origin = \"derived\" }]\nrule = [{ id = \"r\", kind = \"default\", head = [\"p\", \"?x\"], body = [[\"q\", \"?x\"]] }]\n";
 
 #[test]
 fn s28_each_check_finds_its_own_plant() {
@@ -96,7 +101,7 @@ fn s28_each_check_finds_its_own_plant() {
         cargo: Some(&cargo),
     };
     let all = summary(&run(input).expect("a run"));
-    assert_eq!(all.len(), 7, "{all:?}");
+    assert_eq!(all.len(), 8, "{all:?}");
     let want = [
         (
             Check::Purity,
@@ -108,6 +113,10 @@ fn s28_each_check_finds_its_own_plant() {
         ),
         (Check::Leak, format!("docs/a.md:3: {t}")),
         (Check::Names, "docs/b.md:1: model name ".to_owned()),
+        (
+            Check::Rules,
+            "rules/a.toml:0: unknown-predicate rule:r".to_owned(),
+        ),
         (
             Check::Deletes,
             "tools/clean.rs:2: remove_file without DELETE-OK".to_owned(),
@@ -128,7 +137,7 @@ fn s28_each_check_finds_its_own_plant() {
         rest.remove(gone);
         assert_eq!(without, rest, "without {check}");
     }
-    assert_eq!(Check::ALL.len(), 7);
+    assert_eq!(Check::ALL.len(), 8);
     for check in Check::ALL {
         assert_eq!(check.to_string(), check.code());
         assert!(want.iter().any(|(c, _)| *c == check));
@@ -136,7 +145,7 @@ fn s28_each_check_finds_its_own_plant() {
     let codes: Vec<&str> = Check::ALL.iter().map(|c| c.code()).collect();
     assert_eq!(
         codes,
-        ["leak", "names", "commits", "primes", "deps", "purity", "deletes"]
+        ["leak", "names", "commits", "primes", "deps", "purity", "deletes", "rules"]
     );
     // No messages: nothing for the commit check to read. No Cargo: nothing
     // for the dependency check, nor for the purity check's trees.
@@ -144,14 +153,14 @@ fn s28_each_check_finds_its_own_plant() {
         messages: None,
         ..input
     };
-    assert_eq!(summary(&run(no_messages).expect("a run")), all[..6]);
+    assert_eq!(summary(&run(no_messages).expect("a run")), all[..7]);
     let no_cargo = Input {
         cargo: None,
         ..input
     };
     assert_eq!(summary(&run(no_cargo).expect("a run")), {
         let mut v = all.clone();
-        v.remove(5);
+        v.remove(6);
         v
     });
     assert!(run_checks(&[], input).expect("a run").is_empty());
@@ -394,7 +403,7 @@ fn s31_the_binary_refuses_bad_use_and_bad_lists() {
             (code, err.as_str()),
             (
                 2,
-                "usage: pneuma-scan [--root DIR] leak | commits | primes | deps | purity | deletes\n"
+                "usage: pneuma-scan [--root DIR] leak | commits | primes | deps | purity | deletes | rules\n"
             ),
             "{args:?}"
         );
@@ -424,6 +433,7 @@ fn s31_the_binary_runs_each_new_check_on_its_own() {
         ),
         ("purity", "crates/pneuma-lattice/src/lib.rs:2: std::fs"),
         ("deletes", "tools/clean.rs:2: remove_file without DELETE-OK"),
+        ("rules", "rules/a.toml:0: unknown-predicate rule:r"),
     ] {
         let (code, err) = binary(&f.root, &[command], "");
         assert_eq!(
@@ -455,7 +465,7 @@ fn s31_the_binary_runs_each_new_check_on_its_own() {
         assert!(err.ends_with(&last), "{err}");
     }
     // With no pure crate, the purity check asks Cargo nothing.
-    for command in ["primes", "deletes", "purity"] {
+    for command in ["primes", "deletes", "purity", "rules"] {
         let (code, err) = binary(&empty.root, &[command], "");
         assert_eq!(
             (code, err),
@@ -499,7 +509,7 @@ fn s30_the_repository_passes() {
     })
     .expect("the repository's run");
     assert_eq!(summary(&found), Vec::<String>::new());
-    for command in ["leak", "primes", "deps", "purity", "deletes"] {
+    for command in ["leak", "primes", "deps", "purity", "deletes", "rules"] {
         let (code, err) = binary(&root, &[command], "");
         assert_eq!(
             (code, err),

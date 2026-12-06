@@ -8,6 +8,7 @@
 //! pneuma-scan [--root DIR] deps      the dependency rules, over cargo metadata
 //! pneuma-scan [--root DIR] purity    pure crates' sources, roots and normal trees
 //! pneuma-scan [--root DIR] deletes   file removals outside the modules that own them
+//! pneuma-scan [--root DIR] rules     the shipped rule sets, through the rule engine's checker
 //! ```
 //!
 //! Findings go to standard error, one per line as `path:line: what`; the
@@ -23,7 +24,7 @@ use std::process::ExitCode;
 use pneuma_scan::{run_checks, CargoCommand, Check, Input};
 
 const USAGE: &str =
-    "usage: pneuma-scan [--root DIR] leak | commits | primes | deps | purity | deletes";
+    "usage: pneuma-scan [--root DIR] leak | commits | primes | deps | purity | deletes | rules";
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
@@ -35,7 +36,9 @@ fn main() -> ExitCode {
                 Some(dir) => root = PathBuf::from(dir),
                 None => return usage(),
             },
-            "leak" | "commits" | "primes" | "deps" | "purity" | "deletes" if command.is_none() => {
+            "leak" | "commits" | "primes" | "deps" | "purity" | "deletes" | "rules"
+                if command.is_none() =>
+            {
                 command = Some(arg)
             }
             _ => return usage(),
@@ -50,7 +53,8 @@ fn main() -> ExitCode {
         "primes" => vec![Check::Primes],
         "deps" => vec![Check::Deps],
         "purity" => vec![Check::Purity],
-        _ => vec![Check::Deletes],
+        "deletes" => vec![Check::Deletes],
+        _ => vec![Check::Rules],
     };
     let mut messages = None;
     if name == "commits" {
