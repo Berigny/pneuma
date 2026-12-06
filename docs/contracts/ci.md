@@ -1,8 +1,8 @@
 # CI: contract
 
-This contract fixes the CI checks that foundation step F0.5 adds and that belong to no crate: the `no-network` job, which runs the release tests inside one network namespace with no network after a step named `canary` shows that nothing can connect; the workflow test, which keeps that order in `.github/workflows/ci.yml`; the `mutants` workflow, which runs cargo-mutants every night, on demand and over a pull request's changes; and the hand-mutant runner with its list. It implements the Linux half of design section 10's MVP check (f), "No network connections", and foundation sections 2.5 and 4.5 as planned there and in section 7.1's F0.5 row. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and that belong to no crate. From F0.5: the `no-network` job, which runs the release tests inside one network namespace with no network after a step named `canary` shows that nothing can connect; the workflow test, which keeps that order in `.github/workflows/ci.yml`; the `mutants` workflow, which runs cargo-mutants every night, on demand and over a pull request's changes; and the hand-mutant runner with its list. From F0.6: `rust-toolchain.toml`, which pins an exact Rust release and records its `char::UNICODE_VERSION`; the check every pinned job runs against it; the `stable` job, which runs the `rust` job's checks on the newest release as an early warning that cannot fail the run; the `macos` job; and the rules that keep those jobs in shape. It implements the Linux half of design section 10's MVP check (f), "No network connections", and foundation sections 2.5 and 4.5 as planned there and in section 7.1's F0.5 and F0.6 rows. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Design sections 1 ("no network use") and 10 (MVP check (f)); foundation sections 2.5 (cargo-mutants and the hand list), 4.5 (the `no-network` and `mutants` jobs), 4.6 (`tools/hand_mutants.py` and its list), 7.1 (F0.5) and 12 (question 22, the mutation policy); `docs/decisions.md`, "Defaults taken" (the mutation policy); `docs/spikes/codes-and-walks.md`, section 9.2 and reading 8, which leaves to this step how the nightly job counts a timeout; [scan.md](scan.md), reading 40, on Cargo run by a test in a job with no network. Ayva `deploy/ubuntu/appdeploy/tests/mutate_sealed_drop.py:26-40` for the hand list's shape: each entry names one change, the exact text to replace, which must occur once, its replacement, and the test that must then fail, and a surviving mutant fails the run. No Ayva code is copied. CER is not used here.
+**Sources.** Design sections 1 ("no network use") and 10 (MVP check (f)); foundation sections 2.5 (cargo-mutants and the hand list), 4.5 (the `no-network` and `mutants` jobs), 4.6 (`tools/hand_mutants.py` and its list), 7.1 (F0.5) and 12 (question 22, the mutation policy); `docs/decisions.md`, "Defaults taken" (the mutation policy); `docs/spikes/codes-and-walks.md`, section 9.2 and reading 8, which leaves to this step how the nightly job counts a timeout; [scan.md](scan.md), reading 40, on Cargo run by a test in a job with no network. For F0.6: foundation sections 3.3 (`pneuma-recall`: `char::UNICODE_VERSION` is part of the term index's identity, checked against "the value recorded beside the pinned toolchain"), 4.5 ("Toolchain", and the `rust`, `stable` and `macos` rows), 4.6 (`rust-toolchain.toml`), 5.10, 7.1 (F0.6) and 7.3 (risk 6: a floating toolchain changes std's Unicode tables without a commit); rustup's stable channel on 2026-12-06. Ayva `deploy/ubuntu/appdeploy/tests/mutate_sealed_drop.py:26-40` for the hand list's shape: each entry names one change, the exact text to replace, which must occur once, its replacement, and the test that must then fail, and a surviving mutant fails the run. No Ayva code is copied. CER is not used here.
 
 **Files.**
 
@@ -17,6 +17,11 @@ This contract fixes the CI checks that foundation step F0.5 adds and that belong
 | `tools/hand_mutants.toml` | The hand list (section 5.1). |
 | `tools/tests/test_no_network.py` | The tests of sections 1 to 3. |
 | `tools/tests/test_hand_mutants.py` | The tests of section 5. |
+| `rust-toolchain.toml` | The pin and the Unicode version recorded beside it (section 6.1). |
+| `tools/toolchain.py` | The pin's check, the stable job's report and the rules for the jobs that use the pin (sections 6 to 10). |
+| `.github/workflows/ci.yml`, jobs `rust`, `vectors`, `no-network`, `macos`, `purity`, `scan`; `mutants.yml`, both jobs | The pinned jobs (section 7). |
+| `.github/workflows/ci.yml`, jobs `stable` and `macos` | The early warning (section 8) and the macOS job (section 9). |
+| `tools/tests/test_toolchain.py` | The tests of sections 6 to 10. |
 
 There is no generator, Python reference or vector folder: every case is a test of a tool, on the repository and on planted faults. Each case id names the Python tests whose names begin with `test_` and the id in lower case: J9 is `test_j9_the_canary_step_removed_fails`, and J26 checks that every id below has a test and every test an id. Run them as CI does, from the repository's root: `python3 -B -m unittest discover -s tools/tests -t tools`. Standard library only, Python 3.13 in CI.
 
@@ -26,7 +31,7 @@ There is no generator, Python reference or vector folder: every case is a test o
 
 The job runs on every push and pull request, on `ubuntu-latest`:
 
-1. checkout, the Rust toolchain, Python 3.13 and Node 22, which the codes round trip runs when it is there, as in the `rust` job;
+1. checkout, the pinned toolchain and its check (section 7), Python 3.13 and Node 22, which the codes round trip runs when it is there, as in the `rust` job;
 2. `python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v`: the workflow test and the tests of sections 1 and 2, so the job checks its own shape before it runs;
 3. `cargo fetch --locked`, the one step that uses the network;
 4. `bash tools/offline.sh open`, which makes one namespace with no network;
@@ -111,7 +116,7 @@ Python's standard library has no YAML reader, and a third-party one would be the
 
 `.github/workflows/mutants.yml` is a workflow of its own, so a night's run starts only its jobs. It runs every night at 02:41 UTC, on demand, and on every pull request, not on a push (foundation 4.5).
 
-- **`mutants`** runs in eight shards. Each installs cargo-mutants 27.1.0 with `cargo install --locked` and runs `cargo mutants --workspace --shard <k>/8 --sharding round-robin`; on a pull request it adds `--in-diff` with `git diff <base> HEAD`, so only mutants in the lines the pull request changes run. `.cargo/mutants.toml` keeps each crate's mutants to that crate's own tests and lists every exclusion with its reason. A missed mutant fails the shard (cargo-mutants exits 2), and so does a timeout (exit 3); a shard with no mutants, or a diff with no Rust, passes. Each shard keeps its `mutants.out` report as an artefact. Its toolchain has clippy, which `pneuma-scan`'s tests run, and Node, which the codes round trip runs.
+- **`mutants`** runs in eight shards. Each installs cargo-mutants 27.1.0 with `cargo install --locked` and runs `cargo mutants --workspace --shard <k>/8 --sharding round-robin`; on a pull request it adds `--in-diff` with `git diff <base> HEAD`, so only mutants in the lines the pull request changes run. `.cargo/mutants.toml` keeps each crate's mutants to that crate's own tests and lists every exclusion with its reason. A missed mutant fails the shard (cargo-mutants exits 2), and so does a timeout (exit 3); a shard with no mutants, or a diff with no Rust, passes. Each shard keeps its `mutants.out` report as an artefact. Its toolchain is the pin (section 7), which has clippy, which `pneuma-scan`'s tests run, and it sets up Node, which the codes round trip runs.
 - **`hand-mutants`** runs the runner's own tests (section 5.3), then `python3 -B tools/hand_mutants.py` over the whole list.
 
 Each crate is still run by hand with `cargo mutants -p <crate>` before it lands, and its result goes in its contract's Mutants section (the mutation policy, `docs/decisions.md`).
@@ -165,6 +170,127 @@ J22 to J25 run the runner in a throwaway Git repository with a stand-in for Carg
 - **J24.** The checkout never changes, the copy is put back after each entry so the next entry's baseline sees the original, the copy holds new files Git would keep but not ignored ones or `.git`, and a file left in the copy by an earlier run is removed.
 - **J25.** A `NAME` selects entries; one that selects nothing exits 2; `--check` runs nothing; bad options exit 2.
 
+## 6. The pin
+
+### 6.1 `rust-toolchain.toml`
+
+The file pins the release that every `cargo` and `rustc` run in the checkout uses, through rustup, unless a command names another toolchain:
+
+```toml
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+
+[recorded]
+char-unicode-version = "18.0.0"
+```
+
+- `[toolchain]` is rustup's table. `channel` is an exact release, three numbers with no leading zero, never `stable`, a two-part version, a date channel or a name with a host. `components` includes `rustfmt`, which the `rust` job's format step runs, and `clippy`, which its clippy step, the `purity` job and `pneuma-scan`'s tests run. `profile` and `targets` may be given; `path` and any other key may not.
+- `[recorded]` holds `char-unicode-version`: the `char::UNICODE_VERSION` of the pinned release, as three numbers. rustup reads only `[toolchain]`. The term index's identity test (foundation 3.3, `pneuma-recall`) reads this value when it lands.
+- No other table.
+
+1.100.1 is the newest release in rustup's stable channel on 2026-12-06; its `char::UNICODE_VERSION` is 18.0.0 (1.89.0's is 16.0.0). A new pin is a commit of its own that changes both tables; the check below fails when the recorded version is not the pinned release's.
+
+### 6.2 The check
+
+`python3 tools/toolchain.py [--root DIR] check`, with `DIR` the repository's root by default, reads the pin and lists every problem with it, failing, exit 1, before anything runs if there is one. Then, in `DIR`, so that rustup chooses the toolchain that Cargo would choose there:
+
+1. `rustc -vV` gives the release, from its `release:` line;
+2. `rustc --edition 2021 -o PROBE PROBE.rs` builds, in a temporary folder, a program that prints `char::UNICODE_VERSION` as `major.minor.update`, and the check runs it.
+
+It passes, exit 0, when the release is the pinned `channel` and the program prints the recorded version, and prints a line for each: `toolchain: rustc 1.100.1 (20ddd0171 2026-11-25): the release rust-toolchain.toml pins`, then `toolchain: char::UNICODE_VERSION is 18.0.0, as recorded beside the pin`. Otherwise it fails, exit 1, naming the pinned and found value of each that differs. A rustc that cannot run, a `-vV` with no release, a probe that does not build and a probe that prints no version each exit 2, saying which.
+
+### 6.3 The report
+
+`python3 tools/toolchain.py [--root DIR] report` runs the same two steps and prints the release and the Unicode version beside the pin's: the pinned release, or newer or older than it, compared as numbers; and the Unicode version as recorded, or both versions. It passes, exit 0, whatever they are: the `stable` job runs it on the newest release, where a difference is the news. When `GITHUB_ACTIONS` is `true` and the Unicode versions differ, it also prints a GitHub warning annotation, so the run's summary shows it. A pin with a problem, or a rustc that cannot answer, exits 2.
+
+### 6.4 Tests
+
+- **J27.** The repository's pin reads, with an exact release and a recorded version. Each of these is reported, and a pin with several problems reports every one: a channel `stable`, `1.100`, a date channel, a name with a host, a leading zero or a number; a table other than the two; `path`; a component list without `rustfmt` or without `clippy`; a recorded version with two parts or given as a number; another key under `[recorded]`; no `[recorded]`; no `[toolchain]`; a file that is not TOML.
+- **J28.** With a stand-in for rustc: the pinned release and the recorded version pass and print both lines, and rustc is called for `-vV` and then for the probe; another release, another version, or both, fail, naming the pinned and found values.
+- **J29.** A rustc that names no release, a probe that does not build, a probe that prints no version and no rustc on the path each exit 2; a pin with a problem, or none, fails before rustc runs.
+- **J30.** The check passes on this repository with the rustc here, which in CI is the pin.
+- **J31.** `report` passes on a newer release with another Unicode version and says both, with a warning annotation only on GitHub; on the pinned release it says so and warns of nothing; on an older one it says older; releases compare as numbers; a pin it cannot read or a probe that does not build exits 2, and the first runs no rustc.
+- **J32.** No command, an unknown one, two, and `--root` without a folder or after the command exit 2 with the usage line.
+
+## 7. The pinned jobs
+
+### 7.1 Which jobs, and their first two commands
+
+A **pinned job** is each of `rust`, `vectors`, `no-network`, `macos`, `purity` and `scan` in `ci.yml` and `mutants` and `hand-mutants` in `mutants.yml`, and any other job in either workflow that runs Rust (a step that runs `cargo`, `rustc`, `rustup`, `rustfmt` or `rustdoc`, or that uses a toolchain action), except `msrv`, `deny` and `stable` (sections 7.2 and 8). F6.3's `scale` job is pinned that way when it lands. In a pinned job:
+
+1. the first step that runs a command runs exactly `rustup toolchain install --no-self-update`, which installs the release, profile and components that `rust-toolchain.toml` names, and nothing else;
+2. the second runs exactly `rustc -V` and then `python3 -B tools/toolchain.py check`: the job prints `rustc -V` and compares it, and the Unicode version, with the pin before it runs anything else;
+3. neither of the two has `if` or `continue-on-error`, and the job has no `continue-on-error`, so a rustc that is not the pin fails the run;
+4. no step uses a toolchain action (`dtolnay/rust-toolchain`, `actions-rs/toolchain`, `actions-rust-lang/setup-rust-toolchain`);
+5. nothing chooses another toolchain: no `RUSTUP_TOOLCHAIN` in the workflow's, the job's or a step's `env`, no `+toolchain` after `cargo`, `rustc`, `rustdoc` or `rustfmt`, and no `rustup run`, `default`, `override`, `update`, `install` or `toolchain install` of a named toolchain.
+
+Actions, such as checkout and setup-python, may come before or between the two commands. Each pinned job sets up Python 3.13 before the check. rustup passes the toolchain it chose to the processes it starts, so Cargo run by a test, or by cargo-mutants in its copy of the tree, runs the pin too.
+
+### 7.2 Jobs with a toolchain of their own
+
+`msrv` and `deny` install 1.89.0 with `dtolnay/rust-toolchain@1.89.0`. Since `rust-toolchain.toml` would choose the pin for a bare `cargo`, every `cargo` command in them names `+1.89.0`, the release their one toolchain action installs: `cargo +1.89.0 check …` in `msrv`, and `cargo +1.89.0 deny …` in `deny`, whose cargo-deny reads the graph through that Cargo's metadata.
+
+### 7.3 Tests
+
+- **J33.** The repository's pin and both workflows pass the rules of section 10, and `jobs` says so; the pinned jobs are the eight above.
+- **J34.** The `rust` job taking `dtolnay/rust-toolchain@stable` instead of the install fails, naming both. The install removed from any pinned job, or the check removed, fails, naming the job. An install of a named toolchain, a check without `rustc -V`, the check after a Cargo step, `if` or `continue-on-error` on either step, and `continue-on-error` on the job each fail. `RUSTUP_TOOLCHAIN` in the workflow's, a job's or a step's `env` fails, and so does each way of choosing another toolchain in a run. A pinned job removed fails; a new job that runs Cargo, or that uses a toolchain action, without the pin fails; a new job that runs no Rust passes.
+- **J35.** `deny` running a bare `cargo`, `msrv` naming `+1.90.0`, and `msrv` installing `stable` each fail; `cargo-deny`, a command of its own, is not taken for Cargo.
+
+## 8. The stable job
+
+### 8.1 Its steps
+
+`stable` runs on `ubuntu-latest` on every push and pull request, with no `if`. Its `env` sets `RUSTUP_TOOLCHAIN: stable`, which rustup puts before the toolchain file, and its one toolchain action, `dtolnay/rust-toolchain@stable` with `rustfmt` and `clippy`, installs the newest stable release. Then it sets up Python 3.13 and Node 22, prints `rustc -V` and runs `python3 -B tools/toolchain.py report` in one step, and runs the `rust` job's Cargo steps: format, clippy, the debug tests and the release tests, each step equal to the `rust` job's, in the same order. No step in it sets `RUSTUP_TOOLCHAIN` or names another toolchain.
+
+### 8.2 It cannot block a merge
+
+- `continue-on-error: true` on the job: a failure in it shows on its own check but leaves the run's conclusion a success.
+- No job in either workflow `needs` it, so nothing waits for it or is skipped by it.
+- It is not a required check. Branch protection is set in the repository's settings, outside the files, so this point is the owner's to keep: `stable` is never named a required status check.
+
+The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, `stable_fails`, false by default. In the `stable` job, a step with `if: inputs.stable_fails` runs `exit 1`. A manual run with the input set fails the `stable` job and leaves the run passing, which is how the acceptance line "a deliberate failure in the stable job leaves the workflow mergeable" is checked once. Push and pull-request runs carry no inputs, so the step never runs there.
+
+### 8.3 Tests
+
+- **J36.** The job removed fails. Without `RUSTUP_TOOLCHAIN: stable`, with the pinned release's action instead of `@stable`, without `clippy`, with `if`, on a macOS runner, with `+1.100.1` in a step, or with `RUSTUP_TOOLCHAIN` in a step's `env`, it fails. A Cargo step changed in `stable` only, removed from `stable` only, or added to `rust` only fails; the same step removed from both passes. Without the report step it fails.
+- **J37.** Without `continue-on-error: true`, or with `false`, it fails. A job in `ci.yml` or `mutants.yml` that needs `stable`, alone or in a list, fails. The planted step removed, or with another `if`, fails; so does the manual trigger removed, its input given another type, or true by default.
+
+## 9. The macos job
+
+### 9.1 Its steps
+
+`macos` runs on `macos-latest`, on every push and pull request, with no `if` and no `continue-on-error`: it is a pinned job (section 7), so its rustc is checked against the pin as on Linux. After the pin and its check, and Python 3.13 and Node 22, so the codes round trip runs:
+
+1. `cargo check --workspace --all-targets --locked`;
+2. after it, `cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth`: the spike's tests in a debug build, where the all-pairs depth test stays ignored as in any debug run.
+
+Neither step has `if` or `continue-on-error`. There is no network namespace. F4.1 and F4.2a add `pneuma-vault`'s tests to this job and F4.7 the spine; a later `cargo test` step, or more crates in this one, leave the rule satisfied.
+
+### 9.2 Tests
+
+- **J38.** The job removed fails; on `macos-14` or `ubuntu-latest` it fails; `if` or `continue-on-error` on the job, the check or the tests fails. The check without `--all-targets` fails. The tests without any one spike crate, with `|| true`, or before the check fail. The spike's crates split over two steps, with `pneuma-vault` and the spine beside them, pass.
+
+## 10. The rules for the jobs
+
+`python3 tools/toolchain.py [--root DIR] jobs` reads `rust-toolchain.toml` and the two workflows with the reader of section 3.2, and fails, exit 1, listing every problem with its file's path, unless the pin reads (section 6.1) and each rule holds. A file it cannot find or read fails it too, with the file's path.
+
+| Rule | It requires |
+|---|---|
+| `rule_triggers` | `ci.yml` runs on `push` and `pull_request`, so `stable` and `macos` run on every pull request. |
+| `rule_pinned` | Every pinned job installs and checks the pin, as section 7.1 says. |
+| `rule_own` | `msrv` and `deny` name their one exact release in every `cargo` command (section 7.2). |
+| `rule_stable` | `stable` runs, on the newest release, the `rust` job's Cargo steps and the report (section 8.1). |
+| `rule_stable_soft` | `stable` cannot fail the run, nothing needs it, and a manual run can plant a failure in it (section 8.2). |
+| `rule_macos` | `macos` runs on `macos-latest`, checks the workspace and then runs the spike's tests (section 9.1). |
+
+`check_flows(flows, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). The `rust` job runs these tests, J33 among them, before its Cargo steps, as the `no-network` job runs its workflow test.
+
+- **J39.** `ci.yml` without `pull_request`, or without `push`, fails.
+- **J40.** Each rule in `RULES` alone catches one planted fault: with it removed, that fault passes.
+- **J41.** `jobs` names each file and problem: a pin with a floating channel and a `stable` job that may fail the run; a workflow it cannot read, with the line; a workflow that is missing.
+
 ## Cases
 
 Every named case, one row each. Each id names the Python tests whose names begin with `test_` and the id in lower case; there are no vector cases.
@@ -196,7 +322,22 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J23 | Lists with each problem, and files that are not lists | Every problem with its entry, exit 2, nothing run |
 | J24 | Two entries on one file; new, ignored and stale files | The checkout unchanged; the copy put back; only the files Git keeps |
 | J25 | Names that select some entries and none; `--check`; bad options | The selection; exit 2; nothing run; exit 2 |
-| J26 | This table and the two test files | Every id has a test, and every test an id |
+| J26 | This table and the three test files | Every id has a test, and every test an id |
+| J27 | The repository's pin; pins with each problem | Reads; every problem reported |
+| J28 | A stand-in rustc of the pinned release and Unicode version, then of others | Exit 0 with both lines; exit 1 naming the pinned and found values |
+| J29 | A rustc with no release, a probe that does not build or prints no version, no rustc; a pin with a problem | Exit 2 for each; exit 1 with no rustc run |
+| J30 | The check on this repository | Exit 0: the rustc here is the pin |
+| J31 | `report` on a newer, the same and an older release; a pin it cannot read | Exit 0, saying how each differs, with a warning on GitHub; exit 2 |
+| J32 | Bad arguments | Exit 2 |
+| J33 | The repository's pin and workflows | No problem; exit 0 |
+| J34 | A pinned job without the pin's install or check, with them late, changed or soft, with another toolchain chosen; a pinned job removed; a new job that runs Rust | Each fails; a job with no Rust passes |
+| J35 | `msrv` and `deny` with a bare or wrong `cargo +` | Each fails |
+| J36 | `stable` removed, on the pin, without its env, components or report, with a Cargo step that differs from the `rust` job's | Each fails |
+| J37 | `stable` without `continue-on-error: true`; a job that needs it; no planted step or manual input | Each fails |
+| J38 | `macos` removed, on another runner, soft, without the check or a spike crate's tests | Each fails; more test steps pass |
+| J39 | `ci.yml` without `pull_request` or `push` | Each fails |
+| J40 | Each rule removed in turn, against its planted fault | The fault passes only without its rule |
+| J41 | A pin and a workflow with problems, one that cannot be read, one missing | The path and each problem, exit 1 |
 
 ## Claims
 
@@ -207,7 +348,7 @@ None: the design quotes no number for these checks.
 - **Files and envelope.** None: these tools write no vector files, and no second implementation is planned.
 - **Error codes.** None: the tools report in plain lines and exit 0 (passed), 1 (failed) or 2 (could not run, or usage).
 - **Decimal members.** None.
-- **Byte for byte.** The workflow test's commands: the fetch, the open, the canary and the test step are compared exactly, and so is the step's `shell`.
+- **Byte for byte.** The workflow test's commands: the fetch, the open, the canary and the test step are compared exactly, and so is the step's `shell`. The toolchain rules' commands: the install, the check and the report, the `macos` job's check, and the `stable` job's Cargo steps against the `rust` job's, compared as whole steps.
 - **Carried as text or hex.** None.
 
 ## Ablation
@@ -215,6 +356,7 @@ None: the design quotes no number for these checks.
 | Part | `ALL` list | Seam | A case that fails without it |
 |---|---|---|---|
 | Each rule of the workflow test | `check_workflow.RULES` | `check(text, rules)` with the rule left out | J17: the canary removed (`rule_canary`), the tests without `--offline` (`rule_tests`), the fetch removed (`rule_fetch`), the open removed (`rule_open`), a step outside after the open (`rule_inside`), a build before it (`rule_before`), a soft canary (`rule_unconditional`), a macOS runner (`rule_job`), no pull requests (`rule_triggers`) |
+| Each rule for the jobs that use the pin | `toolchain.RULES` | `check_flows(flows, rules)` with the rule left out | J40: the `rust` job taking the newest stable release (`rule_pinned`), `deny` running a bare `cargo` (`rule_own`), `stable`'s clippy unlike the `rust` job's (`rule_stable`), `stable` able to fail the run (`rule_stable_soft`), `macos` on another runner (`rule_macos`), no pull requests (`rule_triggers`) |
 
 ## Mutants
 
@@ -228,7 +370,7 @@ The sample lets an inward hop through before a full round, against movement rule
 
 ### cargo-mutants
 
-None: this step changes no Rust. The `mutants` workflow runs the whole workspace from now on.
+None: neither step changes any Rust. The `mutants` workflow runs the whole workspace from F0.5 on, on the pinned release from F0.6.
 
 ## How this was checked
 
@@ -237,6 +379,16 @@ None: this step changes no Rust. The `mutants` workflow runs the whole workspace
 - `python3 tools/check_workflow.py` on the repository; the reader's values for both workflow files were compared with a full YAML library's (read with `on` as a string and every scalar as text), and agreed.
 - `python3 tools/hand_mutants.py`: the sample was killed. cargo-mutants 27.1.0: `--in-diff` with `--shard` and `--sharding round-robin` lists the mutants of the diff's lines, a diff with no Rust exits 0, and a shard with no mutants exits 0.
 - Not run: the two workflows on GitHub's runners. Whether `ubuntu-latest` makes the namespace through a user namespace or through sudo, and that its resolver answers with `EAI_AGAIN` inside it, are first seen in the job's first run; the canary fails the job if either is otherwise.
+
+For F0.6, on 2026-12-06:
+
+- rustup's stable channel (its manifest of 2026-11-27) names 1.100.1 (20ddd0171 2026-11-25), installed here with `rustup toolchain install --no-self-update` in the repository, which read the file's channel, profile and components. The probe printed 18.0.0 with 1.100.1 and with 1.100.0, and 16.0.0 with 1.89.0. rustup 1.29.3 read the toolchain with the `[recorded]` table beside it and said nothing of it, and passed the toolchain it chose to the processes it started, as `RUSTUP_TOOLCHAIN`.
+- `python3 -B -m unittest discover -s tools/tests -t tools`: every case above, J30 with the pinned rustc here.
+- `python3 tools/toolchain.py check` passed here; with `RUSTUP_TOOLCHAIN=1.89.0` it failed, naming 1.89.0 and 16.0.0. `report` with `RUSTUP_TOOLCHAIN=stable`, which is 1.100.0 here, said older than the pin and passed. `jobs` passed on the repository.
+- The `rust` job's steps on the pin: format, clippy, debug and release tests; the `stable` job's Cargo steps with `RUSTUP_TOOLCHAIN=stable` (1.100.0 here, not the newest); the `no-network` job's steps as in F0.5, now on the pin; the `msrv` job's check and the `deny` job's check with `+1.89.0`; the `purity` and `scan` jobs' commands; the hand list.
+- The `macos` job's commands could not run on macOS here. `cargo check --workspace --all-targets --locked --target aarch64-apple-darwin` on the pin passed on Linux, and the spike's tests passed as the job runs them, on Linux.
+- Both workflow files read the same through this repository's reader and a full YAML library.
+- Not run: the workflows on GitHub's runners, the manual run with `stable_fails` that shows a failing `stable` job leaves the run passing, and the `macos` job on `macos-latest`. They are first seen in the first runs after a push.
 
 ## Readings
 
@@ -266,6 +418,26 @@ Where the design or the plan is unclear or silent, and the reading taken. Questi
 22. **When the hand list runs.** Reading: with the `mutants` workflow, every night, on demand and on every pull request; a push to the main branch is checked by the next night's run.
 23. **The mutation policy** (question 22). Reading: as the default says, cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`, the workspace every night and the diff on pull requests, and a hand list for rule text. Default taken on 2026-12-06 under the owner's approval of recommended defaults (2026-12-05); the owner may change it before the first vault.
 
+F0.6 takes no default of foundation section 12; these are its own readings.
+
+24. **Which release.** The plan says "the stable one current at F0.6". Reading: 1.100.1, the newest release in rustup's stable channel on 2026-12-06, a point release after 1.100.0.
+25. **Where the Unicode version is recorded.** The plan says "beside the pin". Reading: in `rust-toolchain.toml` itself, in a `[recorded]` table beside rustup's `[toolchain]`, so the two values live in one file and change in one commit; rustup reads only its own table. A comment would hold the value as well but could not be read as data.
+26. **How the check learns the Unicode version.** rustc reports none. Reading: the check builds and runs a three-line program with the rustc the job uses, in the repository's folder so that rustup chooses that rustc, and compares what it prints.
+27. **How a pinned job installs the pin.** Reading: `rustup toolchain install --no-self-update` with no toolchain named, which installs what the file names (rustup 1.28 and later), rather than an action given the release, so the release is written once; `--no-self-update` keeps rustup as the runner has it.
+28. **Which jobs are pinned.** The plan names `rust`, `vectors`, `no-network` and `scale`. Since the file chooses the toolchain for every `cargo` and `rustc` run in the checkout, a job that installs another release with an action runs the pin all the same, or installs it on first use. Reading: every job that runs Rust installs and checks the pin, so `purity`, `scan`, `mutants`, `hand-mutants` and `macos` join the plan's; `scale` is caught as any job that runs Cargo when F6.3 adds it; `msrv` and `deny` keep 1.89.0 and `stable` the newest release, each naming its own.
+29. **The vectors job.** It runs no Rust yet. Reading: it installs and checks the pin anyway, as the plan names it, so a generator that later builds or runs Rust uses the same release.
+30. **Prints and compares.** The plan says each pinned job prints `rustc -V` and a step compares it with the file. Reading: the job's first command installs the pin and its second prints `rustc -V` and runs the check, which compares the release and the Unicode version; nothing that could run Rust comes before them.
+31. **The jobs with their own toolchain.** Reading: `msrv` and `deny` name `+1.89.0` in every `cargo` command, since a bare one would run the pin; `deny` stays on 1.89.0, whose Cargo gives cargo-deny the graph, as before.
+32. **What the stable job runs.** The plan says "the rust job's steps on the newest release". Reading: the `rust` job's Cargo steps, equal step for step, after `dtolnay/rust-toolchain@stable` and with `RUSTUP_TOOLCHAIN: stable` on the job, which rustup puts before the file; not the pin's install and check, which would fail whenever a new release is out, nor the toolchain tests, which do not depend on the release. It prints `rustc -V` and the report instead.
+33. **The early warning on Unicode.** Reading: the report says how the newest release's Unicode version differs from the recorded one and, on GitHub, adds a warning annotation, since nothing fails on it until the term index's test lands.
+34. **Cannot block a merge.** Reading: `continue-on-error: true` on the job, so its failure leaves the run passing; no job needs it; and it is never a required check, which branch protection decides outside the repository's files and which the owner keeps (open question).
+35. **The deliberate failure.** The plan checks it "once by a manual run". Reading: a manual trigger with a boolean input, `stable_fails`, false by default, plants `exit 1` in the `stable` job; push and pull-request runs carry no inputs, so the step never runs there, and the check can be repeated without editing the workflow.
+36. **The macos job's toolchain.** The plan does not say. Reading: the pin, which the file chooses there in any case, checked as on Linux, so macOS and Linux differ only by platform.
+37. **The spike's tests on macOS.** Reading: `cargo test --locked` with the four spike crates in a debug build, as `cargo test` runs them, where the all-pairs depth test stays ignored; Node 22 is set up, so the codes round trip runs as on Linux. The rule asks only that the four crates' tests run after the check, so later steps add the vault's tests and the spine beside them.
+38. **The macOS runner.** Reading: exactly `macos-latest`, as the plan says, which follows GitHub's newest macOS image; the rule refuses a pinned image label.
+39. **Python in every pinned job.** Reading: `actions/setup-python` 3.13 in each job that runs the check, as the other tools run on, rather than the runner's own Python (`tomllib` needs 3.11).
+40. **Where the rules run.** Reading: `tools/toolchain.py jobs` runs through the toolchain tests (J33) in the `rust` job, before its Cargo steps, as the `no-network` job runs its own workflow test first.
+
 ## Done when
 
 - `python3 -B -m unittest discover -s tools/tests -t tools` passes every case above.
@@ -273,4 +445,8 @@ Where the design or the plan is unclear or silent, and the reading taken. Questi
 - The `no-network` job's canary fails to connect before the tests run, and the release tests pass with no network.
 - `python3 tools/hand_mutants.py` reports the sample mutant killed, and a listed test that survives fails the run (J20, J21).
 - Every rule of the workflow test fails a case when removed (J17).
+- `python3 tools/toolchain.py check` passes in every pinned job, which prints `rustc -V` first; `python3 tools/toolchain.py jobs` passes on the repository (J30, J33).
+- Every rule for the jobs that use the pin fails a case when removed (J40).
+- `stable` runs on every push and pull request and cannot fail the run; a manual run with `stable_fails` shows its failure leaving the run passing, once.
+- `macos` checks the workspace and runs the spike's tests on `macos-latest`, on every push and pull request.
 - Every reading has a default.
