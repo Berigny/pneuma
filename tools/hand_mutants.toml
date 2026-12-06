@@ -227,3 +227,47 @@ after = 'id = "retracted"'
 old = 'targets = ["by-model", "by-person", "later-replaces"]'
 new = 'targets = ["by-person", "later-replaces"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key narrowed: one place per batch"
+file = "rules/place.toml"
+old = 'key = [0]'
+new = 'key = []'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a model's claim of any record's default place is not placed"
+file = "rules/place.toml"
+after = 'id = "same-as-default"'
+old = 'body = [["default_place", "?r", "?a"]]'
+new = 'body = [["default_place", "?b", "?a"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "the person's claim of the default place is not placed"
+file = "rules/place.toml"
+old = 'targets = ["by-model"]'
+new = 'targets = ["by-model", "by-person"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a retraction also refuses the default place"
+file = "rules/place.toml"
+after = 'id = "retracted"'
+old = 'targets = ["by-model", "by-person", "later-replaces"]'
+new = 'targets = ["by-model", "by-person", "later-replaces", "by-default"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a replaced claim also refuses the default place"
+file = "rules/place.toml"
+old = 'targets = ["by-model", "by-person"]'
+new = 'targets = ["by-model", "by-person", "by-default"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "any retraction stops every later claim replacing"
+file = "rules/place.toml"
+old = 'body = [["later_claim", "?e", "?c"]]'
+new = 'body = [["later_claim", "?e", "?z"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

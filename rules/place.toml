@@ -88,9 +88,10 @@ args = ["record", "address", "source"]
 origin = "derived"
 
 # Each source's later claim c replaces its earlier one e, unless c is
-# retracted or refused: a refused claim changes nothing. The overturn
-# conditions below read c, the claim each refuses, here as in by-model and
-# by-person.
+# retracted, closed or another session's: such a claim changes nothing. A
+# model's claim of the default place is not placed, yet still replaces the
+# model's earlier claim (same-as-default below). The overturn conditions
+# below read c, the claim each refuses, here as in by-model and by-person.
 [[rule]]
 id = "later-replaces"
 kind = "default"
@@ -130,8 +131,11 @@ id = "other-session"
 targets = ["by-model", "later-replaces"]
 body = [["other_session", "?c"]]
 
-# A model's claim of the default place changes nothing: the place stays
-# placed by default.
+# A model's claim of the place the default gives is not placed, and the
+# place tool answers same_as_default (design 6): the place in force is the
+# default, or the person's claim when one is in force. It still replaces
+# the model's earlier claim, so a model undoes its own placement this way
+# and the record returns to its default.
 [[overturn]]
 id = "same-as-default"
 targets = ["by-model"]
