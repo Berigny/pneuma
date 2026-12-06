@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-rules"
-description = "The rule engine pneuma-reason/0: the rule-set format, its loader and checker, the canonical hash, and the removal of one part."
+description = "The rule engine pneuma-reason/0: the rule-set format, its loader and checker, the canonical hash, the removal of one part, and the run with its trace, why and why not."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
