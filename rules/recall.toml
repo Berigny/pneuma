@@ -1,0 +1,188 @@
+# Recall eligibility and abstention (design 7, "The query"; design 9, "What
+# it decides"): which searched records may be hits, each skipped one with
+# its reason, and when no hit survives, the first abstain reason in a fixed
+# order. Plain code matches, orders and verifies; this set decides. A draft
+# (foundation step F1.5); its cases and readings are in
+# docs/contracts/reason.md, section 9.
+
+id = "pneuma-rules-recall/0"
+engine = "pneuma-reason/0"
+
+[enums]
+state = ["collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased"]
+reason = ["out-of-scope", "unknown-place", "unknown-terms", "none-verified", "no-match"]
+
+# A run decides one query.
+[limits]
+max_facts = 1000000
+max_candidates = 1000000
+max_held = 1000000
+
+# The record is in the caller's read scope.
+[[predicate]]
+name = "in_scope"
+args = ["record"]
+origin = "checked"
+
+# The record is in a state recall skips, from its grade, age and ticks.
+[[predicate]]
+name = "state"
+args = ["record", "enum:state"]
+origin = "checked"
+
+# The query's place, mode and terms match the record.
+[[predicate]]
+name = "matches"
+args = ["record"]
+origin = "checked"
+
+# The record verifies against the newest checkpoint, or by the hash chain
+# from it.
+[[predicate]]
+name = "verified"
+args = ["record"]
+origin = "checked"
+
+# The query names a scope the caller cannot read.
+[[predicate]]
+name = "out_of_scope"
+args = []
+origin = "checked"
+
+# The query's place or mode is no open category, or the core.
+[[predicate]]
+name = "unknown_place"
+args = []
+origin = "checked"
+
+# The query holds a term the index does not know.
+[[predicate]]
+name = "unknown_terms"
+args = []
+origin = "checked"
+
+[[predicate]]
+name = "eligible"
+args = ["record"]
+origin = "derived"
+counted = true
+
+[[predicate]]
+name = "hit"
+args = ["record"]
+origin = "derived"
+counted = true
+
+[[predicate]]
+name = "abstain"
+args = ["enum:reason"]
+origin = "derived"
+
+[[rule]]
+id = "eligible"
+kind = "default"
+head = ["eligible", "?r"]
+body = [["in_scope", "?r"]]
+
+# Hits are chosen by a fixed rule, not by the calling model.
+[[rule]]
+id = "hit"
+kind = "fixed"
+head = ["hit", "?r"]
+body = [["eligible", "?r"], ["matches", "?r"], ["verified", "?r"]]
+
+[[rule]]
+id = "abstain-out-of-scope"
+kind = "default"
+head = ["abstain", "out-of-scope"]
+body = [["out_of_scope"]]
+
+[[rule]]
+id = "abstain-unknown-place"
+kind = "default"
+head = ["abstain", "unknown-place"]
+body = [["unknown_place"]]
+
+[[rule]]
+id = "abstain-unknown-terms"
+kind = "default"
+head = ["abstain", "unknown-terms"]
+body = [["unknown_terms"]]
+
+[[rule]]
+id = "abstain-none-verified"
+kind = "default"
+head = ["abstain", "none-verified"]
+body = [["eligible", "?r"], ["matches", "?r"]]
+
+[[rule]]
+id = "abstain-no-match"
+kind = "default"
+head = ["abstain", "no-match"]
+body = []
+
+# One skip reason each.
+[[overturn]]
+id = "collapsed"
+targets = ["eligible"]
+body = [["state", "?r", "collapsed"]]
+
+[[overturn]]
+id = "rolled-off"
+targets = ["eligible"]
+body = [["state", "?r", "rolled-off"]]
+
+[[overturn]]
+id = "expired"
+targets = ["eligible"]
+body = [["state", "?r", "expired"]]
+
+[[overturn]]
+id = "faded"
+targets = ["eligible"]
+body = [["state", "?r", "faded"]]
+
+[[overturn]]
+id = "unmatched-paste"
+targets = ["eligible"]
+body = [["state", "?r", "unmatched-paste"]]
+
+[[overturn]]
+id = "erased"
+targets = ["eligible"]
+body = [["state", "?r", "erased"]]
+
+# A query abstains only when no hit survives.
+[[overturn]]
+id = "has-hit"
+targets = [
+  "abstain-out-of-scope",
+  "abstain-unknown-place",
+  "abstain-unknown-terms",
+  "abstain-none-verified",
+  "abstain-no-match",
+]
+body = [["hit", "?h"]]
+
+# One abstain reason per query: the first that applies, in the order of the
+# outranking pairs below.
+[[conflict]]
+id = "abstain-first"
+predicate = "abstain"
+key = []
+
+[[outranks]]
+higher = "abstain-out-of-scope"
+lower = "abstain-unknown-place"
+
+[[outranks]]
+higher = "abstain-unknown-place"
+lower = "abstain-unknown-terms"
+
+[[outranks]]
+higher = "abstain-unknown-terms"
+lower = "abstain-none-verified"
+
+[[outranks]]
+higher = "abstain-none-verified"
+lower = "abstain-no-match"

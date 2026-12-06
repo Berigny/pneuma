@@ -1,0 +1,128 @@
+# Link confirmation and relinking (design 5, "Confirming links" and
+# "Relinking"; design 9, "What it decides"): a proposed link counts once a
+# checked fact confirms it, and a move retires a link in force that no
+# fact confirms any longer. A draft (foundation step F1.5); its cases and
+# readings are in docs/contracts/reason.md, section 9.
+
+id = "pneuma-rules-links/0"
+engine = "pneuma-reason/0"
+
+# A run decides the proposed pairs of one idle-pass batch.
+[limits]
+max_facts = 1000000
+max_candidates = 1000000
+max_held = 1000000
+
+# A link between the two records was proposed; in the first slice, by
+# shared use only.
+[[predicate]]
+name = "proposed"
+args = ["record", "record"]
+origin = "checked"
+
+# A verified quote or citation joins the two records.
+[[predicate]]
+name = "verified_between"
+args = ["record", "record"]
+origin = "checked"
+
+# The person used both records together, as by attaching both to one
+# prompt.
+[[predicate]]
+name = "joint_use"
+args = ["record", "record"]
+origin = "checked"
+
+# The places in force of the two records share a kind: a shared-category
+# depth of 2 or more. No first-slice record has a kind, so this rule fires
+# only on synthetic kind paths until kinds exist.
+[[predicate]]
+name = "shared_kind"
+args = ["record", "record"]
+origin = "checked"
+
+# The log holds a confirmed link between the two that no event has retired.
+[[predicate]]
+name = "in_force"
+args = ["record", "record"]
+origin = "checked"
+
+# One of the two records moved since that link was confirmed.
+[[predicate]]
+name = "moved"
+args = ["record", "record"]
+origin = "checked"
+
+# The record is tainted.
+[[predicate]]
+name = "tainted"
+args = ["record"]
+origin = "checked"
+
+[[predicate]]
+name = "confirmed"
+args = ["record", "record"]
+origin = "derived"
+counted = true
+
+[[predicate]]
+name = "retired"
+args = ["record", "record"]
+origin = "derived"
+
+[[rule]]
+id = "confirm-by-quote"
+kind = "default"
+head = ["confirmed", "?a", "?b"]
+body = [["proposed", "?a", "?b"], ["verified_between", "?a", "?b"]]
+
+[[rule]]
+id = "confirm-by-joint-use"
+kind = "default"
+head = ["confirmed", "?a", "?b"]
+body = [["proposed", "?a", "?b"], ["joint_use", "?a", "?b"]]
+
+[[rule]]
+id = "confirm-by-shared-kind"
+kind = "default"
+head = ["confirmed", "?a", "?b"]
+body = [["proposed", "?a", "?b"], ["shared_kind", "?a", "?b"]]
+
+[[rule]]
+id = "retire-after-move"
+kind = "default"
+head = ["retired", "?a", "?b"]
+body = [["in_force", "?a", "?b"], ["moved", "?a", "?b"]]
+
+# A tainted record confirms no link.
+[[overturn]]
+id = "first-tainted"
+targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]
+body = [["tainted", "?a"]]
+
+[[overturn]]
+id = "second-tainted"
+targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]
+body = [["tainted", "?b"]]
+
+# A pair is confirmed or retired, never both.
+[[conflict]]
+id = "confirmed-or-retired"
+a = "confirmed"
+b = "retired"
+key_a = [0, 1]
+key_b = [0, 1]
+
+# A move retires only what no checked fact still confirms: a link its new
+# path, a verified quote or the person's joint use confirms stays.
+[[outranks]]
+higher = "confirm-by-quote"
+lower = "retire-after-move"
+
+[[outranks]]
+higher = "confirm-by-joint-use"
+lower = "retire-after-move"
+
+[[outranks]]
+higher = "confirm-by-shared-kind"
+lower = "retire-after-move"

@@ -1,0 +1,179 @@
+# Hand-written fact cases for rules/links.toml (foundation 5.4, N1-N7;
+# docs/contracts/reason.md, section 9). Each case is one idle-pass batch:
+# the facts plain code writes for the pairs it looks at, every atom the run
+# holds, and why a rule does not conclude a head where the case names a
+# refusal. Synthetic ids only: an argument "@name" stands for ids.name.
+
+[ids]
+a = "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
+b = "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+c = "sha256:3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c"
+
+[[case]]
+name = "N1"
+about = "confirmed by a verified quote between the pair"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["verified_between", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case]]
+name = "N2"
+about = "confirmed by the person's joint use"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["joint_use", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case]]
+name = "N3-first"
+about = "the first record is tainted: not confirmed"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["verified_between", "@a", "@b"],
+  ["tainted", "@a"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-quote"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "first-tainted"]]
+
+[[case]]
+name = "N3-second"
+about = "the second record is tainted: not confirmed"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["joint_use", "@a", "@b"],
+  ["tainted", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-joint-use"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "second-tainted"]]
+
+[[case]]
+name = "N4"
+about = "a proposal with no confirming fact stays proposed, and why not names the missing fact"
+facts = [["proposed", "@a", "@b"]]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-quote"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["verified_between", "@a", "@b"]]
+
+[[case.why_not]]
+rule = "confirm-by-joint-use"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["joint_use", "@a", "@b"]]
+
+[[case.why_not]]
+rule = "confirm-by-shared-kind"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["shared_kind", "@a", "@b"]]
+
+[[case]]
+name = "N5"
+about = "a link in force is retired after one of its records moves"
+facts = [
+  ["in_force", "@a", "@b"],
+  ["moved", "@a", "@b"],
+]
+held = [["retired", "@a", "@b"]]
+
+[[case]]
+name = "N5-quote"
+about = "a moved pair a verified quote still confirms stays"
+facts = [
+  ["in_force", "@a", "@b"],
+  ["moved", "@a", "@b"],
+  ["proposed", "@a", "@b"],
+  ["verified_between", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case.why_not]]
+rule = "retire-after-move"
+head = ["retired", "@a", "@b"]
+reason = "refused"
+fates = [["outranked", "confirm-by-quote"]]
+
+[[case]]
+name = "N5-joint-use"
+about = "a moved pair the person's joint use still confirms stays"
+facts = [
+  ["in_force", "@a", "@b"],
+  ["moved", "@a", "@b"],
+  ["proposed", "@a", "@b"],
+  ["joint_use", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case.why_not]]
+rule = "retire-after-move"
+head = ["retired", "@a", "@b"]
+reason = "refused"
+fates = [["outranked", "confirm-by-joint-use"]]
+
+[[case]]
+name = "N5-kind"
+about = "a moved pair whose new places still share a kind stays"
+facts = [
+  ["in_force", "@a", "@b"],
+  ["moved", "@a", "@b"],
+  ["proposed", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case.why_not]]
+rule = "retire-after-move"
+head = ["retired", "@a", "@b"]
+reason = "refused"
+fates = [["outranked", "confirm-by-shared-kind"]]
+
+[[case]]
+name = "N6"
+about = "a place correction relinks: the old link retires and the new pair is confirmed"
+facts = [
+  ["in_force", "@a", "@b"],
+  ["moved", "@a", "@b"],
+  ["proposed", "@a", "@c"],
+  ["joint_use", "@a", "@c"],
+]
+held = [
+  ["confirmed", "@a", "@c"],
+  ["retired", "@a", "@b"],
+]
+
+[[case]]
+name = "N7-kind"
+about = "two records whose places share a kind on a synthetic kind path: confirmed"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+]
+held = [["confirmed", "@a", "@b"]]
+
+[[case]]
+name = "N7-modes"
+about = "first-slice records share at most a mode, so plain code writes no shared kind: inert"
+facts = [["proposed", "@a", "@b"]]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-shared-kind"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["shared_kind", "@a", "@b"]]

@@ -1,0 +1,214 @@
+# Hand-written fact cases for rules/place.toml (foundation 5.4, P1-P9;
+# docs/contracts/reason.md, section 9). Each case gives the facts plain code
+# writes for one record's claims, every atom the run holds, and why a rule
+# does not conclude a head where the case names a refusal. Synthetic ids
+# only: an argument "@name" stands for ids.name. Addresses: b1 is Text, b2
+# Images, b3 Sound, b7 the pair of Text and Images.
+
+[ids]
+r = "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+p1 = "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+p2 = "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+m1 = "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+m2 = "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+
+[[case]]
+name = "P1"
+about = "default Text; a model claims Images: Images, placed by a model"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+]
+held = [["place", "@r", "b2", "model"]]
+
+[[case.why_not]]
+rule = "by-default"
+head = ["place", "@r", "b1", "default"]
+reason = "refused"
+fates = [["outranked", "by-model"]]
+
+[[case]]
+name = "P2"
+about = "default Text; a model claims Images; the person claims Sound: Sound, placed by the person"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["person_claim", "@r", "@p1", "b3"],
+]
+held = [["place", "@r", "b3", "person"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model"]
+reason = "refused"
+fates = [["outranked", "by-person"]]
+
+[[case.why_not]]
+rule = "by-default"
+head = ["place", "@r", "b1", "default"]
+reason = "refused"
+fates = [["outranked", "by-model", "by-person"]]
+
+[[case]]
+name = "P3"
+about = "the person claims Sound at seq 5 and Images at seq 9: the later claim replaces the earlier"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["person_claim", "@r", "@p2", "b2"],
+  ["later_claim", "@p1", "@p2"],
+]
+held = [
+  ["replaced", "@p1"],
+  ["place", "@r", "b2", "person"],
+]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b3", "person"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case]]
+name = "P3-model"
+about = "a model claims Images, then Sound: a model's later claim replaces its earlier one too"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["model_claim", "@r", "@m2", "b3"],
+  ["later_claim", "@m1", "@m2"],
+]
+held = [
+  ["replaced", "@m1"],
+  ["place", "@r", "b3", "model"],
+]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case]]
+name = "P3-retracted"
+about = "the same two claims with the later one retracted: the earlier claim is in force again"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["person_claim", "@r", "@p2", "b2"],
+  ["later_claim", "@p1", "@p2"],
+  ["retracted", "@p2"],
+]
+held = [["place", "@r", "b3", "person"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@p1"]
+reason = "refused"
+fates = [["overturned", "later-retracted"]]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b2", "person"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "P4"
+about = "the person claims Sound and retracts it; a model claims Images: Images"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["retracted", "@p1"],
+  ["model_claim", "@r", "@m1", "b2"],
+]
+held = [["place", "@r", "b2", "model"]]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b3", "person"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "P5"
+about = "a model claims a pair while pairs are closed: refused, and the default stays"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b7"],
+  ["closed", "b7"],
+]
+held = [["place", "@r", "b1", "default"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b7", "model"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case]]
+name = "P6"
+about = "P3's claims in another batch order at the same seqs: the same answer"
+facts = [
+  ["later_claim", "@p1", "@p2"],
+  ["person_claim", "@r", "@p2", "b2"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["default_place", "@r", "b1"],
+]
+held = [
+  ["replaced", "@p1"],
+  ["place", "@r", "b2", "person"],
+]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b3", "person"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case]]
+name = "P7"
+about = "a model claims a record of another session: refused, and the default stays"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["other_session", "@m1"],
+]
+held = [["place", "@r", "b1", "default"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model"]
+reason = "refused"
+fates = [["overturned", "other-session"]]
+
+[[case]]
+name = "P8"
+about = "a model claims the place the default already gives: nothing changes, still placed by default"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b1"],
+]
+held = [["place", "@r", "b1", "default"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b1", "model"]
+reason = "refused"
+fates = [["overturned", "same-as-default"]]
+
+[[case]]
+name = "P9"
+about = "the person claims Sound, then a model claims Images: the model is outranked and Sound stays"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["model_claim", "@r", "@m1", "b2"],
+]
+held = [["place", "@r", "b3", "person"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model"]
+reason = "refused"
+fates = [["outranked", "by-person"]]

@@ -1,0 +1,25 @@
+# The decay windows (design 5, "Change over time"): parameters only. Plain
+# code writes the age events (roll-offs, expiry, fade ticks, fading) outside
+# rule runs, each keyed by its record, its period and this set's hash
+# (design 9, "How a decision is recorded and replayed"). A draft (foundation
+# step F1.5); its readings are in docs/contracts/reason.md, section 9.
+
+id = "pneuma-rules-decay/0"
+engine = "pneuma-reason/0"
+
+# Thin rolls off at age 1 or more; Disputed expires at age 2 or more; an
+# Established record gains a fade tick at each age that is a multiple of 7
+# and fades at 3 ticks. A period is 345,600 seconds of the store's
+# received_at.
+[params]
+thin_rolloff = 1
+disputed_expiry = 2
+fade_every = 7
+fade_out = 3
+period_secs = 345600
+
+# The set holds no rule, so no run of it holds anything.
+[limits]
+max_facts = 0
+max_candidates = 0
+max_held = 0

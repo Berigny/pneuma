@@ -1,0 +1,197 @@
+# Hand-written fact cases for rules/standing.toml (foundation 5.4, W1-W8;
+# docs/contracts/reason.md, section 9). Record s or s2 makes a supersession
+# or contradiction of record t; v1, v2 and v3 are three versions; m is
+# model-written. maker_established is the maker's own count as of the
+# previous seq, before any demotion, which plain code works out. Synthetic
+# ids only: an argument "@name" stands for ids.name.
+
+[ids]
+s = "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+s2 = "sha256:5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b"
+t = "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+v1 = "sha256:9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a"
+v2 = "sha256:9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b"
+v3 = "sha256:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c"
+m = "sha256:6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e"
+
+[[case]]
+name = "W1"
+about = "a supersession by an established maker stands and demotes its target one step"
+facts = [
+  ["supersedes", "@s", "@t"],
+  ["maker_established", "@s"],
+]
+held = [
+  ["supersession_stands", "@s", "@t"],
+  ["demoted", "@t"],
+]
+
+[[case]]
+name = "W2"
+about = "a supersession by a thin maker does not stand"
+facts = [["supersedes", "@s", "@t"]]
+held = []
+
+[[case.why_not]]
+rule = "supersession-stands"
+head = ["supersession_stands", "@s", "@t"]
+reason = "missing"
+missing = [["maker_established", "@s"]]
+
+[[case.why_not]]
+rule = "demote"
+head = ["demoted", "@t"]
+reason = "missing"
+missing = [["supersession_stands", "?s", "@t"]]
+
+[[case]]
+name = "W3"
+about = "three versions, the newest retracted: v2 still supersedes v1, and v2 keeps its grade"
+facts = [
+  ["supersedes", "@v2", "@v1"],
+  ["supersedes", "@v3", "@v2"],
+  ["maker_established", "@v2"],
+  ["maker_established", "@v3"],
+  ["retracted", "@v3"],
+]
+held = [
+  ["supersession_stands", "@v2", "@v1"],
+  ["demoted", "@v1"],
+]
+
+[[case.why_not]]
+rule = "supersession-stands"
+head = ["supersession_stands", "@v3", "@v2"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "W4"
+about = "two standing supersessions of one record give one step"
+facts = [
+  ["supersedes", "@s", "@t"],
+  ["supersedes", "@s2", "@t"],
+  ["maker_established", "@s"],
+  ["maker_established", "@s2"],
+]
+held = [
+  ["supersession_stands", "@s", "@t"],
+  ["supersession_stands", "@s2", "@t"],
+  ["demoted", "@t"],
+]
+
+[[case]]
+name = "W5"
+about = "a standing contradiction of a thin record marks it disputed"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["maker_established", "@s"],
+  ["thin", "@t"],
+]
+held = [
+  ["contradiction_stands", "@s", "@t"],
+  ["disputed", "@t"],
+]
+
+[[case]]
+name = "W5-superseded"
+about = "a thin record with a standing supersession and a standing contradiction: demoted, not disputed"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["supersedes", "@s2", "@t"],
+  ["maker_established", "@s"],
+  ["maker_established", "@s2"],
+  ["thin", "@t"],
+]
+held = [
+  ["contradiction_stands", "@s", "@t"],
+  ["supersession_stands", "@s2", "@t"],
+  ["demoted", "@t"],
+]
+
+[[case.why_not]]
+rule = "mark-disputed"
+head = ["disputed", "@t"]
+reason = "refused"
+fates = [["overturned", "superseded"]]
+
+[[case]]
+name = "W6"
+about = "a standing contradiction of an established record changes no grade"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["maker_established", "@s"],
+]
+held = [["contradiction_stands", "@s", "@t"]]
+
+[[case.why_not]]
+rule = "mark-disputed"
+head = ["disputed", "@t"]
+reason = "missing"
+missing = [["thin", "@t"]]
+
+[[case]]
+name = "W7-before"
+about = "a model-written supersession before the person copies or attaches its maker: it does not stand"
+facts = [["supersedes", "@m", "@t"]]
+held = []
+
+[[case.why_not]]
+rule = "supersession-stands"
+head = ["supersession_stands", "@m", "@t"]
+reason = "missing"
+missing = [["maker_established", "@m"]]
+
+[[case]]
+name = "W7-after"
+about = "the same once the person's copy and attach lift its maker: it stands"
+facts = [
+  ["supersedes", "@m", "@t"],
+  ["maker_established", "@m"],
+]
+held = [
+  ["supersession_stands", "@m", "@t"],
+  ["demoted", "@t"],
+]
+
+[[case]]
+name = "W8"
+about = "a tainted maker's supersession never stands"
+facts = [
+  ["supersedes", "@s", "@t"],
+  ["maker_established", "@s"],
+  ["tainted", "@s"],
+]
+held = []
+
+[[case.why_not]]
+rule = "supersession-stands"
+head = ["supersession_stands", "@s", "@t"]
+reason = "refused"
+fates = [["overturned", "tainted"]]
+
+[[case]]
+name = "W8-contradiction"
+about = "a tainted or retracted maker's contradiction does not stand either"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["contradicts", "@s2", "@t"],
+  ["maker_established", "@s"],
+  ["maker_established", "@s2"],
+  ["tainted", "@s"],
+  ["retracted", "@s2"],
+  ["thin", "@t"],
+]
+held = []
+
+[[case.why_not]]
+rule = "contradiction-stands"
+head = ["contradiction_stands", "@s", "@t"]
+reason = "refused"
+fates = [["overturned", "tainted"]]
+
+[[case.why_not]]
+rule = "contradiction-stands"
+head = ["contradiction_stands", "@s2", "@t"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
