@@ -1,0 +1,11 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+#
+# divides_is_multiset_inclusion: under pneuma-kinds-b2-s1/0 this seed gives
+# a of 446 bits and b of 588 bits, whose sum has 1,033 bits and encodes to
+# P_COORDINATE_RANGE. Kept so that case runs on every test run.
+cc d97292895f6d0b8ec9b4ab9acb35d1abc5b789d2fd0da0361cc31e56f50e9564

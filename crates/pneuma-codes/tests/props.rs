@@ -24,7 +24,9 @@ fn dictionary() -> impl Strategy<Value = DictionaryName> {
 
 /// A multiset of facets as (facet index, count), small enough that its
 /// code stays below 2^1024: at most 20 facets of at most 11 bits, each at
-/// most 4 times.
+/// most 4 times, so at most 880 bits. The sum of two such multisets can
+/// reach about 1,720 bits and pass 2^1024; a test that adds two checks for
+/// that case.
 fn multiset(facets: usize) -> impl Strategy<Value = BTreeMap<usize, u32>> {
     proptest::collection::btree_map(0..facets, 1u32..=4, 0..=20)
 }
@@ -79,15 +81,31 @@ proptest! {
         let (ca, cb) = (encode(d, ids(d, &a)).unwrap(), encode(d, ids(d, &b)).unwrap());
         let included = a.iter().all(|(i, n)| b.get(i).is_some_and(|m| m >= n));
         prop_assert_eq!(divides(d, &ca, &cb).unwrap(), included);
-        // A code divides any code that holds all its facets and more.
+        prop_assert!(divides(d, &Code::one(), &ca).unwrap());
+        // A code divides any code that holds all its facets and more. The
+        // sum of the two can pass 2^1024: the product a × b, multiplied out
+        // exactly without encode, says which case this is, and encode must
+        // agree, giving the product or P_COORDINATE_RANGE.
         let mut sum = a.clone();
         for (i, n) in &b {
             *sum.entry(*i).or_default() += n;
         }
-        let cs = encode(d, ids(d, &sum)).unwrap();
-        prop_assert!(divides(d, &ca, &cs).unwrap());
-        prop_assert!(divides(d, &cb, &cs).unwrap());
-        prop_assert!(divides(d, &Code::one(), &ca).unwrap());
+        let product = b
+            .iter()
+            .flat_map(|(&i, &n)| std::iter::repeat_n(d.facets()[i].prime(), n as usize))
+            .try_fold(ca.clone(), |code, prime| code.times(prime));
+        match product {
+            Ok(product) => {
+                let cs = encode(d, ids(d, &sum)).unwrap();
+                prop_assert_eq!(&cs, &product);
+                prop_assert!(divides(d, &ca, &cs).unwrap());
+                prop_assert!(divides(d, &cb, &cs).unwrap());
+            }
+            Err(e) => {
+                prop_assert_eq!(e, Error::Range);
+                prop_assert_eq!(encode(d, ids(d, &sum)), Err(Error::Range));
+            }
+        }
     }
 
     #[test]
