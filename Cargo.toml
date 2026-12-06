@@ -4,6 +4,7 @@ members = [
     "crates/pneuma-lattice",
     "crates/pneuma-walks",
     "crates/pneuma-codes",
+    "crates/pneuma-depth",
 ]
 
 [workspace.package]

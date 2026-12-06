@@ -333,6 +333,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-depth"
+version = "0.1.0"
+dependencies = [
+ "pneuma-lattice",
+ "proptest",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "pneuma-lattice"
 version = "0.1.0"
 dependencies = [
