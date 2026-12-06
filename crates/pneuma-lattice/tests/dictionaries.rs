@@ -22,11 +22,33 @@ fn read_json(name: &str) -> Value {
     serde_json::from_slice(&bytes).expect("vector JSON")
 }
 
+/// The host's target triple, from the `host:` line of `rustc -vV`.
+fn host_triple() -> String {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+    let out = Command::new(rustc)
+        .arg("-vV")
+        .output()
+        .expect("rustc -vV runs");
+    assert!(out.status.success(), "rustc -vV failed");
+    String::from_utf8(out.stdout)
+        .expect("rustc -vV prints UTF-8")
+        .lines()
+        .find_map(|l| l.strip_prefix("host: "))
+        .expect("rustc -vV names the host")
+        .trim()
+        .to_string()
+}
+
 /// The CER checkout cargo built evidence-coordinate from: the pinned commit.
+///
+/// `cargo metadata` runs offline and filtered to the host: unfiltered, it
+/// needs every package in Cargo.lock on disk, including ones only other
+/// platforms build, which a fresh runner never downloads.
 fn cer_root() -> PathBuf {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let out = Command::new(cargo)
         .args(["metadata", "--format-version", "1", "--offline"])
+        .args(["--filter-platform", &host_triple()])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("cargo metadata runs");
