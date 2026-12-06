@@ -10,6 +10,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use serde::{Serialize, Serializer};
+
 use crate::syntax::{COMPARISONS, UNDECIDED};
 
 /// The engine every set names.
@@ -75,6 +77,13 @@ impl fmt::Display for Atom {
     /// `name(arg, arg)`, as the contract writes atoms in prose.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}({})", self.predicate(), self.args().join(", "))
+    }
+}
+
+impl Serialize for Atom {
+    /// A list of strings, the predicate first, as the vectors write atoms.
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
     }
 }
 
@@ -204,6 +213,19 @@ impl RuleKind {
     }
 }
 
+impl fmt::Display for RuleKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+impl Serialize for RuleKind {
+    /// Its spelling, as a run's trace writes it.
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.code())
+    }
+}
+
 /// A rule: when every body atom matches, its head is a candidate.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rule {
@@ -275,6 +297,48 @@ impl Conflict {
             ConflictForm::Pair { a, b, .. } => vec![a.as_str(), b.as_str()],
         }
     }
+
+    /// A ground atom's key under this conflict: its arguments at the key
+    /// positions of its predicate, in their declared order. `None` when the
+    /// atom is not of one of the conflict's predicates, or lacks a position.
+    pub fn key_of(&self, atom: &Atom) -> Option<Vec<String>> {
+        let positions = match &self.form {
+            ConflictForm::Functional { predicate, key } if atom.predicate() == predicate => key,
+            ConflictForm::Pair { a, key_a, .. } if atom.predicate() == a => key_a,
+            ConflictForm::Pair { b, key_b, .. } if atom.predicate() == b => key_b,
+            _ => return None,
+        };
+        positions
+            .iter()
+            .map(|&k| {
+                usize::try_from(k)
+                    .ok()
+                    .and_then(|k| atom.args().get(k))
+                    .cloned()
+            })
+            .collect()
+    }
+
+    /// Whether two ground atoms conflict under it (section 4.2): under a
+    /// functional conflict, both are its predicate, they differ and their
+    /// keys are equal; under a pair, one is `a`, the other `b`, and their
+    /// keys are equal.
+    pub fn joins(&self, x: &Atom, y: &Atom) -> bool {
+        let sides = match &self.form {
+            ConflictForm::Functional { predicate, .. } => {
+                x.predicate() == predicate && y.predicate() == predicate && x != y
+            }
+            ConflictForm::Pair { a, b, .. } => {
+                (x.predicate() == a && y.predicate() == b)
+                    || (x.predicate() == b && y.predicate() == a)
+            }
+        };
+        sides
+            && match (self.key_of(x), self.key_of(y)) {
+                (Some(kx), Some(ky)) => kx == ky,
+                _ => false,
+            }
+    }
 }
 
 /// A declared outranking pair.
@@ -308,6 +372,12 @@ impl Limit {
             Limit::MaxCandidates => "max_candidates",
             Limit::MaxHeld => "max_held",
         }
+    }
+}
+
+impl fmt::Display for Limit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
     }
 }
 

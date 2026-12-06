@@ -1,15 +1,15 @@
 //! A checked set, ready to run, and the facts a run reads
-//! (`docs/contracts/reason.md`, sections 2 and 4.1).
+//! (`docs/contracts/reason.md`, sections 2, 3 and 4.1).
 //!
 //! [`compile`] runs the checker and keeps what every run needs: the set's id
 //! and hash, its rules by id with their overturn conditions, its conflicts,
-//! and the outranking pairs with their transitive completion, computed once.
-//! Foundation step F1.3 adds the stages and the run to [`Compiled`].
+//! the outranking pairs with their transitive completion, and each
+//! predicate's stage, all computed once.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use crate::check::{check, completion, Finding};
+use crate::check::{check, completion, dependency_graph, Classes, Finding};
 use crate::hash::hash;
 use crate::set::{Atom, Conflict, Overturn, Predicate, Rule, RuleSet};
 use crate::syntax::{is_value, MAX_CONSTANT};
@@ -17,12 +17,13 @@ use crate::syntax::{is_value, MAX_CONSTANT};
 /// A set the checker accepted.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Compiled {
-    rs: RuleSet,
+    pub(crate) rs: RuleSet,
     hash: String,
     rules: BTreeMap<String, Rule>,
     overturns_for: BTreeMap<String, Vec<Overturn>>,
     conflicts: Vec<Conflict>,
     outranking: BTreeSet<(String, String)>,
+    stage: BTreeMap<String, u32>,
 }
 
 /// Check a set and compile it, or give every finding of the checker.
@@ -50,6 +51,7 @@ pub fn compile(rs: RuleSet) -> Result<Compiled, Vec<Finding>> {
             .iter()
             .map(|p| (p.higher.as_str(), p.lower.as_str())),
     );
+    let stage = stages(&rs);
     Ok(Compiled {
         hash: hash(&rs),
         rs,
@@ -57,7 +59,67 @@ pub fn compile(rs: RuleSet) -> Result<Compiled, Vec<Finding>> {
         overturns_for,
         conflicts,
         outranking,
+        stage,
     })
+}
+
+/// Each declared derived predicate's stage (section 3.1). Derived
+/// predicates joined by conflicts, directly or through a chain of them,
+/// form one class and share one stage: one more than the highest stage of
+/// every predicate their rules read, in their bodies or through the
+/// overturn conditions targeting them, given predicates being stage 0, and
+/// 1 when they read none.
+fn stages(rs: &RuleSet) -> BTreeMap<String, u32> {
+    let mut classes = Classes::default();
+    for c in &rs.conflicts {
+        let ps = c.predicates();
+        if let (Some(first), Some(last)) = (ps.first(), ps.last()) {
+            classes.join(first, last);
+        }
+    }
+    // What each class reads: the source of every edge into one of its
+    // predicates.
+    let mut reads: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (source, targets) in dependency_graph(rs) {
+        for target in targets {
+            reads
+                .entry(classes.find(&target))
+                .or_default()
+                .insert(source.clone());
+        }
+    }
+    let derived: Vec<&str> = rs
+        .predicates
+        .values()
+        .filter(|p| !p.origin.is_given())
+        .map(|p| p.name.as_str())
+        .collect();
+    let mut by_class: BTreeMap<String, u32> =
+        derived.iter().map(|p| (classes.find(p), 1)).collect();
+    // The checker's loop and conflict-across-stages lints leave the classes
+    // no cycle, so no chain of reads has as many links as there are
+    // classes, and that many passes settle every stage. The bound keeps the
+    // work finite whatever the set holds.
+    for _ in 0..by_class.len() {
+        let mut settled = true;
+        for class in by_class.keys().cloned().collect::<Vec<_>>() {
+            let read = reads.get(&class).into_iter().flatten();
+            let highest = read
+                .map(|source| by_class.get(&classes.find(source)).copied().unwrap_or(0))
+                .max()
+                .unwrap_or(0);
+            if by_class.insert(class, highest + 1) != Some(highest + 1) {
+                settled = false;
+            }
+        }
+        if settled {
+            break;
+        }
+    }
+    derived
+        .into_iter()
+        .map(|p| (p.to_string(), by_class[&classes.find(p)]))
+        .collect()
 }
 
 impl Compiled {
@@ -137,6 +199,31 @@ impl Compiled {
     pub fn predicate(&self, name: &str) -> Option<&Predicate> {
         self.rs.predicates.get(name)
     }
+
+    /// A declared predicate's stage: 0 for a given one, from 1 for a
+    /// derived one (section 3.1); `None` for an undeclared name.
+    pub fn stage(&self, predicate: &str) -> Option<u32> {
+        let p = self.rs.predicates.get(predicate)?;
+        if p.origin.is_given() {
+            return Some(0);
+        }
+        self.stage.get(predicate).copied()
+    }
+
+    /// The highest stage: a run has one stage for each number from 1 to
+    /// this, and none when the set declares no derived predicate.
+    pub fn stages(&self) -> u32 {
+        self.stage.values().copied().max().unwrap_or(0)
+    }
+
+    /// The derived predicates of one stage, sorted.
+    pub fn stage_predicates(&self, stage: u32) -> Vec<String> {
+        self.stage
+            .iter()
+            .filter(|(_, &s)| s == stage)
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
 }
 
 /// Why a fact is refused before any run (section 4.1).
@@ -181,8 +268,8 @@ impl FactError {
 /// one fact.
 #[derive(Clone)]
 pub struct Facts<'c> {
-    compiled: &'c Compiled,
-    atoms: BTreeSet<Atom>,
+    pub(crate) compiled: &'c Compiled,
+    pub(crate) atoms: BTreeSet<Atom>,
 }
 
 impl Facts<'_> {

@@ -146,7 +146,7 @@ pub fn check_without(rs: &RuleSet, lint: Lint) -> Vec<Finding> {
 }
 
 /// Directed edges between predicates: source to targets.
-type Graph = BTreeMap<String, BTreeSet<String>>;
+pub(crate) type Graph = BTreeMap<String, BTreeSet<String>>;
 
 /// The predicates an atom reads: none for a comparison, every predicate of
 /// every conflict with the named id for a built-in (`_sources`).
@@ -167,7 +167,7 @@ fn sources<'a>(atom: &'a Atom, conflicts: &'a [Conflict]) -> Vec<&'a str> {
 /// The dependency graph as edges from each source predicate to the
 /// predicates whose rules, or the overturn conditions on them, read it
 /// (`_graph`).
-fn dependency_graph(rs: &RuleSet) -> Graph {
+pub(crate) fn dependency_graph(rs: &RuleSet) -> Graph {
     let mut edges = Graph::new();
     let mut add = |source: &str, target: &str| {
         edges
@@ -633,14 +633,14 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
 /// Union-find over predicate names, as the reference's `parent` map: a
 /// name with no parent is its own class's root.
 #[derive(Default)]
-struct Classes {
+pub(crate) struct Classes {
     parent: BTreeMap<String, String>,
 }
 
 impl Classes {
     /// The root of a name's class. A join never links a root to itself, so
     /// every walk ends, in at most one step per name joined.
-    fn find(&self, x: &str) -> String {
+    pub(crate) fn find(&self, x: &str) -> String {
         let mut root = x;
         for _ in 0..=self.parent.len() {
             match self.parent.get(root) {
@@ -651,7 +651,7 @@ impl Classes {
         root.to_string()
     }
 
-    fn join(&mut self, a: &str, b: &str) {
+    pub(crate) fn join(&mut self, a: &str, b: &str) {
         let ra = self.find(a);
         let rb = self.find(b);
         if ra != rb {

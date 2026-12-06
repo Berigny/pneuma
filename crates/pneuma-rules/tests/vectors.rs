@@ -5,7 +5,7 @@
 //!   with its own lint left out; every P case gives its load codes or its
 //!   fact code.
 //! - `conformance.json`: every X case's set gives its id, hash and lints, and
-//!   X12's removals give their parts and lints. F1.3 adds the runs.
+//!   X12's removals give their parts and lints. The runs are in `runs.rs`.
 //! - `hash.json`: every H text gives its id and hash, and its normalised
 //!   value where the file carries one.
 
@@ -217,7 +217,7 @@ fn every_conformance_set_gives_its_id_hash_and_lints() {
         let expect = &case["expect"];
         if name(&case).starts_with("X12") {
             // Removal: the set's parts, and each part's removal with what is
-            // left and its lints. F1.3 adds the runs.
+            // left and its lints; `runs.rs` runs each one.
             assert_eq!(parts_json(&rs), expect["parts"], "{}", name(&case));
             let without = expect["without"].as_array().unwrap();
             assert_eq!(without.len(), rs.parts().len(), "{}", name(&case));
