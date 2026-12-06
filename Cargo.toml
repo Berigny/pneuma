@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/pneuma-lattice",
     "crates/pneuma-walks",
+    "crates/pneuma-codes",
 ]
 
 [workspace.package]
@@ -17,6 +18,7 @@ evidence-coordinate = { git = "https://github.com/Berigny/CER_CENTR", rev = "015
 evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 
 pneuma-lattice = { path = "crates/pneuma-lattice" }
+pneuma-walks = { path = "crates/pneuma-walks" }
 
 proptest = "1"
 serde = { version = "1", features = ["derive"] }

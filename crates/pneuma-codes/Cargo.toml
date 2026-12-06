@@ -1,0 +1,21 @@
+[package]
+name = "pneuma-codes"
+description = "Record codes as coordinate/0 decimal strings: encode, decode and divides through CER's evidence-coordinate, a record's codes from its derived walk, design section 3's queries, factor rows for divisibility and the tagged form."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+evidence-coordinate.workspace = true
+pneuma-lattice.workspace = true
+pneuma-walks.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+evidence-core.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
