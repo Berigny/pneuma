@@ -309,3 +309,33 @@ after = 'id = "already-counted"'
 old = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]'
 new = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth", "copy-witnesses"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a query abstains beside its hit when another match fails to verify"
+file = "rules/recall.toml"
+old = 'body = [["hit", "?h"]]'
+new = 'body = [["hit", "?r"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "none verified when any record is eligible and a skipped one matches"
+file = "rules/recall.toml"
+old = 'body = [["eligible", "?r"], ["matches", "?r"]]'
+new = 'body = [["eligible", "?z"], ["matches", "?r"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a collapsed match leaves the query with no abstain reason"
+file = "rules/recall.toml"
+after = 'id = "collapsed"'
+old = 'targets = ["eligible"]'
+new = 'targets = ["eligible", "abstain-no-match"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an erased record refuses the unknown-terms abstain"
+file = "rules/recall.toml"
+after = 'id = "erased"'
+old = 'targets = ["eligible"]'
+new = 'targets = ["eligible", "abstain-unknown-terms"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

@@ -2,7 +2,8 @@
 # docs/contracts/reason.md, section 9). Each case is one query: the facts
 # plain code writes from its search, every atom the run holds, and why a
 # rule does not conclude a head where the case names a refusal. L1-L6 skip
-# record r1 for one reason each while r2 is a hit; L7 gives each abstain
+# record r1 for one reason each while r2 is a hit, and r3-r8 are skipped
+# for one reason each beside a query's abstain reason; L7 gives each abstain
 # reason alone; L8 gives every pair of the first four reasons, and the
 # earlier wins. No match, the last reason, has an empty body and applies to
 # every query no hit survives, so each L7 case of another reason is also
@@ -12,6 +13,12 @@
 [ids]
 r1 = "sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"
 r2 = "sha256:2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a"
+r3 = "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
+r4 = "sha256:4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a"
+r5 = "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+r6 = "sha256:6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a"
+r7 = "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+r8 = "sha256:8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a"
 
 [[case]]
 name = "L1"
@@ -267,6 +274,233 @@ facts = [
   ["verified", "@r1"],
 ]
 held = [["abstain", "no-match"]]
+
+[[case]]
+name = "L7-hit-beside-unverified"
+about = "one eligible match fails to verify and another is a hit: a hit survives, so the query does not abstain"
+facts = [
+  ["in_scope", "@r1"],
+  ["matches", "@r1"],
+  ["in_scope", "@r2"],
+  ["matches", "@r2"],
+  ["verified", "@r2"],
+]
+held = [["eligible", "@r1"], ["eligible", "@r2"], ["hit", "@r2"]]
+
+[[case.why_not]]
+rule = "hit"
+head = ["hit", "@r1"]
+reason = "missing"
+missing = [["verified", "@r1"]]
+
+[[case.why_not]]
+rule = "abstain-none-verified"
+head = ["abstain", "none-verified"]
+reason = "refused"
+fates = [["overturned", "has-hit"], ["overturned", "has-hit"]]
+
+[[case]]
+name = "L7-skipped-beside-eligible"
+about = "the only matching record is skipped, and an eligible record does not match: no eligible record matched"
+facts = [
+  ["in_scope", "@r1"],
+  ["state", "@r1", "faded"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+  ["in_scope", "@r2"],
+  ["verified", "@r2"],
+]
+held = [["eligible", "@r2"], ["abstain", "no-match"]]
+
+[[case.why_not]]
+rule = "eligible"
+head = ["eligible", "@r1"]
+reason = "refused"
+fates = [["overturned", "faded"]]
+
+[[case]]
+name = "L7-all-skipped-collapsed"
+about = "the only matching record is skipped as collapsed: no eligible record matched"
+facts = [
+  ["in_scope", "@r1"],
+  ["state", "@r1", "collapsed"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["abstain", "no-match"]]
+
+[[case]]
+name = "L7-all-skipped-rolled-off"
+about = "the only matching record is skipped as rolled-off: no eligible record matched"
+facts = [
+  ["in_scope", "@r1"],
+  ["state", "@r1", "rolled-off"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["abstain", "no-match"]]
+
+[[case]]
+name = "L7-all-skipped-expired"
+about = "the only matching record is skipped as expired: no eligible record matched"
+facts = [
+  ["in_scope", "@r1"],
+  ["state", "@r1", "expired"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["abstain", "no-match"]]
+
+[[case]]
+name = "L7-all-skipped-unmatched-paste"
+about = "the only matching record is skipped as unmatched-paste: no eligible record matched"
+facts = [
+  ["in_scope", "@r1"],
+  ["state", "@r1", "unmatched-paste"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["abstain", "no-match"]]
+
+[[case]]
+name = "L7-all-skipped-erased"
+about = "the only matching record is skipped as erased: no eligible record matched"
+facts = [
+  ["in_scope", "@r1"],
+  ["state", "@r1", "erased"],
+  ["matches", "@r1"],
+  ["verified", "@r1"],
+]
+held = [["abstain", "no-match"]]
+
+[[case]]
+name = "L7-out-of-scope-every-skip"
+about = "the query's reason beside six matching records, one skipped for each reason: the skips refuse no abstain reason"
+facts = [
+  ["out_of_scope"],
+  ["in_scope", "@r3"],
+  ["state", "@r3", "collapsed"],
+  ["matches", "@r3"],
+  ["verified", "@r3"],
+  ["in_scope", "@r4"],
+  ["state", "@r4", "rolled-off"],
+  ["matches", "@r4"],
+  ["verified", "@r4"],
+  ["in_scope", "@r5"],
+  ["state", "@r5", "expired"],
+  ["matches", "@r5"],
+  ["verified", "@r5"],
+  ["in_scope", "@r6"],
+  ["state", "@r6", "faded"],
+  ["matches", "@r6"],
+  ["verified", "@r6"],
+  ["in_scope", "@r7"],
+  ["state", "@r7", "unmatched-paste"],
+  ["matches", "@r7"],
+  ["verified", "@r7"],
+  ["in_scope", "@r8"],
+  ["state", "@r8", "erased"],
+  ["matches", "@r8"],
+  ["verified", "@r8"],
+]
+held = [["abstain", "out-of-scope"]]
+
+[[case]]
+name = "L7-unknown-place-every-skip"
+about = "the query's reason beside six matching records, one skipped for each reason: the skips refuse no abstain reason"
+facts = [
+  ["unknown_place"],
+  ["in_scope", "@r3"],
+  ["state", "@r3", "collapsed"],
+  ["matches", "@r3"],
+  ["verified", "@r3"],
+  ["in_scope", "@r4"],
+  ["state", "@r4", "rolled-off"],
+  ["matches", "@r4"],
+  ["verified", "@r4"],
+  ["in_scope", "@r5"],
+  ["state", "@r5", "expired"],
+  ["matches", "@r5"],
+  ["verified", "@r5"],
+  ["in_scope", "@r6"],
+  ["state", "@r6", "faded"],
+  ["matches", "@r6"],
+  ["verified", "@r6"],
+  ["in_scope", "@r7"],
+  ["state", "@r7", "unmatched-paste"],
+  ["matches", "@r7"],
+  ["verified", "@r7"],
+  ["in_scope", "@r8"],
+  ["state", "@r8", "erased"],
+  ["matches", "@r8"],
+  ["verified", "@r8"],
+]
+held = [["abstain", "unknown-place"]]
+
+[[case]]
+name = "L7-unknown-terms-every-skip"
+about = "the query's reason beside six matching records, one skipped for each reason: the skips refuse no abstain reason"
+facts = [
+  ["unknown_terms"],
+  ["in_scope", "@r3"],
+  ["state", "@r3", "collapsed"],
+  ["matches", "@r3"],
+  ["verified", "@r3"],
+  ["in_scope", "@r4"],
+  ["state", "@r4", "rolled-off"],
+  ["matches", "@r4"],
+  ["verified", "@r4"],
+  ["in_scope", "@r5"],
+  ["state", "@r5", "expired"],
+  ["matches", "@r5"],
+  ["verified", "@r5"],
+  ["in_scope", "@r6"],
+  ["state", "@r6", "faded"],
+  ["matches", "@r6"],
+  ["verified", "@r6"],
+  ["in_scope", "@r7"],
+  ["state", "@r7", "unmatched-paste"],
+  ["matches", "@r7"],
+  ["verified", "@r7"],
+  ["in_scope", "@r8"],
+  ["state", "@r8", "erased"],
+  ["matches", "@r8"],
+  ["verified", "@r8"],
+]
+held = [["abstain", "unknown-terms"]]
+
+[[case]]
+name = "L7-none-verified-every-skip"
+about = "an eligible match that fails to verify beside six matching records, one skipped for each reason: none verified"
+facts = [
+  ["in_scope", "@r1"],
+  ["matches", "@r1"],
+  ["in_scope", "@r3"],
+  ["state", "@r3", "collapsed"],
+  ["matches", "@r3"],
+  ["verified", "@r3"],
+  ["in_scope", "@r4"],
+  ["state", "@r4", "rolled-off"],
+  ["matches", "@r4"],
+  ["verified", "@r4"],
+  ["in_scope", "@r5"],
+  ["state", "@r5", "expired"],
+  ["matches", "@r5"],
+  ["verified", "@r5"],
+  ["in_scope", "@r6"],
+  ["state", "@r6", "faded"],
+  ["matches", "@r6"],
+  ["verified", "@r6"],
+  ["in_scope", "@r7"],
+  ["state", "@r7", "unmatched-paste"],
+  ["matches", "@r7"],
+  ["verified", "@r7"],
+  ["in_scope", "@r8"],
+  ["state", "@r8", "erased"],
+  ["matches", "@r8"],
+  ["verified", "@r8"],
+]
+held = [["eligible", "@r1"], ["abstain", "none-verified"]]
 
 [[case]]
 name = "L8-out-of-scope-unknown-place"
