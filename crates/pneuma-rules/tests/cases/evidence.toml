@@ -344,7 +344,7 @@ fates = [["overturned", "unmatched-paste"]]
 
 [[case]]
 name = "V9"
-about = "a record returned only in inferred[] and quoted: admitted as any quote is"
+about = "a record returned only in inferred[] and quoted: admitted as any quote is. V1's facts: plain code writes the same quote match and verify result, so the property is in its facts, which F3.3b's builders test"
 facts = [
   ["quote_match", "@x", "@y"],
   ["verified", "@y"],

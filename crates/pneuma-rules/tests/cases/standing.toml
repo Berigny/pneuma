@@ -147,7 +147,7 @@ missing = [["thin", "@t"]]
 
 [[case]]
 name = "W7-before"
-about = "a model-written supersession before the person copies or attaches its maker: it does not stand"
+about = "a model-written supersession before the person copies or attaches its maker: it does not stand. W2's facts: the maker's authorship shows only in its count, which plain code works out and F3.3c's builders test"
 facts = [["supersedes", "@m", "@t"]]
 held = []
 
@@ -159,7 +159,7 @@ missing = [["maker_established", "@m"]]
 
 [[case]]
 name = "W7-after"
-about = "the same once the person's copy and attach lift its maker: it stands"
+about = "the same once the person's copy and attach lift its maker: it stands. W1's facts, as for W7-before"
 facts = [
   ["supersedes", "@m", "@t"],
   ["maker_established", "@m"],

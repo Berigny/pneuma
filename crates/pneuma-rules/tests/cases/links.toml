@@ -303,7 +303,7 @@ held = [["confirmed", "@a", "@b"]]
 
 [[case]]
 name = "N7-modes"
-about = "first-slice records share at most a mode, so plain code writes no shared kind: inert"
+about = "first-slice records share at most a mode, so plain code writes no shared kind: inert. N4's facts: the property is in plain code's depth test, which F3.3e's builders test"
 facts = [["proposed", "@a", "@b"]]
 held = []
 
