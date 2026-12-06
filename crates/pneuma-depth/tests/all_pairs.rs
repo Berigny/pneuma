@@ -10,6 +10,9 @@
 //! about 2 seconds. An unoptimised build takes over a minute, so a debug
 //! run skips it; `cargo test -- --include-ignored` runs it there anyway.
 
+// Reads the vector file from disk, which the library never does.
+#![allow(clippy::disallowed_methods)]
+
 use std::path::PathBuf;
 
 use pneuma_depth::{shared_depth, shared_depth_by_z, Path, PATHS};

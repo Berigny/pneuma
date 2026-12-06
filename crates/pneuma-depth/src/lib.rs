@@ -11,6 +11,15 @@
 //! z_a − z_b. Identical paths share all the slots they have, 1, 2 or 3.
 //! Integers only, never floating point.
 
+// A pure crate (foundation 1.2): integers only, and none of the file
+// system, network, process, thread, clock or hash-ordered items that this
+// crate's clippy.toml lists.
+#![deny(
+    clippy::float_arithmetic,
+    clippy::disallowed_methods,
+    clippy::disallowed_types
+)]
+
 use pneuma_lattice::Place;
 
 /// The number of valid paths.

@@ -1,6 +1,8 @@
 //! Shared by the codes tests: the vector files and the dictionaries.
 
 #![allow(dead_code)]
+// Reads the vector files from disk, which the library never does.
+#![allow(clippy::disallowed_methods)]
 
 use std::path::PathBuf;
 use std::sync::OnceLock;

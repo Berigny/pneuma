@@ -19,6 +19,15 @@
 //!
 //! A code is derived, never stored in a record or part of its id.
 
+// A pure crate (foundation 1.2): integers only, and none of the file
+// system, network, process, thread, clock or hash-ordered items that this
+// crate's clippy.toml lists.
+#![deny(
+    clippy::float_arithmetic,
+    clippy::disallowed_methods,
+    clippy::disallowed_types
+)]
+
 mod code;
 mod index;
 mod query;

@@ -2,6 +2,9 @@
 //! through serde_json, an MCP message, an export file and Node's BigInt.
 //! Never a JSON number, a fixed-width integer or a double.
 
+// Writes scratch files and runs Node for the round trip, which the library
+// never does.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
 #![allow(clippy::unwrap_used)]

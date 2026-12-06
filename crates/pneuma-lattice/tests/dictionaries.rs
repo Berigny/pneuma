@@ -1,6 +1,10 @@
 //! T1 to T3 (spec section 1.6), and the lattice's layout against
 //! `spikes/vectors/lattice.json`.
 
+// Reads the vectors and CER's checkout from disk, and runs rustc and cargo
+// to find that checkout, which the library never does.
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::Command;

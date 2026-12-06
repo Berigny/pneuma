@@ -2,6 +2,8 @@
 //! `spikes/vectors/walks.json`, every derived walk, and each check shown to
 //! decide something.
 
+// Reads the vector files from disk, which the library never does.
+#![allow(clippy::disallowed_methods)]
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
 #![allow(clippy::unwrap_used)]
