@@ -1,0 +1,55 @@
+# Model names the repository may not hold (AGENTS.md, "Commits";
+# docs/contracts/scan.md, section 5). Each entry is the SHA-256, in lowercase
+# hex, of a lowercased model name: one word, or two adjacent words joined by
+# one space. The scan hashes every word and every pair of adjacent words of
+# each file, path and commit message, and fails on a match, so the names
+# themselves appear nowhere here or anywhere else in the repository.
+#
+# To add a name, hash it outside the repository, for example with
+#   printf '%s' 'the name' | sha256sum
+# and add the digest in sorted order, with no comment that names it.
+sha256 = [
+    "053ea4804ef1bb33d4a3d6fb024a614b6d257cebc2bc7cd915da9c9522f37ffc",
+    "14482870ead92426def102e21929afd0cba5ff84fcca14ca3a9905b348a58496",
+    "1450a68c452a0c8c54bad0c375c3d5baa96dbdf203ceeffd951ef3229a4defb8",
+    "19d69d1d06b522861943891b4c59babeaec355f5368885fc120b79f5cbe03a44",
+    "1c33f1f4e5c5bec3255747e748adb07b48832d5fe0dedef5239df15255f6b2dc",
+    "20b081830f4102c6ec21bf7b3856683b2847039cafc322156c4479fd1beeed80",
+    "2701c92b3aeb0b78c19af62a04125b6ca72e665e6bafc5b9e0338e11b11a374a",
+    "28d031c22bf1e747955a9fc90f38c3be4eaf1fd09e5dfd457db60b764010b6f8",
+    "31db3d0ff3def23b8ce6f086ab4e0108d568a84edbb1ff86e7e66d0cb03e0c50",
+    "3872adf6b361630c96e1462e51bf48417f90d51e4b3765eb2dbe1242a8e47fe8",
+    "3f79f87e17923962ef945ef6033be3a570ccb417edcdcd38660f24b7cbc4964b",
+    "47e5c876dd8609c628c5722f01af2c91c19b67fe11b2ea78b05c7774e037fb44",
+    "6382782b97b0aa98740d9c8b8f6aba2e3a07610bb3a94699556f20940dd9c58c",
+    "67f2d22514622d1be30c14ee9f3cb104503a159a33a656ca91a1953aa9616429",
+    "6d937200b8e6dea24c1deaa71683eb67b656aeb78820df24e4f6b83472739387",
+    "6f7ac1823da81d2e52d1a1549ee69c85bbf8bb56d06682849e7c09da2785ce3b",
+    "736bf7dabca7ed154159bca4fed8c0cc86c4d6d1c2c07700f5c3b7b9dc501471",
+    "78d1b5d36f053dc1bf002f9dd8f15cb8bb70e15a78c653db7ad10b4dc33501e2",
+    "7d0a519739eeb28b6e734429ff469c907e86ecd5eb2dd0b097ec4135589dfe11",
+    "920510199770f4d65cb8aaa2cd12bdb2b8c37f5b3907c50a734a0e3409da2823",
+    "98d02906bd5303ca01a9d3b895e2618c35777b5822298dbdc8a7b52eb796d179",
+    "9dabacbdb3715676dc13dd929d5d560ed45937b2140d6eb9f8086d07a8ea22d9",
+    "a2e61fb4014a3ce1a208640874acf4c2f185e39fe86ef24de27ddb02844e1ea5",
+    "a36672eb6ab1031f1c1b1fe4b7c292ed0b2bfb1d675f65d3c6539e7dc38d3f45",
+    "a51fb2d618f7f5dfac58b5d1d103a07dfceb7ade25366313c242c659ebea36eb",
+    "afaaedf2a99b34a788250be0ce71952da7f46fa4bed9691521bcb34b571c54f7",
+    "b371c38ad4c09dc9d9937ee28999c54d1c0f2839d961a958bbfd0976c24aec8f",
+    "b46573f3283d5eb9274cb9a227e37a9a00a4b04b73e40700901c1160346cdd96",
+    "b47a48e62b24e6a7470ef084931bc84937630bce83bd8f71878902e0cd8e2e0e",
+    "bdbc68cdffc3ed57a89bcb1b3e47735b97fde903f3ced2763c47aa6561a956d2",
+    "c67bbf969af3073ccecc9a67ae1a2de9a6d338dfaffe8a07fcd288aee1560a14",
+    "c97504235ab15009f6c5f11ba890007a5f3fdd20c9e57b53ea74855033572ddf",
+    "ccec4afdcc1c287610b53d16410b34e26613ff25a51214e8f0e12bd975c6c7ab",
+    "da83d8b607f1742b6c8b1ab2c6ca6f10cc71678384c5badf7a5c9a19b3a9b7e7",
+    "df0802acdf4ad126fee937d14888d88cb70e691cd474bbe4edcfb4687e2feeda",
+    "e43ca53182907cca526a9b51859fe9f5d299f5e320ce4500705ffd506f3aba49",
+    "e50aa2409b6cfc1771b9b76cc36eb4b7176cdf2c24753b70992387b92af8651a",
+    "e733ec33c4c6f77fad731806624b34771acaedbb506bc74d26cd6c5f47544de8",
+    "ebd2d03e98f77ad708dc0d6461c13c31054b887b988ff007d40989558784e645",
+    "ec3f8f431ddf9ada14f92b783b5ed408f17282a5d53d92081e4e398a793f90d2",
+    "f411d3fbef511ca08d86d58ee4c451885aed63e43171310e7073a99c5081e649",
+    "fc1c17ede621c24d87f6370832d635b230e0edc68e8f4387b92df5b27fbf2c3e",
+    "fc5a1047f5919892fcdf8aa79ea5d6bb6531b5c176939ef0110906cb225941c1",
+]

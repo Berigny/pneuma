@@ -6,6 +6,10 @@
 # A crate's own tests must catch its mutants.
 test_workspace = false
 
+# Copy only what Git would keep, so a test that reads the whole repository
+# (pneuma-scan's) sees the same files in the copy as in a checkout.
+gitignore = true
+
 exclude_re = [
     # Equivalent: Open::none's body is Open::default(), the mutant's own body.
     'replace Open::none -> Open with Default::default\(\)$',
@@ -30,4 +34,7 @@ exclude_re = [
     # Equivalent: bit_length pushing a zero limb adds a top limb of 0, which
     # it skips when it finds the top nonzero one.
     'replace > with >= in bit_length$',
+    # Equivalent: pneuma-scan never builds an empty Names list (it refuses
+    # one with empty-names), so is_empty is always false.
+    'replace Names::is_empty -> bool with false$',
 ]

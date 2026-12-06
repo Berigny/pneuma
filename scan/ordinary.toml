@@ -1,0 +1,76 @@
+# Terms of design section 2 that are also ordinary English words, or names
+# that std and CER use (docs/contracts/scan.md, section 3). The leak scan
+# lets each pass in prose and refuses it only where pneuma names something:
+# a file or folder name, a Markdown heading, a Rust item, field or variant,
+# or a TOML or JSON key. Every other term is refused everywhere outside
+# section 2 and code spans.
+#
+# Each entry is a term exactly as the scan reads it from section 2, with
+# the reason it is ordinary. An entry that is not a term, or has no reason,
+# fails the scan. Keep the list short: a word belongs here only if plain
+# prose needs it, and the plain alias is always the better word for the
+# meaning section 2 gives it.
+
+[[word]]
+term = "336"
+reason = "The full score, 6 x 7 x 8, which displays may show (design 2). Prose and tables quote the number; a heading or name built on it is refused."
+
+[[word]]
+term = "Action"
+reason = "An ordinary word at the start of a sentence or in a product's name. Section 2's step of that name is the core's node 3."
+
+[[word]]
+term = "Branch"
+reason = "An ordinary word at the start of a sentence, as for a Git branch."
+
+[[word]]
+term = "Connection"
+reason = "An ordinary word at the start of a sentence, as for a network connection that the no-network check refuses."
+
+[[word]]
+term = "Context"
+reason = "std's task type, std::task::Context, and an ordinary word at the start of a sentence."
+
+[[word]]
+term = "Potential"
+reason = "An ordinary word at the start of a sentence."
+
+[[word]]
+term = "Print"
+reason = "An ordinary verb at the start of a sentence. The lowercase verb, as in Rust's print macros, is never a term."
+
+[[word]]
+term = "R"
+reason = "A single capital letter: a command's flag, a generic type parameter or a one-letter helper. The scan matches it only as a word of its own, so the movement rules R1 to R11 never meet it."
+
+[[word]]
+term = "Sink"
+reason = "std's std::io::Sink type, and an ordinary word at the start of a sentence."
+
+[[word]]
+term = "Terminal"
+reason = "An ordinary word at the start of a sentence, as for a terminal session."
+
+[[word]]
+term = "anchor"
+reason = "An ordinary noun, as in a link's anchor, and the plan's shorthand beside its plain alias; where the alias follows, the scan never flags it, even in a name."
+
+[[word]]
+term = "closure"
+reason = "Rust's word for an anonymous function."
+
+[[word]]
+term = "edges"
+reason = "An ordinary plural noun, as for a graph's edges."
+
+[[word]]
+term = "epoch"
+reason = "CER's epoch field and method on a log entry, which pneuma reads and names in prose."
+
+[[word]]
+term = "exhaustiveness"
+reason = "Rust's word for a match that covers every case."
+
+[[word]]
+term = "group"
+reason = "An ordinary noun and verb, as for a regular expression's group."

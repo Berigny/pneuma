@@ -1,0 +1,199 @@
+//! The model-name scan and the commit scan (`docs/contracts/scan.md`,
+//! sections 5 and 6). Model names here are synthetic words whose digests
+//! each test lists itself; the repository's own list is only loaded.
+
+mod common;
+
+use common::{config, read, terms, what};
+use pneuma_scan::{commits, digest, names_in, Config, Names, ALLOW, DESIGN, ORDINARY};
+
+/// A configuration whose names list holds the digests of `listed`.
+fn with_names(listed: &[&str]) -> Config {
+    let hex = |w: &str| {
+        digest(w)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    };
+    let entries: Vec<String> = listed.iter().map(|w| format!("\"{}\"", hex(w))).collect();
+    let names = format!("sha256 = [{}]\n", entries.join(", "));
+    Config::parse(&read(DESIGN), &read(ORDINARY), &read(ALLOW), &names).expect("a configuration")
+}
+
+fn label(word: &str) -> String {
+    let d = digest(word);
+    let hex: String = d[..6].iter().map(|b| format!("{b:02x}")).collect();
+    format!("model name {hex}")
+}
+
+#[test]
+fn s21_a_hashed_word_fails_in_any_case() {
+    let c = with_names(&["zorblax"]);
+    for text in [
+        "the zorblax",
+        "The Zorblax.",
+        "ZORBLAX-7",
+        "x_zorblax_y",
+        "(zorblax)",
+    ] {
+        let found = names_in(&c, "a.md", text.as_bytes());
+        assert_eq!(what(&found), [label("zorblax")], "{text:?}");
+    }
+    for text in ["zorblaxes", "unzorblax", "zorbla x", "zorblax2"] {
+        assert!(names_in(&c, "a.md", text.as_bytes()).is_empty(), "{text:?}");
+    }
+    let found = names_in(&c, "a.md", b"one\ntwo\nthree zorblax\n");
+    assert_eq!(found[0].line, 3);
+    assert_eq!(
+        found[0].to_string(),
+        format!("a.md:3: {}", label("zorblax"))
+    );
+}
+
+#[test]
+fn s21_a_hashed_pair_fails_when_adjacent() {
+    let c = with_names(&["quib zan"]);
+    for text in [
+        "a quib zan",
+        "Quib  Zan",
+        "quib-zan",
+        "quib_zan",
+        "QUIB\tZAN",
+        "quib -_ zan",
+    ] {
+        assert_eq!(
+            what(&names_in(&c, "a.md", text.as_bytes())),
+            [label("quib zan")],
+            "{text:?}"
+        );
+    }
+    for text in [
+        "quib\nzan",
+        "quib. zan",
+        "quib, zan",
+        "quib/zan",
+        "quib x zan",
+        "quibzan",
+    ] {
+        assert!(names_in(&c, "a.md", text.as_bytes()).is_empty(), "{text:?}");
+    }
+    // Each word alone is not listed.
+    assert!(names_in(&c, "a.md", b"quib and zan").is_empty());
+}
+
+#[test]
+fn s21_a_pair_after_a_word_with_no_neighbour_is_still_read() {
+    let c = with_names(&["quib zan"]);
+    let found = names_in(&c, "a.md", b"end.\nquib zan quib\n");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].line, 2);
+}
+
+#[test]
+fn s23_a_path_is_scanned_for_names() {
+    let c = with_names(&["zorblax"]);
+    let found = names_in(&c, "docs/zorblax-notes.md", b"Plain text.\n");
+    assert_eq!(found.len(), 1);
+    assert_eq!(
+        (found[0].line, found[0].path.as_str()),
+        (0, "docs/zorblax-notes.md")
+    );
+}
+
+#[test]
+fn s23_the_repositorys_names_load() {
+    let c = config();
+    assert!(c.names.len() >= 10);
+    let synthetic = Names::from_digests([digest("zorblax")]).expect("a names list");
+    assert_eq!(synthetic.len(), 1);
+}
+
+/// A term of the lexicon that is not ordinary and no alias may follow.
+fn term() -> String {
+    terms()
+        .into_iter()
+        .find(|(t, o)| !o && !config().lexicon.term(t).is_some_and(|t| t.begins_alias()))
+        .map(|(t, _)| t)
+        .expect("a term")
+}
+
+#[test]
+fn s24_every_term_fails_in_a_commit_message() {
+    for (t, ordinary) in terms() {
+        let message = format!("area: a subject\n\nA body that names {t} once.\n");
+        let found = commits(config(), &message);
+        if ordinary {
+            assert!(found.is_empty(), "{t:?}");
+        } else {
+            assert_eq!(what(&found), [t.as_str()], "{t:?}");
+            assert_eq!((found[0].path.as_str(), found[0].line), ("commit 1", 3));
+        }
+        let subject = format!("area: {t}\n");
+        assert_eq!(commits(config(), &subject).is_empty(), ordinary, "{t:?}");
+    }
+}
+
+#[test]
+fn s24_code_spans_in_a_message_are_exempt() {
+    let t = term();
+    let message = format!("area: a subject\n\nThe file `{t}` is named.\n");
+    assert!(commits(config(), &message).is_empty());
+}
+
+#[test]
+fn s25_the_trailer_is_ignored() {
+    let c = with_names(&["zorblax"]);
+    let t = term();
+    let trailer = format!("Co-Authored-By: Zorblax <x@example.invalid>\nNote-Id: {t}\n");
+    let message = format!("area: a subject\n\nA body.\n\n{trailer}");
+    assert!(commits(&c, &message).is_empty());
+    // The same lines in the body are read.
+    let body = format!("area: a subject\n\n{trailer}\nA last line.\n");
+    let found = commits(&c, &body);
+    assert_eq!(what(&found), [label("zorblax"), t.clone()]);
+    assert_eq!((found[0].line, found[1].line), (3, 4));
+    // A message of one paragraph has no trailer, even in trailer form.
+    let one = format!("Note-Id: {t}\n");
+    assert_eq!(what(&commits(&c, &one)), [t.as_str()]);
+    // A blank line of spaces before it is no paragraph.
+    let spaced = format!(" \nNote-Id: {t}\n");
+    assert_eq!(what(&commits(&c, &spaced)), [t.as_str()]);
+    // A last paragraph with any line that is not a trailer is read.
+    let mixed = format!("area: s\n\nNote-Id: {t}\nnot a trailer\n");
+    assert_eq!(what(&commits(&c, &mixed)), [t.as_str()]);
+    for line in [
+        format!("Note Id: {t}"),
+        format!("-Note: {t}"),
+        format!("Note-Id:{t}"),
+    ] {
+        let message = format!("area: s\n\n{line}\n");
+        assert_eq!(what(&commits(&c, &message)), [t.as_str()], "{line:?}");
+    }
+    let empty_value = format!("area: s\n\nA body {t}.\n\nNote-Id: \n");
+    assert_eq!(what(&commits(&c, &empty_value)), [t.as_str()]);
+}
+
+#[test]
+fn s26_records_name_their_commit() {
+    let t = term();
+    let a = "a".repeat(40);
+    let b = "0123456789abcdef".repeat(4);
+    let input = format!(
+        "{a}\narea: one\n\nBody with {t}.\n\0\n{b}\narea: two {t}\n\0\nno id here\n\nand {t}\n\0\n\n\0"
+    );
+    let found = commits(config(), &input);
+    let got: Vec<(String, u32)> = found.iter().map(|f| (f.path.clone(), f.line)).collect();
+    assert_eq!(
+        got,
+        [
+            (format!("commit {a}"), 3),
+            (format!("commit {b}"), 1),
+            ("commit 3".to_owned(), 3),
+        ]
+    );
+    // Not a full id: read as the message's first line.
+    let short = format!("{}\nbody {t}\n", "a".repeat(39));
+    assert_eq!(commits(config(), &short)[0].line, 2);
+    let upper = format!("{}\nbody {t}\n", "A".repeat(40));
+    assert_eq!(commits(config(), &upper)[0].path, "commit 1");
+}

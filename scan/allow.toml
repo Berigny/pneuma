@@ -1,0 +1,17 @@
+# Lines that may hold an internal term of design section 2
+# (docs/contracts/scan.md, section 4). An entry passes the leak scan's hits
+# on any line of `path` that contains the text `line`, compared exactly. It
+# needs a reason; an entry without one, or one that no hit uses, fails the
+# scan, so the list never outlives the lines it covers.
+#
+# Write `line` so it does not itself hold the term: this file is scanned too.
+
+[[allow]]
+path = "docs/design.md"
+line = "### Regrading "
+reason = "Design 5's heading: the plain alias, then the words that design 2's table puts after the internal term to qualify it, as plain English."
+
+[[allow]]
+path = "docs/foundation.md"
+line = "(design 5, \"Regrading "
+reason = "The plan cites design 5's heading by its title."
