@@ -8,8 +8,9 @@ use std::process::Command;
 use evidence_coordinate::{Dictionary, Error, Values};
 use pneuma_lattice::dictionaries::sha256_id;
 use pneuma_lattice::{
-    block_kind, block_name, lattice_routes, modes_of, BlockKind, Category, Dictionaries,
-    DictionaryName, Mode, Position, Step, LATTICE_PROFILE, NEXT_PRIME, PAIRS, PRIMES, TRIOS,
+    block_kind, block_name, lattice_routes, modes_of, route_outward, BlockKind, Category,
+    Dictionaries, DictionaryName, Mode, Position, Step, LATTICE_PROFILE, NEXT_PRIME, PAIRS, PRIMES,
+    TRIOS,
 };
 use serde_json::Value;
 
@@ -163,9 +164,24 @@ fn t1_dictionaries_load_and_look_up() {
     let (name, by_id) = all.by_id(b12.id()).expect("held by id");
     assert_eq!(name.profile(), "pneuma-kinds-b12/0");
     assert_eq!(by_id, b12);
-    // The core has no kinds, and paths stop at depth 3.
+    // The core has no kinds, and paths stop at depth 3. The names
+    // themselves are refused, not only missing from what was loaded.
     assert!(all.by_profile("pneuma-kinds-b0/0").is_none());
     assert!(all.by_profile("pneuma-kinds-b12-s3-s5/0").is_none());
+    assert_eq!(DictionaryName::from_profile("pneuma-kinds-b0/0"), None);
+    assert_eq!(
+        DictionaryName::from_profile("pneuma-kinds-b12-s3-s5/0"),
+        None
+    );
+    assert_eq!(DictionaryName::kinds(Category::CORE), None);
+    let depth_3 = Category::parse("b12-s3-s5").unwrap();
+    assert_eq!(depth_3.depth(), 3);
+    assert_eq!(DictionaryName::kinds(depth_3), None);
+    let depth_2 = Category::parse("b12-s3").unwrap();
+    assert_eq!(
+        DictionaryName::kinds(depth_2),
+        Some(DictionaryName::Kinds(depth_2))
+    );
     assert!(all.by_profile("pneuma-kinds-b12/1").is_none());
     assert!(all.by_id("sha256:0000").is_none());
     // A category's primes are in the dictionary that holds it.
@@ -337,6 +353,37 @@ fn blocks_positions_and_routes_match_lattice_json() {
     let routes: Vec<[u8; 2]> = serde_json::from_value(lattice["lattice_routes"].clone()).unwrap();
     assert_eq!(routes, lattice_routes());
     assert_eq!(routes.len(), 74);
+}
+
+/// A kind is joined only to its parent and its own kinds (spec section 3.2;
+/// section 7, item 9): no route runs from a kind to any block of the
+/// lattice, and a block reaches a kind only as its parent.
+#[test]
+fn kinds_route_only_to_their_parent_and_their_kinds() {
+    let blocks: Vec<Category> = (0..27).filter_map(Category::block).collect();
+    assert_eq!(blocks.len(), 27);
+    for &top in &blocks[1..] {
+        for s in 1..=26 {
+            let kind = top.kind(s).unwrap();
+            let mut kinds = vec![kind];
+            kinds.extend((1..=26).map(|t| kind.kind(t).unwrap()));
+            for k in kinds {
+                for &b in &blocks {
+                    assert!(!route_outward(k, b), "{k} out to {b}");
+                    assert_eq!(route_outward(b, k), k.parent() == Some(b), "{b} out to {k}");
+                }
+                // Out to its own kinds only, never to a sibling's.
+                if k.depth() == 2 {
+                    for t in 1..=26 {
+                        assert!(route_outward(k, k.kind(t).unwrap()));
+                    }
+                    let sibling = top.kind(s % 26 + 1).unwrap();
+                    assert!(!route_outward(k, sibling));
+                    assert!(!route_outward(k, sibling.kind(1).unwrap()));
+                }
+            }
+        }
+    }
 }
 
 #[test]
