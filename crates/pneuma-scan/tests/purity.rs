@@ -253,9 +253,20 @@ fn s57_a_lint_level_that_loosens_a_pure_crate_s_lints_fails() {
         "fn allow(_: u8) {}\nfn g() { allow(warnings); warn(clippy); }\n",
         "#[allow(rustdoc::all, rustdoc::float_arithmetic)]\nfn f() {}\n",
         "#[cfg(feature = \"warn\")]\nfn f() {}\n",
+        "let lints = [allow(clippy::float_arithmetic)];\n",
+        "let lints = vec![warn(clippy::print_stderr)];\n",
     ] {
         assert!(found(text, Levels::Pure).is_empty(), "{text}");
     }
+    // A list's items are split at the commas outside brackets: a lint
+    // inside a bracketed item is not one the level names.
+    assert_eq!(
+        found(
+            "#![allow(tool(x, clippy::float_arithmetic, y), clippy::print_stderr)]\n",
+            Levels::Pure
+        ),
+        ["a.rs:1: allow(clippy::print_stderr)"]
+    );
     // The adapter may allow its lints with a reason that is not blank.
     let adapter = |text: &str| found(text, Levels::Adapter);
     for text in [

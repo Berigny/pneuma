@@ -181,23 +181,25 @@ pub fn crate_root(path: &str, text: &str, lints: &[&str]) -> Vec<Finding> {
 pub fn levels(path: &str, text: &str, rule: Levels) -> Vec<Finding> {
     let tokens = rust_tokens(text);
     let mut out = Vec::new();
-    let mut k = 0;
-    while k < tokens.len() {
+    // Each attribute's tokens; one inside another is read twice, and its
+    // findings kept once.
+    for (k, hash) in tokens.iter().enumerate() {
         let bang = tokens.get(k + 1).is_some_and(|t| t.is(text, "!"));
         let open = k + 1 + usize::from(bang);
-        if !tokens[k].is(text, "#") || !tokens.get(open).is_some_and(|t| t.is(text, "[")) {
-            k += 1;
+        if !hash.is(text, "#") || !tokens.get(open).is_some_and(|t| t.is(text, "[")) {
             continue;
         }
         let close = matching(&tokens, text, open);
-        for m in open + 1..close {
+        // The attribute's tokens from its `[`, which is never a level.
+        for m in open..close {
             let Some(level) = tokens[m].ident(text).filter(|w| LOOSENING.contains(w)) else {
                 continue;
             };
-            if !tokens[m + 1].is(text, "(") {
+            let paren = m + 1;
+            if !tokens[paren].is(text, "(") {
                 continue;
             }
-            let items = level_items(&tokens, text, m + 2, matching(&tokens, text, m + 1));
+            let items = level_items(&tokens, text, paren + 1, matching(&tokens, text, paren));
             let reason = items
                 .iter()
                 .any(|item| reason_of(&tokens, text, item) == Some(true));
@@ -223,7 +225,6 @@ pub fn levels(path: &str, text: &str, rule: Levels) -> Vec<Finding> {
                 out.push(finding(path, at, &format!("{level}({lint}){what}")));
             }
         }
-        k = close.max(k + 1);
     }
     out.sort();
     out.dedup();
