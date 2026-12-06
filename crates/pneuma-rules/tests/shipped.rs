@@ -12,6 +12,8 @@
 //! - No order of any list changes a set's hash or any case's run, trace
 //!   and why-not answers included: each list alone in every order or in
 //!   seeded orders (contract, reading 32), and every list at once.
+//! - The decay windows, the evidence set's quote rule and taint sources and
+//!   the place set's type list are the design's.
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -443,6 +445,47 @@ fn every_list_shuffled_at_once() {
                 assert_eq!(outcome(&c, case), *want, "{name} {} shuffled", case.name);
             }
         }
+    }
+}
+
+/// An enum-list parameter of `enum_name` holding `values`.
+fn list(enum_name: &str, values: &[&str]) -> Param {
+    Param::EnumList {
+        enum_name: enum_name.to_string(),
+        values: values.iter().map(|v| v.to_string()).collect(),
+    }
+}
+
+#[test]
+fn the_evidence_and_place_parameters_are_the_design_s() {
+    // The quote rule: at least 12 words, in fewer than 3 other records of
+    // the read scope; repeats count once per record per day; and the tool
+    // kinds that bring outside content (design 5; contract, reading 46).
+    let want = BTreeMap::from([
+        ("day_secs".to_string(), Param::Integer(86_400)),
+        ("max_other".to_string(), Param::Integer(3)),
+        ("min_words".to_string(), Param::Integer(12)),
+        (
+            "taint_sources".to_string(),
+            list("tool", &["outside-tool", "web-fetch", "web-search"]),
+        ),
+    ]);
+    assert_eq!(load("evidence").params(), &want);
+    // The type list: text gives Text, images Images, audio Sound, and a
+    // tool use and its result Actions; no part gives Motion or
+    // Measurements (design 3; contract, reading 41).
+    let want = BTreeMap::from([
+        (
+            "actions_parts".to_string(),
+            list("part", &["tool-result", "tool-use"]),
+        ),
+        ("images_parts".to_string(), list("part", &["image/*"])),
+        ("sound_parts".to_string(), list("part", &["audio/*"])),
+        ("text_parts".to_string(), list("part", &["text"])),
+    ]);
+    assert_eq!(load("place").params(), &want);
+    for name in ["links", "recall", "standing"] {
+        assert!(load(name).params().is_empty(), "{name}");
     }
 }
 
