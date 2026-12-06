@@ -72,6 +72,20 @@ class CaseIds(unittest.TestCase):
     def test_escaped_pipes_do_not_split_a_cell(self):
         self.assertEqual(cases.cells("| X1 | a \\| b | c |"), ["X1", "a \\| b", "c"])
 
+    def test_a_row_ending_in_an_escaped_pipe_keeps_it(self):
+        self.assertEqual(cases.cells("| X1 | a \\|"), ["X1", "a \\|"])
+        self.assertEqual(cases.cells("| X1 | a \\||"), ["X1", "a \\|"])
+
+    def test_a_backtick_fence_is_not_closed_by_tildes(self):
+        text = "```\n~~~\n| Case | x |\n|---|---|\n| X1 | y |\n```\n| Case | x |\n|---|---|\n| X2 | y |\n"
+        self.assertEqual(cases.case_ids(text), ["X2"])
+        text = "~~~\n```\n| Case | x |\n|---|---|\n| X1 | y |\n~~~\n"
+        self.assertEqual(cases.case_ids(text), [])
+
+    def test_rows_after_a_fenced_block_start_a_new_table(self):
+        text = "| Case | x |\n|---|---|\n| X1 | y |\n```\n| X2 | z |\n```\n| X3 | w |\n"
+        self.assertEqual(cases.case_ids(text), ["X1"])
+
 
 class Coverage(unittest.TestCase):
     def test_a_name_covers_its_id_alone_or_followed_by_a_hyphen(self):

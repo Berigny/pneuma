@@ -189,6 +189,60 @@ BAD = {
 }
 
 
+class Boundaries(unittest.TestCase):
+    def test_integers_up_to_the_safe_limit_pass_and_one_beyond_fails(self):
+        for n in (canon.SAFE_INT, -canon.SAFE_INT):
+            value = good()
+            value["cases"][0]["input"]["prime"] = n
+            self.assertEqual(envelope.problems(value), [], n)
+        for n in (canon.SAFE_INT + 1, -canon.SAFE_INT - 1):
+            value = good()
+            value["cases"][0]["input"]["prime"] = n
+            self.assertEqual(codes(envelope.problems(value)), ["unsafe-integer"], n)
+            with self.assertRaises(canon.CanonError):
+                canon.dumps({"a": n})
+        self.assertEqual(canon.SAFE_INT, 2 ** 53 - 1)
+
+    def test_an_about_must_name_the_contract_s_file_exactly(self):
+        for about, contract in (
+            ("docs/contracts/demo.mdx", "demo"),
+            ("docs/contracts/demo.md.bak", "demo"),
+            ("docs/contracts/demo.mdx section 2", None),
+            ("docs/contracts/demos.md", "demo"),
+        ):
+            value = good()
+            value["about"] = about
+            if contract is None:
+                value["contract"] = "Bad Name"
+            self.assertIn("bad-about", codes(envelope.problems(value, contract)), about)
+        value = good()
+        value["about"] = "docs/contracts/demo.md"
+        self.assertEqual(envelope.problems(value, "demo"), [])
+
+    def test_a_name_starts_with_a_letter_or_digit_and_has_at_most_128_characters(self):
+        for name in (".X1", "_X1", "-X1", "X1 a", "X" * 129):
+            value = good()
+            value["cases"][0]["name"] = name
+            self.assertEqual(codes(envelope.problems(value)), ["bad-name"], name)
+        for name in ("1", "x", "X" * 128, "X1_a.b-c"):
+            value = good()
+            value["cases"][0]["name"] = name
+            self.assertEqual(envelope.problems(value), [], name)
+
+    def test_kebab_names_have_no_empty_part(self):
+        for bad in ("demo-", "de--mo", "-demo", "Demo", "1demo"):
+            value = good()
+            value["contract"] = bad
+            self.assertIn("bad-contract", codes(envelope.problems(value)), bad)
+            value = good()
+            value["cases"][2]["error"] = bad
+            self.assertEqual(codes(envelope.problems(value)), ["bad-error-code"], bad)
+        value = good()
+        value["contract"] = "de-mo2"
+        value["about"] = "docs/contracts/de-mo2.md"
+        self.assertEqual(envelope.problems(value), [])
+
+
 class Bad(unittest.TestCase):
     def test_each_bad_envelope_gives_its_code_and_only_that_code(self):
         for what, (change, code) in BAD.items():
