@@ -371,11 +371,7 @@ impl Readable {
     /// the fewest of them hold, that value; every atom of its name when no
     /// position is fixed.
     fn probe<'r>(&'r self, atom: &Atom, binding: &Binding) -> Probe<'r> {
-        let none = Probe {
-            atoms: &[],
-            picks: None,
-            next: 0,
-        };
+        let none = Probe::Picks(&[], [].iter());
         let Some(known) = self.by_name.get(atom.predicate()) else {
             return none;
         };
@@ -396,32 +392,27 @@ impl Readable {
                 best = Some(picks);
             }
         }
-        Probe {
-            atoms: &known.atoms,
-            picks: best.map(|b| b.iter()),
-            next: 0,
+        match best {
+            Some(picks) => Probe::Picks(&known.atoms, picks.iter()),
+            None => Probe::All(known.atoms.iter()),
         }
     }
 }
 
-/// The atoms [`Readable::probe`] picks.
-struct Probe<'r> {
-    atoms: &'r [Atom],
-    picks: Option<std::slice::Iter<'r, usize>>,
-    next: usize,
+/// The atoms [`Readable::probe`] picks: every atom of a name, or those at
+/// the indices of one group.
+enum Probe<'r> {
+    All(std::slice::Iter<'r, Atom>),
+    Picks(&'r [Atom], std::slice::Iter<'r, usize>),
 }
 
 impl<'r> Iterator for Probe<'r> {
     type Item = &'r Atom;
 
     fn next(&mut self) -> Option<&'r Atom> {
-        match &mut self.picks {
-            Some(picks) => picks.next().and_then(|&i| self.atoms.get(i)),
-            None => {
-                let atom = self.atoms.get(self.next);
-                self.next += 1;
-                atom
-            }
+        match self {
+            Probe::All(atoms) => atoms.next(),
+            Probe::Picks(atoms, picks) => picks.next().and_then(|&i| atoms.get(i)),
         }
     }
 }
@@ -1114,6 +1105,7 @@ rule = [{{ id = "r", kind = "default", head = ["p", "?c"], body = [["n", "?c"], 
         let none = Binding::new();
         assert_eq!(tried(&["link", "?x", "?y"], &none), known);
         assert_eq!(tried(&["link", "?x", "t2"], &none), [known[1].clone()]);
+        assert_eq!(tried(&["link", "t1", "t2"], &none), [known[1].clone()]);
         assert_eq!(
             tried(&["link", "t1", "t1"], &none),
             [known[0].clone(), known[1].clone()]
