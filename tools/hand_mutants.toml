@@ -271,3 +271,41 @@ file = "rules/place.toml"
 old = 'body = [["later_claim", "?e", "?c"]]'
 new = 'body = [["later_claim", "?e", "?z"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a session that counted for one record counts for no other"
+file = "rules/evidence.toml"
+old = 'body = [["already_counted", "?y", "?x"]]'
+new = 'body = [["already_counted", "?r", "?x"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an id cites every verified record of the batch"
+file = "rules/evidence.toml"
+after = 'id = "cite-by-id"'
+old = 'body = [["id_match", "?x", "?y"], ["verified", "?y"]]'
+new = 'body = [["id_match", "?x", "?z"], ["verified", "?y"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an id of an unmatched paste gives it no link"
+file = "rules/evidence.toml"
+old = 'targets = ["quote-adds-truth"]'
+new = 'targets = ["quote-adds-truth", "used-by-id"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a sibling copy in the batch refuses every quote's gains"
+file = "rules/evidence.toml"
+after = 'id = "same-path"'
+old = 'targets = ["copy-witnesses"]'
+new = 'targets = ["copy-witnesses", "used-by-quote", "quote-adds-truth"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a use already counted refuses every witness of the batch"
+file = "rules/evidence.toml"
+after = 'id = "already-counted"'
+old = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]'
+new = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth", "copy-witnesses"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

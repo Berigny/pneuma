@@ -1,8 +1,8 @@
 # Hand-written fact cases for rules/evidence.toml (foundation 5.4, V1-V9;
 # docs/contracts/reason.md, section 9). Reply x uses record y, and in
 # V1-several also y2, which reply x2 of another session uses too; x3 is
-# another version of reply x, later in log order; reply r has copies w and
-# w2. Each case gives the facts plain code writes once it has
+# another version of reply x, later in log order; x4 is a record that every
+# use refusal applies to, using y3; reply r has copies w, w2 and w3. Each case gives the facts plain code writes once it has
 # found the matches, every atom the run holds, and why a rule does not
 # conclude a head where the case names a refusal. Synthetic ids only: an
 # argument "@name" stands for ids.name.
@@ -12,10 +12,13 @@ x = "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
 y = "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2"
 x2 = "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4"
 x3 = "sha256:d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6"
+x4 = "sha256:d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8d8"
+y3 = "sha256:d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7"
 y2 = "sha256:d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5"
 r = "sha256:d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3"
 w = "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
 w2 = "sha256:e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2"
+w3 = "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3"
 
 [[case]]
 name = "V1"
@@ -97,6 +100,23 @@ reason = "missing"
 missing = [["quote_match", "@x", "@y"]]
 
 [[case]]
+name = "V2-two"
+about = "a reply cites one record by id while another reply quotes a second: each use is of its own record"
+facts = [
+  ["id_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["quote_match", "@x2", "@y2"],
+  ["verified", "@y2"],
+]
+held = [
+  ["citation", "@x", "@y", "id"],
+  ["later_citation", "@y", "@x", "id"],
+  ["citation", "@x2", "@y2", "quote"],
+  ["later_citation", "@y2", "@x2", "quote"],
+  ["quote_truth", "@y2", "@x2"],
+]
+
+[[case]]
 name = "V2-unverified"
 about = "an id alone, the record failing to verify: nothing"
 facts = [["id_match", "@x", "@y"]]
@@ -107,6 +127,20 @@ rule = "cite-by-id"
 head = ["citation", "@x", "@y", "id"]
 reason = "missing"
 missing = [["verified", "@y"]]
+
+[[case]]
+name = "V2-unverified-beside"
+about = "an id of a record that fails to verify, beside another reply's verified quote: the id gives nothing"
+facts = [
+  ["id_match", "@x", "@y"],
+  ["quote_match", "@x2", "@y2"],
+  ["verified", "@y2"],
+]
+held = [
+  ["citation", "@x2", "@y2", "quote"],
+  ["later_citation", "@y2", "@x2", "quote"],
+  ["quote_truth", "@y2", "@x2"],
+]
 
 [[case]]
 name = "V2-unverified-quote"
@@ -279,6 +313,29 @@ reason = "refused"
 fates = [["overturned", "already-counted"]]
 
 [[case]]
+name = "V6-two-records"
+about = "a reply quotes a record its session already counted for and another it did not: the other still counts"
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["quote_match", "@x", "@y2"],
+  ["verified", "@y"],
+  ["verified", "@y2"],
+  ["already_counted", "@y", "@x"],
+]
+held = [
+  ["citation", "@x", "@y", "quote"],
+  ["citation", "@x", "@y2", "quote"],
+  ["later_citation", "@y2", "@x", "quote"],
+  ["quote_truth", "@y2", "@x"],
+]
+
+[[case.why_not]]
+rule = "used-by-quote"
+head = ["later_citation", "@y", "@x", "quote"]
+reason = "refused"
+fates = [["overturned", "already-counted"]]
+
+[[case]]
 name = "V6-same-batch"
 about = "two versions of one reply in one batch quote the record: the session counts once, from the earlier version"
 facts = [
@@ -371,6 +428,74 @@ rule = "quote-adds-truth"
 head = ["quote_truth", "@y", "@x"]
 reason = "refused"
 fates = [["overturned", "unmatched-paste"]]
+
+[[case]]
+name = "V7-beside-uses"
+about = "one batch holds uses and copies: each refusal refuses only its own use or copy, and a use every refusal applies to keeps only the reply's own citation"
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["id_match", "@x2", "@y2"],
+  ["verified", "@y2"],
+  ["quote_match", "@x4", "@y3"],
+  ["verified", "@y3"],
+  ["tainted", "@x4"],
+  ["not_captured", "@x4"],
+  ["model_written", "@x4"],
+  ["already_counted", "@y3", "@x4"],
+  ["unmatched_paste", "@y3"],
+  ["copy_match", "@r", "@w"],
+  ["copy_match", "@r", "@w2"],
+  ["same_path", "@r", "@w2"],
+  ["copy_match", "@r", "@w3"],
+  ["repeat_path", "@r", "@w3"],
+]
+held = [
+  ["citation", "@x", "@y", "quote"],
+  ["later_citation", "@y", "@x", "quote"],
+  ["quote_truth", "@y", "@x"],
+  ["citation", "@x2", "@y2", "id"],
+  ["later_citation", "@y2", "@x2", "id"],
+  ["citation", "@x4", "@y3", "quote"],
+  ["witness", "@r", "@w"],
+]
+
+[[case.why_not]]
+rule = "used-by-quote"
+head = ["later_citation", "@y3", "@x4", "quote"]
+reason = "refused"
+fates = [["overturned", "already-counted", "model-written", "not-captured", "tainted"]]
+
+[[case.why_not]]
+rule = "quote-adds-truth"
+head = ["quote_truth", "@y3", "@x4"]
+reason = "refused"
+fates = [["overturned", "already-counted", "model-written", "not-captured", "tainted", "unmatched-paste"]]
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@r", "@w2"]
+reason = "refused"
+fates = [["overturned", "same-path"]]
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@r", "@w3"]
+reason = "refused"
+fates = [["overturned", "repeat-path"]]
+
+[[case]]
+name = "V8-id"
+about = "a citation by id of an unmatched paste: the link stays on both sides, as for a quote"
+facts = [
+  ["id_match", "@x", "@y"],
+  ["verified", "@y"],
+  ["unmatched_paste", "@y"],
+]
+held = [
+  ["citation", "@x", "@y", "id"],
+  ["later_citation", "@y", "@x", "id"],
+]
 
 [[case]]
 name = "V9"
