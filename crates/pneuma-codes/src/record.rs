@@ -12,8 +12,9 @@ use crate::code::{encode, Code};
 pub const PLACE: &str = "place";
 
 /// The inputs a record's walk is derived from, as in force at a log
-/// position: its place, its "also" entries, its number of distinct verified
-/// citations, and whether it has at least one truth item and one care item.
+/// position: its place, its "also" entries (a set: order and repeats do not
+/// matter), its number of distinct verified citations, and whether it has at
+/// least one truth item and one care item.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub place: Place,
@@ -36,11 +37,14 @@ pub struct NamedCode {
 impl Record {
     /// The record's walks by name: the place's walk, then one per "also"
     /// entry as if that entry were the place, core part included (spec
-    /// section 7, item 10), in path order.
+    /// section 7, item 10), in path order. The "also" entries are a set: a
+    /// repeated entry counts once, so (name, profile) stays unique across
+    /// the record's codes (spec section 2.2).
     pub fn walks(&self) -> Vec<(String, Place, Vec<Step>)> {
         let walk = |p: Place| derive_walk(p, self.citations, self.truth, self.care);
         let mut also = self.also.clone();
         also.sort();
+        also.dedup();
         let mut out = vec![(PLACE.to_string(), self.place, walk(self.place))];
         out.extend(also.into_iter().map(|a| (format!("also-{a}"), a, walk(a))));
         out

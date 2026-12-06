@@ -163,7 +163,7 @@ which is the primes 5 2 3 7 11 2 3 13 677 661 673 701, then 137 127 131 in the k
 Each step's facet goes into the code of the step's dictionary (design 3: "Each category's primes go into the code of the dictionary that holds it").
 
 - **Place codes.** A record carries one code per dictionary on its place's path, in path order: the lattice code; for a place at depth 2, also a `pneuma-kinds-b<x1>/0` code; at depth 3, also a `pneuma-kinds-b<x1>-s<x2>/0` code. A stopped record carries the same set, with every kinds code `"1"` (section 7, item 11).
-- **"Also" codes.** Each "also" entry gets codes as if it were the place: the whole derived walk with that entry as the place, core part included, giving one code per dictionary on its path (design 3). Section 7, item 10.
+- **"Also" codes.** Each "also" entry gets codes as if it were the place: the whole derived walk with that entry as the place, core part included, giving one code per dictionary on its path (design 3). Section 7, item 10. The entries are a set the person sets (design 3): a repeated entry counts once and gets one set of codes.
 - **Names.** Proposed here: the place's codes are named `place` and each "also" entry's codes `also-<address>`, such as `also-b6`. Within one name the profiles differ, so (profile, name) is unique per record, as coordinate/0's index rows need ("Indexing"). Section 7, item 12.
 - **Code of a list of facets.** coordinate/0's `encode` of the facets, each repeated as often as the walk visits it. The order of the list does not matter.
 

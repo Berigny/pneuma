@@ -5,7 +5,7 @@ mod common;
 
 use std::collections::BTreeMap;
 
-use pneuma_codes::{decode, Code, NamedCode, Record, PLACE};
+use pneuma_codes::{decode, Code, CodeSet, NamedCode, Record, PLACE};
 use pneuma_lattice::{Category, DictionaryName, Place, LATTICE_PROFILE, SLOTS};
 use pneuma_walks::derive_walk;
 use serde_json::{json, Value};
@@ -108,6 +108,45 @@ fn stopped_records_carry_every_code_on_their_path() {
             ("also-b6", LATTICE_PROFILE, "10"),
         ]
     );
+}
+
+/// "Also" entries are a set (spec section 2.2): a repeated entry counts
+/// once and order does not matter, so (name, profile) is unique across a
+/// record's codes and each name holds one tagged form per dictionary on its
+/// path.
+#[test]
+fn a_repeated_also_entry_counts_once() {
+    let d = common::dictionaries();
+    let p = |a: &str| Place::parse(a).unwrap();
+    let record = |also: Vec<Place>| Record {
+        place: p("b1"),
+        citations: 0,
+        truth: true,
+        care: true,
+        also,
+    };
+    let once = record(vec![p("b6"), p("b12-s3")]).codes(d).unwrap();
+    for also in [
+        vec![p("b6"), p("b6"), p("b12-s3")],
+        vec![p("b12-s3"), p("b6"), p("b12-s3"), p("b6")],
+    ] {
+        let r = record(also);
+        assert_eq!(r.codes(d).unwrap(), once);
+        let names: Vec<String> = r.walks().into_iter().map(|(n, _, _)| n).collect();
+        assert_eq!(names, ["place", "also-b6", "also-b12-s3"]);
+    }
+    let mut pairs: Vec<(&str, &str)> = once
+        .iter()
+        .map(|c| (c.name.as_str(), c.profile.as_str()))
+        .collect();
+    let n = pairs.len();
+    pairs.sort();
+    pairs.dedup();
+    assert_eq!(pairs.len(), n, "(name, profile) repeats");
+    assert_eq!(n, 4);
+    let set = CodeSet::from_codes(&once);
+    assert_eq!(set.get("also-b6").map(<[_]>::len), Some(1));
+    assert_eq!(set.get("also-b12-s3").map(<[_]>::len), Some(2));
 }
 
 fn every_place() -> Vec<Place> {

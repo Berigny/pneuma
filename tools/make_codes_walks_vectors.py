@@ -566,7 +566,7 @@ def codes_for(name, place, walk):
 def derive_record(place, citations, truth, care, also=()):
     walks = {"place": derive_walk(place, citations, truth, care)}
     codes = codes_for("place", place, walks["place"])
-    for a in sorted(also):
+    for a in sorted(set(also)):  # a set: a repeated entry counts once
         name = f"also-{address(a)}"
         walks[name] = derive_walk(a, citations, truth, care)
         codes += codes_for(name, a, walks[name])
