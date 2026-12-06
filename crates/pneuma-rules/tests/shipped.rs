@@ -32,8 +32,9 @@ use std::path::PathBuf;
 
 use common::{orders, permuted, render, shuffle_every_list, Spec, Stream, AT_ONCE};
 use pneuma_rules::{
-    check, compile, hash, parse_toml, run, Atom, Compiled, Lint, Origin, Outranks, Param, PartId,
-    Rule, RuleKind, RuleSet, Subject, WhyNot, ENGINE_ID,
+    check, compile, hash, parse_toml, run, Atom, Compiled, Conflict, ConflictForm, Kind, Lint,
+    Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, WhyNot,
+    ENGINE_ID,
 };
 use serde_json::{json, Value};
 
@@ -330,11 +331,13 @@ fn completion(pairs: &[Outranks]) -> BTreeSet<(String, String)> {
 /// checker refuses it, so that its cases can run (contract, reading 62). A
 /// rule's removal keeps the outranking the set completed to among the rules
 /// left; a conflict whose rivals no outranking then decides may stay
-/// undecided; and a derived predicate that no rule now concludes is given
-/// by no fact.
+/// undecided; a derived predicate that no rule now concludes is given by no
+/// fact; and a conflict naming such a predicate goes, since nothing it
+/// could block or outrank is left.
 fn repaired(rs: &RuleSet, part: &PartId) -> Compiled {
     let less = rs.without(part);
     let mut spec = Spec::of(&less, less.limits());
+    let mut made_given: BTreeSet<String> = BTreeSet::new();
     if let PartId::Rule(_) = part {
         let left: BTreeSet<&str> = spec.rules.iter().map(|(r, _)| r.id.as_str()).collect();
         let declared: BTreeSet<(String, String)> = spec
@@ -372,8 +375,16 @@ fn repaired(rs: &RuleSet, part: &PartId) -> Compiled {
                         if p.origin == Origin::Derived && !concluded.contains(p.name.as_str()) {
                             p.origin = Origin::Checked;
                             p.counted = false;
+                            made_given.insert(p.name.clone());
                         }
                     }
+                }
+                (Lint::ConflictAcrossStages, Subject::Part(PartId::Conflict(id)))
+                    if spec.conflicts.iter().any(|c| {
+                        &c.id == id && c.predicates().iter().any(|p| made_given.contains(*p))
+                    }) =>
+                {
+                    spec.conflicts.retain(|c| &c.id != id);
                 }
                 _ => panic!("{part}: refused with {f}, which no repair answers"),
             }
@@ -498,6 +509,62 @@ fn a_rule_that_decides_nothing_fails_removal() {
     let with = parse_toml(&render(&s)).unwrap();
     assert_eq!(check(&with), []);
     assert_eq!(idle_parts(&with, &cases("recall")), ["rule:abstain-dead"]);
+}
+
+#[test]
+fn a_removal_that_leaves_a_conflict_on_a_given_predicate_is_judged() {
+    // Removing the only rule that concludes a predicate makes it given by
+    // the repair, and a conflict naming it then lies across stages. The
+    // conflict blocks and outranks nothing once no rule concludes the
+    // predicate, so the repair drops it and the cases still judge the
+    // removal (reading 62).
+    //
+    // A conflict on `replaced`, whose one position is its key, can never
+    // see two heads differ: it decides nothing and is found so, and
+    // removing `later-replaces` is judged, not refused.
+    let rs = load("place");
+    let mut s = Spec::of(&rs, rs.limits());
+    s.conflicts.push(Conflict {
+        id: "dead-conflict".to_string(),
+        form: ConflictForm::Functional {
+            predicate: "replaced".to_string(),
+            key: vec![0],
+        },
+        may_be_undecided: false,
+    });
+    let with = parse_toml(&render(&s)).unwrap();
+    assert_eq!(check(&with), []);
+    assert!(!check(&with.without(&PartId::Rule("later-replaces".to_string()))).is_empty());
+    assert_eq!(
+        idle_parts(&with, &cases("place")),
+        ["conflict:dead-conflict"]
+    );
+
+    // A rule that reads `disputed` leaves the live conflict `superseded`
+    // across stages once `mark-disputed` goes; every part still decides.
+    let rs = load("standing");
+    let mut s = Spec::of(&rs, rs.limits());
+    s.predicates.push(Predicate {
+        name: "shown_disputed".to_string(),
+        args: vec![Kind::Record],
+        origin: Origin::Derived,
+        model_writable: false,
+        counted: false,
+    });
+    let body = vec![Atom::new(["disputed", "?t"].map(String::from))];
+    s.rules.push((
+        Rule {
+            id: "show-disputed".to_string(),
+            kind: RuleKind::Default,
+            head: Atom::new(["shown_disputed", "?t"].map(String::from)),
+            body: body.iter().cloned().collect(),
+        },
+        body,
+    ));
+    let with = parse_toml(&render(&s)).unwrap();
+    assert_eq!(check(&with), []);
+    assert!(!check(&with.without(&PartId::Rule("mark-disputed".to_string()))).is_empty());
+    assert_eq!(idle_parts(&with, &cases("standing")), Vec::<String>::new());
 }
 
 /// The lists whose order carries no meaning, each permuted alone with the
