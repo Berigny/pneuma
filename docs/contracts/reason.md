@@ -205,11 +205,13 @@ Each is exceeded when the total is greater than it. At a stage the order is: `ma
 
 ### 4.6 The run and its trace
 
-A run is `{held, undecided, trace}`: every held head, sorted; every undecided record, sorted by conflict and key; and one trace entry per stage, `{stage, predicates, candidates, held, undecided}`. A candidate is `{rule, kind, head, body, fate}`, its body instantiated and sorted, its fate one of `held`, `overturned`, `blocked`, `outranked`, `undecided`, with `overturned_by`, `blocked_by`, `outranked_by` or `against` when they apply. Candidates sort by rule and body. Every list is sorted, so no output depends on the order of rules, facts, overturn conditions, conflicts, outranking pairs or body atoms. Strings sort by their bytes, and atoms as lists of strings, element by element, a list before any longer list it begins.
+A run is `{held, undecided, trace}`: every held head, sorted; every undecided record, sorted by conflict and key; and one trace entry per stage, `{stage, predicates, candidates, held, undecided}`, its undecided records sorted the same way, whatever order the text lists conflicts in. A candidate is `{rule, kind, head, body, fate}`, its body instantiated and sorted, its fate one of `held`, `overturned`, `blocked`, `outranked`, `undecided`, with `overturned_by`, `blocked_by`, `outranked_by` or `against` when they apply. Candidates sort by rule and body. Every list is sorted, so no output depends on the order of rules, facts, overturn conditions, conflicts, outranking pairs or body atoms. Strings sort by their bytes, and atoms as lists of strings, element by element, a list before any longer list it begins.
 
 ### 4.7 Tests
 
-- **X1-X8, X10, X11, X17, X18, X21-X26** (`conformance.json`). Each gives its held atoms, undecided records or error, and its trace.
+- **X1-X8, X10, X11, X17, X18, X21-X28** (`conformance.json`). Each gives its held atoms, undecided records or error, and its trace.
+- **X27.** Keys in their declared order: a pair conflict with `key_b = [1, 0]` compares `x`'s first argument with `y`'s second, so `x(t1, t2)` and `y(t2, t1)` conflict and `x(t1, t2)` and `y(t1, t2)` do not; with `key_b = [0, 1]` the other way round; a functional key `[1, 0]` is undecided as `[t2, t1]`, and the built-in that reads it binds its variables in that order.
+- **X28.** Three conflicts written `zc`, `bc`, `ac`: stage 1's records come as `bc` then `zc`, and the run's as `ac`, `bc`, `zc`, though `ac` is stage 2's.
 - **Every X case**, in the generator, gives the same outcome under 64 seeded shuffles and a reversal of every list; F1.3's tests run every permutation up to 8 items, else 2,000 seeded ones (foundation 5.2, reading 32).
 - **X1-two.** Two overturn conditions, one with two targets, so that their order is tried: a candidate both match names both, in either order.
 - **X11, X21.** A limit or a clash at a later stage leaves nothing held.
@@ -276,7 +278,7 @@ The hash is `sha256:` and the lowercase hex SHA-256 of that value's canonical by
 ### 6.1 Tests
 
 - **X19.** Two texts of one set give one id and hash; the set with a parameter moved by one gives another.
-- **H1-H14** (`hash.json`). H1's set in texts that vary its table order, key order, whitespace and TOML forms, and the order of its lists that carry none, one aspect at a time and all at once, gives H1's hash; so does each parameter form written another way. Any change to a parameter of any form, and to any other part, gives another hash, each its own. Renaming a rule's variables, or swapping a pair conflict's sides, gives another hash too: the hash reads the set's data as written, and sorts only what this section sorts (reading 24).
+- **H1-H14** (`hash.json`). H1's set in texts that vary its table order, key order, whitespace and TOML forms, and the order of its lists that carry none, one aspect at a time and all at once, gives H1's hash; so does each parameter form written another way. Any change to a parameter of any form, and to any other part, gives another hash, each its own. Renaming a rule's variables, or swapping a pair conflict's sides, gives another hash too: the hash reads the set's data as written, and sorts only what this section sorts (reading 24). So does swapping two positions of a key (H13-key-order against H13-key-pair), whose normalised value keeps them as declared.
 
 ## 7. Parts and removal
 
@@ -364,6 +366,8 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | X24 | one rule concluding `grade(t1, one)` and `grade(t1, two)` under a functional conflict | that key undecided, against the rule itself; no lint |
 | X25 | `ra: pick(one)`, `rb: pick(two)`, `rc: pick(three)`; `rc` outranks `rb`; `may_be_undecided` | `rb` outranked by `rc`; `ra` and `rc` undecided, the record naming `rb` too, since `ra` does not beat it; `rc` is against `ra` only |
 | X26 | an argument of every kind but `enum`, at its edges (`b0`, `b26-s26-s26`, the seq 2^64), and constants of kinds in a body | each fact read, and the constants matched |
+| X27 | a pair conflict `rev` of `x` and `y`, `key_a = [0, 1]`, `key_b = [1, 0]`, `may_be_undecided`; facts `f(t1, t2)` and `g(t2, t1)` (X27-same-order: `g(t1, t2)`); X27-ascending and X27-ascending-same-order: `key_b = [0, 1]`; X27-builtin: a functional conflict `pc` on `w` keyed `[1, 0]`, with `flag(?a, ?b) <- undecided:pc(?a, ?b)` | `rev` undecided over `[t1, t2]` (X27-same-order: both held); X27-ascending holds both, and X27-ascending-same-order leaves them undecided; X27-builtin: `pc` undecided over `[t2, t1]`, and `flag(t2, t1)` held |
+| X28 | conflicts written `zc`, `bc`, `ac`, each `may_be_undecided`: `zc` and `bc` at stage 1, `ac` at stage 2, which reads `m` | stage 1's records `bc` then `zc`, stage 2's `ac`; the run's `ac`, `bc`, `zc` |
 
 ### The checker
 
@@ -475,7 +479,7 @@ Every text is TOML 1.0 (reading 16).
 | H10 | the enum list `kinds` with its values in another order, its keys in another order, as a sub-table and as dotted keys; then with a value added, one removed, one replaced, and another enum | H1's for the first four; another for each change |
 | H11 | `min_n` as the decimal `"2"`; `floor` as the integer 12 | another each |
 | H12 | a parameter added, removed or renamed | another each |
-| H13 | the id, a rule's kind, a body, a head, `may_be_undecided`, a conflict's key, an outranking pair reversed, an overturn condition's targets, a `counted` flag, a limit and an enum's values, each changed | another each |
+| H13 | the id, a rule's kind, a body, a head, `may_be_undecided`, a conflict's key, that key widened to two positions and those two swapped, an outranking pair reversed, an overturn condition's targets, a `counted` flag, a limit and an enum's values, each changed | another each |
 | H14 | the same meaning in other data: a rule's variables renamed; a pair conflict's `a` and `b` swapped | another each (reading 24) |
 
 ## Claims
@@ -495,7 +499,7 @@ The expected outcomes of foundation 5.2's table, recomputed by the generator.
 | X9, X13-X16, X20: refused | each refused with the lint above | Confirmed |
 | X10: why-not names `m` missing | `missing: [m(t1)]` | Confirmed |
 | X11: `Limit` error; nothing concluded | `limit` `max_candidates` at stage 5; no run | Confirmed |
-| X12: removing any one part changes some case | true for every part of the 28 accepted sets | Confirmed |
+| X12: removing any one part changes some case | true for every part of the 32 accepted sets | Confirmed |
 | X17: both held | `warrant(t1, open)`, `warrant(t1, walk)` | Confirmed |
 | X18: why-not comes from the trace | every reason from the trace's candidates and fates | Confirmed |
 | X19: one id and hash | one hash for both texts, another after a parameter change | Confirmed |
@@ -503,7 +507,7 @@ The expected outcomes of foundation 5.2's table, recomputed by the generator.
 | X22: `y` held | `y(t1)` | Confirmed |
 | X5 and X7 without `may_be_undecided` are refused | `unranked-conflict` on `xy` for both | Confirmed |
 | `random.json`: 2,000 seeded small rule sets (up to 6 predicates, 8 rules, 3 overturn conditions, acyclic outranking, 10 facts) with held atoms, undecided and trace | 2,000 cases, each within the bounds and accepted, the same bytes from two runs in two processes; every fate, both run errors, every limit failing and met exactly, undecided records and built-ins among them | Confirmed |
-| `hash.json`: one set in shuffled TOML gives one hash, and any parameter change another | 51 texts of H1's set give its hash, and 256 more are checked; 15 parameter changes and 13 other changes give 28 other hashes, each its own | Confirmed |
+| `hash.json`: one set in shuffled TOML gives one hash, and any parameter change another | 51 texts of H1's set give its hash, and 256 more are checked; 15 parameter changes and 15 other changes give 30 other hashes, each its own | Confirmed |
 
 ## Conformance
 

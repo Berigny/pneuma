@@ -355,6 +355,37 @@ X24 = ruleset("x24", given("score", args=(T, "enum:choice")) + derived("grade", 
               [rule("r1", ["grade", "?t", "?g"], ["score", "?t", "?g"])],
               conflicts=[functional("gc", "grade", [0])], enums=(THING, CHOICE))
 
+# X27: keys in their declared order. A pair conflict pairs key_a[i] with
+# key_b[i], so key_b = [1, 0] compares x's first argument with y's second;
+# a functional key [1, 0] is the key [second, first], and so is the
+# built-in that reads it.
+def x27(name, key_b):
+    return ruleset(name, given("f", "g", args=(T, T)) + derived("x", "y", args=(T, T)),
+                   [rule("rx", ["x", "?s", "?u"], ["f", "?s", "?u"]), rule("ry", ["y", "?s", "?u"], ["g", "?s", "?u"])],
+                   conflicts=[pair("rev", "x", "y", key_a=(0, 1), key_b=key_b, undecided=True)])
+
+
+X27 = x27("x27", (1, 0))
+X27_ASCENDING = x27("x27-ascending", (0, 1))
+X27_BUILTIN = ruleset("x27-builtin", given("fa", "fb", args=(T, T)) + derived("w", args=(T, T, "enum:choice"))
+                      + derived("flag", args=(T, T)),
+                      [rule("wa", ["w", "?s", "?u", "one"], ["fa", "?s", "?u"]),
+                       rule("wb", ["w", "?s", "?u", "two"], ["fb", "?s", "?u"]),
+                       rule("rflag", ["flag", "?a", "?b"], ["undecided:pc", "?a", "?b"])],
+                      conflicts=[functional("pc", "w", [1, 0], undecided=True)], enums=(THING, CHOICE))
+
+# X28: undecided records in order. Three conflicts written zc, bc, ac: zc
+# and bc leave keys undecided at stage 1, ac at stage 2. A stage's records
+# sort by conflict whatever order the text lists them in, and the run's by
+# conflict across stages.
+X28 = ruleset("x28", given("fa") + derived("p", "q", "u", "v", "m", "r", "s"),
+              [rule("rp", ["p", "?t"], ["fa", "?t"]), rule("rq", ["q", "?t"], ["fa", "?t"]),
+               rule("ru", ["u", "?t"], ["fa", "?t"]), rule("rv", ["v", "?t"], ["fa", "?t"]),
+               rule("rm", ["m", "?t"], ["fa", "?t"]), rule("rr", ["r", "?t"], ["m", "?t"]),
+               rule("rs", ["s", "?t"], ["m", "?t"])],
+              conflicts=[pair("zc", "p", "q", undecided=True), pair("bc", "u", "v", undecided=True),
+                         pair("ac", "r", "s", undecided=True)])
+
 
 def A(*atom):
     return tuple(atom)
@@ -517,6 +548,25 @@ CASES = [
      [A("k", REC1, "0", "7", "3", "b0", "Text", "person"),
       A("k", REC2, "18446744073709551616", "0", "0", "b26-s26-s26", "Actions", "model")], [], [],
      held(A("seen", REC1), A("seen", REC2), A("core", REC1))),
+    ("X27", X27, [A("f", "t1", "t2"), A("g", "t2", "t1")], [], [],
+     {"held": set(), "undecided": [undecided("rev", ["t1", "t2"], ["rx", "ry"],
+                                             [A("x", "t1", "t2"), A("y", "t2", "t1")])]}),
+    ("X27-same-order", X27, [A("f", "t1", "t2"), A("g", "t1", "t2")], [], [],
+     held(A("x", "t1", "t2"), A("y", "t1", "t2"))),
+    ("X27-ascending", X27_ASCENDING, [A("f", "t1", "t2"), A("g", "t2", "t1")], [], [],
+     held(A("x", "t1", "t2"), A("y", "t2", "t1"))),
+    ("X27-ascending-same-order", X27_ASCENDING, [A("f", "t1", "t2"), A("g", "t1", "t2")], [], [],
+     {"held": set(), "undecided": [undecided("rev", ["t1", "t2"], ["rx", "ry"],
+                                             [A("x", "t1", "t2"), A("y", "t1", "t2")])]}),
+    ("X27-builtin", X27_BUILTIN, [A("fa", "t1", "t2"), A("fb", "t1", "t2")], [A("undecided:pc", "t2", "t1")], [],
+     {"held": {A("flag", "t2", "t1")},
+      "undecided": [undecided("pc", ["t2", "t1"], ["wa", "wb"], [A("w", "t1", "t2", "one"), A("w", "t1", "t2", "two")])],
+      "why": [("undecided", 1, ("wa", "wb"))]}),
+    ("X28", X28, [A("fa", "t1")], [], [],
+     {"held": {A("m", "t1")},
+      "undecided": [undecided("ac", ["t1"], ["rr", "rs"]), undecided("bc", ["t1"], ["ru", "rv"]),
+                    undecided("zc", ["t1"], ["rp", "rq"])],
+      "stage_undecided": [["bc", "zc"], ["ac"]]}),
 ]
 
 # X12: the removal of each part, recorded for two sets.
@@ -893,6 +943,9 @@ def assert_claims(name, expect, claims):
                 f"{name}: undecided {records}")
     if "stages" in claims:
         require([st["predicates"] for st in result["trace"]] == claims["stages"], f"{name}: stages")
+    if "stage_undecided" in claims:
+        require([[u["conflict"] for u in st["undecided"]] for st in result["trace"]] == claims["stage_undecided"],
+                f"{name}: each stage's undecided records")
     for got_why, want_why in zip(expect.get("why", []), claims.get("why", [])):
         if want_why is None:
             require(got_why is None, f"{name}: why {got_why}")
@@ -1778,6 +1831,8 @@ def hash_cases():
         other("H13-head", changed("rule", 4, head=["pick", "?t", "three"])),
         other("H13-may-be-undecided", changed("conflict", 1, may_be_undecided=True)),
         other("H13-key", changed("conflict", 2, key=[1])),
+        other("H13-key-pair", changed("conflict", 2, key=[0, 1])),
+        other("H13-key-order", changed("conflict", 2, key=[1, 0])),
         other("H13-outranks", changed("outranks", 1, higher="rx", lower="ry")),
         other("H13-target", changed("overturn", 1, targets=["r2", "ry"])),
         other("H13-counted", changed("predicate", 4, counted=DROP)),
@@ -1815,6 +1870,9 @@ def build_hash():
                 retext = reason.parse_toml(text(Writer(ASPECTS, seed=f"{name}-{i}").lines(spec)))
                 require(reason.digest(retext) == got, f"{name}: another hash in another text")
             expect["normalised"] = reason.normalise(rs)
+        if name == "H13-key-order":
+            require(next(c for c in expect["normalised"]["conflicts"] if c["id"] == "gc")["key"] == [1, 0],
+                    f"{name}: the key is not in its declared order")
         cases.append({"name": name, "input": {"rules": lines}, "expect": expect})
     return {"about": ABOUT, "contract": "reason", "version": "1", "cases": cases}
 

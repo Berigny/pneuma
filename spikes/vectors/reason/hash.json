@@ -12278,6 +12278,798 @@
       }
     },
     {
+      "name": "H13-key-pair",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-hash/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\"], choice = [\"one\", \"two\", \"three\"] }",
+          "params = { min_n = 2, cap = \"9007199254740993\", kinds = { enum = \"choice\", values = [\"one\", \"three\"] }, spare = -70, floor = \"12\" }",
+          "limits = { max_facts = 50, max_candidates = 200, max_held = 60 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"e\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"pick\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"flag\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"grade\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"], [\"n\", \"?t\", \"?c\"], [\"at-least\", \"?c\", \"min_n\"], [\"below\", \"?c\", \"cap\"]] },",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"], [\"b\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"e\", \"?t\"]] },",
+          "  { id = \"r1\", kind = \"default\", head = [\"pick\", \"?t\", \"one\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"r2\", kind = \"default\", head = [\"pick\", \"?t\", \"two\"], body = [[\"b\", \"?t\"]] },",
+          "  { id = \"r3\", kind = \"fixed\", head = [\"pick\", \"?t\", \"three\"], body = [[\"e\", \"?t\"], [\"p\", \"?t\"]] },",
+          "  { id = \"rf\", kind = \"default\", head = [\"flag\", \"?t\"], body = [[\"undecided:pc\", \"?t\"]] },",
+          "  { id = \"rg\", kind = \"default\", head = [\"grade\", \"?t\", \"two\"], body = [[\"n\", \"?t\", \"?c\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"r1\", \"rx\"], body = [[\"e\", \"?t\"]] },",
+          "  { id = \"o2\", targets = [\"r2\"], body = [[\"n\", \"?t\", \"?c\"], [\"at-least\", \"?c\", \"min_n\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"pc\", predicate = \"pick\", key = [0], may_be_undecided = true },",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "  { id = \"gc\", predicate = \"grade\", key = [0, 1] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"r1\", lower = \"r2\" },",
+          "  { higher = \"ry\", lower = \"rx\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-hash/0",
+        "hash": "sha256:40af9a6f0aa8b04ea1ba307395c772cd1aef5c14e08359c2252e4403b3abae16",
+        "normalised": {
+          "id": "pneuma-rules-hash/0",
+          "engine": "pneuma-reason/0",
+          "enums": {
+            "thing": [
+              "t1",
+              "t2",
+              "t3"
+            ],
+            "choice": [
+              "one",
+              "three",
+              "two"
+            ]
+          },
+          "params": {
+            "min_n": 2,
+            "cap": "9007199254740993",
+            "kinds": {
+              "enum": "choice",
+              "values": [
+                "one",
+                "three"
+              ]
+            },
+            "spare": -70,
+            "floor": "12"
+          },
+          "predicates": [
+            {
+              "name": "a",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "checked",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "b",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "inferred",
+              "model_writable": true,
+              "counted": false
+            },
+            {
+              "name": "e",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "checked",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "flag",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "grade",
+              "args": [
+                "enum:thing",
+                "enum:choice"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "n",
+              "args": [
+                "enum:thing",
+                "count"
+              ],
+              "origin": "checked",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "p",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": true
+            },
+            {
+              "name": "pick",
+              "args": [
+                "enum:thing",
+                "enum:choice"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "x",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "y",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            }
+          ],
+          "rules": [
+            {
+              "id": "r1",
+              "kind": "default",
+              "head": [
+                "pick",
+                "?t",
+                "one"
+              ],
+              "body": [
+                [
+                  "a",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "r2",
+              "kind": "default",
+              "head": [
+                "pick",
+                "?t",
+                "two"
+              ],
+              "body": [
+                [
+                  "b",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "r3",
+              "kind": "fixed",
+              "head": [
+                "pick",
+                "?t",
+                "three"
+              ],
+              "body": [
+                [
+                  "e",
+                  "?t"
+                ],
+                [
+                  "p",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "rf",
+              "kind": "default",
+              "head": [
+                "flag",
+                "?t"
+              ],
+              "body": [
+                [
+                  "undecided:pc",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "rg",
+              "kind": "default",
+              "head": [
+                "grade",
+                "?t",
+                "two"
+              ],
+              "body": [
+                [
+                  "n",
+                  "?t",
+                  "?c"
+                ]
+              ]
+            },
+            {
+              "id": "rp",
+              "kind": "fixed",
+              "head": [
+                "p",
+                "?t"
+              ],
+              "body": [
+                [
+                  "a",
+                  "?t"
+                ],
+                [
+                  "at-least",
+                  "?c",
+                  "min_n"
+                ],
+                [
+                  "below",
+                  "?c",
+                  "cap"
+                ],
+                [
+                  "n",
+                  "?t",
+                  "?c"
+                ]
+              ]
+            },
+            {
+              "id": "rx",
+              "kind": "default",
+              "head": [
+                "x",
+                "?t"
+              ],
+              "body": [
+                [
+                  "a",
+                  "?t"
+                ],
+                [
+                  "b",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "ry",
+              "kind": "default",
+              "head": [
+                "y",
+                "?t"
+              ],
+              "body": [
+                [
+                  "e",
+                  "?t"
+                ]
+              ]
+            }
+          ],
+          "overturns": [
+            {
+              "id": "o1",
+              "targets": [
+                "r1",
+                "rx"
+              ],
+              "body": [
+                [
+                  "e",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "o2",
+              "targets": [
+                "r2"
+              ],
+              "body": [
+                [
+                  "at-least",
+                  "?c",
+                  "min_n"
+                ],
+                [
+                  "n",
+                  "?t",
+                  "?c"
+                ]
+              ]
+            }
+          ],
+          "conflicts": [
+            {
+              "id": "gc",
+              "predicate": "grade",
+              "key": [
+                0,
+                1
+              ],
+              "may_be_undecided": false
+            },
+            {
+              "id": "pc",
+              "predicate": "pick",
+              "key": [
+                0
+              ],
+              "may_be_undecided": true
+            },
+            {
+              "id": "xy",
+              "a": "x",
+              "b": "y",
+              "key_a": [
+                0
+              ],
+              "key_b": [
+                0
+              ],
+              "may_be_undecided": false
+            }
+          ],
+          "outranks": [
+            {
+              "higher": "r1",
+              "lower": "r2"
+            },
+            {
+              "higher": "ry",
+              "lower": "rx"
+            }
+          ],
+          "limits": {
+            "max_facts": 50,
+            "max_candidates": 200,
+            "max_held": 60
+          }
+        }
+      }
+    },
+    {
+      "name": "H13-key-order",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-hash/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\"], choice = [\"one\", \"two\", \"three\"] }",
+          "params = { min_n = 2, cap = \"9007199254740993\", kinds = { enum = \"choice\", values = [\"one\", \"three\"] }, spare = -70, floor = \"12\" }",
+          "limits = { max_facts = 50, max_candidates = 200, max_held = 60 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"e\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"pick\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"flag\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"grade\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"], [\"n\", \"?t\", \"?c\"], [\"at-least\", \"?c\", \"min_n\"], [\"below\", \"?c\", \"cap\"]] },",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"], [\"b\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"e\", \"?t\"]] },",
+          "  { id = \"r1\", kind = \"default\", head = [\"pick\", \"?t\", \"one\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"r2\", kind = \"default\", head = [\"pick\", \"?t\", \"two\"], body = [[\"b\", \"?t\"]] },",
+          "  { id = \"r3\", kind = \"fixed\", head = [\"pick\", \"?t\", \"three\"], body = [[\"e\", \"?t\"], [\"p\", \"?t\"]] },",
+          "  { id = \"rf\", kind = \"default\", head = [\"flag\", \"?t\"], body = [[\"undecided:pc\", \"?t\"]] },",
+          "  { id = \"rg\", kind = \"default\", head = [\"grade\", \"?t\", \"two\"], body = [[\"n\", \"?t\", \"?c\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"r1\", \"rx\"], body = [[\"e\", \"?t\"]] },",
+          "  { id = \"o2\", targets = [\"r2\"], body = [[\"n\", \"?t\", \"?c\"], [\"at-least\", \"?c\", \"min_n\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"pc\", predicate = \"pick\", key = [0], may_be_undecided = true },",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "  { id = \"gc\", predicate = \"grade\", key = [1, 0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"r1\", lower = \"r2\" },",
+          "  { higher = \"ry\", lower = \"rx\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-hash/0",
+        "hash": "sha256:7d3d505665bb4e3d529c5a2ee1a908f4c75100cfabdb016c63166eb35d6ec688",
+        "normalised": {
+          "id": "pneuma-rules-hash/0",
+          "engine": "pneuma-reason/0",
+          "enums": {
+            "thing": [
+              "t1",
+              "t2",
+              "t3"
+            ],
+            "choice": [
+              "one",
+              "three",
+              "two"
+            ]
+          },
+          "params": {
+            "min_n": 2,
+            "cap": "9007199254740993",
+            "kinds": {
+              "enum": "choice",
+              "values": [
+                "one",
+                "three"
+              ]
+            },
+            "spare": -70,
+            "floor": "12"
+          },
+          "predicates": [
+            {
+              "name": "a",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "checked",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "b",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "inferred",
+              "model_writable": true,
+              "counted": false
+            },
+            {
+              "name": "e",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "checked",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "flag",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "grade",
+              "args": [
+                "enum:thing",
+                "enum:choice"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "n",
+              "args": [
+                "enum:thing",
+                "count"
+              ],
+              "origin": "checked",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "p",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": true
+            },
+            {
+              "name": "pick",
+              "args": [
+                "enum:thing",
+                "enum:choice"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "x",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            },
+            {
+              "name": "y",
+              "args": [
+                "enum:thing"
+              ],
+              "origin": "derived",
+              "model_writable": false,
+              "counted": false
+            }
+          ],
+          "rules": [
+            {
+              "id": "r1",
+              "kind": "default",
+              "head": [
+                "pick",
+                "?t",
+                "one"
+              ],
+              "body": [
+                [
+                  "a",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "r2",
+              "kind": "default",
+              "head": [
+                "pick",
+                "?t",
+                "two"
+              ],
+              "body": [
+                [
+                  "b",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "r3",
+              "kind": "fixed",
+              "head": [
+                "pick",
+                "?t",
+                "three"
+              ],
+              "body": [
+                [
+                  "e",
+                  "?t"
+                ],
+                [
+                  "p",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "rf",
+              "kind": "default",
+              "head": [
+                "flag",
+                "?t"
+              ],
+              "body": [
+                [
+                  "undecided:pc",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "rg",
+              "kind": "default",
+              "head": [
+                "grade",
+                "?t",
+                "two"
+              ],
+              "body": [
+                [
+                  "n",
+                  "?t",
+                  "?c"
+                ]
+              ]
+            },
+            {
+              "id": "rp",
+              "kind": "fixed",
+              "head": [
+                "p",
+                "?t"
+              ],
+              "body": [
+                [
+                  "a",
+                  "?t"
+                ],
+                [
+                  "at-least",
+                  "?c",
+                  "min_n"
+                ],
+                [
+                  "below",
+                  "?c",
+                  "cap"
+                ],
+                [
+                  "n",
+                  "?t",
+                  "?c"
+                ]
+              ]
+            },
+            {
+              "id": "rx",
+              "kind": "default",
+              "head": [
+                "x",
+                "?t"
+              ],
+              "body": [
+                [
+                  "a",
+                  "?t"
+                ],
+                [
+                  "b",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "ry",
+              "kind": "default",
+              "head": [
+                "y",
+                "?t"
+              ],
+              "body": [
+                [
+                  "e",
+                  "?t"
+                ]
+              ]
+            }
+          ],
+          "overturns": [
+            {
+              "id": "o1",
+              "targets": [
+                "r1",
+                "rx"
+              ],
+              "body": [
+                [
+                  "e",
+                  "?t"
+                ]
+              ]
+            },
+            {
+              "id": "o2",
+              "targets": [
+                "r2"
+              ],
+              "body": [
+                [
+                  "at-least",
+                  "?c",
+                  "min_n"
+                ],
+                [
+                  "n",
+                  "?t",
+                  "?c"
+                ]
+              ]
+            }
+          ],
+          "conflicts": [
+            {
+              "id": "gc",
+              "predicate": "grade",
+              "key": [
+                1,
+                0
+              ],
+              "may_be_undecided": false
+            },
+            {
+              "id": "pc",
+              "predicate": "pick",
+              "key": [
+                0
+              ],
+              "may_be_undecided": true
+            },
+            {
+              "id": "xy",
+              "a": "x",
+              "b": "y",
+              "key_a": [
+                0
+              ],
+              "key_b": [
+                0
+              ],
+              "may_be_undecided": false
+            }
+          ],
+          "outranks": [
+            {
+              "higher": "r1",
+              "lower": "r2"
+            },
+            {
+              "higher": "ry",
+              "lower": "rx"
+            }
+          ],
+          "limits": {
+            "max_facts": 50,
+            "max_candidates": 200,
+            "max_held": 60
+          }
+        }
+      }
+    },
+    {
       "name": "H13-outranks",
       "input": {
         "rules": [

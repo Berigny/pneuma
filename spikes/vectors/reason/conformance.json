@@ -7755,6 +7755,1082 @@
       }
     },
     {
+      "name": "X27",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x27/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"f\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?s\", \"?u\"], body = [[\"f\", \"?s\", \"?u\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?s\", \"?u\"], body = [[\"g\", \"?s\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"rev\", a = \"x\", b = \"y\", key_a = [0, 1], key_b = [1, 0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "f",
+            "t1",
+            "t2"
+          ],
+          [
+            "g",
+            "t2",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x27/0",
+        "hash": "sha256:d5c5ec71a8809953deed5c2d005b61e09ae6073ecc94e3fb9bff0f6f21955d9a",
+        "lints": [],
+        "run": {
+          "held": [],
+          "undecided": [
+            {
+              "conflict": "rev",
+              "key": [
+                "t1",
+                "t2"
+              ],
+              "heads": [
+                [
+                  "x",
+                  "t1",
+                  "t2"
+                ],
+                [
+                  "y",
+                  "t2",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "rx",
+                "ry"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "f",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "t2",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "g",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rx"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "rev",
+                  "key": [
+                    "t1",
+                    "t2"
+                  ],
+                  "heads": [
+                    [
+                      "x",
+                      "t1",
+                      "t2"
+                    ],
+                    [
+                      "y",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "rx",
+                    "ry"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "X27-same-order",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x27/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"f\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?s\", \"?u\"], body = [[\"f\", \"?s\", \"?u\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?s\", \"?u\"], body = [[\"g\", \"?s\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"rev\", a = \"x\", b = \"y\", key_a = [0, 1], key_b = [1, 0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "f",
+            "t1",
+            "t2"
+          ],
+          [
+            "g",
+            "t1",
+            "t2"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x27/0",
+        "hash": "sha256:d5c5ec71a8809953deed5c2d005b61e09ae6073ecc94e3fb9bff0f6f21955d9a",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "x",
+              "t1",
+              "t2"
+            ],
+            [
+              "y",
+              "t1",
+              "t2"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "f",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "t1",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "g",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "t1",
+                  "t2"
+                ],
+                [
+                  "y",
+                  "t1",
+                  "t2"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "X27-ascending",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x27-ascending/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"f\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?s\", \"?u\"], body = [[\"f\", \"?s\", \"?u\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?s\", \"?u\"], body = [[\"g\", \"?s\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"rev\", a = \"x\", b = \"y\", key_a = [0, 1], key_b = [0, 1], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "f",
+            "t1",
+            "t2"
+          ],
+          [
+            "g",
+            "t2",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x27-ascending/0",
+        "hash": "sha256:78a80197b7d1c5c3bd1cfc3830e48949cca3295ddc51a28ee7ff3e7cd85b780e",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "x",
+              "t1",
+              "t2"
+            ],
+            [
+              "y",
+              "t2",
+              "t1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "f",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "t2",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "g",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "t1",
+                  "t2"
+                ],
+                [
+                  "y",
+                  "t2",
+                  "t1"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "X27-ascending-same-order",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x27-ascending/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"f\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?s\", \"?u\"], body = [[\"f\", \"?s\", \"?u\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?s\", \"?u\"], body = [[\"g\", \"?s\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"rev\", a = \"x\", b = \"y\", key_a = [0, 1], key_b = [0, 1], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "f",
+            "t1",
+            "t2"
+          ],
+          [
+            "g",
+            "t1",
+            "t2"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x27-ascending/0",
+        "hash": "sha256:78a80197b7d1c5c3bd1cfc3830e48949cca3295ddc51a28ee7ff3e7cd85b780e",
+        "lints": [],
+        "run": {
+          "held": [],
+          "undecided": [
+            {
+              "conflict": "rev",
+              "key": [
+                "t1",
+                "t2"
+              ],
+              "heads": [
+                [
+                  "x",
+                  "t1",
+                  "t2"
+                ],
+                [
+                  "y",
+                  "t1",
+                  "t2"
+                ]
+              ],
+              "rules": [
+                "rx",
+                "ry"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "f",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "t1",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "g",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rx"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "rev",
+                  "key": [
+                    "t1",
+                    "t2"
+                  ],
+                  "heads": [
+                    [
+                      "x",
+                      "t1",
+                      "t2"
+                    ],
+                    [
+                      "y",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "rules": [
+                    "rx",
+                    "ry"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "X27-builtin",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x27-builtin/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"fa\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"fb\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"w\", args = [\"enum:thing\", \"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"flag\", args = [\"enum:thing\", \"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"wa\", kind = \"default\", head = [\"w\", \"?s\", \"?u\", \"one\"], body = [[\"fa\", \"?s\", \"?u\"]] },",
+          "  { id = \"wb\", kind = \"default\", head = [\"w\", \"?s\", \"?u\", \"two\"], body = [[\"fb\", \"?s\", \"?u\"]] },",
+          "  { id = \"rflag\", kind = \"default\", head = [\"flag\", \"?a\", \"?b\"], body = [[\"undecided:pc\", \"?a\", \"?b\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"pc\", predicate = \"w\", key = [1, 0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "fa",
+            "t1",
+            "t2"
+          ],
+          [
+            "fb",
+            "t1",
+            "t2"
+          ]
+        ],
+        "why": [
+          [
+            "undecided:pc",
+            "t2",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x27-builtin/0",
+        "hash": "sha256:93299bd93d1d5a9db5fceb8bbbdb8d7b6d99183bfc56bc24769a76587e1f9a96",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "flag",
+              "t2",
+              "t1"
+            ]
+          ],
+          "undecided": [
+            {
+              "conflict": "pc",
+              "key": [
+                "t2",
+                "t1"
+              ],
+              "heads": [
+                [
+                  "w",
+                  "t1",
+                  "t2",
+                  "one"
+                ],
+                [
+                  "w",
+                  "t1",
+                  "t2",
+                  "two"
+                ]
+              ],
+              "rules": [
+                "wa",
+                "wb"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "w"
+              ],
+              "candidates": [
+                {
+                  "rule": "wa",
+                  "kind": "default",
+                  "head": [
+                    "w",
+                    "t1",
+                    "t2",
+                    "one"
+                  ],
+                  "body": [
+                    [
+                      "fa",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "wb"
+                  ]
+                },
+                {
+                  "rule": "wb",
+                  "kind": "default",
+                  "head": [
+                    "w",
+                    "t1",
+                    "t2",
+                    "two"
+                  ],
+                  "body": [
+                    [
+                      "fb",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "wa"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "pc",
+                  "key": [
+                    "t2",
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "w",
+                      "t1",
+                      "t2",
+                      "one"
+                    ],
+                    [
+                      "w",
+                      "t1",
+                      "t2",
+                      "two"
+                    ]
+                  ],
+                  "rules": [
+                    "wa",
+                    "wb"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "flag"
+              ],
+              "candidates": [
+                {
+                  "rule": "rflag",
+                  "kind": "default",
+                  "head": [
+                    "flag",
+                    "t2",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "undecided:pc",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "flag",
+                  "t2",
+                  "t1"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why": [
+          {
+            "stage": 1,
+            "undecided": {
+              "heads": [
+                [
+                  "w",
+                  "t1",
+                  "t2",
+                  "one"
+                ],
+                [
+                  "w",
+                  "t1",
+                  "t2",
+                  "two"
+                ]
+              ],
+              "rules": [
+                "wa",
+                "wb"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "X28",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x28/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"fa\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"u\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"v\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"m\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"r\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"s\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"fa\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"fa\", \"?t\"]] },",
+          "  { id = \"ru\", kind = \"default\", head = [\"u\", \"?t\"], body = [[\"fa\", \"?t\"]] },",
+          "  { id = \"rv\", kind = \"default\", head = [\"v\", \"?t\"], body = [[\"fa\", \"?t\"]] },",
+          "  { id = \"rm\", kind = \"default\", head = [\"m\", \"?t\"], body = [[\"fa\", \"?t\"]] },",
+          "  { id = \"rr\", kind = \"default\", head = [\"r\", \"?t\"], body = [[\"m\", \"?t\"]] },",
+          "  { id = \"rs\", kind = \"default\", head = [\"s\", \"?t\"], body = [[\"m\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"zc\", a = \"p\", b = \"q\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "  { id = \"bc\", a = \"u\", b = \"v\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "  { id = \"ac\", a = \"r\", b = \"s\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "fa",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x28/0",
+        "hash": "sha256:9448ebad919e9f982d56853c59d6840a8309f1caaf41ce1fba27ad8e86a9635c",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "m",
+              "t1"
+            ]
+          ],
+          "undecided": [
+            {
+              "conflict": "ac",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "r",
+                  "t1"
+                ],
+                [
+                  "s",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "rr",
+                "rs"
+              ]
+            },
+            {
+              "conflict": "bc",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "u",
+                  "t1"
+                ],
+                [
+                  "v",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "ru",
+                "rv"
+              ]
+            },
+            {
+              "conflict": "zc",
+              "key": [
+                "t1"
+              ],
+              "heads": [
+                [
+                  "p",
+                  "t1"
+                ],
+                [
+                  "q",
+                  "t1"
+                ]
+              ],
+              "rules": [
+                "rp",
+                "rq"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "m",
+                "p",
+                "q",
+                "u",
+                "v"
+              ],
+              "candidates": [
+                {
+                  "rule": "rm",
+                  "kind": "default",
+                  "head": [
+                    "m",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "fa",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "rp",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "fa",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rq"
+                  ]
+                },
+                {
+                  "rule": "rq",
+                  "kind": "default",
+                  "head": [
+                    "q",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "fa",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rp"
+                  ]
+                },
+                {
+                  "rule": "ru",
+                  "kind": "default",
+                  "head": [
+                    "u",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "fa",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rv"
+                  ]
+                },
+                {
+                  "rule": "rv",
+                  "kind": "default",
+                  "head": [
+                    "v",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "fa",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ru"
+                  ]
+                }
+              ],
+              "held": [
+                [
+                  "m",
+                  "t1"
+                ]
+              ],
+              "undecided": [
+                {
+                  "conflict": "bc",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "u",
+                      "t1"
+                    ],
+                    [
+                      "v",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "ru",
+                    "rv"
+                  ]
+                },
+                {
+                  "conflict": "zc",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "p",
+                      "t1"
+                    ],
+                    [
+                      "q",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "rp",
+                    "rq"
+                  ]
+                }
+              ]
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "r",
+                "s"
+              ],
+              "candidates": [
+                {
+                  "rule": "rr",
+                  "kind": "default",
+                  "head": [
+                    "r",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "m",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rs"
+                  ]
+                },
+                {
+                  "rule": "rs",
+                  "kind": "default",
+                  "head": [
+                    "s",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "m",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rr"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "ac",
+                  "key": [
+                    "t1"
+                  ],
+                  "heads": [
+                    [
+                      "r",
+                      "t1"
+                    ],
+                    [
+                      "s",
+                      "t1"
+                    ]
+                  ],
+                  "rules": [
+                    "rr",
+                    "rs"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "X12-x5",
       "input": {
         "rules": [
