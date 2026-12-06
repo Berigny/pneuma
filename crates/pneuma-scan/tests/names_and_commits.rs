@@ -5,9 +5,7 @@
 mod common;
 
 use common::{config, read, terms, what};
-use pneuma_scan::{
-    commits, digest, names_in, Config, Names, ALLOW, ATTRIBUTION, DESIGN, ORDINARY,
-};
+use pneuma_scan::{commits, digest, names_in, Config, Names, ALLOW, ATTRIBUTION, DESIGN, ORDINARY};
 
 /// A configuration whose names list holds the digests of `listed`.
 fn with_names(listed: &[&str]) -> Config {
@@ -41,7 +39,13 @@ fn s21_a_hashed_word_fails_in_any_case() {
         let found = names_in(&c, "a.md", text.as_bytes());
         assert_eq!(what(&found), [label("zorblax")], "{text:?}");
     }
-    for text in ["zorblaxes", "unzorblax", "zorbla x", "zorblax2"] {
+    for text in [
+        "zorblaxes",
+        "unzorblax",
+        "zorbla x",
+        "MyZorblax",
+        "my2zorblax",
+    ] {
         assert!(names_in(&c, "a.md", text.as_bytes()).is_empty(), "{text:?}");
     }
     let found = names_in(&c, "a.md", b"one\ntwo\nthree zorblax\n");
@@ -49,6 +53,38 @@ fn s21_a_hashed_word_fails_in_any_case() {
     assert_eq!(
         found[0].to_string(),
         format!("a.md:3: {}", label("zorblax"))
+    );
+}
+
+#[test]
+fn s21_a_hashed_word_fails_with_digits_or_a_hump_after_it() {
+    let c = with_names(&["zorblax"]);
+    for text in [
+        "zorblax2",
+        "Zorblax3.5",
+        "ZORBLAX7B",
+        "Zorblax4o",
+        "zorblaxV3",
+        "ZorblaxCoder",
+        "ZORBLAXCoder",
+    ] {
+        let found = names_in(&c, "a.md", text.as_bytes());
+        assert_eq!(what(&found), [label("zorblax")], "{text:?}");
+    }
+    // A listed name that is a word's start up to a boundary, not only its
+    // first piece.
+    let c = with_names(&["zorblaxv"]);
+    assert_eq!(
+        what(&names_in(&c, "a.md", b"ZorblaxV3")),
+        [label("zorblaxv")]
+    );
+    assert!(names_in(&c, "a.md", b"Zorblax V3").is_empty());
+    // One finding per digest in a word.
+    let c = with_names(&["zorblax", "zorblax2"]);
+    assert_eq!(
+        what(&names_in(&c, "a.md", b"Zorblax2b")).len(),
+        2,
+        "the start and the longer start"
     );
 }
 
@@ -70,17 +106,53 @@ fn s21_a_hashed_pair_fails_when_adjacent() {
         );
     }
     for text in [
-        "quib\nzan",
         "quib. zan",
         "quib, zan",
         "quib/zan",
         "quib x zan",
         "quibzan",
+        "QuibZan",
     ] {
         assert!(names_in(&c, "a.md", text.as_bytes()).is_empty(), "{text:?}");
     }
     // Each word alone is not listed.
     assert!(names_in(&c, "a.md", b"quib and zan").is_empty());
+}
+
+#[test]
+fn s21_a_hashed_pair_fails_across_one_line_break() {
+    let c = with_names(&["quib zan"]);
+    for text in [
+        "A wrapped line ends with quib\nzan begins the next.",
+        "quib  \r\n  zan",
+        "// a comment that ends quib\n//   zan goes on",
+        "/// quib\n/// zan",
+        "//! quib\n//! zan",
+        "# quib\n# zan",
+        "> quib\n> zan",
+        " * quib\n * zan",
+        "quib-\nzan",
+    ] {
+        let found = names_in(&c, "a.md", format!("first\n{text}").as_bytes());
+        assert_eq!(what(&found), [label("quib zan")], "{text:?}");
+        assert_eq!(found[0].line, 2, "{text:?}");
+    }
+    for text in [
+        "quib\n\nzan",
+        "quib\n \nzan",
+        "quib.\nzan",
+        "quib\n.zan",
+        "quib\n// .zan",
+        "> quib\n>\n> zan",
+    ] {
+        assert!(names_in(&c, "a.md", text.as_bytes()).is_empty(), "{text:?}");
+    }
+    let found = commits(
+        &c,
+        "area: a subject\n\nA body that wraps its line at quib\nzan, as bodies do.\n",
+    );
+    assert_eq!(what(&found), [label("quib zan")]);
+    assert_eq!(found[0].line, 3);
 }
 
 #[test]
@@ -163,7 +235,10 @@ fn s25_the_attribution_trailer_is_ignored() {
     );
     assert!(commits(&c, &lower).is_empty());
     // The same lines in the body are read.
-    let body = format!("area: a subject\n\n{}\nA last line {t}.\n", attribution("Zorblax"));
+    let body = format!(
+        "area: a subject\n\n{}\nA last line {t}.\n",
+        attribution("Zorblax")
+    );
     let found = commits(&c, &body);
     assert_eq!(what(&found), [label("zorblax"), t.clone()]);
     assert_eq!((found[0].line, found[1].line), (3, 6));
@@ -215,8 +290,14 @@ fn s25_only_a_trailer_paragraph_holds_the_attribution() {
             "{line:?}"
         );
     }
-    let empty_value = format!("area: s\n\nA body {t}.\n\nNote-Id: \n{}", attribution("Zorblax"));
-    assert_eq!(what(&commits(&c, &empty_value)), [t.clone(), label("zorblax")]);
+    let empty_value = format!(
+        "area: s\n\nA body {t}.\n\nNote-Id: \n{}",
+        attribution("Zorblax")
+    );
+    assert_eq!(
+        what(&commits(&c, &empty_value)),
+        [t.clone(), label("zorblax")]
+    );
 }
 
 #[test]

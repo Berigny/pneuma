@@ -136,14 +136,15 @@ One array, `sha256`, of digests. An entry that is not 64 lowercase hex digits is
 
 AGENTS.md bars model names from the repository and from commit text beyond the attribution trailer. The repository never names one, not even in its list.
 
-- A word is a run of letters and digits. Two words are adjacent when only spaces, tabs, hyphens and underscores separate them, so a pair never spans a line break or punctuation.
-- Each word, lowercased, and each pair of adjacent words, lowercased and joined by one space, is hashed with SHA-256 and looked up in `scan/names.toml`.
+- A word is a run of letters and digits. Its pieces meet between a letter and a digit, at a camel hump (a lowercase letter, then a capital), and before the last capital of a run of capitals that a lowercase letter follows (`ABCDef`).
+- Two words are adjacent when only spaces, tabs, hyphens and underscores separate them, with at most one line break among them; after the break, the next line's indentation and comment or quote markers (`/`, `#`, `>`, `*`, `!`) may come first. A blank line or any other punctuation separates.
+- Each word, lowercased; the start of each word up to each place its pieces meet, lowercased, so a name with a version or another word fused after it keeps its digest; and each pair of adjacent words, lowercased and joined by one space: each is hashed with SHA-256 and looked up in `scan/names.toml`. A pair is reported at its first word's line, and a word gives one finding per listed digest.
 - Code spans are not exempt here. A file's path is scanned too, at line 0.
 - A finding reads `model name` and the first 12 hex digits of the digest, so a reader can find the entry without the repository spelling the name. A file that is not UTF-8 is a finding, `not UTF-8`.
 
 ### 5.1 Tests
 
-- **S21.** A listed word fails in any case and beside any separator, and not inside a longer word; a listed pair fails when adjacent, and not across a line, punctuation or a third word. Model names in fixtures are made-up words whose digests the test lists itself.
+- **S21.** A listed word fails in any case and beside any separator, and with digits or a camel hump after it, but not inside a longer word or after a hump; a listed pair fails when adjacent, across one line break with the next line's comment or quote markers, and not across a blank line, punctuation or a third word. Model names in fixtures are made-up words whose digests the test lists itself.
 - **S23.** A path is scanned; the repository's list loads.
 
 ## 6. Commit messages
@@ -363,7 +364,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S18 | Allow entries without a reason, a path or a line, with an unknown field, or unreadable | `missing-reason`, `missing-field` or `not-readable`, with the line |
 | S19 | Ordinary entries without a reason or term, not a term, or listed twice; each bad list in a config | `missing-reason`, `missing-field`, `not-a-term`, `listed-twice`; the config refuses each |
 | S20 | The repository's lists | Load, with a reason on every entry |
-| S21 | A listed word or pair in any case, beside separators, across a line or punctuation | A finding by digest when adjacent; none otherwise |
+| S21 | A listed word or pair in any case, beside separators, with digits or a hump after it, across one line break, a blank line or punctuation | A finding by digest for the word or its start, and for a pair across separators and one line break; none otherwise |
 | S22 | Digests in upper case, short, long, not hex, twice, none; the repository's list | `not-a-digest`, `listed-twice`, `empty-names`; the list is sorted |
 | S23 | A path holding a listed word; the repository's list | A finding at line 0; the list loads |
 | S24 | A generated fixture per term in a commit's body and subject; a code span | Every term that is not ordinary fails; the span passes |
@@ -472,7 +473,7 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 11. **A design item that reads as a qualifier.** Section 2's cell for regrading gives, after a comma, the words `during and between turns`, which the rules of 1.2 read as a term. Reading: the scan cannot tell a qualifier from a term, so it keeps the item, and the two lines that use those words as plain English, design 5's heading and the plan's citation of it, are allowed with reasons.
 12. **Bare numbers.** Reading: a bare number after a first group headed by words and a number continues that head; otherwise it stands alone, as the full score does.
 13. **`R` is ordinary.** A single capital letter is a command's flag, a generic type parameter or a one-letter helper. Reading: listed as ordinary, so it fails only in a declared name; the movement rules `R1` to `R11` are not it, by 2.1's boundaries.
-14. **Pairs.** The plan hashes "each pair of adjacent words". Reading: adjacent means separated only by spaces, tabs, hyphens or underscores, so a pair never spans a line or a sentence and two unrelated words cannot form a name by accident.
+14. **Pairs.** The plan hashes "each pair of adjacent words". Reading: adjacent means separated only by spaces, tabs, hyphens or underscores and at most one line break, after which the next line's indentation and comment or quote markers may come, since a wrapped paragraph, comment or commit body still sets the two words side by side, as the leak scan's terms match across a line (reading 3). A blank line or other punctuation separates, so a pair never spans a sentence or a paragraph.
 15. **Which names are listed.** Reading: the names of language models and their families, as a reader would write them. The similarity-model candidates that design sections 9 and 12 name, and the names of clients and companies, are not hashed, because the design itself names them; whether the design should name them is for the owner.
 16. **The trailer.** The plan ignores "the attribution trailer". Reading: the attribution's own lines, the co-author line and the session link, in Git's trailer block, the last paragraph when every line of it is a trailer and another paragraph comes before it. Every other line is read, other trailer lines included, so a `Refs:` or a made-up token carries no term or model name unread.
 17. **Which files.** Reading: in a checkout, every tracked file and every untracked file Git does not ignore, so a local run catches a new file before it is committed; outside a checkout, such as a test's folder, a walk that skips hidden names and `target`.
@@ -500,6 +501,7 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 39. **The owners' names.** Reading: `crates/pneuma-vault/src/erasure` and `crates/pneuma-vault/src/sweep`, each a file or a folder. F4.2a and F5.1b create them under these names, or change `OWNERS` and section 12.
 40. **Cargo from the scan.** Reading: the binary runs Cargo with `--locked`, as CI's other steps do, so a stale lockfile fails here too; tests run it on fixture workspaces with `--offline` and path stand-ins, needing no registry and no network. Nested Cargo honours `CARGO_NET_OFFLINE`, which a job with no network can set.
 41. **Seven checks, six commands.** Reading: `deps` and `purity` are commands of their own, since the plan's `purity` job runs them and its `scan` job does not.
+42. **Fused names.** The plan hashes each word, but a name is often written with its version or another word fused on, which hashes as a word of its own. Reading: each word is also looked up by its start up to each place its pieces meet (a letter beside a digit, a camel hump, the end of a run of capitals), so a listed name followed by digits or a capitalised word is found. Only starts are read, not later pieces, since a client name the design uses on purpose ends in a listed family name; such a name fused after another word passes.
 
 
 ## Done when

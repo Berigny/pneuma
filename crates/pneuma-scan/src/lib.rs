@@ -7,9 +7,9 @@
 //!   that are also ordinary words (`scan/ordinary.toml`) are refused only
 //!   where pneuma names something. Lines in `scan/allow.toml` pass, each
 //!   with a reason.
-//! - **Names.** Model names, matched by the SHA-256 of each lowercased word
-//!   and pair of adjacent words against `scan/names.toml`, which holds only
-//!   the hashes.
+//! - **Names.** Model names, matched by the SHA-256 of each lowercased word,
+//!   its start up to each place its pieces meet, and each pair of adjacent
+//!   words against `scan/names.toml`, which holds only the hashes.
 //! - **Commits.** Both, over commit messages, without their attribution
 //!   trailer.
 //! - **Primes.** No JSON, TOML or CSV file outside the lattice's own data
