@@ -136,9 +136,33 @@ about = "a model claims a pair while pairs are closed: refused, and the default 
 facts = [
   ["default_place", "@r", "b1"],
   ["model_claim", "@r", "@m1", "b7"],
-  ["closed", "b7"],
+  ["closed", "@m1"],
 ]
 held = [["place", "@r", "b1", "default"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b7", "model"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case]]
+name = "P5-after-claim"
+about = "a model claims Images, then a closed pair: the later claim is refused and replaces nothing, so Images stays"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["model_claim", "@r", "@m2", "b7"],
+  ["later_claim", "@m1", "@m2"],
+  ["closed", "@m2"],
+]
+held = [["place", "@r", "b2", "model"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@m1"]
+reason = "refused"
+fates = [["overturned", "later-closed"]]
 
 [[case.why_not]]
 rule = "by-model"
@@ -179,6 +203,30 @@ held = [["place", "@r", "b1", "default"]]
 [[case.why_not]]
 rule = "by-model"
 head = ["place", "@r", "b2", "model"]
+reason = "refused"
+fates = [["overturned", "other-session"]]
+
+[[case]]
+name = "P7-after-claim"
+about = "this session's model claims Images; a model of another session then claims Sound: refused, and Images stays"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["model_claim", "@r", "@m2", "b3"],
+  ["later_claim", "@m1", "@m2"],
+  ["other_session", "@m2"],
+]
+held = [["place", "@r", "b2", "model"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@m1"]
+reason = "refused"
+fates = [["overturned", "later-other-session"]]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b3", "model"]
 reason = "refused"
 fates = [["overturned", "other-session"]]
 

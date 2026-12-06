@@ -58,13 +58,17 @@ name = "retracted"
 args = ["record"]
 origin = "checked"
 
-# The category is not open as of the run's seq.
+# Claim c names a category that is not open as of the run's seq. Plain
+# code compares the claim's category with the open ones, an id check, as it
+# compares a claim's session with its record's.
 [[predicate]]
 name = "closed"
-args = ["address"]
+args = ["record"]
 origin = "checked"
 
-# The claim was made in a session other than its record's.
+# Model claim c was made in a session other than its record's. The person's
+# claims come from the viewer and belong to no session, so plain code
+# writes this for a model's claim only.
 [[predicate]]
 name = "other_session"
 args = ["record"]
@@ -83,7 +87,7 @@ args = ["record", "address", "source"]
 origin = "derived"
 
 # Each source's later claim replaces its earlier one, unless the later one
-# is retracted.
+# is retracted or refused: a refused claim changes nothing.
 [[rule]]
 id = "later-replaces"
 kind = "default"
@@ -112,7 +116,7 @@ body = [["person_claim", "?r", "?c", "?a"]]
 [[overturn]]
 id = "closed"
 targets = ["by-model"]
-body = [["closed", "?a"]]
+body = [["closed", "?c"]]
 
 # A model may claim only its own session's records.
 [[overturn]]
@@ -131,6 +135,19 @@ body = [["default_place", "?r", "?a"]]
 id = "later-retracted"
 targets = ["later-replaces"]
 body = [["retracted", "?d"]]
+
+# A later claim the set refuses replaces nothing: a model's claim from
+# another session can refuse only itself (design 9), never undo the claim
+# of the record's own session.
+[[overturn]]
+id = "later-other-session"
+targets = ["later-replaces"]
+body = [["other_session", "?d"]]
+
+[[overturn]]
+id = "later-closed"
+targets = ["later-replaces"]
+body = [["closed", "?d"]]
 
 # A replaced claim places nothing.
 [[overturn]]
