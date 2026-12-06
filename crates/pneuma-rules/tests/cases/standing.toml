@@ -1,7 +1,7 @@
 # Hand-written fact cases for rules/standing.toml (foundation 5.4, W1-W8;
 # docs/contracts/reason.md, section 9). Record s or s2 makes a supersession
-# or contradiction of record t; v1, v2 and v3 are three versions; m is
-# model-written. maker_established is the maker's own count as of the
+# or contradiction of record t, and in some cases of t2 too; v1, v2 and v3
+# are three versions; m is model-written. maker_established is the maker's own count as of the
 # previous seq, before any demotion, which plain code works out. Synthetic
 # ids only: an argument "@name" stands for ids.name.
 
@@ -9,6 +9,7 @@
 s = "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
 s2 = "sha256:5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b"
 t = "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+t2 = "sha256:7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
 v1 = "sha256:9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a"
 v2 = "sha256:9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b"
 v3 = "sha256:9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c9c"
@@ -67,7 +68,7 @@ facts = [
   ["supersedes", "@v3", "@v2"],
   ["maker_established", "@v2"],
   ["maker_established", "@v3"],
-  ["retracted", "@v3"],
+  ["retracted", "@v3", "@v2"],
 ]
 held = [
   ["supersession_stands", "@v2", "@v1"],
@@ -187,14 +188,14 @@ fates = [["overturned", "tainted"]]
 
 [[case]]
 name = "W8-contradiction"
-about = "a tainted or retracted maker's contradiction does not stand either"
+about = "a tainted maker's contradiction, and a contradiction the person retracted, do not stand either"
 facts = [
   ["contradicts", "@s", "@t"],
   ["contradicts", "@s2", "@t"],
   ["maker_established", "@s"],
   ["maker_established", "@s2"],
   ["tainted", "@s"],
-  ["retracted", "@s2"],
+  ["retracted", "@s2", "@t"],
   ["thin", "@t"],
 ]
 held = []
@@ -210,3 +211,26 @@ rule = "contradiction-stands"
 head = ["contradiction_stands", "@s2", "@t"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "W8-one-of-two"
+about = "a note contradicts two thin records and the person retracts one contradiction: the other still stands"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["contradicts", "@s", "@t2"],
+  ["maker_established", "@s"],
+  ["thin", "@t"],
+  ["thin", "@t2"],
+  ["retracted", "@s", "@t"],
+]
+held = [
+  ["contradiction_stands", "@s", "@t2"],
+  ["disputed", "@t2"],
+]
+
+[[case.why_not]]
+rule = "contradiction-stands"
+head = ["contradiction_stands", "@s", "@t"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+

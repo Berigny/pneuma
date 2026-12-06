@@ -195,3 +195,10 @@ file = "rules/recall.toml"
 old = 'kind = "fixed"'
 new = 'kind = "default"'
 test = { package = "pneuma-rules", target = "shipped", name = "each_rule_is_of_the_kind_the_design_names" }
+
+[[mutant]]
+name = "a retraction of one contradiction drops all its maker's"
+file = "rules/standing.toml"
+old = 'body = [["retracted", "?s", "?t"]]'
+new = 'body = [["retracted", "?s", "?z"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

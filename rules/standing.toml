@@ -45,10 +45,13 @@ name = "tainted"
 args = ["record"]
 origin = "checked"
 
-# The person retracted record s.
+# The person retracted record s's supersession or contradiction of record
+# t. A note may mark several citations contradicts (design 6), and the
+# viewer retracts one supersession or contradiction at a time (design 10),
+# so a retraction names the pair, not only its maker.
 [[predicate]]
 name = "retracted"
-args = ["record"]
+args = ["record", "record"]
 origin = "checked"
 
 # Record t's grade, counted and capped and before any mark, is Thin.
@@ -112,7 +115,7 @@ body = [["tainted", "?s"]]
 [[overturn]]
 id = "retracted"
 targets = ["supersession-stands", "contradiction-stands"]
-body = [["retracted", "?s"]]
+body = [["retracted", "?s", "?t"]]
 
 # A contradiction is ignored while a supersession of its target stands: the
 # fixed rule demote blocks the mark. No overturn condition reads demoted,

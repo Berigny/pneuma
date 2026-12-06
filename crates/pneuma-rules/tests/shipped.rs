@@ -273,7 +273,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (89, 89));
+    assert_eq!((count, queries), (90, 90));
 }
 
 #[test]
@@ -837,8 +837,8 @@ fn each_predicate_is_of_the_design_s_class() {
                 row("disputed", &[rec], d, false, false),
                 // Counts.
                 row("maker_established", &[rec], c, false, false),
-                // The person's act.
-                row("retracted", &[rec], c, false, false),
+                // The person's act, on one supersession or contradiction.
+                row("retracted", &[rec, rec], c, false, false),
                 row("supersedes", &[rec, rec], i, true, false),
                 row("supersession_stands", &[rec, rec], d, false, false),
                 row("tainted", &[rec], c, false, false),
