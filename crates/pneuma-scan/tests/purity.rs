@@ -13,7 +13,7 @@ use std::process::Command;
 use common::{stand_in, Fixture};
 use pneuma_scan::{
     crate_root, run_checks, source, tree, Cargo, CargoCommand, Check, DepPolicy, Input, ScanError,
-    ADAPTER, FLOAT_LINT, IMPURE_NAMES, PURE_LINTS,
+    ADAPTER, FLOAT_LINT, FLOAT_LITERAL, FLOAT_TYPES, IMPURE_NAMES, PURE_LINTS,
 };
 
 fn lines(findings: &[pneuma_scan::Finding]) -> Vec<String> {
@@ -58,6 +58,52 @@ fn s42_each_impure_name_fails_in_a_pure_crate_s_source() {
             "UNIX_EPOCH",
         ]
     );
+}
+
+#[test]
+fn s42_float_types_and_literals_fail_in_a_pure_crate_s_code() {
+    // Each float literal Rust reads, and each float type the code names.
+    for (text, found) in [
+        ("let x = 2.5;", "float literal"),
+        ("let x = 2.;", "float literal"),
+        ("let x = (2., 1);", "float literal"),
+        ("let x = 1_000.000_1;", "float literal"),
+        ("let x = 1e3;", "float literal"),
+        ("let x = 1E-3;", "float literal"),
+        ("let x = 1.0e+10;", "float literal"),
+        ("let x = 2f32;", "float literal"),
+        ("let x = 2_f64;", "float literal"),
+        ("let x = 0..2.5;", "float literal"),
+        ("let x = [0; 2].map(|_| 2.0.max(1));", "float literal"),
+        ("let x = 1u64 as f64;", "f64"),
+        ("fn f(x: f32) {}", "f32"),
+        ("let x = f64::from(1u8);", "f64"),
+        ("let x = <f32>::MAX;", "f32"),
+        ("let x = r#f64::MAX;", "f64"),
+    ] {
+        let text = format!("// Synthetic.\n{text}\n");
+        assert_eq!(
+            lines(&source("crates/a/src/lib.rs", &text)),
+            [format!("crates/a/src/lib.rs:2: {found}")],
+            "{text}"
+        );
+    }
+    // Integers, ranges, methods on integers, tuple indexes, and floats in
+    // comments and strings pass.
+    for text in [
+        "let x = 2 + 0x1e3 + 0o17 + 0b1 + 1u8 + 255_u32 + 1_000;",
+        "let x = 0..2; let y = 0..=n; let z = 1..;",
+        "let x = 1.max(2); let y = 1.min_value; let z = 1._x;",
+        "let x = t.0.1 + t.0;",
+        "// 2.5 and 1e3 as f64\n/* f32 */ let s = \"2.5 f64\";",
+        "let s = r#\"1.5f32\"#; let c = '2';",
+        "let f64s = 1; let x_f32 = 2; let f64_bits = 3;",
+    ] {
+        assert!(source("a.rs", text).is_empty(), "{text}");
+    }
+    // The types are section 10.1's.
+    assert_eq!(FLOAT_TYPES, ["f32", "f64"]);
+    assert_eq!(FLOAT_LITERAL, "float literal");
 }
 
 #[test]

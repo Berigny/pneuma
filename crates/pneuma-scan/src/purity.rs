@@ -6,7 +6,7 @@
 //! crate's root denies the float lint, but those allowed floats.
 
 use crate::lexicon::line_of;
-use crate::rust::{matching, rust_tokens};
+use crate::rust::{float_literals, matching, rust_tokens};
 use crate::{finding, DepPolicy, Finding, ScanError};
 
 /// What a pure crate's sources never name: std's file, network, process
@@ -23,6 +23,12 @@ pub const IMPURE_NAMES: [&str; 7] = [
 
 /// The modules a braced import of `std` may not name.
 const MODULES: [&str; 4] = ["fs", "net", "process", "thread"];
+
+/// The float types a pure crate's code never names.
+pub const FLOAT_TYPES: [&str; 2] = ["f32", "f64"];
+
+/// What a float literal in a pure crate's code is reported as.
+pub const FLOAT_LITERAL: &str = "float literal";
 
 /// The lint every crate's root denies but those the policy lets use
 /// floats (foundation 3.2).
@@ -63,9 +69,20 @@ fn occurrences(text: &str, name: &str) -> Vec<usize> {
 /// `IMPURE_NAMES` where it occurs as a whole, and each of std's `fs`,
 /// `net`, `process` and `thread` modules inside a braced import of `std`
 /// (from `std::{` to the next `;`). Comments and strings count too, as in
-/// CER's step: a pure crate's source does not name them at all.
+/// CER's step: a pure crate's source does not name them at all. In its
+/// code, outside comments and strings, each float type it names and each
+/// float literal, which clippy's settings cannot see when the type is
+/// never written.
 pub fn source(path: &str, text: &str) -> Vec<Finding> {
     let mut out = Vec::new();
+    for t in rust_tokens(text) {
+        if let Some(name) = t.ident(text).filter(|w| FLOAT_TYPES.contains(w)) {
+            out.push(finding(path, line_of(text, t.span.start), name));
+        }
+    }
+    for at in float_literals(text) {
+        out.push(finding(path, line_of(text, at), FLOAT_LITERAL));
+    }
     for name in IMPURE_NAMES {
         for at in occurrences(text, name) {
             out.push(finding(path, line_of(text, at), name));

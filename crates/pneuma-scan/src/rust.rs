@@ -1,7 +1,8 @@
 //! A lexical reader of Rust source, shared by the declared-name reader,
 //! the delete guard and the purity check (`docs/contracts/scan.md`,
 //! sections 3.2, 10 and 12): identifiers and single punctuation, with
-//! comments, strings, characters, lifetimes and numbers left out.
+//! comments, strings, characters, lifetimes and numbers left out, and
+//! the float literals among the numbers.
 
 use std::ops::Range;
 
@@ -33,9 +34,102 @@ impl Token {
 
 /// The tokens of Rust source that the readers need: identifiers and
 /// single punctuation, with comments, strings, characters, lifetimes and
-/// numbers left out. Every step takes at least one character, so the
-/// reader always reaches the end.
+/// numbers left out.
 pub(crate) fn rust_tokens(text: &str) -> Vec<Token> {
+    lex(text, &mut Vec::new())
+}
+
+/// Where each float literal of Rust source starts, outside comments,
+/// strings and characters: a decimal number with a fraction (`2.5`, `2.`),
+/// an exponent (`1e3`) or a float suffix (`2f64`), as Rust reads one. A
+/// range (`0..2`), a method on a number (`1.max(2)`) and a tuple index
+/// (`t.0.1`) are not.
+pub(crate) fn float_literals(text: &str) -> Vec<usize> {
+    let mut runs = Vec::new();
+    lex(text, &mut runs);
+    let mut out = Vec::new();
+    for run in runs {
+        // A run the token reader skips may hold several of Rust's numbers,
+        // as `0..2.5` or `2.0.max` does.
+        let mut at = run.start;
+        while at < run.end {
+            let rest = &text[at..run.end];
+            let c = rest.chars().next().unwrap_or('.');
+            if c.is_ascii_digit() {
+                if is_float(text, at) {
+                    out.push(at);
+                }
+                at += number(rest);
+            } else if c == '_' || c.is_alphanumeric() {
+                at += rest
+                    .find(|c: char| !(c == '_' || c.is_alphanumeric()))
+                    .unwrap_or(rest.len());
+            } else {
+                at += c.len_utf8();
+            }
+        }
+    }
+    out
+}
+
+/// The length of the number `rest` starts with, as Rust's lexer reads it:
+/// letters, digits and underscores, and a `.` not followed by another `.`
+/// (a range), an underscore or a letter (a method or a field).
+fn number(rest: &str) -> usize {
+    let mut end = 0;
+    for (j, c) in rest.char_indices() {
+        let part = c == '_'
+            || c.is_alphanumeric()
+            || (c == '.'
+                && !rest[j + 1..]
+                    .chars()
+                    .next()
+                    .is_some_and(|n| n == '.' || n == '_' || n.is_alphabetic()));
+        if !part {
+            break;
+        }
+        end = j + c.len_utf8();
+    }
+    end
+}
+
+/// Whether the number that starts at `at` is a float literal.
+fn is_float(text: &str, at: usize) -> bool {
+    let before = &text[..at];
+    if before.ends_with('.') && !before.ends_with("..") {
+        // A tuple index; after `..`, the end of a range, which may be one.
+        return false;
+    }
+    let rest = &text[at..];
+    if ["0x", "0o", "0b"].iter().any(|p| rest.starts_with(p)) {
+        return false;
+    }
+    let digits = |s: &str| {
+        s.find(|c: char| !(c.is_ascii_digit() || c == '_'))
+            .unwrap_or(s.len())
+    };
+    let after = &rest[digits(rest)..];
+    if let Some(fraction) = after.strip_prefix('.') {
+        // `2.5` and `2.` are floats; `2..` is a range and `2.max` a method.
+        return !fraction
+            .chars()
+            .next()
+            .is_some_and(|c| c == '.' || c == '_' || c.is_alphabetic());
+    }
+    if let Some(exponent) = after.strip_prefix(['e', 'E']) {
+        let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        if exponent[..digits(exponent)].contains(|c: char| c.is_ascii_digit()) {
+            return true;
+        }
+    }
+    after.starts_with("f32") || after.starts_with("f64")
+}
+
+/// The tokens of `text`, with each run that starts with a digit added to
+/// `numbers`: letters, digits, underscores and dots, which the tokens leave
+/// out. Every step takes at least one character, so the reader always
+/// reaches the end.
+fn lex(text: &str, numbers: &mut Vec<Range<usize>>) -> Vec<Token> {
     let mut out = Vec::new();
     let mut chars = text.char_indices().peekable();
     while let Some((i, c)) = chars.next() {
@@ -67,10 +161,13 @@ pub(crate) fn rust_tokens(text: &str) -> Vec<Token> {
                 });
             }
             (c, _) if c.is_ascii_digit() => {
-                while chars
-                    .next_if(|&(_, c)| c == '_' || c == '.' || c.is_alphanumeric())
-                    .is_some()
-                {}
+                let mut end = i + 1;
+                while let Some((j, c)) =
+                    chars.next_if(|&(_, c)| c == '_' || c == '.' || c.is_alphanumeric())
+                {
+                    end = j + c.len_utf8();
+                }
+                numbers.push(i..end);
             }
             (c, _) if c.is_whitespace() => {}
             (c, _) => out.push(Token {

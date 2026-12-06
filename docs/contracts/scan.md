@@ -258,7 +258,8 @@ Foundation 1.2: a pure crate never touches files, clocks, threads, processes or 
 Every `.rs` file under `crates/<pure crate>/src/`, but the similarity crate's adapter (`crates/pneuma-similar/src/adapter.rs` or the folder `adapter/`), which may read the model's files and use floats (foundation 3.1):
 
 - each of `std::fs`, `std::net`, `std::process`, `std::thread`, `SystemTime`, `Instant` and `UNIX_EPOCH` where it stands whole, with no letter, digit or underscore just before or after it: a finding naming it, at its line. Comments and strings count, as in CER's step: a pure crate's source does not name them at all;
-- each of `fs`, `net`, `process` and `thread` as a whole word inside a braced import of `std`, from `std::{` to the next `;`: `std::<module>`, at its line.
+- each of `fs`, `net`, `process` and `thread` as a whole word inside a braced import of `std`, from `std::{` to the next `;`: `std::<module>`, at its line;
+- in code, outside comments, strings and characters, each `f32` or `f64` identifier (`FLOAT_TYPES`), a finding naming it, and each float literal, `float literal`, each at its line. A float literal is a decimal number with a fraction (`2.5`, or `2.` not followed by `.`, `_` or a letter), an exponent (`1e3`, `1E-3`) or a float suffix (`2f32`, `2_f64`), as Rust's lexer reads one; hex, octal and binary numbers, ranges (`0..2`), methods and fields on integers (`1.max(2)`) and tuple indexes (`t.0.1`) are not, while a float after `..` is.
 
 A pure crate's tests and benches are not read: they may write fixtures.
 
@@ -276,7 +277,7 @@ With Cargo, for each pure crate present: `cargo tree -p <name> -e normal --prefi
 
 ### 10.4 Tests
 
-- **S42.** Each of the seven names fails in code, a comment and a string; braced imports over one line or several; names inside longer words pass; the list is section 10.1's, entry by entry.
+- **S42.** Each of the seven names fails in code, a comment and a string; braced imports over one line or several; names inside longer words pass; the list is section 10.1's, entry by entry. Each shape of float literal and each float type in code fails, at its line; integers in every base and with suffixes, ranges, methods and fields on integers, tuple indexes, floats in comments and strings, and longer names holding `f32` or `f64` pass.
 - **S43.** Roots: deny and forbid, split over several attributes; allow, warn, an outer attribute, a comment, a string, a lint without `clippy::` or under another tool's name, and an unclosed attribute deny nothing, nor does a deny that ends before a later allow; any crate's root and the float lint.
 - **S44.** `cargo tree` on a fixture workspace: an impure crate through another crate fails, a dev-dependency does not; output that does not list the crate is `cargo`.
 - **S45.** Clippy on fixture crates, under every pure crate's own settings and without them, as in 10.2.
@@ -386,7 +387,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S39 | Every impure crate in a pure crate's normal tree, through another crate; as dev- and build-dependencies; in a crate that is not pure | `<name> in its normal tree` for the normal tree only |
 | S40 | Metadata with parts missing or of the wrong type; a broken manifest; a missing folder | `cargo`, naming the command |
 | S41 | The repository; the policy | No finding; each list is foundation 3.2's, entry by entry |
-| S42 | Each impure name in code, a comment and a string; braced imports; names inside longer words | One finding per name, at its line; braced modules as `std::<module>`; none inside longer words |
+| S42 | Each impure name in code, a comment and a string; braced imports; names inside longer words; float literals and types in code, and integers, ranges, tuple indexes and floats in comments and strings | One finding per name, at its line; braced modules as `std::<module>`; none inside longer words; `float literal` or the type, at its line; none for the rest |
 | S43 | Roots that deny, forbid, allow or warn the lints, outer, commented, quoted, unqualified, another tool's or unclosed; a deny before a later allow | `does not deny <lint>` for each not denied by an inner `deny` or `forbid` |
 | S44 | `cargo tree` on a fixture with an impure crate through another crate, and as a dev-dependency; output without the crate | `<name> in cargo tree -e normal` for the normal tree only; `cargo` without the crate's line |
 | S45 | A fixture crate with a `HashMap`, a `HashSet`, float arithmetic, a float method and cast, a file, a socket, a process, a thread, both clocks, the environment, the arguments, standard streams and the hash seed, under each pure crate's settings, and without them | Clippy refuses each line under the settings; only the float arithmetic and `eprintln!` lines without `clippy.toml`; nothing without the attributes |
@@ -505,6 +506,7 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 42. **Fused names.** The plan hashes each word, but a name is often written with its version or another word fused on, which hashes as a word of its own. Reading: each word is also looked up by its start up to each place its pieces meet (a letter beside a digit, a camel hump, the end of a run of capitals), so a listed name followed by digits or a capitalised word is found. Only starts are read, not later pieces, since a client name the design uses on purpose ends in a listed family name; such a name fused after another word passes.
 43. **The check's work.** Reading: a slot opens only where a word meets an integer, since no other pair can make a table, and a row's or element's first 256 cells or fields are paired, so a wide row of decimal strings, which vectors carry by rule, costs nothing and a row that mixes words and integers costs at most 128 times 128 slots. A word table that starts past its rows' 256th cell is not read; no data file holds rows that wide.
 44. **The environment and standard streams are not inputs.** Foundation 2.4 names the four inputs of every derived value, and foundation 1.2 bans hash-ordered maps so that results never vary between processes. Reading: a pure crate's `clippy.toml` also lists the process's environment, its working folder and arguments, the standard streams and the per-process hash seed, and its root denies `clippy::print_stderr`, so no fifth input enters and no content reaches a log through standard error. Standard output is refused workspace-wide, through a handle as `clippy::print_stdout` refuses it through the macros.
+45. **Floats clippy cannot see.** Foundation 1.2 bans floating point in pure crates, but the float lint flags only arithmetic and the listed types only where a type is written, so `let x = 2.5;` or a float passed straight to a call names neither. Reading: the purity check reads a pure crate's code for float literals and the two type names, as Rust's lexer splits them, so no float enters by inference.
 
 
 ## Done when

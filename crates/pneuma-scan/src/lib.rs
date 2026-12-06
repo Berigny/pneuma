@@ -64,7 +64,10 @@ pub use names::digest;
 pub use primes::{
     lattice_primes, primes, slots, LATTICE_PRIMES, PRIMES_EXEMPT, ROW_CELLS, TABLE_WORDS,
 };
-pub use purity::{crate_root, source, tree, ADAPTER, FLOAT_LINT, IMPURE_NAMES, PURE_LINTS};
+pub use purity::{
+    crate_root, source, tree, ADAPTER, FLOAT_LINT, FLOAT_LITERAL, FLOAT_TYPES, IMPURE_NAMES,
+    PURE_LINTS,
+};
 
 use matcher::{mask_code_spans, Matcher};
 
