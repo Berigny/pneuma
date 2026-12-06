@@ -34,6 +34,10 @@ Foundation 7.2's gate A, recorded at the end of F1 (step F1.5): it holds. This i
 - No status is set by plain code beside a set. Plain code writes byte and id checks, log order, counts, period arithmetic and the log's own earlier events as facts, and applies what the sets conclude. Two precedences that foundation 3.3's drafts left to plain code are rules in the drafts: a source's later claim replacing its earlier one, and a contradiction ignored while a supersession stands.
 - Design 9's table needs no amendment. Two seams follow: F2.5's `Standing` takes the standing set's `demoted` and `disputed` and applies them, so its final grade does not decide that precedence again; and F3.3a to F3.3e finalise the sets against the readings in [contracts/reason.md](contracts/reason.md), section 9.
 
+### A property the plan states too broadly
+
+Found at F1.4; a check of the plan, not an owner's decision. Foundation 5.2's property "adding an outranking pair never turns a held atom undecided" is false as written. With `x` and `y` undecided, a pair that holds `x` can give a later stage a new candidate that leaves a held atom undecided; and a pair that removes an undecided key can stop an overturn condition that read it, with the same candidates as before. [contracts/reason.md](contracts/reason.md), reading 17, narrows the property to the stages whose candidates, and the overturn conditions that match them, the pair leaves as they were; `crates/pneuma-rules/tests/props.rs` tests the narrowed property and runs both counterexamples. Foundation 5.2 keeps its wording until the plan is next amended.
+
 ## 2026-12-05
 
 Design v3 accepted with every recommended default:

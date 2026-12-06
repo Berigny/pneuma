@@ -1,5 +1,6 @@
 //! Foundation step F1.4: the rule engine's three properties
-//! (`docs/contracts/reason.md`, section 4.8; foundation 5.2), each over
+//! (`docs/contracts/reason.md`, section 4.8; foundation 5.2), the second
+//! narrowed since it is false as the plan writes it (reading 17), each over
 //! small rule sets proptest draws and over every set of
 //! `spikes/vectors/reason/random.json`:
 //!
@@ -630,7 +631,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(CASES))]
 
     #[test]
-    fn drawn_sets_hold_the_three_properties(draw in set_draw()) {
+    fn drawn_sets_hold_the_properties_the_pair_property_narrowed(draw in set_draw()) {
         let text = draw.accepted();
         let mut tried = Tried::default();
         let result = properties(&text, &draw.facts(), &mut tried);
@@ -674,7 +675,7 @@ fn random_sets() -> Vec<(String, String, Vec<Atom>)> {
 const EVERY: usize = if cfg!(debug_assertions) { 16 } else { 1 };
 
 #[test]
-fn every_random_set_holds_the_three_properties() {
+fn every_random_set_holds_the_properties_the_pair_property_narrowed() {
     let mut runs = 0;
     let mut tried = Tried::default();
     for (name, text, facts) in random_sets().into_iter().step_by(EVERY) {
