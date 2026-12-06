@@ -20,6 +20,7 @@ Recommended defaults from [foundation.md](foundation.md) section 12, taken as th
 - **Python reference depth** (question 12, for F0.2): section 2.2's table, about 2,800-4,200 lines of standard-library Python in `tools/ref/`, with published data instead of Python for AEAD and word breaks.
 - **Vector layout** (question 13, for F0.2): one folder per generator under `spikes/vectors/`, the manifest `tools/vectors.toml`, and the spike's `--check` narrowed to its own top-level files and `dictionaries/`.
 - **Rule-engine semantics** (question 6, for F1.1a): team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter. The contract's readings are in [contracts/reason.md](contracts/reason.md), "Readings".
+- **Rule-set versions** (question 3, for F1.5): every set starts at `/0`, as `pneuma/0` and `pneuma-reason/0` do, and the decay windows live in a parameters-only `pneuma-rules-decay/0`, whose hash keys every age event. The six draft sets are under `rules/` ([contracts/reason.md](contracts/reason.md), section 9).
 
 ### Gate A
 
