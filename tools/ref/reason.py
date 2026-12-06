@@ -1140,22 +1140,54 @@ def _match(atom, binding, readable):
             yield b
 
 
-def bindings(cs, body, binding, readable):
+class _Bindings:
+    """The bindings a stage's joins have formed, counted against
+    max_candidates (contract 4.5): a join that passes the limit stops the
+    run there, with the error the stage would give once all were counted."""
+
+    def __init__(self, cs, stage, total):
+        self.limit, self.stage, self.total = cs.limits["max_candidates"], stage, total
+
+    def add(self):
+        self.total += 1
+        if self.total > self.limit:
+            raise RunError({"code": "limit", "limit": "max_candidates", "stage": self.stage})
+
+
+def _variables(body):
+    return {a for atom in body for a in atom[1:] if is_var(a)}
+
+
+def join(cs, body, binding, readable, formed):
     """Every binding, extending the given one, under which each predicate and
-    built-in atom of the body is readable and each comparison holds."""
+    built-in atom of the body is readable and each comparison holds, sorted
+    (contract 4.2). The atoms are joined depth first in the body's sorted
+    order, comparisons as soon as their variable is bound, and formed.add()
+    is told of each binding the join forms: one for each binding of the
+    first i atoms, 1 <= i <= k, under which they match and every comparison
+    whose variable is bound holds, or the one it starts from when the body
+    has no atom to match (contract 4.5)."""
     atoms = [a for a in body if a[0] not in COMPARISONS]
     tests = [a for a in body if a[0] in COMPARISONS]
     out = {}
 
+    def ok(b):
+        return all(_holds(cs, t, b) for t in tests if t[1] in b)
+
     def walk(i, b):
         if i == len(atoms):
-            if all(_holds(cs, t, b) for t in tests):
-                out.setdefault(tuple(sorted(b.items())), b)
+            out.setdefault(tuple(sorted(b.items())), b)
             return
         for nb in _match(atoms[i], b, readable):
-            walk(i + 1, nb)
+            if ok(nb):
+                formed.add()
+                walk(i + 1, nb)
 
-    walk(0, dict(binding))
+    start = dict(binding)
+    if ok(start):
+        if not atoms:
+            formed.add()
+        walk(0, start)
     return [out[k] for k in sorted(out)]
 
 
@@ -1172,6 +1204,7 @@ class Run:
     compiled: Compiled
     facts: frozenset
     trace: list  # one dict per stage, as the vectors write it
+    formed: int = 0  # the bindings its joins formed, which max_candidates bounds
 
     def held(self):
         return sorted({tuple(a) for st in self.trace for a in st["held"]})
@@ -1200,25 +1233,35 @@ def run(cs, facts):
         readable[atom[0]].add(atom)
     trace = []
     all_held = set()
-    candidates_so_far = 0
+    formed_so_far = 0
     for s in range(1, cs.stages + 1):
+        # Every binding the stage's joins form counts against max_candidates:
+        # each rule's, and each overturn condition's once per distinct
+        # binding a default candidate gives its variables (contract 4.5).
+        formed = _Bindings(cs, s, formed_so_far)
         rules = [cs.rules[i] for i in sorted(cs.rules) if cs.stage[cs.rules[i].head[0]] == s]
         cands = []
         for r in rules:
-            for b in bindings(cs, r.body, {}, readable):
+            for b in join(cs, r.body, {}, readable, formed):
                 cands.append({"rule": r, "binding": b, "head": instantiate(r.head, b),
                               "body": sorted(instantiate(a, b) for a in r.body)})
-        candidates_so_far += len(cands)
-        if candidates_so_far > cs.limits["max_candidates"]:
-            raise RunError({"code": "limit", "limit": "max_candidates", "stage": s})
+        defaults = [c for c in cands if c["rule"].kind == "default"]
+        tested = {}
+        for c in defaults:
+            matched = set()
+            for o in cs.overturns_for.get(c["rule"].id, ()):
+                shared = tuple(sorted((v, x) for v, x in c["binding"].items() if v in _variables(o.body)))
+                if (o.id, shared) not in tested:
+                    tested[(o.id, shared)] = bool(join(cs, o.body, dict(shared), readable, formed))
+                if tested[(o.id, shared)]:
+                    matched.add(o.id)
+            c["overturned_by"] = sorted(matched)
+        formed_so_far = formed.total
         fixed = [c for c in cands if c["rule"].kind == "fixed"]
         clash = sorted({x["rule"].id for x in fixed for y in fixed if _conflict(cs, x["head"], y["head"])})
         if clash:
             raise RunError({"code": "fixed-conflict", "stage": s, "rules": clash})
-        defaults = [c for c in cands if c["rule"].kind == "default"]
         for c in defaults:
-            c["overturned_by"] = sorted({o.id for o in cs.overturns_for.get(c["rule"].id, ())
-                                         if bindings(cs, o.body, c["binding"], readable)})
             c["blocked_by"] = [] if c["overturned_by"] else sorted(
                 {f["rule"].id for f in fixed if _conflict(cs, f["head"], c["head"])})
         surviving = [c for c in defaults if not c["overturned_by"] and not c["blocked_by"]]
@@ -1299,7 +1342,7 @@ def run(cs, facts):
         for rec in records:
             name = UNDECIDED + rec["conflict"]
             readable[name].add((name,) + tuple(rec["key"]))
-    return Run(cs, frozenset(given), trace)
+    return Run(cs, frozenset(given), trace, formed_so_far)
 
 
 # ---------------------------------------------------------------------------

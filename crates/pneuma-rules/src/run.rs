@@ -322,72 +322,273 @@ impl Serialize for Run<'_> {
 /// Variables and their values.
 pub(crate) type Binding = BTreeMap<String, String>;
 
+/// The readable atoms of one predicate or built-in, each once, with an
+/// index from each argument position's values to the atoms holding them
+/// there.
+#[derive(Clone, Debug, Default)]
+struct Known {
+    atoms: Vec<Atom>,
+    seen: BTreeSet<Atom>,
+    at: Vec<BTreeMap<String, Vec<usize>>>,
+}
+
 /// What a stage's rules read, by predicate or built-in name: the facts,
 /// and what earlier stages held or left undecided.
-pub(crate) type Readable = BTreeMap<String, BTreeSet<Atom>>;
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Readable {
+    by_name: BTreeMap<String, Known>,
+}
+
+impl Readable {
+    /// Nothing readable.
+    pub(crate) fn new() -> Readable {
+        Readable::default()
+    }
+
+    /// Add one atom, once.
+    fn add(&mut self, atom: &Atom) {
+        let known = self
+            .by_name
+            .entry(atom.predicate().to_string())
+            .or_default();
+        if !known.seen.insert(atom.clone()) {
+            return;
+        }
+        let i = known.atoms.len();
+        for (p, value) in atom.args().iter().enumerate() {
+            if known.at.len() <= p {
+                known.at.push(BTreeMap::new());
+            }
+            if let Some(index) = known.at.get_mut(p) {
+                index.entry(value.clone()).or_default().push(i);
+            }
+        }
+        known.atoms.push(atom.clone());
+    }
+
+    /// The readable atoms an atom can match under a binding: those of its
+    /// name holding, at the position of a constant or bound variable that
+    /// the fewest of them hold, that value; every atom of its name when no
+    /// position is fixed.
+    fn probe<'r>(&'r self, atom: &Atom, binding: &Binding) -> Probe<'r> {
+        let none = Probe {
+            atoms: &[],
+            picks: None,
+            next: 0,
+        };
+        let Some(known) = self.by_name.get(atom.predicate()) else {
+            return none;
+        };
+        let mut best: Option<&'r [usize]> = None;
+        for (p, arg) in atom.args().iter().enumerate() {
+            let value = if is_var(arg) {
+                match binding.get(arg) {
+                    Some(value) => value,
+                    None => continue,
+                }
+            } else {
+                arg
+            };
+            let Some(picks) = known.at.get(p).and_then(|index| index.get(value)) else {
+                return none;
+            };
+            if best.is_none_or(|b| picks.len() < b.len()) {
+                best = Some(picks);
+            }
+        }
+        Probe {
+            atoms: &known.atoms,
+            picks: best.map(|b| b.iter()),
+            next: 0,
+        }
+    }
+}
+
+/// The atoms [`Readable::probe`] picks.
+struct Probe<'r> {
+    atoms: &'r [Atom],
+    picks: Option<std::slice::Iter<'r, usize>>,
+    next: usize,
+}
+
+impl<'r> Iterator for Probe<'r> {
+    type Item = &'r Atom;
+
+    fn next(&mut self) -> Option<&'r Atom> {
+        match &mut self.picks {
+            Some(picks) => picks.next().and_then(|&i| self.atoms.get(i)),
+            None => {
+                let atom = self.atoms.get(self.next);
+                self.next += 1;
+                atom
+            }
+        }
+    }
+}
 
 /// Add atoms to what later stages read.
 pub(crate) fn add_readable<'a>(readable: &mut Readable, atoms: impl IntoIterator<Item = &'a Atom>) {
     for atom in atoms {
-        readable
-            .entry(atom.predicate().to_string())
-            .or_default()
-            .insert(atom.clone());
+        readable.add(atom);
     }
 }
 
+/// Extend a binding in place so that a pattern matches a readable atom of
+/// its arity, pushing each variable it binds onto `added`; false at the
+/// first argument that differs. The caller removes what was added.
+fn extend<'p>(pattern: &'p Atom, known: &Atom, b: &mut Binding, added: &mut Vec<&'p str>) -> bool {
+    for (arg, value) in pattern.args().iter().zip(known.args()) {
+        if !is_var(arg) {
+            if arg != value {
+                return false;
+            }
+        } else if let Some(bound) = b.get(arg) {
+            if bound != value {
+                return false;
+            }
+        } else {
+            b.insert(arg.clone(), value.clone());
+            added.push(arg);
+        }
+    }
+    true
+}
+
 /// Each extension of a binding under which an atom matches one readable
-/// atom (`_match`).
+/// atom (`_match`). Only the atoms the index picks are tried, and a
+/// binding is copied only once it matches.
 pub(crate) fn matches(atom: &Atom, binding: &Binding, readable: &Readable) -> Vec<Binding> {
     let mut out = Vec::new();
-    'known: for known in readable.get(atom.predicate()).into_iter().flatten() {
+    let mut b = binding.clone();
+    for known in readable.probe(atom, binding) {
         if known.args().len() != atom.args().len() {
             continue;
         }
-        let mut b = binding.clone();
-        for (arg, value) in atom.args().iter().zip(known.args()) {
-            if !is_var(arg) {
-                if arg != value {
-                    continue 'known;
-                }
-            } else if let Some(bound) = b.get(arg) {
-                if bound != value {
-                    continue 'known;
-                }
-            } else {
-                b.insert(arg.clone(), value.clone());
-            }
+        let mut added = Vec::new();
+        if extend(atom, known, &mut b, &mut added) {
+            out.push(b.clone());
         }
-        out.push(b);
+        for v in added {
+            b.remove(v);
+        }
     }
     out
 }
 
-/// Every binding, extending the given one, under which each predicate and
-/// built-in atom of a body matches and each comparison holds, each once
-/// and sorted (`bindings`). The atoms are joined one after another, so the
-/// work is bounded by the body's length.
-pub(crate) fn bindings(
+/// The bindings a stage's joins have formed, which `max_candidates`
+/// bounds (section 4.5). The count runs over the whole run, and a join
+/// stops as soon as it passes the limit.
+struct Formed {
+    total: usize,
+    limit: u64,
+    stage: u32,
+}
+
+impl Formed {
+    /// Count one more binding.
+    fn add(&mut self) -> Result<(), RunError> {
+        self.total = self.total.saturating_add(1);
+        if exceeds(self.total, self.limit) {
+            return Err(RunError::Limit {
+                limit: Limit::MaxCandidates,
+                stage: self.stage,
+            });
+        }
+        Ok(())
+    }
+}
+
+/// The variable a comparison tests.
+fn tested(test: &Atom) -> Option<&str> {
+    test.args().first().map(String::as_str)
+}
+
+/// One join's body, split into the atoms it matches, in the body's sorted
+/// order, and its comparisons.
+struct Join<'a> {
+    c: &'a Compiled,
+    atoms: Vec<&'a Atom>,
+    tests: Vec<&'a Atom>,
+    readable: &'a Readable,
+}
+
+impl Join<'_> {
+    /// Match atoms `i..` depth first, extending `b` in place. A binding
+    /// that matches the next atom, and under which each comparison whose
+    /// variable it has just bound holds, is counted, then extended; one
+    /// that matches every atom is kept.
+    fn walk(
+        &self,
+        i: usize,
+        b: &mut Binding,
+        formed: &mut Formed,
+        out: &mut BTreeSet<Binding>,
+    ) -> Result<(), RunError> {
+        let Some(&atom) = self.atoms.get(i) else {
+            out.insert(b.clone());
+            return Ok(());
+        };
+        for known in self.readable.probe(atom, b) {
+            if known.args().len() != atom.args().len() {
+                continue;
+            }
+            let mut added = Vec::new();
+            let fits = extend(atom, known, b, &mut added)
+                && self
+                    .tests
+                    .iter()
+                    .filter(|t| tested(t).is_some_and(|v| added.contains(&v)))
+                    .all(|t| holds(self.c, t, b));
+            let step = if fits {
+                formed.add().and_then(|()| self.walk(i + 1, b, formed, out))
+            } else {
+                Ok(())
+            };
+            for v in added {
+                b.remove(v);
+            }
+            step?;
+        }
+        Ok(())
+    }
+}
+
+/// Every binding, extending `start`, under which each predicate and
+/// built-in atom of a body matches and each comparison holds, each once and
+/// sorted (`join`). The atoms are matched depth first in the body's sorted
+/// order, each comparison tested as soon as its variable is bound, and
+/// each binding the join forms is counted (section 4.5): one for each
+/// binding of the first i atoms, from the first atom to the last, under
+/// which they match and every comparison whose variable is bound holds,
+/// or the start binding when the body has no atom to match. A start that
+/// fails a comparison forms nothing.
+fn join(
     c: &Compiled,
     body: &BTreeSet<Atom>,
     start: &Binding,
     readable: &Readable,
-) -> BTreeSet<Binding> {
-    let mut partial = vec![start.clone()];
-    for atom in body.iter().filter(|a| !a.is_comparison()) {
-        partial = partial
-            .iter()
-            .flat_map(|b| matches(atom, b, readable))
-            .collect();
+    formed: &mut Formed,
+) -> Result<BTreeSet<Binding>, RunError> {
+    let join = Join {
+        c,
+        atoms: body.iter().filter(|a| !a.is_comparison()).collect(),
+        tests: body.iter().filter(|a| a.is_comparison()).collect(),
+        readable,
+    };
+    let mut out = BTreeSet::new();
+    let fits = join
+        .tests
+        .iter()
+        .filter(|t| tested(t).is_some_and(|v| start.contains_key(v)))
+        .all(|t| holds(c, t, start));
+    if !fits {
+        return Ok(out);
     }
-    partial
-        .into_iter()
-        .filter(|b| {
-            body.iter()
-                .filter(|a| a.is_comparison())
-                .all(|t| holds(c, t, b))
-        })
-        .collect()
+    if join.atoms.is_empty() {
+        formed.add()?;
+    }
+    join.walk(0, &mut start.clone(), formed, &mut out)?;
+    Ok(out)
 }
 
 /// Two decimals without leading zeros, compared as the integers they
@@ -456,14 +657,19 @@ struct Instance<'r> {
 }
 
 /// Every instance of every rule whose head is of stage `s`, rules by id and
-/// each rule's bindings sorted.
-fn instances<'r>(c: &'r Compiled, s: u32, readable: &Readable) -> Vec<Instance<'r>> {
+/// each rule's bindings sorted, each binding its joins form counted.
+fn instances<'r>(
+    c: &'r Compiled,
+    s: u32,
+    readable: &Readable,
+    formed: &mut Formed,
+) -> Result<Vec<Instance<'r>>, RunError> {
     let mut out = Vec::new();
     for rule in c.rules().values() {
         if c.stage(rule.head.predicate()) != Some(s) {
             continue;
         }
-        for binding in bindings(c, &rule.body, &Binding::new(), readable) {
+        for binding in join(c, &rule.body, &Binding::new(), readable, formed)? {
             let mut body: Vec<Atom> = rule.body.iter().map(|a| instantiate(a, &binding)).collect();
             body.sort();
             out.push(Instance {
@@ -474,7 +680,49 @@ fn instances<'r>(c: &'r Compiled, s: u32, readable: &Readable) -> Vec<Instance<'
             });
         }
     }
-    out
+    Ok(out)
+}
+
+/// For each instance, the overturn conditions that match it (section 4.2,
+/// step 3); none for a fixed instance. Each condition is joined once per
+/// binding a default instance gives the condition's variables, and every
+/// binding that join forms is counted (section 4.5).
+fn overturned<'c>(
+    c: &'c Compiled,
+    cands: &[Instance<'_>],
+    readable: &Readable,
+    formed: &mut Formed,
+) -> Result<Vec<BTreeSet<&'c str>>, RunError> {
+    let mut tested: BTreeMap<(&str, Binding), bool> = BTreeMap::new();
+    let mut out = Vec::with_capacity(cands.len());
+    for x in cands {
+        let mut by = BTreeSet::new();
+        if x.rule.kind == RuleKind::Default {
+            for o in c.overturns_for(&x.rule.id) {
+                let vars: BTreeSet<&str> = o.body.iter().flat_map(Atom::variables).collect();
+                let shared: Binding = x
+                    .binding
+                    .iter()
+                    .filter(|(v, _)| vars.contains(v.as_str()))
+                    .map(|(v, value)| (v.clone(), value.clone()))
+                    .collect();
+                let key = (o.id.as_str(), shared);
+                let hit = match tested.get(&key) {
+                    Some(&hit) => hit,
+                    None => {
+                        let hit = !join(c, &o.body, &key.1, readable, formed)?.is_empty();
+                        tested.insert(key, hit);
+                        hit
+                    }
+                };
+                if hit {
+                    by.insert(o.id.as_str());
+                }
+            }
+        }
+        out.push(by);
+    }
+    Ok(out)
 }
 
 /// Run a compiled set over its facts (section 4). The facts carry the set
@@ -494,17 +742,19 @@ pub fn run<'c>(facts: &Facts<'c>) -> Result<Run<'c>, RunError> {
     add_readable(&mut readable, &facts.atoms);
     let mut trace = Trace::default();
     let mut held_so_far: BTreeSet<Atom> = BTreeSet::new();
-    let mut candidates_so_far: usize = 0;
+    let mut formed_so_far: usize = 0;
     for s in 1..=c.stages() {
-        let cands = instances(c, s, &readable);
-        candidates_so_far += cands.len();
-        if exceeds(candidates_so_far, limits.max_candidates) {
-            return Err(RunError::Limit {
-                limit: Limit::MaxCandidates,
-                stage: s,
-            });
-        }
-        let stage = decide(c, s, &cands, &readable)?;
+        // Every binding the stage's joins form counts against
+        // max_candidates, before the fixed rules are compared (4.5).
+        let mut formed = Formed {
+            total: formed_so_far,
+            limit: limits.max_candidates,
+            stage: s,
+        };
+        let cands = instances(c, s, &readable, &mut formed)?;
+        let overturned_by = overturned(c, &cands, &readable, &mut formed)?;
+        formed_so_far = formed.total;
+        let stage = decide(c, s, &cands, &overturned_by)?;
         held_so_far.extend(stage.held.iter().cloned());
         if exceeds(held_so_far.len(), limits.max_held) {
             return Err(RunError::Limit {
@@ -524,13 +774,14 @@ pub fn run<'c>(facts: &Facts<'c>) -> Result<Run<'c>, RunError> {
     })
 }
 
-/// One stage's fixed rules, overturn conditions, blocking, outranking and
-/// undecided records, as its trace entry (section 4.2 to 4.4).
+/// One stage's fixed rules, blocking, outranking and undecided records,
+/// as its trace entry (section 4.2 to 4.4), given which overturn
+/// conditions match each instance.
 fn decide(
     c: &Compiled,
     s: u32,
     cands: &[Instance<'_>],
-    readable: &Readable,
+    overturned_by: &[BTreeSet<&str>],
 ) -> Result<Stage, RunError> {
     let fixed: Vec<&Instance<'_>> = cands
         .iter()
@@ -554,14 +805,8 @@ fn decide(
         if x.rule.kind == RuleKind::Fixed {
             continue;
         }
-        let overturned_by: BTreeSet<&str> = c
-            .overturns_for(&x.rule.id)
-            .iter()
-            .filter(|o| !bindings(c, &o.body, &x.binding, readable).is_empty())
-            .map(|o| o.id.as_str())
-            .collect();
-        if !overturned_by.is_empty() {
-            refused.insert(i, (Fate::Overturned, overturned_by));
+        if let Some(by) = overturned_by.get(i).filter(|by| !by.is_empty()) {
+            refused.insert(i, (Fate::Overturned, by.clone()));
             continue;
         }
         let blocked_by: BTreeSet<&str> = fixed
@@ -798,6 +1043,103 @@ rule = [{{ id = "r", kind = "default", head = ["p", "?c"], body = [["n", "?c"], 
         );
         assert!(matches(&Atom::new(["link", "t2", "?y"]), &Binding::new(), &readable).is_empty());
         assert!(matches(&Atom::new(["none", "?y"]), &Binding::new(), &readable).is_empty());
+    }
+
+    #[test]
+    fn a_probe_tries_the_fewest_atoms_a_fixed_position_allows() {
+        let mut readable = Readable::new();
+        let known = [
+            Atom::new(["link", "t1", "t1"]),
+            Atom::new(["link", "t1", "t2"]),
+            Atom::new(["link", "t2", "t1"]),
+            Atom::new(["link", "t3", "t1"]),
+            Atom::new(["link", "t2"]),
+        ];
+        add_readable(&mut readable, &known);
+        add_readable(&mut readable, &known[..1]);
+        let tried = |parts: &[&str], binding: &Binding| -> Vec<Atom> {
+            readable
+                .probe(&Atom::new(parts.iter().copied()), binding)
+                .cloned()
+                .collect()
+        };
+        let none = Binding::new();
+        assert_eq!(tried(&["link", "?x", "?y"], &none), known);
+        assert_eq!(tried(&["link", "?x", "t2"], &none), [known[1].clone()]);
+        assert_eq!(
+            tried(&["link", "t1", "t1"], &none),
+            [known[0].clone(), known[1].clone()]
+        );
+        assert_eq!(
+            tried(&["link", "?x", "t1"], &none),
+            [known[0].clone(), known[2].clone(), known[3].clone()]
+        );
+        let bound: Binding = [("?x".to_string(), "t3".to_string())].into();
+        assert_eq!(tried(&["link", "?x", "t1"], &bound), [known[3].clone()]);
+        // Of two groups of one size, the first position's.
+        assert_eq!(tried(&["link", "t3", "t2"], &none), [known[3].clone()]);
+        assert!(tried(&["link", "t9", "?y"], &none).is_empty());
+        assert!(tried(&["none", "?y"], &none).is_empty());
+    }
+
+    #[test]
+    fn a_join_counts_what_it_forms_and_stops_past_the_limit() {
+        let c = set("k = 2");
+        let mut readable = Readable::new();
+        for n in 1..=5 {
+            add_readable(
+                &mut readable,
+                &[
+                    Atom::new(["a".to_string(), n.to_string()]),
+                    Atom::new(["b".to_string(), n.to_string()]),
+                ],
+            );
+        }
+        let body: BTreeSet<Atom> = [Atom::new(["a", "?x"]), Atom::new(["b", "?y"])].into();
+        let formed_by = |limit: u64| {
+            let mut formed = Formed {
+                total: 0,
+                limit,
+                stage: 3,
+            };
+            let out = join(&c, &body, &Binding::new(), &readable, &mut formed);
+            (out.map(|b| b.len()), formed.total)
+        };
+        // 5 bindings of `a`, then 25 of both.
+        assert_eq!(formed_by(30), (Ok(25), 30));
+        let past = RunError::Limit {
+            limit: Limit::MaxCandidates,
+            stage: 3,
+        };
+        assert_eq!(formed_by(29), (Err(past.clone()), 30));
+        assert_eq!(formed_by(7), (Err(past), 8));
+
+        // A comparison is tested as soon as its variable is bound, so a
+        // binding that fails it is not counted; a body with no atom to
+        // match counts its start.
+        let tested: BTreeSet<Atom> =
+            [Atom::new(["a", "?c"]), Atom::new(["at-least", "?c", "k"])].into();
+        let mut formed = Formed {
+            total: 10,
+            limit: 100,
+            stage: 1,
+        };
+        let out = join(&c, &tested, &Binding::new(), &readable, &mut formed);
+        assert_eq!(out.map(|b| b.len()), Ok(4));
+        assert_eq!(formed.total, 14);
+        let out = join(
+            &c,
+            &BTreeSet::new(),
+            &Binding::new(),
+            &readable,
+            &mut formed,
+        );
+        assert_eq!(out.map(|b| b.len()), Ok(1));
+        assert_eq!(formed.total, 15);
+        let low: Binding = [("?c".to_string(), "1".to_string())].into();
+        let out = join(&c, &tested, &low, &readable, &mut formed);
+        assert_eq!(out.map(|b| b.len()), Ok(0));
+        assert_eq!(formed.total, 15);
     }
 
     #[test]

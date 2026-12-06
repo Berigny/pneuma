@@ -4283,6 +4283,579 @@
       }
     },
     {
+      "name": "X11-join",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x11-join/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 15, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"], [\"b\", \"?u\"], [\"c\", \"?t\", \"?u\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "t1"
+          ],
+          [
+            "a",
+            "t2"
+          ],
+          [
+            "a",
+            "t3"
+          ],
+          [
+            "b",
+            "t1"
+          ],
+          [
+            "b",
+            "t2"
+          ],
+          [
+            "b",
+            "t3"
+          ],
+          [
+            "b",
+            "t4"
+          ],
+          [
+            "c",
+            "t1",
+            "t4"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x11-join/0",
+        "hash": "sha256:654c444a85f552f719d039c8caf1030fb65c89ab451c1b44882d6344038308e0",
+        "lints": [],
+        "run": {
+          "error": {
+            "code": "limit",
+            "limit": "max_candidates",
+            "stage": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "X11-join-at-limit",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x11-join/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 16, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"], [\"b\", \"?u\"], [\"c\", \"?t\", \"?u\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "t1"
+          ],
+          [
+            "a",
+            "t2"
+          ],
+          [
+            "a",
+            "t3"
+          ],
+          [
+            "b",
+            "t1"
+          ],
+          [
+            "b",
+            "t2"
+          ],
+          [
+            "b",
+            "t3"
+          ],
+          [
+            "b",
+            "t4"
+          ],
+          [
+            "c",
+            "t1",
+            "t4"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x11-join/0",
+        "hash": "sha256:889a9e373ff2666b0a3b6b5438a4002f14a0032f3a2c253a8e48d9cdc5b38eb3",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "x",
+              "t1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t1"
+                    ],
+                    [
+                      "b",
+                      "t4"
+                    ],
+                    [
+                      "c",
+                      "t1",
+                      "t4"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "t1"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "X11-overturn",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x11-overturn/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 11, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"a\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\", \"?v\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rx\"], body = [[\"b\", \"?u\"], [\"c\", \"?t\", \"?u\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "t1",
+            "t1"
+          ],
+          [
+            "a",
+            "t1",
+            "t2"
+          ],
+          [
+            "a",
+            "t2",
+            "t1"
+          ],
+          [
+            "b",
+            "t1"
+          ],
+          [
+            "b",
+            "t2"
+          ],
+          [
+            "b",
+            "t3"
+          ],
+          [
+            "b",
+            "t4"
+          ],
+          [
+            "c",
+            "t1",
+            "t4"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x11-overturn/0",
+        "hash": "sha256:a7c28c277ce235a0f554403925a92452de7ef674044cc1b965e19c4cd2796b2e",
+        "lints": [],
+        "run": {
+          "error": {
+            "code": "limit",
+            "limit": "max_candidates",
+            "stage": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "X11-overturn-at-limit",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x11-overturn/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 12, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"a\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\", \"?v\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rx\"], body = [[\"b\", \"?u\"], [\"c\", \"?t\", \"?u\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "t1",
+            "t1"
+          ],
+          [
+            "a",
+            "t1",
+            "t2"
+          ],
+          [
+            "a",
+            "t2",
+            "t1"
+          ],
+          [
+            "b",
+            "t1"
+          ],
+          [
+            "b",
+            "t2"
+          ],
+          [
+            "b",
+            "t3"
+          ],
+          [
+            "b",
+            "t4"
+          ],
+          [
+            "c",
+            "t1",
+            "t4"
+          ]
+        ],
+        "why_not": [
+          {
+            "rule": "rx",
+            "head": [
+              "x",
+              "t1"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x11-overturn/0",
+        "hash": "sha256:ce5f3f77dd86fce9b3b3a16339804eb4f1d018e2241337d930904062c3d526e7",
+        "lints": [],
+        "run": {
+          "held": [
+            [
+              "x",
+              "t2"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t1",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1"
+                  ]
+                },
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t1"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t1",
+                      "t2"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1"
+                  ]
+                },
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "t2"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "t2",
+                      "t1"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "t2"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "a",
+                    "t1",
+                    "t1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "o1"
+                ]
+              },
+              {
+                "body": [
+                  [
+                    "a",
+                    "t1",
+                    "t2"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "o1"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "X11-overturn-clash",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x11-overturn/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 13, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"a\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"d\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\", \"?v\"]] },",
+          "  { id = \"f1\", kind = \"fixed\", head = [\"y\", \"?t\", \"one\"], body = [[\"d\", \"?t\"]] },",
+          "  { id = \"f2\", kind = \"fixed\", head = [\"y\", \"?t\", \"two\"], body = [[\"d\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rx\"], body = [[\"b\", \"?u\"], [\"c\", \"?t\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"yc\", predicate = \"y\", key = [0] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "t1",
+            "t1"
+          ],
+          [
+            "a",
+            "t1",
+            "t2"
+          ],
+          [
+            "a",
+            "t2",
+            "t1"
+          ],
+          [
+            "b",
+            "t1"
+          ],
+          [
+            "b",
+            "t2"
+          ],
+          [
+            "b",
+            "t3"
+          ],
+          [
+            "b",
+            "t4"
+          ],
+          [
+            "c",
+            "t1",
+            "t4"
+          ],
+          [
+            "d",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x11-overturn/0",
+        "hash": "sha256:913c8144909973f26dbeeb28648dabcca9d629d2e4694bcea876b15524a3fe23",
+        "lints": [],
+        "run": {
+          "error": {
+            "code": "limit",
+            "limit": "max_candidates",
+            "stage": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "X11-overturn-clash-d",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-x11-overturn/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 13, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"a\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"c\", args = [\"enum:thing\", \"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"d\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"y\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\", \"?v\"]] },",
+          "  { id = \"f1\", kind = \"fixed\", head = [\"y\", \"?t\", \"one\"], body = [[\"d\", \"?t\"]] },",
+          "  { id = \"f2\", kind = \"fixed\", head = [\"y\", \"?t\", \"two\"], body = [[\"d\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rx\"], body = [[\"b\", \"?u\"], [\"c\", \"?t\", \"?u\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"yc\", predicate = \"y\", key = [0] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "d",
+            "t1"
+          ]
+        ]
+      },
+      "expect": {
+        "id": "pneuma-rules-x11-overturn/0",
+        "hash": "sha256:913c8144909973f26dbeeb28648dabcca9d629d2e4694bcea876b15524a3fe23",
+        "lints": [],
+        "run": {
+          "error": {
+            "code": "fixed-conflict",
+            "stage": 1,
+            "rules": [
+              "f1",
+              "f2"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "X13-outranks",
       "input": {
         "rules": [

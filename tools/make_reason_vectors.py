@@ -209,6 +209,31 @@ def chain(max_candidates):
 X11 = chain(4)
 X11_AT_LIMIT = chain(5)
 
+
+def join_work(max_candidates):
+    """One rule whose join forms 16 bindings on X11-join's facts, 3, then
+    12, then 1, for its one candidate."""
+    return ruleset("x11-join", given("a", "b") + given("c", args=(T, T)) + derived("x"),
+                   [rule("rx", ["x", "?t"], ["a", "?t"], ["b", "?u"], ["c", "?t", "?u"])],
+                   limits=(100, max_candidates, 100))
+
+
+def overturn_work(max_candidates, clash=False):
+    """A rule whose three candidates on X11-overturn's facts give two
+    bindings to the variables of an overturn condition, whose joins form 5
+    and 4; with `clash`, two fixed rules that clash when d holds."""
+    preds = given("b") + given("a", "c", args=(T, T)) + derived("x")
+    rules = [rule("rx", ["x", "?t"], ["a", "?t", "?v"])]
+    more = {}
+    if clash:
+        preds += given("d") + derived("y", args=(T, "enum:choice"))
+        rules += [rule("f1", ["y", "?t", "one"], ["d", "?t"], kind="fixed"),
+                  rule("f2", ["y", "?t", "two"], ["d", "?t"], kind="fixed")]
+        more = {"conflicts": [functional("yc", "y", [0])], "enums": (THING, CHOICE)}
+    return ruleset("x11-overturn", preds, rules, [overturn("o1", ["rx"], ["b", "?u"], ["c", "?t", "?u"])],
+                   limits=(100, max_candidates, 100), **more)
+
+
 X13_OUTRANKS = ruleset("x13-outranks", given("a") + derived("p"), [rule("r1", ["p", "?t"], ["a", "?t"])],
                        outranks=ranks(("r1", "zz")))
 X13_TARGET = ruleset("x13-target", given("a", "b") + derived("p"), [rule("r1", ["p", "?t"], ["a", "?t"])],
@@ -416,6 +441,12 @@ def refusal(*fates):
     return {"reason": "refused", "fates": list(fates)}
 
 
+X11_JOIN_FACTS = [A("a", "t1"), A("a", "t2"), A("a", "t3"), A("b", "t1"), A("b", "t2"), A("b", "t3"), A("b", "t4"),
+                  A("c", "t1", "t4")]
+X11_OVERTURN_FACTS = [A("a", "t1", "t1"), A("a", "t1", "t2"), A("a", "t2", "t1"), A("b", "t1"), A("b", "t2"),
+                      A("b", "t3"), A("b", "t4"), A("c", "t1", "t4")]
+
+
 # Each case: name, rule set lines, facts, why atoms, why-not queries, and its
 # claims. A claim of "held" is the whole held set; "undecided" the whole
 # list as (conflict, key, rules); "error" the whole error; "lints" the whole
@@ -488,6 +519,18 @@ CASES = [
     ("X11", X11, [A("a", "t1")], [], [], {"error": {"code": "limit", "limit": "max_candidates", "stage": 5}}),
     ("X11-at-limit", X11_AT_LIMIT, [A("a", "t1")], [], [],
      held(A("c1", "t1"), A("c2", "t1"), A("c3", "t1"), A("c4", "t1"), A("c5", "t1"))),
+    ("X11-join", join_work(15), X11_JOIN_FACTS, [], [],
+     {"error": {"code": "limit", "limit": "max_candidates", "stage": 1}}),
+    ("X11-join-at-limit", join_work(16), X11_JOIN_FACTS, [], [], held(A("x", "t1"))),
+    ("X11-overturn", overturn_work(11), X11_OVERTURN_FACTS, [], [],
+     {"error": {"code": "limit", "limit": "max_candidates", "stage": 1}}),
+    ("X11-overturn-at-limit", overturn_work(12), X11_OVERTURN_FACTS, [], [("rx", A("x", "t1"))],
+     {**held(A("x", "t2")),
+      "why_not": [refusal(("overturned", "overturned_by", ["o1"]), ("overturned", "overturned_by", ["o1"]))]}),
+    ("X11-overturn-clash", overturn_work(13, clash=True), X11_OVERTURN_FACTS + [A("d", "t1")], [], [],
+     {"error": {"code": "limit", "limit": "max_candidates", "stage": 1}}),
+    ("X11-overturn-clash-d", overturn_work(13, clash=True), [A("d", "t1")], [], [],
+     {"error": {"code": "fixed-conflict", "stage": 1, "rules": ["f1", "f2"]}}),
     ("X13-outranks", X13_OUTRANKS, [], [], [], refused(("unknown-rule", "outranks:r1>zz"))),
     ("X13-target", X13_TARGET, [], [], [], refused(("unknown-rule", "overturn:o1"))),
     ("X14", X14, [], [], [], refused(("duplicate-id", "rule:r1"))),
@@ -1589,8 +1632,7 @@ def random_case(index):
         except reason.RunError:
             pass
         else:
-            totals = {"max_facts": len(r.facts), "max_held": len(r.held()),
-                      "max_candidates": sum(len(st["candidates"]) for st in r.trace)}
+            totals = {"max_facts": len(r.facts), "max_held": len(r.held()), "max_candidates": r.formed}
             name = rng.choice(reason.LIMITS)
             spec["limits"] = [(n, max(0, totals[n] - rng.randrange(2)) if n == name else v)
                               for n, v in spec["limits"]]

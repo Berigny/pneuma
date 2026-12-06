@@ -1047,7 +1047,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 10, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -1105,7 +1105,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-2/0",
-        "hash": "sha256:fe4d9a3630833d72de1181b0538e4dadbc226294dd9d8b6e30c4c98edd72388b",
+        "hash": "sha256:e1a75ba10054af9c0c46388e87b8675efaf01dbbb9b3b0d2de67b2b960e2c346",
         "lints": [],
         "run": {
           "held": [
@@ -3229,7 +3229,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '1', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 24, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 38, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'inferred' },",
@@ -3307,7 +3307,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-11/0",
-        "hash": "sha256:2488199a1ed603bb2d75cdfea7f48aa7330f2814225fc46aee5c88dd245cbc80",
+        "hash": "sha256:2cc62fea31121a6dfc2c9143004b3b1b97447aee39611773e6629f25cbe24959",
         "lints": [],
         "run": {
           "error": {
@@ -15925,7 +15925,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '1', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 10, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 30, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:thing'], origin = 'inferred', model_writable = true },",
@@ -16005,7 +16005,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-56/0",
-        "hash": "sha256:66e86a164306aaf41204a0d0b04477e3693b178eb556a17c989291eb26ed8ece",
+        "hash": "sha256:e27d76f28a33b5b2afcc551945a41f4d6bf69d191060c8fb92d55de79ad59f79",
         "lints": [],
         "run": {
           "held": [
@@ -24718,7 +24718,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '3', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
@@ -24784,13 +24784,13 @@
       },
       "expect": {
         "id": "pneuma-rules-random-90/0",
-        "hash": "sha256:1e429566df4f269345daa3758e1d94b6423468110671f85249fe0e7c804b1f92",
+        "hash": "sha256:8c7ecdb264915e908e13793ebb5a98002ff36e93f3712f9cc2703415ba9ae7e5",
         "lints": [],
         "run": {
           "error": {
             "code": "limit",
             "limit": "max_candidates",
-            "stage": 1
+            "stage": 2
           }
         }
       }
@@ -29657,7 +29657,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '4', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'count'], origin = 'checked' },",
@@ -29720,7 +29720,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-106/0",
-        "hash": "sha256:3977f0f7ebcbdb198595445dcd46cb4fd40031bd40ce98da5bf41e07da6a5a45",
+        "hash": "sha256:52c05459f25facf21e672864970f181e81233ac663304c2be7eec44f38200c85",
         "lints": [],
         "run": {
           "held": [],
@@ -30216,7 +30216,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '2', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 3, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -30248,7 +30248,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-108/0",
-        "hash": "sha256:ee99ba696342ef7c46d526e10cd0d9e8629bd91c309e4100d0a4702d71404a66",
+        "hash": "sha256:6695bfd3f5f9def2cc4ed68dfe89a2f6b66a639a1547dc2ff195aa52a04006ee",
         "lints": [],
         "run": {
           "error": {
@@ -30267,7 +30267,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '2', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 23, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 47, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -30370,7 +30370,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-109/0",
-        "hash": "sha256:0407256dbf14b138e94939bc76b4cef08da353096c53c0330c32b60763fa71cf",
+        "hash": "sha256:9c3b04f3eb35074b6546dd46819f8c051f29e98002df8c7ed0de5681a3fc4d36",
         "lints": [],
         "run": {
           "held": [
@@ -55058,7 +55058,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -55125,7 +55125,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-192/0",
-        "hash": "sha256:3994dd1d0e9b7594fa87eef0301e8cba9b05cc37603d62664e62ecc5225fc030",
+        "hash": "sha256:1354d57e50e6216f240cc9f67c447fc5af38a03b9be1ac3a19d0d765483cb56b",
         "lints": [],
         "run": {
           "error": {
@@ -83099,7 +83099,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '2', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 41, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 62, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -83161,7 +83161,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-282/0",
-        "hash": "sha256:0ffb5a8bed7493b62ab6e8cdcd6cc1420532fb419d4ef3457dbe2593e63c856f",
+        "hash": "sha256:8582a52ad2239f8f6982158c3477a6e9e327006067eeb0e6161ac32db2f793de",
         "lints": [],
         "run": {
           "error": {
@@ -87036,7 +87036,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '3', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 3, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -87086,7 +87086,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-301/0",
-        "hash": "sha256:8ec3558654cd173eb881ddebaa45de2aac750b585741198738013df496fc4ace",
+        "hash": "sha256:ea1d0915e01924c6ee23d724df3416bf78e90b4c005b4e84511f626173355ebb",
         "lints": [],
         "run": {
           "held": [
@@ -91580,7 +91580,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '2', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 9, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked', model_writable = true },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -91652,7 +91652,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-313/0",
-        "hash": "sha256:51d7a51b85d9577861eea00781cd8063b3f751799de1a0173ef9c397a5e11442",
+        "hash": "sha256:ec88d24a211a47e5cb94265fe23ef289db3cd81e8767df655903c7ac53acb74d",
         "lints": [],
         "run": {
           "held": [
@@ -102410,7 +102410,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '0', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -102457,7 +102457,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-359/0",
-        "hash": "sha256:5dd30765e30392a3d2acbf839bc442054ebd37597d028bcf3517493c55a18d47",
+        "hash": "sha256:9e1d90aa14bf1c69fafe1005df91a16e8e0b06a9f8f2674af334e6f5c5e3f84f",
         "lints": [],
         "run": {
           "held": [
@@ -113578,7 +113578,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '2', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 10, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 13, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
@@ -113647,7 +113647,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-395/0",
-        "hash": "sha256:90fb68d5643a06d0f04cb81c7181945ce103a9be76f82432e2f01c83b9b22c01",
+        "hash": "sha256:111a4c138472897ddbb5c84e46a0c3d08d29b96a7d51a2d9a4b00cec4845879e",
         "lints": [],
         "run": {
           "held": [
@@ -115924,7 +115924,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '1', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 39, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 51, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing', 'enum:thing'], origin = 'derived' },",
@@ -116008,7 +116008,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-402/0",
-        "hash": "sha256:c2a2d44f74daac39f7196ede461595cf20e7e6ccfb27a84d6e847fc0edb7e78d",
+        "hash": "sha256:c576ec06d450143f267871e0e4ba7b44595a1302505e0032d6bb643d54331ec3",
         "lints": [],
         "run": {
           "error": {
@@ -121526,7 +121526,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '3', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:thing'], origin = 'checked' },",
@@ -121580,7 +121580,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-421/0",
-        "hash": "sha256:bb9d060916b3a66bc23d266a403d2db16c88669b0a5bfb3073cb14b0b9974e45",
+        "hash": "sha256:13e65596827a480cdab3b93d8fac52e242acc4797e399f42396880aab42fc514",
         "lints": [],
         "run": {
           "held": [],
@@ -130511,7 +130511,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '0', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing', 'enum:thing'], origin = 'checked', model_writable = true },",
@@ -130569,7 +130569,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-454/0",
-        "hash": "sha256:bfef86a24e3eb3ceb469ed77d9da4d0f8594f5eed856270f2d06cabd2d8dcfbf",
+        "hash": "sha256:c5199c64eb1899c1098e3e699209a16a87bf9f1a74fd2b81a3de9b63d902c4ee",
         "lints": [],
         "run": {
           "held": [
@@ -169689,7 +169689,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 13, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'inferred' },",
           "  { name = 'b', args = ['enum:thing', 'count'], origin = 'checked' },",
@@ -169775,7 +169775,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-586/0",
-        "hash": "sha256:4f2cdb60deae8661a25eaa38f9b8aad83db8a072bc4bfa17738b21d1d4a3c008",
+        "hash": "sha256:f1230561b776f20a296d38fd44954b4c853aa1be5985fe3f5b5bbc0a138e7d1b",
         "lints": [],
         "run": {
           "held": [
@@ -172126,7 +172126,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '0', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 20, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 34, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -172206,7 +172206,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-592/0",
-        "hash": "sha256:02876c8c4a777f3879dae31cbe5d65073fd356e45ea080f21a9b56b8a3c500b8",
+        "hash": "sha256:29ef4c6e9134a808180172241661e67c9df504756370c7ce1b0790c8d6ace287",
         "lints": [],
         "run": {
           "held": [
@@ -185561,7 +185561,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '4', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 12, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 18, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -185622,7 +185622,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-639/0",
-        "hash": "sha256:eb0a3329f29b468eddc8ffa8374c5f0e70b8be4c6ee55624815c435627b64ea2",
+        "hash": "sha256:19d82c571549889ac00b181183da950278f84748e646e20c10be8b0056456fb7",
         "lints": [],
         "run": {
           "held": [
@@ -190130,7 +190130,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 7, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 16, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -190201,7 +190201,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-659/0",
-        "hash": "sha256:7422aee2b4c9ec924aec3ea69fff424763990876c1a178eb490ef3d24127899f",
+        "hash": "sha256:83457138a265c09be038bf5a13c5eede6e20b100d1b621160a25279b32f640b6",
         "lints": [],
         "run": {
           "held": [
@@ -209085,7 +209085,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 11, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 13, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'inferred' },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
@@ -209171,7 +209171,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-712/0",
-        "hash": "sha256:6f9b4884161b3969d3ef823e632a1d176c14e0bf81464d9f4cabf0cc793b95ff",
+        "hash": "sha256:751a55d87139480e05c272bef398bb4d318d973ec6f5fc3d2d341f988024ba3c",
         "lints": [],
         "run": {
           "held": [
@@ -229867,7 +229867,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '4', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 7, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -229911,7 +229911,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-777/0",
-        "hash": "sha256:13d632deb1aa7e571cdbef954a27c1f73e2a15425c9658855ca52e9251c8bacf",
+        "hash": "sha256:96e763529fc2d7bb02074af33344df099dc7e74f58c857dac59ae057a010abc0",
         "lints": [],
         "run": {
           "error": {
@@ -246619,7 +246619,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '1', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 11, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked', model_writable = true },",
@@ -246685,7 +246685,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-839/0",
-        "hash": "sha256:3428bad267f39065369371586a509c4f02bf29fba9f777dcc840e9ef7c445ff9",
+        "hash": "sha256:294cb5685d84d2a9a91ae666168815ce7a7e91a0cc7cc254af719d534e86201b",
         "lints": [],
         "run": {
           "held": [
@@ -247625,7 +247625,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '4', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 7, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -247667,13 +247667,13 @@
       },
       "expect": {
         "id": "pneuma-rules-random-845/0",
-        "hash": "sha256:0affee3777bc3cba8ae26296681713e427eff9986875530290ce91f9d10bcfd5",
+        "hash": "sha256:c2da12fbc831f1925faff01a83c2795de1834adcecfa9f138e7a46879ac0ebe5",
         "lints": [],
         "run": {
           "error": {
             "code": "limit",
             "limit": "max_candidates",
-            "stage": 1
+            "stage": 2
           }
         }
       }
@@ -249612,7 +249612,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 43, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 73, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -249683,7 +249683,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-853/0",
-        "hash": "sha256:2df8af5d00ee25f0b19fa9be8720de09bb244c62a4dceedccce5bd7f9e5e388a",
+        "hash": "sha256:bda2ffc95c4bbeee895a03c310da6a096a5df53ffa3ded8d90cebe6c56597960",
         "lints": [],
         "run": {
           "error": {
@@ -258241,7 +258241,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '0', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing', 'count'], origin = 'checked' },",
@@ -258282,7 +258282,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-883/0",
-        "hash": "sha256:e025859a495f942678785a56d3f41d1c304cbc1938a5cb90ff1118f1aba32d35",
+        "hash": "sha256:a56e865ad8d6dfc31b78bb1c32f9b06e7076713b1d2beed5c65ca02ee8394fb2",
         "lints": [],
         "run": {
           "error": {
@@ -262822,7 +262822,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '0', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -262855,7 +262855,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-902/0",
-        "hash": "sha256:269caf2c76a8ab85da57ee9f989a985da0fdffab8f98892a871bfbd26d348101",
+        "hash": "sha256:bcbc17612b806209e3c31068f0ed44c5267ebc28c8273049ea5d00fed5e9aa3b",
         "lints": [],
         "run": {
           "error": {
@@ -262874,7 +262874,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '4', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -262906,7 +262906,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-903/0",
-        "hash": "sha256:928d7e6e8d11cd35f345cb7d5f313594a1a2e2d3f78527fbbcd55929ec2288f4",
+        "hash": "sha256:a112d54eea9e44ea6f050795c53696a94fdec6f2ed73586250185e4452606d6d",
         "lints": [],
         "run": {
           "error": {
@@ -277819,7 +277819,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '2', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 13, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 30, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -277886,7 +277886,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-959/0",
-        "hash": "sha256:abf070832dd7e1a7ee73e6993979a388974f26b40f46e8e50581b522b7c16596",
+        "hash": "sha256:f5eaecf354525cce6e26af53c1815695531eb6f6e2775a6b8aa4f26614d878f8",
         "lints": [],
         "run": {
           "held": [],
@@ -287545,7 +287545,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '1', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -287602,7 +287602,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-996/0",
-        "hash": "sha256:c93c6087eebc2c277d3ff1abc79fdc6410a2862408947534837171e02b8874fc",
+        "hash": "sha256:5030c02d065bf82b5587c6416860f0ba2d900099399188b76268250020ca9f99",
         "lints": [],
         "run": {
           "held": [
@@ -294778,7 +294778,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '4', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 34, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 56, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -294867,7 +294867,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1025/0",
-        "hash": "sha256:e51bea709e55ddd522488cc50e057e97edfbd25524ab7a1f07e63572eb1bed3c",
+        "hash": "sha256:619a553b2fec931865a33e10594dfc94969db21eaa29968ce17360a302bada89",
         "lints": [],
         "run": {
           "held": [
@@ -300483,7 +300483,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '4', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -300537,7 +300537,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1045/0",
-        "hash": "sha256:99ea2770de51044552b3dce9e74a4df856539730957d260d4b2300595f67e00e",
+        "hash": "sha256:67746e5e0d03cd45cb2e0b56ae69e1fc2079c1025c34f15714792647279918c7",
         "lints": [],
         "run": {
           "held": [
@@ -328042,7 +328042,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '0', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 17, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 36, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -328136,7 +328136,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1134/0",
-        "hash": "sha256:e8b8c7998a7cf7e89a51ee66202bb227fc4d09434ce04149579cf4bd0719c06b",
+        "hash": "sha256:670d108faaa41343ad2820fde1f028d1507321d604b055dab97346621165f6e7",
         "lints": [],
         "run": {
           "held": [
@@ -337958,7 +337958,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '0', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 17, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 26, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -338015,7 +338015,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1167/0",
-        "hash": "sha256:8d47ccab3fd80fc591132e8f9c7ec977775aa19c475b30bed98d437058e7b83a",
+        "hash": "sha256:99c34168166b31dd0753e499237ffc93719679cf62d6802db0b892daeedccb4b",
         "lints": [],
         "run": {
           "error": {
@@ -338148,7 +338148,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '0', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 11, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 35, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -338232,7 +338232,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1169/0",
-        "hash": "sha256:c1489eb2323c2ad4756af294af4bdfd5c958a7fdf225949f1c72cd6c4be9d58e",
+        "hash": "sha256:fa5f21c6255b417e059e25f76cca6693c275677a8927951b31b7179be65fc546",
         "lints": [],
         "run": {
           "held": [
@@ -340058,7 +340058,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '3', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 3, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 12, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -340108,7 +340108,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1176/0",
-        "hash": "sha256:25c7bda441ecc2d93165774f59fa5411c9914445d35b999b6176353566bfdb01",
+        "hash": "sha256:2225700a3ceb6626a16d9555fd832d316abb5da4d16aff2a1f95e7d5bb6e57ca",
         "lints": [],
         "run": {
           "held": [
@@ -368404,7 +368404,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '4', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -368451,7 +368451,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1251/0",
-        "hash": "sha256:2985e3410188d9e3e01aa963c881deaeeb50abcb623bfb4e23aa3dd8e631d420",
+        "hash": "sha256:9cd42b55a416834f4f8eb52b50b6ce24b14ec2682c74a56223daecad07f87010",
         "lints": [],
         "run": {
           "error": {
@@ -371948,7 +371948,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '1', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 22, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 57, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -372023,7 +372023,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1266/0",
-        "hash": "sha256:20b0a674fefec5cfbdc7549f1cd636495ff7bde1c2cbbc9fc72bbaae775a36a1",
+        "hash": "sha256:a9e85a081fcef566ca46a3d8ba2571db5d25a9265ea9d25ee0b1a977c7455096",
         "lints": [],
         "run": {
           "error": {
@@ -405773,7 +405773,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '4', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 12, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'inferred' },",
@@ -405851,7 +405851,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1381/0",
-        "hash": "sha256:6105fc72545bfb3e86be927cf474d25d53b135b6dcfeae7625867154e6c5fcf6",
+        "hash": "sha256:35e8263df2e34decb4f0abc350d10da3c3a7f9b3c35615d1b51d6d11dadd342b",
         "lints": [],
         "run": {
           "held": [
@@ -411274,7 +411274,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '2', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 4, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 7, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -411326,7 +411326,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1400/0",
-        "hash": "sha256:c1f5513db3025503f37ee08242908e518b3b5ebebf251a2fe96d65f7ef980126",
+        "hash": "sha256:8d4b864e7ef0206b85f01401c0cdd2c4865c0728bcc862996fae7d2adb0724eb",
         "lints": [],
         "run": {
           "held": [
@@ -445647,7 +445647,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '4', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked', model_writable = true },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -445701,7 +445701,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1523/0",
-        "hash": "sha256:fc8a5be4653ececc8b1dbe22d5750a6f6102d0c03ded6f8d28da41cad2464efb",
+        "hash": "sha256:b05ddf8bfcb54b0562ca52a6fcfc907d499c42d1702b358140c7dac476329b55",
         "lints": [],
         "run": {
           "held": [
@@ -448048,7 +448048,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '3', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'inferred' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -448106,7 +448106,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1531/0",
-        "hash": "sha256:4a1af0e8cba90119735b77472e513d30f014b963a0bbe6426391e8ab44036ea9",
+        "hash": "sha256:9d94af2fd4d96bf50b3f2a030a3fe7ffb97cda404153b772d90221ec950220fd",
         "lints": [],
         "run": {
           "held": [
@@ -460954,7 +460954,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '4', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 3, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 9, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'inferred' },",
@@ -461019,7 +461019,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1580/0",
-        "hash": "sha256:f0addbce9b470d44fc9f404bca067aa87fe7294003c02ef7889c644626bae19e",
+        "hash": "sha256:cb7c89cab517d7cbc700b16cc0a6dffaa90f0ad54e0be3d5406636daf8e733e1",
         "lints": [],
         "run": {
           "held": [
@@ -471353,7 +471353,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '4', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 13, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 25, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -471396,7 +471396,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1606/0",
-        "hash": "sha256:66532db7fe4da1b27110e513810e49e3cef24b6de8f7002acc07fba609970203",
+        "hash": "sha256:e9879f2e76e63b90cd38e31f0e47116f6ce24becec2515c21d4d8f81087691e4",
         "lints": [],
         "run": {
           "error": {
@@ -486737,7 +486737,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '4', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 7, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 15, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'inferred' },",
           "  { name = 'p', args = ['enum:thing', 'enum:choice'], origin = 'derived' },",
@@ -486809,7 +486809,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1663/0",
-        "hash": "sha256:ace8cc906998d19bcac9865afa20ed9ebbb6f4cdb96b483d85f56d2c81c6def5",
+        "hash": "sha256:582deab321a94213cdd7988552a2214cca0ddecf26046f8dcb917154300243e8",
         "lints": [],
         "run": {
           "error": {
@@ -490742,7 +490742,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '0', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'inferred' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -490797,7 +490797,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1681/0",
-        "hash": "sha256:241033e1d2680deeee90048ae7deb3b354812bfa62e0e29dabdb8d52d52cfc63",
+        "hash": "sha256:bc3f5a1dd927d90f0b7a76b1db509d5c738e47e691cda98d507615bbe195576a",
         "lints": [],
         "run": {
           "held": [
@@ -496251,7 +496251,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '2', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 5, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 12, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
@@ -496318,7 +496318,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1699/0",
-        "hash": "sha256:cb310fe160098c2633e3b849c615c383d20b7b9208a936b180dc14f389e8417e",
+        "hash": "sha256:3eeede7787fa499f862566478e4517ae4dfff5d57c766d9db1f41aa39feabeb8",
         "lints": [],
         "run": {
           "error": {
@@ -500816,7 +500816,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '0', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -500883,7 +500883,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1721/0",
-        "hash": "sha256:83c0849408b02a8e3784cf2640cc799cdd587428ed8e2a8cd19e2f0b56179f88",
+        "hash": "sha256:b6be90466780a36442ef90235728f4d011afeda4d5585f95f8522f1240eea6cd",
         "lints": [],
         "run": {
           "error": {
@@ -506154,7 +506154,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 3, cap = '2', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 11, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked', model_writable = true },",
@@ -506214,7 +506214,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1740/0",
-        "hash": "sha256:1fbe7c6b647955292271b11ea5a6e7b436cbb6fdb4520facd125f71b56f7c079",
+        "hash": "sha256:e09c2323f149bf6e61df4f4a8e09e704c8fdb2c2ef16fb131c6facf2853b7779",
         "lints": [],
         "run": {
           "held": [
@@ -507724,7 +507724,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = -1, cap = '0', kinds = { enum = 'choice', values = ['two', 'one'] } }",
-          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -507774,7 +507774,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1747/0",
-        "hash": "sha256:8ea55700a47a101414cc1544a7a65ccdacebcd92820e4239dcddeef01d73668b",
+        "hash": "sha256:ca8c4a58bd5196d11a235e8349ab145c6877efc8f2cf842297b09500a8335843",
         "lints": [],
         "run": {
           "held": [],
@@ -512187,7 +512187,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '0', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 9, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 11, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing'], origin = 'inferred' },",
@@ -512255,7 +512255,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1763/0",
-        "hash": "sha256:485fbedc9a7e6767a195e8b003b1891397a16c5112ea03e06544bf8898392602",
+        "hash": "sha256:b3790b5fa40d4ed232adc6eef6e4a06031b8e5a9511e5d04d7c75218051b85e4",
         "lints": [],
         "run": {
           "held": [
@@ -518754,7 +518754,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '1', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 6, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 16, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -518810,7 +518810,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1786/0",
-        "hash": "sha256:9e32e01d6a72775f782f8cbfb239d757fd95736497e6ffb784930d1c66813d37",
+        "hash": "sha256:6b614ef9a2e74cf55cc1cb38e18dcc9822fb8744ff5cb96134c7a97ad3467eee",
         "lints": [],
         "run": {
           "error": {
@@ -530618,7 +530618,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '2', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 3, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'enum:thing'], origin = 'checked', model_writable = true },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
@@ -530650,7 +530650,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1824/0",
-        "hash": "sha256:62ebc286d13ddc2f61a3f2fa585daf40575839cd31b477896c276f61e445759f",
+        "hash": "sha256:9951e0ecc3c6ef6b0e851291c1cf44509b7981778f6945e3a78e9499f2f32296",
         "lints": [],
         "run": {
           "error": {
@@ -544229,7 +544229,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '0', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 2, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -544294,7 +544294,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1864/0",
-        "hash": "sha256:933e9bf9d87bae604a4e9e0b1b9563b30cb8de169e02b53e316386465db0305a",
+        "hash": "sha256:af32a30ea1adf274a5cdb2780abb2fe71dbb15aa16f3d57181e78cfd1deb6879",
         "lints": [],
         "run": {
           "held": [],
@@ -546101,7 +546101,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 0, cap = '4', kinds = { enum = 'choice', values = ['one', 'two'] } }",
-          "limits = { max_facts = 100, max_candidates = 0, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 1, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'enum:thing'], origin = 'checked' },",
@@ -546151,7 +546151,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1871/0",
-        "hash": "sha256:9df44eb9d816e961ac6b7847aa84bc870e7913cc99ac6d1d0a21c9b1963c87d3",
+        "hash": "sha256:5a5dba0626107a942b5eecee7544bf9581d99b47a4085ff9c1604992d4d29731",
         "lints": [],
         "run": {
           "error": {
@@ -553185,7 +553185,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '2', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 3, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 10, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'inferred' },",
           "  { name = 'b', args = ['enum:thing', 'enum:choice'], origin = 'checked' },",
@@ -553264,7 +553264,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1899/0",
-        "hash": "sha256:2e5f8596b39622d13b17180293f3c3d44a9a412cc1577bac5154eb992b4677b6",
+        "hash": "sha256:b4c054902e46089955f23918e7231cf971da683531fe45c2f6d36c44360c9826",
         "lints": [],
         "run": {
           "held": [
@@ -557264,7 +557264,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 2, cap = '3', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 23, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing'], origin = 'checked' },",
@@ -557342,7 +557342,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1911/0",
-        "hash": "sha256:99997e5c1a5d1b3dfd0791f816e11a8847c03f49e72dab8c96a4174d40efe6e6",
+        "hash": "sha256:ed7f1c28a53398df9e97822b285db3f94b846d366f9942a981ac7c576d1c43d5",
         "lints": [],
         "run": {
           "held": [
@@ -567510,7 +567510,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '3', kinds = { enum = 'choice', values = ['one'] } }",
-          "limits = { max_facts = 100, max_candidates = 8, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 20, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing'], origin = 'checked' },",
           "  { name = 'b', args = ['enum:thing', 'count'], origin = 'checked' },",
@@ -567565,7 +567565,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1944/0",
-        "hash": "sha256:cf360e0623553f633267bf2ace44ce2bbf61f82917c98f353311c128cf1344f6",
+        "hash": "sha256:fbac90480392ad24f1cddc923a5030e0e9f550808ddb13ab0ee55c5d6b640815",
         "lints": [],
         "run": {
           "error": {
@@ -575304,7 +575304,7 @@
           "engine = 'pneuma-reason/0'",
           "enums = { thing = ['t1', 't2', 't3'], choice = ['one', 'two'] }",
           "params = { min_n = 1, cap = '1', kinds = { enum = 'choice', values = ['two'] } }",
-          "limits = { max_facts = 100, max_candidates = 37, max_held = 1000 }",
+          "limits = { max_facts = 100, max_candidates = 60, max_held = 1000 }",
           "predicate = [",
           "  { name = 'a', args = ['enum:thing', 'count'], origin = 'checked' },",
           "  { name = 'p', args = ['enum:thing'], origin = 'derived' },",
@@ -575398,7 +575398,7 @@
       },
       "expect": {
         "id": "pneuma-rules-random-1974/0",
-        "hash": "sha256:19e46f7bc3f6a9160b488a3e214f896ab33cf0af19dff87ddbc2fef42b68ddcb",
+        "hash": "sha256:f7f095c84b17412def43f563a6307a971631c76f9f8d320bc4bf781ea61a28eb",
         "lints": [],
         "run": {
           "held": [
