@@ -336,7 +336,7 @@ V9, W7-before, W7-after and N7-modes give the facts of V1, W2, W1 and N4: the pr
 
 ### 9.4 Gate A
 
-Foundation 7.2's gate A holds: each first-slice decision is a set that passes the checker, removal and shuffle (9.2); no set has a loop, so no run recurses; and the facts plain code writes are byte and id checks, log order, counts, period arithmetic and the log's own earlier events as of the run's seq, never a status a set decides (readings 38, 45 and 47). `docs/decisions.md` records it, with the seams it leaves for F2.5 and F3.3.
+Foundation 7.2's gate A holds: each first-slice decision is a set that passes the checker, removal and shuffle (9.2); no set has a loop, so no run recurses; and the facts plain code writes are byte and id checks, log order, counts, period arithmetic and the log's own earlier events as of the run's seq, never a status a set decides (readings 38, 45, 47, 58 and 60). `docs/decisions.md` records it, with the seams it leaves for F2.5 and F3.3, and its recheck after the gate's audit.
 
 ## Cases
 
