@@ -268,7 +268,8 @@ A pure crate's tests and benches are not read: they may write fixtures.
 - A pure crate has `crates/<name>/clippy.toml` and `src/lib.rs`; a missing one is `missing` at its path, line 0.
 - A pure crate's root (`src/lib.rs`, or `src/main.rs` if it has one) denies `clippy::float_arithmetic`, `clippy::disallowed_methods`, `clippy::disallowed_types` and `clippy::print_stderr` (`PURE_LINTS`), each by an inner `#![deny(...)]` or `#![forbid(...)]`. Each it does not deny is `does not deny <lint>`, at line 0. Without the deny, the types and methods its `clippy.toml` lists are only warnings.
 - Each pure crate's `clippy.toml` lists, beside CER's file, network, process, thread and clock items and the hash-ordered maps: the types `f32` and `f64`, so a float method, cast or signature fails, not only arithmetic; std's environment functions (`std::env::args`, `args_os`, `current_dir`, `current_exe`, `home_dir`, `set_current_dir`, `temp_dir`, `var`, `var_os`, `vars` and `vars_os`) and `std::io::stdin`, `stdout` and `stderr`; and the per-process hash seed, `std::hash::RandomState`, under both its paths. The workspace's own `clippy.toml`, which every other crate reads, lists `std::io::stdout`, which will carry the MCP channel, as the workspace denies `clippy::print_stdout`.
-- Every other crate's root under `crates/` denies `clippy::float_arithmetic` (foundation 1.2 and 3.2), but `pneuma-synth`'s. `pneuma-similar` is pure, so its root denies all four; its adapter will allow the float lint with a reason (F6).
+- Every other crate's root under `crates/` denies `clippy::float_arithmetic` (foundation 1.2 and 3.2), but `pneuma-synth`'s.
+- No attribute loosens what a root denies. In every `.rs` file under a crate's `src/`, each attribute, inner or outer, and each level inside a `cfg_attr`, that gives a loosening level (`allow`, `expect` or `warn`: `LOOSENING`) is read, its lints compared without case: in a pure crate outside its adapter, one of `PURE_LINTS` or a name that reaches them (`clippy::all`, `clippy::style`, `clippy::restriction`, `warnings` or `clippy`: `PURE_GROUPS`) is `<level>(<lint>)`, at the lint's line; in the adapter, those groups and a `warn` of `PURE_LINTS` are findings the same way, and an `allow` or `expect` of `PURE_LINTS` in a list with no `reason = "…"` that holds more than blanks is `<level>(<lint>) without a reason`; in every other crate but `pneuma-synth`, the float lint or a name that reaches it (`clippy::restriction`, `warnings` or `clippy`: `FLOAT_GROUPS`) is `<level>(<lint>)`. Other lints, `deny` and `forbid`, and levels in comments and strings pass. Tests and benches are not read. `pneuma-similar` is pure, so its root denies all four; its adapter will allow the float lint with a reason (F6).
 - Clippy, in the `rust` job, refuses what each `clippy.toml` lists. S45 shows that it does for every pure crate present: a fixture crate with that crate's own `clippy.toml` and root attributes, holding a `HashMap`, a `HashSet`, `f64` arithmetic, a float method, a cast to a float, a file read, a network connection, a process, a thread, both clocks, an environment variable, the working folder, the arguments, standard input, a handle to standard output, `eprintln!` and the hash seed, fails clippy at each of those lines. Without the `clippy.toml` only the float arithmetic and the `eprintln!` lines fail, and without the attributes nothing does. The fixture always holds a `clippy.toml`, empty for none, so the repository's own settings above it never decide.
 
 ### 10.3 Trees
@@ -281,6 +282,7 @@ With Cargo, for each pure crate present: `cargo tree -p <name> -e normal --prefi
 - **S43.** Roots: deny and forbid, split over several attributes; allow, warn, an outer attribute, a comment, a string, a lint without `clippy::` or under another tool's name, and an unclosed attribute deny nothing, nor does a deny that ends before a later allow; any crate's root and the float lint.
 - **S44.** `cargo tree` on a fixture workspace: an impure crate through another crate fails, a dev-dependency does not; output that does not list the crate is `cargo`.
 - **S45.** Clippy on fixture crates, under every pure crate's own settings and without them, as in 10.2.
+- **S57.** Each loosening level of each pure lint and group, inner, outer, in a `cfg_attr`, beside other lints, spaced, in capitals and in a module, fails at the lint's line; other lints, `deny` and `forbid`, comments, strings, calls named `allow`, and another tool's lints pass; the adapter's allow with a reason passes, without one, with a blank one or with a misspelt key fails, and its `warn`, `clippy::all` and `warnings` fail; another crate's float lint and its groups fail, `clippy::all` passes; a run reads each crate's `src/` under its rule, not `pneuma-synth` or tests; the lists are this section's.
 - **S46.** A run over a fixture repository: sources, roots and missing files of the crates present, the adapter, tests, other crates and other files; trees through Cargo; the repository passes.
 
 ## 11. The word-to-prime check
@@ -342,7 +344,7 @@ Foundation 3.3: only the vault's erasure module and its orphan sweep may remove 
 
 ## Cases
 
-Every named case, one row each. Each id names the Rust tests whose names begin with it in lower case; there are no vector cases. S56 follows S55 in time, not in section.
+Every named case, one row each. Each id names the Rust tests whose names begin with it in lower case; there are no vector cases. S56 and S57 follow S55 in time, not in section.
 
 | Case | Input | Expected |
 |---|---|---|
@@ -402,6 +404,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S54 | Removals in comments, strings and longer names; under `#[test]`, `#[cfg(test)]` and `#![cfg(test)]`, with brackets and blocks in the item's signature; after a test item; under other attributes; a file ending in an unclosed attribute | No finding but after a test item and under other attributes |
 | S55 | The owners as files and folders, tests, benches, other file types, near paths; a run; the repository | Only near paths and other Rust files fail; no finding in the repository |
 | S56 | One workspace breaking each dependency rule once, with each list of the policy emptied in turn | Six findings; each emptied list loses its own only |
+| S57 | Lint attributes that loosen a pure crate's lints or another crate's float lint, in every shape; the adapter's reasons; a run over pure, adapter, other and test-data crates | `<level>(<lint>)` at the lint's line, or `without a reason` in the adapter; nothing for other lints, denying levels, comments, strings, `pneuma-synth` or tests |
 
 ## Claims
 
@@ -428,6 +431,7 @@ None: design sections 2 and 3 quote no number for the scan. The counts in S5 des
 | The delete guard | `Check::ALL` | `run_without(Check::Deletes, _)` | S28 |
 | Each dependency rule | `DepPolicy`'s lists | a `DepPolicy` with that list emptied | S56 |
 | Each impure name, lint, removal and table shape | `IMPURE_NAMES`, `PURE_LINTS`, `REMOVALS`, the slots of 11.3 | none: each is a case of its own | S42, S43, S52, S47 |
+| Each loosening level and lint group | `LOOSENING`, `PURE_GROUPS`, `FLOAT_GROUPS` | none: each is a case of its own | S57 |
 
 ## Mutants
 
@@ -453,7 +457,7 @@ A first F0.4 run over the whole crate was stopped when it stalled on the JSON re
 
 ## How this was checked
 
-- `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time, and those of S33-S46 and S56 as fixture workspaces that Cargo and clippy read.
+- `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time, and those of S33-S46, S56 and S57 as fixture workspaces that Cargo and clippy read.
 - `cargo run -p pneuma-scan -- leak`, `primes`, `deps`, `purity` and `deletes` on the repository: no findings. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
 - The `purity` and `scan` jobs' commands, run locally as CI runs them, the commit scan over each step's own range.
 - cargo-mutants, as above.
@@ -507,6 +511,7 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 43. **The check's work.** Reading: a slot opens only where a word meets an integer, since no other pair can make a table, and a row's or element's first 256 cells or fields are paired, so a wide row of decimal strings, which vectors carry by rule, costs nothing and a row that mixes words and integers costs at most 128 times 128 slots. A word table that starts past its rows' 256th cell is not read; no data file holds rows that wide.
 44. **The environment and standard streams are not inputs.** Foundation 2.4 names the four inputs of every derived value, and foundation 1.2 bans hash-ordered maps so that results never vary between processes. Reading: a pure crate's `clippy.toml` also lists the process's environment, its working folder and arguments, the standard streams and the per-process hash seed, and its root denies `clippy::print_stderr`, so no fifth input enters and no content reaches a log through standard error. Standard output is refused workspace-wide, through a handle as `clippy::print_stdout` refuses it through the macros.
 45. **Floats clippy cannot see.** Foundation 1.2 bans floating point in pure crates, but the float lint flags only arithmetic and the listed types only where a type is written, so `let x = 2.5;` or a float passed straight to a call names neither. Reading: the purity check reads a pure crate's code for float literals and the two type names, as Rust's lexer splits them, so no float enters by inference.
+46. **A root's deny holds.** Clippy takes the innermost level, so one `#[allow(clippy::float_arithmetic)]` on an item undoes a root's deny for that item, and `allow(warnings)` or a group does the same for many lints at once. Reading: the purity check reads every source file of a crate for loosening levels of the lints its root must deny, the groups that hold them included, and only the adapter may allow its lints, each list with a written reason, as foundation 3.1's adapter carries its own. Allowing other lints stays a crate's own choice.
 
 
 ## Done when

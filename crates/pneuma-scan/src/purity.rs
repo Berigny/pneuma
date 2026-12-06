@@ -6,7 +6,9 @@
 //! crate's root denies the float lint, but those allowed floats.
 
 use crate::lexicon::line_of;
-use crate::rust::{float_literals, matching, rust_tokens};
+use std::ops::Range;
+
+use crate::rust::{float_literals, matching, rust_tokens, Token};
 use crate::{finding, DepPolicy, Finding, ScanError};
 
 /// What a pure crate's sources never name: std's file, network, process
@@ -42,6 +44,38 @@ pub const PURE_LINTS: [&str; 4] = [
     "clippy::disallowed_types",
     "clippy::print_stderr",
 ];
+
+/// The lint levels that loosen a lint a root denies.
+pub const LOOSENING: [&str; 3] = ["allow", "expect", "warn"];
+
+/// The names that, given a loosening level, reach a pure crate's lints
+/// beside the lints themselves: the groups that hold them, all warnings,
+/// and the tool's every lint.
+pub const PURE_GROUPS: [&str; 5] = [
+    "clippy::all",
+    "clippy::style",
+    "clippy::restriction",
+    "warnings",
+    "clippy",
+];
+
+/// The names that reach the float lint beside itself.
+pub const FLOAT_GROUPS: [&str; 3] = ["clippy::restriction", "warnings", "clippy"];
+
+/// Which rule a crate's sources keep for the lints its root denies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Levels {
+    /// A pure crate outside its adapter: no loosening level names one of
+    /// `PURE_LINTS` or `PURE_GROUPS`.
+    Pure,
+    /// The similarity crate's adapter: `allow` or `expect` may name one of
+    /// `PURE_LINTS` with a reason that is not blank; nothing else loosens
+    /// them.
+    Adapter,
+    /// Any other crate the policy does not let use floats: no loosening
+    /// level names the float lint or one of `FLOAT_GROUPS`.
+    Floats,
+}
 
 /// The similarity crate's adapter: the one part of a pure crate that may
 /// read the model's files and use floats (foundation 3.1 and 4.2). As a
@@ -135,6 +169,108 @@ pub fn crate_root(path: &str, text: &str, lints: &[&str]) -> Vec<Finding> {
         .filter(|lint| !denied.iter().any(|d| d == *lint))
         .map(|lint| finding(path, 0, &format!("does not deny {lint}")))
         .collect()
+}
+
+/// The findings of the source file at `path`, holding `text`, under
+/// `rule`: each lint an attribute's loosening level names that the rule
+/// keeps denied, as `<level>(<lint>)` at the lint's line, and in the
+/// adapter each allowed lint of `PURE_LINTS` in a list with no reason, as
+/// `<level>(<lint>) without a reason`. Every attribute counts, inner or
+/// outer, and a level inside `cfg_attr` too; lint names are compared
+/// without case.
+pub fn levels(path: &str, text: &str, rule: Levels) -> Vec<Finding> {
+    let tokens = rust_tokens(text);
+    let mut out = Vec::new();
+    let mut k = 0;
+    while k < tokens.len() {
+        let bang = tokens.get(k + 1).is_some_and(|t| t.is(text, "!"));
+        let open = k + 1 + usize::from(bang);
+        if !tokens[k].is(text, "#") || !tokens.get(open).is_some_and(|t| t.is(text, "[")) {
+            k += 1;
+            continue;
+        }
+        let close = matching(&tokens, text, open);
+        for m in open + 1..close {
+            let Some(level) = tokens[m].ident(text).filter(|w| LOOSENING.contains(w)) else {
+                continue;
+            };
+            if !tokens[m + 1].is(text, "(") {
+                continue;
+            }
+            let items = level_items(&tokens, text, m + 2, matching(&tokens, text, m + 1));
+            let reason = items
+                .iter()
+                .any(|item| reason_of(&tokens, text, item) == Some(true));
+            for item in &items {
+                if reason_of(&tokens, text, item).is_some() {
+                    continue;
+                }
+                let lint = tokens[item.clone()]
+                    .iter()
+                    .map(|t| &text[t.span.clone()])
+                    .collect::<String>()
+                    .to_ascii_lowercase();
+                let named = |list: &[&str]| list.contains(&lint.as_str());
+                let what = match rule {
+                    Levels::Pure if named(&PURE_LINTS) || named(&PURE_GROUPS) => "",
+                    Levels::Adapter if named(&PURE_GROUPS) => "",
+                    Levels::Adapter if named(&PURE_LINTS) && level == "warn" => "",
+                    Levels::Adapter if named(&PURE_LINTS) && !reason => " without a reason",
+                    Levels::Floats if lint == FLOAT_LINT || named(&FLOAT_GROUPS) => "",
+                    _ => continue,
+                };
+                let at = line_of(text, tokens[item.start].span.start);
+                out.push(finding(path, at, &format!("{level}({lint}){what}")));
+            }
+        }
+        k = close.max(k + 1);
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The items of a lint level's list, from token `from` to the token `end`
+/// that closes it: ranges of tokens split at the commas outside brackets,
+/// empty ones left out.
+fn level_items(tokens: &[Token], text: &str, from: usize, end: usize) -> Vec<Range<usize>> {
+    let mut items = Vec::new();
+    let mut depth = 0i32;
+    let mut start = from;
+    for (k, t) in tokens.iter().enumerate().take(end).skip(from) {
+        match &text[t.span.clone()] {
+            "(" | "[" | "{" => depth += 1,
+            ")" | "]" | "}" => depth -= 1,
+            "," if depth == 0 => {
+                items.push(start..k);
+                start = k + 1;
+            }
+            _ => {}
+        }
+    }
+    items.push(start..end.max(start));
+    items.retain(|item| !item.is_empty());
+    items
+}
+
+/// For an item `reason = "…"` of a level's list, whether its string holds
+/// more than blanks: the token reader leaves strings out, so the string is
+/// the text between the `=` and the token after it. `None` for any other
+/// item.
+fn reason_of(tokens: &[Token], text: &str, item: &Range<usize>) -> Option<bool> {
+    let eq = tokens.get(item.start + 1)?;
+    if tokens[item.start].ident(text) != Some("reason") || !eq.is(text, "=") {
+        return None;
+    }
+    let to = tokens
+        .get(item.start + 2)
+        .map_or(text.len(), |t| t.span.start);
+    let string = text[eq.span.end..to]
+        .trim()
+        .trim_start_matches('r')
+        .trim_matches('#')
+        .trim_matches('"');
+    Some(!string.trim().is_empty())
 }
 
 /// The findings of `output`, what `cargo tree -p <package> -e normal

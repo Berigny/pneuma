@@ -65,8 +65,8 @@ pub use primes::{
     lattice_primes, primes, slots, LATTICE_PRIMES, PRIMES_EXEMPT, ROW_CELLS, TABLE_WORDS,
 };
 pub use purity::{
-    crate_root, source, tree, ADAPTER, FLOAT_LINT, FLOAT_LITERAL, FLOAT_TYPES, IMPURE_NAMES,
-    PURE_LINTS,
+    crate_root, levels, source, tree, Levels, ADAPTER, FLOAT_GROUPS, FLOAT_LINT, FLOAT_LITERAL,
+    FLOAT_TYPES, IMPURE_NAMES, LOOSENING, PURE_GROUPS, PURE_LINTS,
 };
 
 use matcher::{mask_code_spans, Matcher};
@@ -413,7 +413,8 @@ fn crate_names(paths: &[String]) -> Vec<&str> {
 /// The purity findings of the file at `path`, holding `text`, in one of
 /// `crates`: for a pure crate's source, the names it may not hold; for a
 /// pure crate's root, the lints it must deny; for any other crate's root,
-/// the float lint, unless `policy` lets that crate use floats. A root is
+/// the float lint, unless `policy` lets that crate use floats; and for
+/// every source, the lint levels that would loosen those. A root is
 /// `src/lib.rs` or `src/main.rs`.
 fn purity_of(crates: &[&str], policy: &DepPolicy, path: &str, text: &str) -> Vec<Finding> {
     let Some((name, rest)) = path.strip_prefix("crates/").and_then(|p| p.split_once('/')) else {
@@ -426,6 +427,18 @@ fn purity_of(crates: &[&str], policy: &DepPolicy, path: &str, text: &str) -> Vec
     let mut out = Vec::new();
     if pure && rest.starts_with("src/") && !purity::in_adapter(path) {
         out.extend(source(path, text));
+    }
+    if rest.starts_with("src/") {
+        let rule = if !pure {
+            (!policy.floats.contains(&name)).then_some(Levels::Floats)
+        } else if purity::in_adapter(path) {
+            Some(Levels::Adapter)
+        } else {
+            Some(Levels::Pure)
+        };
+        if let Some(rule) = rule {
+            out.extend(levels(path, text, rule));
+        }
     }
     if rest == "src/lib.rs" || rest == "src/main.rs" {
         if pure {

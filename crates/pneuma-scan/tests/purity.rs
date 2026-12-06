@@ -12,8 +12,9 @@ use std::process::Command;
 
 use common::{stand_in, Fixture};
 use pneuma_scan::{
-    crate_root, run_checks, source, tree, Cargo, CargoCommand, Check, DepPolicy, Input, ScanError,
-    ADAPTER, FLOAT_LINT, FLOAT_LITERAL, FLOAT_TYPES, IMPURE_NAMES, PURE_LINTS,
+    crate_root, levels, run_checks, source, tree, Cargo, CargoCommand, Check, DepPolicy, Input,
+    Levels, ScanError, ADAPTER, FLOAT_GROUPS, FLOAT_LINT, FLOAT_LITERAL, FLOAT_TYPES, IMPURE_NAMES,
+    LOOSENING, PURE_GROUPS, PURE_LINTS,
 };
 
 fn lines(findings: &[pneuma_scan::Finding]) -> Vec<String> {
@@ -202,6 +203,164 @@ fn s43_a_pure_crate_s_root_denies_its_four_lints() {
             "clippy::disallowed_methods",
             "clippy::disallowed_types",
             "clippy::print_stderr",
+        ]
+    );
+}
+
+#[test]
+fn s57_a_lint_level_that_loosens_a_pure_crate_s_lints_fails() {
+    let found = |text: &str, rule| lines(&levels("a.rs", text, rule));
+    let names: Vec<&str> = PURE_LINTS.iter().chain(&PURE_GROUPS).copied().collect();
+    for level in LOOSENING {
+        for lint in &names {
+            let upper = lint.to_ascii_uppercase();
+            let spaced = lint.replace("::", " :: ");
+            for text in [
+                format!("#![{level}({lint})]\n"),
+                format!("#[{level}({lint})]\nfn f() {{}}\n"),
+                format!("#[{level}(dead_code, {upper})]\nfn f() {{}}\n"),
+                format!("#[{level}({spaced})]\nfn f() {{}}\n"),
+                format!("#![cfg_attr(test, {level}({lint}))]\n"),
+                format!("#![cfg_attr(all(), {level}(unused, {lint}, reason = \"x\"))]\n"),
+                format!("mod m {{\n    #![{level}({lint})]\n}}\n"),
+            ] {
+                let at = if text.starts_with("mod") { 2 } else { 1 };
+                assert_eq!(
+                    found(&text, Levels::Pure),
+                    [format!("a.rs:{at}: {level}({lint})")],
+                    "{text}"
+                );
+            }
+        }
+    }
+    // A lint on a later line of a long attribute is found at its line.
+    assert_eq!(
+        found(
+            "#[allow(\n    dead_code,\n    clippy::print_stderr,\n)]\nfn f() {}\n",
+            Levels::Pure
+        ),
+        ["a.rs:3: allow(clippy::print_stderr)"]
+    );
+    // Other lints, denying levels, comments, strings, calls and another
+    // tool's lints of the same names pass.
+    for text in [
+        "#![allow(dead_code, clippy::too_many_lines, clippy::pedantic)]\n",
+        "#![deny(clippy::float_arithmetic)]\n#![forbid(warnings)]\n",
+        "// #[allow(clippy::float_arithmetic)]\n/* #![allow(warnings)] */\n",
+        "#[doc = \"allow(clippy::float_arithmetic)\"]\nfn f() {}\n",
+        "fn allow(_: u8) {}\nfn g() { allow(warnings); warn(clippy); }\n",
+        "#[allow(rustdoc::all, rustdoc::float_arithmetic)]\nfn f() {}\n",
+        "#[cfg(feature = \"warn\")]\nfn f() {}\n",
+    ] {
+        assert!(found(text, Levels::Pure).is_empty(), "{text}");
+    }
+    // The adapter may allow its lints with a reason that is not blank.
+    let adapter = |text: &str| found(text, Levels::Adapter);
+    for text in [
+        "#[allow(clippy::float_arithmetic, reason = \"the model's weights are floats\")]\n",
+        "#![expect(clippy::disallowed_methods, clippy::disallowed_types, reason = \"reads the model's file\")]\n",
+        "#[allow(reason = r#\"the model's \"floats\"\"#, clippy::float_arithmetic)]\n",
+        "#[allow(clippy::cast_lossless)]\n",
+    ] {
+        assert!(adapter(text).is_empty(), "{text}");
+    }
+    for (text, what) in [
+        (
+            "#[allow(clippy::float_arithmetic)]\n",
+            "allow(clippy::float_arithmetic) without a reason",
+        ),
+        (
+            "#[expect(clippy::print_stderr, reason = \"\")]\n",
+            "expect(clippy::print_stderr) without a reason",
+        ),
+        (
+            "#[allow(clippy::disallowed_types, reason = \"  \")]\n",
+            "allow(clippy::disallowed_types) without a reason",
+        ),
+        (
+            "#[allow(clippy::float_arithmetic, reasons = \"x\")]\n",
+            "allow(clippy::float_arithmetic) without a reason",
+        ),
+        (
+            "#[warn(clippy::float_arithmetic, reason = \"x\")]\n",
+            "warn(clippy::float_arithmetic)",
+        ),
+        (
+            "#[allow(clippy::all, reason = \"x\")]\n",
+            "allow(clippy::all)",
+        ),
+        ("#[allow(warnings, reason = \"x\")]\n", "allow(warnings)"),
+    ] {
+        assert_eq!(adapter(text), [format!("a.rs:1: {what}")], "{text}");
+    }
+    // Every other crate keeps the float lint denied, through its groups too.
+    for lint in [FLOAT_LINT, "clippy::restriction", "warnings", "clippy"] {
+        let text = format!("#[expect({lint}, reason = \"x\")]\nfn f() {{}}\n");
+        assert_eq!(
+            found(&text, Levels::Floats),
+            [format!("a.rs:1: expect({lint})")]
+        );
+    }
+    let text = "#![allow(clippy::all, clippy::style, clippy::disallowed_methods)]\n";
+    assert!(found(text, Levels::Floats).is_empty());
+    // The lists are section 10.2's.
+    assert_eq!(LOOSENING, ["allow", "expect", "warn"]);
+    assert_eq!(
+        PURE_GROUPS,
+        [
+            "clippy::all",
+            "clippy::style",
+            "clippy::restriction",
+            "warnings",
+            "clippy",
+        ]
+    );
+    assert_eq!(FLOAT_GROUPS, ["clippy::restriction", "warnings", "clippy"]);
+}
+
+#[test]
+fn s57_a_run_reads_the_lint_levels_of_every_crate_s_sources() {
+    let f = Fixture::empty();
+    let roots = "#![deny(clippy::float_arithmetic, clippy::disallowed_methods, clippy::disallowed_types, clippy::print_stderr)]\n";
+    f.workspace(
+        &[
+            ("pneuma-lattice", ""),
+            ("pneuma-similar", ""),
+            ("pneuma-vault", ""),
+            ("pneuma-synth", ""),
+        ],
+        &[],
+    );
+    for c in ["pneuma-lattice", "pneuma-similar"] {
+        f.write(&format!("crates/{c}/clippy.toml"), b"");
+        f.write(&format!("crates/{c}/src/lib.rs"), roots.as_bytes());
+    }
+    let float = b"#![allow(clippy::float_arithmetic)]\n";
+    f.write("crates/pneuma-lattice/src/half.rs", float);
+    f.write("crates/pneuma-similar/src/adapter/model.rs", float);
+    f.write(
+        "crates/pneuma-similar/src/adapter.rs",
+        b"#![allow(clippy::float_arithmetic, reason = \"weights\")]\n",
+    );
+    f.write(
+        "crates/pneuma-vault/src/lib.rs",
+        b"#![deny(clippy::float_arithmetic)]\n#![cfg_attr(test, allow(warnings))]\n",
+    );
+    // Not read: the synthetic data crate, and tests.
+    f.write("crates/pneuma-synth/src/lib.rs", float);
+    f.write("crates/pneuma-lattice/tests/t.rs", float);
+    f.write("crates/pneuma-vault/tests/t.rs", float);
+    let input = Input {
+        root: &f.root,
+        messages: None,
+        cargo: None,
+    };
+    assert_eq!(
+        lines(&run_checks(&[Check::Purity], input).expect("a run")),
+        [
+            "crates/pneuma-lattice/src/half.rs:1: allow(clippy::float_arithmetic)",
+            "crates/pneuma-similar/src/adapter/model.rs:1: allow(clippy::float_arithmetic) without a reason",
+            "crates/pneuma-vault/src/lib.rs:2: allow(warnings)",
         ]
     );
 }
