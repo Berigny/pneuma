@@ -1,0 +1,18 @@
+[package]
+name = "pneuma-walks"
+description = "Movement rules R1 to R11 as a walk checker that names a reason for each refusal, and the derived walk of a record, stopped walks included."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pneuma-lattice.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
