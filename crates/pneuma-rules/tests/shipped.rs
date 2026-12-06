@@ -423,7 +423,7 @@ fn removing_any_part_changes_some_case() {
     // Rules, overturn conditions, conflicts and outranking pairs of the five
     // sets with rules; the decay windows have none.
     assert!(load("decay").parts().is_empty());
-    assert_eq!(removed, 69);
+    assert_eq!(removed, 66);
     assert!(refused > 0 && refused < removed, "{refused}");
 }
 

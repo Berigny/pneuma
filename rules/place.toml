@@ -86,13 +86,15 @@ name = "place"
 args = ["record", "address", "source"]
 origin = "derived"
 
-# Each source's later claim replaces its earlier one, unless the later one
-# is retracted or refused: a refused claim changes nothing.
+# Each source's later claim c replaces its earlier one e, unless c is
+# retracted or refused: a refused claim changes nothing. The overturn
+# conditions below read c, the claim each refuses, here as in by-model and
+# by-person.
 [[rule]]
 id = "later-replaces"
 kind = "default"
-head = ["replaced", "?c"]
-body = [["later_claim", "?c", "?d"]]
+head = ["replaced", "?e"]
+body = [["later_claim", "?e", "?c"]]
 
 [[rule]]
 id = "by-default"
@@ -116,13 +118,15 @@ body = [["person_claim", "?r", "?c", "?a"]]
 # a model's claim and the person's alike.
 [[overturn]]
 id = "closed"
-targets = ["by-model", "by-person"]
+targets = ["by-model", "by-person", "later-replaces"]
 body = [["closed", "?c"]]
 
-# A model may claim only its own session's records.
+# A model may claim only its own session's records. Refused, its claim
+# replaces nothing either: a model's claim from another session can refuse
+# only itself (design 9), never undo the claim of the record's own session.
 [[overturn]]
 id = "other-session"
-targets = ["by-model"]
+targets = ["by-model", "later-replaces"]
 body = [["other_session", "?c"]]
 
 # A model's claim of the default place changes nothing: the place stays
@@ -132,33 +136,16 @@ id = "same-as-default"
 targets = ["by-model"]
 body = [["default_place", "?r", "?a"]]
 
-[[overturn]]
-id = "later-retracted"
-targets = ["later-replaces"]
-body = [["retracted", "?d"]]
-
-# A later claim the set refuses replaces nothing: a model's claim from
-# another session can refuse only itself (design 9), never undo the claim
-# of the record's own session.
-[[overturn]]
-id = "later-other-session"
-targets = ["later-replaces"]
-body = [["other_session", "?d"]]
-
-[[overturn]]
-id = "later-closed"
-targets = ["later-replaces"]
-body = [["closed", "?d"]]
-
 # A replaced claim places nothing.
 [[overturn]]
 id = "replaced"
 targets = ["by-model", "by-person"]
 body = [["replaced", "?c"]]
 
+# A retracted claim places nothing and replaces nothing.
 [[overturn]]
 id = "retracted"
-targets = ["by-person"]
+targets = ["by-person", "later-replaces"]
 body = [["retracted", "?c"]]
 
 # One place per record.

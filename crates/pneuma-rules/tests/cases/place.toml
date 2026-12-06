@@ -105,7 +105,7 @@ held = [["place", "@r", "b3", "person"]]
 rule = "later-replaces"
 head = ["replaced", "@p1"]
 reason = "refused"
-fates = [["overturned", "later-retracted"]]
+fates = [["overturned", "retracted"]]
 
 [[case.why_not]]
 rule = "by-person"
@@ -162,7 +162,7 @@ held = [["place", "@r", "b2", "model"]]
 rule = "later-replaces"
 head = ["replaced", "@m1"]
 reason = "refused"
-fates = [["overturned", "later-closed"]]
+fates = [["overturned", "closed"]]
 
 [[case.why_not]]
 rule = "by-model"
@@ -192,7 +192,7 @@ fates = [["overturned", "closed"]]
 rule = "later-replaces"
 head = ["replaced", "@p1"]
 reason = "refused"
-fates = [["overturned", "later-closed"]]
+fates = [["overturned", "closed"]]
 
 [[case]]
 name = "P6"
@@ -246,7 +246,7 @@ held = [["place", "@r", "b2", "model"]]
 rule = "later-replaces"
 head = ["replaced", "@m1"]
 reason = "refused"
-fates = [["overturned", "later-other-session"]]
+fates = [["overturned", "other-session"]]
 
 [[case.why_not]]
 rule = "by-model"
