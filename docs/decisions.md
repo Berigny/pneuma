@@ -21,6 +21,15 @@ Recommended defaults from [foundation.md](foundation.md) section 12, taken as th
 - **Vector layout** (question 13, for F0.2): one folder per generator under `spikes/vectors/`, the manifest `tools/vectors.toml`, and the spike's `--check` narrowed to its own top-level files and `dictionaries/`.
 - **Rule-engine semantics** (question 6, for F1.1a): team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter. The contract's readings are in [contracts/reason.md](contracts/reason.md), "Readings".
 
+### Gate A
+
+Foundation 7.2's gate A, recorded at the end of F1 (step F1.5): it holds. This is a check of the plan, not an owner's decision.
+
+- Each first-slice decision of design 9's table (which place is in force, which evidence counts, whether a supersession or contradiction stands, recall eligibility and abstention, and link confirmation and relinking) is written as a rule set under `rules/`, with the decay windows as a parameters-only set. Each passes the checker; removing any one of its rules, overturn conditions, conflicts or outranking pairs changes some hand-written case; and no order of any list changes a run (`crates/pneuma-rules/tests/shipped.rs`).
+- No decision needs recursion inside a run: no set has a loop, and the longest takes three stages. A chain of supersessions needs none, because a maker's standing reads its own count as of the previous seq, before any demotion.
+- No status is set by plain code beside a set. Plain code writes byte and id checks, log order, counts, period arithmetic and the log's own earlier events as facts, and applies what the sets conclude. Two precedences that foundation 3.3's drafts left to plain code are rules in the drafts: a source's later claim replacing its earlier one, and a contradiction ignored while a supersession stands.
+- Design 9's table needs no amendment. Two seams follow: F2.5's `Standing` takes the standing set's `demoted` and `disputed` and applies them, so its final grade does not decide that precedence again; and F3.3a to F3.3e finalise the sets against the readings in [contracts/reason.md](contracts/reason.md), section 9.
+
 ## 2026-12-05
 
 Design v3 accepted with every recommended default:

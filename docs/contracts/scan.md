@@ -1,15 +1,15 @@
 # Scan: contract
 
-This contract fixes what `pneuma-scan` checks as foundation steps F0.3 and F0.4 build it: the leak scan of internal terms, the model-name scan and the commit scan (F0.3); the dependency rules, the purity check, the word-to-prime check and the delete guard (F0.4); and the two CI jobs that run them. It implements design section 2 ("a CI leak scan blocks internal terms in shipped text"), design section 3 ("Words are never primes") and section 8's rule for builders, foundation section 3.2's guards, and the AGENTS.md rules on meaning, words and commits, as foundation section 3.3 plans the crate. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong. Step F3.4 adds the rule-set check; it extends `Check::ALL` and this contract.
+This contract fixes what `pneuma-scan` checks as foundation steps F0.3 and F0.4 build it: the leak scan of internal terms, the model-name scan and the commit scan (F0.3); the dependency rules, the purity check, the word-to-prime check and the delete guard (F0.4); and the two CI jobs that run them. It implements design section 2 ("a CI leak scan blocks internal terms in shipped text"), design section 3 ("Words are never primes") and section 8's rule for builders, foundation section 3.2's guards, and the AGENTS.md rules on meaning, words and commits, as foundation section 3.3 plans the crate. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong. Step F1.5 adds the rule-set check's first half, section 13: every shipped rule set loads, passes the rule engine's checker and is named for its file. Step F3.4 adds the other half, each set's hash against the one `pneuma-decide` compiles in, and the `rules` step of the `scan` job; it extends this contract.
 
-**Sources.** Design sections 2, 3 ("Words are never primes"), 6 (erasure) and 8 ("Rule for builders"); AGENTS.md, "Meaning", "Words" and "Commits"; foundation sections 1.2 (purity, integers and ordered maps), 3.1 (which crates are pure), 3.2 (the crate's dependencies and the guards), 3.3 (`pneuma-scan`, and `pneuma-vault`'s erasure and start-up sweep), 4.5 (the `purity` and `scan` jobs), 4.7 (errors), 5.1 (its row of the matrix) and 7.1 (F0.3 and F0.4); `docs/decisions.md`, "Defaults taken" (the mutation policy). DSS `scripts/pub1_esoteric_scan.py:247-253` for the path-and-line report and the scan of commit history, and DSS `scripts/pub1_esoteric_scan.py:129-138` for what to avoid: a lexicon matched without case, which flags ordinary words. DSS `hardening/ci_delete_path_guard.py:17-26` for the delete guard's shape: a fixed list of the calls that remove, checked over the source. CER `.github/workflows/ci.yml:26-40` for the purity step: `cargo tree -p <crate> -e normal --prefix none` per pure crate, a crate refused when a line starts with its name, an empty tree a failure, and a search of the pure crates' sources for std's file, network, process and thread modules and its clocks, braced imports included. No CER file is copied, and CER is not changed.
+**Sources.** Design sections 2, 3 ("Words are never primes"), 6 (erasure) and 8 ("Rule for builders"); AGENTS.md, "Meaning", "Words" and "Commits"; foundation sections 1.2 (purity, integers and ordered maps), 3.1 (which crates are pure), 3.2 (the crate's dependencies and the guards), 3.3 (`pneuma-scan`, and `pneuma-vault`'s erasure and start-up sweep), 4.5 (the `purity` and `scan` jobs), 4.7 (errors), 5.1 (its row of the matrix) and 7.1 (F0.3, F0.4 and F1.5); [reason.md](reason.md), sections 1, 2 and 9, for the rule sets the rule-set check reads; `docs/decisions.md`, "Defaults taken" (the mutation policy). DSS `scripts/pub1_esoteric_scan.py:247-253` for the path-and-line report and the scan of commit history, and DSS `scripts/pub1_esoteric_scan.py:129-138` for what to avoid: a lexicon matched without case, which flags ordinary words. DSS `hardening/ci_delete_path_guard.py:17-26` for the delete guard's shape: a fixed list of the calls that remove, checked over the source. CER `.github/workflows/ci.yml:26-40` for the purity step: `cargo tree -p <crate> -e normal --prefix none` per pure crate, a crate refused when a line starts with its name, an empty tree a failure, and a search of the pure crates' sources for std's file, network, process and thread modules and its clocks, braced imports included. No CER file is copied, and CER is not changed.
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
 | `crates/pneuma-scan/src/lib.rs` | `Check`, `Finding`, `ScanError`, `Config`, `Input`, the leak, model-name and commit checks, and a run over a repository (section 7). |
-| `crates/pneuma-scan/src/main.rs` | The binary and its six commands (section 8). |
+| `crates/pneuma-scan/src/main.rs` | The binary and its seven commands (section 8). |
 | `crates/pneuma-scan/src/lexicon.rs` | The lexicon, read from design section 2 (section 1). |
 | `crates/pneuma-scan/src/matcher.rs` | Finding terms in text, and blanking code spans (section 2). |
 | `crates/pneuma-scan/src/rust.rs` | A lexical reader of Rust, shared by the declared names, the purity check's crate roots and the delete guard. |
@@ -24,6 +24,7 @@ This contract fixes what `pneuma-scan` checks as foundation steps F0.3 and F0.4 
 | `crates/pneuma-scan/src/data.rs` | JSON, TOML and CSV read into one tree of values with their offsets (section 11.2). |
 | `crates/pneuma-scan/src/primes.rs` | The word-to-prime check (section 11). |
 | `crates/pneuma-scan/src/deletes.rs` | The delete guard (section 12). |
+| `crates/pneuma-scan/src/rules.rs` | The rule-set check (section 13). |
 | `scan/allow.toml` | Lines that may hold a term, each with a reason. |
 | `scan/ordinary.toml` | Terms that are also ordinary words, each with a reason. |
 | `scan/names.toml` | SHA-256 digests of lowercased model names, and nothing else. |
@@ -167,12 +168,12 @@ The commit scan reads messages on standard input, as `git log --format='%H%n%B%x
 - **Files.** In a Git checkout, a root that holds `.git`: `git ls-files -z --cached --others --exclude-standard`, so a new file is scanned before its first commit and ignored files never are; a tracked file deleted from the working tree is skipped. Elsewhere, as in a test's folder: every file under the root, leaving out names that start with `.` and folders named `target`. Paths are sorted, with `/` separators. The files are listed only when a check that reads them runs.
 - **Bytes.** Every listed file is read. One that is not UTF-8 is a finding at line 0, reported once however many checks read it: the leak and model-name checks report any such file, the word-to-prime check a data file (section 11.1), and the delete guard and the purity check a Rust file. The repository holds no binary file today.
 - **Input.** `Input` names the root, the commit messages if any, and Cargo if any (section 9.1). Without messages the commit check reads nothing; without Cargo the dependency check and the purity check's trees are skipped. The binary always passes Cargo; tests pass none where they read only files.
-- **A run.** `Config::load` reads the design and the three lists when the leak, model-name or commit check runs; any error stops the run, as does an error from Cargo. For each file in path order: its leak, model-name, word-to-prime, delete and purity findings, sorted by line and each once; then the allow entries no hit used, when the leak check runs, since only a run over every file can tell; then the purity check's findings about whole crates, its missing files and trees (sections 10.2 and 10.3), sorted; then the dependency rules' findings, sorted; then the commit findings, in input order.
+- **A run.** `Config::load` reads the design and the three lists when the leak, model-name or commit check runs; any error stops the run, as does an error from Cargo. For each file in path order: its leak, model-name, word-to-prime, rule-set, delete and purity findings, sorted by line and each once; then the allow entries no hit used, when the leak check runs, since only a run over every file can tell; then the purity check's findings about whole crates, its missing files and trees (sections 10.2 and 10.3), sorted; then the dependency rules' findings, sorted; then the commit findings, in input order.
 
 ### 7.1 Tests
 
 - **S27.** A file that is not UTF-8 fails, once; the checks that read only Rust or data files report only those.
-- **S28.** One fixture workspace plants a case for each of the seven checks. Each check finds its own, alone and in a full run, and a run without it finds the rest only; without commit messages or without Cargo, the checks that need them find nothing, and the purity check reads trees only through Cargo.
+- **S28.** One fixture workspace plants a case for each of the eight checks. Each check finds its own, alone and in a full run, and a run without it finds the rest only; without commit messages or without Cargo, the checks that need them find nothing, and the purity check reads trees only through Cargo.
 - **S30.** The repository passes every check, through the library and through each of the binary's file and Cargo commands.
 - **S32.** Which files a folder and a checkout list.
 
@@ -188,6 +189,7 @@ The commit scan reads messages on standard input, as `git log --format='%H%n%B%x
 | `deps` | the dependency rules (section 9) | `cargo metadata` |
 | `purity` | the purity check (section 10) | the files and `cargo tree` |
 | `deletes` | the delete guard (section 12) | the files |
+| `rules` | the rule-set check (section 13) | the files |
 
 - **Cargo.** `deps` and `purity` run Cargo in `DIR` with `--locked`, so a lockfile that does not match the manifests stops the run instead of being rewritten. Cargo's own messages, if any, reach standard error before the scan's line.
 - **Output.** On standard error only: one `path:line: what` line per finding, then `pneuma-scan <command>: <n> findings` or `pneuma-scan <command>: no findings`. Standard output stays empty. A finding never holds the line's text (foundation 3.3).
@@ -211,7 +213,7 @@ F3.4 adds `rules` to the `scan` job (foundation 4.5). The `rust` job runs every 
 ### 8.1 Tests
 
 - **S29.** A finding is its path, line and term, and never the line's text.
-- **S31.** The binary's output, exit status and usage; a list it cannot load; standard input that is not UTF-8; each of `primes`, `deps`, `purity` and `deletes` on a planted workspace; and Cargo refusing a lockfile that does not match, or a folder it cannot run in.
+- **S31.** The binary's output, exit status and usage; a list it cannot load; standard input that is not UTF-8; each of `primes`, `deps`, `purity`, `deletes` and `rules` on a planted workspace; and Cargo refusing a lockfile that does not match, or a folder it cannot run in.
 
 ## 9. The dependency rules
 
@@ -342,6 +344,18 @@ Foundation 3.3: only the vault's erasure module and its orphan sweep may remove 
 - **S54.** Comments, doc comments, strings, raw strings and longer names are not removals; test items, test modules, test imports and test files are not read; code after a test item is, and so are other attributes. A test item's end is its body or `;` outside brackets: a block inside a type, a `;` inside a return type and a later item's parentheses neither end nor stretch it. A file may end in an unclosed attribute.
 - **S55.** The owners, tests and benches, and files that are not Rust pass; near paths do not; a run reads every Rust file; the repository passes.
 
+## 13. The rule-set check
+
+Foundation 3.3: every `rules/*.toml` passes `pneuma_rules::check`, and its hash equals the one compiled into `pneuma-decide`. Step F1.5 lands the first half with the six draft sets ([reason.md](reason.md), section 9); F3.4 adds the hash, once `pneuma-decide` exists, and the `scan` job's step.
+
+- **Which files.** A shipped rule set is a file directly under `rules/` whose name ends in `.toml`, its name before that the set's name (`RULES_DIR`, `rule_set_name`). A file in a folder under `rules/`, or of another type, is not read.
+- **Findings,** each at line 0, since the checker names parts, not lines: `not UTF-8`; `load <code>` for each code of a set that does not load (reason.md, section 1.5), in the engine's order; `id not named for its file` when the id is not `pneuma-rules-<name>/<version>` for the file's own name, at any version; and each of the checker's findings as it writes them, `<lint> <part>` (reason.md, section 2.2). A finding names codes, lints and part ids only, never the file's text.
+- **The engine.** The check calls `pneuma_rules::parse_toml` and `pneuma_rules::check`, so the scan and the app read a set with one engine.
+
+### 13.1 Tests
+
+- **S58.** Which paths are sets; a set that passes, at any version; each failure as a finding: bytes that are not UTF-8, a text that is not TOML, two load codes in the engine's order, an id named for another file or for none, and lints with their parts; a run reads every set under `rules/` and nothing else there, and reports a file that is not UTF-8 once. S28 plants a set whose rule reads an undeclared predicate, S31 runs `rules` on it, and S30 runs it over the repository's six sets.
+
 ## Cases
 
 Every named case, one row each. Each id names the Rust tests whose names begin with it in lower case; there are no vector cases. S56 and S57 follow S55 in time, not in section. `tests/workflows.rs` holds the CI contract's J45 instead, which this crate's tests carry so that `cargo test` reads the workflows ([ci.md](ci.md), section 10).
@@ -375,7 +389,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S25 | The attribution's lines at the end, in the body, alone, or mixed with other lines; other trailer lines beside them | Only the attribution's lines in a last paragraph of trailers after another paragraph are skipped |
 | S26 | Records with 40- and 64-digit ids, with none, and with a short id | `commit <id>` or `commit <n>`, lines from the subject |
 | S27 | A file that is not UTF-8; Rust and data files that are not | `not UTF-8` at line 0, once per run; the delete guard and purity check report the Rust file, the word-to-prime check the data file |
-| S28 | One workspace planting a term, a model name, a commit message, a word table, a SQLite dependency, `std::fs` in a pure crate and an unmarked removal | Each check finds its own, alone or with the others; a run without it finds only the others; without messages or Cargo, their checks find nothing |
+| S28 | One workspace planting a term, a model name, a commit message, a word table, a SQLite dependency, `std::fs` in a pure crate, an unmarked removal and a rule set that reads an undeclared predicate | Each check finds its own, alone or with the others; a run without it finds only the others; without messages or Cargo, their checks find nothing |
 | S29 | A finding on a line with a marker word | `path:line: term`, without the marker |
 | S30 | The repository | No finding, through the library and each of the binary's commands |
 | S31 | The binary with findings, none, bad arguments, an empty names list, bad standard input, each new command on a planted workspace, a stale lockfile, a folder Cargo cannot run in | Exit 1, 0 or 2; output on standard error only; `cargo` errors exit 2 |
@@ -405,6 +419,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S55 | The owners as files and folders, tests, benches, other file types, near paths; a run; the repository | Only near paths and other Rust files fail; no finding in the repository |
 | S56 | One workspace breaking each dependency rule once, with each list of the policy emptied in turn | Six findings; each emptied list loses its own only |
 | S57 | Lint attributes that loosen a pure crate's lints or another crate's float lint, in every shape; the adapter's reasons; a run over pure, adapter, other and test-data crates | `<level>(<lint>)` at the lint's line, or `without a reason` in the adapter; nothing for other lints, denying levels, comments, strings, `pneuma-synth` or tests |
+| S58 | Paths under `rules/` and elsewhere; a set that passes, at two versions; bytes that are not UTF-8, text that is not TOML, two load codes, a bad atom, ids named for other files, an undeclared predicate and a given head; a run over a folder of sets | No finding for a passing set or a file that is not one; otherwise `not UTF-8`, `load <code>`, `id not named for its file` or `<lint> <part>`, each at line 0, a file that is not UTF-8 once |
 
 ## Claims
 
@@ -429,6 +444,7 @@ None: design sections 2 and 3 quote no number for the scan. The counts in S5 des
 | The dependency rules | `Check::ALL` | `run_without(Check::Deps, _)` | S28 |
 | The purity check | `Check::ALL` | `run_without(Check::Purity, _)` | S28 |
 | The delete guard | `Check::ALL` | `run_without(Check::Deletes, _)` | S28 |
+| The rule-set check | `Check::ALL` | `run_without(Check::Rules, _)` | S28 |
 | Each dependency rule | `DepPolicy`'s lists | a `DepPolicy` with that list emptied | S56 |
 | Each impure name, lint, removal and table shape | `IMPURE_NAMES`, `PURE_LINTS`, `REMOVALS`, the slots of 11.3 | none: each is a case of its own | S42, S43, S52, S47 |
 | Each loosening level and lint group | `LOOSENING`, `PURE_GROUPS`, `FLOAT_GROUPS` | none: each is a case of its own | S57 |
@@ -462,7 +478,7 @@ The F0 review's fixes ran it with `--in-diff` over the lines they change in `src
 ## How this was checked
 
 - `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time, and those of S33-S46, S56 and S57 as fixture workspaces that Cargo and clippy read.
-- `cargo run -p pneuma-scan -- leak`, `primes`, `deps`, `purity` and `deletes` on the repository: no findings. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
+- `cargo run -p pneuma-scan -- leak`, `primes`, `deps`, `purity`, `deletes` and, from F1.5, `rules` on the repository: no findings. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
 - The `purity` and `scan` jobs' commands, run locally as CI runs them, the commit scan over each step's own range.
 - cargo-mutants, as above.
 
@@ -510,18 +526,22 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 38. **The mark's place.** Reading: on the removal's line, as the plan says, with a reason that is not blank, and whole on one side of the call, so a comment that opens before the call and closes after it is no mark; one mark covers its line. A call split over lines carries the mark on the line that names the function.
 39. **The owners' names.** Reading: `crates/pneuma-vault/src/erasure` and `crates/pneuma-vault/src/sweep`, each a file or a folder. F4.2a and F5.1b create them under these names, or change `OWNERS` and section 12.
 40. **Cargo from the scan.** Reading: the binary runs Cargo with `--locked`, as CI's other steps do, so a stale lockfile fails here too; tests run it on fixture workspaces with `--offline` and path stand-ins, needing no registry and no network. Nested Cargo honours `CARGO_NET_OFFLINE`, which a job with no network can set.
-41. **Seven checks, six commands.** Reading: `deps` and `purity` are commands of their own, since the plan's `purity` job runs them and its `scan` job does not.
+41. **Eight checks, seven commands.** Reading: `deps` and `purity` are commands of their own, since the plan's `purity` job runs them and its `scan` job does not; `rules` is one too, as the plan's binary names it.
 42. **Fused names.** The plan hashes each word, but a name is often written with its version or another word fused on, which hashes as a word of its own. Reading: each word is also looked up by its start up to each place its pieces meet (a letter beside a digit, a camel hump, the end of a run of capitals), so a listed name followed by digits or a capitalised word is found. Only starts are read, not later pieces, since a client name the design uses on purpose ends in a listed family name; such a name fused after another word passes.
 43. **The check's work.** Reading: a slot opens only where a word meets an integer, since no other pair can make a table, and a row's or element's first 256 cells or fields are paired, so a wide row of decimal strings, which vectors carry by rule, costs nothing and a row that mixes words and integers costs at most 128 times 128 slots. A word table that starts past its rows' 256th cell is not read; no data file holds rows that wide.
 44. **The environment and standard streams are not inputs.** Foundation 2.4 names the four inputs of every derived value, and foundation 1.2 bans hash-ordered maps so that results never vary between processes. Reading: a pure crate's `clippy.toml` also lists the process's environment, its working folder and arguments, the standard streams and the per-process hash seed, and its root denies `clippy::print_stderr`, so no fifth input enters and no content reaches a log through standard error. Standard output is refused workspace-wide, through a handle as `clippy::print_stdout` refuses it through the macros.
 45. **Floats clippy cannot see.** Foundation 1.2 bans floating point in pure crates, but the float lint flags only arithmetic and the listed types only where a type is written, so `let x = 2.5;` or a float passed straight to a call names neither. Reading: the purity check reads a pure crate's code for float literals and the two type names, as Rust's lexer splits them, so no float enters by inference.
 46. **A root's deny holds.** Clippy takes the innermost level, so one `#[allow(clippy::float_arithmetic)]` on an item undoes a root's deny for that item, and `allow(warnings)` or a group does the same for many lints at once. Reading: the purity check reads every source file of a crate for loosening levels of the lints its root must deny, the groups that hold them included, and only the adapter may allow its lints, each list with a written reason, as foundation 3.1's adapter carries its own. Allowing other lints stays a crate's own choice.
+47. **The scan depends on the rule engine.** Foundation 3.2's graph gives `pneuma-scan <- serde, serde_json, toml, sha2`, but 3.3's rule-set check passes each set through `pneuma_rules::check`. Reading: the scan takes `pneuma-rules` as a normal dependency, so a shipped set is read by the app's own engine and never by a second copy; F3.4 adds `pneuma-decide` for the hashes. No guard of 3.2 names the scan, and the engine brings no crate the scan did not already have.
+48. **The rule-set check lands in F1.5.** This contract gave the check to F3.4, but F1.5's tests name `pneuma-scan rules` and F3.3f's acceptance has it pass. Reading: F1.5 lands the command and the checker's half with the first sets; the hash half waits for `pneuma-decide` (F3.4), and so does the `scan` job's step, as foundation 4.5 and section 8 have it. Until then the `rust` job runs the check over the repository through S30.
+49. **Line 0.** The checker names parts, not lines. Reading: every rule-set finding is at line 0, the path itself, and names the part, so a reader finds a rule by its id.
+50. **A set's id names its file.** Reading: the id is `pneuma-rules-<name>/<version>` for the file `rules/<name>.toml`, at any version, so two files cannot ship one id and a file's name says which set it holds; each set starts at `/0` (`docs/decisions.md`, "Defaults taken", question 3).
 
 
 ## Done when
 
 - `cargo test --workspace --locked`, in debug and release, passes every case above.
-- `cargo run --locked -p pneuma-scan -- leak`, `primes`, `deps`, `purity` and `deletes` find nothing in the repository, and the commit scan finds nothing in the step's range.
+- `cargo run --locked -p pneuma-scan -- leak`, `primes`, `deps`, `purity`, `deletes` and `rules` find nothing in the repository, and the commit scan finds nothing in the step's range.
 - Each planted fixture of foundation 7.1's F0.4 row fails with its finding: `tokio` and `std::fs` in a pure crate (S39, S42, S44, S45), a `HashMap` and an `f64` (S45), a word-to-prime table (S47), an unmarked removal (S52), `rusqlite` outside `pneuma-synth`'s dev-dependencies and at another version there (S38).
 - The `purity` job runs on every push and pull request.
 - Every part in "Ablation" fails a case when removed.
