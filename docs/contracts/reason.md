@@ -1,0 +1,445 @@
+# Reason: contract
+
+This contract fixes the rule engine `pneuma-reason/0` of design section 9: the TOML format of a rule set, the checker and its twelve lints, stages, one stage's candidates, fixed rules, overturn conditions and outranking, the `undecided` outcome, limits and errors, why and why not as views of a run's trace, the hash, and the removal of one part. Foundation section 3.3 plans the crate, `pneuma-rules`, and section 5.2 its cases; this contract makes both exact enough for a second implementation to give every result the Python reference gives. Foundation step F1.1a writes it, with the reference engine and two vector files; F1.1b adds `random.json` and `hash.json` from the same engine, and F1.2 to F1.4 build the crate against them. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+
+**Sources.** Design sections 2 (the plain aliases), 3 (category addresses), 5 (counted conclusions), 6 (the place sources) and 9 ("What it is", "How a decision is recorded and replayed", "Inference proposes, determinism confirms", "Lesson from DSS"); foundation sections 1.1, 1.2 (integers), 2.2 (vectors), 2.5 (removal, shuffle, mutants), 3.3 (`pneuma-rules`: format, semantics, lints, API), 5.2 (cases X1-X22, vectors, properties, hand mutants), 7.1 (F1.1a to F1.5) and 12 (question 6); `docs/decisions.md`, 2026-12-05 (D1) and "Defaults taken" (question 6); `docs/spikes/codes-and-walks.md` section 1 (the spelling of an address). DSS sources of ideas only, as foundation 3.3 lists them under "Borrows": outranking only when declared and every pair compared (DSS `packages/lang-cube/dss_lang_cube/checksum.py:380-384`, `:460-468`), an unresolved conflict resolving to nothing with a reason (DSS `packages/code-state/dss_code_state/resolver.py:88-150`), and lints for unknown predicates and loops (DSS `apps/backend/backend/fieldx_kernel/revision.py:115-148`). No DSS code is copied. CER is not used: the engine depends on nothing in CER, and `pneuma-decide` tests later that the hash equals CER's `canon::digest` of the same value.
+
+**Files.**
+
+| Path | What it holds |
+|---|---|
+| `tools/make_reason_vectors.py` | The generator: the cases of this contract as rule sets in TOML, with their facts and queries. It asserts every case's claims (held atoms, undecided records, errors, lints, why and why not), the same outcome under 64 seeded shuffles and a reversal of every list, that removing any one part of each accepted set changes some case of it, that each hand mutant fails its case, and that each lint fixture gives its lint and nothing else, before it writes anything. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. |
+| `tools/ref/reason.py` | The reference engine: `parse_toml` (with `tomllib`), `check`, `normalise` and `digest`, `parts` and `without`, `compile_set`, `fact_error`, `run`, `why` and `why_not`. Standard library only. |
+| `spikes/vectors/reason/conformance.json` | The X cases: a rule set, facts and queries; its id, hash and lints, and for an accepted set the run with its trace, why and why not. X12's cases hold each part's removal. |
+| `spikes/vectors/reason/lints.json` | The L cases, one or more fixtures per lint; the P cases, every load error and every fact refusal. |
+
+Every code, seq, period, count and record id in these files is a JSON string; so is every argument of every atom.
+
+## 1. Loading
+
+### 1.1 The document
+
+A rule set is a TOML 1.0 document. Its data, not its text, is the set: `[[rule]]` tables and an array of inline tables `rule = [{ ... }]` read the same, and so do any order of tables and keys, comments and spacing (section 6). The top level has exactly these keys:
+
+| Key | Type | Required | What it holds |
+|---|---|---|---|
+| `id` | string | yes | `pneuma-rules-<name>/<n>`: `<name>` is lowercase letters and digits in hyphen-joined words, `<n>` a decimal without leading zeros (foundation 12, question 3) |
+| `engine` | string | yes | exactly `pneuma-reason/0` |
+| `enums` | table | no | name → a non-empty array of distinct tokens |
+| `params` | table | no | name → a parameter (1.3) |
+| `predicate` | array of tables | no | `name`, `args`, `origin`; optional `model_writable`, `counted` |
+| `rule` | array of tables | no | `id`, `kind` (`fixed` or `default`), `head`, `body` |
+| `overturn` | array of tables | no | `id`, `targets` (a non-empty array of distinct rule ids), `body` |
+| `conflict` | array of tables | no | `id`, then `predicate` and `key`, or `a`, `b`, `key_a` and `key_b`; optional `may_be_undecided` |
+| `outranks` | array of tables | no | `higher`, `lower` (rule ids) |
+| `limits` | table | yes | exactly `max_facts`, `max_candidates`, `max_held`, each an integer from 0 to 2^53 - 1 |
+
+Each table has exactly the keys its row names. A conflict is functional when it has `predicate`, and a pair otherwise. `model_writable` and `counted` are booleans, false when absent; `may_be_undecided` too.
+
+### 1.2 Names, kinds and values
+
+- **Names** of enums, parameters, predicates, rules, overturn conditions and conflicts match `[a-z][a-z0-9]*([_-][a-z0-9]+)*` and are at most 64 characters. A predicate may not be named `at-least` or `below`.
+- **Kinds** of a predicate's arguments: `record` (`sha256:` and 64 lowercase hex digits), `seq`, `period` and `count` (each `0|[1-9][0-9]*`, up to the 128 characters of any constant), `address` (a category address as `docs/spikes/codes-and-walks.md` section 1 spells it: `b0` to `b26`, then zero, one or two of `-s1` to `-s26`, nothing under `b0`), `mode` (`Text`, `Images`, `Sound`, `Motion`, `Measurements`, `Actions`), `source` (`default`, `model`, `person`: design 9's place sources) and `enum:<name>` (a value of a declared enum).
+- **Tokens**, an enum's values and an enum-list parameter's, are printable ASCII without space, `"` or `\`, starting with a letter or digit, at most 64 characters.
+- **Origins.** `checked` and `inferred` predicates are given: the caller supplies them as facts (design 9, "Inference proposes"). `derived` predicates are concluded by rules. `model_writable` may be set only on a given predicate, `counted` only on a derived one.
+
+### 1.3 Parameters
+
+A parameter is one of three forms, and nothing else (foundation 3.3):
+
+- an **integer**, from -(2^53 - 1) to 2^53 - 1;
+- a **decimal string**, `0|[1-9][0-9]*` of any length;
+- an **enum list**, an inline table `{ enum = "<name>", values = [...] }` naming a declared enum and holding distinct values of it. Its order carries no meaning (section 6).
+
+A TOML float, boolean, date or array is `wrong-type`. Rules read integer and decimal parameters only, in comparisons (1.4). An enum list is data for the plain code that uses the set, such as the evidence set's taint sources, which `pneuma-capture` reads (foundation 3.3); it is part of the hash, and no rule reads it.
+
+### 1.4 Atoms
+
+An atom is a TOML array of strings: a predicate name, then its arguments. An argument starting with `?` is a variable, `?` and then `[a-z][a-z0-9_]*`, at most 64 characters; anything else is a constant, printable ASCII without space, `"` or `\`, at most 128 characters, which must be a value of its position's kind.
+
+- A **head** is a predicate atom.
+- A **body** is an array of distinct atoms, each one of:
+  - a predicate atom;
+  - a **comparison** `["at-least", "?v", "<param>"]` or `["below", "?v", "<param>"]`: `at-least` holds when the variable's value is at least the parameter's, `below` when it is less. Both compare exact integers of any size. The variable must be bound by a predicate atom of the same body and be of kind `count`; the parameter must be an integer or decimal parameter of the set;
+  - a **built-in** `["undecided:<conflict id>", key...]`, which matches a key that an earlier stage left undecided under that conflict (4.4). Its arguments are the conflict's key, of the key's kinds.
+- An empty body is allowed: the rule's head then holds once, if it has no variables.
+
+There is no negation, no other arithmetic and no other built-in (foundation 12, question 6).
+
+### 1.5 Load errors
+
+Loading runs in two phases. Phase 1 reads the document: its keys, types, names, kinds, tokens and atom syntax, and duplicates within one array. Phase 2 runs only when phase 1 found nothing, and checks what one entry says about another: enum references, arities, constants against kinds, variable kinds, comparisons, built-ins and conflict keys. A refused set is a `LoadError` holding every code found, in `ALL` order:
+
+| Code | Refuses |
+|---|---|
+| `not-toml` | text that does not parse as TOML 1.0 |
+| `unknown-member` | a key a table does not have |
+| `missing-member` | a required key missing |
+| `wrong-type` | a value of the wrong TOML type, a float parameter included |
+| `bad-id` | an `id` not of the form `pneuma-rules-<name>/<n>` |
+| `wrong-engine` | an `engine` other than `pneuma-reason/0` |
+| `bad-name` | a name that breaks 1.2 |
+| `bad-kind` | an unknown kind, or an `enum:<name>` or enum list naming no declared enum |
+| `bad-value` | a constant not of its position's kind, a bad token, an integer out of range, an unknown origin or rule kind, an empty enum or target list, an enum-list value its enum lacks, or a flag on the wrong origin |
+| `duplicate` | two predicates with one name, or a repeat within one enum, enum list, target list, key or body |
+| `bad-atom` | an atom that is empty, a comparison or built-in in a head, a bad variable, a malformed comparison, or an atom whose length is not its predicate's arity |
+| `kind-mismatch` | a variable given two kinds within one rule or overturn condition, a comparison over a variable of another kind, or a pair conflict whose keys have different kinds |
+| `unbound-comparison` | a comparison whose variable no predicate atom of its body binds |
+| `unknown-param` | a comparison naming no integer or decimal parameter |
+| `bad-key` | a key position outside its predicate's arity or negative, a pair's keys of different lengths, or a pair with `a` equal to `b` |
+
+An undeclared predicate is not a load error: it is the checker's `unknown-predicate` (2.2). Phase 2 does not check an atom whose predicate is undeclared, or a built-in naming no single conflict.
+
+### 1.6 Tests
+
+- **P1-P17** (`lints.json`). Each load case gives exactly its codes: one code each for P1-P15, two for P16, and for P17 only phase 1's code, though phase 2 would find another.
+- **X19.** The same set written as inline tables and as tables, in another order, with comments, literal strings and reordered keys loads to the same set (section 6).
+
+## 2. The checker
+
+### 2.1 What the lints read
+
+- **Readable.** A body or overturn atom is readable when its predicate is declared and given, or declared, derived and the head of some rule; a built-in is readable when its conflict exists.
+- **The dependency graph.** An edge runs from predicate `s` to predicate `t` when a rule concluding `t` reads `s` in its body, or an overturn condition targeting such a rule reads `s`. A built-in reads every predicate of its conflict.
+- **What rests on checked facts.** The least set holding every `checked` predicate, and every derived predicate whose concluding rules, of which there is at least one, each read a body atom in the set. A built-in is in the set when every predicate of its conflict is. A comparison is never in it.
+- **What a model can write.** The least set holding every given predicate marked `model_writable`, and every derived predicate some concluding rule of which reads a body atom in the set. A built-in is in the set when some predicate of its conflict is.
+- **Outranking** is the declared pairs that name two rules, and their transitive completion, computed once.
+- **Teams.** For a conflict, a team is the default rules whose heads conflict under it and are equal up to renaming their variables. Team `T` beats team `U` when every rule of `U` is outranked by some rule of `T`.
+- **May conflict.** Two head patterns may conflict under a functional conflict when both are its predicate, no key position holds two different constants, and some other position does not hold one constant in both. Under a pair, when one is `a` and the other `b` and no pair of key positions holds two different constants.
+
+### 2.2 The lints
+
+Each finding is a lint and a part: `rule:<id>`, `overturn:<id>`, `conflict:<id>`, `outranks:<higher>><lower>` or `predicate:<name>`. `check` returns every finding once, sorted by the lint's place in `ALL` and then by part; an empty list accepts the set. `check_without(lint)` leaves one lint out.
+
+| Lint | Fires on | Part |
+|---|---|---|
+| `unknown-predicate` | a rule whose head is undeclared or whose body reads an atom that is not readable; an overturn condition that reads one; a conflict naming an undeclared predicate | the rule, overturn condition or conflict |
+| `derived-and-given` | a given predicate that is the head of some rule | the predicate |
+| `loop` | a predicate on a cycle of the dependency graph, an overturn condition's edges included (design 9) | each predicate on the cycle |
+| `duplicate-id` | one id given to two entries among rules, overturn conditions and conflicts, which share one space of ids; one outranking pair declared twice | each entry kind holding the id, or the pair |
+| `unknown-rule` | an overturn target, `higher` or `lower` naming no rule | the overturn condition or pair |
+| `outranking-cycle` | a rule that outranks itself in the transitive completion | the rule |
+| `overturn-on-fixed` | an overturn condition targeting a fixed rule | the overturn condition |
+| `head-var-unbound` | a head variable no predicate or built-in atom of the body binds | the rule |
+| `inferred-only-counted` | a rule whose head predicate is `counted` and none of whose body atoms rests on checked facts (design 9: an evidence item, a confirmed link, a hit, eligibility, a band or an opening) | the rule |
+| `overturn-reads-model-writable` | an overturn condition reading an atom a model can write (design 9) | the overturn condition |
+| `conflict-across-stages` | a conflict naming a given predicate, or whose predicates, joined with every predicate a chain of conflicts joins them to, lie on a cycle of the dependency graph with each such joined set taken as one node | the conflict |
+| `unranked-conflict` | a conflict without `may_be_undecided`, all of whose predicates are declared, under which two distinct default rules' heads may conflict while neither rule outranks the other and neither's team beats the other's | the conflict |
+
+A rule whose own heads may conflict with each other, as in X24, is not flagged: only facts can make that happen, and a run then records `undecided` (4.4).
+
+### 2.3 Tests
+
+- **L1-L12** (`lints.json`). Each fixture gives its lint and no other, and passes the checker with that lint left out.
+- **L13.** Three lints in one set come in `ALL` order, and leaving each out removes only its own findings.
+- **X5, X7, X9, X13-X16, X20.** The refused sets of foundation 5.2's table give their lints; X5 and X7 without `may_be_undecided` give `unranked-conflict`.
+
+## 3. Stages
+
+### 3.1 The rule
+
+Given predicates are stage 0. Derived predicates joined by conflicts, directly or through a chain of conflicts, form one class and share one stage. A class's stage is one more than the highest stage of every predicate its rules read in their bodies or through overturn conditions targeting them, and 1 when they read none (foundation 3.3). Every declared derived predicate has a stage, read by a rule or not, so stages run from 1 to the highest with none skipped. The checker's `loop` and `conflict-across-stages` lints make the stages exist.
+
+### 3.2 Tests
+
+- **X2.** `b` is stage 1 and `c`, which reads `b`, stage 2; each stage's trace names its predicates.
+- **X5.** `x` and `y`, joined by a conflict, share stage 1; `q` and `flag`, which read them, are stage 2.
+- **X2-class.** `x` reads only a fact but shares `y`'s stage 2, so it meets its rival there.
+- **X10.** A stage with no candidate is still in the trace, with its predicates.
+
+## 4. A run
+
+### 4.1 Facts
+
+A fact is a ground atom of a given predicate. It is refused, before any run, with the first code that applies:
+
+| Code | Refuses |
+|---|---|
+| `unknown-predicate` | an undeclared predicate |
+| `not-given` | a derived predicate |
+| `bad-atom` | not a non-empty list of strings, or not the predicate's arity |
+| `bad-value` | an argument longer than 128 characters or not of its kind |
+
+The facts are a set: one fact given twice is one fact.
+
+### 4.2 One stage
+
+Stages run in order, each from scratch. At stage `s`:
+
+1. **Candidates.** Every instance of every rule whose head is stage `s`: one per distinct binding under which each predicate atom of its body matches a fact or a conclusion of an earlier stage, each built-in matches an earlier undecided key, and each comparison holds.
+2. **Fixed rules.** Every fixed candidate's head is held. Two fixed heads that conflict are the error `fixed-conflict` (4.5).
+3. **Overturned.** A default candidate is overturned when an overturn condition targeting its rule matches under some binding that extends the candidate's: a variable of the condition with the same name as one of the rule's takes the candidate's value.
+4. **Blocked.** A default candidate that is not overturned is blocked when a held fixed head conflicts with its head.
+5. **Surviving** default candidates are grouped by head: a head's team is the rules of its surviving candidates.
+
+Two ground atoms conflict under a functional conflict when both are its predicate, they differ, and their keys are equal; under a pair, when one is `a` and the other `b` and their keys are equal.
+
+### 4.3 Outranking
+
+- **Held.** A surviving head is held when, for every surviving candidate that conflicts with it, some rule of its team outranks the rival's rule (foundation 3.3; team outranking, foundation 12, question 6).
+- **Outranked.** A head that is not held is outranked when some rival head's team dominates its team: every rule of its team is outranked by some rule of the rival's. Its candidates name, as `outranked_by`, the rules of each dominating team that outrank one of its own.
+- **Undecided.** A head neither held nor outranked is undecided. Its candidates name, as `against`, the rules of the rivals whose heads its team does not dominate.
+
+### 4.4 Undecided
+
+For each conflict and key, the undecided heads with a rival under that conflict that their team does not dominate form one record: `{conflict, key, heads, rules}`, where `heads` are those heads and `rules` their teams and the teams of those rivals, both sorted. A rival outranked by a third rule still counts when the undecided head does not beat it (X25). Neither rival's head is held, so no later stage reads it; a later stage reads `["undecided:<conflict>", key...]` instead (foundation 3.3). A key whose candidates come from only part of a team can be undecided under a conflict the checker accepted, as in X4-a1-b2, and so can a key one rule concludes twice, as in X24: `may_be_undecided` only says the checker need not refuse the set.
+
+### 4.5 Limits and errors
+
+The limits bound totals over the whole run:
+
+- `max_facts`: the facts, checked before stage 1; the error's stage is 0.
+- `max_candidates`: the candidates of every stage so far, checked when a stage's candidates are known.
+- `max_held`: the conclusions held so far, facts and undecided records not counted, checked at the end of each stage.
+
+Each is exceeded when the total is greater than it. At a stage the order is: `max_candidates`, then `fixed-conflict`, then `max_held`. An error is `{code, stage}` with `limit` naming the limit for `limit`, and `rules`, sorted, naming every fixed rule of the clash for `fixed-conflict`. A run that fails concludes nothing: there is no partial result (foundation 3.3).
+
+### 4.6 The run and its trace
+
+A run is `{held, undecided, trace}`: every held head, sorted; every undecided record, sorted by conflict and key; and one trace entry per stage, `{stage, predicates, candidates, held, undecided}`. A candidate is `{rule, kind, head, body, fate}`, its body instantiated and sorted, its fate one of `held`, `overturned`, `blocked`, `outranked`, `undecided`, with `overturned_by`, `blocked_by`, `outranked_by` or `against` when they apply. Candidates sort by rule and body. Every list is sorted, so no output depends on the order of rules, facts, overturn conditions, conflicts, outranking pairs or body atoms. Strings sort by their bytes, and atoms as lists of strings, element by element, a list before any longer list it begins.
+
+### 4.7 Tests
+
+- **X1-X8, X10, X11, X17, X18, X21-X26** (`conformance.json`). Each gives its held atoms, undecided records or error, and its trace.
+- **Every X case**, in the generator, gives the same outcome under 64 seeded shuffles and a reversal of every list; F1.3's tests run every permutation up to 8 items, else 2,000 seeded ones (foundation 5.2).
+- **X11, X21.** A limit or a clash at a later stage leaves nothing held.
+
+## 5. Why and why not
+
+Both are views of a run: they read only its facts and trace, and no other code path (foundation 3.3).
+
+### 5.1 Why
+
+`why(atom)` is `{"given": true}` for a fact; `{stage, by}` for a held head, `by` naming each held candidate's rule, kind and body; `{stage, undecided: {heads, rules}}` for an undecided key written as its built-in atom; and `null` otherwise.
+
+### 5.2 Why not
+
+`why_not(rule, head)` is `{reason}` with one of:
+
+| Reason | When | With |
+|---|---|---|
+| `no-such-rule` | the set has no such rule | |
+| `head-mismatch` | the head is not ground, or no binding of the rule's head gives it | |
+| `held` | a candidate of the rule with that head is held | |
+| `refused` | the rule has candidates with that head and none is held | `candidates`: each one's body, fate and its `overturned_by`, `blocked_by`, `outranked_by` or `against` |
+| `missing` | no candidate, and some body atom, with the head's binding, matches nothing readable at the rule's stage | `missing`: those atoms, sorted; a comparison is listed when the head binds its variable and it fails; a variable the head does not bind stays a variable |
+| `no-joint-match` | no candidate, and each body atom matches on its own | |
+
+It never depends on the order body atoms are tried.
+
+### 5.3 Tests
+
+- **X8.** Why not `rd` names the fixed rule `rf` that blocks it, and only the overturn condition once one applies (X8-c).
+- **X10.** Why not `rh` names `m(t1)` as missing.
+- **X18.** One set and run give every reason and every fate: overturned, blocked, outranked, undecided, `no-joint-match`, `missing`, `held`, both kinds of `head-mismatch`, `no-such-rule`; and why for a held head, a fact, an unheld atom and an undecided key.
+
+## 6. The hash
+
+The set becomes one JSON value: `{id, engine, enums, params, predicates, rules, overturns, conflicts, outranks, limits}`, with
+
+- each enum's values and each enum list's values sorted;
+- an integer parameter as a JSON integer and a decimal parameter as a JSON string, so `2` and `"2"` differ;
+- predicates sorted by name, with `model_writable` and `counted` written out;
+- rules sorted by id, each body sorted; overturn conditions sorted by id, with targets and body sorted;
+- conflicts sorted by id, each `{id, predicate, key, may_be_undecided}` or `{id, a, b, key_a, key_b, may_be_undecided}`, keys in their declared order;
+- outranking pairs as `{higher, lower}`, sorted;
+- entries that tie on id, which only a refused set has, sorted by their canonical bytes.
+
+The hash is `sha256:` and the lowercase hex SHA-256 of that value's canonical bytes (RFC 8785, as `tools/ref/canon.py` writes them), so TOML formatting and order never change it, and any change of meaning does (foundation 3.3).
+
+### 6.1 Tests
+
+- **X19.** Two texts of one set give one id and hash; the set with a parameter moved by one gives another. F1.1b's `hash.json` adds table order, key order, whitespace and each parameter form.
+
+## 7. Parts and removal
+
+The parts of a set are its rules, overturn conditions, conflicts and outranking pairs, named `rule:<id>`, `overturn:<id>`, `conflict:<id>` and `outranks:<higher>><lower>`, sorted. `without(part)` removes every entry with that name. Removing a rule also removes the outranking pairs naming it and drops it from every overturn condition's targets; an overturn condition left with no target goes too.
+
+### 7.1 Tests
+
+- **X12.** For every accepted set in `conformance.json`, removing any one part changes the lints, held atoms, undecided records or error of some case of that set (design 9, "Lesson from DSS"); the generator asserts it, and two X12 cases record each removal for the sets of X5 and X18. F1.5 runs the same over the shipped sets.
+
+## 8. Vectors
+
+Every file follows the envelope of [README.md](README.md). A rule set is carried as `rules`, its TOML text as a list of lines, each ending in a line feed when joined.
+
+- **`conformance.json`.** `input`: `rules`, `facts` (atoms), and optionally `why` (atoms) and `why_not` (`{rule, head}`). `expect`: `id`, `hash`, `lints`; for an accepted set `run`, which is the run of 4.6 or `{"error": ...}`; and `why` and `why_not`, one result per query. An X12 case's `expect` is `{parts, without}`, each entry `{part, parts, lints}`, `parts` being those of the set less that part, and, when that set is accepted, `run` as `{held, undecided}` or `{"error": ...}`.
+- **`lints.json`.** An L case: `input.rules`, `expect.lints`; L13 adds `expect.without`, one `{lint, lints}` per lint present. A P case for loading: `input.rules`, `expect.load`, the codes. A P case for a fact: `input.rules` and `input.fact`, `expect.fact`, the code.
+
+## Cases
+
+Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`. Rule ids, predicates and facts are as the vectors write them; `t1` to `t4` are values of the enum `thing`.
+
+### The engine
+
+| Case | Setup | Expected |
+|---|---|---|
+| X1 | `r1: p <- a`, `r2: q <- a, b`, overturn `o1` of `r1` when `q`; facts `a`, `b` (X1-no-b: `a` only) | `q` held, `p` overturned by `o1` (X1-no-b: `p` held, why not `r2` names `b`) |
+| X2 | default `rb: b <- a`; fixed `rc: c <- b`; X2-class: `rx: x <- a` and `ry: y <- m`, `m <- b`, conflicting, `ry` outranking `rx` | `b` and `c` held, at stages 1 and 2; X2-class: `x` waits for `y`'s stage, so `y` alone is held |
+| X3 | `ra: x`, `rb: y`, `rc: z`, each from its own fact, pairwise conflicting; `ra` outranks `rb`, `rb` outranks `rc`; all facts, and three subsets | `x` (transitive completion: `z` outranked by `ra` and `rb`); each subset holds its own winner |
+| X4 | `a1`, `a2`, `a3` conclude `pick(t, one)`, `b1`, `b2` `pick(t, two)`, each from its own fact; `a1` outranks `b1`, `a2` outranks `b2` | `pick(t1, one)`, held by all three (team outranking), `b1` and `b2` outranked by `a1` and `a2`; X4-a1-b2 and X4-a3-b1: undecided |
+| X5 | `rx: x`, `ry: y`, unranked, `may_be_undecided`; `q_yes: q(yes) <- x`; `q_no: q(no) <- f`; `q_yes` outranks `q_no`; `flag <- undecided:xy` | undecided `x`/`y`; `q(no)` and `flag` held; why not `q_yes` names `x`; X5-a: `x` and `q(yes)`; X5-strict: `unranked-conflict` |
+| X6 | `ra: x <- a` outranks `rb: y <- b`; `rd: d <- y` | `x`; neither `y` nor `d`; why not `rd` names `y` |
+| X7 | `rw: x`; `rl1: y`; `rl2: y`; `rw` outranks `rl1` only; `may_be_undecided` | undecided, against `rl1` and `rl2`; X7-strict: `unranked-conflict` |
+| X8 | fixed `rf: x`; default `rd: y`, conflicting; an overturn condition `o1` on `rd` when `c` | `x`; why not `rd` names `rf`; X8-c, with `c` too: `rd` is overturned, not blocked |
+| X9 | an overturn condition targeting a fixed rule | refused: `overturn-on-fixed` |
+| X10 | no facts; `rh: h <- m` | why not `rh` names `m(t1)` missing; X10-m: `h` held |
+| X11 | a chain of five rules, `max_candidates = 4` (X11-at-limit: 5) | `limit` `max_candidates` at stage 5; nothing concluded (X11-at-limit: all five held, since a limit met exactly is no error) |
+| X12 | every accepted set above | removing any one part changes some case of its set |
+| X13 | an outranking pair, or an overturn target, naming an unknown rule | refused: `unknown-rule` |
+| X14 | two rules with one id | refused: `duplicate-id` |
+| X15 | `p <- q`, `q <- p` | refused: `loop` on `p` and `q` |
+| X16 | a body predicate declared derived that no rule concludes, or not declared | refused: `unknown-predicate` |
+| X17 | `warrant(t, open)`, `warrant(t, walk)`, no conflict declared | both held |
+| X18 | one set with every fate, and every why and why-not reason | as 5.3 says |
+| X19 | one set in two texts; the set with `min_n` moved from 2 to 3 | one id and one hash for the two texts; another hash and other held atoms for the third |
+| X20 | an inferred body concluding a counted `item` | refused: `inferred-only-counted`; X20-checked, with a checked atom too, and X20-derived, through a derived predicate resting on a checked one: accepted |
+| X21 | two fixed rules conflicting at stage 2, after a stage-1 conclusion; `max_held` and `max_facts` exceeded, and each met exactly | `fixed-conflict` naming both rules; `limit`; nothing concluded; a limit met exactly is no error |
+| X22 | `rw: x <- g` (`g` absent), `rl: y <- f`, `rw` outranks `rl` | `y` held; X22-g: `x` held |
+| X23 | `at-least` with the integer parameter `min_n = 2`; `below` with the decimal parameter `cap = "9007199254740993"` | exact comparisons, past 2^53; why not names a failing comparison, or `no-joint-match` |
+| X24 | one rule concluding `grade(t1, one)` and `grade(t1, two)` under a functional conflict | that key undecided, against the rule itself; no lint |
+| X25 | `ra: pick(one)`, `rb: pick(two)`, `rc: pick(three)`; `rc` outranks `rb`; `may_be_undecided` | `rb` outranked by `rc`; `ra` and `rc` undecided, the record naming `rb` too, since `ra` does not beat it; `rc` is against `ra` only |
+| X26 | an argument of every kind but `enum`, at its edges (`b0`, `b26-s26-s26`, the seq 2^64), and constants of kinds in a body | each fact read, and the constants matched |
+
+### The checker
+
+| Case | Fixture | Lint |
+|---|---|---|
+| L1 | an undeclared head; a conflict over an undeclared predicate; an unknown built-in; an overturn condition reading a derived predicate no rule concludes | `unknown-predicate` |
+| L2 | a rule concluding a checked predicate | `derived-and-given` |
+| L3 | `rp: p <- a`, `rq: q <- p`, an overturn condition on `rp` reading `q` | `loop` |
+| L4 | a rule and a conflict with one id; one outranking pair twice | `duplicate-id` |
+| L5 | an overturn condition targeting an unknown rule | `unknown-rule` |
+| L6 | `r1` outranks `r2` and `r2` outranks `r1` | `outranking-cycle` |
+| L7 | an overturn condition targeting a fixed rule | `overturn-on-fixed` |
+| L8 | `p(?t, ?u) <- a(?t)` | `head-var-unbound` |
+| L9 | a counted head from an inferred atom, directly or through a derived predicate | `inferred-only-counted` |
+| L10 | an overturn condition reading a model-writable predicate, directly or through a derived one | `overturn-reads-model-writable` |
+| L11 | a conflict between `p` and `q <- p`; a conflict naming a checked predicate that `p <- b` does not read | `conflict-across-stages` |
+| L12 | two default rules under a conflict, unranked | `unranked-conflict` |
+| L13 | three lints at once | in `ALL` order; each left out alone |
+
+### Refusals before a run
+
+| Case | Input | Code |
+|---|---|---|
+| P1 | an unterminated string | `not-toml` |
+| P2 | a rule with an extra key | `unknown-member` |
+| P3 | a rule without `body` | `missing-member` |
+| P4 | a rule kind as an integer; P4-float: a parameter as a TOML float | `wrong-type` |
+| P5 | `id = "rules-p/0"` | `bad-id` |
+| P6 | `engine = "pneuma-reason/1"` | `wrong-engine` |
+| P7 | a rule id with a capital letter; P7-reserved: a predicate named `below` | `bad-name` |
+| P8 | an argument of kind `enum:colour`, which no enum declares | `bad-kind` |
+| P9 | the constant `t9`, which `thing` lacks; an enum list holding it; the address `b0-s1` | `bad-value` |
+| P10 | two predicates named `a` | `duplicate` |
+| P11 | `a` with two arguments, of arity 1 | `bad-atom` |
+| P12 | `?t` as a thing and as a count; a comparison over a thing; a pair conflict keyed on a thing and a count | `kind-mismatch` |
+| P13 | a comparison over a variable no atom binds | `unbound-comparison` |
+| P14 | a comparison naming no parameter | `unknown-param` |
+| P15 | a conflict key past its predicate's arity | `bad-key` |
+| P16 | a bad id and a wrong engine | both codes |
+| P17 | a bad id and an unknown parameter | `bad-id` only (phase 2 does not run) |
+| P18 | the fact `zz(t1)` | `unknown-predicate` |
+| P19 | the fact `p(t1)`, `p` derived; P19-arity: `p(t1, t2)`, the first code that applies | `not-given` |
+| P20 | the fact `a()` | `bad-atom` |
+| P21 | the fact `a(t9)`; a record, seq, address, mode and source not of their kinds | `bad-value` |
+
+## Claims
+
+The expected outcomes of foundation 5.2's table, recomputed by the generator.
+
+| Claim (foundation 5.2) | Recomputed | Verdict |
+|---|---|---|
+| X1: `q` held; `p` overturned | `q(t1)` held; `r1`'s candidate overturned by `o1` | Confirmed, with `q` reading `b` too so that removing `r1` shows (X12) |
+| X2: `b` and `c` held (stages) | both held, at stages 1 and 2 | Confirmed |
+| X3: `x` (transitive completion) | `x(t1)`; `z` outranked by `ra` and `rb` | Confirmed |
+| X4: `x` (team outranking) | `pick(t1, one)`, by `a1`, `a2` and `a3` | Confirmed |
+| X5: undecided x/y; `q_no` held | undecided `xy` over `t1`; `q(t1, no)` and `flag(t1)` held | Confirmed |
+| X6: `x`; neither `y` nor `d` | `x(t1)` alone | Confirmed |
+| X7: undecided | undecided `xy` over `t1`, rules `rl1`, `rl2`, `rw` | Confirmed |
+| X8: `x`; why-not for `D` names `F` | `x(t1)`; `rd` blocked by `rf` | Confirmed |
+| X9, X13-X16, X20: refused | each refused with the lint above | Confirmed |
+| X10: why-not names `m` missing | `missing: [m(t1)]` | Confirmed |
+| X11: `Limit` error; nothing concluded | `limit` `max_candidates` at stage 5; no run | Confirmed |
+| X12: removing any one part changes some case | true for every part of the 27 accepted sets | Confirmed |
+| X17: both held | `warrant(t1, open)`, `warrant(t1, walk)` | Confirmed |
+| X18: why-not comes from the trace | every reason from the trace's candidates and fates | Confirmed |
+| X19: one id and hash | one hash for both texts, another after a parameter change | Confirmed |
+| X21: error; nothing concluded | `fixed-conflict` naming `f1` and `f2` at stage 2 | Confirmed |
+| X22: `y` held | `y(t1)` | Confirmed |
+| X5 and X7 without `may_be_undecided` are refused | `unranked-conflict` on `xy` for both | Confirmed |
+
+## Conformance
+
+- **Files and envelope.** Each file under `spikes/vectors/reason/` follows the envelope in [README.md](README.md), with the inputs and expectations of section 8.
+- **Error codes.** No case uses the envelope's `error` member: refusals are expectations (`load`, `fact`, `lints`, `run.error`), since a load can hold several codes and a run error carries its stage. The enums are `LoadError::ALL` (1.5), `Lint::ALL` (2.2), `FactError::ALL` (4.1), `RunError::ALL` (`limit`, `fixed-conflict`), `Limit::ALL` (`max_facts`, `max_candidates`, `max_held`), `Fate::ALL` (4.6) and `WhyNot::ALL` (5.2), each in the order written here.
+- **Decimal members.** None beyond the envelope's. Atom arguments are strings by construction; `stage` is a small structural integer.
+- **Byte for byte.** The hash, as `sha256:<hex>`, must match exactly. The rest is compared as parsed values, in the order written: every list in an expectation is sorted as this contract says, so order is part of the comparison.
+- **Carried as text.** A rule set is TOML text, as a list of printable ASCII lines, so a reader loads the same bytes the generator did.
+
+## Ablation
+
+| Part | `ALL` list | Seam | A case that fails without it |
+|---|---|---|---|
+| each lint | `Lint::ALL` | `check_without` | its L case, whose set then passes the checker |
+| each rule, overturn condition, conflict and outranking pair of a vector set | the set's parts | `RuleSet::without` | some case of its set (X12) |
+| each limit | `Limit::ALL` | the set's limit raised to 2^53 - 1 | X11 (`max_candidates`), X21-held (`max_held`), X21-facts (`max_facts`) |
+| the fixed-conflict error | `RunError::ALL` | none: a refusal, not a rule | X21 |
+
+## Mutants
+
+### Hand list
+
+Changes that removal cannot make, each with the case that must fail (foundation 2.5 and 5.2). The generator asserts each one changes its case's outcome; F1.4 adds them to `tools/hand_mutants.toml` against the crate's tests.
+
+| File | Text | Replacement | Case that must fail |
+|---|---|---|---|
+| X5's set | `q_no`'s `kind = "default"` | `kind = "fixed"` (a default rule made fixed) | X5-a |
+| X3's set | `{ higher = "ra", lower = "rb" }` | `{ higher = "rb", lower = "ra" }` (an outranking pair reversed) | X3 |
+| X24's set | `key = [0]` | `key = [0, 1]` (a conflict key widened) | X24 |
+| X23's set | `min_n = 2` | `min_n = 3` (a parameter moved by one) | X23 |
+
+### cargo-mutants
+
+`cargo mutants -p pneuma-rules` with `.cargo/mutants.toml`, before the crate lands. F1.4 records the result here; F1.1a has no Rust.
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-rules` | not yet run | | | | | |
+
+## How this was checked
+
+- The generator asserts every case's claims, the shuffle and reversal of every list (64 seeded shuffles per case), X12 over every accepted set, the hand mutants, and each lint fixture alone and with its lint left out; it runs in about two seconds.
+- `tools/ref/tests/test_reason.py` checks that `--check` fails when an X case or an L case of this contract has no vector case, that the build fails when a claim or a lint fixture is lost, and the engine's units: phases, completion, removal, shuffles, limits and why-not.
+- Nothing is checked against CER here; `pneuma-decide` checks the hash against CER's `canon::digest` (foundation 3.3).
+- F1.2 and F1.3 compare the crate with both vector files; F1.4 with `random.json`.
+
+## Readings
+
+Where the design and the foundation are unclear or silent, and the reading taken.
+
+1. **Rule-engine semantics.** Foundation 12, question 6. Reading: team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter. Default taken on 2026-12-06 under the owner's approval of recommended defaults (2026-12-05); the owner may change it before the first vault.
+2. **Derived predicates are declared.** Foundation 3.3 gives `origin` as `checked | inferred`, but a rule's head needs argument kinds too. Reading: a third origin, `derived`, for predicates rules conclude; `checked` and `inferred` predicates are given, and `derived-and-given` refuses a rule concluding one.
+3. **Counted conclusions.** Design 9 names them (an evidence item, a confirmed link, a hit, eligibility, a band, an opening) but no format marks them. Reading: `counted = true` on a derived predicate.
+4. **"All inferred".** Foundation 3.3's `inferred-only-counted` refuses "a rule whose body is all `inferred`". Reading: a body none of whose atoms rests on checked facts (2.1), so an inferred fact cannot reach a counted conclusion through a derived predicate either (L9-derived). A comparison rests on nothing.
+5. **What a model can write.** `model_writable` marks given predicates; a derived predicate is model-writable when a rule concluding it reads one, and a built-in when its conflict names one (L10-derived).
+6. **Enum-list parameters.** Foundation 3.3 allows them but gives rules no way to read them. Reading: they are hashed data for plain code (1.3); rules read only integer and decimal parameters, in comparisons.
+7. **Comparisons.** Reading: `at-least` is "at least" and `below` "less than"; both compare exact integers of any size, so a decimal parameter past 2^53 compares exactly (X23).
+8. **Outranked or undecided.** Foundation 3.3 says when a head is held and that conflicting heads none of which is held are undecided. Reading: a head beaten by a rival's whole team is outranked, and only a head no rival dominates is undecided (4.3), so a chain such as X3 records no undecided.
+9. **What the checker's `unranked-conflict` covers.** Foundation 5.2's X4 is accepted although `a1` and `b2` are unranked. Reading: the lint compares teams as declared (2.1); a run in which only part of a team fires can still leave a key undecided (X4-a1-b2), and a rule giving two conflicting heads is not a pair of rules (X24).
+10. **Stage numbers.** Reading: every declared derived predicate has a stage, and the trace has an entry for every stage from 1 to the highest, empty ones included.
+11. **Limits.** Foundation 3.3 names the limits but not what they count. Reading: totals over the run, exceeded when greater, in the order of 4.5; distinct facts only.
+12. **Removing a rule.** Reading: its outranking pairs and its place in overturn targets go with it, and an overturn condition left with no target goes too, so removing a rule never leaves an `unknown-rule` finding behind (7).
+13. **One space of ids.** Foundation 3.3's `duplicate-id` covers "two rules, overturn conditions or conflicts with one id". Reading: the three share one space of ids, so a rule and a conflict may not share one (L4), and a repeated outranking pair is a duplicate too.
+14. **Why for an undecided key.** Reading: `why` of the built-in atom returns its record, so a later stage's conclusion that reads it can be traced back (X5).
+15. **Why not with unbound variables.** Reading: a missing atom keeps the variables the head does not bind (X18's `link(t3, ?u)`), and a comparison is judged only when the head binds its variable (X23).
+16. **The format's text form.** Reading: any TOML 1.0 text with the data of 1.1; the vectors use inline tables for brevity, and X19 shows the table form gives the same set. TOML 1.1 additions are not used, so `tomllib` and the crate read the same texts.
+
+## Done when
+
+- `python3 tools/make_reason_vectors.py --check` passes, so the vectors match this contract and every case id above has a vector case.
+- F1.2 and F1.3: the crate's loader, checker, hash and run agree with both files, X1-X26 under every permutation up to 8 items, else 2,000 seeded ones.
+- Every part in "Ablation" fails a case when removed, and every hand mutant fails its case.
+- `cargo mutants -p pneuma-rules` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
+- Every reading has a default.
