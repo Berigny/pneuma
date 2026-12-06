@@ -140,7 +140,7 @@ A rule whose own heads may conflict with each other, as in X24, is not flagged: 
 
 - **L1-L12** (`lints.json`). Each fixture gives its lint and no other, and passes the checker with that lint left out.
 - **L13.** Three lints in one set come in `ALL` order, and leaving each out removes only its own findings.
-- **L14** (`lints.json`). The edges of the lints' matching, each set with the findings the reference gives, none, one or several: which conflict a built-in reads, constants and variables at key positions, a team of one shape, ranked within or not, a team that beats another one way only, a pair's two sides, an overturn condition and a rule with one id, outranking through unknown rules, built-ins and given heads in the two least fixpoints, chains the fixpoints climb in reverse name order, a conflict that joins a given predicate to one a model can write and so passes it nothing, and conflicts that chain into one node. A second engine can pass L1-L13 and still part from the reference here.
+- **L14** (`lints.json`). The edges of the lints' matching, each set with the findings the reference gives, none, one or several: which conflict a built-in reads, constants and variables at key positions, a team of one shape, ranked within or not, a team that beats another one way only, a pair's two sides, an overturn condition and a rule with one id, outranking through unknown rules, built-ins and given heads in the two least fixpoints, chains the fixpoints climb in reverse name order, a conflict that joins a given predicate to one a model can write and so passes it nothing, a pass of the second fixpoint that grows its set through a conflict alone and so must count as growing, and conflicts that chain into one node. A second engine can pass L1-L13 and still part from the reference here.
 - **X5, X7, X9, X13-X16, X20.** The refused sets of foundation 5.2's table give their lints; X5 and X7 without `may_be_undecided` give `unranked-conflict`.
 
 ## 3. Stages
@@ -393,7 +393,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | L11 | a conflict between `p` and `q <- p`; a conflict naming a checked predicate that `p <- b` does not read | `conflict-across-stages` |
 | L12 | two default rules under a conflict, unranked | `unranked-conflict` |
 | L13 | three lints at once | in `ALL` order; each left out alone |
-| L14 | L14-builtin-conflict, L14-key-constants, L14-key-variable, L14-key-variables, L14-key-same, L14-one-shape, L14-one-shape-ranked, L14-team, L14-pair-sides, L14-pair-arity, L14-overturn-id, L14-outranks-unknown, L14-builtin-rests, L14-given-head-rests, L14-checked-chain, L14-given-head-written, L14-written-chain, L14-given-conflict-written, L14-conflict-chain: the edges of 2.3 | the reference's findings, none or several |
+| L14 | L14-builtin-conflict, L14-key-constants, L14-key-variable, L14-key-variables, L14-key-same, L14-one-shape, L14-one-shape-ranked, L14-team, L14-pair-sides, L14-pair-arity, L14-overturn-id, L14-outranks-unknown, L14-builtin-rests, L14-given-head-rests, L14-checked-chain, L14-given-head-written, L14-written-chain, L14-given-conflict-written, L14-conflict-written-chain, L14-conflict-chain: the edges of 2.3 | the reference's findings, none or several |
 
 ### Refusals before a run
 
@@ -547,6 +547,8 @@ Changes that removal cannot make, each with the case that must fail (foundation 
 | X23's set | `min_n = 2` | `min_n = 3` (a parameter moved by one) | X23 | `runs`, `x23_decides_as_written` |
 
 Each test runs its case and compares its lints, and its held atoms and undecided records or its error, with the file's, leaving out the id and hash that any change of text moves (reading 36). All four are killed, each by what its rules decide: X5-a then holds `q(t1, no)` where it held `q(t1, yes)`; X3's reversed pair leaves `ra` and `rc` unranked under `xz`, which the checker refuses with `unranked-conflict`; X24 holds both grades of `t1`, which were undecided; X23 no longer holds `enough(t2, 2)`.
+
+The checker adds one that cargo-mutants cannot make, since it deletes no statement: in the conflict clause of the least fixpoint of what a model can write, `grown = true;` dropped, so that a pass growing the set through a conflict alone ends the fixpoint. `vectors.rs`'s `every_lint_fixture_gives_its_lints_and_passes_without_them` fails at L14-conflict-written-chain, which then gives no lint; the generator fails the same fixture when the reference drops its `changed = True` there.
 
 The draft sets under `rules/` add their own (AGENTS.md: a change to rule text adds the mutant its tests must kill). Each changes one line of a set, and `shipped.rs`'s `each_case_holds_what_the_design_says` must fail, or, for the parameter, `the_evidence_and_place_parameters_are_the_design_s`. Removal cannot make these changes: the first four are foundation 2.5's kinds, and the rest drop one body atom or one target, each of which a case pins (9.3). The reference, run by hand on each, fails the same cases.
 

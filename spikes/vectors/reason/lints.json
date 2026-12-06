@@ -1310,6 +1310,53 @@
       }
     },
     {
+      "name": "L14-conflict-written-chain",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"w\", args = [\"enum:thing\"], origin = \"checked\", model_writable = true },",
+          "  { name = \"q\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"s\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"k\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rq\", kind = \"fixed\", head = [\"q\", \"?t\"], body = [[\"w\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rs\", kind = \"default\", head = [\"s\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rk\", kind = \"default\", head = [\"k\", \"?t\"], body = [[\"s\", \"?t\"]] },",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o\", targets = [\"rx\"], body = [[\"k\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"c2\", a = \"p\", b = \"s\", key_a = [0], key_b = [0] },",
+          "  { id = \"c1\", a = \"q\", b = \"p\", key_a = [0], key_b = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"rp\", lower = \"rs\" },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "overturn-reads-model-writable",
+            "part": "overturn:o"
+          }
+        ]
+      }
+    },
+    {
       "name": "L14-conflict-chain",
       "input": {
         "rules": [

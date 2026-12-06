@@ -67,6 +67,19 @@ old = '"params = { min_n = 2, cap = \"9007199254740993\" }"'
 new = '"params = { min_n = 3, cap = \"9007199254740993\" }"'
 test = { package = "pneuma-rules", target = "runs", name = "x23_decides_as_written" }
 
+# The checker's least fixpoint of what a model can write: a pass that grows
+# the set through a conflict alone still counts as growing it, or the
+# fixpoint stops before a rule reads what the conflict passed on
+# (L14-conflict-written-chain).
+
+[[mutant]]
+name = "a pass that grows the model-writable set by a conflict alone ends the fixpoint"
+file = "crates/pneuma-rules/src/check.rs"
+after = "if ps.iter().any(|p| writable.contains(p)) {"
+old = "grown = true;"
+new = "{}"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
 # The draft rule sets (foundation step F1.5): each changes one line of a
 # file under rules/, and the shipped-set test that compares each case's held
 # atoms with the design's, or the one that pins the parameters, must fail.

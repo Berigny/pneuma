@@ -777,6 +777,18 @@ L14_CASES = [
     ("L14-given-conflict-written", edge(given("w", writable=True) + derived("p"), [rule("rp", ["p", "?t"], ["g", "?t"])],
                                         [overturn("o", ["rp"], ["g2", "?t"])], conflicts=[pair("c", "w", "g2")]),
      [("conflict-across-stages", "conflict:c")]),
+    # The fixpoint's second pass grows the set through a conflict alone (c2
+    # passes q's write, which c1 gave p, on to s), and only a third pass
+    # reaches k through a rule; c2 comes first, so that a pass that grows
+    # the set by a conflict alone must still count as growing it.
+    ("L14-conflict-written-chain", edge(given("w", writable=True) + derived("q", "p", "s", "k", "x"),
+                                        [rule("rq", ["q", "?t"], ["w", "?t"], kind="fixed"),
+                                         rule("rp", ["p", "?t"], ["g", "?t"]), rule("rs", ["s", "?t"], ["g", "?t"]),
+                                         rule("rk", ["k", "?t"], ["s", "?t"]), rule("rx", ["x", "?t"], ["g", "?t"])],
+                                        [overturn("o", ["rx"], ["k", "?t"])],
+                                        conflicts=[pair("c2", "p", "s"), pair("c1", "q", "p")],
+                                        outranks=ranks(("rp", "rs"))),
+     [("overturn-reads-model-writable", "overturn:o")]),
     ("L14-conflict-chain", edge(derived("x", "y", "w"), [rule("rw", ["w", "?t"], ["g", "?t"]), rule("rx", ["x", "?t"], ["w", "?t"]),
                                                          rule("ry", ["y", "?t"], ["g2", "?t"])],
                                 conflicts=[pair("c1", "x", "y", undecided=True), pair("c2", "y", "w", undecided=True)]),
