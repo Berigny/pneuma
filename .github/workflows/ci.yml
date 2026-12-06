@@ -122,6 +122,41 @@ jobs:
       - name: Each guard fails on its planted fixtures
         run: cargo test --locked -p pneuma-scan --test deps --test purity
 
+  no-network:
+    name: release tests with no network
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The codes round trip runs Node when it is there, as in the rust job.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # docs/contracts/ci.md, sections 1 to 3. The workflow test reads this
+      # file: it fails if the canary step is missing, leaves the namespace,
+      # or no longer comes before the tests.
+      - name: The workflow test, and the canary's and namespace's own tests
+        run: python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v
+      - name: Fetch every dependency while the network is there
+        run: cargo fetch --locked
+      # Fails if unshare or nsenter is missing or no namespace can be made.
+      # The steps below run inside this one namespace, through their shell.
+      - name: Open one namespace with no network
+        run: bash tools/offline.sh open
+      - name: canary
+        shell: bash tools/offline.sh enter {0}
+        run: python3 -B tools/canary.py
+      - name: Release tests with no network
+        shell: bash tools/offline.sh enter {0}
+        env:
+          # Cargo run by a test, as pneuma-scan's tests run it, stays offline
+          # too.
+          CARGO_NET_OFFLINE: "true"
+        run: cargo test --workspace --locked --offline --release
+
   scan:
     name: internal terms, model names, commit messages, primes and removals
     runs-on: ubuntu-latest

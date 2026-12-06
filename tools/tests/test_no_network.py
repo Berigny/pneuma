@@ -1,0 +1,508 @@
+"""docs/contracts/ci.md, sections 1 to 3: the namespace script, the canary,
+and the workflow test over .github/workflows/ci.yml, each on the
+repository and on planted faults. Each test's name begins with the case id
+it covers."""
+
+import contextlib
+import errno
+import io
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import canary
+import check_workflow as cw
+
+ROOT = Path(__file__).resolve().parents[2]
+CI = ROOT / ".github" / "workflows" / "ci.yml"
+OFFLINE = ROOT / "tools" / "offline.sh"
+CANARY = ROOT / "tools" / "canary.py"
+BASH = shutil.which("bash") or "/bin/bash"
+
+
+def can_make_namespace():
+    """Whether offline.sh can make a namespace here, one way or the other."""
+    for cmd in (
+        ["unshare", "--user", "--map-current-user", "--net", "true"],
+        ["sudo", "-n", "unshare", "--net", "true"],
+    ):
+        try:
+            if subprocess.run(cmd, capture_output=True).returncode == 0:
+                return True
+        except OSError:
+            pass
+    return False
+
+
+NAMESPACES = can_make_namespace()
+
+
+def offline(state, *args, path=None):
+    env = dict(os.environ, PNEUMA_OFFLINE_DIR=str(state))
+    if path is not None:
+        env["PATH"] = path
+    return subprocess.run([BASH, str(OFFLINE), *args], cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+# --- 1. The namespace ---------------------------------------------------------
+
+
+class Namespace(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.state = self.tmp / "ns"
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(offline, self.state, "close")
+
+    def script(self, text):
+        path = self.tmp / f"step{len(list(self.tmp.iterdir()))}.sh"
+        path.write_text(text)
+        return path
+
+    def test_j1_open_fails_without_unshare_or_nsenter(self):
+        empty = self.tmp / "bin"
+        empty.mkdir()
+        done = offline(self.state, "open", path=str(empty))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("offline: unshare is missing", done.stderr)
+        (empty / "unshare").symlink_to(shutil.which("unshare") or "/usr/bin/unshare")
+        done = offline(self.state, "open", path=str(empty))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("offline: nsenter is missing", done.stderr)
+        self.assertFalse(self.state.exists())
+
+    def test_j1_enter_and_bad_arguments_fail_with_no_namespace(self):
+        done = offline(self.state, "enter", str(self.script("true\n")))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("no namespace is open", done.stderr)
+        self.assertEqual(offline(self.state, "frobnicate").returncode, 2)
+        self.assertEqual(offline(self.state).returncode, 2)
+
+    @unittest.skipUnless(NAMESPACES, "no network namespace can be made here")
+    def test_j2_steps_run_in_one_namespace_with_no_network(self):
+        done = offline(self.state, "open")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        ours = os.readlink("/proc/self/ns/net")
+        probe = self.script(
+            "readlink /proc/self/ns/net\nid -u\ngrep CapEff /proc/self/status\n"
+            f"python3 -B {CANARY}\n"
+        )
+        first = offline(self.state, "enter", str(probe))
+        second = offline(self.state, "enter", str(probe))
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        lines = first.stdout.splitlines()
+        self.assertNotEqual(lines[0], ours)
+        self.assertEqual(lines[1], str(os.getuid()))
+        if os.getuid() != 0:
+            self.assertEqual(lines[2].split(), ["CapEff:", "0000000000000000"])
+        self.assertIn("canary: passed", first.stdout)
+        # Every step enters the same namespace.
+        self.assertEqual(second.stdout.splitlines()[0], lines[0])
+        # A step fails as a bash step does: -e and pipefail.
+        self.assertNotEqual(offline(self.state, "enter", str(self.script("false\necho on\n"))).returncode, 0)
+        self.assertNotEqual(offline(self.state, "enter", str(self.script("false | true\n"))).returncode, 0)
+        again = offline(self.state, "open")
+        self.assertEqual(again.returncode, 1)
+        self.assertIn("already open", again.stderr)
+        self.assertEqual(offline(self.state, "close").returncode, 0)
+        self.assertFalse(self.state.exists())
+        done = offline(self.state, "enter", str(probe))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("no namespace is open", done.stderr)
+
+    @unittest.skipUnless(NAMESPACES, "no network namespace can be made here")
+    def test_j3_enter_refuses_when_the_holder_is_gone(self):
+        self.assertEqual(offline(self.state, "open").returncode, 0)
+        pid = int((self.state / "pid").read_text())
+        if (self.state / "mode").read_text().strip() == "sudo":
+            subprocess.run(["sudo", "-n", "kill", str(pid)], check=True)
+        else:
+            os.kill(pid, 9)
+        done = offline(self.state, "enter", str(self.script("true\n")))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("the namespace's holder is gone", done.stderr)
+
+
+# --- 2. The canary --------------------------------------------------------------
+
+
+def raising(err):
+    def call(*args, **kwargs):
+        raise err
+
+    return call
+
+
+class Connected:
+    def close(self):
+        pass
+
+
+class Canary(unittest.TestCase):
+    def test_j4_a_connect_passes_only_on_no_route(self):
+        for code in (errno.ENETUNREACH, errno.ENETDOWN):
+            passed, said = canary.try_connect(("192.0.2.1", 443), raising(OSError(code, os.strerror(code))))
+            self.assertTrue(passed, said)
+        fails = [
+            OSError(errno.ECONNREFUSED, "refused"),
+            OSError(errno.EHOSTUNREACH, "no route to host"),
+            OSError(errno.EPERM, "not permitted"),
+            TimeoutError("timed out"),
+            OSError("no number"),
+        ]
+        for err in fails:
+            passed, said = canary.try_connect(("192.0.2.1", 443), raising(err))
+            self.assertFalse(passed)
+            self.assertIn("not with a network error", said)
+        passed, said = canary.try_connect(("192.0.2.1", 443), lambda *a, **k: Connected())
+        self.assertEqual((passed, said), (False, "connected"))
+
+    def test_j5_a_lookup_passes_only_when_no_name_server_answers(self):
+        passed, said = canary.try_lookup("example.com", raising(socket.gaierror(socket.EAI_AGAIN, "again")))
+        self.assertTrue(passed, said)
+        for err in (
+            socket.gaierror(socket.EAI_NONAME, "not known"),
+            socket.gaierror(socket.EAI_FAIL, "failure"),
+            OSError(errno.ENETUNREACH, "unreachable"),
+        ):
+            passed, said = canary.try_lookup("example.com", raising(err))
+            self.assertFalse(passed)
+            self.assertIn("not with a network error", said)
+        passed, said = canary.try_lookup("example.com", lambda *a: [("addr",)])
+        self.assertEqual((passed, said), (False, "found 1 address(es)"))
+
+    def test_j6_the_canary_fails_where_it_can_connect(self):
+        server = socket.socket()
+        server.bind(("127.0.0.1", 0))
+        server.listen(1)
+        self.addCleanup(server.close)
+        port = server.getsockname()[1]
+        done = subprocess.run(
+            [sys.executable, "-B", str(CANARY), "--connect", f"127.0.0.1:{port}", "--lookup", "localhost"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(f"TCP connect to 127.0.0.1:{port} connected", done.stdout)
+        self.assertIn("lookup of localhost found", done.stdout)
+        self.assertIn("canary: FAILED", done.stdout)
+
+    def test_j7_bad_arguments_exit_2(self):
+        for argv in (["--connect", "nohost"], ["--connect", "h:0"], ["--connect"], ["--other", "x"]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(canary.main(argv, out=io.StringIO()), 2, argv)
+
+    def test_j7_the_defaults_are_a_public_address_and_name(self):
+        self.assertEqual(canary.CONNECT, ("1.1.1.1", 443))
+        self.assertEqual(canary.LOOKUP, "example.com")
+
+
+# --- 3. The workflow test -------------------------------------------------------
+
+
+def job_steps(text):
+    """(lines, [(start, end)]) for the steps of the no-network job: each
+    step from its dash to the next step's dash or the end of the list."""
+    lines = text.splitlines(keepends=True)
+    start = lines.index(f"  {cw.JOB}:\n")
+    steps_at = next(i for i in range(start, len(lines)) if lines[i] == "    steps:\n")
+    spans, i = [], steps_at + 1
+    while i < len(lines):
+        line = lines[i]
+        if line.strip() and len(line) - len(line.lstrip(" ")) <= 4:
+            break
+        if line.startswith("      - "):
+            spans.append([i, None])
+        i += 1
+    for k, span in enumerate(spans):
+        span[1] = spans[k + 1][0] if k + 1 < len(spans) else i
+    return lines, [tuple(s) for s in spans]
+
+
+def find(text, needle):
+    """The index of the job's one step whose text holds `needle`."""
+    lines, spans = job_steps(text)
+    found = [k for k, (a, b) in enumerate(spans) if needle in "".join(lines[a:b])]
+    assert len(found) == 1, (needle, found)
+    return found[0]
+
+
+def remove(text, needle):
+    lines, spans = job_steps(text)
+    a, b = spans[find(text, needle)]
+    return "".join(lines[:a] + lines[b:])
+
+
+def move_after(text, needle, after):
+    """The step holding `needle` moved to just after the one holding `after`."""
+    lines, spans = job_steps(text)
+    a, b = spans[find(text, needle)]
+    step = lines[a:b]
+    rest = lines[:a] + lines[b:]
+    lines2, spans2 = job_steps("".join(rest))
+    at = spans2[find("".join(rest), after)][1]
+    return "".join(lines2[:at] + step + lines2[at:])
+
+
+def edit(text, needle, old, new):
+    lines, spans = job_steps(text)
+    a, b = spans[find(text, needle)]
+    step = "".join(lines[a:b])
+    assert step.count(old) == 1, (old, step)
+    return "".join(lines[:a]) + step.replace(old, new) + "".join(lines[b:])
+
+
+def insert_after(text, after, step):
+    lines, spans = job_steps(text)
+    at = spans[find(text, after)][1]
+    return "".join(lines[:at]) + step + "".join(lines[at:])
+
+
+TEXT = CI.read_text(encoding="utf-8")
+CANARY_STEP = "name: canary"
+TESTS_STEP = cw.TESTS
+OPEN_STEP = cw.OPEN
+FETCH_STEP = cw.FETCH
+SHELL_LINE = f"        shell: {cw.SHELL}\n"
+
+# Each planted fault, with the rule that alone must catch it (J17).
+FAULTS = {
+    "canary removed": (lambda t: remove(t, CANARY_STEP), "rule_canary"),
+    "canary after the tests": (lambda t: move_after(t, CANARY_STEP, TESTS_STEP), "rule_canary"),
+    "tests without --offline": (lambda t: edit(t, TESTS_STEP, " --offline", ""), "rule_tests"),
+    "fetch removed": (lambda t: remove(t, FETCH_STEP), "rule_fetch"),
+    "open removed": (lambda t: remove(t, OPEN_STEP), "rule_open"),
+    "a step outside after the open": (
+        lambda t: insert_after(t, CANARY_STEP, "      - name: a step outside\n        run: echo outside\n"),
+        "rule_inside",
+    ),
+    "cargo builds before the open": (
+        lambda t: insert_after(t, FETCH_STEP, "      - name: build\n        run: cargo build --release\n"),
+        "rule_before",
+    ),
+    "the canary may fail softly": (
+        lambda t: edit(t, CANARY_STEP, "name: canary\n", "name: canary\n        continue-on-error: true\n"),
+        "rule_unconditional",
+    ),
+    "the job runs on macOS": (lambda t: t.replace("  no-network:\n    name: release tests with no network\n    runs-on: ubuntu-latest", "  no-network:\n    name: release tests with no network\n    runs-on: macos-latest"), "rule_job"),
+    "no pull requests": (lambda t: t.replace("on:\n  push:\n  pull_request:\n", "on:\n  push:\n"), "rule_triggers"),
+}
+
+
+class Workflow(unittest.TestCase):
+    def assertFails(self, text, *pieces):
+        problems = cw.check(text)
+        self.assertTrue(problems, "the fault passed")
+        for piece in pieces:
+            self.assertTrue(any(piece in p for p in problems), (piece, problems))
+        return problems
+
+    def test_j8_the_repository_passes(self):
+        self.assertEqual(cw.check(TEXT), [])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cw.main([]), 0)
+        self.assertIn("runs canary, then the tests in it", out.getvalue())
+
+    def test_j9_the_canary_step_removed_fails(self):
+        self.assertFails(remove(TEXT, CANARY_STEP), "0 steps are named canary")
+
+    def test_j10_the_canary_step_moved_after_the_tests_fails(self):
+        moved = move_after(TEXT, CANARY_STEP, TESTS_STEP)
+        self.assertLess(moved.index(TESTS_STEP), moved.index(CANARY_STEP))
+        self.assertFails(moved, "(canary) comes after", "(Release tests with no network)")
+
+    def test_j11_the_canary_out_of_place_out_of_the_namespace_or_changed_fails(self):
+        self.assertFails(move_after(TEXT, CANARY_STEP, FETCH_STEP), "(canary) comes before the namespace opens")
+        self.assertFails(edit(TEXT, CANARY_STEP, SHELL_LINE, ""), "(canary) is not in the namespace")
+        self.assertFails(
+            edit(TEXT, CANARY_STEP, "tools/canary.py\n", "tools/canary.py --connect 127.0.0.1:9\n"),
+            "does not run python3 -B tools/canary.py",
+        )
+        self.assertFails(edit(TEXT, CANARY_STEP, "name: canary", "name: Canary"), "0 steps are named canary")
+        twice = insert_after(TEXT, CANARY_STEP, f"      - name: canary\n{SHELL_LINE}        run: {cw.CANARY_RUN}\n")
+        self.assertFails(twice, "2 steps are named canary")
+
+    def test_j12_the_tests_without_their_flags_or_out_of_the_namespace_fail(self):
+        for flag in (" --offline", " --release", " --locked", " --workspace"):
+            self.assertFails(edit(TEXT, TESTS_STEP, flag, ""), f"no step runs {cw.TESTS}")
+        self.assertFails(edit(TEXT, TESTS_STEP, SHELL_LINE, ""), "runs tests outside the namespace")
+        soft = edit(TEXT, TESTS_STEP, f"run: {cw.TESTS}", f"run: {cw.TESTS} || true")
+        self.assertFails(soft, f"no step runs {cw.TESTS}")
+
+    def test_j13_the_fetch_missing_or_late_fails(self):
+        self.assertFails(remove(TEXT, FETCH_STEP), f"no step runs {cw.FETCH} outside the namespace")
+        self.assertFails(move_after(TEXT, FETCH_STEP, OPEN_STEP), "fetches after the namespace opens")
+
+    def test_j14_no_open_two_opens_or_a_moved_record_fails(self):
+        self.assertFails(remove(TEXT, OPEN_STEP), "0 steps run bash tools/offline.sh open, not one")
+        twice = insert_after(TEXT, CANARY_STEP, f"      - run: {cw.OPEN}\n")
+        self.assertFails(twice, "2 steps run bash tools/offline.sh open, not one")
+        inside = edit(TEXT, OPEN_STEP, f"run: {cw.OPEN}", f"shell: {cw.SHELL}\n        run: {cw.OPEN}")
+        self.assertFails(inside, "opens the namespace from inside one")
+        moved = edit(TEXT, CANARY_STEP, "name: canary\n", "name: canary\n        env:\n          PNEUMA_OFFLINE_DIR: /tmp/other\n")
+        self.assertFails(moved, "(canary) sets PNEUMA_OFFLINE_DIR")
+
+    def test_j15_a_step_outside_after_the_open_or_cargo_before_it_fails(self):
+        self.assertFails(FAULTS["a step outside after the open"][0](TEXT), "runs outside the namespace after it opens")
+        self.assertFails(FAULTS["cargo builds before the open"][0](TEXT), "(build) runs Cargo before the namespace opens")
+
+    def test_j16_a_step_or_job_that_may_be_skipped_or_soft_fails(self):
+        for needle, name in ((CANARY_STEP, "canary"), (FETCH_STEP, None), (OPEN_STEP, None), (TESTS_STEP, None)):
+            for key in ("if: false", "continue-on-error: true"):
+                lines, spans = job_steps(TEXT)
+                a, _ = spans[find(TEXT, needle)]
+                planted = "".join(lines[: a + 1]) + f"        {key}\n" + "".join(lines[a + 1 :])
+                self.assertFails(planted, f"has {key.split(':')[0]}")
+        job = TEXT.replace("    name: release tests with no network\n", "    name: release tests with no network\n    if: false\n")
+        self.assertFails(job, "job no-network has if")
+        self.assertFails(FAULTS["the job runs on macOS"][0](TEXT), "does not run on an ubuntu runner")
+        self.assertFails(FAULTS["no pull requests"][0](TEXT), "does not run on pull_request")
+        self.assertFails(TEXT.replace("  no-network:\n", "  no-network-later:\n"), "no job no-network")
+
+    def test_j17_each_rule_alone_catches_one_planted_fault(self):
+        caught = set()
+        for fault, (plant, rule_name) in FAULTS.items():
+            text = plant(TEXT)
+            rule = getattr(cw, rule_name)
+            self.assertIn(rule, cw.RULES)
+            self.assertTrue(cw.check(text), fault)
+            without = tuple(r for r in cw.RULES if r is not rule)
+            self.assertEqual(cw.check(text, without), [], fault)
+            caught.add(rule)
+        self.assertEqual(caught, set(cw.RULES))
+
+    def test_j19_main_names_the_file_and_each_problem(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "ci.yml")
+            path.write_text(remove(TEXT, CANARY_STEP))
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(cw.main([str(path)]), 1)
+            self.assertIn(f"{path}: 0 steps are named canary", err.getvalue())
+            path.write_text("on:\n\tpush:\n")
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(cw.main([str(path)]), 1)
+            self.assertIn("not read: line 2: a tab in indentation", err.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cw.main(["a", "b"]), 2)
+
+
+class Reader(unittest.TestCase):
+    def test_j18_the_reader_reads_the_yaml_this_repository_writes(self):
+        text = (
+            "# a comment\n"
+            "name: ci\n"
+            "on:\n"
+            "  push:\n"
+            "  pull_request:\n"
+            "env:\n"
+            "  A: \"x \\\"y\\\" \\\\ z\"  # a comment\n"
+            "  B: 'it''s'\n"
+            "  C: ${{ github.sha }}\n"
+            "jobs:\n"
+            "  one:\n"
+            "    steps:\n"
+            "      - uses: a/b@v1\n"
+            "        with:\n"
+            "          n: 22\n"
+            "      # between steps\n"
+            "      - name: two\n"
+            "        run: |\n"
+            "          echo a\n"
+            "\n"
+            "            # kept, as text\n"
+            "          echo b\n"
+            "\n"
+            "      - run: |-\n"
+            "          last\n"
+            "      -\n"
+            "        nested: yes\n"
+            "      - plain\n"
+            "    list:\n"
+            "      - - inner\n"
+        )
+        self.assertEqual(
+            cw.load(text),
+            {
+                "name": "ci",
+                "on": {"push": None, "pull_request": None},
+                "env": {"A": 'x "y" \\ z', "B": "it's", "C": "${{ github.sha }}"},
+                "jobs": {
+                    "one": {
+                        "steps": [
+                            {"uses": "a/b@v1", "with": {"n": "22"}},
+                            {"name": "two", "run": "echo a\n\n  # kept, as text\necho b\n"},
+                            {"run": "last"},
+                            {"nested": "yes"},
+                            "plain",
+                        ],
+                        "list": [["inner"]],
+                    }
+                },
+            },
+        )
+
+    def test_j18_the_reader_refuses_what_it_does_not_take(self):
+        refused = {
+            "a:\n\tb: c\n": "a tab in indentation",
+            "---\na: b\n": "a document marker",
+            "a: [b, c]\n": "does not take: [",
+            "a: {b: c}\n": "does not take: {",
+            "a: &x b\n": "does not take: &",
+            "a: *x\n": "does not take: *",
+            "a: !tag b\n": "does not take: !",
+            "a: >\n  b\n": "does not take: >",
+            "a: b\n  c\n": "a value continues on the next line",
+            "a: b\na: c\n": "key a given twice",
+            "a: b: c\n": "a colon and a space inside a plain value",
+            "a: 'b\n": "does not close on its line",
+            'a: "b\n': "does not close on its line",
+            'a: "\\x41"\n': "an escape this reader does not take",
+            "a: |+\n  b\n": "block scalar header",
+            "a: - b\n": "a sequence on a key's line",
+            "a:\n  - b\n  c: d\n": "expected a dash",
+            "a:\n    b: c\n  d: e\n": "unexpected indentation",
+            "a: |\n    b\n   c\n  d: e\n": "less indented than its first",
+            "- a\nb: c\n": "expected a dash",
+            "just text\n": "a value must follow a key or a dash",
+            '"a": b\n': "a value must follow a key or a dash",
+        }
+        for text, message in refused.items():
+            with self.assertRaises(cw.YamlError, msg=text) as ctx:
+                cw.load(text)
+            self.assertIn(message, str(ctx.exception), text)
+
+    def test_j18_the_reader_reads_the_workflow_files(self):
+        for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            doc = cw.load(path.read_text(encoding="utf-8"))
+            self.assertIn("jobs", doc, path)
+            self.assertTrue(re.fullmatch(r"[a-z-]+", doc["name"]), path)
+
+
+class Contract(unittest.TestCase):
+    def test_j26_every_case_has_a_test_and_every_test_a_case(self):
+        from ref import cases
+        from tests import test_hand_mutants
+
+        ids = cases.case_ids((ROOT / "docs" / "contracts" / "ci.md").read_text(encoding="utf-8"))
+        loader = unittest.TestLoader()
+        named = set()
+        for module in (sys.modules[__name__], test_hand_mutants):
+            for value in vars(module).values():
+                if isinstance(value, type) and issubclass(value, unittest.TestCase):
+                    named.update(loader.getTestCaseNames(value))
+        prefixes = set()
+        for name in named:
+            m = re.match(r"test_(j[1-9][0-9]*)_", name)
+            self.assertIsNotNone(m, f"{name} names no case")
+            prefixes.add(m.group(1).upper())
+        self.assertEqual(sorted(prefixes, key=lambda c: int(c[1:])), ids)
+
+
+if __name__ == "__main__":
+    unittest.main()
