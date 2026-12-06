@@ -16,7 +16,7 @@ use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 
 use crate::compile::{Compiled, Facts};
-use crate::set::{Atom, Limit, Rule, RuleKind};
+use crate::set::{Atom, Conflict, Limit, Rule, RuleKind};
 use crate::syntax::{is_var, UNDECIDED};
 use crate::why::{self, Why, WhyNot};
 use crate::Param;
@@ -632,9 +632,56 @@ pub(crate) fn instantiate(atom: &Atom, binding: &Binding) -> Atom {
     )
 }
 
-/// Whether two ground atoms conflict under some conflict of the set.
-fn conflicting(c: &Compiled, x: &Atom, y: &Atom) -> bool {
-    c.conflicts().iter().any(|k| k.joins(x, y))
+/// Ground atoms grouped by conflict and key: two atoms can conflict under
+/// a conflict only when each has a key under it and the keys are equal,
+/// so only atoms of one group are compared.
+struct Keyed<'a> {
+    atoms: Vec<&'a Atom>,
+    groups: BTreeMap<(usize, Vec<String>), Vec<usize>>,
+}
+
+impl<'a> Keyed<'a> {
+    fn new(c: &Compiled, atoms: Vec<&'a Atom>) -> Keyed<'a> {
+        let mut groups: BTreeMap<(usize, Vec<String>), Vec<usize>> = BTreeMap::new();
+        for (i, atom) in atoms.iter().enumerate() {
+            for (k, conflict) in c.conflicts().iter().enumerate() {
+                if let Some(key) = conflict.key_of(atom) {
+                    groups.entry((k, key)).or_default().push(i);
+                }
+            }
+        }
+        Keyed { atoms, groups }
+    }
+
+    /// The atom at an index of the list it was built from.
+    fn atom(&self, i: usize) -> &'a Atom {
+        self.atoms[i]
+    }
+
+    /// The indices of the atoms that conflict with `x` under the `k`th
+    /// conflict.
+    fn under(&self, k: usize, conflict: &Conflict, x: &Atom) -> Vec<usize> {
+        let Some(key) = conflict.key_of(x) else {
+            return Vec::new();
+        };
+        self.groups
+            .get(&(k, key))
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|&j| conflict.joins(x, self.atoms[j]))
+            .collect()
+    }
+
+    /// The indices of the atoms that conflict with `x` under some conflict
+    /// of the set, each once.
+    fn rivals(&self, c: &Compiled, x: &Atom) -> BTreeSet<usize> {
+        c.conflicts()
+            .iter()
+            .enumerate()
+            .flat_map(|(k, conflict)| self.under(k, conflict, x))
+            .collect()
+    }
 }
 
 /// Whether team `t` dominates team `u`: every rule of `u` is outranked by
@@ -776,7 +823,8 @@ pub fn run<'c>(facts: &Facts<'c>) -> Result<Run<'c>, RunError> {
 
 /// One stage's fixed rules, blocking, outranking and undecided records,
 /// as its trace entry (section 4.2 to 4.4), given which overturn
-/// conditions match each instance.
+/// conditions match each instance. Heads are compared only within their
+/// group of [`Keyed`].
 fn decide(
     c: &Compiled,
     s: u32,
@@ -787,9 +835,10 @@ fn decide(
         .iter()
         .filter(|x| x.rule.kind == RuleKind::Fixed)
         .collect();
+    let fixed_heads = Keyed::new(c, fixed.iter().map(|x| &x.head).collect());
     let clash: BTreeSet<&str> = fixed
         .iter()
-        .filter(|x| fixed.iter().any(|y| conflicting(c, &x.head, &y.head)))
+        .filter(|x| !fixed_heads.rivals(c, &x.head).is_empty())
         .map(|x| x.rule.id.as_str())
         .collect();
     if !clash.is_empty() {
@@ -809,51 +858,49 @@ fn decide(
             refused.insert(i, (Fate::Overturned, by.clone()));
             continue;
         }
-        let blocked_by: BTreeSet<&str> = fixed
-            .iter()
-            .filter(|f| conflicting(c, &f.head, &x.head))
-            .map(|f| f.rule.id.as_str())
+        let blocked_by: BTreeSet<&str> = fixed_heads
+            .rivals(c, &x.head)
+            .into_iter()
+            .map(|j| fixed[j].rule.id.as_str())
             .collect();
         if !blocked_by.is_empty() {
             refused.insert(i, (Fate::Blocked, blocked_by));
         }
     }
-    let surviving: Vec<&Instance<'_>> = cands
-        .iter()
-        .enumerate()
-        .filter(|(i, x)| x.rule.kind == RuleKind::Default && !refused.contains_key(i))
-        .map(|(_, x)| x)
-        .collect();
     let mut team: BTreeMap<&Atom, BTreeSet<&str>> = BTreeMap::new();
-    for x in &surviving {
-        team.entry(&x.head).or_default().insert(&x.rule.id);
+    for (i, x) in cands.iter().enumerate() {
+        if x.rule.kind == RuleKind::Default && !refused.contains_key(&i) {
+            team.entry(&x.head).or_default().insert(&x.rule.id);
+        }
     }
+    let heads = Keyed::new(c, team.keys().copied().collect());
 
-    // Each surviving head: held, outranked or undecided (section 4.3).
+    // Each surviving head: held, outranked or undecided (section 4.3). A
+    // rival's rules are its head's team.
     let mut fate_of: BTreeMap<&Atom, (Fate, BTreeSet<&str>)> = BTreeMap::new();
     for (&h, mine) in &team {
-        let rivals: Vec<&&Instance<'_>> = surviving
-            .iter()
-            .filter(|r| conflicting(c, &r.head, h))
+        let rivals: Vec<&BTreeSet<&str>> = heads
+            .rivals(c, h)
+            .into_iter()
+            .map(|j| &team[heads.atom(j)])
             .collect();
         if rivals
             .iter()
-            .all(|r| mine.iter().any(|x| c.outranks(x, &r.rule.id)))
+            .all(|theirs| theirs.iter().all(|r| mine.iter().any(|x| c.outranks(x, r))))
         {
             fate_of.insert(h, (Fate::Held, BTreeSet::new()));
             continue;
         }
-        let rival_heads: BTreeSet<&Atom> = rivals.iter().map(|r| &r.head).collect();
-        let winners: Vec<&BTreeSet<&str>> = rival_heads
+        let winners: Vec<&BTreeSet<&str>> = rivals
             .iter()
-            .map(|h2| &team[h2])
+            .copied()
             .filter(|theirs| dominates(c, theirs, mine))
             .collect();
         if winners.is_empty() {
             let against = rivals
                 .iter()
-                .filter(|r| !dominates(c, mine, &team[&r.head]))
-                .map(|r| r.rule.id.as_str())
+                .filter(|theirs| !dominates(c, mine, theirs))
+                .flat_map(|theirs| theirs.iter().copied())
                 .collect();
             fate_of.insert(h, (Fate::Undecided, against));
         } else {
@@ -869,33 +916,34 @@ fn decide(
 
     // The undecided records, conflict by conflict (section 4.4).
     let mut undecided = Vec::new();
-    for k in c.conflicts() {
-        let mut heads: BTreeMap<Vec<String>, BTreeSet<&Atom>> = BTreeMap::new();
+    for (k, conflict) in c.conflicts().iter().enumerate() {
+        let mut heads_of: BTreeMap<Vec<String>, BTreeSet<&Atom>> = BTreeMap::new();
         let mut rules_of: BTreeMap<Vec<String>, BTreeSet<&str>> = BTreeMap::new();
         for (&h, mine) in &team {
-            let Some(key) = k.key_of(h) else {
+            let Some(key) = conflict.key_of(h) else {
                 continue;
             };
             if fate_of[h].0 != Fate::Undecided {
                 continue;
             }
-            let unbeaten: Vec<&BTreeSet<&str>> = team
-                .iter()
-                .filter(|(h2, theirs)| k.joins(h, h2) && !dominates(c, mine, theirs))
-                .map(|(_, theirs)| theirs)
+            let unbeaten: Vec<&BTreeSet<&str>> = heads
+                .under(k, conflict, h)
+                .into_iter()
+                .map(|j| &team[heads.atom(j)])
+                .filter(|theirs| !dominates(c, mine, theirs))
                 .collect();
             if unbeaten.is_empty() {
                 continue;
             }
-            heads.entry(key.clone()).or_default().insert(h);
+            heads_of.entry(key.clone()).or_default().insert(h);
             let rules = rules_of.entry(key).or_default();
             rules.extend(mine);
             rules.extend(unbeaten.into_iter().flatten());
         }
-        for (key, hs) in heads {
+        for (key, hs) in heads_of {
             let rules = rules_of.remove(&key).unwrap_or_default();
             undecided.push(Undecided {
-                conflict: k.id.clone(),
+                conflict: conflict.id.clone(),
                 key,
                 heads: hs.into_iter().cloned().collect(),
                 rules: rules.into_iter().map(String::from).collect(),
@@ -1140,6 +1188,58 @@ rule = [{{ id = "r", kind = "default", head = ["p", "?c"], body = [["n", "?c"], 
         let out = join(&c, &tested, &low, &readable, &mut formed);
         assert_eq!(out.map(|b| b.len()), Ok(0));
         assert_eq!(formed.total, 15);
+    }
+
+    #[test]
+    fn heads_are_compared_only_within_a_conflict_and_key() {
+        let c = compile(
+            parse_toml(
+                r#"id = "pneuma-rules-keyed/0"
+engine = "pneuma-reason/0"
+enums = { thing = ["t1", "t2", "t3"], choice = ["one", "two"] }
+limits = { max_facts = 10, max_candidates = 10, max_held = 10 }
+predicate = [
+  { name = "a", args = ["enum:thing"], origin = "checked" },
+  { name = "f", args = ["enum:thing", "enum:choice"], origin = "derived" },
+  { name = "g", args = ["enum:choice", "enum:thing"], origin = "derived" },
+]
+rule = [
+  { id = "rf", kind = "default", head = ["f", "?t", "one"], body = [["a", "?t"]] },
+  { id = "rg", kind = "default", head = ["g", "one", "?t"], body = [["a", "?t"]] },
+]
+conflict = [
+  { id = "pc", a = "f", b = "g", key_a = [1], key_b = [0], may_be_undecided = true },
+  { id = "fc", predicate = "f", key = [0], may_be_undecided = true },
+]
+"#,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let atoms = [
+            Atom::new(["f", "t1", "one"]),
+            Atom::new(["f", "t1", "two"]),
+            Atom::new(["f", "t2", "one"]),
+            Atom::new(["g", "one", "t1"]),
+            Atom::new(["g", "two", "t2"]),
+        ];
+        let keyed = Keyed::new(&c, atoms.iter().collect());
+        let rivals = |parts: [&str; 3]| -> Vec<usize> {
+            keyed.rivals(&c, &Atom::new(parts)).into_iter().collect()
+        };
+        assert_eq!(rivals(["f", "t1", "one"]), [1, 3]);
+        assert_eq!(rivals(["f", "t2", "one"]), [3]);
+        assert_eq!(rivals(["g", "two", "t2"]), [1]);
+        assert_eq!(rivals(["f", "t3", "two"]), [4]);
+        assert!(rivals(["a", "t1", "one"]).is_empty());
+        // The conflicts sort by id: `fc`, then `pc`.
+        let [fc, pc] = c.conflicts() else {
+            panic!("two conflicts")
+        };
+        let f = Atom::new(["f", "t1", "one"]);
+        assert_eq!(keyed.under(0, fc, &f), [1]);
+        assert_eq!(keyed.under(1, pc, &f), [3]);
+        assert_eq!(keyed.atom(3), &atoms[3]);
     }
 
     #[test]
