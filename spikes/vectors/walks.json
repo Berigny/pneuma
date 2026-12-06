@@ -394,6 +394,54 @@
       }
     },
     {
+      "name": "no-truth-in-a-mode",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": false,
+      "care": true,
+      "steps": [
+        "b1.p2",
+        "b1.p0"
+      ],
+      "primes": [
+        41,
+        31
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 1,
+        "rule": "R2",
+        "reason": "truth-unearned"
+      }
+    },
+    {
+      "name": "no-care-in-a-mode",
+      "rules": [
+        "R2"
+      ],
+      "open": [],
+      "truth": true,
+      "care": false,
+      "steps": [
+        "b1.p2",
+        "b1.p0",
+        "b1.p1"
+      ],
+      "primes": [
+        41,
+        31,
+        37
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 2,
+        "rule": "R2",
+        "reason": "care-unearned"
+      }
+    },
+    {
       "name": "no-care-later-pass",
       "rules": [
         "R2"
@@ -2070,6 +2118,27 @@
       }
     },
     {
+      "name": "start-in-a-closed-kind",
+      "rules": [
+        "R9",
+        "R10"
+      ],
+      "open": [
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b12-s3.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 0,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
       "name": "start-in-an-open-pair",
       "rules": [
         "R10"
@@ -2579,6 +2648,69 @@
       }
     },
     {
+      "name": "inward-to-closed-pair",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b20"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b0.p2",
+        "b0.p0",
+        "b0.p1",
+        "b0.p5",
+        "b20.p2",
+        "b20.p0",
+        "b20.p1",
+        "b20.p3",
+        "b20.p4",
+        "b20.p0",
+        "b20.p1",
+        "b20.p5",
+        "b20.p6",
+        "b20.p0",
+        "b20.p1",
+        "b20.p7",
+        "b20.p8",
+        "b20.p0",
+        "b20.p1",
+        "b20.p9",
+        "b12.p2"
+      ],
+      "primes": [
+        5,
+        2,
+        3,
+        13,
+        1237,
+        1229,
+        1231,
+        1249,
+        1259,
+        1229,
+        1231,
+        1277,
+        1279,
+        1229,
+        1231,
+        1283,
+        1289,
+        1229,
+        1231,
+        1291,
+        677
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 20,
+        "rule": "R9",
+        "reason": "closed"
+      }
+    },
+    {
       "name": "core-to-kind",
       "rules": [
         "R9"
@@ -2794,6 +2926,35 @@
       "expect": {
         "verdict": "refused",
         "at": 4,
+        "rule": "R9",
+        "reason": "no-route"
+      }
+    },
+    {
+      "name": "kind-to-pair",
+      "rules": [
+        "R9"
+      ],
+      "open": [
+        "b1-s1",
+        "b12"
+      ],
+      "truth": true,
+      "care": true,
+      "steps": [
+        "b1.p2",
+        "b1.p0",
+        "b1.p1",
+        "b1.p5",
+        "b1-s1.p2",
+        "b1-s1.p0",
+        "b1-s1.p1",
+        "b1-s1.p5",
+        "b12.p2"
+      ],
+      "expect": {
+        "verdict": "refused",
+        "at": 8,
         "rule": "R9",
         "reason": "no-route"
       }

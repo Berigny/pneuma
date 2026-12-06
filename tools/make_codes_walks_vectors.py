@@ -920,6 +920,8 @@ TA = [677, 661, 673]  # Text+Actions node 0, truth, care
 TEXT_ROUND = [41, 31, 37, 43, 47, 31, 37, 53, 59, 31, 37, 61, 67, 31, 37, 71]
 CORE_ROUND = [5, 2, 3, 7, 11, 2, 3, 13, 17, 2, 3, 19, 23, 2, 3, 29]
 TA_ROUND = [677, 661, 673, 683, 691, 661, 673, 701, 709, 661, 673, 719, 727, 661, 673, 733]
+# A full round in Text+Images+Actions (b20), a trio that holds Text+Actions.
+TIA_ROUND = [1237, 1229, 1231, 1249, 1259, 1229, 1231, 1277, 1279, 1229, 1231, 1283, 1289, 1229, 1231, 1291]
 
 WALKS = [
     # Section 4's table. Text+Actions open, Text+Images closed.
@@ -938,6 +940,8 @@ WALKS = [
     W("no-items", ["R2"], [5], {"verdict": "lawful-stopped", "missing": "truth"}, (), False, False),
     W("no-truth-continues", ["R2"], [5, 2], R(1, "R2", "truth-unearned"), (), False, True),
     W("no-care-continues", ["R2"], [5, 2, 3], R(2, "R2", "care-unearned"), (), True, False),
+    W("no-truth-in-a-mode", ["R2"], [41, 31], R(1, "R2", "truth-unearned"), (), False, True),
+    W("no-care-in-a-mode", ["R2"], [41, 31, 37], R(2, "R2", "care-unearned"), (), True, False),
     W("no-care-later-pass", ["R2"], [5, 2], {"verdict": "lawful-stopped", "missing": "care"}, (), True, False),
     W("both-items-ends-at-node-0", ["R2"], [5], LAWFUL),
     W("both-items-ends-at-truth", ["R2"], [5, 2], LAWFUL),
@@ -996,6 +1000,7 @@ WALKS = [
     W("start-at-truth", ["R10"], [2], R(0, "R10", "not-node-0")),
     W("start-at-node-3", ["R10"], [13], R(0, "R10", "not-node-0")),
     W("start-in-a-closed-pair", ["R9", "R10"], [883], R(0, "R9", "closed")),
+    W("start-in-a-closed-kind", ["R9", "R10"], ["b12-s3.p2"], R(0, "R9", "closed"), ["b12"]),
     W("start-in-an-open-pair", ["R10"], [677, 661, 673], LAWFUL, ["b12"]),
     W("empty", ["R10"], [], R(0, "R10", "empty")),
     # R9: routes, to open categories only.
@@ -1010,9 +1015,8 @@ WALKS = [
     W("pair-to-its-closed-trio", ["R9"], [5, 2, 3, 13] + TA + [701, 1237], R(8, "R9", "closed"), ["b12"]),
     W("pair-to-other-trio", ["R9"], [5, 2, 3, 13] + TA + [701, 1171], R(8, "R9", "no-route"), ["b12", "b19"]),
     W("pair-to-pair", ["R9"], [5, 2, 3, 13] + TA + [701, 617], R(8, "R9", "no-route"), ["b12", "b11"]),
-    W("trio-to-its-pair", ["R7", "R9"], [5, 2, 3, 13, 1237, 1229, 1231, 1249, 1259, 1229, 1231, 1277,
-                                          1279, 1229, 1231, 1283, 1289, 1229, 1231, 1291, 677],
-      LAWFUL, ["b12", "b20"]),
+    W("trio-to-its-pair", ["R7", "R9"], [5, 2, 3, 13] + TIA_ROUND + [677], LAWFUL, ["b12", "b20"]),
+    W("inward-to-closed-pair", ["R9"], [5, 2, 3, 13] + TIA_ROUND + [677], R(20, "R9", "closed"), ["b20"]),
     W("core-to-kind", ["R9"], ["b0.p2", "b0.p0", "b0.p1", "b0.p5", "b12-s3.p2"], R(4, "R9", "no-route"),
       ["b12", "b12-s3"]),
     W("block-to-its-kind", ["R9"], ["b0.p2", "b0.p0", "b0.p1", "b0.p5", "b12.p2", "b12.p0", "b12.p1",
@@ -1031,6 +1035,8 @@ WALKS = [
       R(4, "R9", "no-route"), ["b12", "b12-s3", "b12-s4"]),
     W("kind-to-grandchild", ["R9"], ["b12.p2", "b12.p0", "b12.p1", "b12.p5", "b12-s3-s5.p2"],
       R(4, "R9", "no-route"), ["b12", "b12-s3", "b12-s3-s5"]),
+    W("kind-to-pair", ["R9"], ["b1.p2", "b1.p0", "b1.p1", "b1.p5", "b1-s1.p2", "b1-s1.p0", "b1-s1.p1",
+                               "b1-s1.p5", "b12.p2"], R(8, "R9", "no-route"), ["b1-s1", "b12"]),
     W("kind-inward-before-full-round", ["R7"], ["b12-s3.p2", "b12-s3.p0", "b12-s3.p1", "b12-s3.p5", "b12.p2"],
       R(4, "R7", "inward-before-full-round"), ["b12", "b12-s3"]),
     # R11: no self-loops; dictionary primes only.

@@ -79,7 +79,7 @@ fn json(v: Verdict) -> Value {
 #[test]
 fn t9_every_vector_gives_its_verdict() {
     let cases = cases();
-    assert_eq!(cases.len(), 110);
+    assert_eq!(cases.len(), 115);
     let mut checked_primes = 0;
     for case in &cases {
         if let Some(steps) = &case.steps {
@@ -110,7 +110,7 @@ fn t9_every_vector_gives_its_verdict() {
             checked_primes += 1;
         }
     }
-    assert_eq!(checked_primes, 85);
+    assert_eq!(checked_primes, 88);
 }
 
 #[test]
