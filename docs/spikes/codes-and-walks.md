@@ -463,3 +463,47 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 - T1 to T15 pass in Rust against `evidence-coordinate` at the pinned commit, and T15 in Node 22 as well.
 - `python3 tools/make_codes_walks_vectors.py --check` passes, so the vectors match the rules in this note.
 - Items 6, 12 and 13 of section 7 hold as defaults (taken 2026-12-06) unless the owner changes them; the others stand unless the design changes.
+- `cargo mutants -p <crate>` finds no missed or timed-out mutant in any of the four crates, apart from those `.cargo/mutants.toml` excludes with a reason (section 9.2).
+
+## 9. Lints and mutants
+
+Added by foundation step F0.1 on 2026-12-06 (`docs/foundation.md`, sections 1.2, 2.5, 4.2 and 7.1). It changes no rule above.
+
+### 9.1 Lints
+
+The four crates are pure crates (foundation 1.2):
+
+- They keep the workspace's floor: `unsafe_code` forbidden; `print_stdout`, `dbg_macro`, `todo` and `unwrap_used` denied.
+- Each crate root denies `clippy::float_arithmetic`, `clippy::disallowed_methods` and `clippy::disallowed_types`.
+- Each crate's `clippy.toml` names the std items that reach the file system, network, processes, threads and clock, after CER's `crates/evidence-coordinate/clippy.toml` at the pinned commit, and `std::collections::HashMap` and `HashSet`. The four files are the same.
+- No library here used a float, a hash map or a named item, so the lints changed no library source. A planted use of each, and of `println!`, `unwrap`, `dbg!` and `todo!`, failed clippy.
+
+### 9.2 Mutants
+
+cargo-mutants 27.1.0, `cargo mutants -p <crate>` with `.cargo/mutants.toml`. Each crate's mutants meet only that crate's own tests. The last run of each crate:
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-lattice` | 230 | 6 | 189 | 35 | 0 | 0 |
+| `pneuma-walks` | 88 | 1 | 78 | 9 | 0 | 0 |
+| `pneuma-codes` | 132 | 3 | 97 | 32 | 0 | 0 |
+| `pneuma-depth` | 53 | 0 | 49 | 4 | 0 | 0 |
+
+Foundation 2.5's baseline lists three missed mutants, all in `pneuma-walks`. Run against each crate's own tests, the first runs found more:
+
+- **`pneuma-walks`.** The three: a display test kills the two `Display` mutants, and `Open::none` returning `Default::default()`, which is its own body, is excluded. One more mutant, which lets node 3 move to any node but 4, timed out: T12's enumeration ran 85 seconds before its count failed. T12 now fails as soon as it passes 371 walks, and the mutant is caught in 12 seconds.
+- **`pneuma-lattice`.** 31 missed. 26 were in items that only the walks and codes tests read: the position predicates, `Mode::from_block` and `Mode::from_name`, the bound in `Category::block`, `Place::parse` and `Display` for `Place`, `DictionaryName::facet` and `Display` for `DictionaryName`, and `Dictionaries::is_empty` returning true. New lattice tests kill them. Five are equivalent and excluded: three in `first_primes`, a const that the tests compare with `lattice.json`; the bound in `Category::parent`; and `Dictionaries::is_empty` returning false. A sixth exclusion is a `first_primes` mutant that does not compile.
+- **`pneuma-codes`.** 10 missed and 2 timed out. New tests kill six: `AsRef<str>` for `Code` (two), the two deserialisers' `expecting` messages, `Display` for `TaggedError`, and the profile filter in `FactorIndex::names`. Three were in `Code::times`' loop that stripped leading zeros, which never ran on a product that parse accepts: a code's top digit is nonzero, so only a factor of 0 gave leading zeros, and a string of zeros is refused either way. The loop is gone, the one library change of this step; `times` returns what it did for every input. A zero limb that `bit_length` would push is skipped when it finds the top limb, so that mutant is excluded. The two that timed out make the carry loop in `Code::times` endless, and they are excluded too (reading 8).
+- **`pneuma-depth`.** None missed.
+
+### 9.3 Readings
+
+1. **Unwrap in test helpers.** The root `clippy.toml` sets `allow-unwrap-in-tests`, as foundation 4.2 says, but clippy counts only `#[test]` functions and `#[cfg(test)]` code as tests, not the helper functions of an integration test. Reading: an integration test file whose helpers unwrap allows `clippy::unwrap_used` at its top, with that reason; libraries keep it denied.
+2. **Tests read files and run programs.** A crate's `clippy.toml` applies to all its targets, while the crate-root deny reaches the library only, so a test's use of a named item warns, and CI's `-D warnings` fails it. Reading: a test file that reads vectors, or runs Node, rustc or cargo, allows the list it needs in that file, with the reason: `disallowed_methods`, and `disallowed_types` for `Command`. Every other test file keeps both, hash maps included.
+3. **One `clippy.toml` for every pure crate.** CER's reasons name its crate. Reading: reasons that name no crate, so the same file goes into each pure crate, later ones included.
+4. **Each crate's own tests.** cargo-mutants can test a crate's mutants against the whole workspace. Reading: no (`test_workspace = false`). A crate's own tests must catch its mutants, so `pneuma-lattice` gained tests for items that only the walks and codes tests had read.
+5. **A test that runs long under a mutant.** A mutant that the suite catches only after the tool's timeout is reported as a timeout, not caught. Reading: an enumeration stops as soon as it passes its expected count (T12), so the suite fails fast.
+6. **cargo-deny in CI.** Foundation 4.3 runs cargo-deny 0.22.3 "through its published workflow step", but that step's newest release (`EmbarkStudios/cargo-deny-action` v2.1.5) runs 0.22.2. Reading: the `deny` job downloads the 0.22.3 release binary and checks it against the SHA-256 published with it, so CI runs the version local checks use.
+7. **The `msrv` job and the manifest.** Reading: the job first checks that `Cargo.toml` still declares `rust-version = "1.89"`, so raising it without the job fails instead of checking a version the workspace no longer names.
+8. **Endless mutants.** A mutant that makes a loop endless can only time out, and one whose loop allocates fills memory first: the two in `Code::times` grew past 7 GB in the first run. Reading: such a mutant is excluded with the reason that it is endless. The local runs also capped each process's address space (`ulimit -v`), so a loop that allocates would abort before memory runs out; no mutant in the last runs was caught that way. How the nightly job counts a timeout is F0.5's to set.
+9. **Code that a mutant shows cannot matter.** Reading: when a survivor shows code that changes no result, and removing it changes nothing a caller can see, the code goes; otherwise the mutant is excluded as equivalent, with its reason.
