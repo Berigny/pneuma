@@ -435,6 +435,7 @@ Where the design and the foundation are unclear or silent, and the reading taken
 14. **Why for an undecided key.** Reading: `why` of the built-in atom returns its record, so a later stage's conclusion that reads it can be traced back (X5).
 15. **Why not with unbound variables.** Reading: a missing atom keeps the variables the head does not bind (X18's `link(t3, ?u)`), and a comparison is judged only when the head binds its variable (X23).
 16. **The format's text form.** Reading: any TOML 1.0 text with the data of 1.1; the vectors use inline tables for brevity, and X19 shows the table form gives the same set. TOML 1.1 additions are not used, so `tomllib` and the crate read the same texts.
+17. **Adding an outranking pair.** Foundation 5.2's property says adding a pair never turns a held atom undecided. It holds at each stage whose candidates the pair leaves as they were, since the held test only gains pairs there, but not at a stage whose candidates change: with `x` and `y` undecided, `q(no) <- f` is held; ranking `x`'s rule over `y`'s holds `x`, which lets `q(yes) <- x` fire at the next stage, and if `q(yes)` and `q(no)` are unranked under a conflict with `may_be_undecided`, `q(no)` is now undecided. Reading: the property is claimed for the stages whose candidates the pair leaves as they were, and F1.4 tests it there.
 
 ## Done when
 
