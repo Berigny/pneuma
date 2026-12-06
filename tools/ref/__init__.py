@@ -12,7 +12,9 @@ is a thin script over this package:
     manifest  tools/vectors.toml, which names the generator of each folder
               under spikes/vectors/, and the vectors job that runs them all
 
-One module per contract joins these as each contract lands.
+One module per contract joins these as each contract lands:
+
+    reason    the rule engine pneuma-reason/0 (docs/contracts/reason.md)
 """
 
 from pathlib import Path
