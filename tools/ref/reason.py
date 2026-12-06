@@ -45,7 +45,7 @@ FACT_ERRORS = ("unknown-predicate", "not-given", "bad-atom", "bad-value")
 RUN_ERRORS = ("limit", "fixed-conflict")
 LIMITS = ("max_facts", "max_candidates", "max_held")
 FATES = ("held", "overturned", "blocked", "outranked", "undecided")
-WHY_NOT = ("held", "no-such-rule", "head-mismatch", "refused", "missing", "no-joint-match")
+WHY_NOT = ("no-such-rule", "head-mismatch", "held", "refused", "missing", "no-joint-match")
 
 KINDS = ("record", "seq", "period", "count", "address", "mode", "source")
 ORIGINS = ("checked", "inferred", "derived")

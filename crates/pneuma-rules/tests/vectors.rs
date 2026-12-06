@@ -8,6 +8,8 @@
 //!   X12's removals give their parts and lints. The runs are in `runs.rs`.
 //! - `hash.json`: every H text gives its id and hash, and its normalised
 //!   value where the file carries one.
+//! - The contract itself: `Lint::ALL`, `LoadCode::ALL`, `FactError::ALL`
+//!   and `WhyNot::ALL` list their codes in the order of its tables.
 
 // Reads the vector files from disk, which the library never does.
 #![allow(clippy::disallowed_methods)]
@@ -20,7 +22,7 @@ use std::path::PathBuf;
 
 use pneuma_rules::{
     check, check_without, compile, hash, normalise, parse_toml, Atom, FactError, Finding, Lint,
-    LoadCode, PartId, RuleSet,
+    LoadCode, PartId, RuleSet, WhyNot,
 };
 use serde_json::{json, Value};
 
@@ -74,6 +76,44 @@ fn lint_of(code: &str) -> Lint {
         .into_iter()
         .find(|l| l.code() == code)
         .unwrap_or_else(|| panic!("no lint {code}"))
+}
+
+/// The codes in the first column of the first table under a heading of the
+/// contract, in order (`docs/contracts/reason.md`, "Conformance": each
+/// enum's table lists its codes in the order of its `ALL`).
+fn contract_table(heading: &str, first: &str) -> Vec<String> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/contracts/reason.md");
+    let text = std::fs::read_to_string(path).expect("the contract");
+    let rows: Vec<Vec<&str>> = text
+        .lines()
+        .skip_while(|line| *line != heading)
+        .skip(1)
+        .skip_while(|line| !line.starts_with('|'))
+        .take_while(|line| line.starts_with('|'))
+        .map(|line| line.trim_matches('|').split('|').map(str::trim).collect())
+        .collect();
+    assert_eq!(rows.first().map(|r| r[0]), Some(first), "{heading}");
+    rows[2..]
+        .iter()
+        .map(|row| {
+            row[0]
+                .strip_prefix('`')
+                .and_then(|c| c.strip_suffix('`'))
+                .unwrap_or_else(|| panic!("{heading}: {}", row[0]))
+                .to_string()
+        })
+        .collect()
+}
+
+#[test]
+fn each_enum_lists_its_codes_in_the_order_of_the_contract_s_table() {
+    let lints: Vec<&str> = Lint::ALL.iter().map(|l| l.code()).collect();
+    assert_eq!(contract_table("### 2.2 The lints", "Lint"), lints);
+    let loads: Vec<&str> = LoadCode::ALL.iter().map(|c| c.code()).collect();
+    assert_eq!(contract_table("### 1.5 Load errors", "Code"), loads);
+    let facts: Vec<&str> = FactError::ALL.iter().map(|c| c.code()).collect();
+    assert_eq!(contract_table("### 4.1 Facts", "Code"), facts);
+    assert_eq!(contract_table("### 5.2 Why not", "Reason"), WhyNot::ALL);
 }
 
 #[test]

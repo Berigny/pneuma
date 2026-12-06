@@ -29,6 +29,7 @@ import tomllib
 from collections import defaultdict
 
 from ref import reason, run
+from ref.cases import cells, covers
 
 ABOUT = "docs/contracts/reason.md section 8"
 SHUFFLES = 64
@@ -1804,6 +1805,70 @@ def build_hash():
     return {"about": ABOUT, "contract": "reason", "version": "1", "cases": cases}
 
 
+# ---------------------------------------------------------------------------
+# The contract's enum tables (contract, "Conformance"): each lists its codes
+# in the order of its ALL, which the reference's tuple and the crate's ALL
+# keep. --check reads them, so a code the contract adds, drops or moves
+# fails the run, and a lint the contract lists with no L fixture too.
+
+ENUM_TABLES = (
+    ("### 1.5 Load errors", "Code", "LOAD_ERRORS"),
+    ("### 2.2 The lints", "Lint", "LINTS"),
+    ("### 4.1 Facts", "Code", "FACT_ERRORS"),
+    ("### 5.2 Why not", "Reason", "WHY_NOT"),
+)
+CODE_SPAN = re.compile(r"`([a-z0-9_-]+)`")
+
+
+def enum_table(markdown, heading, first):
+    """The codes in the first column of the first table under a heading, in
+    order, or a problem: (codes, None) or (None, problem)."""
+    lines = markdown.splitlines()
+    if heading not in lines:
+        return None, f"no section {heading[4:]!r}"
+    rows = []
+    for line in lines[lines.index(heading) + 1:]:
+        if line.startswith("#"):
+            break
+        if line.startswith("|"):
+            rows.append(cells(line))
+        elif rows:
+            break
+    if len(rows) < 2 or rows[0][0] != first:
+        return None, f"section {heading[4:]!r} has no table headed {first!r}"
+    codes = []
+    for row in rows[2:]:
+        code = CODE_SPAN.fullmatch(row[0])
+        if code is None:
+            return None, f"section {heading[4:]!r}: a row whose first cell is not one code: {row[0]!r}"
+        codes.append(code.group(1))
+    return codes, None
+
+
+def contract_problems(markdown, files):
+    """What in the contract's enum tables the reference or the vectors do
+    not match: a table in another order than its tuple, a code only one of
+    them has, and a lint with no L fixture in lints.json."""
+    out = []
+    for heading, first, name in ENUM_TABLES:
+        codes, problem = enum_table(markdown, heading, first)
+        if problem:
+            out.append(problem)
+            continue
+        ours = list(getattr(reason, name))
+        if codes != ours:
+            out.append(f"section {heading[4:]!r} lists {codes}; tools/ref/reason.py's {name} is {ours}")
+        if name == "LINTS":
+            # Lint n's fixtures are L<n> and its variants, each giving that
+            # lint alone.
+            fixtures = files.get("lints.json", {}).get("cases", [])
+            for n, code in enumerate(codes, 1):
+                if not any(covers(f"L{n}", c["name"]) and c["expect"].get("lints")
+                           and all(f["lint"] == code for f in c["expect"]["lints"]) for c in fixtures):
+                    out.append(f"lint {code} has no vector case")
+    return out
+
+
 def build():
     try:
         return {"conformance.json": build_conformance(), "lints.json": build_lints(),
@@ -1813,4 +1878,4 @@ def build():
 
 
 if __name__ == "__main__":
-    sys.exit(run.main(sys.argv[1:], "reason", build, errors=()))
+    sys.exit(run.main(sys.argv[1:], "reason", build, errors=(), contract_checks=contract_problems))

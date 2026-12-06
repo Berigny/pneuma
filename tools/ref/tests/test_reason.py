@@ -88,7 +88,8 @@ class Coverage(unittest.TestCase):
     def main(self, argv, files=None):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            status = run.main(argv, "reason", lambda: files or build(), root=self.root, errors=())
+            status = run.main(argv, "reason", lambda: files or build(), root=self.root, errors=(),
+                              contract_checks=gen.contract_problems)
         return status, err.getvalue()
 
     def without(self, case_id=None):
@@ -141,10 +142,63 @@ class Coverage(unittest.TestCase):
                 self.assertEqual(status, 1)
                 self.assertIn(f"case {case_id} has no vector case", err)
 
+    def edited(self, old, new):
+        """The contract with one line edited, its other lines as they are."""
+        text = CONTRACT.read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, old)
+        self.contract.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_a_lint_only_in_the_contract_fails_check(self):
+        self.main([], self.without())
+        last = "| `unranked-conflict` |"
+        line = next(line for line in CONTRACT.read_text(encoding="utf-8").splitlines() if line.startswith(last))
+        self.edited(line, line + "\n| `orphan-lint` | something new | the rule |")
+        status, err = self.main(["--check"], self.without())
+        self.assertEqual(status, 1)
+        self.assertIn("docs/contracts/reason.md: lint orphan-lint has no vector case", err)
+        self.assertIn("section '2.2 The lints' lists", err)
+
+    def test_a_lint_renamed_in_the_contract_fails_check(self):
+        self.main([], self.without())
+        self.edited("| `loop` | a predicate on a cycle", "| `cycle` | a predicate on a cycle")
+        status, err = self.main(["--check"], self.without())
+        self.assertEqual(status, 1)
+        self.assertIn("lint cycle has no vector case", err)
+
+    def test_an_enum_table_in_another_order_fails_check(self):
+        self.main([], self.without())
+        text = CONTRACT.read_text(encoding="utf-8")
+        for first, second, section in (("| `no-such-rule` |", "| `head-mismatch` |", "5.2 Why not"),
+                                       ("| `not-given` |", "| `bad-atom` |", "4.1 Facts"),
+                                       ("| `bad-id` |", "| `wrong-engine` |", "1.5 Load errors")):
+            with self.subTest(section):
+                lines = text.splitlines(keepends=True)
+                i = next(n for n, line in enumerate(lines) if line.startswith(first))
+                j = next(n for n, line in enumerate(lines) if line.startswith(second))
+                lines[i], lines[j] = lines[j], lines[i]
+                self.contract.write_text("".join(lines), encoding="utf-8")
+                status, err = self.main(["--check"], self.without())
+                self.assertEqual(status, 1)
+                self.assertIn(f"section '{section}' lists", err)
+
+    def test_an_enum_table_lost_fails_check(self):
+        self.main([], self.without())
+        self.edited("| Reason | When | With |", "| Why | When | With |")
+        status, err = self.main(["--check"], self.without())
+        self.assertEqual(status, 1)
+        self.assertIn("section '5.2 Why not' has no table headed 'Reason'", err)
+
+    def test_the_reference_enums_are_the_contract_s_tables(self):
+        text = CONTRACT.read_text(encoding="utf-8")
+        for heading, first, name in gen.ENUM_TABLES:
+            with self.subTest(name):
+                self.assertEqual(gen.enum_table(text, heading, first), (list(getattr(reason, name)), None))
+        self.assertEqual(gen.contract_problems(text, build()), [])
+
     def test_the_committed_vectors_match_a_fresh_run(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            status = run.main(["--check"], "reason", build, errors=())
+            status = run.main(["--check"], "reason", build, errors=(), contract_checks=gen.contract_problems)
         self.assertEqual(status, 0, err.getvalue())
 
 
