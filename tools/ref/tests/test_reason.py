@@ -443,6 +443,40 @@ class Loading(unittest.TestCase):
                 else:
                     self.assertRaises(reason.LoadError, load, lines)
 
+    def test_only_text_every_reader_reads_alike_loads(self):
+        # Reading 27: a value a 64-bit reader cannot hold, nesting past the
+        # cap, and a byte-order mark are not-toml; a float it holds is read
+        # and then refused as a parameter.
+        def codes(lines):
+            try:
+                load(lines)
+            except reason.LoadError as e:
+                return e.codes
+            return []
+        for value, want in (("inf", "wrong-type"), ("nan", "wrong-type"), ("1e-400", "wrong-type"),
+                            ("1e308", "wrong-type"), ("9223372036854775807", "bad-value"),
+                            ("-9223372036854775808", "bad-value"), ("1e999", "not-toml"),
+                            ("-1e999", "not-toml"), ("9223372036854775808", "not-toml"),
+                            ("-9223372036854775809", "not-toml"), ("0x8000000000000000", "not-toml")):
+            with self.subTest(value):
+                lines = gen.edit(gen.GOOD, "params = { min_n = 2 }", f"params = {{ min_n = {value} }}")
+                self.assertEqual(codes(lines), [want])
+        for n, want in ((reason.MAX_DEPTH - 1, ["unknown-member"]), (reason.MAX_DEPTH, ["not-toml"])):
+            with self.subTest(n):
+                self.assertEqual(codes(gen.GOOD + ["a" + ".b" * n + " = 1"]), want)
+                self.assertEqual(codes(gen.GOOD + ["a = " + "{ b = " * n + "1" + " }" * n]), want)
+        self.assertEqual(codes(["﻿" + gen.GOOD[0]] + gen.GOOD[1:]), ["not-toml"])
+
+    def test_a_key_position_is_from_0_to_2_53_minus_1(self):
+        def conflict(k):
+            return gen.GOOD + [f'conflict = [{{ id = "c1", predicate = "n", key = [{k}] }}]']
+        load(conflict(0))
+        for k in ("-1", "2", str(2 ** 53)):
+            with self.subTest(k):
+                with self.assertRaises(reason.LoadError) as caught:
+                    load(conflict(k))
+                self.assertEqual(caught.exception.codes, ["bad-key"])
+
     def test_an_enum_list_is_a_set(self):
         a = gen.edit(gen.GOOD, "params = { min_n = 2 }",
                      'params = { min_n = 2, some = { enum = "thing", values = ["t2", "t1"] } }')

@@ -20,6 +20,7 @@ argument that starts with "?" is a variable. Every check is explicit, never
 `assert`, so `python3 -O` keeps them.
 """
 
+import math
 import re
 import tomllib
 from collections import defaultdict
@@ -219,12 +220,51 @@ def _kind_syntax(kind):
 # 1. Loading
 
 
+# The deepest a container may nest in a rule set's document, the top-level
+# table counted as 1 (reading 27). A rule set needs 5.
+MAX_DEPTH = 32
+INT64 = 2 ** 63
+
+
+class _Overflow(ValueError):
+    """A float written finite that binary64 cannot hold."""
+
+
+def _float(text):
+    """tomllib's parse_float: a float, except one written finite that
+    overflows, which a 64-bit reader refuses (reading 27)."""
+    value = float(text)
+    if math.isinf(value) and "inf" not in text:
+        raise _Overflow(text)
+    return value
+
+
+def _holdable(value, depth):
+    """Whether every integer fits in signed 64 bits and no container nests
+    deeper than MAX_DEPTH (reading 27)."""
+    if isinstance(value, dict):
+        return depth <= MAX_DEPTH and all(_holdable(v, depth + 1) for v in value.values())
+    if isinstance(value, list):
+        return depth <= MAX_DEPTH and all(_holdable(v, depth + 1) for v in value)
+    if _int(value):
+        return -INT64 <= value < INT64
+    return True
+
+
 def parse_toml(text):
-    """Read a rule set from TOML text. Raises LoadError."""
+    """Read a rule set from TOML text. Raises LoadError.
+
+    A text is read only when every reader would read it alike (reading 27):
+    tomllib reads TOML 1.0 and refuses a byte-order mark, a leap second and
+    the year 0 itself; this also refuses an integer outside signed 64 bits,
+    a float written finite that overflows, and nesting past MAX_DEPTH, which
+    tomllib takes."""
     try:
-        data = tomllib.loads(text)
-    except tomllib.TOMLDecodeError:
+        data = tomllib.loads(text, parse_float=_float)
+    except (tomllib.TOMLDecodeError, _Overflow, RecursionError):
         raise LoadError(["not-toml"]) from None
+    if not _holdable(data, 1):
+        raise LoadError(["not-toml"])
     return load(data)
 
 
@@ -314,7 +354,7 @@ def _positions(value, codes):
     if not isinstance(value, list) or not all(_int(x) for x in value):
         codes.add("wrong-type")
         return ()
-    if any(x < 0 for x in value):
+    if any(not 0 <= x <= canon.SAFE_INT for x in value):
         codes.add("bad-key")
     if len(set(value)) != len(value):
         codes.add("duplicate")

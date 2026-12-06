@@ -21,7 +21,7 @@ Every code, seq, period, count and record id in these files is a JSON string; so
 
 ### 1.1 The document
 
-A rule set is a TOML 1.0 document. Its data, not its text, is the set: `[[rule]]` tables and an array of inline tables `rule = [{ ... }]` read the same, and so do any order of tables and keys, comments and spacing (section 6). The top level has exactly these keys:
+A rule set is a TOML 1.0 document that every TOML 1.0 reader reads alike (reading 27). Its data, not its text, is the set: `[[rule]]` tables and an array of inline tables `rule = [{ ... }]` read the same, and so do any order of tables and keys, comments and spacing (section 6). The top level has exactly these keys:
 
 | Key | Type | Required | What it holds |
 |---|---|---|---|
@@ -37,6 +37,8 @@ A rule set is a TOML 1.0 document. Its data, not its text, is the set: `[[rule]]
 | `limits` | table | yes | exactly `max_facts`, `max_candidates`, `max_held`, each an integer from 0 to 2^53 - 1 |
 
 Each table has exactly the keys its row names. A conflict is functional when it has `predicate`, and a pair otherwise. `model_writable` and `counted` are booleans, false when absent; `may_be_undecided` too.
+
+A text is `not-toml` when TOML 1.0 readers would part over it (reading 27): when it starts with a byte-order mark; uses a form TOML 1.1 adds (a newline, comment or trailing comma inside an inline table, the escapes `\e` and `\xHH`, a time without seconds); holds a leap second or the year 0; holds an integer outside signed 64 bits, or a float written finite that overflows, such as `1e999`; or nests tables and arrays more than 32 deep, the document counted as 1. A rule set needs 5.
 
 ### 1.2 Names, kinds and values
 
@@ -70,11 +72,11 @@ There is no negation, no other arithmetic and no other built-in (foundation 12, 
 
 ### 1.5 Load errors
 
-Loading runs in two phases. Phase 1 reads the document: its keys, types, names, kinds, tokens and atom syntax, and duplicates within one array. Phase 2 runs only when phase 1 found nothing, and checks what one entry says about another: enum references, arities, constants against kinds, variable kinds, comparisons, built-ins and conflict keys. A refused set is a `LoadError` holding every code found, in `ALL` order:
+Loading runs in two phases. Phase 1 reads the document: its keys, types, names, kinds, tokens and atom syntax, the range of integers and key positions, and duplicates within one array. Phase 2 runs only when phase 1 found nothing, and checks what one entry says about another: enum references, arities, constants against kinds, variable kinds, comparisons, built-ins and conflict keys. A refused set is a `LoadError` holding every code found, in `ALL` order:
 
 | Code | Refuses |
 |---|---|
-| `not-toml` | text that does not parse as TOML 1.0 |
+| `not-toml` | text that does not parse as TOML 1.0, or over which TOML 1.0 readers part (1.1) |
 | `unknown-member` | a key a table does not have |
 | `missing-member` | a required key missing |
 | `wrong-type` | a value of the wrong TOML type, a float parameter included |
@@ -88,13 +90,13 @@ Loading runs in two phases. Phase 1 reads the document: its keys, types, names, 
 | `kind-mismatch` | a variable given two kinds within one rule or overturn condition, a comparison over a variable of another kind, or a pair conflict whose keys have different kinds |
 | `unbound-comparison` | a comparison whose variable no predicate atom of its body binds |
 | `unknown-param` | a comparison naming no integer or decimal parameter |
-| `bad-key` | a key position outside its predicate's arity or negative, a pair's keys of different lengths, or a pair with `a` equal to `b` |
+| `bad-key` | a key position outside its predicate's arity, negative or past 2^53 - 1, a pair's keys of different lengths, or a pair with `a` equal to `b` |
 
 An undeclared predicate is not a load error: it is the checker's `unknown-predicate` (2.2). Phase 2 does not check an atom whose predicate is undeclared, or a built-in naming no single conflict.
 
 ### 1.6 Tests
 
-- **P1-P17** (`lints.json`). Each load case gives exactly its codes: one code each for P1-P15, two for P16, and for P17 only phase 1's code, though phase 2 would find another.
+- **P1-P17** (`lints.json`). Each load case gives exactly its codes: one code each for P1-P15, two for P16, and for P17 only phase 1's code, though phase 2 would find another. P1's variants give `not-toml` for each form of 1.1's last paragraph; P2-depth-32 nests to the limit and is read; the other variants each hold one more way to give their code.
 - **X19.** The same set written as inline tables and as tables, in another order, with comments, literal strings and reordered keys loads to the same set (section 6).
 
 ## 2. The checker
@@ -329,8 +331,8 @@ Every named case, one row each. A vector case covers an id when its name is the 
 
 | Case | Input | Code |
 |---|---|---|
-| P1 | an unterminated string | `not-toml` |
-| P2 | a rule with an extra key | `unknown-member` |
+| P1 | an unterminated string; P1-inline-newline, P1-trailing-comma, P1-escape-e, P1-escape-x, P1-time: TOML 1.1's forms; P1-leap-second, P1-year-zero, P1-integer, P1-float, P1-depth, P1-depth-100: the edges where readers part (reading 27) | `not-toml` |
+| P2 | a rule with an extra key; P2-depth-32: an extra key holding arrays nested to the limit, which is read | `unknown-member` |
 | P3 | a rule without `body` | `missing-member` |
 | P4 | a rule kind as an integer; P4-float: a parameter as a TOML float | `wrong-type` |
 | P5 | `id = "rules-p/0"` | `bad-id` |
@@ -343,7 +345,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | P12 | `?t` as a thing and as a count; a comparison over a thing; a pair conflict keyed on a thing and a count | `kind-mismatch` |
 | P13 | a comparison over a variable no atom binds | `unbound-comparison` |
 | P14 | a comparison naming no parameter | `unknown-param` |
-| P15 | a conflict key past its predicate's arity | `bad-key` |
+| P15 | a conflict key past its predicate's arity; P15-past-safe: a key position of 2^53, refused in phase 1 | `bad-key` |
 | P16 | a bad id and a wrong engine | both codes |
 | P17 | a bad id and an unknown parameter | `bad-id` only (phase 2 does not run) |
 | P18 | the fact `zz(t1)` | `unknown-predicate` |
@@ -511,7 +513,7 @@ Where the design and the foundation are unclear or silent, and the reading taken
 13. **One space of ids.** Foundation 3.3's `duplicate-id` covers "two rules, overturn conditions or conflicts with one id". Reading: the three share one space of ids, so a rule and a conflict may not share one (L4), and a repeated outranking pair is a duplicate too.
 14. **Why for an undecided key.** Reading: `why` of the built-in atom returns its record, so a later stage's conclusion that reads it can be traced back (X5).
 15. **Why not with unbound variables.** Reading: a missing atom keeps the variables the head does not bind (X18's `link(t3, ?u)`), and a comparison is judged only when the head binds its variable (X23).
-16. **The format's text form.** Reading: any TOML 1.0 text with the data of 1.1; the vectors use inline tables for brevity, and X19 shows the table form gives the same set. TOML 1.1 additions are not used, so `tomllib` and the crate read the same texts.
+16. **The format's text form.** Reading: any TOML 1.0 text with the data of 1.1 over which no two readers part (reading 27); the vectors use inline tables for brevity, and X19 shows the table form gives the same set. TOML 1.1's additions are refused, not merely unused, so `tomllib` and the crate read the same texts.
 17. **Adding an outranking pair.** Foundation 5.2's property says adding a pair never turns a held atom undecided. It holds at each stage whose candidates the pair leaves as they were, since the held test only gains pairs there, but not at a stage whose candidates change: with `x` and `y` undecided, `q(no) <- f` is held; ranking `x`'s rule over `y`'s holds `x`, which lets `q(yes) <- x` fire at the next stage, and if `q(yes)` and `q(no)` are unranked under a conflict with `may_be_undecided`, `q(no)` is now undecided. Reading: the property is claimed for the stages whose candidates the pair leaves as they were, and F1.4 tests it there.
 
 18. **What a random set is.** Foundation 5.2 gives the bounds of a random set (up to 6 predicates, 8 rules, 3 overturn conditions, random acyclic outranking, 10 facts) but not how one is drawn. Reading: each bound is a maximum, drawn per set as "Random sets" says. Derived predicates take levels, and a rule or overturn condition reads only given predicates and lower levels, so no set has a loop; a pair conflict joins two predicates of one level. Facts are drawn with repeats, and a repeat stays in the input as one fact (4.1).
@@ -523,6 +525,8 @@ Where the design and the foundation are unclear or silent, and the reading taken
 24. **The hash reads the data as written.** Section 6 sorts the lists whose order carries no meaning, and nothing else. Reading: renaming a rule's variables, or writing a pair conflict's `a` and `b` the other way round, gives another hash though the set means the same (H14). Any change of meaning changes the hash; not every change of the hash is one of meaning.
 25. **The normalised value in the vectors.** Reading: `hash.json` carries the normalised value of H1 and of each set whose hash is not H1's, so a second implementation can compare its value before its bytes; a text of H1's set carries its hash alone.
 26. **The size of `random.json`.** Foundation 2.2 lets a huge table be committed as a digest and counts. Reading: `random.json` holds every case in full, about 15 MB in the shared layout, since F1.4 compares held atoms, undecided records and traces case by case, and a digest would not show where two engines part.
+27. **Where TOML readers part.** Foundation 3.3 asks for a TOML format and a hash that ignores formatting, and the reference and the crate must accept the same texts. The crate's `toml` reads TOML 1.1, and TOML 1.0 readers part at a few edges. Reading: a text is read only when every reader reads it alike, and is `not-toml` otherwise (1.1). The crate refuses the forms TOML 1.1 adds, which `tomllib` refuses; a byte-order mark, a leap second and the year 0, which `tomllib` refuses and `toml` reads; and an integer outside signed 64 bits and a float written finite that overflows, which `toml` refuses and the reference now refuses too. Nesting is capped at 32, the document counted as 1, so neither reader's recursion is the limit; a rule set needs 5. A key position past 2^53 - 1 is `bad-key` in phase 1, as an integer out of range is elsewhere, since a position past what JSON holds exactly could not be written into a record. P1's variants, P2-depth-32 and P15-past-safe hold the cases.
+
 
 ## Done when
 

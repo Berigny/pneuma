@@ -703,6 +703,295 @@
       }
     },
     {
+      "name": "P1-inline-newline",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100,",
+          "  max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-trailing-comma",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100, }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-escape-e",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\\e\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-escape-x",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/\\x30\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-time",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2, at = 07:32 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-leap-second",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2, at = 23:59:60 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-year-zero",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2, at = 0000-01-01 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-integer",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 9223372036854775808 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-float",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 1e999 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-depth",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "deep = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
+      "name": "P1-depth-100",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "deep = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "not-toml"
+        ]
+      }
+    },
+    {
       "name": "P2",
       "input": {
         "rules": [
@@ -720,6 +1009,33 @@
           "rule = [",
           "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]], note = \"x\" },",
           "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "unknown-member"
+        ]
+      }
+    },
+    {
+      "name": "P2-depth-32",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "deep = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
         ]
       },
       "expect": {
@@ -1217,6 +1533,33 @@
           "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
           "]",
           "conflict = [{ id = \"c1\", predicate = \"p\", key = [1] }]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-key"
+        ]
+      }
+    },
+    {
+      "name": "P15-past-safe",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "conflict = [{ id = \"c1\", predicate = \"zz\", key = [9007199254740992] }]"
         ]
       },
       "expect": {

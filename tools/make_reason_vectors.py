@@ -586,6 +586,7 @@ def edit(lines, old, new):
 
 
 RULE_LINE = "  " + rule("r1", ["p", "?t"], ["a", "?t"]) + ","
+LIMITS_LINE = "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }"
 
 
 def with_rule(*body, head=("p", "?t")):
@@ -594,8 +595,27 @@ def with_rule(*body, head=("p", "?t")):
 
 LOAD_CASES = [
     ("P1", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-p/0'), ["not-toml"]),
+    # Reading 27: only text every reader reads alike. First TOML 1.1's forms,
+    # which a TOML 1.1 reader would take.
+    ("P1-inline-newline", edit(GOOD, LIMITS_LINE, ["limits = { max_facts = 100,",
+                                                   "  max_candidates = 100, max_held = 100 }"]), ["not-toml"]),
+    ("P1-trailing-comma", edit(GOOD, LIMITS_LINE, LIMITS_LINE[:-2] + ", }"), ["not-toml"]),
+    ("P1-escape-e", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-p/0\\e"'), ["not-toml"]),
+    ("P1-escape-x", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-p/\\x30"'), ["not-toml"]),
+    ("P1-time", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2, at = 07:32 }"), ["not-toml"]),
+    # Then the edges where TOML 1.0 readers differ.
+    ("P1-leap-second", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2, at = 23:59:60 }"),
+     ["not-toml"]),
+    ("P1-year-zero", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2, at = 0000-01-01 }"),
+     ["not-toml"]),
+    ("P1-integer", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 9223372036854775808 }"),
+     ["not-toml"]),
+    ("P1-float", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 1e999 }"), ["not-toml"]),
+    ("P1-depth", GOOD + ["deep = " + "[" * 32 + "]" * 32], ["not-toml"]),
+    ("P1-depth-100", GOOD + ["deep = " + "[" * 100 + "]" * 100], ["not-toml"]),
     ("P2", edit(GOOD, RULE_LINE, '  { id = "r1", kind = "default", head = ["p", "?t"], body = [["a", "?t"]], '
                                  'note = "x" },'), ["unknown-member"]),
+    ("P2-depth-32", GOOD + ["deep = " + "[" * 31 + "]" * 31], ["unknown-member"]),
     ("P3", edit(GOOD, RULE_LINE, '  { id = "r1", kind = "default", head = ["p", "?t"] },'), ["missing-member"]),
     ("P4", edit(GOOD, RULE_LINE, '  { id = "r1", kind = 1, head = ["p", "?t"], body = [["a", "?t"]] },'),
      ["wrong-type"]),
@@ -623,6 +643,8 @@ LOAD_CASES = [
     ("P13", with_rule(["a", "?t"], ["at-least", "?c", "min_n"]), ["unbound-comparison"]),
     ("P14", with_rule(["n", "?t", "?c"], ["at-least", "?c", "max_n"]), ["unknown-param"]),
     ("P15", GOOD + ['conflict = [{ id = "c1", predicate = "p", key = [1] }]'], ["bad-key"]),
+    ("P15-past-safe", GOOD + ['conflict = [{ id = "c1", predicate = "zz", key = [9007199254740992] }]'],
+     ["bad-key"]),
     ("P16", edit(edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "rules-p/0"'), 'engine = "pneuma-reason/0"',
                  'engine = "pneuma-reason/1"'), ["bad-id", "wrong-engine"]),
     ("P17", edit(with_rule(["n", "?t", "?c"], ["at-least", "?c", "max_n"]), 'id = "pneuma-rules-p/0"',
