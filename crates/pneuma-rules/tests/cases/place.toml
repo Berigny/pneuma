@@ -3,7 +3,7 @@
 # writes for one record's claims, every atom the run holds, and why a rule
 # does not conclude a head where the case names a refusal. Synthetic ids
 # only: an argument "@name" stands for ids.name. Addresses: b1 is Text, b2
-# Images, b3 Sound, b7 the pair of Text and Images.
+# Images, b3 Sound, b7 the pair of Images and Sound.
 
 [ids]
 r = "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"

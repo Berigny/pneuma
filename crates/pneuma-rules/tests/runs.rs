@@ -6,8 +6,9 @@
 //! - X12's removals give their runs;
 //! - every case gives the same outcome under every order of its rules,
 //!   facts, overturn conditions, conflicts and outranking pairs (every
-//!   permutation up to 8 items, else 2,000 seeded ones), and under 2,000
-//!   seeded orders of every list at once;
+//!   permutation up to 8 items, else 2,000 seeded ones), and under 64
+//!   seeded orders of every list at once; the unoptimised build tries up
+//!   to 5 items, else 64 seeded orders, and 16 at once (reading 32);
 //! - a limit passed or a clash of fixed rules concludes nothing, and each
 //!   limit decides a case;
 //! - why and why not answer from the trace: what they name is in it.
