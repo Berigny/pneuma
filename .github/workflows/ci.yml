@@ -50,8 +50,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Regenerate and compare
-        run: python3 tools/make_codes_walks_vectors.py --check
+      - name: Reference package tests
+        run: python3 -B -m unittest discover -s tools/ref/tests -t tools -v
+      # On a copy of the checkout, so the checkout itself never changes: a
+      # folder that no generator claims leaves the spike's check passing and
+      # fails the job, which names it.
+      - name: A folder no generator claims fails the job
+        run: |
+          copy="$RUNNER_TEMP/self-test"
+          cp -R . "$copy"
+          mkdir "$copy/spikes/vectors/unclaimed-self-test"
+          echo '{}' > "$copy/spikes/vectors/unclaimed-self-test/stray.json"
+          python3 -B "$copy/tools/make_codes_walks_vectors.py" --check
+          if python3 -B "$copy/tools/check_vectors.py" 2> "$RUNNER_TEMP/job.txt"; then
+            echo "the vectors job passed with an unclaimed folder"; exit 1
+          fi
+          cat "$RUNNER_TEMP/job.txt"
+          grep -q 'spikes/vectors/unclaimed-self-test/: no generator' "$RUNNER_TEMP/job.txt"
+      - name: Every generator in tools/vectors.toml, with --check
+        run: python3 -B tools/check_vectors.py
 
   msrv:
     name: builds on the workspace's rust-version
