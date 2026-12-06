@@ -12,6 +12,12 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
   - First methods: email and password with a second factor (an authenticator app or a passkey). Later: Google, then a frontier-model sign-in if its terms allow.
 - **Codes-and-walks readings.** Items 6, 12 and 13 of the spike's section 7 take their recommended readings as defaults, under the approval of recommended defaults on 2026-12-05: citations cap at 16 and recall refuses "cites at least k" above 16; codes are named `place` and `also-<address>`; a query placed at the core is an unknown place. The owner may change them before the first vault.
 
+### Defaults taken
+
+Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them. Question 1, the licence, is not taken: it waits for the owner, so the workspace has no licence field yet.
+
+- **Mutation policy** (question 22, for F0.5; its per-crate part is taken at F0.1, where `.cargo/mutants.toml` lands): cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`; nightly over the workspace and `--in-diff` on PRs once F0.5 adds the job; a hand list for rule text.
+
 ## 2026-12-05
 
 Design v3 accepted with every recommended default:
