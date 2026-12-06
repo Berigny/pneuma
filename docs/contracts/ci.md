@@ -130,17 +130,18 @@ Each crate is still run by hand with `cargo mutants -p <crate>` before it lands,
 
 ### 5.1 The list
 
-`tools/hand_mutants.toml` holds only `[[mutant]]` entries, at least one, each with exactly these fields:
+`tools/hand_mutants.toml` holds only `[[mutant]]` entries, at least one, each with these fields and no other:
 
 | Field | What it holds |
 |---|---|
 | `name` | What the change does to a rule, as a reader would say it; unique in the list. |
 | `file` | The file, as a plain path from the repository's root: not absolute, no `..`. |
-| `old` | The text to replace. It occurs in the file exactly once. |
+| `old` | The text to replace. It occurs in the file exactly once, or, with `after`, at least once after it. |
 | `new` | Its replacement, not equal to `old`. |
 | `test` | The test that must fail: `{ package, target, name }`, where `package` is a Cargo package, `target` is an integration test's name or `lib` for the library's unit tests, and `name` is the test's full path within that target. |
+| `after` | Optional. A text that occurs in the file exactly once. The change then goes at the first occurrence of `old` after the end of this text, so an entry can name one copy of a line that repeats, such as one case's copy of a rule set's line in a vector file (F1.4). |
 
-The list starts with one entry, the runner's sample against `pneuma-walks` (Mutants). The rule sets, erasure and grades add theirs as their steps land: a default rule made fixed, an outranking pair reversed, a conflict key widened, a parameter moved by one, an erasure step dropped (foundation 2.5).
+The list starts with one entry, the runner's sample against `pneuma-walks` (Mutants). The rule sets, erasure and grades add theirs as their steps land: a default rule made fixed, an outranking pair reversed, a conflict key widened, a parameter moved by one, an erasure step dropped (foundation 2.5). F1.4 adds the first four for the rule engine's vector sets ([reason.md](reason.md), "Mutants").
 
 ### 5.2 A run
 
@@ -171,8 +172,8 @@ J22 to J25 run the runner in a throwaway Git repository with a stand-in for Carg
 - **J20.** The repository's list reads with `--check`, and its sample entry against `pneuma-walks` is reported killed.
 - **J21.** An entry whose named test does not notice its mutant, `Verdict::is_refused` turned round under `t9_every_vector_gives_its_verdict`, is reported `SURVIVED`, and the run exits 1; the checkout is unchanged.
 - **J22.** Each outcome is reported as the table says, and only a run of killed mutants passes; a test that fails unchanged, or whose name selects no test, is `BAD`; Cargo is called with the package, the target, `--exact` and the name, in the copy, building into `target/hand-mutants/target`, in the order of 5.2.
-- **J23.** Every problem in a list is reported, with its entry, and nothing runs: a name given twice, a replacement equal to its text, a text that occurs three times or not at all, a path outside the repository, a missing file, a test name or target that Cargo would not take, an unknown field, a missing field, a field that is not text, a test that is not a table, an unknown test field; and a file that is not TOML, is empty or holds no entries.
-- **J24.** The checkout never changes, the copy is put back after each entry so the next entry's baseline sees the original, the copy holds new files Git would keep but not ignored ones or `.git`, and a file left in the copy by an earlier run is removed.
+- **J23.** Every problem in a list is reported, with its entry, and nothing runs: a name given twice, a replacement equal to its text, a text that occurs three times or not at all, a path outside the repository, a missing file, a test name or target that Cargo would not take, an unknown field, a missing field, a field that is not text, a test that is not a table, an unknown test field, an `after` that occurs three times or not at all, is blank, or has no `old` after it; and a file that is not TOML, is empty or holds no entries. A text that repeats is no problem when an `after` that occurs once precedes it.
+- **J24.** The checkout never changes, the copy is put back after each entry so the next entry's baseline sees the original, the copy holds new files Git would keep but not ignored ones or `.git`, and a file left in the copy by an earlier run is removed. With `after`, the change goes at the first `old` after the end of that text, and an entry so placed runs and is put back like any other.
 - **J25.** A `NAME` selects entries; one that selects nothing exits 2; `--check` runs nothing; a timeout that is not a positive whole number, a missing value and an unknown option each exit 2 with the usage line on standard error, on a list that reads, running nothing.
 
 ## 6. The pin
@@ -327,8 +328,8 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J20 | The repository's list; its sample entry | Reads; killed |
 | J21 | A mutant the named test does not notice | `SURVIVED`, exit 1, the checkout unchanged |
 | J22 | Mutants killed, surviving, unviable, dying, timing out; bad baselines; Cargo's arguments | The outcome table; exit 0 only when all are killed |
-| J23 | Lists with each problem, and files that are not lists | Every problem with its entry, exit 2, nothing run |
-| J24 | Two entries on one file; new, ignored and stale files | The checkout unchanged; the copy put back; only the files Git keeps |
+| J23 | Lists with each problem, an `after` with each problem among them, and files that are not lists | Every problem with its entry, exit 2, nothing run; a repeated text after a single `after` is no problem |
+| J24 | Two entries on one file; new, ignored and stale files; entries with `after` | The checkout unchanged; the copy put back; only the files Git keeps; the change at the first `old` after `after` |
 | J25 | Names that select some entries and none; `--check`; bad timeouts and options on a list that reads | The selection; exit 2; nothing run; exit 2 with the usage line, nothing run |
 | J26 | This table and the three test files | Every id has a test, and every test an id |
 | J27 | The repository's pin; pins with each problem | Reads; every problem reported |
@@ -409,6 +410,10 @@ For the F0 review's fixes, on 2026-12-06:
 - Each new case failed on the code before its fix: J34 and J36 with `RUSTUP_TOOLCHAIN` unread in run text, J45 with the toolchain tests' step removed from `ci.yml` and the workflow test's step given `if` (`check_workflow.py` and `toolchain.py jobs` failed on the same file), J42 with the verdict on either attempt, J46 with the old `close`, and J25 with a zero timeout taken.
 - Hand mutants of the boundaries, each killed: the release line unanchored, the probe's exit status ignored, releases compared as text, any runner but macOS taken for Linux, the step right after the open left unread, only the release tests counted before the canary, and the enter shell compared after trimming.
 
+For F1.4, which adds `after` to the hand list, on 2026-12-06:
+
+- `python3 -B -m unittest discover -s tools/tests -t tools`, J23 and J24 with the `after` cases among them; `python3 -B tools/hand_mutants.py --check` and `python3 -B tools/hand_mutants.py` on the repository's list: the sample and the rule engine's four entries killed, each by its own case. A check outside the runner put each entry's change into `conformance.json` and found that only its named case changed.
+
 ## Readings
 
 Where the design or the plan is unclear or silent, and the reading taken. Question 22 of foundation section 12, the mutation policy, is taken as a default (`docs/decisions.md`, "Defaults taken"); the rest are this step's own readings.
@@ -456,6 +461,7 @@ F0.6 takes no default of foundation section 12; these are its own readings.
 38. **The macOS runner.** Reading: exactly `macos-latest`, as the plan says, which follows GitHub's newest macOS image; the rule refuses a pinned image label.
 39. **Python in every pinned job.** Reading: `actions/setup-python` 3.13 in each job that runs the check, as the other tools run on, rather than the runner's own Python (`tomllib` needs 3.11).
 40. **Where the rules run.** Reading: `tools/toolchain.py jobs` runs through the toolchain tests (J33) in the `rust` job, before its Cargo steps, as the `no-network` job runs its own workflow test first. A test that is not run proves nothing, so each tool's tests are themselves required: `rule_guards` keeps every job's tools' tests as its third command, the workflow test's `rule_guard` keeps the toolchain tests that hold `rule_guards`, and J45, a Rust test, keeps all four from `cargo test`, which the `rust`, `stable` and `no-network` jobs all run, so dropping the tools' tests unseen would take dropping the workspace's tests from all three as well. The vectors job's reference-package tests join the three the plan names, as the same kind of step.
+41. **One copy of a repeated line** (F1.4). Foundation 2.5's hand list names a file, a text and its replacement, and this contract held the text to one occurrence. A vector file repeats a rule set's lines in every case built from that set, and a hand mutant on rule text must change one named case. Reading: an optional `after`, a text that occurs once in the file, such as the case's `"name"` line; the change goes at the first occurrence of `old` after it. An entry without `after` keeps the rule of one occurrence, so a mutant still names exactly one place, and `--check` reports each entry that does not.
 
 ## Done when
 

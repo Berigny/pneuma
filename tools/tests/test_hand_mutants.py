@@ -58,12 +58,13 @@ print("test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered ou
 LIB = "alpha beta gamma delta epsilon zeta eta iota\n"
 
 
-def entry(name, old, new, target="rules", test="t1_a_rule", file="src/lib.rs"):
+def entry(name, old, new, target="rules", test="t1_a_rule", file="src/lib.rs", after=None):
     return (
         "[[mutant]]\n"
         f"name = {name!r}\n"
         f"file = {file!r}\n"
-        f"old = {old!r}\n"
+        + (f"after = {after!r}\n" if after is not None else "")
+        + f"old = {old!r}\n"
         f"new = {new!r}\n"
         f'test = {{ package = "demo", target = "{target}", name = "{test}" }}\n\n'
     ).replace("'", '"')
@@ -162,6 +163,30 @@ class Copy(Fixture):
         self.assertFalse((copy / "ignored.txt").exists())
         self.assertFalse((copy / ".git").exists())
 
+    def test_j24_after_places_the_change_at_the_first_text_after_it(self):
+        # "et" is in beta, zeta and eta: after "gamma" it is zeta's.
+        self.assertEqual(
+            hm.mutate(LIB, {"after": "gamma", "old": "et", "new": "FAILS"}),
+            "alpha beta gamma delta epsilon zFAILSa eta iota\n",
+        )
+        self.assertEqual(
+            hm.mutate(LIB, {"after": "zeta", "old": "et", "new": "FAILS"}),
+            "alpha beta gamma delta epsilon zeta FAILSa iota\n",
+        )
+        self.assertEqual(hm.mutate(LIB, {"old": "gamma", "new": "FAILS"}), LIB.replace("gamma", "FAILS"))
+        # Only text after the anchor's end counts: "et" right after "b" is
+        # beta's own, and "alpha" lies before "beta".
+        self.assertEqual(
+            hm.mutate(LIB, {"after": "b", "old": "et", "new": "X"}),
+            "alpha bXa gamma delta epsilon zeta eta iota\n",
+        )
+        code, out = self.run_list(entry("anchored", "et", "FAILS", after="gamma"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("killed   anchored\n", out)
+        copy = self.repo / "target" / "hand-mutants" / "src"
+        self.assertEqual((copy / "src" / "lib.rs").read_text(), LIB)
+        self.assertEqual((self.repo / "src" / "lib.rs").read_text(), LIB)
+
     def test_j24_a_stale_copy_is_replaced(self):
         stale = self.repo / "target" / "hand-mutants" / "src" / "stale.txt"
         stale.parent.mkdir(parents=True)
@@ -184,7 +209,12 @@ class Lists(Fixture):
             + entry("target", "zeta", "FAILS", target="a/b")
             + '[[mutant]]\nname = "fields"\nfile = "src/lib.rs"\nold = ""\nextra = "x"\n'
             + 'test = { package = "demo", target = "rules" }\n\n'
-            + '[[mutant]]\nname = "table"\nfile = "src/lib.rs"\nold = "zeta"\nnew = "x"\ntest = "demo"\n'
+            + '[[mutant]]\nname = "table"\nfile = "src/lib.rs"\nold = "zeta"\nnew = "x"\ntest = "demo"\n\n'
+            + entry("anchor twice", "alpha", "FAILS", after="et")
+            + entry("anchor absent", "alpha", "FAILS", after="omega")
+            + entry("nothing after", "alpha", "FAILS", after="iota")
+            + entry("anchor blank", "alpha", "FAILS", after=" ")
+            + entry("anchored", "et", "FAILS", after="gamma")
         )
         code, out = self.run_list(bad)
         self.assertEqual(code, 2)
@@ -201,8 +231,14 @@ class Lists(Fixture):
             "entry 10 (fields): no new",
             "entry 10 (fields): old is not a text",
             "entry 11 (table): test is not a table of package, target and name",
+            "entry 12 (anchor twice): after occurs 3 times in src/lib.rs, not once",
+            "entry 13 (anchor absent): after occurs 0 times in src/lib.rs, not once",
+            "entry 14 (nothing after): old does not occur after the text after names in src/lib.rs",
+            "entry 15 (anchor blank): after is not a text",
         ):
             self.assertIn(piece, out)
+        # An anchored text that repeats is no problem.
+        self.assertNotIn("entry 16", out)
         self.assertEqual(self.calls(), [])
 
     def test_j23_a_list_that_is_not_a_list_of_entries_is_refused(self):
@@ -225,7 +261,7 @@ class Lists(Fixture):
         self.assertIn("no entry's name holds third", out)
         self.log.unlink()
         code, out = self.run_list(text, "--check")
-        self.assertEqual((code, out), (0, "2 hand mutants read; each text occurs once\n"))
+        self.assertEqual((code, out), (0, "2 hand mutants read; each names one place in its file\n"))
         self.assertEqual(self.calls(), [])
         # A timeout that is not a positive whole number, a missing value and
         # an unknown option are usage errors, on a list that reads, before

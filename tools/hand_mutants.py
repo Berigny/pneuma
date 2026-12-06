@@ -5,8 +5,10 @@
 
 Each entry of the list, tools/hand_mutants.toml by default, names a file, a
 text that occurs in it exactly once, the text's replacement, and the test
-that must then fail. For each entry, in a copy of the repository, the
-runner:
+that must then fail. Where one text repeats, as a rule set's lines do across
+the cases of a vector file, the entry may name a second text, `after`, that
+occurs once; the replacement then goes at the text's first occurrence after
+it. For each entry, in a copy of the repository, the runner:
 
 1. runs the test on the unchanged copy, where it must pass as the one test
    run;
@@ -42,6 +44,8 @@ LIST = ROOT / "tools" / "hand_mutants.toml"
 TIMEOUT = 900
 
 FIELDS = ("name", "file", "old", "new", "test")
+# An optional field: a text that occurs once, before the place to change.
+OPTIONAL = ("after",)
 TEST_FIELDS = ("package", "target", "name")
 # A Cargo package, a test target ("lib" for the library's unit tests) and a
 # test's path within its target.
@@ -62,7 +66,8 @@ def load(path, root):
 
     Every problem is reported, never only the first: a field missing, blank,
     unknown or of the wrong type, a name given twice, a file outside the
-    repository or missing, a text that does not occur exactly once, a
+    repository or missing, a text that does not occur exactly once, an
+    `after` that does not occur exactly once or has no text after it, a
     replacement equal to its text, or a test that does not name a package,
     a target and a test.
     """
@@ -92,10 +97,11 @@ def load(path, root):
 
 
 def entry_problems(entry, root, seen):
-    out = [f"unknown field {k}" for k in entry if k not in FIELDS]
-    for k in FIELDS:
+    out = [f"unknown field {k}" for k in entry if k not in FIELDS + OPTIONAL]
+    for k in FIELDS + OPTIONAL:
         if k not in entry:
-            out.append(f"no {k}")
+            if k in FIELDS:
+                out.append(f"no {k}")
         elif k != "test" and (not isinstance(entry[k], str) or not entry[k].strip()):
             out.append(f"{k} is not a text")
     if out:
@@ -116,10 +122,29 @@ def entry_problems(entry, root, seen):
     except (OSError, UnicodeDecodeError):
         out.append(f"file {entry['file']} cannot be read")
         return out
-    count = text.count(entry["old"])
+    anchor = entry.get("after")
+    if anchor is None:
+        count = text.count(entry["old"])
+        if count != 1:
+            out.append(f"old occurs {count} times in {entry['file']}, not once")
+        return out
+    count = text.count(anchor)
     if count != 1:
-        out.append(f"old occurs {count} times in {entry['file']}, not once")
+        out.append(f"after occurs {count} times in {entry['file']}, not once")
+    elif entry["old"] not in text[text.index(anchor) + len(anchor):]:
+        out.append(f"old does not occur after the text after names in {entry['file']}")
     return out
+
+
+def mutate(text, entry):
+    """The text with the entry's replacement in: at the one occurrence of
+    `old`, or, with `after`, at the first occurrence of `old` after the end
+    of `after`'s one occurrence."""
+    start = 0
+    if "after" in entry:
+        start = text.index(entry["after"]) + len(entry["after"])
+    at = text.index(entry["old"], start)
+    return text[:at] + entry["new"] + text[at + len(entry["old"]):]
 
 
 def test_problems(test):
@@ -280,7 +305,7 @@ def run(entries, root, program, timeout, out):
             failed += 1
             continue
         text = saved.decode("utf-8")
-        path.write_bytes(text.replace(entry["old"], entry["new"], 1).encode("utf-8"))
+        path.write_bytes(mutate(text, entry).encode("utf-8"))
         try:
             what, output = outcome(cargo, entry["test"])
         finally:
@@ -333,7 +358,7 @@ def main(argv, out=None, root=ROOT, program="cargo"):
             return 2
     if check_only:
         noun = "hand mutant" if len(entries) == 1 else "hand mutants"
-        print(f"{len(entries)} {noun} read; each text occurs once", file=out)
+        print(f"{len(entries)} {noun} read; each names one place in its file", file=out)
         return 0
     failed = run(entries, root, program, timeout, out)
     print(f"\n{len(entries) - failed} of {len(entries)} hand mutants killed", file=out)
