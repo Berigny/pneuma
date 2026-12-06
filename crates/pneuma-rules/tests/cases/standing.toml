@@ -113,7 +113,7 @@ held = [
 rule = "mark-disputed"
 head = ["disputed", "@t"]
 reason = "refused"
-fates = [["overturned", "superseded"]]
+fates = [["blocked", "demote"]]
 
 [[case]]
 name = "W6"

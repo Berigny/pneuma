@@ -15,17 +15,21 @@ max_facts = 100000
 max_candidates = 100000
 max_held = 100000
 
-# Record s supersedes record t.
+# Record s supersedes record t. In the first slice every supersession is a
+# model's, written by record_supersession, and the person can only retract
+# one; the claims in a model-written record are inferred facts (design 9).
 [[predicate]]
 name = "supersedes"
 args = ["record", "record"]
-origin = "checked"
+origin = "inferred"
+model_writable = true
 
-# Record s contradicts record t.
+# Record s contradicts record t: a model's note marks its citation of t so.
 [[predicate]]
 name = "contradicts"
 args = ["record", "record"]
-origin = "checked"
+origin = "inferred"
+model_writable = true
 
 # Record s's own count, as of the previous seq and before any demotion,
 # gives Established or better; for a record a model wrote, care counts only
@@ -110,8 +114,12 @@ id = "retracted"
 targets = ["supersession-stands", "contradiction-stands"]
 body = [["retracted", "?s"]]
 
-# A contradiction is ignored while a supersession of its target stands.
-[[overturn]]
+# A contradiction is ignored while a supersession of its target stands: the
+# fixed rule demote blocks the mark. No overturn condition reads demoted,
+# which a model's supersession gives (design 9).
+[[conflict]]
 id = "superseded"
-targets = ["mark-disputed"]
-body = [["demoted", "?t"]]
+a = "demoted"
+b = "disputed"
+key_a = [0]
+key_b = [0]
