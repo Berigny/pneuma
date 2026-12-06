@@ -234,3 +234,49 @@ head = ["contradiction_stands", "@s", "@t"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
 
+[[case]]
+name = "W5-two-targets"
+about = "W5 beside a thin record nothing contradicts: only the contradicted one is disputed"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["maker_established", "@s"],
+  ["thin", "@t"],
+  ["thin", "@t2"],
+]
+held = [
+  ["contradiction_stands", "@s", "@t"],
+  ["disputed", "@t"],
+]
+
+[[case.why_not]]
+rule = "mark-disputed"
+head = ["disputed", "@t2"]
+reason = "missing"
+missing = [["contradiction_stands", "?s", "@t2"]]
+
+[[case]]
+name = "W6-two-targets"
+about = "a standing contradiction of an established record beside a thin record nothing contradicts: no grade changes"
+facts = [
+  ["contradicts", "@s", "@t"],
+  ["maker_established", "@s"],
+  ["thin", "@t2"],
+]
+held = [["contradiction_stands", "@s", "@t"]]
+
+[[case]]
+name = "W5-other-target"
+about = "one recount: a standing supersession of t2 and a standing contradiction of thin t: t2 is demoted and t disputed"
+facts = [
+  ["supersedes", "@s", "@t2"],
+  ["contradicts", "@s2", "@t"],
+  ["maker_established", "@s"],
+  ["maker_established", "@s2"],
+  ["thin", "@t"],
+]
+held = [
+  ["supersession_stands", "@s", "@t2"],
+  ["demoted", "@t2"],
+  ["contradiction_stands", "@s2", "@t"],
+  ["disputed", "@t"],
+]

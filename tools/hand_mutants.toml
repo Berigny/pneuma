@@ -202,3 +202,19 @@ file = "rules/standing.toml"
 old = 'body = [["retracted", "?s", "?t"]]'
 new = 'body = [["retracted", "?s", "?z"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a standing contradiction marks every thin record disputed"
+file = "rules/standing.toml"
+old = 'body = [["contradiction_stands", "?s", "?t"], ["thin", "?t"]]'
+new = 'body = [["contradiction_stands", "?s", "?z"], ["thin", "?t"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key narrowed: any standing supersession blocks every disputed mark"
+file = "rules/standing.toml"
+old = '''key_a = [0]
+key_b = [0]'''
+new = '''key_a = []
+key_b = []'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }

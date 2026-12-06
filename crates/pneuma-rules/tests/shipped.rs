@@ -273,7 +273,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (90, 90));
+    assert_eq!((count, queries), (93, 91));
 }
 
 #[test]
