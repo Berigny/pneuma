@@ -60,6 +60,70 @@ reason = "refused"
 fates = [["overturned", "second-tainted"]]
 
 [[case]]
+name = "N3-first-joint"
+about = "the first record is tainted: the person's joint use confirms nothing either"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["joint_use", "@a", "@b"],
+  ["tainted", "@a"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-joint-use"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "first-tainted"]]
+
+[[case]]
+name = "N3-second-quote"
+about = "the second record is tainted: a verified quote confirms nothing either"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["verified_between", "@a", "@b", "@a"],
+  ["tainted", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-quote"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "second-tainted"]]
+
+[[case]]
+name = "N3-kind-first"
+about = "the first record is tainted: a shared kind confirms nothing either"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+  ["tainted", "@a"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-shared-kind"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "first-tainted"]]
+
+[[case]]
+name = "N3-kind-second"
+about = "the second record is tainted: a shared kind confirms nothing either"
+facts = [
+  ["proposed", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+  ["tainted", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-shared-kind"
+head = ["confirmed", "@a", "@b"]
+reason = "refused"
+fates = [["overturned", "second-tainted"]]
+
+[[case]]
 name = "N3-model-written"
 about = "a model-written note cites the other record of a proposed pair: not confirmed, and the cited record gains nothing"
 facts = [
@@ -111,6 +175,22 @@ reason = "missing"
 missing = [["shared_kind", "@a", "@b"]]
 
 [[case]]
+name = "N4-unproposed"
+about = "confirming facts for a pair nobody proposed: no link"
+facts = [
+  ["verified_between", "@a", "@b", "@a"],
+  ["joint_use", "@a", "@b"],
+  ["shared_kind", "@a", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "confirm-by-quote"
+head = ["confirmed", "@a", "@b"]
+reason = "missing"
+missing = [["proposed", "@a", "@b"]]
+
+[[case]]
 name = "N5"
 about = "a link in force is retired after one of its records moves"
 facts = [
@@ -118,6 +198,34 @@ facts = [
   ["moved", "@a", "@b"],
 ]
 held = [["retired", "@a", "@b"]]
+
+[[case]]
+name = "N5-unmoved"
+about = "a link in force whose records did not move is not retired"
+facts = [
+  ["in_force", "@a", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "retire-after-move"
+head = ["retired", "@a", "@b"]
+reason = "missing"
+missing = [["moved", "@a", "@b"]]
+
+[[case]]
+name = "N5-retired"
+about = "a pair that moves again after its link was retired: nothing left to retire"
+facts = [
+  ["moved", "@a", "@b"],
+]
+held = []
+
+[[case.why_not]]
+rule = "retire-after-move"
+head = ["retired", "@a", "@b"]
+reason = "missing"
+missing = [["in_force", "@a", "@b"]]
 
 [[case]]
 name = "N5-quote"
