@@ -22,6 +22,7 @@ Recommended defaults from [foundation.md](foundation.md) section 12, taken as th
 - **Rule-engine semantics** (question 6, for F1.1a): team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter. The contract's readings are in [contracts/reason.md](contracts/reason.md), "Readings".
 - **Rule-set versions** (question 3, for F1.5): every set starts at `/0`, as `pneuma/0` and `pneuma-reason/0` do, and the decay windows live in a parameters-only `pneuma-rules-decay/0`, whose hash keys every age event. The six draft sets are under `rules/` ([contracts/reason.md](contracts/reason.md), section 9).
 - **Abstain order** (question 15, for F3.3d; F1.5's draft of `pneuma-rules-recall/0` already orders the reasons so): design 7's proposed order, out-of-scope, unknown-place, unknown-terms, none-verified, no-match, as outranking data in `pneuma-rules-recall/0`.
+- **Relinking in the first slice** (question 19, for F10.2; F1.5's draft of `pneuma-rules-links/0` already relies on it, [contracts/reason.md](contracts/reason.md), reading 51): a move or place correction retires the links its old path supported and adds those its new path supports, with both records recounted in one batch; the shared-kind rule ships dormant until kinds exist. So the draft keeps a moved pair's link while a checked fact still confirms it: confirmation outranks retirement there, the other way round from foundation 3.3's draft table.
 
 ### Gate A
 
