@@ -1,0 +1,8 @@
+# The generator that writes each folder under spikes/vectors/
+# (docs/contracts/README.md, "Layout"). "." is spikes/vectors/ itself: the
+# files directly in it. The vectors job runs each generator once with
+# --check, and fails on a folder that no line here claims.
+
+[folders]
+"." = "tools/make_codes_walks_vectors.py"
+dictionaries = "tools/make_codes_walks_vectors.py"
