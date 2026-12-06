@@ -554,11 +554,14 @@ F1.3 ran it over the lines it changes, with `--in-diff` against F1.2's commit, a
 
 F1.4 ran it over the whole crate, as the mutants workflow runs every crate each night, in two round-robin shards. F1.4 changes none of the crate's sources, only its tests, so every mutant met `tests/random.rs`, `tests/props.rs` and the hand list's cases in `tests/runs.rs` beside the earlier tests, unoptimised, with the counts of reading 34. It tested 753 mutants and excluded none. It missed none and none timed out; the 79 unviable ones do not compile. The last row is the crate's result after F1.4.
 
+The F1 review's fixes ran it with `--in-diff` over the lines they change in `src/` since F1.5: the readable index and its probe, the depth-first join and its count, the overturn joins and the grouping of heads by conflict and key. It tested 54 mutants and missed none, with no timeout. A probe that kept its own index into the atoms could be made to loop forever, so it walks slice iterators instead; and its unit test pins the group it picks, so a mutant that picks a larger group, which changes no outcome, fails there.
+
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
 | `pneuma-rules` (F1.2) | 591 | 0 | 533 | 58 | 0 | 0 |
 | `pneuma-rules` (F1.3, the lines it changes) | 163 | 0 | 141 | 22 | 0 | 0 |
 | `pneuma-rules` (F1.4, the whole crate) | 753 | 0 | 674 | 79 | 0 | 0 |
+| `pneuma-rules` (F1 review fixes, the lines they change) | 54 | 0 | 50 | 4 | 0 | 0 |
 
 ## How this was checked
 
