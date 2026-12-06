@@ -3,6 +3,14 @@ name: ci
 on:
   push:
   pull_request:
+  # A manual run with stable_fails set plants a failure in the stable job, to
+  # show that the run still passes (docs/contracts/ci.md, section 8).
+  workflow_dispatch:
+    inputs:
+      stable_fails:
+        description: Plant a failing step in the stable job
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,17 +19,28 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # A pinned job installs the release rust-toolchain.toml names, which every
+  # cargo and rustc in the checkout then runs, and checks rustc against it
+  # before it runs anything else (docs/contracts/ci.md, section 7).
   rust:
     name: fmt, clippy and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
         with:
-          components: rustfmt, clippy
+          python-version: "3.13"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
+      - name: The toolchain tool's tests, with the rules for the jobs that use the pin
+        run: python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
@@ -30,6 +49,69 @@ jobs:
         run: cargo test --workspace --locked
       - name: Tests (release, all pairs of paths and every record)
         run: cargo test --workspace --locked --release
+
+  # An early warning: the rust job's checks on the newest stable release. A
+  # failure here shows on the run but fails neither the run nor any job, and
+  # no job waits for it (docs/contracts/ci.md, section 8).
+  stable:
+    name: the rust job's checks on the newest stable release
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      # Otherwise rust-toolchain.toml would choose the pinned release.
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The newest release, beside the pin
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py report
+      - name: A planted failure, when a manual run asks for one
+        if: inputs.stable_fails
+        run: exit 1
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests (debug, Node round trip included)
+        run: cargo test --workspace --locked
+      - name: Tests (release, all pairs of paths and every record)
+        run: cargo test --workspace --locked --release
+
+  # The Apple paths compile and run: the workspace checked, then the spike's
+  # tests. F4.1 and F4.2a add pneuma-vault's tests here and F4.7 the spine;
+  # there is no network namespace on macOS (docs/contracts/ci.md, section 9).
+  macos:
+    name: workspace check and the spike's tests on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The codes round trip runs Node when it is there, as in the rust job.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
+      - name: Check every crate and target
+        run: cargo check --workspace --all-targets --locked
+      - name: The spike's tests (debug, Node round trip included)
+        run: cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth
 
   node:
     name: Node round trip
@@ -47,9 +129,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Pinned like the rust job, so a generator that runs Rust runs the
+      # same release.
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
       - name: Reference package tests
         run: python3 -B -m unittest discover -s tools/ref/tests -t tools -v
       # On a copy of the checkout, so the checkout itself never changes: a
@@ -102,18 +192,26 @@ jobs:
           mkdir -p "$HOME/.cargo/bin"
           tar -xzf "$RUNNER_TEMP/deny.tar.gz" -C "$HOME/.cargo/bin" --strip-components=1 "$name/cargo-deny"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      # +1.89.0 in every cargo command here and in the msrv job, since
+      # rust-toolchain.toml would choose the pinned release for a bare one.
       - name: Check deny.toml
-        run: cargo deny --version && cargo deny --locked check
+        run: cargo +1.89.0 deny --version && cargo +1.89.0 deny --locked check
 
   purity:
     name: dependency rules and pure crates
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The purity tests run clippy on fixture crates.
-      - uses: dtolnay/rust-toolchain@stable
+      # The purity tests run clippy on fixture crates; the pin includes it.
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
         with:
-          components: clippy
+          python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
       # docs/contracts/scan.md, sections 8, 9 and 10.
       - name: The dependency rules, over cargo metadata
         run: cargo run --locked -p pneuma-scan -- deps
@@ -127,7 +225,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -135,6 +234,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
       # docs/contracts/ci.md, sections 1 to 3. The workflow test reads this
       # file: it fails if the canary step is missing, leaves the namespace,
       # or no longer comes before the tests.
@@ -165,7 +268,15 @@ jobs:
         with:
           # The commit scan reads the messages of the push or PR range.
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
       # docs/contracts/scan.md, sections 8, 11 and 12. F3.4 adds the rule
       # sets.
       - name: Internal terms and model names in the repository's files

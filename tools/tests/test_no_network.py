@@ -487,12 +487,12 @@ class Reader(unittest.TestCase):
 class Contract(unittest.TestCase):
     def test_j26_every_case_has_a_test_and_every_test_a_case(self):
         from ref import cases
-        from tests import test_hand_mutants
+        from tests import test_hand_mutants, test_toolchain
 
         ids = cases.case_ids((ROOT / "docs" / "contracts" / "ci.md").read_text(encoding="utf-8"))
         loader = unittest.TestLoader()
         named = set()
-        for module in (sys.modules[__name__], test_hand_mutants):
+        for module in (sys.modules[__name__], test_hand_mutants, test_toolchain):
             for value in vars(module).values():
                 if isinstance(value, type) and issubclass(value, unittest.TestCase):
                     named.update(loader.getTestCaseNames(value))

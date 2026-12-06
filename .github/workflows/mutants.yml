@@ -38,10 +38,18 @@ jobs:
         with:
           # The pull request's diff reads its base.
           fetch-depth: 0
-      # pneuma-scan's tests run clippy on fixture crates.
-      - uses: dtolnay/rust-toolchain@stable
+      # The pinned release, as in ci.yml's pinned jobs (docs/contracts/ci.md,
+      # section 7); pneuma-scan's tests run clippy on fixture crates, and the
+      # pin includes it.
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+      - uses: actions/setup-python@v5
         with:
-          components: clippy
+          python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
       # The codes round trip runs Node when it is there, as in the rust job.
       - uses: actions/setup-node@v4
         with:
@@ -77,10 +85,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: The pinned toolchain, from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: rustc is the pinned release
+        run: |
+          rustc -V
+          python3 -B tools/toolchain.py check
       - name: The runner's own tests, with its sample entry and a survivor
         run: python3 -B -m unittest discover -s tools/tests -t tools -p test_hand_mutants.py -v
       - name: Every hand mutant fails its test

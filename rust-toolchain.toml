@@ -1,0 +1,16 @@
+# The exact Rust release that CI's pinned jobs and local builds use, so a new
+# release can change neither clippy's verdict nor char::UNICODE_VERSION
+# without a commit (foundation 4.5; docs/contracts/ci.md, section 6). The
+# msrv and deny jobs name 1.89.0 instead, and the stable job the newest
+# release. A change of release is a commit of its own that changes both
+# tables.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+
+# What the release above holds, recorded beside it. rustup reads only the
+# table above; tools/toolchain.py checks this one in every pinned job, and
+# the term index's identity test reads it when it lands (foundation 3.3).
+[recorded]
+char-unicode-version = "18.0.0"
