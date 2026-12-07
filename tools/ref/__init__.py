@@ -26,6 +26,9 @@ One module per contract joins these as each contract lands:
     match     the compare and witness normalisations, citations, the text
               view, and Unicode's word-break test file read
               (docs/contracts/match.md)
+    decide    the shipped rule sets through the reference engine: the
+              shared fact builders, removal, and the place set's facts,
+              run and decision (docs/contracts/decide.md)
 """
 
 from pathlib import Path

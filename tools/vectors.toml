@@ -5,6 +5,7 @@
 
 [folders]
 "." = "tools/make_codes_walks_vectors.py"
+decide = "tools/make_decide_vectors.py"
 dictionaries = "tools/make_codes_walks_vectors.py"
 grades = "tools/make_grades_vectors.py"
 match = "tools/make_match_vectors.py"
