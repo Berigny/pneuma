@@ -439,22 +439,22 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 | `crates/pneuma-place/src/bands.rs` | 1/5, `(1, 5)` | 2/5, `(2, 5)` | `vectors::every_band_case` (`P38-candidate-smaller-one-over`) |
 | `crates/pneuma-place/src/bands.rs` | the smaller count, `c.min(x.size)` | the larger, `c.max(x.size)` | `vectors::every_band_case` (`P38-sibling-smaller-one-over`) |
 
-`tools/hand_mutants.py placement` killed all five on 2026-12-07.
+`tools/hand_mutants.py placement` killed the first five on 2026-12-07 at F3.1, and all eight on 2026-12-07 at F3.7.
 
 ### cargo-mutants
 
-`cargo mutants -p pneuma-place` with `.cargo/mutants.toml`, before the crate lands. F3.1 ran it over the whole crate, as the mutants workflow runs every crate each night. The first run tested 105 mutants and missed one: `TypeList::mode_of` returning `None`, which no test then read directly. `vectors::the_draft_gives_each_entry_its_mode` now reads it for a part of each kind and for three parts no entry lists; a rerun over `types.rs` caught or found unviable all 21 of its mutants. The second run, on 2026-12-07, with cargo-mutants 27.1.0, in under two minutes, over the crate as it lands, is the table's row. `.cargo/mutants.toml` excludes none of this crate's mutants, and the 15 unviable ones do not compile.
+`cargo mutants -p pneuma-place` with `.cargo/mutants.toml`, before the crate lands. F3.1 ran it over the whole crate, as the mutants workflow runs every crate each night. The first run tested 105 mutants and missed one: `TypeList::mode_of` returning `None`, which no test then read directly. `vectors::the_draft_gives_each_entry_its_mode` now reads it for a part of each kind and for three parts no entry lists; a rerun over `types.rs` caught or found unviable all 21 of its mutants. The second run, on 2026-12-07, with cargo-mutants 27.1.0, in under two minutes, tested 105 mutants: 90 caught, 15 unviable, none missed. F3.7 ran it again over the whole crate, overlap bands included, on 2026-12-07 with cargo-mutants 27.1.0, in under three minutes; that run is the table's row. It missed none of the 47 mutants in `bands.rs`. `.cargo/mutants.toml` excludes none of this crate's mutants, and the 18 unviable ones do not compile; three of them are `bands.rs`'s, which return a default `Band`, a type with no default.
 
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
-| `pneuma-place` | 105 | 0 | 90 | 15 | 0 | 0 |
+| `pneuma-place` | 152 | 0 | 134 | 18 | 0 | 0 |
 
 ## How this was checked
 
 - `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 424 cases in four files, in about a second.
 - `tools/ref/tests/test_place.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 9 records.
-- F3.7: the crate's tests read every one of the 69 band cases, recount the "same as" pair from its record sets, and check every `without` outcome and every refusal; `tests/contract.rs` checks section 5.3's table, the Band error table and the band rules' Ablation rows; `tests/props.rs` runs the bands' properties.
+- F3.7: the crate's tests read every one of the 69 band cases, recount the "same as" pair from its record sets, and check every `without` outcome and every refusal; `tests/contract.rs` checks section 5.3's table, the Band error table and the band rules' Ablation rows; `tests/props.rs` runs the bands' properties. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran again as "Mutants" records.
 - F3.1: the crate's tests read every case of the three files and check every `without` outcome; `tests/contract.rs` checks section 1.1's table and the Ablation and Code tables against the crate's `ALL` lists and errors; `tests/props.rs` runs section 6's properties; `tests/shipped.rs` runs section 7's guard over the workspace and over a planted file. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran as "Mutants" records.
 
 ## Readings

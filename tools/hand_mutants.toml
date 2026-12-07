@@ -589,7 +589,8 @@ new = "period_secs = 345601"
 test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
 
 # Placement (docs/contracts/place.md, "Mutants"): each change is one that
-# removing a type rule cannot make, against the crate's vector tests.
+# removing a type rule or a band rule cannot make, against the crate's
+# vector tests.
 
 [[mutant]]
 name = "placement: a record with no mode falls back to Images"
@@ -625,3 +626,24 @@ file = "rules/place.toml"
 old = 'actions_parts = { enum = "part", values = ["tool-use", "tool-result"] }'
 new = 'actions_parts = { enum = "part", values = ["tool-use"] }'
 test = { package = "pneuma-place", target = "vectors", name = "the_draft_is_the_place_sets_list" }
+
+[[mutant]]
+name = "placement: the bands' 4/5 moved to 3/5"
+file = "crates/pneuma-place/src/bands.rs"
+old = "const MOST: (u128, u128) = (4, 5);"
+new = "const MOST: (u128, u128) = (3, 5);"
+test = { package = "pneuma-place", target = "vectors", name = "every_band_case" }
+
+[[mutant]]
+name = "placement: the bands' 1/5 moved to 2/5"
+file = "crates/pneuma-place/src/bands.rs"
+old = "const FEW: (u128, u128) = (1, 5);"
+new = "const FEW: (u128, u128) = (2, 5);"
+test = { package = "pneuma-place", target = "vectors", name = "every_band_case" }
+
+[[mutant]]
+name = "placement: exclusive compares the shared count with the larger set"
+file = "crates/pneuma-place/src/bands.rs"
+old = "u128::from(c.min(x.size))"
+new = "u128::from(c.max(x.size))"
+test = { package = "pneuma-place", target = "vectors", name = "every_band_case" }
