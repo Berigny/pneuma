@@ -1,23 +1,30 @@
-//! Foundation step F3.3a against `spikes/vectors/decide/place.json`
-//! (`docs/contracts/decide.md`, sections 1 and 3), through `pneuma-rules`
-//! until `pneuma-decide` (F3.4) brings the builders and the decision to
-//! Rust:
+//! Foundation steps F3.3a and F3.3b against `spikes/vectors/decide/`
+//! (`docs/contracts/decide.md`, sections 1, 3 and 4), through
+//! `pneuma-rules` until `pneuma-decide` (F3.4) brings the builders and the
+//! decision to Rust:
 //!
-//! - D1: the place set under `rules/` has the id and hash every decision
-//!   names, and each case's facts give the run, its trace included, and the
-//!   why-not answers the reference engine gave.
-//! - D2: P10, each part of the set: the lints of its plain removal, and the
-//!   cases its removal changes, judged on its repair when the checker
-//!   refuses it (reason.md, reading 62).
-//! - D5: each record's place and "also" entries in a decision are the
+//! - D1: the place and evidence sets under `rules/` have the id and hash
+//!   every decision names, and each case's facts give the run, its trace
+//!   included, and the why-not answers the reference engine gave.
+//! - D2: P10 and V10, each part of a set: the lints of its plain removal,
+//!   and the cases its removal changes, judged on its repair when the
+//!   checker refuses it (reason.md, reading 62).
+//! - D5: each record's place and "also" entries in a place decision are the
 //!   `place` and `also` atoms the run holds, one each, and each claim's
 //!   state, with the ids that decided it, is its candidate's fate in the
 //!   run's trace (section 3.4).
-//! - P11: every refusal code is a code of the contract's Code table, and
-//!   each code of the table is some case's.
+//! - D8: each use's and copy's outcome in an evidence decision is its
+//!   candidate's fate in the run's trace (section 4.4), and the items are
+//!   those the held atoms give (section 4.3).
+//! - D9: the taint events of V3-tool-kinds and V12 are the tool uses whose
+//!   kind the set's `taint_sources` lists, and each V12 list, written into
+//!   the set's text, gives the hash its case names.
+//! - P11 and V11: every refusal code is a code of the contract's Code
+//!   table, and each code of the table is some place case's; the evidence
+//!   builder's are its Evidence code table's.
 
-// Reads the shipped set, its vectors and its contract from disk, which the
-// library never does.
+// Reads the shipped sets, their vectors and their contract from disk, which
+// the library never does.
 #![allow(clippy::disallowed_methods)]
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
@@ -25,35 +32,45 @@
 
 mod common;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use common::repaired;
-use pneuma_rules::{check, compile, parse_toml, run, Atom, Compiled, Fate, Lint, RuleSet, Run};
+use common::{render, repaired, Spec};
+use pneuma_rules::{
+    check, compile, parse_toml, run, Atom, Compiled, Fate, Lint, Param, RuleSet, Run,
+};
 use serde_json::{json, Value};
 
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn place_set() -> RuleSet {
-    let text = std::fs::read_to_string(repo().join("rules/place.toml")).unwrap();
-    parse_toml(&text).unwrap_or_else(|e| panic!("rules/place.toml: refused with {e}"))
+fn set(name: &str) -> RuleSet {
+    let text = std::fs::read_to_string(repo().join(format!("rules/{name}.toml"))).unwrap();
+    parse_toml(&text).unwrap_or_else(|e| panic!("rules/{name}.toml: refused with {e}"))
 }
 
-fn vectors() -> Vec<Value> {
-    let path = repo().join("spikes/vectors/decide/place.json");
+fn vectors(name: &str) -> Vec<Value> {
+    let path = repo().join(format!("spikes/vectors/decide/{name}.json"));
     let doc: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     assert_eq!(doc["contract"], "decide");
     doc["cases"].as_array().unwrap().clone()
 }
 
-/// The cases the builders gave facts: every case but P10 and the refusals.
-fn place_cases() -> Vec<Value> {
-    vectors()
+/// The cases the builders gave facts: every case but the removals, the
+/// refusals and V12.
+fn decision_cases(name: &str) -> Vec<Value> {
+    vectors(name)
         .into_iter()
         .filter(|c| c["expect"].get("facts").is_some())
         .collect()
+}
+
+fn case_named(set_name: &str, case: &str) -> Value {
+    vectors(set_name)
+        .into_iter()
+        .find(|k| name(k) == case)
+        .unwrap_or_else(|| panic!("{case}"))
 }
 
 fn name(case: &Value) -> &str {
@@ -66,6 +83,10 @@ fn text(v: &Value) -> &str {
 
 fn atom(v: &Value) -> Atom {
     Atom::new(v.as_array().unwrap().iter().map(|a| text(a).to_string()))
+}
+
+fn atom_of(parts: &[&str]) -> Atom {
+    Atom::new(parts.iter().map(|p| p.to_string()))
 }
 
 fn facts(case: &Value) -> Vec<Atom> {
@@ -99,10 +120,12 @@ fn decided(c: &Compiled, facts: &[Atom]) -> Value {
     }
 }
 
-#[test]
-fn each_place_case_runs_as_its_vector_says() {
-    let c = compile(place_set()).unwrap();
-    let all = place_cases();
+/// D1 for one set: each case's decision names the set's id and hash, and
+/// its facts give the run, trace included, and the why-not answers its
+/// vector holds. Returns the cases' names.
+fn runs_as_its_vectors_say(set_name: &str) -> Vec<String> {
+    let c = compile(set(set_name)).unwrap();
+    let all = decision_cases(set_name);
     for case in &all {
         let at = name(case);
         let expect = &case["expect"];
@@ -127,17 +150,38 @@ fn each_place_case_runs_as_its_vector_says() {
             .unwrap_or_default();
         assert_eq!(answers, want, "{at}: why not");
     }
-    // Contract, "Cases": P1 to P9 and their variants, every case with a
-    // batch the builders accept.
-    assert_eq!(all.len(), 42);
-    for id in 1..=9 {
-        let id = format!("P{id}");
+    all.iter().map(|k| name(k).to_string()).collect()
+}
+
+/// Whether some case covers each of `letter`1 to `letter``last`: its name is
+/// the id or begins with the id and "-".
+fn covers(names: &[String], letter: &str, last: u32) {
+    for id in 1..=last {
+        let id = format!("{letter}{id}");
         assert!(
-            all.iter()
-                .any(|c| name(c) == id || name(c).starts_with(&format!("{id}-"))),
+            names
+                .iter()
+                .any(|n| *n == id || n.starts_with(&format!("{id}-"))),
             "no case covers {id}"
         );
     }
+}
+
+#[test]
+fn each_place_case_runs_as_its_vector_says() {
+    let names = runs_as_its_vectors_say("place");
+    // Contract, "Cases": P1 to P9 and their variants, every case with a
+    // batch the builders accept.
+    assert_eq!(names.len(), 42);
+    covers(&names, "P", 9);
+}
+
+#[test]
+fn each_evidence_case_runs_as_its_vector_says() {
+    let names = runs_as_its_vectors_say("evidence");
+    // Contract, "Cases": V1 to V9 and their variants.
+    assert_eq!(names.len(), 42);
+    covers(&names, "V", 9);
 }
 
 /// A claim's state and the ids that decided it, from its candidate's fate
@@ -159,9 +203,9 @@ fn state_of(fate: Fate, by: &[String]) -> (&'static str, Vec<String>) {
 
 #[test]
 fn each_decision_is_read_from_the_run() {
-    let c = compile(place_set()).unwrap();
+    let c = compile(set("place")).unwrap();
     let mut states = BTreeSet::new();
-    for case in place_cases() {
+    for case in decision_cases("place") {
         let at = name(&case);
         let r = run_of(&c, &case);
         let held = r.held();
@@ -222,7 +266,7 @@ fn each_decision_is_read_from_the_run() {
                     )
                 }
             };
-            let head = Atom::new(head.into_iter().map(String::from));
+            let head = atom_of(&head);
             let found: Vec<_> = r
                 .trace()
                 .stages
@@ -244,20 +288,158 @@ fn each_decision_is_read_from_the_run() {
     assert_eq!(states.len(), 6, "{states:?}");
 }
 
+/// A conclusion's outcome (contract, section 4.4): its candidate's fate,
+/// or `not-verified` when the run formed none.
+fn outcome_of(r: &Run, rule: &str, head: &Atom) -> Value {
+    let found: Vec<_> = r
+        .trace()
+        .stages
+        .iter()
+        .flat_map(|s| &s.candidates)
+        .filter(|k| k.rule == rule && k.head == *head)
+        .collect();
+    let state = match found.as_slice() {
+        [] => return json!({"state": "not-verified", "by": []}),
+        [one] => match one.fate {
+            Fate::Held => "admitted",
+            Fate::Outranked => "outranked",
+            Fate::Overturned => "refused",
+            fate => panic!("{rule} {head}: {fate}"),
+        },
+        _ => panic!("{rule} {head}: {} candidates", found.len()),
+    };
+    json!({"state": state, "by": found[0].by})
+}
+
+/// The items the held conclusions give each record (contract, section
+/// 4.3), as (link, truth, care).
+fn items_of(held: &BTreeSet<Atom>) -> BTreeMap<String, [u64; 3]> {
+    let mut items: BTreeMap<String, [u64; 3]> = BTreeMap::new();
+    for a in held {
+        let parts = a.parts();
+        let to = parts[1].clone();
+        let quote = parts.get(3).is_some_and(|h| h == "quote");
+        let gained = match a.predicate() {
+            "citation" => [1, u64::from(quote), 0],
+            "later_citation" => [1, 0, u64::from(quote)],
+            "quote_truth" | "witness" => [0, 1, 0],
+            p => panic!("{p} gives no item"),
+        };
+        let entry = items.entry(to).or_default();
+        for (n, g) in entry.iter_mut().zip(gained) {
+            *n += g;
+        }
+    }
+    items
+}
+
 #[test]
-fn removing_each_part_changes_the_cases_p10_names() {
-    let rs = place_set();
+fn each_evidence_decision_is_read_from_the_run() {
+    let c = compile(set("evidence")).unwrap();
+    let mut outcomes = BTreeSet::new();
+    for case in decision_cases("evidence") {
+        let at = name(&case);
+        let r = run_of(&c, &case);
+        let decision = &case["expect"]["decision"];
+        let batch = &case["input"]["batch"];
+        // One entry per use of the batch, each with its conclusions'
+        // outcomes.
+        let uses = decision["uses"].as_array().unwrap();
+        let want: BTreeSet<(&str, &str, &str)> = batch["uses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|u| (text(&u["reply"]), text(&u["record"]), text(&u["how"])))
+            .collect();
+        let got: BTreeSet<(&str, &str, &str)> = uses
+            .iter()
+            .map(|u| (text(&u["reply"]), text(&u["record"]), text(&u["how"])))
+            .collect();
+        assert_eq!((got, uses.len()), (want.clone(), want.len()), "{at}: uses");
+        for u in uses {
+            let (x, y, how) = (text(&u["reply"]), text(&u["record"]), text(&u["how"]));
+            let mut conclusions = vec![
+                (
+                    "citation",
+                    format!("cite-by-{how}"),
+                    atom_of(&["citation", x, y, how]),
+                ),
+                (
+                    "later_citation",
+                    format!("used-by-{how}"),
+                    atom_of(&["later_citation", y, x, how]),
+                ),
+            ];
+            if how == "quote" {
+                conclusions.push((
+                    "quote_truth",
+                    "quote-adds-truth".to_string(),
+                    atom_of(&["quote_truth", y, x]),
+                ));
+            } else {
+                assert!(u.get("quote_truth").is_none(), "{at}: {x} {y}");
+            }
+            for (key, rule, head) in conclusions {
+                let o = outcome_of(&r, &rule, &head);
+                outcomes.insert(text(&o["state"]).to_string());
+                assert_eq!(o, u[key], "{at}: {head}");
+            }
+        }
+        // One entry per witness candidate the run formed, none left out.
+        let copies = decision["copies"].as_array().unwrap();
+        let formed: BTreeSet<Atom> = r
+            .trace()
+            .stages
+            .iter()
+            .flat_map(|s| &s.candidates)
+            .filter(|k| k.rule == "copy-witnesses")
+            .map(|k| k.head.clone())
+            .collect();
+        let named: BTreeSet<Atom> = copies
+            .iter()
+            .map(|w| atom_of(&["witness", text(&w["reply"]), text(&w["copy"])]))
+            .collect();
+        assert_eq!((named.len(), copies.len()), (formed.len(), formed.len()));
+        assert_eq!(named, formed, "{at}: copies");
+        for w in copies {
+            let head = atom_of(&["witness", text(&w["reply"]), text(&w["copy"])]);
+            let o = outcome_of(&r, "copy-witnesses", &head);
+            outcomes.insert(text(&o["state"]).to_string());
+            assert_eq!(o, w["witness"], "{at}: {head}");
+        }
+        // The items are those the held atoms give, one name per item:
+        // links, then truth items, then care.
+        let items: Vec<Value> = items_of(&r.held())
+            .into_iter()
+            .map(|(rec, counts)| {
+                let gains: Vec<&str> = ["link", "truth", "care"]
+                    .into_iter()
+                    .zip(counts)
+                    .flat_map(|(item, n)| std::iter::repeat_n(item, usize::try_from(n).unwrap()))
+                    .collect();
+                json!({"record": rec, "gains": gains})
+            })
+            .collect();
+        assert_eq!(json!(items), decision["items"], "{at}: items");
+    }
+    // Every outcome of the contract's Outcome table is some case's.
+    assert_eq!(
+        outcomes,
+        BTreeSet::from(["admitted", "not-verified", "outranked", "refused"].map(String::from))
+    );
+}
+
+/// D2 for one set: the removal case's lints and changed cases, recomputed.
+fn removals_change_the_cases_named(set_name: &str, removal: &str) {
+    let rs = set(set_name);
     let c = compile(rs.clone()).unwrap();
-    let all: Vec<(String, Vec<Atom>)> = place_cases()
+    let all: Vec<(String, Vec<Atom>)> = decision_cases(set_name)
         .iter()
         .map(|k| (name(k).to_string(), facts(k)))
         .collect();
     let base: Vec<Value> = all.iter().map(|(_, f)| decided(&c, f)).collect();
-    let p10 = vectors()
-        .into_iter()
-        .find(|k| name(k) == "P10")
-        .expect("P10");
-    let want = p10["expect"]["parts"].as_array().unwrap();
+    let case = case_named(set_name, removal);
+    let want = case["expect"]["parts"].as_array().unwrap();
     let parts = rs.parts();
     assert_eq!(parts.len(), 17);
     assert_eq!(parts.len(), want.len());
@@ -282,28 +464,40 @@ fn removing_each_part_changes_the_cases_p10_names() {
     }
 }
 
-/// The codes in the first column of the contract's Code table, in order.
-fn contract_codes() -> Vec<String> {
+#[test]
+fn removing_each_part_changes_the_cases_p10_names() {
+    removals_change_the_cases_named("place", "P10");
+}
+
+#[test]
+fn removing_each_part_changes_the_cases_v10_names() {
+    removals_change_the_cases_named("evidence", "V10");
+}
+
+/// The codes in the first column of the contract's table whose header
+/// starts with `header`, in order.
+fn contract_codes(header: &str) -> Vec<String> {
     let text = std::fs::read_to_string(repo().join("docs/contracts/decide.md")).unwrap();
     let rows: Vec<Vec<&str>> = text
         .lines()
-        .skip_while(|line| !line.starts_with("| Code |"))
+        .skip_while(|line| !line.starts_with(header))
         .take_while(|line| line.starts_with('|'))
         .map(|line| line.trim_matches('|').split('|').map(str::trim).collect())
         .collect();
-    assert!(rows.len() > 2, "no Code table");
+    assert!(rows.len() > 2, "no table headed {header}");
     rows[2..]
         .iter()
         .map(|row| row[0].trim_matches('`').to_string())
         .collect()
 }
 
-#[test]
-fn each_refusal_gives_codes_of_the_contract() {
-    let codes = contract_codes();
+/// Each refusal of a file gives codes of the table, every code of it some
+/// case's; returns the number of refusals.
+fn refusals_give_codes_of(set_name: &str, header: &str, prefix: &str) -> usize {
+    let codes = contract_codes(header);
     let mut seen = BTreeSet::new();
     let mut refusals = 0;
-    for case in vectors() {
+    for case in vectors(set_name) {
         let Some(refused) = case["expect"].get("refused") else {
             continue;
         };
@@ -316,8 +510,144 @@ fn each_refusal_gives_codes_of_the_contract() {
             assert!(text(&p["where"]).starts_with('/'), "{}", name(&case));
             seen.insert(code.to_string());
         }
-        assert!(name(&case).starts_with("P11-"), "{}", name(&case));
+        assert!(name(&case).starts_with(prefix), "{}", name(&case));
     }
     assert_eq!(seen.len(), codes.len(), "{seen:?}");
-    assert_eq!(refusals, 20);
+    refusals
+}
+
+#[test]
+fn each_refusal_gives_codes_of_the_contract() {
+    assert_eq!(refusals_give_codes_of("place", "| Code |", "P11-"), 20);
+    assert_eq!(
+        refusals_give_codes_of("evidence", "| Evidence code |", "V11-"),
+        26
+    );
+    // The evidence builder's codes are the place builder's, in its order.
+    let all = contract_codes("| Code |");
+    let evidence = contract_codes("| Evidence code |");
+    let in_order: Vec<&String> = all.iter().filter(|c| evidence.contains(c)).collect();
+    assert_eq!(in_order, evidence.iter().collect::<Vec<_>>());
+}
+
+/// The values of the set's `taint_sources`.
+fn taint_sources(rs: &RuleSet) -> BTreeSet<String> {
+    match &rs.params()["taint_sources"] {
+        Param::EnumList { enum_name, values } => {
+            assert_eq!(enum_name, "tool");
+            values.clone()
+        }
+        p => panic!("taint_sources is {p:?}"),
+    }
+}
+
+/// The taint events capture writes for the tool uses (contract, section
+/// 4.2): one for each use whose kind is listed, in the uses' order.
+fn taint_events(rs: &RuleSet, sources: &BTreeSet<String>, tools: &Value) -> Value {
+    let kinds = &rs.enums()["tool"];
+    let events: Vec<Value> = tools
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|t| {
+            let kind = text(&t["kind"]);
+            assert!(kinds.contains(kind), "{kind} is no tool kind");
+            sources.contains(kind)
+        })
+        .map(|t| json!({"session": t["session"], "seq": t["seq"], "source": t["kind"]}))
+        .collect();
+    json!(events)
+}
+
+fn listed(v: &Value) -> BTreeSet<String> {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|s| text(s).to_string())
+        .collect()
+}
+
+#[test]
+fn taint_events_are_the_tool_uses_of_the_listed_kinds() {
+    let rs = set("evidence");
+    let shipped = taint_sources(&rs);
+    // V3-tool-kinds' batch holds the events the shipped list gives for one
+    // use of each kind, so its replies are tainted by that list alone.
+    let case = case_named("evidence", "V3-tool-kinds");
+    let tools = &case["input"]["tools"];
+    assert_eq!(
+        listed(&json!(tools
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["kind"].clone())
+            .collect::<Vec<_>>())),
+        rs.enums()["tool"].clone()
+    );
+    assert_eq!(
+        taint_events(&rs, &shipped, tools),
+        case["input"]["batch"]["taints"]
+    );
+    // V12's events under each list.
+    let mut events = 0;
+    for case in vectors("evidence") {
+        let Some(want) = case["expect"].get("taints") else {
+            continue;
+        };
+        events += 1;
+        let sources = listed(&case["input"]["taint_sources"]);
+        assert_eq!(
+            taint_events(&rs, &sources, &case["input"]["tools"]),
+            *want,
+            "{}",
+            name(&case)
+        );
+        if name(&case) == "V12-events-shipped" {
+            assert_eq!(sources, shipped);
+        }
+    }
+    assert_eq!(events, 3);
+}
+
+#[test]
+fn a_changed_taint_sources_list_changes_the_sets_hash() {
+    let rs = set("evidence");
+    let shipped = compile(rs.clone()).unwrap().hash().to_string();
+    let mut hashes = BTreeMap::new();
+    for case in vectors("evidence") {
+        let Some(want) = case["expect"].get("hash") else {
+            continue;
+        };
+        let mut s = Spec::of(&rs, rs.limits());
+        let at = s
+            .params
+            .iter()
+            .position(|(n, _, _)| n == "taint_sources")
+            .unwrap();
+        s.params[at].2 = case["input"]["taint_sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| text(v).to_string())
+            .collect();
+        let toml = render(&s);
+        let again = parse_toml(&toml).unwrap_or_else(|e| panic!("{}: {e}", name(&case)));
+        let got = compile(again).unwrap().hash().to_string();
+        assert_eq!(got, text_of(want), "{}", name(&case));
+        hashes.insert(name(&case).to_string(), got);
+    }
+    assert_eq!(hashes.len(), 9);
+    assert_eq!(hashes["V12-shipped"], shipped);
+    assert_eq!(hashes["V12-reordered"], shipped);
+    let others: BTreeSet<&String> = hashes
+        .iter()
+        .filter(|(n, _)| !["V12-shipped", "V12-reordered"].contains(&n.as_str()))
+        .map(|(_, h)| h)
+        .collect();
+    assert_eq!(others.len(), 7, "two changed lists give one hash");
+    assert!(!others.contains(&shipped));
+}
+
+fn text_of(v: &Value) -> String {
+    text(v).to_string()
 }

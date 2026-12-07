@@ -5,10 +5,11 @@
 //!   `pneuma-rules-<name>/0`.
 //! - Each case of foundation 5.4 holds exactly the atoms it lists and leaves
 //!   nothing undecided, and each why-not query gets its answer: the place
-//!   set's from F3.3a's vectors, `spikes/vectors/decide/place.json`
-//!   (`docs/contracts/decide.md`, reading 1), and the V, W, L and N cases
-//!   from the hand-written fixtures in `tests/cases/` until F3.3b to F3.3e
-//!   make them vectors.
+//!   and evidence sets' from F3.3a's and F3.3b's vectors,
+//!   `spikes/vectors/decide/place.json` and `evidence.json`
+//!   (`docs/contracts/decide.md`, readings 1 and 13), and the W, L and N
+//!   cases from the hand-written fixtures in `tests/cases/` until F3.3c to
+//!   F3.3e make them vectors.
 //! - Each predicate's origin, model-writable and counted flags are of its
 //!   design 9 class, and each rule's kind is the one the design names.
 //! - Removing any one rule, overturn condition, conflict or outranking pair
@@ -105,11 +106,12 @@ fn keys_of(table: &toml::Table, allowed: &[&str], at: &str) {
     }
 }
 
-/// A set's cases: the place set's from its vectors, the others from their
-/// fixtures, with each `@name` argument read as `ids.name`.
+/// A set's cases: the place and evidence sets' from their vectors, the
+/// others from their fixtures, with each `@name` argument read as
+/// `ids.name`.
 fn cases(name: &str) -> Vec<Case> {
-    if name == "place" {
-        return vector_cases("place");
+    if name == "place" || name == "evidence" {
+        return vector_cases(name);
     }
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/cases")
@@ -373,7 +375,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (145, 141));
+    assert_eq!((count, queries), (159, 144));
 }
 
 #[test]
