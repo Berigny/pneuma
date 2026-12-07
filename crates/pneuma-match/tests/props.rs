@@ -11,13 +11,15 @@
 //! - the text view of text parts is their join by LF, and of a JSON array
 //!   of strings, however written, its strings joined by LF;
 //! - citations are lowercase ids, each once, in the order of first
-//!   citation, and a reply of many distinct citations reads in moments.
+//!   citation, and a reply of 100,000 distinct citations reads in under
+//!   ten seconds.
 
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
 #![allow(clippy::unwrap_used)]
 
 use std::fmt::Write as _;
+use std::time::Duration;
 
 use pneuma_match::{
     citations, normalise, text_view, witness_equal, witness_normalise, word_breaks, words, Form,
@@ -250,10 +252,26 @@ proptest! {
     }
 }
 
+/// How long `f` takes by the wall clock. A test may read a clock; the
+/// crate never does (section 9).
+#[allow(clippy::disallowed_methods, clippy::disallowed_types)]
+fn timed<T>(f: impl FnOnce() -> T) -> (T, Duration) {
+    let start = std::time::Instant::now();
+    let out = f();
+    (out, start.elapsed())
+}
+
+/// The longest `citations` may take over the reply of
+/// `many_distinct_citations_each_once`, in a test or a release build.
+const MANY_IDS_BOUND: Duration = Duration::from_secs(10);
+
 /// A reply holds 100,000 distinct citations, each written twice: each is
-/// cited once, in order. The reader checks a repeat against an ordered set
-/// of the ids found, so this takes moments; a search of the list found so
-/// far took minutes (section 3.1).
+/// cited once, in order, and `citations` reads the reply in under
+/// `MANY_IDS_BOUND`. It checks a repeat against an ordered set of the ids
+/// found, which took about 0.3 seconds in a test build and 0.1 in a
+/// release build where this was written; a search of the list found so far
+/// took about 76 and 42, so the bound fails that in either build and leaves
+/// a slow or busy machine room (section 3.2).
 #[test]
 fn many_distinct_citations_each_once() {
     const N: u64 = 100_000;
@@ -265,9 +283,13 @@ fn many_distinct_citations_each_once() {
             writeln!(reply, "see {CITATION_PREFIX}{}", id(i)).unwrap();
         }
     }
-    let got = citations(&reply);
+    let (got, took) = timed(|| citations(&reply));
     assert_eq!(got.len(), 100_000);
     for (i, cited) in (0..N).zip(&got) {
         assert_eq!(cited, &format!("sha256:{}", id(i)));
     }
+    assert!(
+        took < MANY_IDS_BOUND,
+        "100,000 distinct citations took {took:?}, over {MANY_IDS_BOUND:?}"
+    );
 }
