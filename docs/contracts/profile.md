@@ -17,6 +17,7 @@ This contract fixes the `pneuma/0` profile of foundation section 3.3 (`pneuma-pr
 | `spikes/vectors/profile/periods.json` | D1-D14: a time; its seconds, nanoseconds, period and day. |
 | `spikes/vectors/profile/lanes.json` | L1-L4: an `op`, a `schema.ref` and the ext keys; the lane. |
 | `spikes/vectors/profile/idem.json` | K1-K15: the parts of an idempotency key; its message bytes as hex and the key, or the error. |
+| `crates/pneuma-profile/` | The crate (F2.2): `Kind::ALL` with the 22 schema files compiled in, `Record` and its parts, `to_object`, `seal`, `check_profile` and `check_profile_without`, `deterministic_at`, `period_of`, `day_of`, `idem_key`, `RunStamp`, `LogItem`, the `FactLog` trait and `MemFactLog`. `tests/vectors.rs` holds T1-T16 against every vector, `tests/props.rs` the properties of T5, T7 and T11, and `tests/api.rs` each kind's table against its file, the run stamp, the error codes and T17. |
 
 Every code, seq, period, count, generation and record id in these files is a JSON string. A rule set's inline value in O1-rules and O7 is the reason contract's normalised value, which holds small integers and booleans of its own.
 
@@ -431,18 +432,19 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 
 ### cargo-mutants
 
-`cargo mutants -p pneuma-profile` runs when F2.2 lands the crate; its result is recorded here then.
+`cargo mutants -p pneuma-profile` with `.cargo/mutants.toml`, before the crate lands. F2.2 ran it over the whole crate, as the mutants workflow runs every crate each night. The first run tested 293 mutants, missed none and timed out on one: `a / b` for `a % b` in the loop of `gcd`, which the fraction form uses, never reaches zero from (1, 1). `gcd` now calls itself instead of looping, so that mutant overflows the stack and fails the tests at once; a rerun over `forms.rs` caught all 77 of its mutants. The second run, over the crate as it lands, is the table's row. It excluded none of this crate's mutants, and the 43 unviable ones do not compile.
 
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
-| `pneuma-profile` | F2.2 | F2.2 | F2.2 | F2.2 | F2.2 | F2.2 |
+| `pneuma-profile` | 293 | 0 | 250 | 43 | 0 | 0 |
 
 ## How this was checked
 
 - `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 177 cases in under a second.
 - `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 63 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
 - `tools/ref/tests/test_profile.py` checks the reference's own pieces: the time functions at their edges, the pointer escapes, the rule order and the key layout.
-- The Rust tests compare the crate with every vector from F2.2.
+- `cargo test -p pneuma-profile` (F2.2): `tests/vectors.rs` compares the crate with every vector, and CER's `object::check` and `compute_id` accept every sealed object with the same id; `tests/props.rs` redraws fields of the 45 records, reading each field's form from the schema files apart from the crate, and checks that typed to bytes to `check_profile` is the identity, that a change to any one field changes the id (every redrawable field of every record, and drawn ones), that a decimal field refuses leading zeros, signs, values above 2^53 − 1 and a JSON number at its own pointer alone, and that `"10"` stays a string in the bytes, in CER's value and in the record; `tests/api.rs` checks each kind's table against its file, the run stamp both ways, the error codes and T17.
+- `cargo mutants -p pneuma-profile` (F2.2): the result is under "Mutants".
 
 ## Readings
 
@@ -467,6 +469,15 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 19. **The run key.** Reading: an `idle-run` event's subject is a 32-hex run key that F10.1 derives.
 20. **Log rules are not the profile check's.** Reading: `prev` within one subject and lane, the deterministic `at`, the read seq below the record's own, and the stamped period need the log; F2.2's `FactLog` provides it and `pneuma-verify` checks them.
 21. **Schema files are the source.** Reading: the tables live once, in `schemas/pneuma/`, written in the vector layout; the reference and the crate both read them, and `schema.hash` is the hash of those bytes.
+22. **The crate's dependencies** (F2.2). Foundation 3.2's graph gives `pneuma-profile` `evidence-core`, `evidence-log` and `codes`. Reading: the idempotency key is this crate's (foundation 3.3), so it also takes `hmac` 0.13 and `sha2` 0.11, both in foundation 3.2's table, and `thiserror` for its error enum; `hmac` brings `cmov` 0.5.4 and `ctutils` 0.4.8 (both Apache-2.0 OR MIT) through `digest`'s `mac` feature. It does not take `codes`, since the profile stores no code (reading 11). Its normal tree holds no crate the purity guard refuses.
+23. **The check's input and output** (F2.2). Reading: `check_profile` takes the value CER's `object::check` gives and returns the `Record` it holds or every `Problem`, sorted; it ignores `id`, so a refused object is checked unsealed as well as sealed (T9 does both). `check_profile_without` returns only the problem list, since with `unknown-kind` or `json-number` left out an object can pass that no `Record` holds. `seal` runs CER's check, then the profile check, so a record either seals to an object both accept or is refused with `object` (CER's code) or `profile` (the problems).
+24. **Profile data as a type** (F2.2). Reading: `Data` holds strings, lists and objects only, so no typed record can carry a JSON number, boolean or null, and the B cases that carry one are JSON text (Conformance). The rule-set kind's inline value is CER's JSON value, compared by its canonical bytes, since it holds small integers and booleans of its own (reading 4). An actor's kind is its variant: `Actor::Service` always has `service:pneuma-ingester`, and only `Actor::Agent` has `on_behalf_of`.
+25. **The order of a set, in Rust** (F2.2). Reading: `Data::set` and the check order a set's non-string items by CER's canonical bytes (section 3.2). The reference orders them by Python's `json.dumps` with sorted keys and no spaces, which gives the same bytes for every printable-ASCII value with no number in it; a number in a set is already `json-number`.
+26. **The run stamp both ways** (F2.2). Reading: `RunStamp::to_data` writes each set in the profile's order whatever order it holds, and a negative period with its sign, which the check then refuses (reading 16). `RunStamp::from_data` reads a stamp's lists in the order the data gives them and returns nothing for a stamp out of form; whether the order is right is the profile check's to say.
+27. **The fact log's own refusals** (F2.2). Reading: `LogItem::new` takes the id from `seal`, and `MemFactLog::push` refuses, leaving the log as it was, a seq not after the last item's (`seq-not-after`), a `received_at` before the last item's (`received-before`), an id the log holds (`duplicate-id`) and an id that is not its record's (`id-mismatch`, sealing the record again). An equal `received_at` is accepted, since CER repeats the last one when its clock steps back (CER `crates/evidence-log/src/clock.rs:74`).
+28. **Codes no vector carries** (F2.2). Reading: besides the 27 of "Conformance", `ProfileError` has `object` and `profile` (above), `field-too-long` (an idempotency field of 2^32 bytes or more, whose length four bytes cannot hold, checked after `bad-witness-hash` and before `short-key`) and the fact log's four. Its messages carry codes, pointers, seqs and ids, never content.
+29. **Times CER does not parse** (F2.2). Reading: `period_of` and `day_of` divide a `Timestamp`'s seconds plus the whole seconds of its nanoseconds, saturating at the ends of `i64`, so a time built by hand with `nanos` of a second or more still has one period and day. Every time CER parses has `nanos` below 10^9, where this is `t.secs`, as section 7 says.
+30. **Schema files compiled in** (F2.2). Reading: the crate compiles the 22 files in and reads them once, at first use; a malformed file, which only an edit to `schemas/pneuma/` can make, stops the program there with the file's name, and every test reads all 22 first. `Kind::schema_file` gives the bytes, which the tests compare with the files on disk.
 
 ## Done when
 
