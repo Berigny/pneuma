@@ -20,7 +20,8 @@
 //!   normalisations, and the place set's type list are the design's, and
 //!   each set's limits are the contract's drafts.
 //! - Each place in force names the claim whose address it is, and each
-//!   placed record one act whose "also" entries are in force.
+//!   placed record one act whose "also" entries are in force; each claim
+//!   and act names one record.
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -277,7 +278,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (136, 133));
+    assert_eq!((count, queries), (137, 135));
 }
 
 #[test]
@@ -1112,6 +1113,50 @@ fn each_place_and_its_also_entries_name_their_claim() {
         }
     }
     assert!(places > 30 && acts > 5, "{places} {acts}");
+}
+
+#[test]
+fn each_place_claim_and_act_names_one_record() {
+    // `replaced`, `retracted` and `closed` name a claim or an act alone, so
+    // each claim and each act of the person's that sets only "also" entries
+    // names one record: a move of several records, or entries set on
+    // several, is one claim or act per record (contract, reading 66;
+    // foundation F8.3). `later_claim` joins two claims of one record by one
+    // source, and `later_also` an act to a later claim or act of the
+    // person's on its record; the other facts name a claim or an act.
+    for case in cases("place") {
+        let mut of: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
+        for f in &case.facts {
+            let a: Vec<&str> = f.args().iter().map(String::as_str).collect();
+            let named = match f.predicate() {
+                "person_claim" => Some((a[1], (a[0], "person"))),
+                "model_claim" => Some((a[1], (a[0], "model"))),
+                "person_also" => Some((a[1], (a[0], "act"))),
+                _ => None,
+            };
+            if let Some((c, at)) = named {
+                let before = of.insert(c, at);
+                assert!(before.is_none_or(|b| b == at), "{}: {f}", case.name);
+            }
+        }
+        for f in &case.facts {
+            let a: Vec<&str> = f.args().iter().map(String::as_str).collect();
+            let ok = match f.predicate() {
+                "default_place" | "person_claim" | "model_claim" | "person_also" => true,
+                "later_claim" => matches!(
+                    (of.get(a[0]), of.get(a[1])),
+                    (Some(e), Some(c)) if e == c && e.1 != "act"
+                ),
+                "later_also" => matches!(
+                    (of.get(a[0]), of.get(a[1])),
+                    (Some(e), Some(c)) if e.1 == "act" && e.0 == c.0 && c.1 != "model"
+                ),
+                "other_session" => of.get(a[0]).is_some_and(|c| c.1 == "model"),
+                _ => of.contains_key(a[0]),
+            };
+            assert!(ok, "{}: {f}", case.name);
+        }
+    }
 }
 
 #[test]

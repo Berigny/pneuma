@@ -40,21 +40,24 @@ name = "default_place"
 args = ["record", "address"]
 origin = "checked"
 
-# The person placed the record by a claim (a record of its own).
+# The person placed the record by a claim (a record of its own) that names
+# this one record. `replaced`, `retracted` and `closed` name a claim alone,
+# so a move of several records is one claim per record (foundation F8.3).
 [[predicate]]
 name = "person_claim"
 args = ["record", "record", "address"]
 origin = "checked"
 
 # The person set "also" entries on the record by an act (a record of its
-# own) that names no address. The viewer never fills in an address from the
-# place in force, so this act is no claim of one.
+# own) that names no address and, like a claim, this one record: entries set
+# on several records are one act per record. The viewer never fills in an
+# address from the place in force, so this act is no claim of one.
 [[predicate]]
 name = "person_also"
 args = ["record", "record"]
 origin = "checked"
 
-# A model placed the record by a claim.
+# A model placed the record by a claim, which names this one record.
 [[predicate]]
 name = "model_claim"
 args = ["record", "record", "address"]
