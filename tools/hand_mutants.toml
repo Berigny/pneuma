@@ -21,7 +21,8 @@
 # reversed, a conflict key widened, a parameter moved by one, an erasure
 # step dropped). The first entry is the runner's sample; the rule engine's
 # vector sets follow, then the draft rule sets under rules/
-# (docs/contracts/reason.md, "Mutants").
+# (docs/contracts/reason.md, "Mutants"), then the decay set's parameters
+# (docs/contracts/grades.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -545,3 +546,43 @@ key_b = [0, 1]'''
 new = '''key_a = [1]
 key_b = [1]'''
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+# The decay set's parameters (foundation 5.3, T9-T11; F2.5): each moved by
+# one, the grade crate's claims test must fail, since it reads the windows
+# and the period from rules/decay.toml and recomputes design 5's durations
+# and the claim's hash from them (docs/contracts/grades.md, "Mutants").
+
+[[mutant]]
+name = "a decay window moved by one: Thin rolls off at age 2"
+file = "rules/decay.toml"
+old = "thin_rolloff = 1"
+new = "thin_rolloff = 2"
+test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
+
+[[mutant]]
+name = "a decay window moved by one: Disputed expires at age 3"
+file = "rules/decay.toml"
+old = "disputed_expiry = 2"
+new = "disputed_expiry = 3"
+test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
+
+[[mutant]]
+name = "a decay window moved by one: a fade tick every 6 periods"
+file = "rules/decay.toml"
+old = "fade_every = 7"
+new = "fade_every = 6"
+test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
+
+[[mutant]]
+name = "a decay window moved by one: faded at 4 ticks"
+file = "rules/decay.toml"
+old = "fade_out = 3"
+new = "fade_out = 4"
+test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
+
+[[mutant]]
+name = "a decay window moved by one: a period of 345,601 seconds"
+file = "rules/decay.toml"
+old = "period_secs = 345600"
+new = "period_secs = 345601"
+test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
