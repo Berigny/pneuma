@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 #[test]
 fn every_default_case() {
     let all = cases("defaults.json");
-    assert_eq!(all.len(), 274);
+    assert_eq!(all.len(), 276);
     for case in &all {
         let n = name(case);
         let input = &case["input"];

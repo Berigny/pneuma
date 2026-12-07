@@ -301,7 +301,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | P8 | Every set of two to six modes no pair or trio holds, every pair and trio open | The first-mode form |
 | P9 | A kind of Text+Actions open without it, and with it; kinds of Text; pairs that each hold one of the modes; Text alone beside open pairs that hold it | Kinds are never a default; a pair or trio is chosen only when it holds every mode; Text alone stays `b1` |
 | P10 | The synthetic list: GPX in two spellings, CSV, `text/plain`, CSV beside Text, an image, GPX with CSV, CSV inside a tool result, GPX beside Text with Text+Motion open (which design 3 never opens, since the two are opposite) | `b4`, `b4`, `b5`, `b1`, `b1` also `b5`, `b2`, `b4` also `b5`, `b6`, `b1` also `b4` |
-| P11 | Type lists with an unknown entry (`attachment`, `Image/*`, `image`, `image/`, `*/*`, `image/**`, empty, a leading space, a parameter), a repeated one (in one list, across two, a kind), an overlapping one (in one list, each order across two), and one with every problem | Refused with every problem in reading order: `unknown-entry`, `repeated-entry`, `overlapping-entry` |
+| P11 | Type lists with an unknown entry (`attachment`, `Image/*`, `image`, `image/`, `*/*`, `image/**`, empty, a leading space, a parameter), a repeated one (in one list, across two, a kind), an overlapping one (in one list, each order across two), an unknown entry repeated, an overlapping entry repeated, and one with every problem | Refused with every problem in reading order: `unknown-entry`, `repeated-entry`, `overlapping-entry`, each entry giving only the first that applies, so a repeated unknown entry is `unknown-entry` twice and a repeated overlapping one `overlapping-entry`, then `repeated-entry` |
 | P12 | A tool use, an image and a text in all six orders, under `Open::none()` and with `b8`, `b15` and `b20` open | `b1` also `b2`, `b6`; `b20` |
 
 ### Evidences
@@ -426,7 +426,7 @@ Every rule-like part: an enum with `ALL`, a `*_without(part)` seam, and a case t
 
 ### Hand list
 
-Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.1 adds the first five to `tools/hand_mutants.toml`, and F3.7 the last three, each named `placement: ...`:
+Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.1 adds the first five to `tools/hand_mutants.toml`, F3.7 the next three, and the review of F3.1 and F3.7 the last two, each named `placement: ...`:
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
@@ -438,8 +438,10 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 | `crates/pneuma-place/src/bands.rs` | 4/5, `(4, 5)` | 3/5, `(3, 5)` | `vectors::every_band_case` (`P35-parent-one-short`) |
 | `crates/pneuma-place/src/bands.rs` | 1/5, `(1, 5)` | 2/5, `(2, 5)` | `vectors::every_band_case` (`P38-candidate-smaller-one-over`) |
 | `crates/pneuma-place/src/bands.rs` | the smaller count, `c.min(x.size)` | the larger, `c.max(x.size)` | `vectors::every_band_case` (`P38-sibling-smaller-one-over`) |
+| `crates/pneuma-place/src/types.rs` | an unknown entry, `unknown-entry` however often it comes | a repeat of one, `repeated-entry` | `vectors::every_default_case` (`P11-unknown-repeated`) |
+| `crates/pneuma-place/src/types.rs` | every entry read counts as seen | only an accepted one | `vectors::every_default_case` (`P11-overlapping-repeated`) |
 
-`tools/hand_mutants.py placement` killed the first five on 2026-12-07 at F3.1, and all eight on 2026-12-07 at F3.7.
+`tools/hand_mutants.py placement` killed the first five on 2026-12-07 at F3.1, all eight on 2026-12-07 at F3.7, and the last two on 2026-12-07 in the review's fixes.
 
 ### cargo-mutants
 
@@ -451,7 +453,7 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 
 ## How this was checked
 
-- `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 424 cases in four files, in about a second.
+- `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 426 cases in four files, in about a second.
 - `tools/ref/tests/test_place.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 9 records.
 - F3.7: the crate's tests read every one of the 69 band cases, recount the "same as" pair from its record sets, and check every `without` outcome and every refusal; `tests/contract.rs` checks section 5.3's table, the Band error table and the band rules' Ablation rows; `tests/props.rs` runs the bands' properties. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran again as "Mutants" records.

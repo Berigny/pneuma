@@ -649,6 +649,20 @@ old = "u128::from(c.min(x.size))"
 new = "u128::from(c.max(x.size))"
 test = { package = "pneuma-place", target = "vectors", name = "every_band_case" }
 
+[[mutant]]
+name = "placement: an unknown entry that repeats is a repeat"
+file = "crates/pneuma-place/src/types.rs"
+old = "None => Some(PlaceError::UnknownEntry),"
+new = "None if seen.contains(&text) => Some(PlaceError::RepeatedEntry),\n                    None => Some(PlaceError::UnknownEntry),"
+test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
+
+[[mutant]]
+name = "placement: a repeat of a refused entry is not a repeat"
+file = "crates/pneuma-place/src/types.rs"
+old = "                seen.push(text);"
+new = "                if error.is_none() {\n                    seen.push(text);\n                }"
+test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
+
 # Matching (docs/contracts/match.md, "Mutants"): changes no removal seam
 # makes, to the words, the trim, an id's digits, the JSON grammar, the view's
 # join and the evidence set's list of steps.

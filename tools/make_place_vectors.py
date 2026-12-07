@@ -267,9 +267,17 @@ def build_defaults():
             ("overlapping-same-list", dict(DRAFT, images_parts=["image/*", "image/png"])),
             ("overlapping-wildcard-after-exact", dict(DRAFT, text_parts=["text", "image/svg+xml"])),
             ("overlapping-exact-after-wildcard", dict(DRAFT, measurements_parts=["audio/x-sensor"])),
+            ("unknown-repeated", dict(DRAFT, text_parts=["text", "x", "x"])),
+            ("overlapping-repeated", dict(DRAFT, images_parts=["image/*", "image/png", "image/png"])),
             ("every-problem", {"text_parts": ["text", "Text", "text"], "images_parts": ["image/png", "image/*"],
                                "actions_parts": ["tool-use", "attachment", "image/png"]})):
         add(refused_case(f"P11-{name}", types))
+    # Each entry gives only the first problem that applies (section 1.3):
+    # an unknown entry stays unknown when it repeats, and a repeat of a
+    # refused entry is still a repeat.
+    codes = {c["name"]: [r["problem"] for r in c["expect"]["refused"]] for c in cases if c["name"].startswith("P11")}
+    require(codes["P11-unknown-repeated"] == ["unknown-entry", "unknown-entry"], "P11-unknown-repeated")
+    require(codes["P11-overlapping-repeated"] == ["overlapping-entry", "repeated-entry"], "P11-overlapping-repeated")
     # P12: one record's parts in several orders, written out.
     for i, parts in enumerate(itertools.permutations([U, img, T])):
         add(default_case(f"P12-order-{i + 1}", list(parts), none, DRAFT))

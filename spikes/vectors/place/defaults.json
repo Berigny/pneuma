@@ -16560,6 +16560,78 @@
       }
     },
     {
+      "name": "P11-unknown-repeated",
+      "input": {
+        "types": {
+          "text_parts": [
+            "text",
+            "x",
+            "x"
+          ],
+          "images_parts": [
+            "image/*"
+          ],
+          "sound_parts": [
+            "audio/*"
+          ],
+          "actions_parts": [
+            "tool-use",
+            "tool-result"
+          ]
+        }
+      },
+      "expect": {
+        "refused": [
+          {
+            "problem": "unknown-entry",
+            "list": "text_parts",
+            "entry": "x"
+          },
+          {
+            "problem": "unknown-entry",
+            "list": "text_parts",
+            "entry": "x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P11-overlapping-repeated",
+      "input": {
+        "types": {
+          "text_parts": [
+            "text"
+          ],
+          "images_parts": [
+            "image/*",
+            "image/png",
+            "image/png"
+          ],
+          "sound_parts": [
+            "audio/*"
+          ],
+          "actions_parts": [
+            "tool-use",
+            "tool-result"
+          ]
+        }
+      },
+      "expect": {
+        "refused": [
+          {
+            "problem": "overlapping-entry",
+            "list": "images_parts",
+            "entry": "image/png"
+          },
+          {
+            "problem": "repeated-entry",
+            "list": "images_parts",
+            "entry": "image/png"
+          }
+        ]
+      }
+    },
+    {
       "name": "P11-every-problem",
       "input": {
         "types": {
