@@ -358,6 +358,86 @@ old = 'kind = "fixed"'
 new = 'kind = "default"'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
+# F3.3d's: each skip reason's variable rebound, has-hit's targets cut, the
+# abstain conflict's key widened, and two reasons swapped in the abstain
+# order (docs/contracts/decide.md, "Mutants"). Each fails a case of
+# spikes/vectors/decide/recall.json.
+[[mutant]]
+name = "a collapsed record skips every record of its query"
+file = "rules/recall.toml"
+old = 'body = [["state", "?r", "collapsed"]]'
+new = 'body = [["state", "?z", "collapsed"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a rolled-off record skips every record of its query"
+file = "rules/recall.toml"
+old = 'body = [["state", "?r", "rolled-off"]]'
+new = 'body = [["state", "?z", "rolled-off"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an expired record skips every record of its query"
+file = "rules/recall.toml"
+old = 'body = [["state", "?r", "expired"]]'
+new = 'body = [["state", "?z", "expired"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a faded record skips every record of its query"
+file = "rules/recall.toml"
+old = 'body = [["state", "?r", "faded"]]'
+new = 'body = [["state", "?z", "faded"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an unmatched paste skips every record of its query"
+file = "rules/recall.toml"
+old = 'body = [["state", "?r", "unmatched-paste"]]'
+new = 'body = [["state", "?z", "unmatched-paste"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an erased record skips every record of its query"
+file = "rules/recall.toml"
+old = 'body = [["state", "?r", "erased"]]'
+new = 'body = [["state", "?z", "erased"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a query with a hit still abstains with no match"
+file = "rules/recall.toml"
+old = '''  "abstain-none-verified",
+  "abstain-no-match",
+]'''
+new = '''  "abstain-none-verified",
+]'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key widened: one abstain per reason, so several hold"
+file = "rules/recall.toml"
+old = 'key = []'
+new = 'key = [0]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "no match ranked above none verified"
+file = "rules/recall.toml"
+old = '''higher = "abstain-unknown-terms"
+lower = "abstain-none-verified"
+
+[[outranks]]
+higher = "abstain-none-verified"
+lower = "abstain-no-match"'''
+new = '''higher = "abstain-unknown-terms"
+lower = "abstain-no-match"
+
+[[outranks]]
+higher = "abstain-no-match"
+lower = "abstain-none-verified"'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
 [[mutant]]
 name = "a model's claim the person retracted still places"
 file = "rules/place.toml"

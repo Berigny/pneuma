@@ -5,11 +5,11 @@
 //!   `pneuma-rules-<name>/0`.
 //! - Each case of foundation 5.4 holds exactly the atoms it lists and leaves
 //!   nothing undecided, and each why-not query gets its answer: the place,
-//!   evidence and standing sets' from F3.3a's to F3.3c's vectors,
-//!   `spikes/vectors/decide/place.json`, `evidence.json` and
-//!   `standing.json` (`docs/contracts/decide.md`, readings 1, 13 and 35),
-//!   and the L and N cases from the hand-written fixtures in `tests/cases/`
-//!   until F3.3d and F3.3e make them vectors.
+//!   evidence, standing and recall sets' from F3.3a's to F3.3d's vectors,
+//!   `spikes/vectors/decide/place.json`, `evidence.json`, `standing.json`
+//!   and `recall.json` (`docs/contracts/decide.md`, readings 1, 13, 35 and
+//!   39), and the N cases from the hand-written fixture in `tests/cases/`
+//!   until F3.3e makes them vectors.
 //! - Each predicate's origin, model-writable and counted flags are of its
 //!   design 9 class, and each rule's kind is the one the design names.
 //! - Removing any one rule, overturn condition, conflict or outranking pair
@@ -106,11 +106,11 @@ fn keys_of(table: &toml::Table, allowed: &[&str], at: &str) {
     }
 }
 
-/// A set's cases: the place, evidence and standing sets' from their
-/// vectors, the others from their fixtures, with each `@name` argument read
-/// as `ids.name`.
+/// A set's cases: the place, evidence, standing and recall sets' from their
+/// vectors, the links set's from its fixture, with each `@name` argument
+/// read as `ids.name`.
 fn cases(name: &str) -> Vec<Case> {
-    if ["place", "evidence", "standing"].contains(&name) {
+    if ["place", "evidence", "standing", "recall"].contains(&name) {
         return vector_cases(name);
     }
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -375,7 +375,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (168, 147));
+    assert_eq!((count, queries), (181, 151));
 }
 
 #[test]

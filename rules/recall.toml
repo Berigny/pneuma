@@ -1,9 +1,12 @@
 # Recall eligibility and abstention (design 7, "The query"; design 9, "What
 # it decides"): which searched records may be hits, each skipped one with
-# its reason, and when no hit survives, the first abstain reason in a fixed
-# order. Plain code matches, orders and verifies; this set decides. A draft
-# (foundation step F1.5); its cases and readings are in
-# docs/contracts/reason.md, section 9.
+# every reason that holds, and when no hit survives, the first abstain
+# reason in a fixed order, with every reason that applied. Plain code
+# matches, orders and verifies; this set decides. Final for the first slice
+# (foundation step F3.3d): the batch plain code reads, the facts it writes
+# and the decision it reads back are docs/contracts/decide.md, section 6,
+# the cases spikes/vectors/decide/recall.json, and the readings that
+# contract's and docs/contracts/reason.md's, section 9.
 
 id = "pneuma-rules-recall/0"
 engine = "pneuma-reason/0"
@@ -24,7 +27,9 @@ name = "in_scope"
 args = ["record"]
 origin = "checked"
 
-# The record is in a state recall skips, from its grade, age and ticks.
+# The record is in a state recall skips: from its final grade, age and fade
+# ticks under the decay set's windows, an unmatched paste or import, or
+# erased.
 [[predicate]]
 name = "state"
 args = ["record", "enum:state"]
@@ -49,7 +54,8 @@ name = "out_of_scope"
 args = []
 origin = "checked"
 
-# The query's place or mode is no open category, or the core.
+# The query's place is no category, the core or not open, or its includes
+# names no mode.
 [[predicate]]
 name = "unknown_place"
 args = []
@@ -165,7 +171,9 @@ targets = [
 body = [["hit", "?h"]]
 
 # One abstain reason per query: the first that applies, in the order of the
-# outranking pairs below.
+# outranking pairs below. The order is data, design 7's as question 15's
+# default has it, so another order is a new version of this set, never a
+# code change (docs/contracts/decide.md, section 6.5).
 [[conflict]]
 id = "abstain-first"
 predicate = "abstain"

@@ -1,12 +1,13 @@
-//! Foundation steps F3.3a to F3.3c against `spikes/vectors/decide/`
-//! (`docs/contracts/decide.md`, sections 1 and 3 to 5), through
+//! Foundation steps F3.3a to F3.3d against `spikes/vectors/decide/`
+//! (`docs/contracts/decide.md`, sections 1 and 3 to 6), through
 //! `pneuma-rules` until `pneuma-decide` (F3.4) brings the builders and the
 //! decision to Rust:
 //!
-//! - D1: the place, evidence and standing sets under `rules/` have the id
-//!   and hash every decision names, and each case's facts give the run, its
-//!   trace included, and the why-not answers the reference engine gave.
-//! - D2: P10, V10 and W9, each part of a set: the lints of its plain
+//! - D1: the place, evidence, standing and recall sets under `rules/` have
+//!   the id and hash every decision names, and each case's facts give the
+//!   run, its trace included, and the why-not answers the reference engine
+//!   gave.
+//! - D2: P10, V10, W9 and L9, each part of a set: the lints of its plain
 //!   removal, and the cases its removal changes, judged on its repair when
 //!   the checker refuses it (reason.md, reading 62).
 //! - D5: each record's place and "also" entries in a place decision are the
@@ -23,10 +24,18 @@
 //!   decision is its candidate's fate in the run's trace (section 5.4), and
 //!   each record's standing is the held atoms and the batch's cap (section
 //!   5.3).
-//! - P11, V11 and W10: every refusal code is a code of the contract's Code
-//!   table, and each code of the table is some place case's; the evidence
-//!   builder's are its Evidence code table's, and the standing builder's
-//!   its Standing code table's.
+//! - D15: each record's result in a recall decision is its `eligible`
+//!   candidate's fate in the run's trace and the held `hit` atoms (section
+//!   6.4), and the abstain reason and the reasons that applied are the held
+//!   `abstain` atom and the abstain candidates' fates (section 6.3).
+//! - D16: L11, each abstain order written into the recall set's text as its
+//!   outranking pairs, gives the hash its case names, and over L8-all-five's
+//!   facts the abstain reason and reasons it names.
+//! - P11, V11, W10 and L10: every refusal code is a code of the contract's
+//!   Code table, and each code of the table is some place case's; the
+//!   evidence builder's are its Evidence code table's, the standing
+//!   builder's its Standing code table's, and the recall builder's its
+//!   Recall code table's.
 
 // Reads the shipped sets, their vectors and their contract from disk, which
 // the library never does.
@@ -42,7 +51,7 @@ use std::path::PathBuf;
 
 use common::{render, repaired, Spec};
 use pneuma_rules::{
-    check, compile, parse_toml, run, Atom, Compiled, Fate, Lint, Param, RuleSet, Run,
+    check, compile, parse_toml, run, Atom, Compiled, Fate, Lint, Outranks, Param, RuleSet, Run,
 };
 use serde_json::{json, Value};
 
@@ -63,7 +72,7 @@ fn vectors(name: &str) -> Vec<Value> {
 }
 
 /// The cases the builders gave facts: every case but the removals, the
-/// refusals and V12.
+/// refusals, V12 and L11.
 fn decision_cases(name: &str) -> Vec<Value> {
     vectors(name)
         .into_iter()
@@ -195,6 +204,14 @@ fn each_standing_case_runs_as_its_vector_says() {
     // Contract, "Cases": W1 to W8 and their variants.
     assert_eq!(names.len(), 25);
     covers(&names, "W", 8);
+}
+
+#[test]
+fn each_recall_case_runs_as_its_vector_says() {
+    let names = runs_as_its_vectors_say("recall");
+    // Contract, "Cases": L1 to L8 and their variants.
+    assert_eq!(names.len(), 47);
+    covers(&names, "L", 8);
 }
 
 /// A claim's state and the ids that decided it, from its candidate's fate
@@ -549,6 +566,179 @@ fn each_standing_decision_is_read_from_the_run() {
     );
 }
 
+/// The candidates of `rule` for `head` in the run's trace.
+fn candidates<'r>(r: &'r Run, rule: &str, head: &Atom) -> Vec<&'r pneuma_rules::Candidate> {
+    r.trace()
+        .stages
+        .iter()
+        .flat_map(|s| &s.candidates)
+        .filter(|k| k.rule == rule && k.head == *head)
+        .collect()
+}
+
+/// A recall record's result (contract, section 6.4): its `eligible`
+/// candidate's fate, and whether the run holds `hit(r)`; `out-of-scope`
+/// when the run formed none.
+fn result_of(r: &Run, id: &str) -> Value {
+    let found = candidates(r, "eligible", &atom_of(&["eligible", id]));
+    let (result, by) = match found.as_slice() {
+        [] => ("out-of-scope", Vec::new()),
+        [one] => match one.fate {
+            Fate::Held if r.held().contains(&atom_of(&["hit", id])) => ("hit", Vec::new()),
+            Fate::Held => ("eligible", Vec::new()),
+            Fate::Overturned => ("skipped", one.by.clone()),
+            fate => panic!("eligible {id}: {fate}"),
+        },
+        _ => panic!("eligible {id}: {} candidates", found.len()),
+    };
+    json!({"record": id, "result": result, "by": by})
+}
+
+/// The query's abstain reason and every reason that applied (contract,
+/// section 6.3): the held `abstain` atom, or null; and each reason with a
+/// candidate the run did not overturn, the held one first and the rest by
+/// how many reasons outrank each, so the order is the set's alone.
+fn abstain_of(r: &Run) -> (Value, Vec<String>) {
+    let held: Vec<String> = r
+        .held()
+        .iter()
+        .filter(|a| a.predicate() == "abstain")
+        .map(|a| a.parts()[1].clone())
+        .collect();
+    let mut rank: BTreeMap<String, usize> = BTreeMap::new();
+    for k in r.trace().stages.iter().flat_map(|s| &s.candidates) {
+        if k.head.predicate() != "abstain" || !matches!(k.fate, Fate::Held | Fate::Outranked) {
+            continue;
+        }
+        let reason = k.head.parts()[1].clone();
+        let n = if matches!(k.fate, Fate::Held) {
+            0
+        } else {
+            k.by.len()
+        };
+        // A reason's candidates share their head's fate.
+        assert_eq!(*rank.entry(reason.clone()).or_insert(n), n, "{reason}");
+    }
+    let mut ranked: Vec<(usize, String)> = rank.into_iter().map(|(x, n)| (n, x)).collect();
+    ranked.sort();
+    let ranks: Vec<usize> = ranked.iter().map(|(n, _)| *n).collect();
+    assert_eq!(ranks, (0..ranked.len()).collect::<Vec<_>>(), "{ranked:?}");
+    let reasons: Vec<String> = ranked.into_iter().map(|(_, x)| x).collect();
+    match held.as_slice() {
+        [] => {
+            assert!(reasons.is_empty(), "{reasons:?} applied, and none held");
+            (Value::Null, reasons)
+        }
+        [one] => {
+            assert_eq!(&reasons[0], one);
+            (json!(one), reasons)
+        }
+        _ => panic!("{} abstain reasons held", held.len()),
+    }
+}
+
+#[test]
+fn each_recall_decision_is_read_from_the_run() {
+    let c = compile(set("recall")).unwrap();
+    let mut results = BTreeSet::new();
+    let mut abstained = BTreeSet::new();
+    for case in decision_cases("recall") {
+        let at = name(&case);
+        let r = run_of(&c, &case);
+        let decision = &case["expect"]["decision"];
+        let batch = &case["input"]["batch"];
+        // Each record of the batch, by id, with its result.
+        let mut ids: Vec<&str> = batch["records"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|rec| text(&rec["id"]))
+            .collect();
+        ids.sort_unstable();
+        let records: Vec<Value> = ids.iter().map(|id| result_of(&r, id)).collect();
+        assert_eq!(json!(records), decision["records"], "{at}: records");
+        let (abstain, reasons) = abstain_of(&r);
+        assert_eq!(abstain, decision["abstain"], "{at}: abstain");
+        assert_eq!(json!(reasons), decision["reasons"], "{at}: reasons");
+        // The run holds nothing the decision leaves out, and abstains only
+        // when no hit survives.
+        let count = |result: &str| records.iter().filter(|x| x["result"] == result).count();
+        assert_eq!(abstain.is_null(), count("hit") > 0, "{at}");
+        assert_eq!(
+            r.held().len(),
+            count("eligible") + 2 * count("hit") + usize::from(!abstain.is_null()),
+            "{at}: held {:?}",
+            r.held()
+        );
+        results.extend(records.iter().map(|x| text_of(&x["result"])));
+        abstained.extend(abstain.as_str().map(String::from));
+    }
+    // Every result of the contract's Recall result table, and every abstain
+    // reason, is some case's.
+    assert_eq!(
+        results,
+        BTreeSet::from(["eligible", "hit", "out-of-scope", "skipped"].map(String::from))
+    );
+    assert_eq!(abstained.len(), 5, "{abstained:?}");
+}
+
+#[test]
+fn each_abstain_order_is_the_sets_outranking_data() {
+    let rs = set("recall");
+    let shipped = compile(rs.clone()).unwrap().hash().to_string();
+    let mut hashes = BTreeMap::new();
+    for case in vectors("recall") {
+        let Some(order) = case["input"].get("order") else {
+            continue;
+        };
+        let at = name(&case);
+        let order: Vec<String> = order.as_array().unwrap().iter().map(text_of).collect();
+        let pairs: Vec<Outranks> = order
+            .windows(2)
+            .map(|w| Outranks {
+                higher: format!("abstain-{}", w[0]),
+                lower: format!("abstain-{}", w[1]),
+            })
+            .collect();
+        if at == "L11-shipped" {
+            // The shipped order is the set's own pairs, as written.
+            let own: Vec<(String, String)> = Spec::of(&rs, rs.limits())
+                .outranks
+                .into_iter()
+                .map(|p| (p.higher, p.lower))
+                .collect();
+            let want: Vec<(String, String)> = pairs
+                .iter()
+                .map(|p| (p.higher.clone(), p.lower.clone()))
+                .collect();
+            assert_eq!(own, want);
+        }
+        let mut s = Spec::of(&rs, rs.limits());
+        s.outranks = pairs;
+        let again = parse_toml(&render(&s)).unwrap_or_else(|e| panic!("{at}: {e}"));
+        assert_eq!(check(&again), [], "{at}");
+        let c = compile(again).unwrap();
+        assert_eq!(c.hash(), text(&case["expect"]["hash"]), "{at}");
+        // Over a case where every reason applies, the first reason of the
+        // order holds and the reasons come in its order.
+        let facts_of = case_named("recall", text(&case["input"]["case"]));
+        let (abstain, reasons) = abstain_of(&run_of(&c, &facts_of));
+        assert_eq!(abstain, case["expect"]["abstain"], "{at}");
+        assert_eq!(json!(reasons), case["expect"]["reasons"], "{at}");
+        assert_eq!(reasons, order, "{at}");
+        hashes.insert(at.to_string(), c.hash().to_string());
+    }
+    assert_eq!(hashes.len(), 6);
+    assert_eq!(hashes["L11-shipped"], shipped);
+    let others: BTreeSet<&String> = hashes
+        .iter()
+        .filter(|(n, _)| *n != "L11-shipped")
+        .map(|(_, h)| h)
+        .collect();
+    assert_eq!(others.len(), 5, "two orders give one hash");
+    assert!(!others.contains(&shipped));
+}
+
 /// D2 for one set: the removal case's lints and changed cases, recomputed
 /// for each of its `count` parts.
 fn removals_change_the_cases_named(set_name: &str, removal: &str, count: usize) {
@@ -598,6 +788,11 @@ fn removing_each_part_changes_the_cases_v10_names() {
 #[test]
 fn removing_each_part_changes_the_cases_w9_names() {
     removals_change_the_cases_named("standing", "W9", 7);
+}
+
+#[test]
+fn removing_each_part_changes_the_cases_l9_names() {
+    removals_change_the_cases_named("recall", "L9", 19);
 }
 
 /// The codes in the first column of the contract's table whose header
@@ -653,10 +848,14 @@ fn each_refusal_gives_codes_of_the_contract() {
         refusals_give_codes_of("standing", "| Standing code |", "W10-"),
         33
     );
-    // The evidence and standing builders' codes are the place builder's,
-    // in its order.
+    assert_eq!(
+        refusals_give_codes_of("recall", "| Recall code |", "L10-"),
+        29
+    );
+    // The evidence, standing and recall builders' codes are the place
+    // builder's, in its order.
     let all = contract_codes("| Code |");
-    for header in ["| Evidence code |", "| Standing code |"] {
+    for header in ["| Evidence code |", "| Standing code |", "| Recall code |"] {
         let some = contract_codes(header);
         let in_order: Vec<&String> = all.iter().filter(|c| some.contains(c)).collect();
         assert_eq!(in_order, some.iter().collect::<Vec<_>>(), "{header}");
