@@ -708,7 +708,8 @@ L13_LINTS = [("unknown-predicate", "rule:rs"), ("derived-and-given", "predicate:
 # reference gives, none or several. An engine that passes L1-L13 can still
 # part from the reference here: which conflict a built-in reads, constants
 # and variables at key positions, teams of one shape, a pair's two sides,
-# the order of the fixpoints, and conflicts that chain into one node.
+# the order of the fixpoints, how a built-in, a comparison and a derived
+# predicate enter each, and conflicts that chain into one node.
 CH = "enum:choice"
 EDGE_GIVEN = given("g", "g2") + given("h", args=(CH,))
 EDGE_Q = derived("q", args=(T, CH))
@@ -760,12 +761,31 @@ L14_CASES = [
                                 rule("rn", ["n", "?t"], ["undecided:c1", "?t"]), rule("rm", ["m", "?t"], ["undecided:c2", "?t"])],
                                conflicts=[functional("c1", "x", [0]), functional("c2", "y", [0])]),
      [("inferred-only-counted", "rule:rm")]),
+    # A built-in rests only when every predicate of its conflict does: x
+    # rests on g, y only on the inferred i.
+    ("L14-builtin-rests-every", edge(given("i", origin="inferred") + derived("x", "y") + derived("p", counted=True),
+                                     [rule("rx", ["x", "?t"], ["g", "?t"]), rule("ry", ["y", "?t"], ["i", "?t"]),
+                                      rule("rp", ["p", "?t"], ["undecided:xy", "?t"])],
+                                     conflicts=[pair("xy", "x", "y", undecided=True)]),
+     [("inferred-only-counted", "rule:rp")]),
     ("L14-given-head-rests", edge(given("i", origin="inferred") + derived("c", counted=True),
                                   [rule("ri", ["i", "?t"], ["g", "?t"]), rule("rc", ["c", "?t"], ["i", "?t"])]),
      [("derived-and-given", "predicate:i"), ("inferred-only-counted", "rule:rc")]),
     ("L14-checked-chain", edge(derived("z", "a") + derived("c", counted=True),
                                [rule("rz", ["z", "?t"], ["g", "?t"]), rule("ra", ["a", "?t"], ["z", "?t"]),
                                 rule("rc", ["c", "?t"], ["a", "?t"])]), []),
+    # A comparison rests on nothing, so a count read from an inferred fact
+    # reaches no counted head.
+    ("L14-compare-rests", edge(given("i", origin="inferred", args=(T, "count")) + derived("p", counted=True),
+                               [rule("rp", ["p", "?t"], ["i", "?t", "?n"], ["at-least", "?n", "min_n"])],
+                               params=[("min_n", "2")]),
+     [("inferred-only-counted", "rule:rp")]),
+    # A derived predicate rests only when each of its concluding rules reads
+    # an atom that rests: m has a rule on g and another on the inferred i.
+    ("L14-derived-rests-each", edge(given("i", origin="inferred") + derived("m") + derived("p", counted=True),
+                                    [rule("rmg", ["m", "?t"], ["g", "?t"]), rule("rmi", ["m", "?t"], ["i", "?t"]),
+                                     rule("rp", ["p", "?t"], ["m", "?t"])]),
+     [("inferred-only-counted", "rule:rp")]),
     ("L14-given-head-written", edge(given("w", writable=True) + given("i", origin="inferred") + derived("p"),
                                     [rule("ri", ["i", "?t"], ["w", "?t"]), rule("rp", ["p", "?t"], ["g", "?t"])],
                                     [overturn("o", ["rp"], ["i", "?t"])]),

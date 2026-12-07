@@ -1144,6 +1144,42 @@
       }
     },
     {
+      "name": "L14-builtin-rests-every",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"i\", args = [\"enum:thing\"], origin = \"inferred\" },",
+          "  { name = \"x\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"i\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"undecided:xy\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:rp"
+          }
+        ]
+      }
+    },
+    {
       "name": "L14-given-head-rests",
       "input": {
         "rules": [
@@ -1202,6 +1238,68 @@
       },
       "expect": {
         "lints": []
+      }
+    },
+    {
+      "name": "L14-compare-rests",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"i\", args = [\"enum:thing\", \"count\"], origin = \"inferred\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"i\", \"?t\", \"?n\"], [\"at-least\", \"?n\", \"min_n\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:rp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L14-derived-rests-each",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"i\", args = [\"enum:thing\"], origin = \"inferred\" },",
+          "  { name = \"m\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"rmg\", kind = \"default\", head = [\"m\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rmi\", kind = \"default\", head = [\"m\", \"?t\"], body = [[\"i\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"m\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:rp"
+          }
+        ]
       }
     },
     {

@@ -80,6 +80,28 @@ old = "grown = true;"
 new = "{}"
 test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
 
+[[mutant]]
+name = "a comparison rests on checked facts"
+file = "crates/pneuma-rules/src/check.rs"
+after = "let rests = |atom: &Atom, checked: &BTreeSet<&str>| {"
+old = "return false;"
+new = "return true;"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a built-in rests when some predicate of its conflict does"
+file = "crates/pneuma-rules/src/check.rs"
+old = ".all(|p| checked.contains(p))"
+new = ".any(|p| checked.contains(p))"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a derived predicate rests when some concluding rule reads a resting atom"
+file = "crates/pneuma-rules/src/check.rs"
+old = ".all(|r| r.body.iter().any(|a| rests(a, &checked)))"
+new = ".any(|r| r.body.iter().any(|a| rests(a, &checked)))"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
 # The draft rule sets (foundation step F1.5): each changes one line of a
 # file under rules/, and the shipped-set test that compares each case's held
 # atoms with the design's, or the one that pins the parameters, must fail.
