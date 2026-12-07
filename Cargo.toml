@@ -10,6 +10,7 @@ members = [
     "crates/pneuma-scan",
     "crates/pneuma-rules",
     "crates/pneuma-profile",
+    "crates/pneuma-grade",
 ]
 
 [workspace.package]
@@ -27,6 +28,7 @@ evidence-log = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31
 pneuma-lattice = { path = "crates/pneuma-lattice" }
 pneuma-walks = { path = "crates/pneuma-walks" }
 pneuma-rules = { path = "crates/pneuma-rules" }
+pneuma-profile = { path = "crates/pneuma-profile" }
 
 hmac = "0.13"
 proptest = "1"

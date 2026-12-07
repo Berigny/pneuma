@@ -1,0 +1,24 @@
+[package]
+name = "pneuma-grade"
+description = "The grade of design 5 in plain code: bands, the exact product, display values and the score, the counted grade and recall tier, the final grade after the model-written cap and the standing set's conclusions, the recall state, and fade ticks from a grade history."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+# The tests read the vectors and the contract, run the shipped standing set
+# over each final grade's facts, read the decay set's windows, and turn T9's
+# times into periods through the profile (docs/contracts/grades.md,
+# readings 9 and 19). None of these is a normal dependency (foundation 3.2).
+[dev-dependencies]
+evidence-core.workspace = true
+pneuma-profile.workspace = true
+pneuma-rules.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

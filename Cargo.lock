@@ -377,6 +377,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-grade"
+version = "0.1.0"
+dependencies = [
+ "evidence-core",
+ "pneuma-profile",
+ "pneuma-rules",
+ "proptest",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "pneuma-lattice"
 version = "0.1.0"
 dependencies = [
