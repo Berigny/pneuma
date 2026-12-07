@@ -296,7 +296,7 @@ Format ids are written inside files and are never profile ids: `pneuma-blob/0`, 
 
 Every derived value is a pure function of the fact log, a seq to read at, the rule-set hashes in force and a period (foundation 2.4). F2.2 defines `LogItem { seq, received_at, id, record }`, the `FactLog` trait (`upto(seq)`, `by_id(id)`) and `MemFactLog` over it; this contract fixes only what an item holds: the record as `check_profile` returns it, its id from `seal`, and CER's `seq` and `received_at`. For an event written in a capture batch, the read seq is the head before the batch, so its `at` and period come from that head's `received_at` (a seam for F4's batches).
 
-- **T17.** (F2.2) `MemFactLog::upto(seq)` holds exactly the items up to that seq, and `by_id` finds each.
+- **T17.** (F2.2) `MemFactLog::upto(seq)` holds exactly the items up to that seq, and `by_id` finds each. `push` refuses each item reading 27 names (`seq-not-after`, before `received-before` when both hold; `received-before`; `duplicate-id`; `id-mismatch`; and a record that does not seal, with CER's `object`) and leaves the log as it was, accepts a `received_at` equal to the last item's, and compares two hand-built times as the instants they add up to.
 
 ## 12. The Node cross-check
 
