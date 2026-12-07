@@ -111,7 +111,7 @@ A reply is input and may hold many citations, so `citations` checks a repeat aga
 ### 3.2 Tests
 
 - **Every case.** `vectors::every_citation_case`: U12-U14 through `citations` and `citations_without`.
-- **Many ids.** `props::many_distinct_citations_each_once`: 100,000 distinct citations, each written twice, are each cited once, in order, and `citations` reads the reply in under 10 seconds by the wall clock, which the test reads and the crate never does. With the ordered set it took about 0.3 seconds in a test build and 0.1 in a release build where it was written; with a search of the list found so far, about 76 and 42. So the bound fails that search in either build, and leaves a slow or busy machine room.
+- **Many ids.** `props::many_distinct_citations_each_once`: 100,000 distinct citations, each written twice, are each cited once, in order, and `citations` reads the reply in under 10 seconds by the wall clock, which the test reads and the crate never does. With the ordered set it took about 0.3 seconds in a test build and 0.1 in a release build where it was written; with a search of the list found so far, about 76 and 42. So the bound fails that search in either build, and leaves a slow or busy machine room. `tools/ref/tests/test_match.py`'s `test_many_distinct_ids_each_once` checks the same of the reference, with the same ids and bound: about 0.4 seconds with its set, and 78 with a search of its list.
 
 ## 4. The text view
 

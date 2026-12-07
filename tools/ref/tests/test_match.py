@@ -1,6 +1,7 @@
 """The match reference and generator (docs/contracts/match.md)."""
 
 import hashlib
+import time
 import unittest
 from unittest import mock
 
@@ -91,6 +92,19 @@ class CitationsTest(unittest.TestCase):
         self.assertEqual(match.citations(f"x{P}{H}", "scheme-starts-here"), ["sha256:" + H])
         with self.assertRaises(match.MatchFailure):
             match.citations("x", "exact")
+
+    def test_many_distinct_ids_each_once(self):
+        # Section 3.2: 100,000 distinct ids, the crate's test's, each cited
+        # twice, are each cited once, in order, in under ten seconds by the
+        # wall clock. The set beside the list took about 0.4 seconds; a
+        # search of the list took over a minute.
+        ids = [f"{i * 0x9E3779B97F4A7C15 % 2**64:064x}" for i in range(100_000)]
+        reply = "".join(f"see {P}{h}\n" for _ in range(2) for h in ids)
+        start = time.monotonic_ns()
+        got = match.citations(reply)
+        took = time.monotonic_ns() - start
+        self.assertEqual(got, ["sha256:" + h for h in ids])
+        self.assertLess(took, 10 * 10**9, f"{took // 10**6} ms")
 
 
 class JsonTest(unittest.TestCase):
