@@ -15,6 +15,8 @@ is a thin script over this package:
 One module per contract joins these as each contract lands:
 
     reason    the rule engine pneuma-reason/0 (docs/contracts/reason.md)
+    profile   the pneuma/0 profile: kinds, objects, ids, the profile check,
+              time, lanes and the idempotency key (docs/contracts/profile.md)
 """
 
 from pathlib import Path

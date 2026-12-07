@@ -1,0 +1,53 @@
+{
+  "schema": "pneuma/decision@1",
+  "profile": "pneuma/0",
+  "kind": "decision",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "self"
+  ],
+  "actors": [
+    "agent"
+  ],
+  "content": "blob",
+  "at": "clock",
+  "prev": "none",
+  "ext": {
+    "client": {
+      "enum": [
+        "claude-code",
+        "codex-cli",
+        "cursor",
+        "desktop",
+        "other"
+      ]
+    },
+    "scope": "key",
+    "screen": {
+      "object": {
+        "version": "decimal",
+        "redacted": {
+          "object": {
+            "bearer": "decimal",
+            "jwt": "decimal",
+            "private-key": "decimal",
+            "provider-key": "decimal",
+            "secret-assign": "decimal",
+            "url-userinfo": "decimal"
+          }
+        },
+        "leftovers": {
+          "object": {
+            "bearer": "decimal",
+            "jwt": "decimal",
+            "private-key": "decimal",
+            "provider-key": "decimal",
+            "secret-assign": "decimal",
+            "url-userinfo": "decimal"
+          }
+        }
+      }
+    }
+  },
+  "inline": null
+}

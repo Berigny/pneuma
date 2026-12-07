@@ -1,0 +1,31 @@
+{
+  "schema": "pneuma/place-claim@1",
+  "profile": "pneuma/0",
+  "kind": "place-claim",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "agent",
+    "human",
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "address": {
+      "list": "address",
+      "min": 0,
+      "max": 1
+    },
+    "also": {
+      "list": "address",
+      "min": 0,
+      "max": 64,
+      "set": true
+    }
+  }
+}

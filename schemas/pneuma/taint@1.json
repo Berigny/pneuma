@@ -1,0 +1,34 @@
+{
+  "schema": "pneuma/taint@1",
+  "profile": "pneuma/0",
+  "kind": "taint",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "session"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "source": {
+      "enum": [
+        "file-edit",
+        "file-read",
+        "outside-tool",
+        "received",
+        "shell",
+        "web-fetch",
+        "web-search"
+      ]
+    },
+    "record": {
+      "list": "record",
+      "min": 0,
+      "max": 1
+    }
+  }
+}

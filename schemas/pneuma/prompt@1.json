@@ -1,0 +1,85 @@
+{
+  "schema": "pneuma/prompt@1",
+  "profile": "pneuma/0",
+  "kind": "prompt",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "self"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "blob",
+  "at": "clock",
+  "prev": "none",
+  "ext": {
+    "client": {
+      "enum": [
+        "claude-code",
+        "codex-cli",
+        "cursor",
+        "desktop",
+        "other"
+      ]
+    },
+    "scope": "key",
+    "session": "key",
+    "turn": "key",
+    "origin": {
+      "enum": [
+        "automated",
+        "person"
+      ]
+    },
+    "labels": {
+      "list": {
+        "enum": [
+          "actor",
+          "client",
+          "model",
+          "prompt-origin",
+          "turn-id"
+        ]
+      },
+      "min": 0,
+      "max": 5,
+      "set": true
+    },
+    "screen": {
+      "object": {
+        "version": "decimal",
+        "redacted": {
+          "object": {
+            "bearer": "decimal",
+            "jwt": "decimal",
+            "private-key": "decimal",
+            "provider-key": "decimal",
+            "secret-assign": "decimal",
+            "url-userinfo": "decimal"
+          }
+        },
+        "leftovers": {
+          "object": {
+            "bearer": "decimal",
+            "jwt": "decimal",
+            "private-key": "decimal",
+            "provider-key": "decimal",
+            "secret-assign": "decimal",
+            "url-userinfo": "decimal"
+          }
+        }
+      }
+    },
+    "flags": {
+      "list": {
+        "enum": [
+          "late"
+        ]
+      },
+      "min": 0,
+      "max": 1,
+      "set": true
+    }
+  },
+  "inline": null
+}

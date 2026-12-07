@@ -1,0 +1,19 @@
+{
+  "schema": "pneuma/next-prompt@1",
+  "profile": "pneuma/0",
+  "kind": "next-prompt",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "prompt": "record"
+  }
+}

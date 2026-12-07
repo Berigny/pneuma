@@ -1,0 +1,96 @@
+{
+  "schema": "pneuma/error@1",
+  "profile": "pneuma/0",
+  "kind": "error",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "pair",
+    "record",
+    "run",
+    "self",
+    "session"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "derived",
+  "prev": "none",
+  "ext": {
+    "read": "decimal",
+    "period": "decimal",
+    "rules": {
+      "list": {
+        "object": {
+          "set": "set-id",
+          "hash": "hash"
+        }
+      },
+      "min": 0,
+      "max": 64,
+      "set": true
+    },
+    "engine": {
+      "list": {
+        "enum": [
+          "pneuma-reason/0"
+        ]
+      },
+      "min": 0,
+      "max": 1
+    },
+    "conclusions": {
+      "list": {
+        "object": {
+          "set": "set-id",
+          "atom": {
+            "list": "atom-item",
+            "min": 1,
+            "max": 16
+          },
+          "rules": {
+            "list": "name",
+            "min": 0,
+            "max": 64,
+            "set": true
+          },
+          "overturns": {
+            "list": "name",
+            "min": 0,
+            "max": 64,
+            "set": true
+          }
+        }
+      },
+      "min": 0,
+      "max": 1024,
+      "set": true
+    },
+    "model": {
+      "list": "model-id",
+      "min": 0,
+      "max": 1
+    }
+  },
+  "inline": {
+    "error": {
+      "enum": [
+        "batch",
+        "fixed-conflict",
+        "invariant",
+        "limit"
+      ]
+    },
+    "names": {
+      "list": "name",
+      "min": 0,
+      "max": 64,
+      "set": true
+    },
+    "stage": {
+      "list": "decimal",
+      "min": 0,
+      "max": 1
+    }
+  }
+}

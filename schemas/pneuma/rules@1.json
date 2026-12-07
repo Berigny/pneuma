@@ -1,0 +1,27 @@
+{
+  "schema": "pneuma/rules@1",
+  "profile": "pneuma/0",
+  "kind": "rules",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "set"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "rule-set",
+  "at": "derived",
+  "prev": "none",
+  "ext": {
+    "read": "decimal",
+    "period": "decimal",
+    "set": "set-id",
+    "hash": "hash",
+    "engine": {
+      "enum": [
+        "pneuma-reason/0"
+      ]
+    }
+  },
+  "inline": null
+}

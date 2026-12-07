@@ -1,0 +1,46 @@
+{
+  "schema": "pneuma/use@1",
+  "profile": "pneuma/0",
+  "kind": "use",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "session"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "client": {
+      "enum": [
+        "claude-code",
+        "codex-cli",
+        "cursor",
+        "desktop",
+        "other"
+      ]
+    },
+    "call": {
+      "enum": [
+        "brief",
+        "get",
+        "recall"
+      ]
+    },
+    "hits": {
+      "list": "record",
+      "min": 0,
+      "max": 1024,
+      "set": true
+    },
+    "inferred": {
+      "list": "record",
+      "min": 0,
+      "max": 1024,
+      "set": true
+    }
+  }
+}

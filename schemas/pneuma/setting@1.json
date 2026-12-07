@@ -1,0 +1,45 @@
+{
+  "schema": "pneuma/setting@1",
+  "profile": "pneuma/0",
+  "kind": "setting",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "scope"
+  ],
+  "actors": [
+    "human",
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "replaces",
+  "ext": {},
+  "inline": {
+    "client": {
+      "enum": [
+        "claude-code",
+        "codex-cli",
+        "cursor",
+        "desktop",
+        "other"
+      ]
+    },
+    "applies-to": {
+      "enum": [
+        "chat",
+        "project"
+      ]
+    },
+    "capture": {
+      "enum": [
+        "off",
+        "on"
+      ]
+    },
+    "session": {
+      "list": "key",
+      "min": 0,
+      "max": 1
+    }
+  }
+}

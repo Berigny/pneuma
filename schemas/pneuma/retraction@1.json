@@ -1,0 +1,17 @@
+{
+  "schema": "pneuma/retraction@1",
+  "profile": "pneuma/0",
+  "kind": "retraction",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "human"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {}
+}

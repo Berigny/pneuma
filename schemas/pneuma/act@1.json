@@ -1,0 +1,31 @@
+{
+  "schema": "pneuma/act@1",
+  "profile": "pneuma/0",
+  "kind": "act",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "human"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "act": {
+      "enum": [
+        "attach",
+        "copy",
+        "reuse"
+      ]
+    },
+    "with": {
+      "list": "record",
+      "min": 0,
+      "max": 1024,
+      "set": true
+    }
+  }
+}

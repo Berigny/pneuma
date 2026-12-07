@@ -1,0 +1,87 @@
+{
+  "schema": "pneuma/check@1",
+  "profile": "pneuma/0",
+  "kind": "check",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "derived",
+  "prev": "none",
+  "ext": {
+    "read": "decimal",
+    "period": "decimal",
+    "rules": {
+      "list": {
+        "object": {
+          "set": "set-id",
+          "hash": "hash"
+        }
+      },
+      "min": 0,
+      "max": 64,
+      "set": true
+    },
+    "engine": {
+      "list": {
+        "enum": [
+          "pneuma-reason/0"
+        ]
+      },
+      "min": 0,
+      "max": 1
+    },
+    "conclusions": {
+      "list": {
+        "object": {
+          "set": "set-id",
+          "atom": {
+            "list": "atom-item",
+            "min": 1,
+            "max": 16
+          },
+          "rules": {
+            "list": "name",
+            "min": 0,
+            "max": 64,
+            "set": true
+          },
+          "overturns": {
+            "list": "name",
+            "min": 0,
+            "max": 64,
+            "set": true
+          }
+        }
+      },
+      "min": 0,
+      "max": 1024,
+      "set": true
+    },
+    "model": {
+      "list": "model-id",
+      "min": 0,
+      "max": 1
+    }
+  },
+  "inline": {
+    "check": {
+      "enum": [
+        "display-differs",
+        "id-match",
+        "not-verified",
+        "quote-match",
+        "verified"
+      ]
+    },
+    "record": {
+      "list": "record",
+      "min": 0,
+      "max": 1
+    }
+  }
+}

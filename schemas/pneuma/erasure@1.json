@@ -1,0 +1,61 @@
+{
+  "schema": "pneuma/erasure@1",
+  "profile": "pneuma/0",
+  "kind": "erasure",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "human"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "generation": "decimal",
+    "remains": {
+      "list": {
+        "enum": [
+          "attestations",
+          "checkpoints",
+          "copies",
+          "entry",
+          "events",
+          "exports",
+          "idem-key",
+          "object"
+        ]
+      },
+      "min": 0,
+      "max": 8,
+      "set": true
+    },
+    "removed": {
+      "list": {
+        "enum": [
+          "blob",
+          "data-key",
+          "idem-rows",
+          "index-rows",
+          "similarity"
+        ]
+      },
+      "min": 0,
+      "max": 5,
+      "set": true
+    },
+    "copies": {
+      "list": "record",
+      "min": 0,
+      "max": 1024,
+      "set": true
+    },
+    "kept": {
+      "list": "keyed",
+      "min": 0,
+      "max": 1
+    }
+  }
+}
