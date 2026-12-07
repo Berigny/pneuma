@@ -18,6 +18,8 @@
 //! - The decay windows, the evidence set's quote rule, taint sources and
 //!   normalisations, and the place set's type list are the design's, and
 //!   each set's limits are the contract's drafts.
+//! - Each place in force names the one claim, or the default, whose "also"
+//!   entries plain code reads.
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -34,8 +36,8 @@ use std::path::PathBuf;
 use common::{orders, permuted, render, shuffle_every_list, Spec, Stream, AT_ONCE};
 use pneuma_rules::{
     check, compile, hash, parse_toml, run, Atom, Compiled, Conflict, ConflictForm, Kind, Limits,
-    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, WhyNot,
-    ENGINE_ID,
+    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, Why,
+    WhyNot, ENGINE_ID,
 };
 use serde_json::{json, Value};
 
@@ -952,6 +954,39 @@ fn each_set_s_limits_are_the_contract_s_drafts() {
         };
         assert_eq!(load(name).limits(), want, "{name}");
     }
+}
+
+#[test]
+fn each_place_in_force_names_one_claim() {
+    // The place set decides which claim is in force, and plain code takes
+    // the "also" entries in force from that claim, or the default's stored
+    // ones (design 3; contract, reading 66). So each held place has one
+    // held candidate, whose body is the claim of the place's source or the
+    // default place.
+    let c = compiled("place");
+    let mut places = 0;
+    for case in cases("place") {
+        let r = run(&facts_of(&c, &case)).unwrap();
+        for atom in r.held() {
+            if atom.predicate() != "place" {
+                continue;
+            }
+            places += 1;
+            let at = format!("{} {atom}", case.name);
+            let Some(Why::Held { by, .. }) = r.why(&atom) else {
+                panic!("{at}: not held");
+            };
+            assert_eq!(by.len(), 1, "{at}: {by:?}");
+            let want = match atom.args()[2].as_str() {
+                "default" => "default_place",
+                "model" => "model_claim",
+                _ => "person_claim",
+            };
+            let named: Vec<&str> = by[0].body.iter().map(Atom::predicate).collect();
+            assert_eq!(named, [want], "{at}");
+        }
+    }
+    assert!(places > 20, "{places}");
 }
 
 #[test]

@@ -3,6 +3,13 @@
 # person outranks a model, a model the default, and each source's later
 # claim its earlier one. A draft (foundation step F1.5); its cases and
 # readings are in docs/contracts/reason.md, section 9.
+#
+# A claim carries "also" entries beside its address, and the default place
+# its stored ones (design 3). The set decides which claim is in force, and
+# plain code reads the "also" entries in force from it: a held place has
+# one held candidate, whose body is that claim or the default place
+# (reading 66). A person's act that sets only "also" entries is a claim of
+# their own that restates the address in force.
 
 id = "pneuma-rules-place/0"
 engine = "pneuma-reason/0"
@@ -81,7 +88,8 @@ name = "replaced"
 args = ["record"]
 origin = "derived"
 
-# The place in force, and its source.
+# The place in force, and its source. Its one held candidate names the
+# claim, or the default, whose "also" entries are in force.
 [[predicate]]
 name = "place"
 args = ["record", "address", "source"]
@@ -135,7 +143,9 @@ body = [["other_session", "?c"]]
 # place tool answers same_as_default (design 6): the place in force is the
 # default, or the person's claim when one is in force. It still replaces
 # the model's earlier claim, so a model undoes its own placement this way
-# and the record returns to its default.
+# and the record returns to its default. It compares the address alone, so
+# a model's claim of the default address with other "also" entries is not
+# placed either, and its entries are not in force (reading 66).
 [[overturn]]
 id = "same-as-default"
 targets = ["by-model"]
