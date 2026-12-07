@@ -88,6 +88,37 @@ class CheckTest(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertFalse(profile.FORMS["fraction"](bad))
 
+    def test_long_digit_runs_are_refused_before_they_are_read(self):
+        # Python reads at most 4300 digits, so the length bound comes first.
+        out = []
+        profile.check_value("1" * 5000, "decimal", "/x", out)
+        self.assertEqual(out, [("bad-decimal", "/x")])
+        for text in ("1/" + "1" * 5000, "1" * 5000 + "/7", "1/" + "1" * 17):
+            with self.subTest(digits=len(text)):
+                self.assertFalse(profile.FORMS["fraction"](text))
+
+    def test_a_set_orders_its_items_by_their_canonical_bytes(self):
+        set_of = {"list": "decimal", "set": True, "min": 0, "max": 9}
+
+        def order(items):
+            out = []
+            profile.check_value(items, set_of, "/x", out)
+            return ("list-order", "/x") in out
+
+        # 100 and 100.0 are one number in canonical bytes: a repeat.
+        self.assertTrue(order([100, 100.0]))
+        # Members sort by UTF-16 code units, so U+10000 comes before U+FFFF.
+        a = {"\uffff": "a", "\U00010000": "b"}
+        b = {"\uffff": "b", "\U00010000": "a"}
+        self.assertFalse(order([b, a]))
+        self.assertTrue(order([a, b]))
+        self.assertEqual(profile._order_key(a), '{"\U00010000":"b","\uffff":"a"}'.encode())
+        self.assertEqual(profile._order_key({"a": '\n\x01"\\\x7f'}), b'{"a":"\\n\\u0001\\"\\\\\x7f"}')
+        for x, text in ((100.0, "100"), (9e15, "9000000000000000"), (123.456, "123.456"), (1e-6, "0.000001"),
+                        (1e-7, "1e-7"), (1.5e300, "1.5e+300"), (-0.0, "0"), (-2.5, "-2.5")):
+            with self.subTest(x=x):
+                self.assertEqual(profile._es_number(x), text)
+
     def test_problems_sort_by_rule_then_pointer(self):
         self.obj["op"] = "create"
         self.obj["ext"][profile.PROFILE]["client"] = ""

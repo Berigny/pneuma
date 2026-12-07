@@ -32,6 +32,7 @@ import hmac
 import json
 import re
 from collections import namedtuple
+from decimal import Decimal
 
 from . import ROOT, canon
 
@@ -92,13 +93,20 @@ ACTOR_ID = {
 MAX_NAME = 64
 
 
+# The digits of 2^53 - 1, so a longer run of digits is out of range before
+# int() reads it: Python refuses to read more than 4300 digits at all.
+SAFE_DIGITS = len(str(SAFE_INT))
+
+
+def _within(digits):
+    return len(digits) <= SAFE_DIGITS and int(digits) <= SAFE_INT
+
+
 def _fraction(text):
     m = FRACTION.fullmatch(text)
-    if not m:
+    if not m or not _within(m.group(1)) or not _within(m.group(2)):
         return False
     n, d = int(m.group(1)), int(m.group(2))
-    if n > SAFE_INT or d > SAFE_INT:
-        return False
     a, b = n, d
     while b:
         a, b = b, a % b
@@ -275,10 +283,57 @@ def pointer(*parts):
     return "".join("/" + str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
+def _es_number(x):
+    """ECMAScript's Number::toString of a finite double, as RFC 8785 and
+    CER's canon::format_number write it: repr gives the shortest digits
+    that read back, and the rules below place the point."""
+    if x == 0:
+        return "0"
+    sign, digits, exp = Decimal(repr(abs(x))).normalize().as_tuple()
+    digits = "".join(map(str, digits))
+    k = len(digits)
+    point = exp + k
+    if k <= point <= 21:
+        body = digits + "0" * (point - k)
+    elif 0 < point <= 21:
+        body = digits[:point] + "." + digits[point:]
+    elif -6 < point <= 0:
+        body = "0." + "0" * -point + digits
+    else:
+        e = point - 1
+        body = digits[0] + ("." + digits[1:] if k > 1 else "") + "e" + ("-" if e < 0 else "+") + str(abs(e))
+    return ("-" if x < 0 else "") + body
+
+
+_ESCAPES = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
+def _rfc8785(value):
+    """RFC 8785 text of a parsed JSON value, as CER's canon::canonicalize
+    writes it: members sorted by their UTF-16 code units, numbers as
+    ECMAScript writes them, and only the quote, the backslash and the
+    control characters escaped."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        # CER's parser refuses a number beyond 2^53 - 1, so the check never
+        # meets one; it is written as Python does, never crashing.
+        return _es_number(float(value)) if abs(value) <= SAFE_INT else repr(value)
+    if isinstance(value, str):
+        return '"' + "".join(_ESCAPES.get(c) or (f"\\u{ord(c):04x}" if ord(c) < 0x20 else c) for c in value) + '"'
+    if isinstance(value, list):
+        return "[" + ",".join(_rfc8785(item) for item in value) + "]"
+    names = sorted(value, key=lambda name: name.encode("utf-16-be", "surrogatepass"))
+    return "{" + ",".join(_rfc8785(name) + ":" + _rfc8785(value[name]) for name in names) + "}"
+
+
 def _order_key(item):
-    if isinstance(item, str):
-        return item.encode("utf-8")
-    return json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    """A set item's key: a string's bytes, or any other item's canonical
+    bytes, as the crate's data::order_key gives it."""
+    text = item if isinstance(item, str) else _rfc8785(item)
+    return text.encode("utf-8", "surrogatepass")
 
 
 def _type_code(value):
@@ -338,7 +393,7 @@ def check_value(value, t, where, out, without=None):
         if on("bad-token") and value != "" and enum and value not in t["enum"]:
             out.append(("bad-token", where))
         if on("bad-decimal") and value != "" and t == "decimal" \
-                and (not DECIMAL.fullmatch(value) or int(value) > SAFE_INT):
+                and (not DECIMAL.fullmatch(value) or not _within(value)):
             out.append(("bad-decimal", where))
         if on("bad-format") and value != "" and not enum and t != "decimal" and not FORMS[t](value):
             out.append(("bad-format", where))
