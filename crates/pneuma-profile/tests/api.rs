@@ -16,9 +16,9 @@ use common::{record_named, root};
 use evidence_core::json;
 use evidence_core::time;
 use pneuma_profile::{
-    seal, Actor, ActorKind, AtForm, Conclusion, Content, ContentForm, Data, FactLog, Kind, LogItem,
-    MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, RecordId, RuleSetRef,
-    RunStamp, Seq, SubjectType, Timestamp, ENGINE,
+    period_of, seal, Actor, ActorKind, AtForm, Conclusion, Content, ContentForm, Data, FactLog,
+    Kind, LogItem, MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, RecordId,
+    RuleSetRef, RunStamp, Seq, SubjectType, Timestamp, ENGINE,
 };
 use serde_json::Value;
 
@@ -663,4 +663,29 @@ fn a_log_refuses_an_item_out_of_order_twice_or_not_its_own_and_stays_as_it_was()
     log.push(same.clone()).unwrap();
     assert_eq!(log.by_id(&same.id), Some(&same));
     assert_eq!(log.upto(Seq(6)).len(), 2);
+}
+
+#[test]
+fn a_log_compares_times_built_by_hand_as_the_instants_they_add_up_to() {
+    let hand = |seq: u64, secs: i64, nanos: u32, case: &str| {
+        LogItem::new(Seq(seq), Timestamp { secs, nanos }, record_named(case)).unwrap()
+    };
+    // Two seconds held in nanos: the first time is period 1, the second
+    // period 0, so the second goes back.
+    let first = hand(5, 345_598, 2_000_000_000, "O1-setting");
+    let back = hand(6, 345_599, 0, "O1-turn");
+    assert_eq!(period_of(first.received_at), Period(1));
+    assert_eq!(period_of(back.received_at), Period(0));
+    let mut log = log_of(std::slice::from_ref(&first));
+    assert_eq!(
+        log.push(back).unwrap_err(),
+        ProfileError::ReceivedBefore { seq: Seq(6) }
+    );
+    assert_eq!(log.items(), std::slice::from_ref(&first));
+    // Four seconds held in nanos: the second time is later.
+    let first = hand(5, 345_599, 0, "O1-setting");
+    let later = hand(6, 345_598, 4_000_000_000, "O1-turn");
+    let mut log = log_of(std::slice::from_ref(&first));
+    log.push(later.clone()).unwrap();
+    assert_eq!(log.items(), &[first, later]);
 }

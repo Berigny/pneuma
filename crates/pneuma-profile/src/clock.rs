@@ -53,6 +53,14 @@ fn seconds(t: Timestamp) -> i64 {
     t.secs.saturating_add(i64::from(t.nanos / NANOS_PER_SEC))
 }
 
+/// The instant a time adds up to, as `(seconds, nanos below a second)`,
+/// carrying as [`period_of`] does, so two times compare as instants: a
+/// time built by hand with `nanos` of a second or more is not taken as
+/// earlier than the instant it means.
+pub(crate) fn instant(t: Timestamp) -> (i64, u32) {
+    (seconds(t), t.nanos % NANOS_PER_SEC)
+}
+
 /// The period of a time: its seconds divided by 345,600, rounding down, in
 /// UTC. Defined for every time CER parses, before 1970 too.
 pub fn period_of(t: Timestamp) -> Period {
@@ -86,6 +94,25 @@ mod tests {
             nanos: NANOS_PER_SEC,
         };
         assert_eq!(day_of(t), i64::MAX.div_euclid(DAY_SECS));
+    }
+
+    #[test]
+    fn instants_carry_whole_seconds_out_of_nanos() {
+        let carried = Timestamp {
+            secs: PERIOD_SECS - 2,
+            nanos: 2 * NANOS_PER_SEC,
+        };
+        let plain = Timestamp {
+            secs: PERIOD_SECS - 1,
+            nanos: 0,
+        };
+        assert_eq!(instant(carried), (PERIOD_SECS, 0));
+        assert!(instant(plain) < instant(carried));
+        let top = Timestamp {
+            secs: i64::MAX,
+            nanos: NANOS_PER_SEC + 7,
+        };
+        assert_eq!(instant(top), (i64::MAX, 7));
     }
 
     #[test]

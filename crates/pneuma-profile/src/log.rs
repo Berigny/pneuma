@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use evidence_core::time::Timestamp;
 
-use crate::clock::Seq;
+use crate::clock::{instant, Seq};
 use crate::error::ProfileError;
 use crate::record::{seal, Record, RecordId};
 
@@ -62,8 +62,9 @@ impl MemFactLog {
 
     /// Appends an item. Refused, leaving the log as it was: a seq not after
     /// the last item's, a `received_at` before the last item's (CER's never
-    /// goes back), an id the log already holds, or an id that is not the
-    /// record's own.
+    /// goes back; compared as the instants they add up to, so a `nanos` of a
+    /// second or more carries as it does for [`crate::period_of`]), an id
+    /// the log already holds, or an id that is not the record's own.
     pub fn push(&mut self, item: LogItem) -> Result<(), ProfileError> {
         if let Some(last) = self.items.last() {
             if item.seq <= last.seq {
@@ -72,7 +73,7 @@ impl MemFactLog {
                     last: last.seq,
                 });
             }
-            if item.received_at < last.received_at {
+            if instant(item.received_at) < instant(last.received_at) {
                 return Err(ProfileError::ReceivedBefore { seq: item.seq });
             }
         }
