@@ -1,14 +1,14 @@
-//! Foundation steps F3.3a and F3.3b against `spikes/vectors/decide/`
-//! (`docs/contracts/decide.md`, sections 1, 3 and 4), through
+//! Foundation steps F3.3a to F3.3c against `spikes/vectors/decide/`
+//! (`docs/contracts/decide.md`, sections 1 and 3 to 5), through
 //! `pneuma-rules` until `pneuma-decide` (F3.4) brings the builders and the
 //! decision to Rust:
 //!
-//! - D1: the place and evidence sets under `rules/` have the id and hash
-//!   every decision names, and each case's facts give the run, its trace
-//!   included, and the why-not answers the reference engine gave.
-//! - D2: P10 and V10, each part of a set: the lints of its plain removal,
-//!   and the cases its removal changes, judged on its repair when the
-//!   checker refuses it (reason.md, reading 62).
+//! - D1: the place, evidence and standing sets under `rules/` have the id
+//!   and hash every decision names, and each case's facts give the run, its
+//!   trace included, and the why-not answers the reference engine gave.
+//! - D2: P10, V10 and W9, each part of a set: the lints of its plain
+//!   removal, and the cases its removal changes, judged on its repair when
+//!   the checker refuses it (reason.md, reading 62).
 //! - D5: each record's place and "also" entries in a place decision are the
 //!   `place` and `also` atoms the run holds, one each, and each claim's
 //!   state, with the ids that decided it, is its candidate's fate in the
@@ -19,9 +19,14 @@
 //! - D9: the taint events of V3-tool-kinds and V12 are the tool uses whose
 //!   kind the set's `taint_sources` lists, and each V12 list, written into
 //!   the set's text, gives the hash its case names.
-//! - P11 and V11: every refusal code is a code of the contract's Code
+//! - D12: each supersession's and contradiction's state in a standing
+//!   decision is its candidate's fate in the run's trace (section 5.4), and
+//!   each record's standing is the held atoms and the batch's cap (section
+//!   5.3).
+//! - P11, V11 and W10: every refusal code is a code of the contract's Code
 //!   table, and each code of the table is some place case's; the evidence
-//!   builder's are its Evidence code table's.
+//!   builder's are its Evidence code table's, and the standing builder's
+//!   its Standing code table's.
 
 // Reads the shipped sets, their vectors and their contract from disk, which
 // the library never does.
@@ -182,6 +187,14 @@ fn each_evidence_case_runs_as_its_vector_says() {
     // Contract, "Cases": V1 to V9 and their variants.
     assert_eq!(names.len(), 42);
     covers(&names, "V", 9);
+}
+
+#[test]
+fn each_standing_case_runs_as_its_vector_says() {
+    let names = runs_as_its_vectors_say("standing");
+    // Contract, "Cases": W1 to W8 and their variants.
+    assert_eq!(names.len(), 25);
+    covers(&names, "W", 8);
 }
 
 /// A claim's state and the ids that decided it, from its candidate's fate
@@ -429,8 +442,116 @@ fn each_evidence_decision_is_read_from_the_run() {
     );
 }
 
-/// D2 for one set: the removal case's lints and changed cases, recomputed.
-fn removals_change_the_cases_named(set_name: &str, removal: &str) {
+/// A supersession's or contradiction's state (contract, section 5.4): its
+/// candidate's fate, or `not-established` when the run formed none.
+fn standing_of(r: &Run, rule: &str, head: &Atom) -> (&'static str, Vec<String>) {
+    let found: Vec<_> = r
+        .trace()
+        .stages
+        .iter()
+        .flat_map(|s| &s.candidates)
+        .filter(|k| k.rule == rule && k.head == *head)
+        .collect();
+    match found.as_slice() {
+        [] => ("not-established", Vec::new()),
+        [one] => match one.fate {
+            Fate::Held => ("stands", Vec::new()),
+            Fate::Overturned => ("refused", one.by.clone()),
+            fate => panic!("{rule} {head}: {fate}"),
+        },
+        _ => panic!("{rule} {head}: {} candidates", found.len()),
+    }
+}
+
+fn seq(v: &Value) -> u64 {
+    text(&v["seq"]).parse().unwrap()
+}
+
+#[test]
+fn each_standing_decision_is_read_from_the_run() {
+    let c = compile(set("standing")).unwrap();
+    let mut states = BTreeSet::new();
+    for case in decision_cases("standing") {
+        let at = name(&case);
+        let r = run_of(&c, &case);
+        let held = r.held();
+        let decision = &case["expect"]["decision"];
+        let batch = &case["input"]["batch"];
+        let records = batch["records"].as_array().unwrap();
+        // Each supersession and contradiction, in log order, with the
+        // state its candidate's fate gives.
+        let mut made: Vec<&Value> = records
+            .iter()
+            .filter(|rec| rec["kind"] == "supersession")
+            .collect();
+        made.sort_by_key(|rec| seq(rec));
+        let mut stands = 0;
+        let mut want = Vec::new();
+        for rec in made {
+            let (s, t) = (text(&rec["id"]), text(&rec["target"]));
+            let (state, by) = standing_of(
+                &r,
+                "supersession-stands",
+                &atom_of(&["supersession_stands", s, t]),
+            );
+            states.insert(state);
+            stands += usize::from(state == "stands");
+            want.push(json!({"supersession": s, "target": t, "state": state, "by": by}));
+        }
+        assert_eq!(
+            json!(want),
+            decision["supersessions"],
+            "{at}: supersessions"
+        );
+        let mut made: Vec<&Value> = batch["contradictions"].as_array().unwrap().iter().collect();
+        made.sort_by_key(|k| seq(k));
+        let mut want = Vec::new();
+        for k in made {
+            let (n, t) = (text(&k["note"]), text(&k["target"]));
+            let (state, by) = standing_of(
+                &r,
+                "contradiction-stands",
+                &atom_of(&["contradiction_stands", n, t]),
+            );
+            states.insert(state);
+            stands += usize::from(state == "stands");
+            want.push(
+                json!({"contradiction": k["id"], "note": n, "target": t, "state": state, "by": by}),
+            );
+        }
+        assert_eq!(
+            json!(want),
+            decision["contradictions"],
+            "{at}: contradictions"
+        );
+        // Each record's standing, by id: the batch's cap and the held
+        // marks.
+        let mut ids: Vec<&str> = records.iter().map(|rec| text(&rec["id"])).collect();
+        ids.sort_unstable();
+        let mut marks = 0;
+        let mut want = Vec::new();
+        for id in ids {
+            let rec = records.iter().find(|rec| text(&rec["id"]) == id).unwrap();
+            let demoted = held.contains(&atom_of(&["demoted", id]));
+            let disputed = held.contains(&atom_of(&["disputed", id]));
+            marks += usize::from(demoted) + usize::from(disputed);
+            let cap = rec.get("cap").cloned().unwrap_or(json!(false));
+            want.push(json!({"record": id, "cap": cap, "demoted": demoted, "disputed": disputed}));
+        }
+        assert_eq!(json!(want), decision["records"], "{at}: records");
+        // The run holds nothing the decision leaves out.
+        assert_eq!(held.len(), stands + marks, "{at}: held {held:?}");
+    }
+    // Every state of the contract's Standing state table is some case's.
+    assert_eq!(
+        states,
+        BTreeSet::from(["not-established", "refused", "stands"])
+    );
+}
+
+/// D2 for one set: the removal case's lints and changed cases, recomputed
+/// for each of its `count` parts.
+fn removals_change_the_cases_named(set_name: &str, removal: &str, count: usize) {
     let rs = set(set_name);
     let c = compile(rs.clone()).unwrap();
     let all: Vec<(String, Vec<Atom>)> = decision_cases(set_name)
@@ -441,7 +562,7 @@ fn removals_change_the_cases_named(set_name: &str, removal: &str) {
     let case = case_named(set_name, removal);
     let want = case["expect"]["parts"].as_array().unwrap();
     let parts = rs.parts();
-    assert_eq!(parts.len(), 17);
+    assert_eq!(parts.len(), count);
     assert_eq!(parts.len(), want.len());
     for (part, w) in parts.iter().zip(want) {
         assert_eq!(part.to_string(), text(&w["part"]));
@@ -466,12 +587,17 @@ fn removals_change_the_cases_named(set_name: &str, removal: &str) {
 
 #[test]
 fn removing_each_part_changes_the_cases_p10_names() {
-    removals_change_the_cases_named("place", "P10");
+    removals_change_the_cases_named("place", "P10", 17);
 }
 
 #[test]
 fn removing_each_part_changes_the_cases_v10_names() {
-    removals_change_the_cases_named("evidence", "V10");
+    removals_change_the_cases_named("evidence", "V10", 17);
+}
+
+#[test]
+fn removing_each_part_changes_the_cases_w9_names() {
+    removals_change_the_cases_named("standing", "W9", 7);
 }
 
 /// The codes in the first column of the contract's table whose header
@@ -523,11 +649,18 @@ fn each_refusal_gives_codes_of_the_contract() {
         refusals_give_codes_of("evidence", "| Evidence code |", "V11-"),
         26
     );
-    // The evidence builder's codes are the place builder's, in its order.
+    assert_eq!(
+        refusals_give_codes_of("standing", "| Standing code |", "W10-"),
+        33
+    );
+    // The evidence and standing builders' codes are the place builder's,
+    // in its order.
     let all = contract_codes("| Code |");
-    let evidence = contract_codes("| Evidence code |");
-    let in_order: Vec<&String> = all.iter().filter(|c| evidence.contains(c)).collect();
-    assert_eq!(in_order, evidence.iter().collect::<Vec<_>>());
+    for header in ["| Evidence code |", "| Standing code |"] {
+        let some = contract_codes(header);
+        let in_order: Vec<&String> = all.iter().filter(|c| some.contains(c)).collect();
+        assert_eq!(in_order, some.iter().collect::<Vec<_>>(), "{header}");
+    }
 }
 
 /// The values of the set's `taint_sources`.

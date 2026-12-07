@@ -3,8 +3,11 @@
 # decides"): one grade of demotion in all, however many supersessions
 # stand; Disputed for a Thin target of a standing contradiction, unless a
 # supersession of it stands. Plain code applies the step and the mark to
-# the grade. A draft (foundation step F1.5); its cases and readings are in
-# docs/contracts/reason.md, section 9.
+# the grade. Final for the first slice (foundation step F3.3c): the batch
+# plain code reads, the facts it writes and the decision it reads back are
+# docs/contracts/decide.md, section 5, the cases
+# spikes/vectors/decide/standing.json, and the readings that contract's and
+# docs/contracts/reason.md's, section 9.
 
 id = "pneuma-rules-standing/0"
 engine = "pneuma-reason/0"
@@ -33,7 +36,9 @@ model_writable = true
 
 # Record s's own count, as of the previous seq and before any demotion,
 # gives Established or better; for a record a model wrote, care counts only
-# the person's own copies and attaches of it.
+# the person's own copies and attaches of it. Plain code writes it for each
+# record that makes a supersession or contradiction, every one of them a
+# model's in the first slice.
 [[predicate]]
 name = "maker_established"
 args = ["record"]
@@ -54,7 +59,10 @@ name = "retracted"
 args = ["record", "record"]
 origin = "checked"
 
-# Record t's grade, counted and capped and before any mark, is Thin.
+# Record t's grade, counted and capped and before any mark, is Thin. This
+# fact is the one switch of question 5's sixth reading
+# (docs/contracts/grades.md, section 4.4): plain code writes it from the
+# capped grade under the plan's default, so a capped record can be marked.
 [[predicate]]
 name = "thin"
 args = ["record"]

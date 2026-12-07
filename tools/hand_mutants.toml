@@ -304,6 +304,60 @@ new = '''key_a = []
 key_b = []'''
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
+# F3.3c's: a variable a change leaves well-formed, an overturn condition's
+# targets cut, and the fixed rule made default (docs/contracts/decide.md,
+# "Mutants"). Each fails a case of spikes/vectors/decide/standing.json.
+[[mutant]]
+name = "a supersession stands on its target's count, not its maker's"
+file = "rules/standing.toml"
+old = 'body = [["supersedes", "?s", "?t"], ["maker_established", "?s"]]'
+new = 'body = [["supersedes", "?s", "?t"], ["maker_established", "?t"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted target, not a tainted maker, refuses a supersession"
+file = "rules/standing.toml"
+old = 'body = [["tainted", "?s"]]'
+new = 'body = [["tainted", "?t"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a retraction read the other way round"
+file = "rules/standing.toml"
+old = 'body = [["retracted", "?s", "?t"]]'
+new = 'body = [["retracted", "?t", "?s"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a contradiction marks its target when its maker is thin"
+file = "rules/standing.toml"
+old = 'body = [["contradiction_stands", "?s", "?t"], ["thin", "?t"]]'
+new = 'body = [["contradiction_stands", "?s", "?t"], ["thin", "?s"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted maker's contradiction still stands"
+file = "rules/standing.toml"
+after = 'id = "tainted"'
+old = 'targets = ["supersession-stands", "contradiction-stands"]'
+new = 'targets = ["supersession-stands"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a retracted supersession still stands"
+file = "rules/standing.toml"
+after = 'id = "retracted"'
+old = 'targets = ["supersession-stands", "contradiction-stands"]'
+new = 'targets = ["contradiction-stands"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a demotion by a default rule"
+file = "rules/standing.toml"
+old = 'kind = "fixed"'
+new = 'kind = "default"'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
 [[mutant]]
 name = "a model's claim the person retracted still places"
 file = "rules/place.toml"
