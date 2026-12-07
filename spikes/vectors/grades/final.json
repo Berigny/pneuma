@@ -1,0 +1,1431 @@
+{
+  "about": "docs/contracts/grades.md section 4",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T5-capped-1-1-1",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T5-capped-1-2-3",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T5-capped-2-2-2",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T5-capped-3-3-3",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T5-capped-0-3-3",
+      "input": {
+        "levels": [
+          0,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "collapsed",
+        "capped": "collapsed",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T5-lifted-2-2-2",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T5-lifted-3-3-3",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "durable",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T5-lifted-1-2-3",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": []
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T15-demoted-durable",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T15-demoted-established",
+      "input": {
+        "levels": [
+          2,
+          3,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T15-demoted-thin",
+      "input": {
+        "levels": [
+          1,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T15-demoted-collapsed",
+      "input": {
+        "levels": [
+          0,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "collapsed",
+        "capped": "collapsed",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T15-demoted-capped-durable",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "thin",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T16-two-supersessions",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "maker_established",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "supersedes",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T16-one-retracted",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "maker_established",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5"
+          ],
+          [
+            "retracted",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "supersedes",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T16-both-retracted",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "maker_established",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5"
+          ],
+          [
+            "retracted",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "retracted",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "supersedes",
+            "sha256:c6e65015fc93a49a90349fa4254fb1fce42ef2b95c5b84fb0f402a43bb3836c5",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "durable",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T16-thin-maker",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "durable",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T16-tainted-maker",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "tainted",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "durable",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T17-before-retracting-a-b",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ],
+          [
+            "maker_established",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af"
+          ],
+          [
+            "supersedes",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2",
+            "sha256:b614eb2ff157406712dadc5ffef068126eb8d2dea0ca806a847166cecf47fd5c"
+          ],
+          [
+            "supersedes",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T17-before-retracting-a-c",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:b614eb2ff157406712dadc5ffef068126eb8d2dea0ca806a847166cecf47fd5c",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ],
+          [
+            "maker_established",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af"
+          ],
+          [
+            "supersedes",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2",
+            "sha256:b614eb2ff157406712dadc5ffef068126eb8d2dea0ca806a847166cecf47fd5c"
+          ],
+          [
+            "supersedes",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T17-after-retracting-a-b",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ],
+          [
+            "maker_established",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af"
+          ],
+          [
+            "retracted",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ],
+          [
+            "supersedes",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2",
+            "sha256:b614eb2ff157406712dadc5ffef068126eb8d2dea0ca806a847166cecf47fd5c"
+          ],
+          [
+            "supersedes",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "durable",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T17-after-retracting-a-c",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:b614eb2ff157406712dadc5ffef068126eb8d2dea0ca806a847166cecf47fd5c",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ],
+          [
+            "maker_established",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af"
+          ],
+          [
+            "retracted",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ],
+          [
+            "supersedes",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2",
+            "sha256:b614eb2ff157406712dadc5ffef068126eb8d2dea0ca806a847166cecf47fd5c"
+          ],
+          [
+            "supersedes",
+            "sha256:d1b17dc6b596c6b19e9a7aa3f4c995bc552c845223579b6c34170b9c011a41af",
+            "sha256:b64057491e32d24451f2fc4bd636d6ab8d1ede4e332f7f2f3cc111b17b18fee2"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T18-before-the-item",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T18-after-the-item",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T18-thin-to-established",
+      "input": {
+        "levels": [
+          2,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T19-thin-marked",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": true
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T19-thin-both",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T19-established-both",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T19-established-contradicted",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "established",
+        "grade": "established",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T19-durable-contradicted",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "durable",
+        "grade": "durable",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T19-collapsed-contradicted",
+      "input": {
+        "levels": [
+          0,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "collapsed",
+        "capped": "collapsed",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T19-thin-maker",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-marked-at-write",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": true
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-contradiction-retracted",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "retracted",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "thin",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-capped-established-marked",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": true
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "thin",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-capped-durable-marked",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": true
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "durable",
+        "capped": "thin",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-capped-thin-marked",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": true
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "thin",
+        "capped": "thin",
+        "grade": "disputed",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-capped-collapsed",
+      "input": {
+        "levels": [
+          0,
+          3,
+          3
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "collapsed",
+        "capped": "collapsed",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T22-capped-both",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": true,
+          "disputed": false
+        },
+        "target": "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726",
+        "facts": [
+          [
+            "contradicts",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "maker_established",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f"
+          ],
+          [
+            "maker_established",
+            "sha256:6a0e75b9ea11c53c75ca69f52a4cf8b7754acbd088eadb7465176b0cb28e0387"
+          ],
+          [
+            "supersedes",
+            "sha256:2574c1baa168b10d9d0f25396672a38678659107e80713141960e2155475d92f",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ],
+          [
+            "thin",
+            "sha256:072c831d4c92082a55f780509ef1027e8d012707543baaded730fce990938726"
+          ]
+        ]
+      },
+      "expect": {
+        "counted": "established",
+        "capped": "thin",
+        "grade": "collapsed",
+        "tier": null
+      }
+    },
+    {
+      "name": "T15-refused-disputed-counted",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": false
+        },
+        "counted": "disputed"
+      },
+      "error": "not-counted"
+    },
+    {
+      "name": "T19-refused-both",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": true,
+          "disputed": true
+        }
+      },
+      "error": "demoted-and-disputed"
+    },
+    {
+      "name": "T19-refused-established-disputed",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ],
+        "standing": {
+          "cap": false,
+          "demoted": false,
+          "disputed": true
+        }
+      },
+      "error": "disputed-not-thin"
+    },
+    {
+      "name": "T19-refused-collapsed-disputed",
+      "input": {
+        "levels": [
+          0,
+          1,
+          1
+        ],
+        "standing": {
+          "cap": true,
+          "demoted": false,
+          "disputed": true
+        }
+      },
+      "error": "disputed-not-thin"
+    }
+  ]
+}

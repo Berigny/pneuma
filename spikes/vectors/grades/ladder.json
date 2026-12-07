@@ -1,0 +1,2983 @@
+{
+  "about": "docs/contracts/grades.md section 6",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T11-established-from-write",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2006",
+            "grade": "established"
+          },
+          {
+            "period": "2007",
+            "grade": "established"
+          },
+          {
+            "period": "2008",
+            "grade": "established"
+          },
+          {
+            "period": "2013",
+            "grade": "established"
+          },
+          {
+            "period": "2014",
+            "grade": "established"
+          },
+          {
+            "period": "2015",
+            "grade": "established"
+          },
+          {
+            "period": "2020",
+            "grade": "established"
+          },
+          {
+            "period": "2021",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "22",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "6",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "ticks": "1",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "ticks": "1",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "ticks": "2",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "ticks": "2",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "ticks": "2",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "ticks": "3",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "22",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T11-established-during-age-7",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "thin"
+          },
+          {
+            "age": "8",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2007",
+            "grade": "established"
+          },
+          {
+            "period": "2014",
+            "grade": "established"
+          },
+          {
+            "period": "2021",
+            "grade": "established"
+          },
+          {
+            "period": "2027",
+            "grade": "established"
+          },
+          {
+            "period": "2028",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "28",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "7",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "ticks": "2",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "27",
+            "ticks": "2",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "ticks": "3",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "2",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "3",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "4",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "5",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "6",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "7",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "22",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "23",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "24",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "25",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "26",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "27",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T11-other-windows",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2004",
+            "grade": "established"
+          },
+          {
+            "period": "2005",
+            "grade": "established"
+          },
+          {
+            "period": "2009",
+            "grade": "established"
+          },
+          {
+            "period": "2010",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "11",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "4",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "ticks": "1",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "ticks": "2",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "established",
+            "ticks": "2",
+            "state": "faded"
+          },
+          {
+            "age": "11",
+            "grade": "established",
+            "ticks": "2",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T11-no-fade-window",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2021",
+            "grade": "established"
+          },
+          {
+            "period": "2070",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "21",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 0,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "21",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "70",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T11-before-1970",
+      "input": {
+        "write_period": "-3",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "4",
+            "grade": "established"
+          },
+          {
+            "period": "11",
+            "grade": "established"
+          },
+          {
+            "period": "18",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "21",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "7",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "ticks": "2",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "ticks": "3",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T11-far-future",
+      "input": {
+        "write_period": "0",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "9007199254740991",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "9007199254740991",
+            "ticks": "1286742750677284",
+            "new_ticks": "1286742750677284",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T11-bad-history-empty",
+      "input": {
+        "write_period": "2000",
+        "spans": [],
+        "runs": [
+          {
+            "period": "2007",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "bad-history"
+    },
+    {
+      "name": "T11-bad-history-first-age",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "1",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2007",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "bad-history"
+    },
+    {
+      "name": "T11-bad-history-order",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "thin"
+          },
+          {
+            "age": "5",
+            "grade": "established"
+          },
+          {
+            "age": "5",
+            "grade": "durable"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2007",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "bad-history"
+    },
+    {
+      "name": "T12-durable-from-5-demoted-during-15",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          },
+          {
+            "age": "5",
+            "grade": "durable"
+          },
+          {
+            "age": "16",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2007",
+            "grade": "durable"
+          },
+          {
+            "period": "2014",
+            "grade": "durable"
+          },
+          {
+            "period": "2021",
+            "grade": "established"
+          },
+          {
+            "period": "2028",
+            "grade": "established"
+          },
+          {
+            "period": "2034",
+            "grade": "established"
+          },
+          {
+            "period": "2035",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "35",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "7",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "ticks": "2",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "34",
+            "ticks": "2",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "35",
+            "ticks": "3",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "22",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "23",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "24",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "25",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "26",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "27",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "29",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "30",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "31",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "32",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "33",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "34",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "35",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T12-demoted-during-age-13",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          },
+          {
+            "age": "5",
+            "grade": "durable"
+          },
+          {
+            "age": "14",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2014",
+            "grade": "established"
+          },
+          {
+            "period": "2021",
+            "grade": "established"
+          },
+          {
+            "period": "2027",
+            "grade": "established"
+          },
+          {
+            "period": "2028",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "28",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "14",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "ticks": "2",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "27",
+            "ticks": "2",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "ticks": "3",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "22",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "23",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "24",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "25",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "26",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "27",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T12-faded-then-durable-then-demoted",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          },
+          {
+            "age": "22",
+            "grade": "durable"
+          },
+          {
+            "age": "31",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2021",
+            "grade": "established"
+          },
+          {
+            "period": "2021",
+            "grade": "durable"
+          },
+          {
+            "period": "2022",
+            "grade": "durable"
+          },
+          {
+            "period": "2030",
+            "grade": "established"
+          },
+          {
+            "period": "2031",
+            "grade": "established"
+          },
+          {
+            "period": "2035",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "35",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "21",
+            "ticks": "3",
+            "new_ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "21",
+            "ticks": "3",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "22",
+            "ticks": "3",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "30",
+            "ticks": "3",
+            "new_ticks": "0",
+            "state": "faded"
+          },
+          {
+            "age": "31",
+            "ticks": "3",
+            "new_ticks": "0",
+            "state": "faded"
+          },
+          {
+            "age": "35",
+            "ticks": "4",
+            "new_ticks": "1",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "established",
+            "ticks": "2",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "22",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "23",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "24",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "25",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "26",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "27",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "28",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "29",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "30",
+            "grade": "durable",
+            "ticks": "3",
+            "state": "in"
+          },
+          {
+            "age": "31",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "32",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "33",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "34",
+            "grade": "established",
+            "ticks": "3",
+            "state": "faded"
+          },
+          {
+            "age": "35",
+            "grade": "established",
+            "ticks": "4",
+            "state": "faded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T13-no-run-at-age-7",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2006",
+            "grade": "established"
+          },
+          {
+            "period": "2008",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "8",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "6",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T13-no-run-for-100-periods",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "established"
+          },
+          {
+            "period": "2100",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "100",
+            "ticks": "14",
+            "new_ticks": "14",
+            "state": "faded"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T14-two-runs-one-period",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2008",
+            "grade": "established"
+          },
+          {
+            "period": "2008",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "8",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "8",
+            "ticks": "1",
+            "new_ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "ticks": "1",
+            "new_ticks": "0",
+            "state": "in"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "established",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "established",
+            "ticks": "1",
+            "state": "in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T14-thin-two-runs-one-period",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "thin"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2001",
+            "grade": "thin"
+          },
+          {
+            "period": "2001",
+            "grade": "thin"
+          }
+        ],
+        "series_to_age": "1",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "1",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "1",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "rolled-off"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T10-thin-ladder",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "thin"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "thin"
+          },
+          {
+            "period": "2001",
+            "grade": "thin"
+          },
+          {
+            "period": "2002",
+            "grade": "thin"
+          }
+        ],
+        "series_to_age": "2",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "2",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "rolled-off"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          },
+          {
+            "age": "2",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T10-collapsed-ladder",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "collapsed"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "collapsed"
+          },
+          {
+            "period": "2007",
+            "grade": "collapsed"
+          },
+          {
+            "period": "2014",
+            "grade": "collapsed"
+          }
+        ],
+        "series_to_age": "14",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "7",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "14",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "never"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "1",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "2",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "3",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "4",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "5",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "6",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "7",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "8",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "9",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "10",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "11",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "12",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "13",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "14",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T10-durable-ladder",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "durable"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "durable"
+          },
+          {
+            "period": "2007",
+            "grade": "durable"
+          },
+          {
+            "period": "2021",
+            "grade": "durable"
+          },
+          {
+            "period": "2070",
+            "grade": "durable"
+          }
+        ],
+        "series_to_age": "21",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "70",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "3",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "4",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "5",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "6",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "7",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "8",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "9",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "10",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "11",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "12",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "13",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "14",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "15",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "16",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "17",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "18",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "19",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "20",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "21",
+            "grade": "durable",
+            "ticks": "0",
+            "state": "in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T5-lifted-out-of-collapsed-during-age-1",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "collapsed"
+          },
+          {
+            "age": "2",
+            "grade": "thin"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "collapsed"
+          },
+          {
+            "period": "2001",
+            "grade": "thin"
+          }
+        ],
+        "series_to_age": "2",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "1",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "rolled-off"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "1",
+            "grade": "collapsed",
+            "ticks": "0",
+            "state": "never"
+          },
+          {
+            "age": "2",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T22-disputed-ladder",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "disputed"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "disputed"
+          },
+          {
+            "period": "2001",
+            "grade": "disputed"
+          },
+          {
+            "period": "2002",
+            "grade": "disputed"
+          }
+        ],
+        "series_to_age": "2",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "expired"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "disputed",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "disputed",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "disputed",
+            "ticks": "0",
+            "state": "expired"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T22-contradiction-retracted-during-age-1",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "disputed"
+          },
+          {
+            "age": "2",
+            "grade": "thin"
+          }
+        ],
+        "runs": [
+          {
+            "period": "2000",
+            "grade": "disputed"
+          },
+          {
+            "period": "2001",
+            "grade": "thin"
+          }
+        ],
+        "series_to_age": "2",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "runs": [
+          {
+            "age": "0",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "ticks": "0",
+            "new_ticks": "0",
+            "state": "rolled-off"
+          }
+        ],
+        "series": [
+          {
+            "age": "0",
+            "grade": "disputed",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "1",
+            "grade": "disputed",
+            "ticks": "0",
+            "state": "in"
+          },
+          {
+            "age": "2",
+            "grade": "thin",
+            "ticks": "0",
+            "state": "rolled-off"
+          }
+        ]
+      }
+    },
+    {
+      "name": "T20-run-before-the-write",
+      "input": {
+        "write_period": "2000",
+        "spans": [
+          {
+            "age": "0",
+            "grade": "established"
+          }
+        ],
+        "runs": [
+          {
+            "period": "1999",
+            "grade": "established"
+          }
+        ],
+        "series_to_age": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "negative-age"
+    }
+  ]
+}

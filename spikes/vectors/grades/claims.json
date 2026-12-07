@@ -1,0 +1,299 @@
+{
+  "about": "docs/contracts/grades.md Claims",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "claim-grades-over-64-triples",
+      "input": {
+        "triples": "all 64"
+      },
+      "expect": {
+        "grade_counts": {
+          "collapsed": "37",
+          "thin": "19",
+          "established": "7",
+          "durable": "1"
+        }
+      }
+    },
+    {
+      "name": "claim-11-products",
+      "input": {
+        "triples": "all 64"
+      },
+      "expect": {
+        "products": [
+          "0/1",
+          "1/27",
+          "2/27",
+          "1/9",
+          "4/27",
+          "2/9",
+          "8/27",
+          "1/3",
+          "4/9",
+          "2/3",
+          "1/1"
+        ]
+      }
+    },
+    {
+      "name": "claim-24-scores",
+      "input": {
+        "triples": "all 64"
+      },
+      "expect": {
+        "scores": [
+          0,
+          8,
+          16,
+          20,
+          24,
+          28,
+          32,
+          40,
+          48,
+          56,
+          60,
+          64,
+          70,
+          80,
+          84,
+          96,
+          112,
+          120,
+          128,
+          140,
+          192,
+          210,
+          224,
+          336
+        ]
+      }
+    },
+    {
+      "name": "claim-full-score",
+      "input": {
+        "triples": "all 64"
+      },
+      "expect": {
+        "score": 336,
+        "display": [
+          6,
+          7,
+          8
+        ],
+        "only_at": [
+          [
+            3,
+            3,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "claim-design-5-example",
+      "input": {
+        "cases": "scores.json T7"
+      },
+      "expect": {
+        "scores": [
+          48,
+          120,
+          336,
+          60,
+          192
+        ]
+      }
+    },
+    {
+      "name": "claim-recall-tiers",
+      "input": {
+        "grades": [
+          "collapsed",
+          "thin",
+          "disputed",
+          "established",
+          "durable"
+        ]
+      },
+      "expect": {
+        "tiers": {
+          "collapsed": null,
+          "thin": 1,
+          "disputed": 1,
+          "established": 2,
+          "durable": 3
+        }
+      }
+    },
+    {
+      "name": "T15-order",
+      "input": {
+        "grades": [
+          "durable",
+          "established",
+          "disputed",
+          "thin",
+          "collapsed"
+        ]
+      },
+      "expect": {
+        "one_step_down": {
+          "durable": "established",
+          "established": "disputed",
+          "disputed": "thin",
+          "thin": "collapsed",
+          "collapsed": "collapsed"
+        }
+      }
+    },
+    {
+      "name": "claim-windows",
+      "input": {
+        "set": "pneuma-rules-decay/0"
+      },
+      "expect": {
+        "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        },
+        "period_millis": "345600000"
+      }
+    },
+    {
+      "name": "claim-standing-set",
+      "input": {
+        "set": "pneuma-rules-standing/0"
+      },
+      "expect": {
+        "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+      }
+    },
+    {
+      "name": "claim-thin-rolls-off-within-4-days",
+      "input": {
+        "age": "1"
+      },
+      "expect": {
+        "earliest_millis": "1",
+        "latest_millis": "345600000"
+      }
+    },
+    {
+      "name": "claim-disputed-expires-4-to-8-days-after",
+      "input": {
+        "age": "2"
+      },
+      "expect": {
+        "earliest_millis": "345600001",
+        "latest_millis": "691200000"
+      }
+    },
+    {
+      "name": "claim-faded-80-to-84-days-after",
+      "input": {
+        "age": "21"
+      },
+      "expect": {
+        "earliest_millis": "6912000001",
+        "latest_millis": "7257600000"
+      }
+    },
+    {
+      "name": "claim-reading-8-intact-values",
+      "input": {
+        "checks": "each of the four passed or failed",
+        "labels": "provenance and capture path each present or missing"
+      },
+      "expect": {
+        "intact_counts": [
+          "0",
+          "4",
+          "5",
+          "6"
+        ],
+        "levels": [
+          0,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "claim-reading-7-linked-16",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "16",
+          "truth": "3",
+          "care": "3"
+        }
+      },
+      "expect": {
+        "linked_count": "16",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "claim-reading-7-linked-17",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "17",
+          "truth": "3",
+          "care": "3"
+        }
+      },
+      "expect": {
+        "linked_count": "17",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "claim-reading-7-linked-1000",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "1000",
+          "truth": "3",
+          "care": "3"
+        }
+      },
+      "expect": {
+        "linked_count": "1000",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "T21-no-floats",
+      "input": {
+        "source": "crates/pneuma-grade/src",
+        "types": [
+          "f32",
+          "f64"
+        ]
+      },
+      "expect": {
+        "found": []
+      }
+    }
+  ]
+}

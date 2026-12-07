@@ -1,0 +1,1514 @@
+{
+  "about": "docs/contracts/grades.md section 2",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T1-scores-0-0-0",
+      "input": {
+        "levels": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          0,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-0-1",
+      "input": {
+        "levels": [
+          0,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          0,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-0-2",
+      "input": {
+        "levels": [
+          0,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          0,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-0-3",
+      "input": {
+        "levels": [
+          0,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          0,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-1-0",
+      "input": {
+        "levels": [
+          0,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          2,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-1-1",
+      "input": {
+        "levels": [
+          0,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          2,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-1-2",
+      "input": {
+        "levels": [
+          0,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          2,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-1-3",
+      "input": {
+        "levels": [
+          0,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          2,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-2-0",
+      "input": {
+        "levels": [
+          0,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          4,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-2-1",
+      "input": {
+        "levels": [
+          0,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          4,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-2-2",
+      "input": {
+        "levels": [
+          0,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          4,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-2-3",
+      "input": {
+        "levels": [
+          0,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          4,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-3-0",
+      "input": {
+        "levels": [
+          0,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          7,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-3-1",
+      "input": {
+        "levels": [
+          0,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          7,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-3-2",
+      "input": {
+        "levels": [
+          0,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          7,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-0-3-3",
+      "input": {
+        "levels": [
+          0,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          0,
+          7,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-0-0",
+      "input": {
+        "levels": [
+          1,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          0,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-0-1",
+      "input": {
+        "levels": [
+          1,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          0,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-0-2",
+      "input": {
+        "levels": [
+          1,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          0,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-0-3",
+      "input": {
+        "levels": [
+          1,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          0,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-1-0",
+      "input": {
+        "levels": [
+          1,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          2,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-1-1",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          2,
+          2
+        ],
+        "score": 8,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-1-2",
+      "input": {
+        "levels": [
+          1,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          2,
+          5
+        ],
+        "score": 20,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-1-3",
+      "input": {
+        "levels": [
+          1,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          2,
+          8
+        ],
+        "score": 32,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-2-0",
+      "input": {
+        "levels": [
+          1,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          4,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-2-1",
+      "input": {
+        "levels": [
+          1,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          4,
+          2
+        ],
+        "score": 16,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-2-2",
+      "input": {
+        "levels": [
+          1,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          4,
+          5
+        ],
+        "score": 40,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-2-3",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          4,
+          8
+        ],
+        "score": 64,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-3-0",
+      "input": {
+        "levels": [
+          1,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          7,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-3-1",
+      "input": {
+        "levels": [
+          1,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          7,
+          2
+        ],
+        "score": 28,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-3-2",
+      "input": {
+        "levels": [
+          1,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          7,
+          5
+        ],
+        "score": 70,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-1-3-3",
+      "input": {
+        "levels": [
+          1,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          2,
+          7,
+          8
+        ],
+        "score": 112,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-0-0",
+      "input": {
+        "levels": [
+          2,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          0,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-0-1",
+      "input": {
+        "levels": [
+          2,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          0,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-0-2",
+      "input": {
+        "levels": [
+          2,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          0,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-0-3",
+      "input": {
+        "levels": [
+          2,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          0,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-1-0",
+      "input": {
+        "levels": [
+          2,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          2,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-1-1",
+      "input": {
+        "levels": [
+          2,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          2,
+          2
+        ],
+        "score": 16,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-1-2",
+      "input": {
+        "levels": [
+          2,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          2,
+          5
+        ],
+        "score": 40,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-1-3",
+      "input": {
+        "levels": [
+          2,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          2,
+          8
+        ],
+        "score": 64,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-2-0",
+      "input": {
+        "levels": [
+          2,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          4,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-2-1",
+      "input": {
+        "levels": [
+          2,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          4,
+          2
+        ],
+        "score": 32,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-2-2",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          4,
+          5
+        ],
+        "score": 80,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-2-3",
+      "input": {
+        "levels": [
+          2,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          4,
+          8
+        ],
+        "score": 128,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-3-0",
+      "input": {
+        "levels": [
+          2,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          7,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-3-1",
+      "input": {
+        "levels": [
+          2,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          7,
+          2
+        ],
+        "score": 56,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-3-2",
+      "input": {
+        "levels": [
+          2,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          7,
+          5
+        ],
+        "score": 140,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-2-3-3",
+      "input": {
+        "levels": [
+          2,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          4,
+          7,
+          8
+        ],
+        "score": 224,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-0-0",
+      "input": {
+        "levels": [
+          3,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          0,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-0-1",
+      "input": {
+        "levels": [
+          3,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          0,
+          2
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-0-2",
+      "input": {
+        "levels": [
+          3,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          0,
+          5
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-0-3",
+      "input": {
+        "levels": [
+          3,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          0,
+          8
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-1-0",
+      "input": {
+        "levels": [
+          3,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          2,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-1-1",
+      "input": {
+        "levels": [
+          3,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          2,
+          2
+        ],
+        "score": 24,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-1-2",
+      "input": {
+        "levels": [
+          3,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          2,
+          5
+        ],
+        "score": 60,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-1-3",
+      "input": {
+        "levels": [
+          3,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          2,
+          8
+        ],
+        "score": 96,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-2-0",
+      "input": {
+        "levels": [
+          3,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          4,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-2-1",
+      "input": {
+        "levels": [
+          3,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          4,
+          2
+        ],
+        "score": 48,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-2-2",
+      "input": {
+        "levels": [
+          3,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          4,
+          5
+        ],
+        "score": 120,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-2-3",
+      "input": {
+        "levels": [
+          3,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          4,
+          8
+        ],
+        "score": 192,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-3-0",
+      "input": {
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          7,
+          0
+        ],
+        "score": 0,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-3-1",
+      "input": {
+        "levels": [
+          3,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          7,
+          2
+        ],
+        "score": 84,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-3-2",
+      "input": {
+        "levels": [
+          3,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          7,
+          5
+        ],
+        "score": 210,
+        "full": false
+      }
+    },
+    {
+      "name": "T1-scores-3-3-3",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "display": [
+          6,
+          7,
+          8
+        ],
+        "score": 336,
+        "full": true
+      }
+    },
+    {
+      "name": "T7-written",
+      "input": {
+        "items": {
+          "intact": [
+            "object",
+            "hash",
+            "decrypts",
+            "provenance",
+            "capture-path",
+            "schema"
+          ],
+          "linked": [
+            "previous-turn",
+            "prompt",
+            "turn-id"
+          ],
+          "truth": [
+            "witness"
+          ],
+          "care": [
+            "setting"
+          ]
+        }
+      },
+      "expect": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "truth": "1",
+          "care": "1"
+        },
+        "levels": [
+          3,
+          2,
+          1
+        ],
+        "display": [
+          6,
+          4,
+          2
+        ],
+        "grade": "thin",
+        "score": 48,
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T7-next-prompt",
+      "input": {
+        "items": {
+          "intact": [
+            "object",
+            "hash",
+            "decrypts",
+            "provenance",
+            "capture-path",
+            "schema"
+          ],
+          "linked": [
+            "previous-turn",
+            "prompt",
+            "turn-id"
+          ],
+          "truth": [
+            "witness"
+          ],
+          "care": [
+            "setting",
+            "next-prompt"
+          ]
+        }
+      },
+      "expect": {
+        "counts": {
+          "intact": "6",
+          "linked": "3",
+          "truth": "1",
+          "care": "2"
+        },
+        "levels": [
+          3,
+          2,
+          2
+        ],
+        "display": [
+          6,
+          4,
+          5
+        ],
+        "grade": "established",
+        "score": 120,
+        "product": "4/9"
+      }
+    },
+    {
+      "name": "T7-three-quoting-turns",
+      "input": {
+        "items": {
+          "intact": [
+            "object",
+            "hash",
+            "decrypts",
+            "provenance",
+            "capture-path",
+            "schema"
+          ],
+          "linked": [
+            "previous-turn",
+            "prompt",
+            "turn-id",
+            "later-citation",
+            "later-citation",
+            "later-citation"
+          ],
+          "truth": [
+            "witness",
+            "quote-truth",
+            "quote-truth",
+            "quote-truth"
+          ],
+          "care": [
+            "setting",
+            "next-prompt",
+            "quoted-later-citation",
+            "quoted-later-citation",
+            "quoted-later-citation"
+          ]
+        }
+      },
+      "expect": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "4",
+          "care": "5"
+        },
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "display": [
+          6,
+          7,
+          8
+        ],
+        "grade": "durable",
+        "score": 336,
+        "product": "1/1"
+      }
+    },
+    {
+      "name": "T7-first-turn-next-prompt",
+      "input": {
+        "items": {
+          "intact": [
+            "object",
+            "hash",
+            "decrypts",
+            "provenance",
+            "capture-path",
+            "schema"
+          ],
+          "linked": [
+            "prompt",
+            "turn-id"
+          ],
+          "truth": [
+            "witness"
+          ],
+          "care": [
+            "setting",
+            "next-prompt"
+          ]
+        }
+      },
+      "expect": {
+        "counts": {
+          "intact": "6",
+          "linked": "2",
+          "truth": "1",
+          "care": "2"
+        },
+        "levels": [
+          3,
+          1,
+          2
+        ],
+        "display": [
+          6,
+          2,
+          5
+        ],
+        "grade": "thin",
+        "score": 60,
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T7-first-turn-three-quoting-turns",
+      "input": {
+        "items": {
+          "intact": [
+            "object",
+            "hash",
+            "decrypts",
+            "provenance",
+            "capture-path",
+            "schema"
+          ],
+          "linked": [
+            "prompt",
+            "turn-id",
+            "later-citation",
+            "later-citation",
+            "later-citation"
+          ],
+          "truth": [
+            "witness",
+            "quote-truth",
+            "quote-truth",
+            "quote-truth"
+          ],
+          "care": [
+            "setting",
+            "next-prompt",
+            "quoted-later-citation",
+            "quoted-later-citation",
+            "quoted-later-citation"
+          ]
+        }
+      },
+      "expect": {
+        "counts": {
+          "intact": "6",
+          "linked": "5",
+          "truth": "4",
+          "care": "5"
+        },
+        "levels": [
+          3,
+          2,
+          3
+        ],
+        "display": [
+          6,
+          4,
+          8
+        ],
+        "grade": "established",
+        "score": 192,
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T8-score-never-orders",
+      "input": {
+        "records": [
+          {
+            "levels": [
+              1,
+              3,
+              3
+            ]
+          },
+          {
+            "levels": [
+              2,
+              2,
+              2
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "records": [
+          {
+            "grade": "thin",
+            "score": 112,
+            "tier": 1
+          },
+          {
+            "grade": "established",
+            "score": 80,
+            "tier": 2
+          }
+        ],
+        "first": 1
+      }
+    }
+  ]
+}

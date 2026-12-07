@@ -1,0 +1,847 @@
+{
+  "about": "docs/contracts/grades.md section 5",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T9-written-before-the-boundary",
+      "input": {
+        "written": "1970-01-04T23:59:59.999Z",
+        "now": "1970-01-05T00:00:00.000Z",
+        "grade": "thin",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "0",
+        "now_period": "1",
+        "age": "1",
+        "state": "rolled-off"
+      }
+    },
+    {
+      "name": "T9-same-instant",
+      "input": {
+        "written": "1970-01-04T23:59:59.999Z",
+        "now": "1970-01-04T23:59:59.999Z",
+        "grade": "thin",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "0",
+        "now_period": "0",
+        "age": "0",
+        "state": "in"
+      }
+    },
+    {
+      "name": "T9-period-zero-ends",
+      "input": {
+        "written": "1970-01-01T00:00:00.000Z",
+        "now": "1970-01-04T23:59:59.999Z",
+        "grade": "thin",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "0",
+        "now_period": "0",
+        "age": "0",
+        "state": "in"
+      }
+    },
+    {
+      "name": "T9-2026-written-before-the-boundary",
+      "input": {
+        "written": "2026-12-08T23:59:59.999Z",
+        "now": "2026-12-09T00:00:00.000Z",
+        "grade": "thin",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "5198",
+        "now_period": "5199",
+        "age": "1",
+        "state": "rolled-off"
+      }
+    },
+    {
+      "name": "T9-2026-written-at-the-boundary",
+      "input": {
+        "written": "2026-12-09T00:00:00.000Z",
+        "now": "2026-12-12T23:59:59.999Z",
+        "grade": "thin",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "5199",
+        "now_period": "5199",
+        "age": "0",
+        "state": "in"
+      }
+    },
+    {
+      "name": "T9-2026-four-days-on",
+      "input": {
+        "written": "2026-12-09T00:00:00.000Z",
+        "now": "2026-12-13T00:00:00.000Z",
+        "grade": "thin",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "5199",
+        "now_period": "5200",
+        "age": "1",
+        "state": "rolled-off"
+      }
+    },
+    {
+      "name": "T9-2026-disputed-one-period-on",
+      "input": {
+        "written": "2026-12-08T23:59:59.999Z",
+        "now": "2026-12-12T23:59:59.999Z",
+        "grade": "disputed",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "5198",
+        "now_period": "5199",
+        "age": "1",
+        "state": "in"
+      }
+    },
+    {
+      "name": "T9-2026-disputed-two-periods-on",
+      "input": {
+        "written": "2026-12-08T23:59:59.999Z",
+        "now": "2026-12-13T00:00:00.000Z",
+        "grade": "disputed",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "write_period": "5198",
+        "now_period": "5200",
+        "age": "2",
+        "state": "expired"
+      }
+    },
+    {
+      "name": "T10-thin-age-0",
+      "input": {
+        "grade": "thin",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-thin-age-1",
+      "input": {
+        "grade": "thin",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-thin-age-2",
+      "input": {
+        "grade": "thin",
+        "age": "2",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-disputed-age-0",
+      "input": {
+        "grade": "disputed",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-disputed-age-1",
+      "input": {
+        "grade": "disputed",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-disputed-age-2",
+      "input": {
+        "grade": "disputed",
+        "age": "2",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "expired",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-disputed-age-3",
+      "input": {
+        "grade": "disputed",
+        "age": "3",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "expired",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-established-ticks-0",
+      "input": {
+        "grade": "established",
+        "age": "30",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-established-ticks-2",
+      "input": {
+        "grade": "established",
+        "age": "30",
+        "ticks": "2",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-established-ticks-3",
+      "input": {
+        "grade": "established",
+        "age": "30",
+        "ticks": "3",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "faded",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-established-ticks-4",
+      "input": {
+        "grade": "established",
+        "age": "30",
+        "ticks": "4",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "faded",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-established-young",
+      "input": {
+        "grade": "established",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-durable-ticks-5",
+      "input": {
+        "grade": "durable",
+        "age": "40",
+        "ticks": "5",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T10-durable-old",
+      "input": {
+        "grade": "durable",
+        "age": "1000",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T10-collapsed-age-0",
+      "input": {
+        "grade": "collapsed",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "never",
+        "tier": null
+      }
+    },
+    {
+      "name": "T10-collapsed-age-1",
+      "input": {
+        "grade": "collapsed",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "never",
+        "tier": null
+      }
+    },
+    {
+      "name": "T10-collapsed-age-100",
+      "input": {
+        "grade": "collapsed",
+        "age": "100",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "never",
+        "tier": null
+      }
+    },
+    {
+      "name": "T10-other-windows-thin-1",
+      "input": {
+        "grade": "thin",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 2,
+          "disputed_expiry": 3,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-other-windows-thin-2",
+      "input": {
+        "grade": "thin",
+        "age": "2",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 2,
+          "disputed_expiry": 3,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-other-windows-disputed-2",
+      "input": {
+        "grade": "disputed",
+        "age": "2",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 2,
+          "disputed_expiry": 3,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-other-windows-disputed-3",
+      "input": {
+        "grade": "disputed",
+        "age": "3",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 2,
+          "disputed_expiry": 3,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "state": "expired",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-other-windows-established-9",
+      "input": {
+        "grade": "established",
+        "age": "9",
+        "ticks": "1",
+        "windows": {
+          "thin_rolloff": 2,
+          "disputed_expiry": 3,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-other-windows-established-10",
+      "input": {
+        "grade": "established",
+        "age": "10",
+        "ticks": "2",
+        "windows": {
+          "thin_rolloff": 2,
+          "disputed_expiry": 3,
+          "fade_every": 5,
+          "fade_out": 2
+        }
+      },
+      "expect": {
+        "state": "faded",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-zero-windows-thin",
+      "input": {
+        "grade": "thin",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 0,
+          "disputed_expiry": 0,
+          "fade_every": 7,
+          "fade_out": 0
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-zero-windows-disputed",
+      "input": {
+        "grade": "disputed",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 0,
+          "disputed_expiry": 0,
+          "fade_every": 7,
+          "fade_out": 0
+        }
+      },
+      "expect": {
+        "state": "expired",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T10-zero-windows-established",
+      "input": {
+        "grade": "established",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 0,
+          "disputed_expiry": 0,
+          "fade_every": 7,
+          "fade_out": 0
+        }
+      },
+      "expect": {
+        "state": "faded",
+        "tier": 2
+      }
+    },
+    {
+      "name": "T10-zero-windows-durable",
+      "input": {
+        "grade": "durable",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 0,
+          "disputed_expiry": 0,
+          "fade_every": 7,
+          "fade_out": 0
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 3
+      }
+    },
+    {
+      "name": "T5-lifted-out-of-collapsed-at-age-1",
+      "input": {
+        "grade": "thin",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T20-negative-age",
+      "input": {
+        "grade": "thin",
+        "age": "-1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "negative-age"
+    },
+    {
+      "name": "T20-negative-age-collapsed",
+      "input": {
+        "grade": "collapsed",
+        "age": "-1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "negative-age"
+    },
+    {
+      "name": "T20-negative-age-durable",
+      "input": {
+        "grade": "durable",
+        "age": "-1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "negative-age"
+    },
+    {
+      "name": "T20-negative-age-far",
+      "input": {
+        "grade": "established",
+        "age": "-9007199254740991",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "error": "negative-age"
+    },
+    {
+      "name": "T20-demoted-at-age-5",
+      "input": {
+        "grade": "disputed",
+        "age": "5",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "expired",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T20-thin-from-age-3",
+      "input": {
+        "grade": "thin",
+        "age": "3",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-disputed-at-write",
+      "input": {
+        "grade": "disputed",
+        "age": "0",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-disputed-at-age-1",
+      "input": {
+        "grade": "disputed",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "in",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-disputed-at-age-2",
+      "input": {
+        "grade": "disputed",
+        "age": "2",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "expired",
+        "tier": 1
+      }
+    },
+    {
+      "name": "T22-restored-thin-at-age-1",
+      "input": {
+        "grade": "thin",
+        "age": "1",
+        "ticks": "0",
+        "windows": {
+          "thin_rolloff": 1,
+          "disputed_expiry": 2,
+          "fade_every": 7,
+          "fade_out": 3
+        }
+      },
+      "expect": {
+        "state": "rolled-off",
+        "tier": 1
+      }
+    }
+  ]
+}

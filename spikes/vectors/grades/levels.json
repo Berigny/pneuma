@@ -1,0 +1,1706 @@
+{
+  "about": "docs/contracts/grades.md sections 1 to 3",
+  "contract": "grades",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T1-levels-0-0-0",
+      "input": {
+        "levels": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-0-1",
+      "input": {
+        "levels": [
+          0,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-0-2",
+      "input": {
+        "levels": [
+          0,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-0-3",
+      "input": {
+        "levels": [
+          0,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-1-0",
+      "input": {
+        "levels": [
+          0,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-1-1",
+      "input": {
+        "levels": [
+          0,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-1-2",
+      "input": {
+        "levels": [
+          0,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-1-3",
+      "input": {
+        "levels": [
+          0,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-2-0",
+      "input": {
+        "levels": [
+          0,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-2-1",
+      "input": {
+        "levels": [
+          0,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-2-2",
+      "input": {
+        "levels": [
+          0,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-2-3",
+      "input": {
+        "levels": [
+          0,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-3-0",
+      "input": {
+        "levels": [
+          0,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-3-1",
+      "input": {
+        "levels": [
+          0,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-3-2",
+      "input": {
+        "levels": [
+          0,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-0-3-3",
+      "input": {
+        "levels": [
+          0,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-0-0",
+      "input": {
+        "levels": [
+          1,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-0-1",
+      "input": {
+        "levels": [
+          1,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-0-2",
+      "input": {
+        "levels": [
+          1,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-0-3",
+      "input": {
+        "levels": [
+          1,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-1-0",
+      "input": {
+        "levels": [
+          1,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-1-1",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/27"
+      }
+    },
+    {
+      "name": "T1-levels-1-1-2",
+      "input": {
+        "levels": [
+          1,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/27"
+      }
+    },
+    {
+      "name": "T1-levels-1-1-3",
+      "input": {
+        "levels": [
+          1,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/9"
+      }
+    },
+    {
+      "name": "T1-levels-1-2-0",
+      "input": {
+        "levels": [
+          1,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-2-1",
+      "input": {
+        "levels": [
+          1,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/27"
+      }
+    },
+    {
+      "name": "T1-levels-1-2-2",
+      "input": {
+        "levels": [
+          1,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "4/27"
+      }
+    },
+    {
+      "name": "T1-levels-1-2-3",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T1-levels-1-3-0",
+      "input": {
+        "levels": [
+          1,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-1-3-1",
+      "input": {
+        "levels": [
+          1,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/9"
+      }
+    },
+    {
+      "name": "T1-levels-1-3-2",
+      "input": {
+        "levels": [
+          1,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T1-levels-1-3-3",
+      "input": {
+        "levels": [
+          1,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/3"
+      }
+    },
+    {
+      "name": "T1-levels-2-0-0",
+      "input": {
+        "levels": [
+          2,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-0-1",
+      "input": {
+        "levels": [
+          2,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-0-2",
+      "input": {
+        "levels": [
+          2,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-0-3",
+      "input": {
+        "levels": [
+          2,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-1-0",
+      "input": {
+        "levels": [
+          2,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-1-1",
+      "input": {
+        "levels": [
+          2,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/27"
+      }
+    },
+    {
+      "name": "T1-levels-2-1-2",
+      "input": {
+        "levels": [
+          2,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "4/27"
+      }
+    },
+    {
+      "name": "T1-levels-2-1-3",
+      "input": {
+        "levels": [
+          2,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T1-levels-2-2-0",
+      "input": {
+        "levels": [
+          2,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-2-1",
+      "input": {
+        "levels": [
+          2,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "4/27"
+      }
+    },
+    {
+      "name": "T1-levels-2-2-2",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "8/27"
+      }
+    },
+    {
+      "name": "T1-levels-2-2-3",
+      "input": {
+        "levels": [
+          2,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "4/9"
+      }
+    },
+    {
+      "name": "T1-levels-2-3-0",
+      "input": {
+        "levels": [
+          2,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-2-3-1",
+      "input": {
+        "levels": [
+          2,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T1-levels-2-3-2",
+      "input": {
+        "levels": [
+          2,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "4/9"
+      }
+    },
+    {
+      "name": "T1-levels-2-3-3",
+      "input": {
+        "levels": [
+          2,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T1-levels-3-0-0",
+      "input": {
+        "levels": [
+          3,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-0-1",
+      "input": {
+        "levels": [
+          3,
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-0-2",
+      "input": {
+        "levels": [
+          3,
+          0,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-0-3",
+      "input": {
+        "levels": [
+          3,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-1-0",
+      "input": {
+        "levels": [
+          3,
+          1,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-1-1",
+      "input": {
+        "levels": [
+          3,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/9"
+      }
+    },
+    {
+      "name": "T1-levels-3-1-2",
+      "input": {
+        "levels": [
+          3,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T1-levels-3-1-3",
+      "input": {
+        "levels": [
+          3,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/3"
+      }
+    },
+    {
+      "name": "T1-levels-3-2-0",
+      "input": {
+        "levels": [
+          3,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-2-1",
+      "input": {
+        "levels": [
+          3,
+          2,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T1-levels-3-2-2",
+      "input": {
+        "levels": [
+          3,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "4/9"
+      }
+    },
+    {
+      "name": "T1-levels-3-2-3",
+      "input": {
+        "levels": [
+          3,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T1-levels-3-3-0",
+      "input": {
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T1-levels-3-3-1",
+      "input": {
+        "levels": [
+          3,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/3"
+      }
+    },
+    {
+      "name": "T1-levels-3-3-2",
+      "input": {
+        "levels": [
+          3,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T1-levels-3-3-3",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 3,
+        "grade": "durable",
+        "product": "1/1"
+      }
+    },
+    {
+      "name": "T2-count-0",
+      "input": {
+        "count": "0"
+      },
+      "expect": {
+        "level": 0
+      }
+    },
+    {
+      "name": "T2-count-1",
+      "input": {
+        "count": "1"
+      },
+      "expect": {
+        "level": 1
+      }
+    },
+    {
+      "name": "T2-count-2",
+      "input": {
+        "count": "2"
+      },
+      "expect": {
+        "level": 1
+      }
+    },
+    {
+      "name": "T2-count-3",
+      "input": {
+        "count": "3"
+      },
+      "expect": {
+        "level": 2
+      }
+    },
+    {
+      "name": "T2-count-4",
+      "input": {
+        "count": "4"
+      },
+      "expect": {
+        "level": 2
+      }
+    },
+    {
+      "name": "T2-count-5",
+      "input": {
+        "count": "5"
+      },
+      "expect": {
+        "level": 2
+      }
+    },
+    {
+      "name": "T2-count-6",
+      "input": {
+        "count": "6"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-7",
+      "input": {
+        "count": "7"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-10",
+      "input": {
+        "count": "10"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-16",
+      "input": {
+        "count": "16"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-17",
+      "input": {
+        "count": "17"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-100",
+      "input": {
+        "count": "100"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-4294967295",
+      "input": {
+        "count": "4294967295"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T2-count-8589934590",
+      "input": {
+        "count": "8589934590"
+      },
+      "expect": {
+        "level": 3
+      }
+    },
+    {
+      "name": "T3-counts-2-4-7",
+      "input": {
+        "counts": {
+          "intact": "2",
+          "linked": "4",
+          "truth": "3",
+          "care": "4"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "7",
+        "levels": [
+          1,
+          2,
+          3
+        ],
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T3-counts-6-6-7",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "6",
+          "care": "1"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "7",
+        "levels": [
+          3,
+          3,
+          3
+        ],
+        "grade": "durable",
+        "product": "1/1"
+      }
+    },
+    {
+      "name": "T3-counts-0-100-100",
+      "input": {
+        "counts": {
+          "intact": "0",
+          "linked": "100",
+          "truth": "50",
+          "care": "50"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "100",
+        "levels": [
+          0,
+          3,
+          3
+        ],
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T3-product-1-1-1",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/27"
+      }
+    },
+    {
+      "name": "T3-product-3-3-3",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 3,
+        "grade": "durable",
+        "product": "1/1"
+      }
+    },
+    {
+      "name": "T3-product-0-3-3",
+      "input": {
+        "levels": [
+          0,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T3-product-3-3-0",
+      "input": {
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T3-product-1-1-2",
+      "input": {
+        "levels": [
+          1,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/27"
+      }
+    },
+    {
+      "name": "T3-product-1-2-3",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T3-product-2-2-2",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "8/27"
+      }
+    },
+    {
+      "name": "T4-lowest-0-3-3",
+      "input": {
+        "levels": [
+          0,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T4-lowest-3-0-3",
+      "input": {
+        "levels": [
+          3,
+          0,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T4-lowest-3-3-0",
+      "input": {
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T4-lowest-0-0-0",
+      "input": {
+        "levels": [
+          0,
+          0,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T4-lowest-1-2-0",
+      "input": {
+        "levels": [
+          1,
+          2,
+          0
+        ]
+      },
+      "expect": {
+        "lowest": 0,
+        "grade": "collapsed",
+        "product": "0/1"
+      }
+    },
+    {
+      "name": "T4-lowest-1-1-1",
+      "input": {
+        "levels": [
+          1,
+          1,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/27"
+      }
+    },
+    {
+      "name": "T4-lowest-1-2-3",
+      "input": {
+        "levels": [
+          1,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T4-lowest-3-1-2",
+      "input": {
+        "levels": [
+          3,
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "2/9"
+      }
+    },
+    {
+      "name": "T4-lowest-1-3-3",
+      "input": {
+        "levels": [
+          1,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/3"
+      }
+    },
+    {
+      "name": "T4-lowest-3-1-3",
+      "input": {
+        "levels": [
+          3,
+          1,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/3"
+      }
+    },
+    {
+      "name": "T4-lowest-3-3-1",
+      "input": {
+        "levels": [
+          3,
+          3,
+          1
+        ]
+      },
+      "expect": {
+        "lowest": 1,
+        "grade": "thin",
+        "product": "1/3"
+      }
+    },
+    {
+      "name": "T4-lowest-2-2-2",
+      "input": {
+        "levels": [
+          2,
+          2,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "8/27"
+      }
+    },
+    {
+      "name": "T4-lowest-2-3-2",
+      "input": {
+        "levels": [
+          2,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "4/9"
+      }
+    },
+    {
+      "name": "T4-lowest-3-2-3",
+      "input": {
+        "levels": [
+          3,
+          2,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T4-lowest-2-3-3",
+      "input": {
+        "levels": [
+          2,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T4-lowest-3-3-2",
+      "input": {
+        "levels": [
+          3,
+          3,
+          2
+        ]
+      },
+      "expect": {
+        "lowest": 2,
+        "grade": "established",
+        "product": "2/3"
+      }
+    },
+    {
+      "name": "T4-lowest-3-3-3",
+      "input": {
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "lowest": 3,
+        "grade": "durable",
+        "product": "1/1"
+      }
+    },
+    {
+      "name": "T6-truth-0-care-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "0",
+          "care": "5"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "0",
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-5-care-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "5",
+          "care": "0"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "0",
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-0-care-0",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "0",
+          "care": "0"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "0",
+        "levels": [
+          3,
+          3,
+          0
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-1-care-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "1",
+          "care": "1"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "2",
+        "levels": [
+          3,
+          3,
+          1
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-1-care-2",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "1",
+          "care": "2"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "3",
+        "levels": [
+          3,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-2-care-1",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "2",
+          "care": "1"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "3",
+        "levels": [
+          3,
+          3,
+          2
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-3-care-3",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "3",
+          "care": "3"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "6",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-4-care-5",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "4",
+          "care": "5"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "9",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-1-care-4294967295",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "1",
+          "care": "4294967295"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "4294967296",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "T6-truth-4294967295-care-4294967295",
+      "input": {
+        "counts": {
+          "intact": "6",
+          "linked": "6",
+          "truth": "4294967295",
+          "care": "4294967295"
+        }
+      },
+      "expect": {
+        "truth_and_care_count": "8589934590",
+        "levels": [
+          3,
+          3,
+          3
+        ]
+      }
+    }
+  ]
+}
