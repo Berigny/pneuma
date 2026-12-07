@@ -932,6 +932,54 @@ fn the_evidence_and_place_parameters_are_the_design_s() {
     }
 }
 
+/// The links set's predicates that name a pair in their first two
+/// arguments, which plain code writes with the lower record id first.
+const PAIRS: [&str; 8] = [
+    "confirmed",
+    "in_force",
+    "joint_use",
+    "moved",
+    "proposed",
+    "retired",
+    "shared_kind",
+    "verified_between",
+];
+
+/// Whether every pair an atom of the links set names is written with the
+/// lower record id first.
+fn lower_first(atom: &Atom) -> bool {
+    !PAIRS.contains(&atom.predicate()) || atom.args()[0] < atom.args()[1]
+}
+
+#[test]
+fn each_links_case_writes_a_pair_lower_id_first() {
+    // The links set joins on a pair as written and keys
+    // confirmed-or-retired by it, so one pair written both ways round would
+    // be two links, one perhaps confirmed and the other retired. Plain code
+    // writes each pair with the lower record id first (contract, reading
+    // 67), and so does every case, in its facts, its held atoms and its
+    // why-not heads.
+    let declared: BTreeSet<String> = load("links")
+        .predicates()
+        .values()
+        .filter(|p| p.args.len() >= 2)
+        .map(|p| p.name.clone())
+        .collect();
+    assert_eq!(declared, PAIRS.map(String::from).into());
+    let mut pairs = 0;
+    for case in cases("links") {
+        let heads = case.why_not.iter().map(|q| &q.head);
+        for atom in case.facts.iter().chain(&case.held).chain(heads) {
+            assert!(lower_first(atom), "{}: {atom}", case.name);
+            pairs += usize::from(PAIRS.contains(&atom.predicate()));
+        }
+    }
+    assert!(pairs > 50, "{pairs}");
+    // A pair written the other way round is refused.
+    let b_a = Atom::new(["proposed", "sha256:3b", "sha256:3a"].map(String::from));
+    assert!(!lower_first(&b_a));
+}
+
 #[test]
 fn each_set_s_limits_are_the_contract_s_drafts() {
     // Reading 52: 100,000 of each for a batch of records or uses, 1,000,000

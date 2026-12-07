@@ -7,7 +7,11 @@
 id = "pneuma-rules-links/0"
 engine = "pneuma-reason/0"
 
-# A run decides the proposed pairs of one idle-pass batch.
+# A run decides the proposed pairs of one idle-pass batch. Plain code
+# writes each pair with the lower record id first, by the bytes of the ids,
+# in every fact below and in the log's link events: the rules join on the
+# pair as written, and confirmed-or-retired keys it so, so a pair written
+# both ways round would be two links (reading 67).
 [limits]
 max_facts = 1000000
 max_candidates = 1000000
@@ -20,7 +24,7 @@ name = "proposed"
 args = ["record", "record"]
 origin = "checked"
 
-# A verified quote or citation joins the two records: the third, one of
+# A verified quote or citation joins the two records: the third, either of
 # the two, quotes or cites the other.
 [[predicate]]
 name = "verified_between"
