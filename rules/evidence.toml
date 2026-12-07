@@ -1,8 +1,11 @@
 # Which evidence counts (design 5, "What each factor counts" and the
 # regrading of a turn's verified use; design 9, "What it decides"): items
 # admitted, or refused with a reason. Plain code finds the matches and
-# counts the admitted items per factor. A draft (foundation step F1.5); its
-# cases and readings are in docs/contracts/reason.md, section 9.
+# counts the admitted items per factor. Final for the first slice
+# (foundation step F3.3b): the batch plain code reads, the facts it writes
+# and the decision it reads back are docs/contracts/decide.md, section 4,
+# the cases spikes/vectors/decide/evidence.json, and the readings that
+# contract's and docs/contracts/reason.md's, section 9.
 #
 # A use is one reply x quoting or citing one record y. Each use admits:
 #
@@ -29,7 +32,9 @@ norm = ["crlf-and-cr-to-lf", "collapse-u0020", "trim-u0020-lf"]
 # at least min_words words, in fewer than max_other other records of the
 # read scope. A day, for repeats that count once per record per day. The
 # tool kinds that bring outside content, which plain code reads when it
-# writes taint. The two normalisations, which plain code applies before it
+# writes taint: capture writes a taint event for each tool use of a listed
+# kind and none for another, so a shell, a file read or a file edit taints
+# nothing in the first slice. The two normalisations, which plain code applies before it
 # compares bytes: a quote is found in the compare normalisation of the
 # reply and the record, and a copy equals its reply after the witness
 # normalisation (design 5). Their steps: CRLF and lone CR become LF, each
@@ -84,20 +89,24 @@ name = "same_path"
 args = ["record", "record"]
 origin = "checked"
 
-# A matching copy of reply r by w's capture path came before w in log
-# order, in the log or earlier in this batch.
+# A matching copy of reply r by w's capture path, a third turn, came before
+# w in log order, in the log or earlier in this batch.
 [[predicate]]
 name = "repeat_path"
 args = ["record", "record"]
 origin = "checked"
 
-# The record is tainted.
+# The record is tainted: its session has a taint event at an earlier seq,
+# from a tool of taint_sources or a tainted record received, and nothing
+# clears it.
 [[predicate]]
 name = "tainted"
 args = ["record"]
 origin = "checked"
 
-# The record is not a captured turn.
+# The record is not a captured turn but the person's copy, a turn by paste
+# or import. A record a model wrote is model_written instead, so each
+# refusal has its own records.
 [[predicate]]
 name = "not_captured"
 args = ["record"]
@@ -124,8 +133,8 @@ name = "already_counted"
 args = ["record", "record"]
 origin = "checked"
 
-# The record came by paste or import, and no witness event in the log
-# matches it to a capture by another path.
+# The record came by paste or import, and no copy of it equal in bytes,
+# in the log or in this batch, is a turn the app captured.
 [[predicate]]
 name = "unmatched_paste"
 args = ["record"]

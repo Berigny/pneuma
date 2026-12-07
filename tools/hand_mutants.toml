@@ -198,7 +198,7 @@ test = { package = "pneuma-rules", target = "shipped", name = "the_evidence_and_
 name = "a limit cut to what the largest case needs"
 file = "rules/evidence.toml"
 old = 'max_candidates = 100000'
-new = 'max_candidates = 26'
+new = 'max_candidates = 49'
 test = { package = "pneuma-rules", target = "shipped", name = "each_set_s_limits_are_the_contract_s_drafts" }
 
 [[mutant]]
@@ -496,6 +496,48 @@ after = 'id = "already-counted"'
 old = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]'
 new = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth", "copy-witnesses"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted record's uses refused instead of a tainted reply's"
+file = "rules/evidence.toml"
+old = 'body = [["tainted", "?x"]]'
+new = 'body = [["tainted", "?y"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a use of the person's copy refused instead of a use by it"
+file = "rules/evidence.toml"
+old = 'body = [["not_captured", "?x"]]'
+new = 'body = [["not_captured", "?y"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a use of a model-written record refused instead of a use by one"
+file = "rules/evidence.toml"
+old = 'body = [["model_written", "?x"]]'
+new = 'body = [["model_written", "?y"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a quote by an unmatched paste adds no truth, instead of a quote of one"
+file = "rules/evidence.toml"
+old = 'body = [["unmatched_paste", "?y"]]'
+new = 'body = [["unmatched_paste", "?x"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a repeat of a witness's path read the wrong way round"
+file = "rules/evidence.toml"
+old = 'body = [["repeat_path", "?r", "?w"]]'
+new = 'body = [["repeat_path", "?w", "?r"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a taint source dropped: an outside tool's content taints nothing"
+file = "rules/evidence.toml"
+old = 'taint_sources = { enum = "tool", values = ["web-fetch", "web-search", "outside-tool"] }'
+new = 'taint_sources = { enum = "tool", values = ["web-fetch", "web-search"] }'
+test = { package = "pneuma-rules", target = "decide", name = "taint_events_are_the_tool_uses_of_the_listed_kinds" }
 
 [[mutant]]
 name = "a query abstains beside its hit when another match fails to verify"
