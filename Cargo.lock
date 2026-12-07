@@ -367,6 +367,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-decide"
+version = "0.1.0"
+dependencies = [
+ "evidence-core",
+ "pneuma-grade",
+ "pneuma-place",
+ "pneuma-profile",
+ "pneuma-rules",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "pneuma-depth"
 version = "0.1.0"
 dependencies = [

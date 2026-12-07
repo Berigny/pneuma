@@ -1,0 +1,26 @@
+[package]
+name = "pneuma-decide"
+description = "The five first-slice decisions of design 9's table as runs of the shipped rule sets: the sets compiled in and refused on a changed hash, the fact builders that refuse a batch with every problem, each decision read from its run with the run stamp, and the rule-set records."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# evidence-core is in this crate's tree through the profile already; it is
+# named for the batches' JSON values and the rule-set record's content
+# (docs/contracts/decide.md, reading 75).
+[dependencies]
+evidence-core.workspace = true
+pneuma-grade.workspace = true
+pneuma-place.workspace = true
+pneuma-profile.workspace = true
+pneuma-rules.workspace = true
+thiserror.workspace = true
+
+# The tests read the vectors and compare each run and decision with them.
+# Not a normal dependency (foundation 3.2).
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -13,6 +13,7 @@ members = [
     "crates/pneuma-grade",
     "crates/pneuma-place",
     "crates/pneuma-match",
+    "crates/pneuma-decide",
 ]
 
 [workspace.package]
@@ -31,6 +32,8 @@ pneuma-lattice = { path = "crates/pneuma-lattice" }
 pneuma-walks = { path = "crates/pneuma-walks" }
 pneuma-rules = { path = "crates/pneuma-rules" }
 pneuma-profile = { path = "crates/pneuma-profile" }
+pneuma-grade = { path = "crates/pneuma-grade" }
+pneuma-place = { path = "crates/pneuma-place" }
 
 hmac = "0.13"
 proptest = "1"
