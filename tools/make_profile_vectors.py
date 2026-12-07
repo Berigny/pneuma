@@ -772,8 +772,218 @@ def code(cell):
     return m.group(1) if m else None
 
 
-def contract_problems(markdown, files):
+def section(markdown, heading):
+    """The text under a heading line, up to the next heading."""
+    lines = markdown.splitlines()
+    if heading not in lines:
+        return None
+    body = []
+    for line in lines[lines.index(heading) + 1:]:
+        if line.startswith("#"):
+            break
+        body.append(line)
+    return "\n".join(body)
+
+
+def ticked(text):
+    """Every code span of a piece of text, in order."""
+    return re.findall(r"`([^`]+)`", text)
+
+
+def top_level(cell):
+    """The items of a cell split at the commas outside parentheses."""
+    items, depth, cur = [], 0, ""
+    for ch in cell:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            items.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return items + [cur.strip()] if cur.strip() else items
+
+
+# The words of the fields table that name a string type.
+TYPE_WORDS = (("keyed hash", "keyed"), ("rule-set id", "set-id"), ("records", "record"), ("record", "record"),
+              ("addresses", "address"), ("address", "address"), ("decimal", "decimal"), ("fraction", "fraction"),
+              ("names", "name"), ("key", "key"))
+
+
+def field_note_problems(where, t, note, previous):
+    """What a field's note in parentheses says that its type does not: its
+    listed names (an enum's values, or an object's fields), whether it is a
+    list of at most one or a set, a set's bounds, and its string type."""
     out = []
+    names = ticked(note)
+    words = re.sub(r"`[^`]+`", "", note)
+    is_list = isinstance(t, dict) and "list" in t
+    base = t["list"] if is_list else t
+    if "at most one" in words:
+        if not (is_list and t["min"] == 0 and t["max"] == 1 and not t.get("set")):
+            out.append(f"{where}: \"at most one\", but the schema says {t}")
+    elif "set" in words.split() or "sets" in words.split():
+        bounds = {"one to five": (1, 5), "two or more": (2, None)}
+        lo, hi = next((b for w, b in bounds.items() if w in words), (0, None))
+        if not (is_list and t.get("set") and t["min"] == lo and (hi is None or t["max"] == hi)):
+            out.append(f"{where}: a set from {lo}{' to ' + str(hi) if hi else ''}, but the schema says {t}")
+    elif is_list:
+        out.append(f"{where}: the note does not say it is a list, but the schema says {t}")
+    if names:
+        if isinstance(base, dict) and "enum" in base:
+            want = sorted(names + (previous or [])) if "those and" in words else names
+            if want != base["enum"]:
+                out.append(f"{where}: lists {names}; the schema's values are {base['enum']}")
+        elif isinstance(base, dict) and "object" in base:
+            if names != list(base["object"]):
+                out.append(f"{where}: lists {names}; the schema's fields are {list(base['object'])}")
+            if "each a decimal" in words and set(base["object"].values()) != {"decimal"}:
+                out.append(f"{where}: each a decimal, but the schema says {base}")
+        else:
+            out.append(f"{where}: lists {names}, but the schema's type is {base}")
+    else:
+        typed = next((form for w, form in TYPE_WORDS if re.search(rf"\b{w}\b", words)), None)
+        if typed is not None and base != typed:
+            out.append(f"{where}: a {typed}, but the schema says {base}")
+        if typed is None and not names:
+            out.append(f"{where}: a note the check cannot read: ({note})")
+    return out
+
+
+def cell_problems(where, cell, table, stamp):
+    """A cell of the fields table against one table of a schema file:
+    "empty", "none", "stamp", or its fields with their notes."""
+    if cell == "none":
+        return [] if table is None else [f"{where}: none, but the schema has a table"]
+    if table is None:
+        return [] if cell == "the normalised rule set" else [f"{where}: the schema has no table"]
+    if cell == "empty":
+        return [] if table == {} else [f"{where}: empty, but the schema has {list(table)}"]
+    if cell == "stamp":
+        return [] if list(table) == stamp else [f"{where}: the stamp, but the schema has {list(table)}"]
+    out, fields, previous = [], [], None
+    for item in top_level(cell):
+        m = re.fullmatch(r"((?:`[^`]+`)(?: and `[^`]+`)*)(?: \((.*)\))?", item)
+        if not m:
+            out.append(f"{where}: cannot read {item!r}")
+            continue
+        for name in ticked(m.group(1)):
+            fields.append(name)
+            if m.group(2) is not None and name in table:
+                out += field_note_problems(f"{where} {name}", table[name], m.group(2), previous)
+            t = table.get(name)
+            base = t["list"] if isinstance(t, dict) and "list" in t else t
+            previous = base["enum"] if isinstance(base, dict) and "enum" in base else None
+    if fields != list(table):
+        out.append(f"{where}: lists {fields}; the schema's fields are {list(table)}")
+    return out
+
+
+def fields_problems(markdown):
+    """The fields table of section 2.1, the prose under it and the stamp of
+    section 3.4 against the schema files."""
+    out = []
+    stamp = [m.group(1) for m in re.finditer(r"^- `([a-z]+)`:", section(markdown, "### 3.4 The run stamp") or "",
+                                             re.M)]
+    rows = table_rows(markdown, "Kinds")
+    if rows is None:
+        return ["no table headed Kinds"]
+    seen = []
+    for r in rows:
+        kinds = ticked(r[0])
+        seen += kinds
+        for kind in kinds:
+            if kind not in TABLE or len(r) != 3:
+                out.append(f"the fields table's row {r[0]} names no kind or has other than three cells")
+                continue
+            spec = TABLE[kind].value
+            out += cell_problems(f"the fields table's {kind} data", r[1], spec["ext"], stamp)
+            out += cell_problems(f"the fields table's {kind} inline", r[2], spec["inline"], stamp)
+    if sorted(seen) != sorted(profile.KINDS):
+        out.append(f"the fields table names {seen}, not each of the 22 kinds once")
+    # The prose under it: "`x` is one of ..." and "`x` is a set of ...".
+    prose = section(markdown, "### 2.1 The 22 kinds") or ""
+    for m in re.finditer(r"`([a-z-]+)` is (one of|a set of) ((?:`[^`]+`(?:, | and )?)+)", prose):
+        name, values = m.group(1), ticked(m.group(3))
+        for kind in profile.KINDS:
+            for table in (TABLE[kind].value["ext"], TABLE[kind].value["inline"] or {}):
+                t = table.get(name)
+                base = t["list"] if isinstance(t, dict) and "list" in t else t
+                if isinstance(base, dict) and "enum" in base and base["enum"] != values:
+                    out.append(f"section 2.1 says `{name}` is {values}; {kind}'s schema says {base['enum']}")
+    m = re.search(r"six classes \(((?:`[^`]+`(?:, )?)+)\)", prose)
+    classes = ticked(m.group(1)) if m else None
+    for kind in profile.KINDS:
+        screen = TABLE[kind].value["ext"].get("screen")
+        if screen is not None and list(screen["object"]["redacted"]["object"]) != classes:
+            out.append(f"section 2.1's screen classes are {classes}; {kind}'s schema says otherwise")
+    return out
+
+
+def subjects_problems(markdown):
+    """The subject table of section 2.2 against the reference's forms."""
+    out = []
+    rows = table_rows(markdown, "Subject type")
+    if rows is None:
+        return ["no table headed Subject type"]
+    seen = []
+    for r in rows:
+        types, key = ticked(r[0]), r[1]
+        seen += types
+        for t in types:
+            ok = profile.SUBJECTS.get(t)
+            if ok is None:
+                out.append(f"section 2.2 names the subject type {t}, which the reference does not know")
+                continue
+            m = re.match(r"(\d+) lowercase hex", key)
+            if m:
+                n = int(m.group(1))
+                good, bad = ["a" * n], ["a" * (n - 1), "a" * (n + 1), "A" * n]
+            elif "`sha256:<64 hex>`" in key:
+                good, bad = [h("x")], [h("x")[:-1], h("x").upper()]
+            elif "two record ids joined by `,`, the lower by bytes first" in key:
+                pair = sorted([h("x"), h("y")])
+                good, bad = [",".join(pair)], [",".join(reversed(pair)), pair[0]]
+            elif "`pneuma-rules-<name>/<n>`" in key:
+                good, bad = [SET_DECAY], ["pneuma-rules-/0", "rules-decay/0"]
+            else:
+                out.append(f"section 2.2's key for {t} is a form the check cannot read: {key}")
+                continue
+            if not all(ok(g) for g in good) or any(ok(b) for b in bad):
+                out.append(f"section 2.2's key for {t} ({key}) is not the reference's form")
+    if sorted(seen) != sorted(profile.SUBJECTS):
+        out.append(f"section 2.2 names the subject types {seen}; the reference's are {sorted(profile.SUBJECTS)}")
+    return out
+
+
+def actors_problems(markdown):
+    """The actors of section 2.3 against the reference's forms."""
+    out = []
+    lines = re.findall(r"^- `([a-z]+)`: (.*)$", section(markdown, "### 2.3 Actors") or "", re.M)
+    if sorted(kind for kind, _ in lines) != sorted(profile.ACTOR_KINDS):
+        out.append(f"section 2.3 names the actors {[k for k, _ in lines]}; the reference's are "
+                   f"{sorted(profile.ACTOR_KINDS)}")
+    for kind, text in lines:
+        forms = ticked(text)
+        if kind == "service":
+            if not text.startswith(f"exactly `{profile.SERVICE}`"):
+                out.append(f"section 2.3's service is {forms[:1]}, not {profile.SERVICE}")
+            continue
+        for form in forms:
+            m = re.fullmatch(r"([a-z]+):<(\d+) hex>", form)
+            if not m:
+                continue
+            prefix, n = m.group(1), int(m.group(2))
+            ok = profile.ACTOR_ID.get(prefix)
+            if ok is None or not ok.fullmatch(f"{prefix}:" + "a" * n) \
+                    or any(ok.fullmatch(f"{prefix}:" + "a" * w) for w in (n - 1, n + 1)):
+                out.append(f"section 2.3's {kind} form `{form}` is not the reference's")
+        if kind == "agent" and "`on_behalf_of` `human:<32 hex>`" not in text:
+            out.append("section 2.3's agent does not act on behalf of a human id")
+    return out
+
+
+def contract_problems(markdown, files):
+    out = fields_problems(markdown) + subjects_problems(markdown) + actors_problems(markdown)
     rows = table_rows(markdown, "Kind")
     if rows is None:
         out.append("no table headed Kind")

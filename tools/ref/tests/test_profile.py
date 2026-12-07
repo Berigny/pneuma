@@ -182,6 +182,36 @@ class GeneratorTest(unittest.TestCase):
         other = markdown.replace("| `turn` | `self` | `human`, `service` |", "| `turn` | `self` | `service` |")
         self.assertTrue(gen.contract_problems(other, build()))
 
+    def test_fields_subjects_and_actors_drift_is_caught(self):
+        markdown = CONTRACT.read_text(encoding="utf-8")
+        files = build()
+        plants = {
+            "an enum value dropped": ("`act` (`attach`, `copy`, `reuse`)", "`act` (`attach`, `copy`)"),
+            "a field the schema lacks": ("`with` (a set of records) |", "`with` (a set of records), `colour` |"),
+            "a field left out": ("`also` (a set of addresses) |", "|"),
+            "a list read as one value": ("`prompt` (at most one record), `previous`", "`prompt` (a record), `previous`"),
+            "a set's bounds": ("(a set of one to five of", "(a set of two or more of"),
+            "an object's fields": ("`counts` (`care`, `intact`, `linked`, `truth`, each a decimal)",
+                                   "`counts` (`care`, `intact`, `truth`, each a decimal)"),
+            "a string type": ("`kept` (at most one keyed hash)", "`kept` (at most one record)"),
+            "values on top of the last": ("`grade` (those and `disputed`)", "`grade` (those and `doubted`)"),
+            "no table where the schema has one": ("| `note`, `decision` | `client`, `scope`, `screen` | none |",
+                                                  "| `note`, `decision` | `client`, `scope`, `screen` | empty |"),
+            "a kind left out": ("| `contradiction` | empty | `note` (a record) |\n", ""),
+            "the clients": ("`cursor`, `desktop` and `other`. `scope`", "`cursor` and `other`. `scope`"),
+            "a screen class": ("(`bearer`, `jwt`, `private-key`", "(`bearer`, `jwt`, `private-keys`"),
+            "a stamp field": ("- `model`: the similarity", "- `models`: the similarity"),
+            "a subject key's length": ("| `self` | 32 lowercase hex, random |", "| `self` | 40 lowercase hex, random |"),
+            "a subject type left out": ("| `set` | a rule-set id, `pneuma-rules-<name>/<n>` | a rule-set record |\n", ""),
+            "the service": ("exactly `service:pneuma-ingester`", "exactly `service:pneuma-other`"),
+            "a human id's length": ("- `human`: `human:<32 hex>`", "- `human`: `human:<31 hex>`"),
+            "an agent's sponsor": ("with `on_behalf_of` `human:<32 hex>` always", "with `on_behalf_of` always"),
+        }
+        for what, (old, new) in plants.items():
+            with self.subTest(what):
+                self.assertEqual(markdown.count(old), 1, old)
+                self.assertTrue(gen.contract_problems(markdown.replace(old, new), files))
+
     def test_four_negative_cases(self):
         bad = {c["name"]: [p["error"] for p in c["expect"]["problems"]] for c in build()["bad.json"]["cases"]}
         self.assertEqual(bad["B17-boolean-count"], ["json-boolean"])
