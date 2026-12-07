@@ -448,9 +448,9 @@ def bad_specs():
         ("B13-other-version", EXAMPLES["act"], put(E, {"pneuma/1": {}}), [("ext-keys", "/ext")]),
         ("B14-missing-field", TURN, drop(E, P0, "path"), [("missing-field", f"{data}/path")]),
         ("B14-missing-inline", EXAMPLES["act"], drop(*INL, "with"), [("missing-field", f"{inl}/with")]),
-        ("B15-unknown-field", TURN, put(E, P0, "words", "1"), [("unknown-field", f"{data}/words")]),
+        ("B15-unknown-field", TURN, put(E, P0, "words", "1"), [("unknown-field", data)]),
         ("B15-nested", TURN, put(E, P0, "screen", "redacted", "email", "0"),
-         [("unknown-field", f"{data}/screen/redacted/email")]),
+         [("unknown-field", f"{data}/screen/redacted")]),
         ("B16-number-seq", GRADE, put(E, P0, "read", 41), [("json-number", f"{data}/read")]),
         ("B16-number-count", GRADE, put(*INL, "counts", "truth", 10), [("json-number", f"{inl}/counts/truth")]),
         ("B17-boolean-count", GRADE, put(*INL, "counts", "care", True), [("json-boolean", f"{inl}/counts/care")]),
@@ -492,7 +492,7 @@ def bad_specs():
                                    put(E, P0, "client", ""), put(E, P0, "words", "1"),
                                    put(E, P0, "labels", ["turn-id", "client"]), drop(E, P0, "flags")),
          [("not-assert", "/op"), ("at-form", "/at"), ("missing-field", f"{data}/flags"),
-          ("unknown-field", f"{data}/words"), ("empty-value", f"{data}/client"),
+          ("unknown-field", data), ("empty-value", f"{data}/client"),
           ("list-order", f"{data}/labels")]),
         # prev's order is list-order's whatever the kind's prev form, so a
         # turn's prev out of order breaks both rules.

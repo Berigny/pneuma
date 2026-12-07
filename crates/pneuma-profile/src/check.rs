@@ -75,8 +75,9 @@ named! {
 }
 
 /// One problem: the rule an object breaks and where, as a JSON pointer
-/// (RFC 6901) into the object. It holds no value from the object but the
-/// names in its path.
+/// (RFC 6901) into the object. It holds no text from the object: its path
+/// is made of the schema files' field names and list indices, and an
+/// undeclared field is reported at the object that holds it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Problem {
     /// The rule broken.
@@ -224,10 +225,15 @@ fn check_value(value: &Value, t: &Type, at: &str, out: &mut Found) {
                     out.push(ProfileRule::MissingField, pointer(at, name));
                 }
             }
-            for (name, _) in members {
-                if out.on(ProfileRule::UnknownField) && !fields.iter().any(|(f, _)| f == name) {
-                    out.push(ProfileRule::UnknownField, pointer(at, name));
-                }
+            // An undeclared member's name is the object's own text, of any
+            // length, so the report points at the object that holds it,
+            // once, and never echoes the name (contract reading 28).
+            if out.on(ProfileRule::UnknownField)
+                && members
+                    .iter()
+                    .any(|(name, _)| !fields.iter().any(|(f, _)| f == name))
+            {
+                out.push(ProfileRule::UnknownField, at);
             }
             for (name, sub) in fields {
                 if let Some(member) = value.get(name) {

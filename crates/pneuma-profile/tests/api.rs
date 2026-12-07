@@ -508,6 +508,40 @@ fn errors_give_their_codes_and_no_content() {
     }
 }
 
+#[test]
+fn an_undeclared_member_is_reported_at_its_object_and_its_name_never_shown() {
+    // A member's name is the object's own text, of any length: the refusal
+    // names the object that holds it and never the name (readings 14, 28).
+    let marker = "synthetic marker phrase";
+    let names = [
+        format!("the person said: {marker}"),
+        format!("{marker}\nprofile: forged line"),
+        format!("{marker} {}", "x".repeat(1 << 20)),
+    ];
+    for name in names {
+        let mut r = record_named("O1-grade");
+        let Data::Map(data) = &mut r.data else {
+            panic!("a stamp is an object")
+        };
+        data.insert(name.clone(), Data::text("1"));
+        let Content::Inline(Data::Map(inline)) = &mut r.content else {
+            panic!("a grade is inline")
+        };
+        let Some(Data::Map(counts)) = inline.get_mut("counts") else {
+            panic!("counts is an object")
+        };
+        counts.insert(name, Data::text("1"));
+        let err = seal(&r).unwrap_err();
+        assert_eq!(err.code(), "profile");
+        let shown = err.to_string();
+        assert_eq!(
+            shown,
+            "profile: unknown-field at /content/inline/counts, unknown-field at /ext/pneuma~10"
+        );
+        assert!(!format!("{err:?}").contains(marker));
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The fact log (section 11, T17).
 

@@ -310,9 +310,10 @@ def check_value(value, t, where, out, without=None):
         for name in fields:
             if on("missing-field") and name not in value:
                 out.append(("missing-field", f"{where}{pointer(name)}"))
-        for name in value:
-            if on("unknown-field") and name not in fields:
-                out.append(("unknown-field", f"{where}{pointer(name)}"))
+        # An undeclared member's name is the object's own text, so the report
+        # points at the object that holds it, once, and never echoes it.
+        if on("unknown-field") and any(name not in fields for name in value):
+            out.append(("unknown-field", where))
         for name, sub in fields.items():
             if name in value:
                 check_value(value[name], sub, f"{where}{pointer(name)}", out, without)
