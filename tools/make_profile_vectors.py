@@ -954,9 +954,36 @@ def field_note_problems(where, t, note, previous):
     return out
 
 
-def cell_problems(where, cell, table, stamp):
+def described(prose):
+    """What the sentences under the fields table say a field is: "`x` is
+    one of ...", "`x` is a set of ..." or "`x` is `{a, b}`", as {name:
+    (form, names)}."""
+    said = {}
+    for m in re.finditer(r"`([a-z-]+)` is (one of|a set of) ((?:`[^`]+`(?:, | and )?)+)", prose):
+        said[m.group(1)] = (m.group(2), ticked(m.group(3)))
+    for m in re.finditer(r"`([a-z-]+)` is `\{([^`{}]*)\}`", prose):
+        said[m.group(1)] = ("an object of", [f.strip() for f in m.group(2).split(",")])
+    return said
+
+
+def said_problems(kind, name, form, names, t):
+    """A sentence under the table against the field's type in one of a
+    kind's tables."""
+    is_list = isinstance(t, dict) and "list" in t
+    base = t["list"] if is_list else t
+    if form == "an object of":
+        ok = isinstance(t, dict) and "object" in t and list(t["object"]) == names
+    else:
+        is_set = is_list and t.get("set") is True
+        ok = is_set == (form == "a set of") and isinstance(base, dict) and base.get("enum") == names
+    return [] if ok else [f"section 2.1 says `{name}` is {form} {names}; {kind}'s schema says {t}"]
+
+
+def cell_problems(where, cell, table, stamp, said=None):
     """A cell of the fields table against one table of a schema file:
-    "empty", "none", "stamp", or its fields with their notes."""
+    "empty", "none", "stamp", or its fields with their notes. A field with
+    no note is a string of some form, or one that said, the sentences
+    under the table, describes."""
     if cell == "none":
         return [] if table is None else [f"{where}: none, but the schema has a table"]
     if table is None:
@@ -975,6 +1002,8 @@ def cell_problems(where, cell, table, stamp):
             fields.append(name)
             if m.group(2) is not None and name in table:
                 out += field_note_problems(f"{where} {name}", table[name], m.group(2), previous)
+            elif name in table and not isinstance(table[name], str) and name not in (said or {}):
+                out.append(f"{where} {name}: the schema says {table[name]}, but no note or sentence says so")
             t = table.get(name)
             base = t["list"] if isinstance(t, dict) and "list" in t else t
             previous = base["enum"] if isinstance(base, dict) and "enum" in base else None
@@ -992,6 +1021,8 @@ def fields_problems(markdown):
     rows = table_rows(markdown, "Kinds")
     if rows is None:
         return ["no table headed Kinds"]
+    prose = section(markdown, "### 2.1 The 22 kinds") or ""
+    said = described(prose)
     seen = []
     for r in rows:
         kinds = ticked(r[0])
@@ -1001,20 +1032,19 @@ def fields_problems(markdown):
                 out.append(f"the fields table's row {r[0]} names no kind or has other than three cells")
                 continue
             spec = TABLE[kind].value
-            out += cell_problems(f"the fields table's {kind} data", r[1], spec["ext"], stamp)
-            out += cell_problems(f"the fields table's {kind} inline", r[2], spec["inline"], stamp)
+            out += cell_problems(f"the fields table's {kind} data", r[1], spec["ext"], stamp, said)
+            out += cell_problems(f"the fields table's {kind} inline", r[2], spec["inline"], stamp, said)
     if sorted(seen) != sorted(profile.KINDS):
         out.append(f"the fields table names {seen}, not each of the 22 kinds once")
-    # The prose under it: "`x` is one of ..." and "`x` is a set of ...".
-    prose = section(markdown, "### 2.1 The 22 kinds") or ""
-    for m in re.finditer(r"`([a-z-]+)` is (one of|a set of) ((?:`[^`]+`(?:, | and )?)+)", prose):
-        name, values = m.group(1), ticked(m.group(3))
-        for kind in profile.KINDS:
-            for table in (TABLE[kind].value["ext"], TABLE[kind].value["inline"] or {}):
-                t = table.get(name)
-                base = t["list"] if isinstance(t, dict) and "list" in t else t
-                if isinstance(base, dict) and "enum" in base and base["enum"] != values:
-                    out.append(f"section 2.1 says `{name}` is {values}; {kind}'s schema says {base['enum']}")
+    # The prose under it: each field it describes, in every table that has
+    # the field, and in some table.
+    for name, (form, names) in said.items():
+        types = [(kind, table[name]) for kind in profile.KINDS
+                 for table in (TABLE[kind].value["ext"], TABLE[kind].value["inline"] or {}) if name in table]
+        if not types:
+            out.append(f"section 2.1 describes `{name}`, which no schema has")
+        for kind, t in types:
+            out += said_problems(kind, name, form, names, t)
     m = re.search(r"six classes \(((?:`[^`]+`(?:, )?)+)\)", prose)
     classes = ticked(m.group(1)) if m else None
     for kind in profile.KINDS:
