@@ -17,7 +17,10 @@ This contract fixes the grade of design 5 in plain code (foundation section 3.3,
 | `spikes/vectors/grades/windows.json` | T5, T9, T10, T20 and T22: a grade, an age and ticks to the recall state; times to periods, the age and the state. |
 | `spikes/vectors/grades/ladder.json` | T5, T10-T14, T20 and T22: a grade history and runs at given periods to fade ticks and states, and the state as each period starts. |
 | `spikes/vectors/grades/claims.json` | The numbers in "Claims", the checks of readings 7 and 8, the windows and the standing set's hash, the demotion order (T15) and the float scan (T21). |
-| `crates/pneuma-grade/` | The crate (F2.5), section 10's sketch. |
+| `crates/pneuma-grade/` | The crate (F2.5): section 10's shape, with no normal dependency but `thiserror`. |
+| `crates/pneuma-grade/tests/vectors.rs` | Every case of the six files through the crate; each final case's standing run through the shipped standing set over its facts; T9's times to periods through the profile; every claim recomputed, T21's scan included. |
+| `crates/pneuma-grade/tests/contract.rs` | Section 1.1's table, the Code and Part tables, removal of every part, and section 4.4's table recomputed under the three readings. |
+| `crates/pneuma-grade/tests/props.rs` | Section 9's properties with `proptest`, fade ticks against a count made period by period, and the widths at the ends of `i64` and `u64`. |
 
 Every count, age, tick, period and record id in these files is a JSON string. Levels, display values, scores and tiers are small JSON numbers.
 
@@ -131,7 +134,7 @@ Design 5's words allow a stricter reading: a standing contradiction "marks only 
 - **Lowest level before the cap**: the mark reads the lowest level before the cap, so `thin(t)` is the counted grade; a capped record counted Established or Durable is not marked, and one counted Thin still is.
 - **The cap wins**: as in DSS (`soil_grade.py:129-142`, `test_soil_grade.py:160-162`), the cap undoes the mark, so `thin(t)` holds only for an uncapped record counted Thin, and a record still capped is never Disputed.
 
-**The switch** is that one fact, `thin(t)`, which plain code writes for the standing set: pneuma-state's fact builder in F3.5, and `thin_fact` in `tools/make_grades_vectors.py` today, with the comment on `thin` in `rules/standing.toml` and the sentence of [reason.md](reason.md) reading 47 that says what `thin(t)` is. Nothing in `pneuma-grade` changes under either form: it applies `disputed` as the set gives it, its refusals hold under all three readings, and the counted grade it returns beside the capped one is what a stricter `thin(t)` would read as a checked fact.
+**The switch** is that one fact, `thin(t)`, which plain code writes for the standing set from the grades `final_grade` returns beside the final one: `Graded::capped` under reading 6, `Graded::counted` under "lowest level before the cap", and `Graded::counted` with `Standing::cap` under "the cap wins". The places that write or describe it, all of them: pneuma-state's fact builder in F3.5; `thin_fact` in `tools/make_grades_vectors.py`; `thin_fact` in `crates/pneuma-grade/tests/contract.rs`, which names the three readings and checks that the vectors' grades are the first's; the comment on `thin` in `rules/standing.toml`; and the sentence of [reason.md](reason.md) reading 47 that says what `thin(t)` is. Nothing in `pneuma-grade`'s source changes under either form: it applies `disputed` as the set gives it, its refusals hold under all three readings, and the counted grade it returns beside the capped one is what a stricter `thin(t)` would read as a checked fact. It never computes `demoted` or `disputed` itself.
 
 **The vector cases that change.** The generator reruns every case of `final.json` under each form and checks that this table lists exactly the cases whose final grade changes:
 
@@ -141,7 +144,7 @@ Design 5's words allow a stricter reading: a standing contradiction "marks only 
 | `T22-capped-durable-marked` | `disputed` | `thin` | `thin` |
 | `T22-capped-thin-marked` | `disputed` | `disputed` | `thin` |
 
-Where its grade changes, a case also loses `thin(t)` from its `facts` and `disputed` from its `standing`. `T22-capped-both` loses `thin(t)` too, under both forms, but keeps its grade, since its supersession's step blocks the mark. No case of the other five files changes, since they take grades, not standing.
+The crate's test `section_4_4_lists_exactly_the_cases_a_stricter_reading_changes` recomputes this table too, from `Graded` and the shipped set, and fails if it lists other cases or other grades. Where its grade changes, a case also loses `thin(t)` from its `facts` and `disputed` from its `standing`. `T22-capped-both` loses `thin(t)` too, under both forms, but keeps its grade, since its supersession's step blocks the mark. No case of the other five files changes, since they take grades, not standing.
 
 `T22-capped-thin-marked` has the inputs of DSS's case at `test_soil_grade.py:160-162` (levels (1, 1, 1), the cap and a review posture), which foundation 3.3 leaves out because reading 6 marks a capped Thin record (section 8). Under "the cap wins" it takes DSS's answer, Thin, and that DSS case could be imported as it is; under "lowest level before the cap" it stays Disputed and the DSS case stays out.
 
@@ -217,35 +220,51 @@ The plan's three properties (foundation 5.3), which the generator asserts over s
 - A standing supersession never lowers the grade less than leaving it out would, that is, never raises the final grade: for every triple, with and without the cap and a contradiction, through the standing set.
 - For a grade that does not change, the recall state is monotone in age: once out of recall, never in again (every grade, ages 0 to 59).
 
+F2.5's `tests/props.rs` runs the three with 512 random cases each: the first over counts up to 8 and near `u32::MAX`, the second through the shipped standing set under the default and both stricter readings of section 4.4, the third over random windows. It adds a fourth: over random histories and windows, `ticks` equals a count made period by period from `History::at_start`, only grows, gives 0 without `fade-tick` and every multiple without `established-at-start`. Plain tests pin the widths of reading 14 at the ends of `i64` and `u64`, and the histories `History::new` refuses.
+
 ## 10. The crate's shape
 
-A sketch for F2.5 (foundation 3.3, with readings 9 to 16), not final names:
+The crate as F2.5 builds it (foundation 3.3, with readings 9 to 16 and 23 to 27). Every enum has `ALL` in the order below and, apart from `Level`, a `name` as the vectors and tables write it; `GradeError` has `code`, its conformance code, and its message is that code. The crate denies floats, the disallowed methods and types of its `clippy.toml` and printing at its root, as the other pure crates do.
 
 ```rust
-pub enum Level { L0, L1, L2, L3 }      impl Level { pub fn from_count(v: u64) -> Level; }
+pub enum Level { L0, L1, L2, L3 }       impl Level { pub fn from_count(v: u64) -> Level; pub fn value(self) -> u8; }
 pub struct Counts { pub intact: u32, pub linked: u32, pub truth: u32, pub care: u32 }
 pub struct Levels { pub intact: Level, pub linked: Level, pub truth_and_care: Level }
+impl Levels { pub fn triple(&self) -> [Level; 3]; pub fn lowest(&self) -> Level; }
 pub fn truth_and_care(c: &Counts) -> u64;
 pub fn levels(c: &Counts) -> Levels;
-pub fn product(l: &Levels) -> Product;                         // "n/d"
-pub mod display { pub fn values(l: &Levels) -> [u8; 3]; pub fn score(l: &Levels) -> u16; }
-pub enum Grade { Collapsed, Thin, Disputed, Established, Durable }   // DSS's order
-impl Grade { pub fn step_down(self) -> Grade; }
+pub enum Factor { Intact, Linked, Truth, Care }
+pub enum Item { Object, Hash, /* section 1.1's twenty */ QuotedLaterCitation }
+impl Item { pub fn from_name(name: &str) -> Option<Item>; pub fn factor(self) -> Factor; }
+pub struct IntactChecks { pub object: bool, pub hash: bool, pub decrypts: bool, pub schema: bool,
+                          pub provenance: bool, pub capture_path: bool }
+pub fn intact_count(c: &IntactChecks) -> u32;                  // 0, 4, 5 or 6
+pub struct Product { /* numerator and denominator, lowest terms */ }  // Display: "n/d"
+pub fn product(l: &Levels) -> Product;
+pub mod display { pub const FULL_SCORE: u16 = 336;
+                  pub fn values(l: &Levels) -> [u8; 3]; pub fn score(l: &Levels) -> u16; }
+pub enum Grade { Collapsed, Thin, Disputed, Established, Durable }   // DSS's order; Ord
+impl Grade { pub fn from_name(name: &str) -> Option<Grade>; pub fn step_down(self) -> Grade; }
 pub fn counted_grade(l: &Levels) -> Grade;
 pub fn tier(g: Grade) -> Option<u8>;
 pub struct Standing { pub cap: bool, pub demoted: bool, pub disputed: bool }
 pub struct Graded { pub counted: Grade, pub capped: Grade, pub grade: Grade }
-pub enum FinalStep { Cap, Demote, Mark }                       // FinalStep::ALL
+pub enum FinalStep { Cap, Demote, Mark }
 pub fn final_grade(counted: Grade, s: &Standing) -> Result<Graded, GradeError>;
 pub fn final_grade_without(counted: Grade, s: &Standing, step: FinalStep) -> Result<Graded, GradeError>;
 pub struct Windows { pub thin_rolloff: u32, pub disputed_expiry: u32, pub fade_every: u32, pub fade_out: u32 }
-pub enum WindowRule { ThinRollOff, DisputedExpiry, FadeTick, EstablishedAtStart, FadeOut } // ::ALL
-pub struct History { /* write period and spans */ }
-impl History { pub fn new(write: i64, spans: Vec<(u64, Grade)>) -> Result<History, GradeError>; }
-pub fn ticks(h: &History, now: i64, w: &Windows) -> Result<u64, GradeError>;
+pub enum WindowRule { ThinRollOff, DisputedExpiry, FadeTick, EstablishedAtStart, FadeOut }
 pub enum RecallState { In, RolledOff, Expired, Faded, Never }
 pub fn recall_state(g: Grade, age: i64, ticks: u64, w: &Windows) -> Result<RecallState, GradeError>;
-// ticks_without and recall_state_without take a WindowRule
+pub fn recall_state_without(g: Grade, age: i64, ticks: u64, w: &Windows, rule: WindowRule)
+    -> Result<RecallState, GradeError>;
+pub struct History { /* write period and spans */ }
+impl History { pub fn new(write: i64, spans: Vec<(u64, Grade)>) -> Result<History, GradeError>;
+               pub fn write(&self) -> i64; pub fn spans(&self) -> &[(u64, Grade)];
+               pub fn at_start(&self, age: u64) -> Grade; }
+pub fn ticks(h: &History, now: i64, w: &Windows) -> Result<u64, GradeError>;
+pub fn ticks_without(h: &History, now: i64, w: &Windows, rule: WindowRule) -> Result<u64, GradeError>;
+pub enum GradeError { NegativeAge, BadHistory, NotCounted, DemotedAndDisputed, DisputedNotThin }
 ```
 
 ## Cases
@@ -352,22 +371,25 @@ Every rule-like part: an enum with `ALL`, a `*_without(part)` seam, and a case t
 
 ### Hand list
 
-None in F2.4: the grade has no rule text of its own. The windows are `rules/decay.toml`'s parameters, which `claim-windows` pins by value and by the set's hash, and the standing set's text is reason.md's, with its own hand mutants; `claim-standing-set` pins its hash, so a change to it fails `--check` here until `final.json` is rebuilt from it.
+The grade has no rule text of its own. The windows are `rules/decay.toml`'s parameters, which `claim-windows` pins by value and by the set's hash, and the standing set's text is reason.md's, with its own hand mutants; `claim-standing-set` pins its hash, so a change to it fails `--check` here until `final.json` is rebuilt from it.
+
+F2.5 adds five entries to `tools/hand_mutants.toml`, named `a decay window moved by one: ...`: `thin_rolloff` 1 to 2, `disputed_expiry` 2 to 3, `fade_every` 7 to 6, `fade_out` 3 to 4 and `period_secs` 345,600 to 345,601. The crate's `every_claim_holds` must fail on each, since it reads the windows and the period from the shipped set and checks `claim-windows` and the duration claims against them.
 
 ### cargo-mutants
 
-`cargo mutants -p pneuma-grade` with `.cargo/mutants.toml`, before the crate lands, in F2.5, which records its row here.
+`cargo mutants -p pneuma-grade` with `.cargo/mutants.toml`, before the crate lands. F2.5's run, on 2026-12-07, with cargo-mutants 27.1.0, in about two and a half minutes; `.cargo/mutants.toml` excludes none of the crate's mutants.
 
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
-| `pneuma-grade` | F2.5 | F2.5 | F2.5 | F2.5 | F2.5 | F2.5 |
+| `pneuma-grade` | 146 | 0 | 127 | 19 | 0 | 0 |
 
 ## How this was checked
 
 - `python3 tools/make_grades_vectors.py` asserts everything the Files table lists and writes 314 cases in six files, in about a second.
 - `tools/ref/tests/test_grades.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS's truth table was compared once, as section 8 records.
-- F2.5: the crate's tests read every case of the six files.
+- F2.5: the crate's tests read every case of the six files: `tests/vectors.rs` checks each case's output and runs the shipped standing set over each `final.json` case's facts; `tests/contract.rs` checks section 1.1, "Conformance" and "Ablation" against the crate's `ALL` lists and errors, and recomputes section 4.4's table under the three readings through the shipped set; `tests/props.rs` runs section 9's properties.
+- F2.5: `cargo mutants -p pneuma-grade` first missed three mutants, each `&&` to `||` in `intact_count`, since `claim-reading-8-intact-values` checked only the set of values; the claim's test now checks that each of the 64 check combinations gives 0 exactly when one of the four checks fails, and a rerun of the whole crate caught all three ("cargo-mutants").
 
 ## Readings
 
@@ -395,6 +417,11 @@ Readings 1 to 8 are question 5's of foundation section 12, taken as defaults und
 20. **Disputed demoted.** Design 5's order steps Disputed to Thin, but a final grade never reaches it, since a standing supersession blocks the mark (reading 1). Reading: the order is kept whole, `Grade::step_down` gives it, and `T15-order` pins it.
 21. **Age events and runs.** Foundation 5.3's T13 and T14 are about events. Reading: the age events are pneuma-state's due events, keyed by record, period and the decay set's hash (F3.5, F3.6); the grade crate's part is that ticks and states are pure functions of the history and the period, which the ladder's runs show: the new ticks of a run after a gap, and none from a second run in one period.
 22. **The order of recall.** T8 says recall puts the Established record first. Reading: design 7 orders by tier first, so the vector gives the tiers and the index recall puts first; the rest of the order is the recall contract's.
+23. **Item kinds and factors in the crate.** Foundation 3.3 gives the crate counts, not items. Reading: `Item`, `Factor` and `Item::factor` are the crate's, with section 1.1's names, so pneuma-state and the T7 vectors share one vocabulary; the crate tallies nothing, and `Counts` are the caller's tallies of logged items (section 7).
+24. **Intact's count in the crate.** Reading: `intact_count` turns the four checks and the two labels into reading 8's count, so pneuma-state does not restate reading 8, and `levels` bands it like any other count.
+25. **The product as a type.** Reading: `Product` holds the numerator and the denominator over 27 in lowest terms, each within `u8`, and displays as `"n/d"`, so no caller divides.
+26. **One part per seam.** Reading: `final_grade_without` removes one step and keeps the other two and section 4.3's refusals; without `cap`, `capped` is the counted grade. `recall_state_without` and `ticks_without` remove one window rule each and keep the rest; without `established-at-start`, every positive multiple of `fade_every` up to the age counts, whatever the grade. Each window seam reads only its own rules: `ticks` ignores the three state rules and `recall_state` the two tick rules, which `tests/contract.rs` checks.
+27. **The tests run the shipped sets.** Reading: the crate depends on `thiserror` alone (reading 19); its tests also depend on `pneuma-rules`, `pneuma-profile`, `evidence-core`, `serde_json` and `proptest`, to run `rules/standing.toml` over each case's facts, read `rules/decay.toml`'s windows and period, turn T9's times into periods and read the vectors. Building those facts from a vault's records is F3.4's and F3.5's, not this crate's.
 
 ## Done when
 
