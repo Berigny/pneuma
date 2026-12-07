@@ -23,6 +23,9 @@ One module per contract joins these as each contract lands:
     place     declared media types, the type list, the default place,
               evidencing a mode, the unmet and uncovered counts, and the
               overlap bands (docs/contracts/place.md)
+    match     the compare and witness normalisations, citations, the text
+              view, and Unicode's word-break test file read
+              (docs/contracts/match.md)
 """
 
 from pathlib import Path

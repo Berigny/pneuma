@@ -1,0 +1,767 @@
+{
+  "about": "docs/contracts/match.md sections 2.2 to 2.4",
+  "contract": "match",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U5-crlf",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "610d0a62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a62"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "610d0a62"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-lone-cr",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "610d62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a62"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "610d62"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-cr-cr-lf",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "610d0d0a62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a0a62"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "610d0d0a62"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-lf-cr",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "610a0d62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a0a62"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "610a0d62"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-crlf-alone",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "0d0a"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "0a"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "0d0a"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-two-crlf",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "610d0a0d0a62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a0a62"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "610d0a0d0a62"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-lf-runs-kept",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "610a0a0a62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a0a0a62"
+        }
+      }
+    },
+    {
+      "name": "U5-spaces-around-crlf",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "61200d0a2062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "61200a2062"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "61200d0a2062"
+          }
+        }
+      }
+    },
+    {
+      "name": "U5-cr-at-ends",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "0d6d6964646c650d"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "0a6d6964646c650a"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "0d6d6964646c650d"
+          }
+        }
+      }
+    },
+    {
+      "name": "U6-two-spaces",
+      "input": {
+        "norm": "compare",
+        "text": "a  b"
+      },
+      "expect": {
+        "normalised": "a b",
+        "without": {
+          "collapse-u0020": "a  b"
+        }
+      }
+    },
+    {
+      "name": "U6-three-spaces",
+      "input": {
+        "norm": "compare",
+        "text": "a   b"
+      },
+      "expect": {
+        "normalised": "a b",
+        "without": {
+          "collapse-u0020": "a   b"
+        }
+      }
+    },
+    {
+      "name": "U6-runs-at-ends",
+      "input": {
+        "norm": "compare",
+        "text": "  a  "
+      },
+      "expect": {
+        "normalised": " a ",
+        "without": {
+          "collapse-u0020": "  a  "
+        }
+      }
+    },
+    {
+      "name": "U6-runs-beside-lf",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "6120200a202062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "61200a2062"
+        },
+        "without": {
+          "collapse-u0020": {
+            "utf8_hex": "6120200a202062"
+          }
+        }
+      }
+    },
+    {
+      "name": "U6-tabs-kept",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "61090962"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "61090962"
+        }
+      }
+    },
+    {
+      "name": "U6-no-break-spaces-kept",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "61c2a0c2a062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "61c2a0c2a062"
+        }
+      }
+    },
+    {
+      "name": "U6-ideographic-spaces-kept",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "61e38080e3808062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "61e38080e3808062"
+        }
+      }
+    },
+    {
+      "name": "U6-space-tab-space",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "6120092062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "6120092062"
+        }
+      }
+    },
+    {
+      "name": "U6-space-no-break-space-space",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "6120c2a02062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "6120c2a02062"
+        }
+      }
+    },
+    {
+      "name": "U6-crlf-between-spaces",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "61200d0a20200d2062"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "61200a200a2062"
+        },
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "61200d0a200d2062"
+          },
+          "collapse-u0020": {
+            "utf8_hex": "61200a20200a2062"
+          }
+        }
+      }
+    },
+    {
+      "name": "U7-nfc",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "636166c3a9"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "636166c3a9"
+        }
+      }
+    },
+    {
+      "name": "U7-nfd",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "63616665cc81"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "63616665cc81"
+        }
+      }
+    },
+    {
+      "name": "U7-case",
+      "input": {
+        "norm": "compare",
+        "text": "MiXeD CaSe"
+      },
+      "expect": {
+        "normalised": "MiXeD CaSe"
+      }
+    },
+    {
+      "name": "U7-ligature-and-width",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "efac816e6520efbca1efbca2"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "efac816e6520efbca1efbca2"
+        }
+      }
+    },
+    {
+      "name": "U7-already-normal",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "6120620a63"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "6120620a63"
+        }
+      }
+    },
+    {
+      "name": "U7-emoji-sequence",
+      "input": {
+        "norm": "compare",
+        "text": {
+          "utf8_hex": "f09f91a9e2808df09f92bb20206f6b"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "f09f91a9e2808df09f92bb206f6b"
+        },
+        "without": {
+          "collapse-u0020": {
+            "utf8_hex": "f09f91a9e2808df09f92bb20206f6b"
+          }
+        }
+      }
+    },
+    {
+      "name": "U7-empty",
+      "input": {
+        "norm": "compare",
+        "text": ""
+      },
+      "expect": {
+        "normalised": ""
+      }
+    },
+    {
+      "name": "U8-both-ends",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "200a2061202062200a20"
+        }
+      },
+      "expect": {
+        "normalised": "a b",
+        "without": {
+          "collapse-u0020": "a  b",
+          "trim-u0020-lf": {
+            "utf8_hex": "200a20612062200a20"
+          }
+        }
+      }
+    },
+    {
+      "name": "U8-crlf-ends",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "0d0a0d0a780d0a"
+        }
+      },
+      "expect": {
+        "normalised": "x",
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "0d0a0d0a780d"
+          },
+          "trim-u0020-lf": {
+            "utf8_hex": "0a0a780a"
+          }
+        }
+      }
+    },
+    {
+      "name": "U8-cr-ends",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "0d780d"
+        }
+      },
+      "expect": {
+        "normalised": "x",
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "0d780d"
+          },
+          "trim-u0020-lf": {
+            "utf8_hex": "0a780a"
+          }
+        }
+      }
+    },
+    {
+      "name": "U8-tabs-not-trimmed",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "097809"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "097809"
+        }
+      }
+    },
+    {
+      "name": "U8-blank",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "200a200d0a20"
+        }
+      },
+      "expect": {
+        "normalised": "",
+        "without": {
+          "crlf-and-cr-to-lf": {
+            "utf8_hex": "0d"
+          },
+          "trim-u0020-lf": {
+            "utf8_hex": "200a200a20"
+          }
+        }
+      }
+    },
+    {
+      "name": "U8-empty",
+      "input": {
+        "norm": "witness",
+        "text": ""
+      },
+      "expect": {
+        "normalised": ""
+      }
+    },
+    {
+      "name": "U8-inner-lines-kept",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "610a0a62"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "610a0a62"
+        }
+      }
+    },
+    {
+      "name": "U8-no-break-space-not-trimmed",
+      "input": {
+        "norm": "witness",
+        "text": {
+          "utf8_hex": "20c2a078c2a020"
+        }
+      },
+      "expect": {
+        "normalised": {
+          "utf8_hex": "c2a078c2a0"
+        },
+        "without": {
+          "trim-u0020-lf": {
+            "utf8_hex": "20c2a078c2a020"
+          }
+        }
+      }
+    },
+    {
+      "name": "U8-space-runs-inside",
+      "input": {
+        "norm": "witness",
+        "text": "  a   b  "
+      },
+      "expect": {
+        "normalised": "a b",
+        "without": {
+          "collapse-u0020": "a   b",
+          "trim-u0020-lf": " a b "
+        }
+      }
+    },
+    {
+      "name": "U9-evidence-set-compare",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "collapse-u0020",
+          "crlf-and-cr-to-lf"
+        ]
+      },
+      "expect": {
+        "problems": []
+      }
+    },
+    {
+      "name": "U9-evidence-set-witness",
+      "input": {
+        "norm": "witness",
+        "steps": [
+          "collapse-u0020",
+          "crlf-and-cr-to-lf",
+          "trim-u0020-lf"
+        ]
+      },
+      "expect": {
+        "problems": []
+      }
+    },
+    {
+      "name": "U9-in-run-order",
+      "input": {
+        "norm": "witness",
+        "steps": [
+          "crlf-and-cr-to-lf",
+          "collapse-u0020",
+          "trim-u0020-lf"
+        ]
+      },
+      "expect": {
+        "problems": []
+      }
+    },
+    {
+      "name": "U9-trim-in-compare",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "crlf-and-cr-to-lf",
+          "collapse-u0020",
+          "trim-u0020-lf"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "step-not-applied",
+            "step": "trim-u0020-lf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U9-no-collapse",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "crlf-and-cr-to-lf"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "step-not-named",
+            "step": "collapse-u0020"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U9-witness-no-trim",
+      "input": {
+        "norm": "witness",
+        "steps": [
+          "crlf-and-cr-to-lf",
+          "collapse-u0020"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "step-not-named",
+            "step": "trim-u0020-lf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U9-unknown",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "crlf-and-cr-to-lf",
+          "collapse-u0020",
+          "nfc"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "unknown-step",
+            "step": "nfc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U9-name-in-capitals",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "CRLF-AND-CR-TO-LF",
+          "collapse-u0020"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "unknown-step",
+            "step": "CRLF-AND-CR-TO-LF"
+          },
+          {
+            "problem": "step-not-named",
+            "step": "crlf-and-cr-to-lf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U9-repeated",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "crlf-and-cr-to-lf",
+          "collapse-u0020",
+          "collapse-u0020"
+        ]
+      },
+      "expect": {
+        "problems": []
+      }
+    },
+    {
+      "name": "U9-empty",
+      "input": {
+        "norm": "witness",
+        "steps": []
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "step-not-named",
+            "step": "crlf-and-cr-to-lf"
+          },
+          {
+            "problem": "step-not-named",
+            "step": "collapse-u0020"
+          },
+          {
+            "problem": "step-not-named",
+            "step": "trim-u0020-lf"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U9-every-problem",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "casefold",
+          "trim-u0020-lf",
+          "collapse-u0020"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "unknown-step",
+            "step": "casefold"
+          },
+          {
+            "problem": "step-not-applied",
+            "step": "trim-u0020-lf"
+          },
+          {
+            "problem": "step-not-named",
+            "step": "crlf-and-cr-to-lf"
+          }
+        ]
+      }
+    }
+  ]
+}

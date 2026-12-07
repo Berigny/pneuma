@@ -1,0 +1,772 @@
+{
+  "about": "docs/contracts/match.md section 1.5",
+  "contract": "match",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U2-sentence",
+      "input": {
+        "text": "The quick brown fox can't jump 32.3 feet, right?"
+      },
+      "expect": {
+        "word_count": "9",
+        "words": [
+          {
+            "start": "0",
+            "end": "3",
+            "text": "The"
+          },
+          {
+            "start": "4",
+            "end": "9",
+            "text": "quick"
+          },
+          {
+            "start": "10",
+            "end": "15",
+            "text": "brown"
+          },
+          {
+            "start": "16",
+            "end": "19",
+            "text": "fox"
+          },
+          {
+            "start": "20",
+            "end": "25",
+            "text": "can't"
+          },
+          {
+            "start": "26",
+            "end": "30",
+            "text": "jump"
+          },
+          {
+            "start": "31",
+            "end": "35",
+            "text": "32.3"
+          },
+          {
+            "start": "36",
+            "end": "40",
+            "text": "feet"
+          },
+          {
+            "start": "42",
+            "end": "47",
+            "text": "right"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-hyphens",
+      "input": {
+        "text": "well-known e-mail"
+      },
+      "expect": {
+        "word_count": "4",
+        "words": [
+          {
+            "start": "0",
+            "end": "4",
+            "text": "well"
+          },
+          {
+            "start": "5",
+            "end": "10",
+            "text": "known"
+          },
+          {
+            "start": "11",
+            "end": "12",
+            "text": "e"
+          },
+          {
+            "start": "13",
+            "end": "17",
+            "text": "mail"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-versions-and-numbers",
+      "input": {
+        "text": "v1.2.3 and 3,000.50 and 1e9"
+      },
+      "expect": {
+        "word_count": "5",
+        "words": [
+          {
+            "start": "0",
+            "end": "6",
+            "text": "v1.2.3"
+          },
+          {
+            "start": "7",
+            "end": "10",
+            "text": "and"
+          },
+          {
+            "start": "11",
+            "end": "19",
+            "text": "3,000.50"
+          },
+          {
+            "start": "20",
+            "end": "23",
+            "text": "and"
+          },
+          {
+            "start": "24",
+            "end": "27",
+            "text": "1e9"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-eight-han",
+      "input": {
+        "text": {
+          "utf8_hex": "e68891e4bbace4bb8ae5a4a9e8aea8e8aebae58f91e7a5a8"
+        }
+      },
+      "expect": {
+        "word_count": "8",
+        "words": [
+          {
+            "start": "0",
+            "end": "3",
+            "text": {
+              "utf8_hex": "e68891"
+            }
+          },
+          {
+            "start": "3",
+            "end": "6",
+            "text": {
+              "utf8_hex": "e4bbac"
+            }
+          },
+          {
+            "start": "6",
+            "end": "9",
+            "text": {
+              "utf8_hex": "e4bb8a"
+            }
+          },
+          {
+            "start": "9",
+            "end": "12",
+            "text": {
+              "utf8_hex": "e5a4a9"
+            }
+          },
+          {
+            "start": "12",
+            "end": "15",
+            "text": {
+              "utf8_hex": "e8aea8"
+            }
+          },
+          {
+            "start": "15",
+            "end": "18",
+            "text": {
+              "utf8_hex": "e8aeba"
+            }
+          },
+          {
+            "start": "18",
+            "end": "21",
+            "text": {
+              "utf8_hex": "e58f91"
+            }
+          },
+          {
+            "start": "21",
+            "end": "24",
+            "text": {
+              "utf8_hex": "e7a5a8"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-katakana-hiragana-kanji",
+      "input": {
+        "text": {
+          "utf8_hex": "e382abe382bfe382abe3838ae381a8e381b2e38289e3818ce381aae381a8e6bca2e5ad97"
+        }
+      },
+      "expect": {
+        "word_count": "9",
+        "words": [
+          {
+            "start": "0",
+            "end": "12",
+            "text": {
+              "utf8_hex": "e382abe382bfe382abe3838a"
+            }
+          },
+          {
+            "start": "12",
+            "end": "15",
+            "text": {
+              "utf8_hex": "e381a8"
+            }
+          },
+          {
+            "start": "15",
+            "end": "18",
+            "text": {
+              "utf8_hex": "e381b2"
+            }
+          },
+          {
+            "start": "18",
+            "end": "21",
+            "text": {
+              "utf8_hex": "e38289"
+            }
+          },
+          {
+            "start": "21",
+            "end": "24",
+            "text": {
+              "utf8_hex": "e3818c"
+            }
+          },
+          {
+            "start": "24",
+            "end": "27",
+            "text": {
+              "utf8_hex": "e381aa"
+            }
+          },
+          {
+            "start": "27",
+            "end": "30",
+            "text": {
+              "utf8_hex": "e381a8"
+            }
+          },
+          {
+            "start": "30",
+            "end": "33",
+            "text": {
+              "utf8_hex": "e6bca2"
+            }
+          },
+          {
+            "start": "33",
+            "end": "36",
+            "text": {
+              "utf8_hex": "e5ad97"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-long-vowel-mark",
+      "input": {
+        "text": {
+          "utf8_hex": "e382b3e383bce38392e383bc"
+        }
+      },
+      "expect": {
+        "word_count": "1",
+        "words": [
+          {
+            "start": "0",
+            "end": "12",
+            "text": {
+              "utf8_hex": "e382b3e383bce38392e383bc"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-hangul",
+      "input": {
+        "text": {
+          "utf8_hex": "ec9588eb8595ed9598ec84b8ec9a9420ec84b8eab384"
+        }
+      },
+      "expect": {
+        "word_count": "2",
+        "words": [
+          {
+            "start": "0",
+            "end": "15",
+            "text": {
+              "utf8_hex": "ec9588eb8595ed9598ec84b8ec9a94"
+            }
+          },
+          {
+            "start": "16",
+            "end": "22",
+            "text": {
+              "utf8_hex": "ec84b8eab384"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-decimal",
+      "input": {
+        "text": "3.14"
+      },
+      "expect": {
+        "word_count": "1",
+        "words": [
+          {
+            "start": "0",
+            "end": "4",
+            "text": "3.14"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-emoji",
+      "input": {
+        "text": {
+          "utf8_hex": "f09f988020f09f918df09f8fbd"
+        }
+      },
+      "expect": {
+        "word_count": "0",
+        "words": []
+      }
+    },
+    {
+      "name": "U3-punctuation",
+      "input": {
+        "text": "?! -- ... (*)"
+      },
+      "expect": {
+        "word_count": "0",
+        "words": []
+      }
+    },
+    {
+      "name": "U3-no-break-space",
+      "input": {
+        "text": {
+          "utf8_hex": "61c2a062"
+        }
+      },
+      "expect": {
+        "word_count": "2",
+        "words": [
+          {
+            "start": "0",
+            "end": "1",
+            "text": "a"
+          },
+          {
+            "start": "3",
+            "end": "4",
+            "text": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-em-space",
+      "input": {
+        "text": {
+          "utf8_hex": "78e2808379"
+        }
+      },
+      "expect": {
+        "word_count": "2",
+        "words": [
+          {
+            "start": "0",
+            "end": "1",
+            "text": "x"
+          },
+          {
+            "start": "4",
+            "end": "5",
+            "text": "y"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-tab-and-line-feed",
+      "input": {
+        "text": {
+          "utf8_hex": "6f6e650974776f0a666f7572"
+        }
+      },
+      "expect": {
+        "word_count": "3",
+        "words": [
+          {
+            "start": "0",
+            "end": "3",
+            "text": "one"
+          },
+          {
+            "start": "4",
+            "end": "7",
+            "text": "two"
+          },
+          {
+            "start": "8",
+            "end": "12",
+            "text": "four"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-combining-mark",
+      "input": {
+        "text": {
+          "utf8_hex": "63616665cc81206175206c616974"
+        }
+      },
+      "expect": {
+        "word_count": "3",
+        "words": [
+          {
+            "start": "0",
+            "end": "6",
+            "text": {
+              "utf8_hex": "63616665cc81"
+            }
+          },
+          {
+            "start": "7",
+            "end": "9",
+            "text": "au"
+          },
+          {
+            "start": "10",
+            "end": "14",
+            "text": "lait"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-precomposed",
+      "input": {
+        "text": {
+          "utf8_hex": "636166c3a9206175206c616974"
+        }
+      },
+      "expect": {
+        "word_count": "3",
+        "words": [
+          {
+            "start": "0",
+            "end": "5",
+            "text": {
+              "utf8_hex": "636166c3a9"
+            }
+          },
+          {
+            "start": "6",
+            "end": "8",
+            "text": "au"
+          },
+          {
+            "start": "9",
+            "end": "13",
+            "text": "lait"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-thai-clusters",
+      "input": {
+        "text": {
+          "utf8_hex": "e0b8aae0b8a7e0b8b1e0b8aae0b894e0b8b5e0b884e0b8a3e0b8b1e0b89a"
+        }
+      },
+      "expect": {
+        "word_count": "7",
+        "words": [
+          {
+            "start": "0",
+            "end": "3",
+            "text": {
+              "utf8_hex": "e0b8aa"
+            }
+          },
+          {
+            "start": "3",
+            "end": "9",
+            "text": {
+              "utf8_hex": "e0b8a7e0b8b1"
+            }
+          },
+          {
+            "start": "9",
+            "end": "12",
+            "text": {
+              "utf8_hex": "e0b8aa"
+            }
+          },
+          {
+            "start": "12",
+            "end": "18",
+            "text": {
+              "utf8_hex": "e0b894e0b8b5"
+            }
+          },
+          {
+            "start": "18",
+            "end": "21",
+            "text": {
+              "utf8_hex": "e0b884"
+            }
+          },
+          {
+            "start": "21",
+            "end": "27",
+            "text": {
+              "utf8_hex": "e0b8a3e0b8b1"
+            }
+          },
+          {
+            "start": "27",
+            "end": "30",
+            "text": {
+              "utf8_hex": "e0b89a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-abbreviation",
+      "input": {
+        "text": "U.S.A. today"
+      },
+      "expect": {
+        "word_count": "2",
+        "words": [
+          {
+            "start": "0",
+            "end": "5",
+            "text": "U.S.A"
+          },
+          {
+            "start": "7",
+            "end": "12",
+            "text": "today"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-underscore",
+      "input": {
+        "text": "snake_case_name"
+      },
+      "expect": {
+        "word_count": "1",
+        "words": [
+          {
+            "start": "0",
+            "end": "15",
+            "text": "snake_case_name"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-apostrophe",
+      "input": {
+        "text": "don't stop"
+      },
+      "expect": {
+        "word_count": "2",
+        "words": [
+          {
+            "start": "0",
+            "end": "5",
+            "text": "don't"
+          },
+          {
+            "start": "6",
+            "end": "10",
+            "text": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-address",
+      "input": {
+        "text": "https://example.com/a_b?x=1"
+      },
+      "expect": {
+        "word_count": "5",
+        "words": [
+          {
+            "start": "0",
+            "end": "5",
+            "text": "https"
+          },
+          {
+            "start": "8",
+            "end": "19",
+            "text": "example.com"
+          },
+          {
+            "start": "20",
+            "end": "23",
+            "text": "a_b"
+          },
+          {
+            "start": "24",
+            "end": "25",
+            "text": "x"
+          },
+          {
+            "start": "26",
+            "end": "27",
+            "text": "1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-halfwidth-katakana",
+      "input": {
+        "text": {
+          "utf8_hex": "efbdb6efbe80efbdb6efbe85"
+        }
+      },
+      "expect": {
+        "word_count": "1",
+        "words": [
+          {
+            "start": "0",
+            "end": "12",
+            "text": {
+              "utf8_hex": "efbdb6efbe80efbdb6efbe85"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U3-kanji-hiragana-katakana",
+      "input": {
+        "text": {
+          "utf8_hex": "e697a5e69cace8aa9ee381aee38386e382ade382b9e38388"
+        }
+      },
+      "expect": {
+        "word_count": "5",
+        "words": [
+          {
+            "start": "0",
+            "end": "3",
+            "text": {
+              "utf8_hex": "e697a5"
+            }
+          },
+          {
+            "start": "3",
+            "end": "6",
+            "text": {
+              "utf8_hex": "e69cac"
+            }
+          },
+          {
+            "start": "6",
+            "end": "9",
+            "text": {
+              "utf8_hex": "e8aa9e"
+            }
+          },
+          {
+            "start": "9",
+            "end": "12",
+            "text": {
+              "utf8_hex": "e381ae"
+            }
+          },
+          {
+            "start": "12",
+            "end": "24",
+            "text": {
+              "utf8_hex": "e38386e382ade382b9e38388"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "U4-empty",
+      "input": {
+        "text": ""
+      },
+      "expect": {
+        "word_count": "0",
+        "words": []
+      }
+    },
+    {
+      "name": "U4-only-spaces",
+      "input": {
+        "text": {
+          "utf8_hex": "2020200a09200d0a"
+        }
+      },
+      "expect": {
+        "word_count": "0",
+        "words": []
+      }
+    },
+    {
+      "name": "U4-one-letter",
+      "input": {
+        "text": "a"
+      },
+      "expect": {
+        "word_count": "1",
+        "words": [
+          {
+            "start": "0",
+            "end": "1",
+            "text": "a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U4-one-digit",
+      "input": {
+        "text": "7"
+      },
+      "expect": {
+        "word_count": "1",
+        "words": [
+          {
+            "start": "0",
+            "end": "1",
+            "text": "7"
+          }
+        ]
+      }
+    }
+  ]
+}

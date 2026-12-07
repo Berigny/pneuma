@@ -3,3 +3,8 @@
 # never converts their line endings, whatever core.autocrlf says, and the
 # crate and the reference refuse a schema file that is not in its layout.
 schemas/** -text
+
+# Unicode's WordBreakTest.txt is kept byte for byte, its header included, and
+# the match generator checks its SHA-256 (docs/contracts/match.md, section
+# 1.4), so Git never converts its line endings either.
+tools/ref/unicode/** -text

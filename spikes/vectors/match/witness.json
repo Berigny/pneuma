@@ -1,0 +1,236 @@
+{
+  "about": "docs/contracts/match.md section 2.3",
+  "contract": "match",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U10-trimmed",
+      "input": {
+        "a": "x",
+        "b": {
+          "utf8_hex": "2078200a"
+        }
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "trim-u0020-lf": false
+        }
+      }
+    },
+    {
+      "name": "U10-crlf",
+      "input": {
+        "a": {
+          "utf8_hex": "610d0a62"
+        },
+        "b": {
+          "utf8_hex": "610a62"
+        }
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "crlf-and-cr-to-lf": false
+        }
+      }
+    },
+    {
+      "name": "U10-lone-cr",
+      "input": {
+        "a": {
+          "utf8_hex": "610d62"
+        },
+        "b": {
+          "utf8_hex": "610a62"
+        }
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "crlf-and-cr-to-lf": false
+        }
+      }
+    },
+    {
+      "name": "U10-space-run",
+      "input": {
+        "a": "a  b",
+        "b": "a b"
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "collapse-u0020": false
+        }
+      }
+    },
+    {
+      "name": "U10-blank",
+      "input": {
+        "a": "",
+        "b": {
+          "utf8_hex": "200a200d0a20"
+        }
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "crlf-and-cr-to-lf": false,
+          "trim-u0020-lf": false
+        }
+      }
+    },
+    {
+      "name": "U10-same",
+      "input": {
+        "a": "the same reply",
+        "b": "the same reply"
+      },
+      "expect": {
+        "equal": true
+      }
+    },
+    {
+      "name": "U10-mixed-ends",
+      "input": {
+        "a": {
+          "utf8_hex": "0a200a2068656c6c6f0a200a"
+        },
+        "b": "hello"
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "trim-u0020-lf": false
+        }
+      }
+    },
+    {
+      "name": "U10-crlf-and-trim",
+      "input": {
+        "a": {
+          "utf8_hex": "0d0a20206669727374206c696e650d0a7365636f6e6420200d0a"
+        },
+        "b": {
+          "utf8_hex": "6669727374206c696e650a7365636f6e64"
+        }
+      },
+      "expect": {
+        "equal": true,
+        "without": {
+          "crlf-and-cr-to-lf": false,
+          "trim-u0020-lf": false
+        }
+      }
+    },
+    {
+      "name": "U11-letter",
+      "input": {
+        "a": "abc",
+        "b": "abd"
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-case",
+      "input": {
+        "a": "Abc",
+        "b": "abc"
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-tab-for-space",
+      "input": {
+        "a": {
+          "utf8_hex": "610962"
+        },
+        "b": "a b"
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-no-break-space-for-space",
+      "input": {
+        "a": {
+          "utf8_hex": "61c2a062"
+        },
+        "b": "a b"
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-nfc-nfd",
+      "input": {
+        "a": {
+          "utf8_hex": "636166c3a9"
+        },
+        "b": {
+          "utf8_hex": "63616665cc81"
+        }
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-trailing-tab",
+      "input": {
+        "a": {
+          "utf8_hex": "7809"
+        },
+        "b": "x"
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-line-for-space",
+      "input": {
+        "a": {
+          "utf8_hex": "610a62"
+        },
+        "b": "a b"
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-blank-line",
+      "input": {
+        "a": {
+          "utf8_hex": "610a0a62"
+        },
+        "b": {
+          "utf8_hex": "610a62"
+        }
+      },
+      "expect": {
+        "equal": false
+      }
+    },
+    {
+      "name": "U11-leading-no-break-space",
+      "input": {
+        "a": {
+          "utf8_hex": "c2a078"
+        },
+        "b": "x"
+      },
+      "expect": {
+        "equal": false
+      }
+    }
+  ]
+}

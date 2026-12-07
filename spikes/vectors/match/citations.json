@@ -1,0 +1,382 @@
+{
+  "about": "docs/contracts/match.md section 3",
+  "contract": "match",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U12-in-a-sentence",
+      "input": {
+        "reply": "See record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869."
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-alone",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-in-parentheses",
+      "input": {
+        "reply": "(record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869)"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-in-a-link",
+      "input": {
+        "reply": "[the note](record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869)"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-in-angle-brackets",
+      "input": {
+        "reply": "<record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869>"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-in-underscores",
+      "input": {
+        "reply": "_record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869_"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-path-after",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869/part"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-beside-other-scripts",
+      "input": {
+        "reply": {
+          "utf8_hex": "e8a68be381a67265636f72643a2f2f7368613235363a39613532316630393261636639656134393163373537363837323262623365336138373734386533323733623331363466346239643665613761643837383639e38082"
+        }
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U12-on-its-own-line",
+      "input": {
+        "reply": {
+          "utf8_hex": "536f75726365733a0d0a7265636f72643a2f2f7368613235363a396135323166303932616366396561343931633735373638373232626233653361383737343865333237336233313634663462396436656137616438373836390d0a"
+        }
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ]
+      }
+    },
+    {
+      "name": "U13-upper-case-hex",
+      "input": {
+        "reply": "record://sha256:9A521F092ACF9EA491C75768722BB3E3A87748E3273B3164F4B9D6EA7AD87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "lowercase-hex": [
+            "sha256:9A521F092ACF9EA491C75768722BB3E3A87748E3273B3164F4B9D6EA7AD87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-one-upper-case-digit",
+      "input": {
+        "reply": "record://sha256:9A521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "lowercase-hex": [
+            "sha256:9A521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-63-digits",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad8786 end"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-65-digits",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869a"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "ends-after-the-id": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-letter-after",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869g"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "ends-after-the-id": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-digit-after",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad878697"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "ends-after-the-id": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-letter-before",
+      "input": {
+        "reply": "xrecord://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "scheme-starts-here": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-hyphen-before",
+      "input": {
+        "reply": "my-record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "scheme-starts-here": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-plus-before",
+      "input": {
+        "reply": "a+record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "scheme-starts-here": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-dot-before",
+      "input": {
+        "reply": "a.record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "scheme-starts-here": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-scheme-in-capitals",
+      "input": {
+        "reply": "RECORD://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-algorithm-in-capitals",
+      "input": {
+        "reply": "record://SHA256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-one-slash",
+      "input": {
+        "reply": "record:/sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-other-algorithm",
+      "input": {
+        "reply": "record://sha512:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-no-algorithm",
+      "input": {
+        "reply": "record://9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-bare-id",
+      "input": {
+        "reply": "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-space-inside",
+      "input": {
+        "reply": "record://sha256: 9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
+      "name": "U13-run-together",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869record://sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "ends-after-the-id": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ],
+          "scheme-starts-here": [
+            "sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U14-repeated",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869 and again record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ],
+        "without": {
+          "once-each": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869",
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U14-first-citation-order",
+      "input": {
+        "reply": "record://sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6, then record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869, then record://sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+      },
+      "expect": {
+        "cited": [
+          "sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6",
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+        ],
+        "without": {
+          "once-each": [
+            "sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6",
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869",
+            "sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U14-comma-between",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869,record://sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+      },
+      "expect": {
+        "cited": [
+          "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869",
+          "sha256:e731dbafe4061f37e96667a703f8d96d68573cb5a4466684f4e38459a05943a6"
+        ]
+      }
+    },
+    {
+      "name": "U14-none",
+      "input": {
+        "reply": "No citation here."
+      },
+      "expect": {
+        "cited": []
+      }
+    }
+  ]
+}

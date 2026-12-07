@@ -1,0 +1,1441 @@
+{
+  "about": "docs/contracts/match.md section 4",
+  "contract": "match",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U15-one-text",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": "Hello there"
+          }
+        ]
+      },
+      "expect": {
+        "view": "Hello there",
+        "word_count": "2"
+      }
+    },
+    {
+      "name": "U15-as-captured",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": {
+              "utf8_hex": "612020620d0a6320"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "612020620d0a6320"
+        },
+        "word_count": "3"
+      }
+    },
+    {
+      "name": "U15-two-texts",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": "first"
+          },
+          {
+            "form": "text",
+            "text": "second"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "66697273740a7365636f6e64"
+        },
+        "word_count": "2",
+        "without": {
+          "line-between-pieces": "firstsecond"
+        }
+      }
+    },
+    {
+      "name": "U15-empty-text-kept",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": ""
+          },
+          {
+            "form": "text",
+            "text": "second"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "0a7365636f6e64"
+        },
+        "word_count": "1",
+        "without": {
+          "line-between-pieces": "second"
+        }
+      }
+    },
+    {
+      "name": "U15-no-parts",
+      "input": {
+        "parts": []
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0"
+      }
+    },
+    {
+      "name": "U15-json-shaped-text",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": "{\"key\": \"value\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"key\": \"value\"}",
+        "word_count": "2"
+      }
+    },
+    {
+      "name": "U16-nested-object",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"outer\": {\"inner\": \"deep value\", \"n\": 3}, \"label\": \"top\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "646565702076616c75650a746f70"
+        },
+        "word_count": "3",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "6f757465720a696e6e65720a646565702076616c75650a6e0a6c6162656c0a746f70"
+          },
+          "numbers-left-out": {
+            "utf8_hex": "646565702076616c75650a330a746f70"
+          },
+          "line-between-pieces": "deep valuetop"
+        }
+      }
+    },
+    {
+      "name": "U16-keys-in-order",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"b\": \"second key first\", \"a\": {\"z\": \"inner\", \"y\": \"last\"}}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "7365636f6e64206b65792066697273740a696e6e65720a6c617374"
+        },
+        "word_count": "5",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "620a7365636f6e64206b65792066697273740a610a7a0a696e6e65720a790a6c617374"
+          },
+          "line-between-pieces": "second key firstinnerlast"
+        }
+      }
+    },
+    {
+      "name": "U16-array-of-objects",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[{\"k\": \"v1\"}, {\"k\": \"v2\"}]"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "76310a7632"
+        },
+        "word_count": "2",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "6b0a76310a6b0a7632"
+          },
+          "line-between-pieces": "v1v2"
+        }
+      }
+    },
+    {
+      "name": "U17-array-of-numbers",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[1, 2, 3.5, -4e2, 0, 1E+3]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0",
+        "without": {
+          "numbers-left-out": {
+            "utf8_hex": "310a320a332e350a2d3465320a300a31452b33"
+          }
+        }
+      }
+    },
+    {
+      "name": "U17-nested-arrays",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[\"alpha\", [\"beta\", [\"gamma\"]]]"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "616c7068610a626574610a67616d6d61"
+        },
+        "word_count": "3",
+        "without": {
+          "line-between-pieces": "alphabetagamma"
+        }
+      }
+    },
+    {
+      "name": "U17-literals",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[true, false, null, \"x\"]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "x",
+        "word_count": "1",
+        "without": {
+          "literals-left-out": {
+            "utf8_hex": "747275650a66616c73650a6e756c6c0a78"
+          }
+        }
+      }
+    },
+    {
+      "name": "U17-numbers-beside-strings",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"count\": 12, \"items\": [\"one\", 2, \"three\"]}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "6f6e650a7468726565"
+        },
+        "word_count": "2",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "636f756e740a6974656d730a6f6e650a7468726565"
+          },
+          "numbers-left-out": {
+            "utf8_hex": "31320a6f6e650a320a7468726565"
+          },
+          "line-between-pieces": "onethree"
+        }
+      }
+    },
+    {
+      "name": "U18-line-feed-escape",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"text\": \"line one\\nline two\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "6c696e65206f6e650a6c696e652074776f"
+        },
+        "word_count": "4",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "746578740a6c696e65206f6e650a6c696e652074776f"
+          },
+          "unescaped": "line one\\nline two"
+        }
+      }
+    },
+    {
+      "name": "U18-latin-escape",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"text\": \"caf\\u00e9 ol\\u00e9\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "636166c3a9206f6cc3a9"
+        },
+        "word_count": "2",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "746578740a636166c3a9206f6cc3a9"
+          },
+          "unescaped": "caf\\u00e9 ol\\u00e9"
+        }
+      }
+    },
+    {
+      "name": "U18-escape-in-capitals",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"\\u00C9T\\u00C9\""
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "c38954c389"
+        },
+        "word_count": "1",
+        "without": {
+          "unescaped": "\\u00C9T\\u00C9"
+        }
+      }
+    },
+    {
+      "name": "U18-surrogate-pair",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"\\ud83d\\ude00 smile\""
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "f09f988020736d696c65"
+        },
+        "word_count": "1",
+        "without": {
+          "unescaped": "\\ud83d\\ude00 smile"
+        }
+      }
+    },
+    {
+      "name": "U18-short-escapes",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"q\\\" b\\\\ s\\/ t\\t f\\f b\\b r\\r\""
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "712220625c20732f20740920660c20620820720d"
+        },
+        "without": {
+          "unescaped": "q\\\" b\\\\ s\\/ t\\t f\\f b\\b r\\r"
+        }
+      }
+    },
+    {
+      "name": "U18-crlf-escape-kept",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"a\\r\\nb\""
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "610d0a62"
+        },
+        "word_count": "2",
+        "without": {
+          "unescaped": "a\\r\\nb"
+        }
+      }
+    },
+    {
+      "name": "U18-escaped-key",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"k\\u0065y\": \"v\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "v",
+        "word_count": "1",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "6b65790a76"
+          }
+        }
+      }
+    },
+    {
+      "name": "U19-number",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "42"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0",
+        "without": {
+          "numbers-left-out": "42"
+        }
+      }
+    },
+    {
+      "name": "U19-true",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "true"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0",
+        "without": {
+          "literals-left-out": "true"
+        }
+      }
+    },
+    {
+      "name": "U19-null",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "null"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0",
+        "without": {
+          "literals-left-out": "null"
+        }
+      }
+    },
+    {
+      "name": "U19-empty-object",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0"
+      }
+    },
+    {
+      "name": "U19-empty-array",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0"
+      }
+    },
+    {
+      "name": "U19-empty-containers",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\": [], \"b\": {}, \"c\": [[], {}]}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "610a620a63"
+          }
+        }
+      }
+    },
+    {
+      "name": "U19-between-texts",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": "before"
+          },
+          {
+            "form": "json",
+            "text": "[1, 2]"
+          },
+          {
+            "form": "text",
+            "text": "after"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "6265666f72650a6166746572"
+        },
+        "word_count": "2",
+        "without": {
+          "numbers-left-out": {
+            "utf8_hex": "6265666f72650a310a320a6166746572"
+          },
+          "line-between-pieces": "beforeafter"
+        }
+      }
+    },
+    {
+      "name": "U20-trailing-comma",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\": \"b\",}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"a\": \"b\",}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-single-quotes",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{'a': 'b'}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{'a': 'b'}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-unclosed",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\": \"b\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"a\": \"b\"",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-byte-order-mark",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "efbbbf7b2261223a202262227d"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "efbbbf7b2261223a202262227d"
+        },
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-lone-high-surrogate",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"\\ud800\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "\"\\ud800\"",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-lone-low-surrogate",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"\\udc00\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "\"\\udc00\"",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-high-then-not-low",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"\\ud800\\u0041\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "\"\\ud800\\u0041\"",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-not-a-number",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[NaN]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[NaN]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-infinity",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[Infinity]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[Infinity]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-comment",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\": \"b\"} // note"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"a\": \"b\"} // note",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-leading-zero",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[01]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[01]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-two-values",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"a\" \"b\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "\"a\" \"b\"",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-bad-escape",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"\\x41\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "\"\\x41\"",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-raw-tab-in-string",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "2261096222"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "2261096222"
+        },
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-raw-line-feed-in-string",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "22610a6222"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "22610a6222"
+        },
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-empty",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": ""
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0"
+      }
+    },
+    {
+      "name": "U20-only-whitespace",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "   "
+          }
+        ]
+      },
+      "expect": {
+        "view": "   ",
+        "word_count": "0",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-form-feed",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "5b0c2261225d"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "5b0c2261225d"
+        },
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-no-break-space",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "5bc2a02261225d"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "5bc2a02261225d"
+        },
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-bad-numbers",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[1.]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[1.]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-fraction-without-integer",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[.5]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[.5]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-plus-sign",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[+1]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[+1]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-bare-minus",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[-]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[-]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-empty-exponent",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[1e]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[1e]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-missing-colon",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\" \"b\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"a\" \"b\"}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-number-key",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{1: \"a\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{1: \"a\"}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-missing-comma",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[\"a\" \"b\"]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[\"a\" \"b\"]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-stray-close",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-wrong-close",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\": \"b\"]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"a\": \"b\"]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-short-literal",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "tru"
+          }
+        ]
+      },
+      "expect": {
+        "view": "tru",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-literal-in-capitals",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "True"
+          }
+        ]
+      },
+      "expect": {
+        "view": "True",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-text-after",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[\"a\"]x"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[\"a\"]x",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-unquoted-key",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{a: \"b\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{a: \"b\"}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-backslash-at-end",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"abc\\"
+          }
+        ]
+      },
+      "expect": {
+        "view": "\"abc\\",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U21-long-string",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "repeat": [
+                [
+                  "[\"",
+                  "1"
+                ],
+                [
+                  "word ",
+                  "30000"
+                ],
+                [
+                  "\"]",
+                  "1"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "repeat": [
+            [
+              "word ",
+              "30000"
+            ]
+          ]
+        },
+        "word_count": "30000"
+      }
+    },
+    {
+      "name": "U22-repeated-key",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"k\": \"first\", \"k\": \"second\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "66697273740a7365636f6e64"
+        },
+        "word_count": "2",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "6b0a66697273740a6b0a7365636f6e64"
+          },
+          "line-between-pieces": "firstsecond"
+        }
+      }
+    },
+    {
+      "name": "U22-deep-nesting",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "repeat": [
+                [
+                  "[",
+                  "10000"
+                ],
+                [
+                  "\"deep\"",
+                  "1"
+                ],
+                [
+                  "]",
+                  "10000"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": "deep",
+        "word_count": "1"
+      }
+    },
+    {
+      "name": "U22-huge-numbers",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[1e400, -1e-400, 123456789012345678901234567890, \"kept\"]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "kept",
+        "word_count": "1",
+        "without": {
+          "numbers-left-out": {
+            "utf8_hex": "31653430300a2d31652d3430300a3132333435363738393031323334353637383930313233343536373839300a6b657074"
+          }
+        }
+      }
+    },
+    {
+      "name": "U22-every-whitespace",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "20090d0a7b20226122203a09226222202c0a2263223a5b205d207d200d0a"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": "b",
+        "word_count": "1",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "610a620a63"
+          }
+        }
+      }
+    },
+    {
+      "name": "U22-top-level-string",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "\"just this\""
+          }
+        ]
+      },
+      "expect": {
+        "view": "just this",
+        "word_count": "2"
+      }
+    },
+    {
+      "name": "U22-empty-strings",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[\"\", \"x\", \"\"]"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "0a780a"
+        },
+        "word_count": "1",
+        "without": {
+          "line-between-pieces": "x"
+        }
+      }
+    },
+    {
+      "name": "U22-empty-key-and-value",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"\": \"\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "",
+        "word_count": "0",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "0a"
+          }
+        }
+      }
+    },
+    {
+      "name": "U22-raw-non-ascii",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "226e61c3af766520e697a5e69cac20f09f988022"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "6e61c3af766520e697a5e69cac20f09f9880"
+        },
+        "word_count": "3"
+      }
+    },
+    {
+      "name": "U22-delete-character",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": {
+              "utf8_hex": "22617f6222"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "617f62"
+        }
+      }
+    },
+    {
+      "name": "U23-tool-call-and-result",
+      "input": {
+        "parts": [
+          {
+            "form": "text",
+            "text": "Run the tests"
+          },
+          {
+            "form": "json",
+            "text": "{\"command\": \"cargo test\", \"cwd\": \"/tmp/x\"}"
+          },
+          {
+            "form": "json",
+            "text": "{\"exit\": 0, \"stdout\": \"ok 12 passed\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "52756e207468652074657374730a636172676f20746573740a2f746d702f780a6f6b20313220706173736564"
+        },
+        "word_count": "10",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "52756e207468652074657374730a636f6d6d616e640a636172676f20746573740a6377640a2f746d702f780a657869740a7374646f75740a6f6b20313220706173736564"
+          },
+          "numbers-left-out": {
+            "utf8_hex": "52756e207468652074657374730a636172676f20746573740a2f746d702f780a300a6f6b20313220706173736564"
+          },
+          "line-between-pieces": "Run the testscargo test/tmp/xok 12 passed"
+        }
+      }
+    },
+    {
+      "name": "U23-unparsed-beside-parsed",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"a\": \"kept\"}"
+          },
+          {
+            "form": "json",
+            "text": "{broken"
+          },
+          {
+            "form": "text",
+            "text": "end"
+          }
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "6b6570740a7b62726f6b656e0a656e64"
+        },
+        "word_count": "3",
+        "without": {
+          "keys-left-out": {
+            "utf8_hex": "610a6b6570740a7b62726f6b656e0a656e64"
+          },
+          "line-between-pieces": "kept{brokenend",
+          "bytes-if-unparsed": {
+            "utf8_hex": "6b6570740a656e64"
+          }
+        }
+      }
+    }
+  ]
+}
