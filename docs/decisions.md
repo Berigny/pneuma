@@ -2,6 +2,14 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-07
+
+### Defaults taken
+
+Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault. Question 1, the licence, still waits for the owner.
+
+- **Record kinds and field names** (question 2, for F2.1; frozen at gate D): the 22 kinds of foundation 3.3, one `schema.ref` and lane per kind, `@1` versions, ASCII-only profile data, decimal strings for every number. The kinds' tables are in `schemas/pneuma/`, and the contract's readings in [contracts/profile.md](contracts/profile.md), "Readings".
+
 ## 2026-12-06
 
 - **Name.** Pneuma, for the app and its repository. The profile ids begin `pneuma` and are fixed before the first vault (design section 12).
