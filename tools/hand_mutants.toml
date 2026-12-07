@@ -110,6 +110,22 @@ old = ".all(|r| r.body.iter().any(|a| rests(a, &checked)))"
 new = ".any(|r| r.body.iter().any(|a| rests(a, &checked)))"
 test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
 
+# The shipped-set test's repair of a removal the checker refuses
+# (docs/contracts/reason.md, reading 62): a conflict left unranked may stay
+# undecided, the least change. Dropping it instead lets a pair that decides
+# nothing pass removal.
+
+[[mutant]]
+name = "a removal's repair drops an unranked conflict"
+file = "crates/pneuma-rules/tests/shipped.rs"
+old = '''for c in &mut spec.conflicts {
+                        if &c.id == id {
+                            c.may_be_undecided = true;
+                        }
+                    }'''
+new = "spec.conflicts.retain(|c| &c.id != id);"
+test = { package = "pneuma-rules", target = "shipped", name = "an_outranking_pair_that_decides_nothing_fails_removal" }
+
 # The draft rule sets (foundation step F1.5): each changes one line of a
 # file under rules/, and the shipped-set test that compares each case's held
 # atoms with the design's, or the one that pins the parameters, must fail.

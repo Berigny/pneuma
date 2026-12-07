@@ -11,7 +11,8 @@
 //! - Removing any one rule, overturn condition, conflict or outranking pair
 //!   changes the held atoms, undecided records or error of some case, a
 //!   removal the checker refuses being run on its repair (contract 7.1,
-//!   X12, and reading 62); a rule that decides nothing is found so.
+//!   X12, and reading 62); a rule or an outranking pair that decides
+//!   nothing is found so.
 //! - No order of any list changes a set's hash or any case's run, trace
 //!   and why-not answers included: each list alone in every order or in
 //!   seeded orders (contract, reading 32), and every list at once.
@@ -567,6 +568,55 @@ fn a_removal_that_leaves_a_conflict_on_a_given_predicate_is_judged() {
     assert_eq!(check(&with), []);
     assert!(!check(&with.without(&PartId::Rule("mark-disputed".to_string()))).is_empty());
     assert_eq!(idle_parts(&with, &cases("standing")), Vec::<String>::new());
+}
+
+#[test]
+fn an_outranking_pair_that_decides_nothing_fails_removal() {
+    // A rule that no case fires, ranked last in the recall set's abstain
+    // order by one outranking pair. Removing the pair leaves the rule
+    // unranked under `abstain-first`, so the checker refuses the removal;
+    // the repair lets that conflict stay undecided, the least change
+    // (reading 62), and the other reasons keep their order, so no case
+    // changes. The pair decides nothing and is found so. A repair that
+    // dropped the conflict instead would let several abstain reasons hold
+    // in the L8 cases, and judge the pair live.
+    let rs = load("recall");
+    let mut s = Spec::of(&rs, rs.limits());
+    // Out of scope and an unknown place beside an erased record: the cases
+    // that hold both reasons skip no record, so none meets this body.
+    let body = vec![
+        Atom::new(["out_of_scope"].map(String::from)),
+        Atom::new(["unknown_place"].map(String::from)),
+        Atom::new(["state", "?r", "erased"].map(String::from)),
+    ];
+    s.rules.push((
+        Rule {
+            id: "abstain-dead".to_string(),
+            kind: RuleKind::Default,
+            head: Atom::new(["abstain", "unknown-terms"].map(String::from)),
+            body: body.iter().cloned().collect(),
+        },
+        body,
+    ));
+    s.outranks.push(Outranks {
+        higher: "abstain-no-match".to_string(),
+        lower: "abstain-dead".to_string(),
+    });
+    let with = parse_toml(&render(&s)).unwrap();
+    assert_eq!(check(&with), []);
+    let pair = PartId::Outranks {
+        higher: "abstain-no-match".to_string(),
+        lower: "abstain-dead".to_string(),
+    };
+    let refused: Vec<Lint> = check(&with.without(&pair)).iter().map(|f| f.lint).collect();
+    assert_eq!(refused, [Lint::UnrankedConflict]);
+    assert_eq!(
+        idle_parts(&with, &cases("recall")),
+        [
+            "outranks:abstain-no-match>abstain-dead",
+            "rule:abstain-dead"
+        ]
+    );
 }
 
 /// The lists whose order carries no meaning, each permuted alone with the
