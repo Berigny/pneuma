@@ -26,9 +26,8 @@ mod common;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
-use common::{cases, cer, name, records, root};
+use common::{cases, cer, name, records, root, Scratch};
 use evidence_core::{canon, object, time};
 use pneuma_profile::{deterministic_at, seal, Kind};
 use serde_json::{json, Value};
@@ -102,31 +101,6 @@ fn node() -> Option<String> {
         return None;
     }
     Some(node)
-}
-
-/// A scratch folder of this test's own, removed when dropped.
-struct Scratch(PathBuf);
-
-impl Scratch {
-    fn new(label: &str) -> Scratch {
-        static N: AtomicUsize = AtomicUsize::new(0);
-        let n = N.fetch_add(1, Ordering::SeqCst);
-        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
-            "pneuma-profile-node-{label}-{}-{n}",
-            std::process::id()
-        ));
-        if dir.exists() {
-            std::fs::remove_dir_all(&dir).unwrap();
-        }
-        std::fs::create_dir_all(&dir).unwrap();
-        Scratch(dir)
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
 }
 
 /// The crate's ids and canonical texts of every O case, and its `at` for

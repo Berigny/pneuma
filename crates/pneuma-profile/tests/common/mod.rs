@@ -10,6 +10,7 @@
 #![allow(clippy::unwrap_used)]
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use evidence_core::json::{self, Value as Cer};
 use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType};
@@ -141,4 +142,28 @@ pub fn hex(bytes: &[u8]) -> String {
 /// The bytes a `utf8_hex` carrier holds.
 pub fn carried(v: &Value) -> Vec<u8> {
     unhex(v["utf8_hex"].as_str().expect("a utf8_hex carrier"))
+}
+
+/// A scratch folder of a test's own under Cargo's test temp folder,
+/// removed when dropped.
+pub struct Scratch(pub PathBuf);
+
+impl Scratch {
+    pub fn new(label: &str) -> Scratch {
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let n = N.fetch_add(1, Ordering::SeqCst);
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("pneuma-profile-{label}-{}-{n}", std::process::id()));
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
+        std::fs::create_dir_all(&dir).unwrap();
+        Scratch(dir)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }

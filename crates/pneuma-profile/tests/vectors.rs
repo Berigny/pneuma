@@ -22,7 +22,9 @@ mod common;
 
 use std::collections::BTreeSet;
 
-use common::{carried, cases, cer, hex, name, read_json, record_named, records, root, unhex};
+use common::{
+    carried, cases, cer, hex, name, read_json, record_named, records, root, unhex, Scratch,
+};
 use evidence_core::canon;
 use evidence_core::json::{self, Value as Cer};
 use evidence_core::object;
@@ -128,20 +130,37 @@ fn t3_t4_t16_the_kinds_table_and_constants_are_o10s() {
 fn git_never_converts_a_schema_files_line_endings() {
     // Each schema file's bytes are hashed into every id of its kind, so a
     // checkout with core.autocrlf set must still hold them as committed.
-    for kind in Kind::ALL {
-        let path = format!("schemas/pneuma/{kind}@1.json");
+    // The committed .gitattributes is read by git in a repository of its
+    // own, so the test holds in a copy without .git, as cargo-mutants
+    // makes, and no one's own git settings take part.
+    let dir = Scratch::new("attributes");
+    std::fs::copy(root().join(".gitattributes"), dir.0.join(".gitattributes")).unwrap();
+    let git = |args: &[&str]| {
         let out = std::process::Command::new("git")
             .arg("-C")
-            .arg(root())
-            .args(["check-attr", "text", "--", &path])
+            .arg(&dir.0)
+            .args(args)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("HOME", &dir.0)
+            .env("XDG_CONFIG_HOME", &dir.0)
             .output()
             .expect("git runs");
-        assert!(out.status.success(), "git check-attr {path}");
+        assert!(out.status.success(), "git {args:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    git(&["init", "-q"]);
+    for kind in Kind::ALL {
+        let path = format!("schemas/pneuma/{kind}@1.json");
         assert_eq!(
-            String::from_utf8(out.stdout).unwrap(),
+            git(&["check-attr", "text", "--", &path]),
             format!("{path}: text: unset\n")
         );
     }
+    // Only the schemas: a file elsewhere keeps git's own handling.
+    assert_eq!(
+        git(&["check-attr", "text", "--", "docs/design.md"]),
+        "docs/design.md: text: unspecified\n"
+    );
 }
 
 #[test]
