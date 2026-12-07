@@ -2,6 +2,8 @@
 //! (`docs/contracts/grades.md`):
 //!
 //! - section 1.1: `Item::ALL` and each item's factor;
+//! - section 3: `Grade::ALL` and `Level::ALL` ascending in their derived
+//!   order, the grades as the contract lists them;
 //! - "Conformance": `GradeError::ALL` in its order, each with a case that
 //!   gives it;
 //! - "Ablation": `FinalStep::ALL` and `WindowRule::ALL` in its order, each
@@ -26,7 +28,7 @@ use std::collections::BTreeMap;
 use common::{cases, code, compiled, contract, grade, int, levels, name, table, uint, windows};
 use pneuma_grade::{
     counted_grade, final_grade, final_grade_without, recall_state_without, ticks_without,
-    FinalStep, Grade, GradeError, History, Item, Standing, WindowRule,
+    FinalStep, Grade, GradeError, History, Item, Level, Standing, WindowRule,
 };
 use pneuma_profile::period_of;
 use pneuma_rules::{run, Atom};
@@ -134,6 +136,32 @@ fn section_1_1_lists_every_item_with_its_factor() {
         assert_eq!(Item::from_name(i.name()), Some(i));
     }
     assert_eq!(Item::from_name("Object"), None);
+}
+
+#[test]
+fn section_3_orders_the_grades_and_the_levels_lowest_first() {
+    // `<` compares grades and levels by their declared order, so the
+    // derived order must be the contract's, Thin below Disputed included.
+    let text = contract();
+    let line = text
+        .lines()
+        .find_map(|l| l.strip_prefix("- Grades in DSS's order, lowest first: "))
+        .unwrap();
+    let listed: Vec<String> = line
+        .split_once('.')
+        .unwrap()
+        .0
+        .split(", ")
+        .map(str::to_lowercase)
+        .collect();
+    let ours: Vec<&str> = Grade::ALL.iter().map(|g| g.name()).collect();
+    assert_eq!(listed, ours);
+    assert!(Grade::ALL.windows(2).all(|w| w[0] < w[1]));
+    assert!(Grade::Thin < Grade::Disputed && Grade::Disputed < Grade::Established);
+    assert!(Level::ALL.windows(2).all(|w| w[0] < w[1]));
+    for (n, l) in Level::ALL.into_iter().enumerate() {
+        assert_eq!(l.value(), n as u8);
+    }
 }
 
 #[test]

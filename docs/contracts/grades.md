@@ -19,7 +19,7 @@ This contract fixes the grade of design 5 in plain code (foundation section 3.3,
 | `spikes/vectors/grades/claims.json` | The numbers in "Claims", the checks of readings 7 and 8, the windows and the standing set's hash, the demotion order (T15) and the float scan (T21). |
 | `crates/pneuma-grade/` | The crate (F2.5): section 10's shape, with no normal dependency but `thiserror`. |
 | `crates/pneuma-grade/tests/vectors.rs` | Every case of the six files through the crate; each final case's standing run through the shipped standing set over its facts; T9's times to periods through the profile; every claim recomputed, T21's scan included. |
-| `crates/pneuma-grade/tests/contract.rs` | Section 1.1's table, the Code and Part tables, removal of every part, and section 4.4's table recomputed under the three readings. |
+| `crates/pneuma-grade/tests/contract.rs` | Section 1.1's table, section 3.1's grade order against `Grade::ALL` with the derived order ascending (Thin below Disputed) and `Level::ALL` ascending, the Code and Part tables, removal of every part, and section 4.4's table recomputed under the three readings. |
 | `crates/pneuma-grade/tests/props.rs` | Section 9's properties with `proptest`, fade ticks against a count made period by period, and the widths at the ends of `i64` and `u64`. |
 
 Every count, age, tick, period and record id in these files is a JSON string. Levels, display values, scores and tiers are small JSON numbers.
@@ -388,7 +388,7 @@ F2.5 adds five entries to `tools/hand_mutants.toml`, named `a decay window moved
 - `python3 tools/make_grades_vectors.py` asserts everything the Files table lists and writes 314 cases in six files, in about a second.
 - `tools/ref/tests/test_grades.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS's truth table was compared once, as section 8 records.
-- F2.5: the crate's tests read every case of the six files: `tests/vectors.rs` checks each case's output and runs the shipped standing set over each `final.json` case's facts; `tests/contract.rs` checks section 1.1, "Conformance" and "Ablation" against the crate's `ALL` lists and errors, and recomputes section 4.4's table under the three readings through the shipped set; `tests/props.rs` runs section 9's properties.
+- F2.5: the crate's tests read every case of the six files: `tests/vectors.rs` checks each case's output and runs the shipped standing set over each `final.json` case's facts; `tests/contract.rs` checks section 1.1, section 3.1's grade order, "Conformance" and "Ablation" against the crate's `ALL` lists and errors, and recomputes section 4.4's table under the three readings through the shipped set; `tests/props.rs` runs section 9's properties.
 - F2.5: `cargo mutants -p pneuma-grade` first missed three mutants, each `&&` to `||` in `intact_count`, since `claim-reading-8-intact-values` checked only the set of values; the claim's test now checks that each of the 64 check combinations gives 0 exactly when one of the four checks fails, and a rerun of the whole crate caught all three ("cargo-mutants").
 
 ## Readings
