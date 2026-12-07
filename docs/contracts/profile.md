@@ -318,7 +318,7 @@ Foundation 2.3 checks ids and canonical bytes against CER's JavaScript `objectId
 
 ### 12.2 Tests
 
-- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 65 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys.
+- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 67 refused objects, 11 `at` values, 14 times, 25 lanes and 19 keys.
 - **T19.** The crate's ids, canonical texts and `at` values equal CER's JavaScript's, in the script; and CER's, written back to `node.json`, equal the crate's, in the test.
 - **T20.** The script refuses the crate's file with an id, a canonical text or an `at` changed, or an O case left out, and then writes no `node.json`; and it refuses a CER checkout with a tracked file changed, or at another commit with the same files.
 
@@ -356,7 +356,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | B9 | a human with `on_behalf_of`; an agent on behalf of the service | `on-behalf-of` |
 | B10 | no fraction; six fraction digits | `at-form` |
 | B11 | a turn with a prev | `prev-not-allowed` |
-| B12 | a blob kind with inline content, or a `uri`; a data kind with a blob | `content-form` |
+| B12 | a blob kind with JSON media and inline content; a blob kind with a `uri`; a data kind with a blob; a data kind with JSON media and no inline content | `content-form` |
 | B13 | `capture/0` beside `pneuma/0`; no ext; `pneuma/1` only | `ext-keys` |
 | B14 | a turn without `path`; an act without `with` | `missing-field` |
 | B15 | an extra field; an extra screen class | `unknown-field`, at the object that holds it |
@@ -369,7 +369,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | B22 | an uppercase record id, address `b27`, `2/4`, `1/0`, a 65-character name, a 30-hex key | `bad-format` |
 | B23 | two prompts; no reason for a link; a fold of one version | `list-size` |
 | B24 | hits out of order; a repeated hit; prev out of order | `list-order` |
-| B25 | a rule-set record whose hash, set, or subject differs | `rules-mismatch` |
+| B25 | a rule-set record whose hash, set, subject or stored set's engine differs | `rules-mismatch` |
 | B26 | six problems in one turn; a turn whose `prev` is out of order | all of them, sorted by rule then pointer: `prev-not-allowed` and `list-order` for the second |
 
 ### Time and lanes
@@ -421,7 +421,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | K9 | session `ab` and turn `c`, then `a` and `bc` | two keys |
 | K10 | ids that are not ASCII, as `utf8_hex` | the message and key |
 | K11 | a 31-byte id key | `short-key` |
-| K12 | a 31-byte witness hash | `bad-witness-hash` |
+| K12 | a 31-byte witness hash; a 33-byte one | `bad-witness-hash` |
 | K13 | an empty client event id | a key unlike K1's and K2's |
 | K14 | another id key | another key |
 | K15 | another path | another key |
@@ -466,12 +466,12 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 
 ## How this was checked
 
-- `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 179 cases in under a second.
-- `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 65 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
+- `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 182 cases in under a second.
+- `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 67 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
 - `tools/ref/tests/test_profile.py` checks the reference's own pieces: the time functions at their edges, the pointer escapes, the rule order and the key layout.
 - `cargo test -p pneuma-profile` (F2.2): `tests/vectors.rs` compares the crate with every vector, and CER's `object::check` and `compute_id` accept every sealed object with the same id; `tests/props.rs` redraws fields of the 45 records, reading each field's form from the schema files apart from the crate, and checks that typed to bytes to `check_profile` is the identity, that a change to any one field changes the id (every redrawable field of every record, and drawn ones), that a decimal field refuses leading zeros, signs, values above 2^53 − 1 and a JSON number at its own pointer alone, and that `"10"` stays a string in the bytes, in CER's value and in the record; `tests/api.rs` checks each kind's table against its file, the run stamp both ways, the error codes and T17.
 - `cargo mutants -p pneuma-profile` (F2.2): the result is under "Mutants".
-- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at `/home/user/cer_centr` and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 65 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
+- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at `/home/user/cer_centr` and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 67 refused objects, 11 `at` values, 14 times, 25 lanes and 19 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
 - `cargo test -p pneuma-profile --test node` (F2.3), debug and release: T18 to T20.
 
 ## Readings

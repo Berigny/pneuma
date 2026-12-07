@@ -403,6 +403,12 @@ P0 = profile.PROFILE
 INL = ("content", "inline")
 
 
+def rehash_rules(obj):
+    """Set a rule-set record's profile hash to its inline set's digest, as
+    mutate sets content.hash, so the hashes still agree."""
+    obj[E][P0]["hash"] = canon.digest(obj["content"]["inline"])
+
+
 def bad_specs():
     """(name, record, change, [(code, where)]) for every refused case."""
     data = "/ext/pneuma~10"
@@ -443,6 +449,8 @@ def bad_specs():
         ("B12-uri", TURN, put("content", "uri", "blob:1"), [("content-form", "/content")]),
         ("B12-blob-for-data", EXAMPLES["act"], put("content", {"media_type": profile.BLOB_MEDIA, "hash": h("b")}),
          [("content-form", "/content")]),
+        # JSON media with no inline content: only the inline clause refuses it.
+        ("B12-no-inline", EXAMPLES["act"], drop(*INL), [("content-form", "/content")]),
         ("B13-ext-keys", TURN, put(E, "capture/0", {}), [("ext-keys", "/ext")]),
         ("B13-no-ext", EXAMPLES["act"], drop(E), [("ext-keys", "/ext")]),
         ("B13-other-version", EXAMPLES["act"], put(E, {"pneuma/1": {}}), [("ext-keys", "/ext")]),
@@ -488,6 +496,10 @@ def bad_specs():
         ("B25-set", RULES_REC, both(put(E, P0, "set", "pneuma-rules-other/0"),
                                     put("subject", "key", "pneuma-rules-other/0")), [("rules-mismatch", data)]),
         ("B25-subject", RULES_REC, put("subject", "key", "pneuma-rules-other/0"), [("rules-mismatch", data)]),
+        # The stored set names another engine; both hashes are its own, so
+        # only the engine disagrees.
+        ("B25-engine", RULES_REC, both(put(*INL, "engine", "pneuma-reason/1"), rehash_rules),
+         [("rules-mismatch", data)]),
         ("B26-several", TURN, both(put("op", "update"), put("at", "2026-12-07T09:15:02.25Z"),
                                    put(E, P0, "client", ""), put(E, P0, "words", "1"),
                                    put(E, P0, "labels", ["turn-id", "client"]), drop(E, P0, "flags")),
@@ -706,6 +718,7 @@ def build_idem():
                   turn="ターン".encode(), path="display-hook", delivery=("event", "év".encode())),
         idem_case("K11-short-key", ID_KEY[:31], "turn", delivery=("event", b"client-event-9"), **t),
         idem_case("K12-witness-length", ID_KEY, "turn", delivery=("witness", witness_hash("reply a")[:31]), **t),
+        idem_case("K12-witness-long", ID_KEY, "turn", delivery=("witness", witness_hash("reply a") + b"\x00"), **t),
         idem_case("K13-empty-event", ID_KEY, "turn", delivery=("event", b""), **t),
         idem_case("K14-other-key", hashlib.sha256(b"pneuma-synthetic-id-key-2").digest(), "turn",
                   delivery=("event", b"client-event-9"), **t),
@@ -726,7 +739,8 @@ def build_idem():
     require(key("K13-empty-event") not in (key("K1-event"), key("K2-witness")), "an empty event id is a value")
     require(key("K14-other-key") != key("K1-event") and key("K15-path") != key("K1-event"), "key and path count")
     require(by["K11-short-key"].get("error") == "short-key", "K11")
-    require(by["K12-witness-length"].get("error") == "bad-witness-hash", "K12")
+    require(by["K12-witness-length"].get("error") == "bad-witness-hash", "K12: 31 bytes")
+    require(by["K12-witness-long"].get("error") == "bad-witness-hash", "K12: 33 bytes")
     k1 = split_message(bytes.fromhex(by["K1-event"]["expect"]["message_hex"]))
     require(k1 == [b"turn", b"claude-code", b"client-session-7", b"client-turn-3", b"hook-stop", b"event",
                    b"client-event-9"], "K1: the layout")

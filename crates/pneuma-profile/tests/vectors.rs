@@ -246,7 +246,7 @@ fn pairs(problems: &[pneuma_profile::Problem]) -> Vec<(String, String)> {
 #[test]
 fn t9_every_bad_case_gives_exactly_its_problems() {
     let bad = bad_cases();
-    assert_eq!(bad.len(), 65);
+    assert_eq!(bad.len(), 67);
     for (n, object, want) in &bad {
         // CER accepts the sealed object: the profile check alone refuses it.
         let sealed = object::seal(object);
@@ -370,7 +370,7 @@ fn t14_every_lane() {
 #[test]
 fn t15_every_idempotency_key() {
     let all = cases("idem.json");
-    assert_eq!(all.len(), 18);
+    assert_eq!(all.len(), 19);
     for case in all {
         let n = name(&case);
         let input = &case["input"];

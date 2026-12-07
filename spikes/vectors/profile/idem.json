@@ -336,6 +336,25 @@
       "error": "bad-witness-hash"
     },
     {
+      "name": "K12-witness-long",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "witness_hex": "1446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac00"
+        }
+      },
+      "error": "bad-witness-hash"
+    },
+    {
       "name": "K13-empty-event",
       "input": {
         "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
