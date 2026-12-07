@@ -13,7 +13,7 @@
 
 use std::path::PathBuf;
 
-use pneuma_grade::{Grade, Level, Levels, RecallState, Windows};
+use pneuma_grade::{final_grade, Grade, Level, Levels, RecallState, Standing, Windows};
 use pneuma_rules::{compile, parse_toml, Compiled, RuleSet};
 use serde_json::Value;
 
@@ -202,4 +202,42 @@ pub fn rule_set(name: &str) -> RuleSet {
 /// A shipped rule set, compiled.
 pub fn compiled(name: &str) -> Compiled {
     compile(rule_set(name)).unwrap_or_else(|f| panic!("{name}: {f:?}"))
+}
+
+/// Question 5's sixth reading and the two stricter ones (contract section
+/// 4.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reading {
+    /// The cap before the mark: `thin(t)` from the grade counted and
+    /// capped.
+    Default,
+    /// The lowest level before the cap: `thin(t)` from the counted grade.
+    LowestLevel,
+    /// The cap wins: `thin(t)` only for an uncapped record counted Thin.
+    CapWins,
+}
+
+impl Reading {
+    /// The three, the vectors' first.
+    pub const ALL: [Reading; 3] = [Reading::Default, Reading::LowestLevel, Reading::CapWins];
+}
+
+/// Whether plain code writes `thin(t)` for a record a contradiction names,
+/// under each reading: the one fact that differs between them, written
+/// from the two grades `final_grade` returns beside the final one. The
+/// crate's tests write `thin(t)` only through this.
+pub fn thin_fact(counted: Grade, cap: bool, reading: Reading) -> bool {
+    let graded = final_grade(
+        counted,
+        &Standing {
+            cap,
+            ..Standing::default()
+        },
+    )
+    .unwrap();
+    match reading {
+        Reading::Default => graded.capped == Grade::Thin,
+        Reading::LowestLevel => graded.counted == Grade::Thin,
+        Reading::CapWins => graded.counted == Grade::Thin && !cap,
+    }
 }

@@ -24,7 +24,7 @@ mod common;
 
 use std::sync::LazyLock;
 
-use common::compiled;
+use common::{compiled, thin_fact, Reading};
 use pneuma_grade::{
     counted_grade, final_grade, levels, recall_state, ticks, ticks_without, Counts, Factor, Grade,
     GradeError, History, Item, RecallState, Standing, WindowRule, Windows,
@@ -80,9 +80,6 @@ fn history() -> impl Strategy<Value = History> {
         })
 }
 
-/// Question 5's sixth reading and the two stricter ones (section 4.4).
-const READINGS: [&str; 3] = ["default", "lowest-level", "cap-wins"];
-
 /// The final grade of a record counted `counted`, with or without a
 /// standing supersession, beside a contradiction that stands or not: the
 /// facts plain code writes, run through the shipped standing set, with the
@@ -92,30 +89,17 @@ fn final_through_the_set(
     cap: bool,
     contradiction: bool,
     supersession: bool,
-    reading: &str,
+    reading: Reading,
 ) -> Grade {
     // Made-up record ids, in the form the set's record arguments take.
     let id = |c: char| format!("sha256:{}", c.to_string().repeat(64));
     let (t, n, s) = (id('1'), id('2'), id('3'));
     let (t, n, s) = (t.as_str(), n.as_str(), s.as_str());
-    let graded = final_grade(
-        counted,
-        &Standing {
-            cap,
-            ..Standing::default()
-        },
-    )
-    .unwrap();
     let mut f = STANDING.facts();
     if contradiction {
         f.insert(Atom::new(["contradicts", n, t])).unwrap();
         f.insert(Atom::new(["maker_established", n])).unwrap();
-        let thin = match reading {
-            "default" => graded.capped == Grade::Thin,
-            "lowest-level" => graded.counted == Grade::Thin,
-            _ => graded.counted == Grade::Thin && !cap,
-        };
-        if thin {
+        if thin_fact(counted, cap, reading) {
             f.insert(Atom::new(["thin", t])).unwrap();
         }
     }
@@ -167,7 +151,7 @@ proptest! {
         c in counts(8),
         cap in any::<bool>(),
         contradiction in any::<bool>(),
-        reading in proptest::sample::select(READINGS.to_vec()),
+        reading in proptest::sample::select(Reading::ALL.to_vec()),
     ) {
         let counted = counted_grade(&levels(&c));
         let plain = final_through_the_set(counted, cap, contradiction, false, reading);

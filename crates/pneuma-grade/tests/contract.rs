@@ -25,7 +25,10 @@ mod common;
 
 use std::collections::BTreeMap;
 
-use common::{cases, code, compiled, contract, grade, int, levels, name, table, uint, windows};
+use common::{
+    cases, code, compiled, contract, grade, int, levels, name, table, thin_fact, uint, windows,
+    Reading,
+};
 use pneuma_grade::{
     counted_grade, final_grade, final_grade_without, recall_state_without, ticks_without,
     FinalStep, Grade, GradeError, History, Item, Level, Standing, WindowRule,
@@ -306,37 +309,6 @@ fn removing_any_part_changes_some_case_and_each_seam_ignores_the_others_parts() 
     }
 }
 
-/// Question 5's sixth reading and the two stricter ones (section 4.4).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Reading {
-    /// The cap before the mark: `thin(t)` from the grade counted and
-    /// capped.
-    Default,
-    /// The lowest level before the cap: `thin(t)` from the counted grade.
-    LowestLevel,
-    /// The cap wins: `thin(t)` only for an uncapped record counted Thin.
-    CapWins,
-}
-
-/// Whether plain code writes `thin(t)` for a record a contradiction names,
-/// under each reading: the one fact that differs between them, written
-/// from the two grades `final_grade` returns beside the final one.
-fn thin_fact(counted: Grade, cap: bool, reading: Reading) -> bool {
-    let graded = final_grade(
-        counted,
-        &Standing {
-            cap,
-            ..Standing::default()
-        },
-    )
-    .unwrap();
-    match reading {
-        Reading::Default => graded.capped == Grade::Thin,
-        Reading::LowestLevel => graded.counted == Grade::Thin,
-        Reading::CapWins => graded.counted == Grade::Thin && !cap,
-    }
-}
-
 /// A final case's grade under a reading: its facts with `thin(t)` written
 /// as the reading writes it, run through the shipped standing set.
 fn under(case: &Value, reading: Reading) -> String {
@@ -373,13 +345,12 @@ fn under(case: &Value, reading: Reading) -> String {
 
 #[test]
 fn section_4_4_lists_exactly_the_cases_a_stricter_reading_changes() {
-    let readings = [Reading::Default, Reading::LowestLevel, Reading::CapWins];
     let mut changed = Vec::new();
     for case in cases("final.json") {
         if case["input"].get("facts").is_none() {
             continue;
         }
-        let got: Vec<String> = readings.iter().map(|r| under(&case, *r)).collect();
+        let got: Vec<String> = Reading::ALL.iter().map(|r| under(&case, *r)).collect();
         // The default reading is the vectors'.
         assert_eq!(
             got[0],

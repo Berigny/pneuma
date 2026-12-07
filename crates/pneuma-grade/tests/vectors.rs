@@ -29,7 +29,8 @@ mod common;
 use std::collections::BTreeSet;
 
 use common::{
-    cases, compiled, count, grade, int, levels, levels_json, name, root, tier_json, uint, windows,
+    cases, compiled, count, grade, int, levels, levels_json, name, root, thin_fact, tier_json,
+    uint, windows, Reading,
 };
 use evidence_core::time::{self, Timestamp};
 use pneuma_grade::{
@@ -246,7 +247,8 @@ fn each_final_standing_is_the_standing_sets_over_its_facts() {
     // A case's demoted and disputed are what the shipped set concludes over
     // the facts it carries (reading 9), and its fact thin(t), where a
     // contradiction names t, is plain code's: written from the grade
-    // counted and capped (reading 6, the one switch of section 4.4).
+    // counted and capped (reading 6, the one switch of section 4.4), by
+    // the shared thin_fact under the default reading.
     let set = compiled("standing");
     let mut ran = 0;
     for case in cases("final.json") {
@@ -275,16 +277,8 @@ fn each_final_standing_is_the_standing_sets_over_its_facts() {
             }
             f.insert(Atom::new(parts)).unwrap();
         }
-        let capped = final_grade(
-            counted_of(input),
-            &Standing {
-                cap: s.cap,
-                ..Standing::default()
-            },
-        )
-        .unwrap()
-        .capped;
-        assert_eq!(thin, contradicted && capped == Grade::Thin, "{n}: thin(t)");
+        let written = thin_fact(counted_of(input), s.cap, Reading::Default);
+        assert_eq!(thin, contradicted && written, "{n}: thin(t)");
         let done = run(&f).unwrap();
         assert!(done.undecided().is_empty(), "{n}");
         let held = done.held();
