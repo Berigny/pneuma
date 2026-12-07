@@ -445,7 +445,7 @@ fates = [["overturned", "repeat-path"]]
 
 [[case]]
 name = "V7-second-paste-both-ways"
-about = "a hook-captured reply and two pastes of it in one batch, with every match plain code writes: the capture and the first paste are each other's witness, the second paste is the capture's witness and a repeat of the paste path, and two pastes are no witness of each other"
+about = "a hook-captured reply and two pastes of it in one batch, with every match plain code writes: the capture and the first paste are each other's witness, the capture is the second paste's witness, the second paste, a repeat of the paste path, is no witness of the capture, and two pastes are no witness of each other"
 facts = [
   ["copy_match", "@r", "@w"],
   ["copy_match", "@r", "@w2"],
