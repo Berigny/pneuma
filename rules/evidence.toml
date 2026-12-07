@@ -23,17 +23,26 @@ engine = "pneuma-reason/0"
 [enums]
 how = ["quote", "id"]
 tool = ["web-fetch", "web-search", "outside-tool", "shell", "file-read", "file-edit"]
+norm = ["crlf-and-cr-to-lf", "collapse-u0020", "trim-u0020-lf"]
 
 # The quote rule's limits, which plain code applies when it finds a quote:
 # at least min_words words, in fewer than max_other other records of the
 # read scope. A day, for repeats that count once per record per day. The
 # tool kinds that bring outside content, which plain code reads when it
-# writes taint. No rule reads these.
+# writes taint. The two normalisations, which plain code applies before it
+# compares bytes: a quote is found in the compare normalisation of the
+# reply and the record, and a copy equals its reply after the witness
+# normalisation (design 5). Their steps: CRLF and lone CR become LF, each
+# run of U+0020 becomes one, and U+0020 and LF are trimmed at both ends,
+# the trim last; nothing else, so no case folding and no NFC or NFD. No
+# rule reads these, and a change to any is a new version of this set.
 [params]
 min_words = 12
 max_other = 3
 day_secs = 86400
 taint_sources = { enum = "tool", values = ["web-fetch", "web-search", "outside-tool"] }
+compare_norm = { enum = "norm", values = ["crlf-and-cr-to-lf", "collapse-u0020"] }
+witness_norm = { enum = "norm", values = ["crlf-and-cr-to-lf", "collapse-u0020", "trim-u0020-lf"] }
 
 # A run decides the uses of one reply batch.
 [limits]
@@ -41,10 +50,10 @@ max_facts = 100000
 max_candidates = 100000
 max_held = 100000
 
-# Reply x quotes a span of record y that meets the quote rule. Like a
-# citation by id, a quote counts only when y verifies at x's write (design
-# 3: a verified citation's source verifies at write), so its rules read
-# verified(y) too.
+# Reply x quotes a span of record y that meets the quote rule, found after
+# the compare normalisation, compare_norm. Like a citation by id, a quote
+# counts only when y verifies at x's write (design 3: a verified citation's
+# source verifies at write), so its rules read verified(y) too.
 [[predicate]]
 name = "quote_match"
 args = ["record", "record"]
@@ -62,7 +71,8 @@ name = "verified"
 args = ["record"]
 origin = "checked"
 
-# Copy w equals reply r after the witness normalisation.
+# Copy w equals reply r in bytes after the witness normalisation,
+# witness_norm.
 [[predicate]]
 name = "copy_match"
 args = ["record", "record"]

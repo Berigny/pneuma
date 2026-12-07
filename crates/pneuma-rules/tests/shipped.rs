@@ -15,8 +15,8 @@
 //! - No order of any list changes a set's hash or any case's run, trace
 //!   and why-not answers included: each list alone in every order or in
 //!   seeded orders (contract, reading 32), and every list at once.
-//! - The decay windows, the evidence set's quote rule and taint sources and
-//!   the place set's type list are the design's.
+//! - The decay windows, the evidence set's quote rule, taint sources and
+//!   normalisations, and the place set's type list are the design's.
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -885,15 +885,29 @@ fn list(enum_name: &str, values: &[&str]) -> Param {
 #[test]
 fn the_evidence_and_place_parameters_are_the_design_s() {
     // The quote rule: at least 12 words, in fewer than 3 other records of
-    // the read scope; repeats count once per record per day; and the tool
-    // kinds that bring outside content (design 5; contract, reading 46).
+    // the read scope; repeats count once per record per day; the tool kinds
+    // that bring outside content (design 5; contract, reading 46); and the
+    // two normalisations, CRLF and lone CR to LF and runs of U+0020 to one
+    // for quotes, and the same with U+0020 and LF trimmed at both ends for
+    // witnesses (design 5; foundation 12, question 8; reading 65).
     let want = BTreeMap::from([
+        (
+            "compare_norm".to_string(),
+            list("norm", &["collapse-u0020", "crlf-and-cr-to-lf"]),
+        ),
         ("day_secs".to_string(), Param::Integer(86_400)),
         ("max_other".to_string(), Param::Integer(3)),
         ("min_words".to_string(), Param::Integer(12)),
         (
             "taint_sources".to_string(),
             list("tool", &["outside-tool", "web-fetch", "web-search"]),
+        ),
+        (
+            "witness_norm".to_string(),
+            list(
+                "norm",
+                &["collapse-u0020", "crlf-and-cr-to-lf", "trim-u0020-lf"],
+            ),
         ),
     ]);
     assert_eq!(load("evidence").params(), &want);
