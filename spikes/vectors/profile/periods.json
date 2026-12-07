@@ -1,0 +1,175 @@
+{
+  "about": "docs/contracts/profile.md section 7",
+  "contract": "profile",
+  "version": "1",
+  "cases": [
+    {
+      "name": "D1-zero",
+      "input": {
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      "expect": {
+        "secs": "0",
+        "nanos": "0",
+        "period": "0",
+        "day": "0"
+      }
+    },
+    {
+      "name": "D2-last-of-first",
+      "input": {
+        "at": "1970-01-04T23:59:59.999Z"
+      },
+      "expect": {
+        "secs": "345599",
+        "nanos": "999000000",
+        "period": "0",
+        "day": "3"
+      }
+    },
+    {
+      "name": "D3-first-of-second",
+      "input": {
+        "at": "1970-01-05T00:00:00.000Z"
+      },
+      "expect": {
+        "secs": "345600",
+        "nanos": "0",
+        "period": "1",
+        "day": "4"
+      }
+    },
+    {
+      "name": "D4-minus-one",
+      "input": {
+        "at": "1969-12-31T23:59:59.000Z"
+      },
+      "expect": {
+        "secs": "-1",
+        "nanos": "0",
+        "period": "-1",
+        "day": "-1"
+      }
+    },
+    {
+      "name": "D5-minus-period",
+      "input": {
+        "at": "1969-12-28T00:00:00.000Z"
+      },
+      "expect": {
+        "secs": "-345600",
+        "nanos": "0",
+        "period": "-1",
+        "day": "-4"
+      }
+    },
+    {
+      "name": "D6-minus-period-one",
+      "input": {
+        "at": "1969-12-27T23:59:59.000Z"
+      },
+      "expect": {
+        "secs": "-345601",
+        "nanos": "0",
+        "period": "-2",
+        "day": "-5"
+      }
+    },
+    {
+      "name": "D7-day-end",
+      "input": {
+        "at": "1970-01-01T23:59:59.999999999Z"
+      },
+      "expect": {
+        "secs": "86399",
+        "nanos": "999999999",
+        "period": "0",
+        "day": "0"
+      }
+    },
+    {
+      "name": "D8-day-start",
+      "input": {
+        "at": "1970-01-02T00:00:00Z"
+      },
+      "expect": {
+        "secs": "86400",
+        "nanos": "0",
+        "period": "0",
+        "day": "1"
+      }
+    },
+    {
+      "name": "D9-minus-day",
+      "input": {
+        "at": "1969-12-31T00:00:00.000Z"
+      },
+      "expect": {
+        "secs": "-86400",
+        "nanos": "0",
+        "period": "-1",
+        "day": "-1"
+      }
+    },
+    {
+      "name": "D10-minus-day-one",
+      "input": {
+        "at": "1969-12-30T23:59:59.000Z"
+      },
+      "expect": {
+        "secs": "-86401",
+        "nanos": "0",
+        "period": "-1",
+        "day": "-2"
+      }
+    },
+    {
+      "name": "D11-year-zero",
+      "input": {
+        "at": "0000-01-01T00:00:00.000Z"
+      },
+      "expect": {
+        "secs": "-62167219200",
+        "nanos": "0",
+        "period": "-179882",
+        "day": "-719528"
+      }
+    },
+    {
+      "name": "D12-year-max",
+      "input": {
+        "at": "9999-12-31T23:59:59.999Z"
+      },
+      "expect": {
+        "secs": "253402300799",
+        "nanos": "999000000",
+        "period": "733224",
+        "day": "2932896"
+      }
+    },
+    {
+      "name": "D13-leap-day",
+      "input": {
+        "at": "2028-02-29T12:00:00.000Z"
+      },
+      "expect": {
+        "secs": "1835438400",
+        "nanos": "0",
+        "period": "5310",
+        "day": "21243"
+      }
+    },
+    {
+      "name": "D14-today",
+      "input": {
+        "at": "2026-12-07T09:15:00.123456Z"
+      },
+      "expect": {
+        "secs": "1796634900",
+        "nanos": "123456000",
+        "period": "5198",
+        "day": "20794"
+      }
+    }
+  ]
+}

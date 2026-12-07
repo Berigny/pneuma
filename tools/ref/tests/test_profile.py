@@ -1,0 +1,175 @@
+"""The profile's reference and generator (docs/contracts/profile.md)."""
+
+import json
+import unittest
+
+import make_profile_vectors as gen
+from ref import ROOT, canon, profile
+
+CONTRACT = ROOT / "docs" / "contracts" / "profile.md"
+BUILT = {}
+
+
+def build():
+    """The generator's files, built once for the whole module."""
+    if not BUILT:
+        BUILT.update(gen.build())
+    return dict(BUILT)
+
+
+def t(text):
+    return profile.parse_at(text)
+
+
+class TimeTest(unittest.TestCase):
+    def test_parse_reads_cer_forms(self):
+        self.assertEqual(t("1970-01-01T00:00:00Z"), (0, 0))
+        self.assertEqual(t("1970-01-01T00:00:00.5Z"), (0, 500_000_000))
+        self.assertEqual(t("1969-12-31T23:59:59.000000001Z"), (-1, 1))
+
+    def test_parse_refuses_what_cer_refuses(self):
+        for text in ("2026-02-29T00:00:00Z", "2026-13-01T00:00:00Z", "2026-12-07T24:00:00Z",
+                     "2026-12-07T09:15:00.1234567890Z", "2026-12-07 09:15:00Z", "2026-12-07T09:15:60Z"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                profile.parse_at(text)
+
+    def test_civil_round_trip_at_the_edges(self):
+        for days in (-719_528, -1, 0, 1, 20_794, 2_932_896):
+            self.assertEqual(profile.days_from_civil(*profile.civil_from_days(days)), days)
+
+    def test_rounding_carries(self):
+        self.assertEqual(profile.ceil_millis((0, 999_999_001)), (1, 0))
+        self.assertEqual(profile.ceil_millis((5, 2_000_000)), (5, 2_000_000))
+        self.assertEqual(profile.truncate_millis((0, 1_999_999_999)), (1, 999_000_000))
+        self.assertEqual(profile.format_millis((0, 1_000_000_000)), "1970-01-01T00:00:01.000Z")
+
+    def test_deterministic_at_takes_the_latest(self):
+        read = t("2026-12-07T09:15:00.123456Z")
+        self.assertEqual(profile.deterministic_at(read), "2026-12-07T09:15:00.123Z")
+        self.assertEqual(profile.deterministic_at(read, [t("2026-12-07T09:15:00.1234Z")]),
+                         "2026-12-07T09:15:00.124Z")
+        self.assertEqual(profile.deterministic_at(read, [t("2026-12-07T09:15:00.1Z")]), "2026-12-07T09:15:00.123Z")
+
+    def test_period_and_day_floor(self):
+        for secs, period, day in ((0, 0, 0), (345_599, 0, 3), (345_600, 1, 4), (-1, -1, -1),
+                                  (-345_600, -1, -4), (-345_601, -2, -5), (86_400, 0, 1)):
+            with self.subTest(secs=secs):
+                self.assertEqual((profile.period_of((secs, 0)), profile.day_of((secs, 0))), (period, day))
+
+
+class CheckTest(unittest.TestCase):
+    def setUp(self):
+        self.obj = profile.to_object(gen.TURN, gen.TABLE)
+
+    def test_pointer_escapes(self):
+        self.assertEqual(profile.pointer("ext", "pneuma/0", "a~b", 3), "/ext/pneuma~10/a~0b/3")
+
+    def test_a_valid_object_has_no_problems(self):
+        for kind, rec in gen.EXAMPLES.items():
+            with self.subTest(kind=kind):
+                self.assertEqual(profile.check(profile.to_object(rec, gen.TABLE), gen.TABLE), [])
+
+    def test_type_codes(self):
+        out = []
+        profile.check_value(True, "decimal", "/a", out)
+        profile.check_value(10, "decimal", "/b", out)
+        profile.check_value(None, "decimal", "/c", out)
+        profile.check_value("", "decimal", "/d", out)
+        profile.check_value("010", "decimal", "/e", out)
+        profile.check_value(str(2 ** 53), "decimal", "/f", out)
+        profile.check_value(str(2 ** 53 - 1), "decimal", "/g", out)
+        self.assertEqual(out, [("json-boolean", "/a"), ("json-number", "/b"), ("wrong-type", "/c"),
+                               ("empty-value", "/d"), ("bad-decimal", "/e"), ("bad-decimal", "/f")])
+
+    def test_fraction_in_lowest_terms(self):
+        self.assertTrue(profile.FORMS["fraction"]("0/1"))
+        self.assertTrue(profile.FORMS["fraction"]("3/4"))
+        for bad in ("0/2", "2/4", "1/0", "01/2", "1/-2", "1"):
+            with self.subTest(bad=bad):
+                self.assertFalse(profile.FORMS["fraction"](bad))
+
+    def test_problems_sort_by_rule_then_pointer(self):
+        self.obj["op"] = "create"
+        self.obj["ext"][profile.PROFILE]["client"] = ""
+        self.obj["ext"][profile.PROFILE]["turn"] = ""
+        self.assertEqual(profile.check(self.obj, gen.TABLE),
+                         [("not-assert", "/op"), ("empty-value", "/ext/pneuma~10/client"),
+                          ("empty-value", "/ext/pneuma~10/turn")])
+
+    def test_without_drops_only_its_rule(self):
+        self.obj["op"] = "create"
+        self.obj["at"] = "2026-12-07T09:15:02Z"
+        self.assertEqual(profile.check(self.obj, gen.TABLE, without="at-form"), [("not-assert", "/op")])
+        with self.assertRaises(profile.ProfileError):
+            profile.check(self.obj, gen.TABLE, without="no-such-rule")
+
+    def test_unknown_kind_stops_early(self):
+        self.obj["schema"]["ref"] = "pneuma/turn@2"
+        self.obj["actor"] = dict(gen.AGT)
+        self.assertEqual(profile.check(self.obj, gen.TABLE), [("unknown-kind", "/schema/ref")])
+
+    def test_the_object_does_not_share_the_record(self):
+        self.obj["ext"][profile.PROFILE]["client"] = "other"
+        self.assertEqual(gen.TURN["data"]["client"], "claude-code")
+
+
+class IdemTest(unittest.TestCase):
+    def test_layout(self):
+        message = profile.idem_message(profile.prompt_fields("cursor", b"s", b"p"))
+        self.assertEqual(message, b"pneuma-idem/1\x00" + b"\x00\x00\x00\x06prompt" + b"\x00\x00\x00\x06cursor"
+                         + b"\x00\x00\x00\x01s" + b"\x00\x00\x00\x01p")
+
+    def test_refusals(self):
+        with self.assertRaises(profile.IdemError) as err:
+            profile.idem_key(b"k" * 31, b"m")
+        self.assertEqual(err.exception.code, "short-key")
+        with self.assertRaises(profile.IdemError) as err:
+            profile.turn_fields("other", b"s", b"t", "paste", ("witness", b"w" * 33))
+        self.assertEqual(err.exception.code, "bad-witness-hash")
+        self.assertEqual(len(profile.idem_key(b"k" * 32, b"m")), 64)
+
+
+class SchemaTest(unittest.TestCase):
+    def test_one_file_per_kind_in_layout(self):
+        for kind in profile.KINDS:
+            data = (profile.SCHEMAS / f"{kind}@1.json").read_bytes()
+            with self.subTest(kind=kind):
+                self.assertEqual(canon.layout(json.loads(data)), data.decode())
+                self.assertEqual(gen.TABLE[kind].hash, canon.sha256_hex(data))
+
+    def test_a_schema_in_another_layout_is_refused(self):
+        data = (profile.SCHEMAS / "turn@1.json").read_bytes()
+        with self.assertRaises(profile.ProfileError):
+            profile.load_schema("turn", data.replace(b"\n", b"\r\n"))
+        with self.assertRaises(profile.ProfileError):
+            profile.load_schema("note", data)
+
+
+class GeneratorTest(unittest.TestCase):
+    def test_files_and_case_counts(self):
+        files = build()
+        self.assertEqual(sorted(files), ["at.json", "bad.json", "idem.json", "lanes.json", "objects.json",
+                                         "periods.json"])
+        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 177)
+
+    def test_contract_tables_match(self):
+        markdown = CONTRACT.read_text(encoding="utf-8")
+        self.assertEqual(gen.contract_problems(markdown, build()), [])
+
+    def test_contract_table_drift_is_caught(self):
+        markdown = CONTRACT.read_text(encoding="utf-8")
+        moved = markdown.replace("| 1 | `not-assert` |", "| 1 | `not-asserted` |")
+        self.assertTrue(gen.contract_problems(moved, build()))
+        other = markdown.replace("| `turn` | `self` | `human`, `service` |", "| `turn` | `self` | `service` |")
+        self.assertTrue(gen.contract_problems(other, build()))
+
+    def test_four_negative_cases(self):
+        bad = {c["name"]: [p["error"] for p in c["expect"]["problems"]] for c in build()["bad.json"]["cases"]}
+        self.assertEqual(bad["B17-boolean-count"], ["json-boolean"])
+        self.assertEqual(bad["B16-number-seq"], ["json-number"])
+        self.assertEqual(bad["B18-wrong-type"], ["wrong-type"])
+        self.assertEqual(bad["B19-empty-value"], ["empty-value"])
+
+
+if __name__ == "__main__":
+    unittest.main()

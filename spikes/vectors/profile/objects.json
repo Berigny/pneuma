@@ -1,0 +1,2732 @@
+{
+  "about": "docs/contracts/profile.md section 4",
+  "contract": "profile",
+  "version": "1",
+  "cases": [
+    {
+      "name": "O1-setting",
+      "input": {
+        "record": {
+          "kind": "setting",
+          "subject": {
+            "type": "scope",
+            "key": "ec96e1dd44569f4fbb23b53ccb28e035"
+          },
+          "actor": {
+            "kind": "human",
+            "id": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "client": "claude-code",
+              "applies-to": "project",
+              "capture": "on",
+              "session": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:74f92909936558d2f5c3f1a0a88b7a4cb4f0fcb80eaefbadca8b2edb6eb20f3a\",\"inline\":{\"applies-to\":\"project\",\"capture\":\"on\",\"client\":\"claude-code\",\"session\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:7a151c55a2d45ec5dc0e8b50da9191e4bad42814ca41111b557c5f3ff3220e68\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:1583695ad926fd6c933bdf2a4b0658dd6537449db5e551b4d9f80e36a35b180d\",\"ref\":\"pneuma/setting@1\"},\"subject\":{\"key\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"system\":\"pneuma\",\"type\":\"scope\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:7a151c55a2d45ec5dc0e8b50da9191e4bad42814ca41111b557c5f3ff3220e68",
+        "lane": "assert:pneuma/setting"
+      }
+    },
+    {
+      "name": "O1-prompt",
+      "input": {
+        "record": {
+          "kind": "prompt",
+          "subject": {
+            "type": "self",
+            "key": "6e4fc6890f51e5a230479b370c919835"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:83afe8af86e85a93c8f98c2d62717d6ad32f049433b28434c546d4753f9e5886"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "origin": "person",
+            "labels": [
+              "client",
+              "turn-id"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "1",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:83afe8af86e85a93c8f98c2d62717d6ad32f049433b28434c546d4753f9e5886\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\",\"turn-id\"],\"origin\":\"person\",\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"1\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:606cf1351539a3571622a05110a8373f3f834a4a9cf77c410b458862460e9ea9\",\"ref\":\"pneuma/prompt@1\"},\"subject\":{\"key\":\"6e4fc6890f51e5a230479b370c919835\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330",
+        "lane": "assert:pneuma/prompt"
+      }
+    },
+    {
+      "name": "O1-turn",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O1-next-prompt",
+      "input": {
+        "record": {
+          "kind": "next-prompt",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "prompt": "sha256:2b0f5b089f0965fb3f9bcb90764e397ed4ee5039df880bdbb3eae0391cf1db39"
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:8ba3a4f818cdebbf410558506d826fc693921a43b143885ed82d04f9f7154df1\",\"inline\":{\"prompt\":\"sha256:2b0f5b089f0965fb3f9bcb90764e397ed4ee5039df880bdbb3eae0391cf1db39\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:2f1b76255de3ed6010a326e5e0f08c82564d1036fd18de0d6e17ad459d3101ee\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:8cfb4007be61c290c3e0d85b715632ef6e2459caff4fe77b560308bf8108793a\",\"ref\":\"pneuma/next-prompt@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:2f1b76255de3ed6010a326e5e0f08c82564d1036fd18de0d6e17ad459d3101ee",
+        "lane": "assert:pneuma/next-prompt"
+      }
+    },
+    {
+      "name": "O1-witness",
+      "input": {
+        "record": {
+          "kind": "witness",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "copy": "sha256:3f5e8d1e5707ce71340dfc43d4943fc52fd7220020b91d7c8cb8ea914d489501"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [],
+            "engine": [],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:e7665a3245afb1884f1df280139797fe5b69c5c9463fce594899696fb5793f4d\",\"inline\":{\"copy\":\"sha256:3f5e8d1e5707ce71340dfc43d4943fc52fd7220020b91d7c8cb8ea914d489501\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[]}},\"id\":\"sha256:230a684db845be7870f162e52b42dd9afa985b50af25c885d979cd5470559ebd\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:21152d9d433b224f90be11cec2c7afca748faa189d8567794a9eaf664b50d194\",\"ref\":\"pneuma/witness@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:230a684db845be7870f162e52b42dd9afa985b50af25c885d979cd5470559ebd",
+        "lane": "assert:pneuma/witness"
+      }
+    },
+    {
+      "name": "O1-check",
+      "input": {
+        "record": {
+          "kind": "check",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "check": "quote-match",
+              "record": [
+                "sha256:184e97653f15d30f8282b27adf466188e3f952907d3ea918021336b7445d7228"
+              ]
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:8ad7280ff973156d33f2a6f0672081c200d7d406c01cbf502c9788984948e4d5\",\"inline\":{\"check\":\"quote-match\",\"record\":[\"sha256:184e97653f15d30f8282b27adf466188e3f952907d3ea918021336b7445d7228\"]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"}]}},\"id\":\"sha256:b83861210271809c673f06a21a7d089526d3ffd423b4555fa69cca90587daf83\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:f742aa5542e016b87664a457a1d11826ec4f3936a7beb41c3d28bc212d74ee30\",\"ref\":\"pneuma/check@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:b83861210271809c673f06a21a7d089526d3ffd423b4555fa69cca90587daf83",
+        "lane": "assert:pneuma/check"
+      }
+    },
+    {
+      "name": "O1-use",
+      "input": {
+        "record": {
+          "kind": "use",
+          "subject": {
+            "type": "session",
+            "key": "85de00ed331e583eecc3cba5e02fa052"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "client": "claude-code",
+              "call": "recall",
+              "hits": [
+                "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                "sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff"
+              ],
+              "inferred": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:82309ea8f3fc01432aa4a76160f3f83fdaac8fa407ffed97baa3f106e8a7f513\",\"inline\":{\"call\":\"recall\",\"client\":\"claude-code\",\"hits\":[\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff\"],\"inferred\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:4421c5e6067efd994fd837ad3f137f3d83184a009ecf73291588039ad798f5af\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:b44b1b45e7b86006d1bf14f35e963f7ffb630e6c7db6467b066663b8635d7462\",\"ref\":\"pneuma/use@1\"},\"subject\":{\"key\":\"85de00ed331e583eecc3cba5e02fa052\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:4421c5e6067efd994fd837ad3f137f3d83184a009ecf73291588039ad798f5af",
+        "lane": "assert:pneuma/use"
+      }
+    },
+    {
+      "name": "O1-act",
+      "input": {
+        "record": {
+          "kind": "act",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "human",
+            "id": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "act": "copy",
+              "with": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:2e1cc6185f9f5a5696f1c6fabf7022716dd8e1ddb5c23faaf6dd7e5b04a49fea\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\",\"ref\":\"pneuma/act@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:2e1cc6185f9f5a5696f1c6fabf7022716dd8e1ddb5c23faaf6dd7e5b04a49fea",
+        "lane": "assert:pneuma/act"
+      }
+    },
+    {
+      "name": "O1-place-claim",
+      "input": {
+        "record": {
+          "kind": "place-claim",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "agent",
+            "id": "agent:85de00ed331e583eecc3cba5e02fa052",
+            "on_behalf_of": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "address": [
+                "b1"
+              ],
+              "also": [
+                "b2-s1",
+                "b6"
+              ]
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"agent:85de00ed331e583eecc3cba5e02fa052\",\"kind\":\"agent\",\"on_behalf_of\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:077c3df81d3085c73f8655fde12b49ac131b58ae675956a78c7dc719b74f21fd\",\"inline\":{\"address\":[\"b1\"],\"also\":[\"b2-s1\",\"b6\"]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:7fc5e6195ccb792b6da3387835dedddfdad436a9abe6a2e8a4c9aa25483847e0\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d6f9e0f96078ac0dea4613c99969285ae16e370c7fbec3c97a63ba637ac86169\",\"ref\":\"pneuma/place-claim@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:7fc5e6195ccb792b6da3387835dedddfdad436a9abe6a2e8a4c9aa25483847e0",
+        "lane": "assert:pneuma/place-claim"
+      }
+    },
+    {
+      "name": "O1-retraction",
+      "input": {
+        "record": {
+          "kind": "retraction",
+          "subject": {
+            "type": "record",
+            "key": "sha256:ccb8e69ff24ff7fc506a35d66ac8fce9b90c913a257c37c4d5daa7b432dd8081"
+          },
+          "actor": {
+            "kind": "human",
+            "id": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {}
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\",\"inline\":{},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:05df53cd2d5e64f169b783be7ed473c5514c9c89627056df2104dea6bc1e7a70\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:04ea1bdf28a03ae42fec267d7ebd71f58639cbbf672e30fc8ecb5b5ba8d8d26d\",\"ref\":\"pneuma/retraction@1\"},\"subject\":{\"key\":\"sha256:ccb8e69ff24ff7fc506a35d66ac8fce9b90c913a257c37c4d5daa7b432dd8081\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:05df53cd2d5e64f169b783be7ed473c5514c9c89627056df2104dea6bc1e7a70",
+        "lane": "assert:pneuma/retraction"
+      }
+    },
+    {
+      "name": "O1-note",
+      "input": {
+        "record": {
+          "kind": "note",
+          "subject": {
+            "type": "self",
+            "key": "59d1e8b8e81fcb8c599548726091f9a5"
+          },
+          "actor": {
+            "kind": "agent",
+            "id": "agent:85de00ed331e583eecc3cba5e02fa052",
+            "on_behalf_of": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:f428d21cdd4f9b218366a54f3c2fda3b47352feb047f4ae67bedb24f4638e4d6"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"agent:85de00ed331e583eecc3cba5e02fa052\",\"kind\":\"agent\",\"on_behalf_of\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:f428d21cdd4f9b218366a54f3c2fda3b47352feb047f4ae67bedb24f4638e4d6\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"}}},\"id\":\"sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:52c074953f43e2d79459a0d25871436650d35655cedbd8ff7c0ddfaea91b22c2\",\"ref\":\"pneuma/note@1\"},\"subject\":{\"key\":\"59d1e8b8e81fcb8c599548726091f9a5\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff",
+        "lane": "assert:pneuma/note"
+      }
+    },
+    {
+      "name": "O1-decision",
+      "input": {
+        "record": {
+          "kind": "decision",
+          "subject": {
+            "type": "self",
+            "key": "a25492f1f27531db4b43ecc01ea8c615"
+          },
+          "actor": {
+            "kind": "agent",
+            "id": "agent:85de00ed331e583eecc3cba5e02fa052",
+            "on_behalf_of": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:2106691a9326b57f2f122ef98586ba30b8bd61da15bfbdd4828006e25f5371e2"
+          },
+          "data": {
+            "client": "codex-cli",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"agent:85de00ed331e583eecc3cba5e02fa052\",\"kind\":\"agent\",\"on_behalf_of\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:2106691a9326b57f2f122ef98586ba30b8bd61da15bfbdd4828006e25f5371e2\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"codex-cli\",\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"}}},\"id\":\"sha256:a2632c7697987ac095a7443c35ae485a3c445f91e655985c5a1b30d7d9b347b5\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:e55a3010f5327a2cdf436b2186e7b98ee4326b0a820595d0b5774981d3385116\",\"ref\":\"pneuma/decision@1\"},\"subject\":{\"key\":\"a25492f1f27531db4b43ecc01ea8c615\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:a2632c7697987ac095a7443c35ae485a3c445f91e655985c5a1b30d7d9b347b5",
+        "lane": "assert:pneuma/decision"
+      }
+    },
+    {
+      "name": "O1-supersession",
+      "input": {
+        "record": {
+          "kind": "supersession",
+          "subject": {
+            "type": "self",
+            "key": "5cc87f45c67706463cdbd6c70e3f8e03"
+          },
+          "actor": {
+            "kind": "agent",
+            "id": "agent:85de00ed331e583eecc3cba5e02fa052",
+            "on_behalf_of": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:57391c007068bb321d060d32ade867b46f36b47c23aa2cd456eb910921378ef3"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "target": "sha256:245da9dd65e028e9bfdb34c299531552e37f4b0480dfb83ae5daf4f9f7600a7e"
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"agent:85de00ed331e583eecc3cba5e02fa052\",\"kind\":\"agent\",\"on_behalf_of\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:57391c007068bb321d060d32ade867b46f36b47c23aa2cd456eb910921378ef3\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"target\":\"sha256:245da9dd65e028e9bfdb34c299531552e37f4b0480dfb83ae5daf4f9f7600a7e\"}},\"id\":\"sha256:2f2a94e7af9067fcbc94c9e7f400f2d1bb502696a53ab0985ae33dfb44d90e84\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:2a5e4f545946bf0d940cf7604de0b2f4b174b78e333c81fbd19c8bfc0ae3f671\",\"ref\":\"pneuma/supersession@1\"},\"subject\":{\"key\":\"5cc87f45c67706463cdbd6c70e3f8e03\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:2f2a94e7af9067fcbc94c9e7f400f2d1bb502696a53ab0985ae33dfb44d90e84",
+        "lane": "assert:pneuma/supersession"
+      }
+    },
+    {
+      "name": "O1-contradiction",
+      "input": {
+        "record": {
+          "kind": "contradiction",
+          "subject": {
+            "type": "record",
+            "key": "sha256:245da9dd65e028e9bfdb34c299531552e37f4b0480dfb83ae5daf4f9f7600a7e"
+          },
+          "actor": {
+            "kind": "agent",
+            "id": "agent:85de00ed331e583eecc3cba5e02fa052",
+            "on_behalf_of": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "note": "sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff"
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"agent:85de00ed331e583eecc3cba5e02fa052\",\"kind\":\"agent\",\"on_behalf_of\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:b8a71a7e9db3af8383d96391dd924926b4aa9448337e9acff04b699267438725\",\"inline\":{\"note\":\"sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:50dd1e0af5ea3120a2f65053b8789ecc2c790d641a8a44c367588c9841b53b1b\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:364fcc1006f077249ca671340a02658511be1b9d938db1139ecc9ba67a63fb34\",\"ref\":\"pneuma/contradiction@1\"},\"subject\":{\"key\":\"sha256:245da9dd65e028e9bfdb34c299531552e37f4b0480dfb83ae5daf4f9f7600a7e\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:50dd1e0af5ea3120a2f65053b8789ecc2c790d641a8a44c367588c9841b53b1b",
+        "lane": "assert:pneuma/contradiction"
+      }
+    },
+    {
+      "name": "O1-grade",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b831207289c2949cffb9e04fa85bec934150af145e864b861835571efa622e6f\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O1-link",
+      "input": {
+        "record": {
+          "kind": "link",
+          "subject": {
+            "type": "pair",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9,sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "state": "proposed",
+              "because": [
+                "shared-use"
+              ]
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-links/0",
+                "hash": "sha256:3ab5a898cfea65f5e44be162220a4fe0be536decf0631876380317d281691a58"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:8b4a5d182e4ebbdd2cc54ef5816c53f681a9ef766b6329121fe24501396c8898\",\"inline\":{\"because\":[\"shared-use\"],\"state\":\"proposed\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:3ab5a898cfea65f5e44be162220a4fe0be536decf0631876380317d281691a58\",\"set\":\"pneuma-rules-links/0\"}]}},\"id\":\"sha256:4ff9c5514724ee0aaa6144b4d697b74acc21f8f79d11ab550e6bfb6362f401eb\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:5f6d09a21d8ade8702c4deed90407a8733ecf37b6cbb11da399de2078f822bc8\",\"ref\":\"pneuma/link@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9,sha256:ffb1708a0598a2538fae7d2aa6ed0c17f7222d9503cd8b90c3223a76bb446bff\",\"system\":\"pneuma\",\"type\":\"pair\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:4ff9c5514724ee0aaa6144b4d697b74acc21f8f79d11ab550e6bfb6362f401eb",
+        "lane": "assert:pneuma/link"
+      }
+    },
+    {
+      "name": "O1-fold",
+      "input": {
+        "record": {
+          "kind": "fold",
+          "subject": {
+            "type": "record",
+            "key": "sha256:0627c2ce9148e7d0834dffd48fdba5a67eb43d48589b92fb94b479974a7528b6"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "versions": [
+                "sha256:0627c2ce9148e7d0834dffd48fdba5a67eb43d48589b92fb94b479974a7528b6",
+                "sha256:9c171a4dae536ee1be487f4a5b898916f788f681c411f88de7a052a28f2053a7"
+              ],
+              "carried": "sha256:9c171a4dae536ee1be487f4a5b898916f788f681c411f88de7a052a28f2053a7"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [],
+            "engine": [],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:696c783a6fe45d98a4c58c2251696362e8f391cf8a6d8f86e5faebdaceeb9b0d\",\"inline\":{\"carried\":\"sha256:9c171a4dae536ee1be487f4a5b898916f788f681c411f88de7a052a28f2053a7\",\"versions\":[\"sha256:0627c2ce9148e7d0834dffd48fdba5a67eb43d48589b92fb94b479974a7528b6\",\"sha256:9c171a4dae536ee1be487f4a5b898916f788f681c411f88de7a052a28f2053a7\"]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[]}},\"id\":\"sha256:65a78d7af84c0845acfc3a9d63254ac321291b903007ba21b06ab594e889910c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:937b6b52b67d9b1f1d635a67b3287647a40c05152f0fe06b1d6aae1ec870006d\",\"ref\":\"pneuma/fold@1\"},\"subject\":{\"key\":\"sha256:0627c2ce9148e7d0834dffd48fdba5a67eb43d48589b92fb94b479974a7528b6\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:65a78d7af84c0845acfc3a9d63254ac321291b903007ba21b06ab594e889910c",
+        "lane": "assert:pneuma/fold"
+      }
+    },
+    {
+      "name": "O1-taint",
+      "input": {
+        "record": {
+          "kind": "taint",
+          "subject": {
+            "type": "session",
+            "key": "85de00ed331e583eecc3cba5e02fa052"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "source": "web-fetch",
+              "record": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:96e420b2ae436166a6704bf608fc6576baa118a1963595bbd6571fb073c3ccb5\",\"inline\":{\"record\":[],\"source\":\"web-fetch\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:89e4952a5981345a39aa3f117678b75150f47aad8a9664449bd8f29a40bc2b69\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:3620a521a8d542a8b401aa875c2851439efd89996d7d02505661cb2bbbca207e\",\"ref\":\"pneuma/taint@1\"},\"subject\":{\"key\":\"85de00ed331e583eecc3cba5e02fa052\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:89e4952a5981345a39aa3f117678b75150f47aad8a9664449bd8f29a40bc2b69",
+        "lane": "assert:pneuma/taint"
+      }
+    },
+    {
+      "name": "O1-rules",
+      "input": {
+        "record": {
+          "kind": "rules",
+          "subject": {
+            "type": "set",
+            "key": "pneuma-rules-decay/0"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "id": "pneuma-rules-decay/0",
+              "engine": "pneuma-reason/0",
+              "enums": {},
+              "params": {
+                "thin_rolloff": 1,
+                "disputed_expiry": 2,
+                "fade_every": 7,
+                "fade_out": 3,
+                "period_secs": 345600
+              },
+              "predicates": [],
+              "rules": [],
+              "overturns": [],
+              "conflicts": [],
+              "outranks": [],
+              "limits": {
+                "max_facts": 0,
+                "max_candidates": 0,
+                "max_held": 0
+              }
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "set": "pneuma-rules-decay/0",
+            "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
+            "engine": "pneuma-reason/0"
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"inline\":{\"conflicts\":[],\"engine\":\"pneuma-reason/0\",\"enums\":{},\"id\":\"pneuma-rules-decay/0\",\"limits\":{\"max_candidates\":0,\"max_facts\":0,\"max_held\":0},\"outranks\":[],\"overturns\":[],\"params\":{\"disputed_expiry\":2,\"fade_every\":7,\"fade_out\":3,\"period_secs\":345600,\"thin_rolloff\":1},\"predicates\":[],\"rules\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"engine\":\"pneuma-reason/0\",\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"period\":\"5198\",\"read\":\"41\",\"set\":\"pneuma-rules-decay/0\"}},\"id\":\"sha256:9b3bc9fe7f8e65adb0a606980e5c0d375f12d2f64011a3cd3c95166a64f35d0d\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:e544adea2896873fc329e918f0d930859538dd341af54c0df36d80f63378ed07\",\"ref\":\"pneuma/rules@1\"},\"subject\":{\"key\":\"pneuma-rules-decay/0\",\"system\":\"pneuma\",\"type\":\"set\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:9b3bc9fe7f8e65adb0a606980e5c0d375f12d2f64011a3cd3c95166a64f35d0d",
+        "lane": "assert:pneuma/rules"
+      }
+    },
+    {
+      "name": "O1-idle-run",
+      "input": {
+        "record": {
+          "kind": "idle-run",
+          "subject": {
+            "type": "run",
+            "key": "32735d80b78ff3542cbf04c87dd1add1"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "started",
+              "reason": [],
+              "written": "0",
+              "left": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [],
+            "engine": [],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:6bafd325978da131b996c034fb9710b37a96cab60d280c51179adf3c2cdf16c2\",\"inline\":{\"event\":\"started\",\"left\":\"0\",\"reason\":[],\"written\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[]}},\"id\":\"sha256:800f262b375efebb147d49fdccac2c999d634e259612421531c67aedd16557ae\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:5da134d6641852ba2bd8e4a42a772510d1a11f62178eb01b6369d291c1d51a62\",\"ref\":\"pneuma/idle-run@1\"},\"subject\":{\"key\":\"32735d80b78ff3542cbf04c87dd1add1\",\"system\":\"pneuma\",\"type\":\"run\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:800f262b375efebb147d49fdccac2c999d634e259612421531c67aedd16557ae",
+        "lane": "assert:pneuma/idle-run"
+      }
+    },
+    {
+      "name": "O1-erasure",
+      "input": {
+        "record": {
+          "kind": "erasure",
+          "subject": {
+            "type": "record",
+            "key": "sha256:2fd8d0d7a8aa2d9a9ce4c0a08cac1de0a3b36853ecb94b5c0618068a9082672d"
+          },
+          "actor": {
+            "kind": "human",
+            "id": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "generation": "2",
+              "remains": [
+                "attestations",
+                "checkpoints",
+                "copies",
+                "entry",
+                "events",
+                "exports",
+                "idem-key",
+                "object"
+              ],
+              "removed": [
+                "blob",
+                "data-key",
+                "idem-rows",
+                "index-rows",
+                "similarity"
+              ],
+              "copies": [],
+              "kept": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:4cb1d9414522d264c762f57ce0390e64f7cd23c3a4327f0fde0a5275fd4df7dd\",\"inline\":{\"copies\":[],\"generation\":\"2\",\"kept\":[],\"remains\":[\"attestations\",\"checkpoints\",\"copies\",\"entry\",\"events\",\"exports\",\"idem-key\",\"object\"],\"removed\":[\"blob\",\"data-key\",\"idem-rows\",\"index-rows\",\"similarity\"]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:0b8ba3ff02a9fb95267a4a43dadf9e393f388f9334fe54d57643914758403ac0\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:9d5be26a0e93a7595d0a7bb416c609863ce05ae54585e3c5eb6eec5485686cb6\",\"ref\":\"pneuma/erasure@1\"},\"subject\":{\"key\":\"sha256:2fd8d0d7a8aa2d9a9ce4c0a08cac1de0a3b36853ecb94b5c0618068a9082672d\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:0b8ba3ff02a9fb95267a4a43dadf9e393f388f9334fe54d57643914758403ac0",
+        "lane": "assert:pneuma/erasure"
+      }
+    },
+    {
+      "name": "O1-error",
+      "input": {
+        "record": {
+          "kind": "error",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "error": "limit",
+              "names": [
+                "max_candidates"
+              ],
+              "stage": [
+                "2"
+              ]
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b5bfb07521badf3dcb2a0a4c90e95235186ff59a6be3983a75055dd0cc39631e\",\"inline\":{\"error\":\"limit\",\"names\":[\"max_candidates\"],\"stage\":[\"2\"]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"}]}},\"id\":\"sha256:6fe747349c3f313ae6b6a58fdc7300d579aa75f37d4bb85edfd8720f7fc3a723\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:5a424e7ebb93b69283051655d9ccd71f34dd74e4591cbd6ba4fea42acbf548f9\",\"ref\":\"pneuma/error@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:6fe747349c3f313ae6b6a58fdc7300d579aa75f37d4bb85edfd8720f7fc3a723",
+        "lane": "assert:pneuma/error"
+      }
+    },
+    {
+      "name": "O2-grade-zero",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "0",
+                "intact": "0",
+                "linked": "0",
+                "truth": "0"
+              },
+              "product": "0/1",
+              "counted": "collapsed",
+              "capped": "collapsed",
+              "grade": "collapsed",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:f79935b5643eecb053b816356d465ad31f8a8ba0a59f731cdcd743639122c88e\",\"inline\":{\"capped\":\"collapsed\",\"counted\":\"collapsed\",\"counts\":{\"care\":\"0\",\"intact\":\"0\",\"linked\":\"0\",\"truth\":\"0\"},\"event\":\"written\",\"grade\":\"collapsed\",\"product\":\"0/1\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:a1cb205895e3d487c131729d10c49aa3859c36fbc5b97da8e6e810cda04c6e69\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:a1cb205895e3d487c131729d10c49aa3859c36fbc5b97da8e6e810cda04c6e69",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O2-use-empty",
+      "input": {
+        "record": {
+          "kind": "use",
+          "subject": {
+            "type": "session",
+            "key": "85de00ed331e583eecc3cba5e02fa052"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "client": "claude-code",
+              "call": "recall",
+              "hits": [],
+              "inferred": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:1de5c109772b2860eca41b292ed348778a66b51c52dd1abd5b95e2c17060dd88\",\"inline\":{\"call\":\"recall\",\"client\":\"claude-code\",\"hits\":[],\"inferred\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:546f76e9883541fb172bb458b111b67fb249314dcea291f930fccad8606c7dc7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:b44b1b45e7b86006d1bf14f35e963f7ffb630e6c7db6467b066663b8635d7462\",\"ref\":\"pneuma/use@1\"},\"subject\":{\"key\":\"85de00ed331e583eecc3cba5e02fa052\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:546f76e9883541fb172bb458b111b67fb249314dcea291f930fccad8606c7dc7",
+        "lane": "assert:pneuma/use"
+      }
+    },
+    {
+      "name": "O2-stamp-empty",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [],
+            "engine": [],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b831207289c2949cffb9e04fa85bec934150af145e864b861835571efa622e6f\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[]}},\"id\":\"sha256:c2e873a17ecad443716616114ed24fdd0d03e3b6f27742dd5db9cce370f6bcd8\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:c2e873a17ecad443716616114ed24fdd0d03e3b6f27742dd5db9cce370f6bcd8",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O3-full-stamp",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-standing/0",
+                "hash": "sha256:2bf19afacd28913d08d7c9653b704186572202474ae894cfbc3df07b567e8c4b"
+              },
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-standing/0",
+                "atom": [
+                  "standing",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "thin"
+                ],
+                "rules": [
+                  "by-count",
+                  "thin-cap"
+                ],
+                "overturns": [
+                  "disputed-hold"
+                ]
+              },
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": [
+              "test-model/1"
+            ]
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b831207289c2949cffb9e04fa85bec934150af145e864b861835571efa622e6f\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"standing\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"thin\"],\"overturns\":[\"disputed-hold\"],\"rules\":[\"by-count\",\"thin-cap\"],\"set\":\"pneuma-rules-standing/0\"},{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[\"test-model/1\"],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:2bf19afacd28913d08d7c9653b704186572202474ae894cfbc3df07b567e8c4b\",\"set\":\"pneuma-rules-standing/0\"},{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:24318627296efbe00e2e6331a7bf9cfbf9bd650712ac7f5858fe194a518a83a3\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:24318627296efbe00e2e6331a7bf9cfbf9bd650712ac7f5858fe194a518a83a3",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O4-grade-replaces",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:20:00.000Z",
+          "prev": [
+            "sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a"
+          ],
+          "content": {
+            "inline": {
+              "event": "promoted",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "established",
+              "capped": "established",
+              "grade": "established",
+              "ticks": "1"
+            }
+          },
+          "data": {
+            "read": "57",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:20:00.000Z\",\"content\":{\"hash\":\"sha256:1435bff9fa9df1df4ed8d081958ebd50e2df966c888d4045d825903eb913d963\",\"inline\":{\"capped\":\"established\",\"counted\":\"established\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"promoted\",\"grade\":\"established\",\"product\":\"1/4\",\"ticks\":\"1\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"57\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:6cc1be70f432b17e20379695ed6803727e28eaaa0b82cfaa6db02b2bd2b93150\",\"op\":\"assert\",\"prev\":[\"sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a\"],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:6cc1be70f432b17e20379695ed6803727e28eaaa0b82cfaa6db02b2bd2b93150",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O4-prev-later",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [
+            "sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a"
+          ],
+          "content": {
+            "inline": {
+              "event": "fade-tick",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "1"
+            }
+          },
+          "data": {
+            "read": "40",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b84d83ea69314c9740be65811753e52b3f1fd62d56532386669d59ae67877386\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"fade-tick\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"1\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"40\",\"rules\":[{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:ffbfc917aa9d2d783225893ace76146ea9a3c5a810c90f332c6893a2d10c176d\",\"op\":\"assert\",\"prev\":[\"sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a\"],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:ffbfc917aa9d2d783225893ace76146ea9a3c5a810c90f332c6893a2d10c176d",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O5-ten",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "10"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:4b75a036247b22948b52c12ccfbd03f72d7f6b328ff8a44ad39cab281bbcc5e2\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"10\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:d9da3e53cf7527ef7e77b1354c082d4a894078cc86dbc073bdd1d18a11f39817\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:d9da3e53cf7527ef7e77b1354c082d4a894078cc86dbc073bdd1d18a11f39817",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O6-base",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-subject",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "476b939f192acf164e3fe62df5a026ca"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:2abd135fcecf5fd8d1ca2a4a470f7f25d93173eff8acd130ef357b9f4d1add99\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"476b939f192acf164e3fe62df5a026ca\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:2abd135fcecf5fd8d1ca2a4a470f7f25d93173eff8acd130ef357b9f4d1add99",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-actor",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "human",
+            "id": "human:adde4205c5ad931b6de19bac3d67701c"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:97096c82ba1da509221562d13788963a405d6694c53e00cf8bc346dc4da56578\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:97096c82ba1da509221562d13788963a405d6694c53e00cf8bc346dc4da56578",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-at",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.251Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.251Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:0927bb6c3618e54b6b93e6d7ed71662d490c767e8e36c4960c66553b676dd924\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:0927bb6c3618e54b6b93e6d7ed71662d490c767e8e36c4960c66553b676dd924",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-content",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:d08bafcbd197731de441f5b8892f7f017b24106afc38add9386c1413aec5605b"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:d08bafcbd197731de441f5b8892f7f017b24106afc38add9386c1413aec5605b\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:92c6db2253dfb8b7797d2d9589cd4b07fec0f8402dd40c462bb96d529d525c12\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:92c6db2253dfb8b7797d2d9589cd4b07fec0f8402dd40c462bb96d529d525c12",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-path",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "display-hook",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"display-hook\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:1a2f28187f8d9c5c6530daf88bab9e076b1957bcd65db43fc38544db8aea39e9\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:1a2f28187f8d9c5c6530daf88bab9e076b1957bcd65db43fc38544db8aea39e9",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-client",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "desktop",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"desktop\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:98f639c420ee09b4040ee80bf3cfc110c6329cfa9a0a716ac9b7e522a520381f\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:98f639c420ee09b4040ee80bf3cfc110c6329cfa9a0a716ac9b7e522a520381f",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-prompt",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:5ca92c6f027c17eeac59538fb2850f4169b6fdba005e5ed46c6b43a5f4dc5d51\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:5ca92c6f027c17eeac59538fb2850f4169b6fdba005e5ed46c6b43a5f4dc5d51",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-redacted",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "1",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"1\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:aa944ccc2dc8d98021c00b909c07c8279a4e7dbedca7fb0997237c288fca5c1b\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:aa944ccc2dc8d98021c00b909c07c8279a4e7dbedca7fb0997237c288fca5c1b",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O6-flags",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": [
+              "late"
+            ]
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[\"late\"],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:d0a3070bf4648a30992d4c8c2841e06b8b3387cb2b2da0a19d2924a711066a13\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:d0a3070bf4648a30992d4c8c2841e06b8b3387cb2b2da0a19d2924a711066a13",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O7-decay",
+      "input": {
+        "record": {
+          "kind": "rules",
+          "subject": {
+            "type": "set",
+            "key": "pneuma-rules-decay/0"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "id": "pneuma-rules-decay/0",
+              "engine": "pneuma-reason/0",
+              "enums": {},
+              "params": {
+                "thin_rolloff": 1,
+                "disputed_expiry": 2,
+                "fade_every": 7,
+                "fade_out": 3,
+                "period_secs": 345600
+              },
+              "predicates": [],
+              "rules": [],
+              "overturns": [],
+              "conflicts": [],
+              "outranks": [],
+              "limits": {
+                "max_facts": 0,
+                "max_candidates": 0,
+                "max_held": 0
+              }
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "set": "pneuma-rules-decay/0",
+            "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
+            "engine": "pneuma-reason/0"
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"inline\":{\"conflicts\":[],\"engine\":\"pneuma-reason/0\",\"enums\":{},\"id\":\"pneuma-rules-decay/0\",\"limits\":{\"max_candidates\":0,\"max_facts\":0,\"max_held\":0},\"outranks\":[],\"overturns\":[],\"params\":{\"disputed_expiry\":2,\"fade_every\":7,\"fade_out\":3,\"period_secs\":345600,\"thin_rolloff\":1},\"predicates\":[],\"rules\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"engine\":\"pneuma-reason/0\",\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"period\":\"5198\",\"read\":\"41\",\"set\":\"pneuma-rules-decay/0\"}},\"id\":\"sha256:9b3bc9fe7f8e65adb0a606980e5c0d375f12d2f64011a3cd3c95166a64f35d0d\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:e544adea2896873fc329e918f0d930859538dd341af54c0df36d80f63378ed07\",\"ref\":\"pneuma/rules@1\"},\"subject\":{\"key\":\"pneuma-rules-decay/0\",\"system\":\"pneuma\",\"type\":\"set\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:9b3bc9fe7f8e65adb0a606980e5c0d375f12d2f64011a3cd3c95166a64f35d0d",
+        "lane": "assert:pneuma/rules",
+        "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+      }
+    },
+    {
+      "name": "O8-first",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "ac3aed823eac0321b1b569f8b7423d0e"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O8-second",
+      "input": {
+        "record": {
+          "kind": "turn",
+          "subject": {
+            "type": "self",
+            "key": "dffaccd6aef2c33bc3d76fa20e28dad8"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "hash": "sha256:c7b912a460d0fb48ab98b90bfadab537c8eb7aedc6bce89600e348d398a022fb"
+          },
+          "data": {
+            "client": "claude-code",
+            "scope": "ec96e1dd44569f4fbb23b53ccb28e035",
+            "session": "85de00ed331e583eecc3cba5e02fa052",
+            "turn": "ac3aed823eac0321b1b569f8b7423d0e",
+            "path": "hook-stop",
+            "prompt": [
+              "sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330"
+            ],
+            "previous": [],
+            "labels": [
+              "client"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              },
+              "leftovers": {
+                "bearer": "0",
+                "jwt": "0",
+                "private-key": "0",
+                "provider-key": "0",
+                "secret-assign": "0",
+                "url-userinfo": "0"
+              }
+            },
+            "flags": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:c7b912a460d0fb48ab98b90bfadab537c8eb7aedc6bce89600e348d398a022fb\",\"media_type\":\"application/octet-stream\"},\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"flags\":[],\"labels\":[\"client\"],\"path\":\"hook-stop\",\"previous\":[],\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"screen\":{\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"version\":\"1\"},\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\"}},\"id\":\"sha256:528dda311730e3174a2e1407b098f491f9329579b877653dc891b39a0173f512\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\",\"ref\":\"pneuma/turn@1\"},\"subject\":{\"key\":\"dffaccd6aef2c33bc3d76fa20e28dad8\",\"system\":\"pneuma\",\"type\":\"self\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:528dda311730e3174a2e1407b098f491f9329579b877653dc891b39a0173f512",
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "O9-first",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b831207289c2949cffb9e04fa85bec934150af145e864b861835571efa622e6f\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O9-second",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:00.123Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "41",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:00.123Z\",\"content\":{\"hash\":\"sha256:b831207289c2949cffb9e04fa85bec934150af145e864b861835571efa622e6f\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"41\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:32f79bc133f981b58e0af13b46ae4df0a28715e35b60f06ffca89d75b6970c3a",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O9-later-read",
+      "input": {
+        "record": {
+          "kind": "grade",
+          "subject": {
+            "type": "record",
+            "key": "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:01.000Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "event": "written",
+              "counts": {
+                "care": "1",
+                "intact": "1",
+                "linked": "0",
+                "truth": "1"
+              },
+              "product": "1/4",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "ticks": "0"
+            }
+          },
+          "data": {
+            "read": "42",
+            "period": "5198",
+            "rules": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "hash": "sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8"
+              },
+              {
+                "set": "pneuma-rules-decay/0",
+                "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+              }
+            ],
+            "engine": [
+              "pneuma-reason/0"
+            ],
+            "conclusions": [
+              {
+                "set": "pneuma-rules-evidence/0",
+                "atom": [
+                  "truth_item",
+                  "sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9",
+                  "witness"
+                ],
+                "rules": [
+                  "display-witness"
+                ],
+                "overturns": []
+              }
+            ],
+            "model": []
+          }
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:01.000Z\",\"content\":{\"hash\":\"sha256:b831207289c2949cffb9e04fa85bec934150af145e864b861835571efa622e6f\",\"inline\":{\"capped\":\"thin\",\"counted\":\"thin\",\"counts\":{\"care\":\"1\",\"intact\":\"1\",\"linked\":\"0\",\"truth\":\"1\"},\"event\":\"written\",\"grade\":\"thin\",\"product\":\"1/4\",\"ticks\":\"0\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{\"conclusions\":[{\"atom\":[\"truth_item\",\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"witness\"],\"overturns\":[],\"rules\":[\"display-witness\"],\"set\":\"pneuma-rules-evidence/0\"}],\"engine\":[\"pneuma-reason/0\"],\"model\":[],\"period\":\"5198\",\"read\":\"42\",\"rules\":[{\"hash\":\"sha256:47dc16be50a92972afcdccf72d3b7c7e7ac844de1caa5ab3c60f0d4a0c49f6e8\",\"set\":\"pneuma-rules-evidence/0\"},{\"hash\":\"sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958\",\"set\":\"pneuma-rules-decay/0\"}]}},\"id\":\"sha256:4cb45f5b5a4c786c20d25df29c6306a84a132252c1eeb9ad051569248707dd10\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4\",\"ref\":\"pneuma/grade@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:4cb45f5b5a4c786c20d25df29c6306a84a132252c1eeb9ad051569248707dd10",
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "O10-kinds",
+      "input": {
+        "schemas": "schemas/pneuma"
+      },
+      "expect": {
+        "profile": "pneuma/0",
+        "system": "pneuma",
+        "service": "service:pneuma-ingester",
+        "kinds": [
+          {
+            "kind": "setting",
+            "schema_ref": "pneuma/setting@1",
+            "schema_hash": "sha256:1583695ad926fd6c933bdf2a4b0658dd6537449db5e551b4d9f80e36a35b180d",
+            "lane": "assert:pneuma/setting",
+            "subject": [
+              "scope"
+            ],
+            "actors": [
+              "human",
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "replaces"
+          },
+          {
+            "kind": "prompt",
+            "schema_ref": "pneuma/prompt@1",
+            "schema_hash": "sha256:606cf1351539a3571622a05110a8373f3f834a4a9cf77c410b458862460e9ea9",
+            "lane": "assert:pneuma/prompt",
+            "subject": [
+              "self"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "blob",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "turn",
+            "schema_ref": "pneuma/turn@1",
+            "schema_hash": "sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7",
+            "lane": "assert:pneuma/turn",
+            "subject": [
+              "self"
+            ],
+            "actors": [
+              "human",
+              "service"
+            ],
+            "content": "blob",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "next-prompt",
+            "schema_ref": "pneuma/next-prompt@1",
+            "schema_hash": "sha256:8cfb4007be61c290c3e0d85b715632ef6e2459caff4fe77b560308bf8108793a",
+            "lane": "assert:pneuma/next-prompt",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "witness",
+            "schema_ref": "pneuma/witness@1",
+            "schema_hash": "sha256:21152d9d433b224f90be11cec2c7afca748faa189d8567794a9eaf664b50d194",
+            "lane": "assert:pneuma/witness",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "none"
+          },
+          {
+            "kind": "check",
+            "schema_ref": "pneuma/check@1",
+            "schema_hash": "sha256:f742aa5542e016b87664a457a1d11826ec4f3936a7beb41c3d28bc212d74ee30",
+            "lane": "assert:pneuma/check",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "none"
+          },
+          {
+            "kind": "use",
+            "schema_ref": "pneuma/use@1",
+            "schema_hash": "sha256:b44b1b45e7b86006d1bf14f35e963f7ffb630e6c7db6467b066663b8635d7462",
+            "lane": "assert:pneuma/use",
+            "subject": [
+              "session"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "act",
+            "schema_ref": "pneuma/act@1",
+            "schema_hash": "sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d",
+            "lane": "assert:pneuma/act",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "human"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "place-claim",
+            "schema_ref": "pneuma/place-claim@1",
+            "schema_hash": "sha256:d6f9e0f96078ac0dea4613c99969285ae16e370c7fbec3c97a63ba637ac86169",
+            "lane": "assert:pneuma/place-claim",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "agent",
+              "human",
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "retraction",
+            "schema_ref": "pneuma/retraction@1",
+            "schema_hash": "sha256:04ea1bdf28a03ae42fec267d7ebd71f58639cbbf672e30fc8ecb5b5ba8d8d26d",
+            "lane": "assert:pneuma/retraction",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "human"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "note",
+            "schema_ref": "pneuma/note@1",
+            "schema_hash": "sha256:52c074953f43e2d79459a0d25871436650d35655cedbd8ff7c0ddfaea91b22c2",
+            "lane": "assert:pneuma/note",
+            "subject": [
+              "self"
+            ],
+            "actors": [
+              "agent"
+            ],
+            "content": "blob",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "decision",
+            "schema_ref": "pneuma/decision@1",
+            "schema_hash": "sha256:e55a3010f5327a2cdf436b2186e7b98ee4326b0a820595d0b5774981d3385116",
+            "lane": "assert:pneuma/decision",
+            "subject": [
+              "self"
+            ],
+            "actors": [
+              "agent"
+            ],
+            "content": "blob",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "supersession",
+            "schema_ref": "pneuma/supersession@1",
+            "schema_hash": "sha256:2a5e4f545946bf0d940cf7604de0b2f4b174b78e333c81fbd19c8bfc0ae3f671",
+            "lane": "assert:pneuma/supersession",
+            "subject": [
+              "self"
+            ],
+            "actors": [
+              "agent"
+            ],
+            "content": "blob",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "contradiction",
+            "schema_ref": "pneuma/contradiction@1",
+            "schema_hash": "sha256:364fcc1006f077249ca671340a02658511be1b9d938db1139ecc9ba67a63fb34",
+            "lane": "assert:pneuma/contradiction",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "agent"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "grade",
+            "schema_ref": "pneuma/grade@1",
+            "schema_hash": "sha256:0c62430e3ae8343c7772ca135d404ad6c2d68c5d1436c2ed4ff4800f72b7c4d4",
+            "lane": "assert:pneuma/grade",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "replaces"
+          },
+          {
+            "kind": "link",
+            "schema_ref": "pneuma/link@1",
+            "schema_hash": "sha256:5f6d09a21d8ade8702c4deed90407a8733ecf37b6cbb11da399de2078f822bc8",
+            "lane": "assert:pneuma/link",
+            "subject": [
+              "pair"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "replaces"
+          },
+          {
+            "kind": "fold",
+            "schema_ref": "pneuma/fold@1",
+            "schema_hash": "sha256:937b6b52b67d9b1f1d635a67b3287647a40c05152f0fe06b1d6aae1ec870006d",
+            "lane": "assert:pneuma/fold",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "replaces"
+          },
+          {
+            "kind": "taint",
+            "schema_ref": "pneuma/taint@1",
+            "schema_hash": "sha256:3620a521a8d542a8b401aa875c2851439efd89996d7d02505661cb2bbbca207e",
+            "lane": "assert:pneuma/taint",
+            "subject": [
+              "session"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "rules",
+            "schema_ref": "pneuma/rules@1",
+            "schema_hash": "sha256:e544adea2896873fc329e918f0d930859538dd341af54c0df36d80f63378ed07",
+            "lane": "assert:pneuma/rules",
+            "subject": [
+              "set"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "rule-set",
+            "at": "derived",
+            "prev": "none"
+          },
+          {
+            "kind": "idle-run",
+            "schema_ref": "pneuma/idle-run@1",
+            "schema_hash": "sha256:5da134d6641852ba2bd8e4a42a772510d1a11f62178eb01b6369d291c1d51a62",
+            "lane": "assert:pneuma/idle-run",
+            "subject": [
+              "run"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "replaces"
+          },
+          {
+            "kind": "erasure",
+            "schema_ref": "pneuma/erasure@1",
+            "schema_hash": "sha256:9d5be26a0e93a7595d0a7bb416c609863ce05ae54585e3c5eb6eec5485686cb6",
+            "lane": "assert:pneuma/erasure",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "human"
+            ],
+            "content": "inline",
+            "at": "clock",
+            "prev": "none"
+          },
+          {
+            "kind": "error",
+            "schema_ref": "pneuma/error@1",
+            "schema_hash": "sha256:5a424e7ebb93b69283051655d9ccd71f34dd74e4591cbd6ba4fea42acbf548f9",
+            "lane": "assert:pneuma/error",
+            "subject": [
+              "pair",
+              "record",
+              "run",
+              "self",
+              "session"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "derived",
+            "prev": "none"
+          }
+        ],
+        "formats": [
+          "pneuma-blob/0",
+          "pneuma-keys/0",
+          "pneuma-anchor/0",
+          "pneuma-snapshot/0",
+          "pneuma-scenario/0"
+        ],
+        "labels": [
+          "pneuma-idem/1",
+          "pneuma-term/1"
+        ]
+      }
+    }
+  ]
+}

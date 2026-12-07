@@ -1,0 +1,411 @@
+{
+  "about": "docs/contracts/profile.md section 9",
+  "contract": "profile",
+  "version": "1",
+  "cases": [
+    {
+      "name": "K1-event",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d39"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000056576656e740000000e636c69656e742d6576656e742d39",
+        "key": "3c3c8dfca78fc132727be71eed2eb248f9f75fdf2f9104f41771f4b4f4c3da18"
+      }
+    },
+    {
+      "name": "K2-witness",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "witness_hex": "1446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac"
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000077769746e657373000000201446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac",
+        "key": "47290b7a34b368e43593da65fe51132702b3b7f78ef6d505f0a040563697d8fc"
+      }
+    },
+    {
+      "name": "K3-prompt",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "prompt",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "prompt": {
+          "utf8_hex": "636c69656e742d70726f6d70742d32"
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f31000000000670726f6d70740000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000f636c69656e742d70726f6d70742d32",
+        "key": "ebf3f06da9240ec75f952e38116fe09f536ee5165ca09da910f119ba243eee13"
+      }
+    },
+    {
+      "name": "K4-stop-a",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "witness_hex": "1446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac"
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000077769746e657373000000201446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac",
+        "key": "47290b7a34b368e43593da65fe51132702b3b7f78ef6d505f0a040563697d8fc"
+      }
+    },
+    {
+      "name": "K4-stop-b",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "witness_hex": "074bdc74c973c067e07577219ca40ce2f4f9de59e633bcd8ac4ad0ab20e9245d"
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000077769746e65737300000020074bdc74c973c067e07577219ca40ce2f4f9de59e633bcd8ac4ad0ab20e9245d",
+        "key": "17003d8cd1d6678e6f315e1d022da0df74f293885146c51fa0ff096a6f9afe4c"
+      }
+    },
+    {
+      "name": "K5-event-a",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d39"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000056576656e740000000e636c69656e742d6576656e742d39",
+        "key": "3c3c8dfca78fc132727be71eed2eb248f9f75fdf2f9104f41771f4b4f4c3da18"
+      }
+    },
+    {
+      "name": "K5-event-b",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d3130"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000056576656e740000000f636c69656e742d6576656e742d3130",
+        "key": "1eda987d228eed6e9085c584e6d611ca1b5368565c0e6ae6dda62d2c6aed29dc"
+      }
+    },
+    {
+      "name": "K6-bytes-again",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "witness_hex": "1446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac"
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000077769746e657373000000201446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcfac",
+        "key": "47290b7a34b368e43593da65fe51132702b3b7f78ef6d505f0a040563697d8fc"
+      }
+    },
+    {
+      "name": "K7-event-again",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d39"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000056576656e740000000e636c69656e742d6576656e742d39",
+        "key": "3c3c8dfca78fc132727be71eed2eb248f9f75fdf2f9104f41771f4b4f4c3da18"
+      }
+    },
+    {
+      "name": "K8-prompt-as-turn",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "prompt",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "prompt": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f31000000000670726f6d70740000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d33",
+        "key": "37838561bdd1bc8eb4fed3d15b5ea398c8226720e796148db0636c39617d5925"
+      }
+    },
+    {
+      "name": "K9-boundary-a",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "6162"
+        },
+        "turn": {
+          "utf8_hex": "63"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "65"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f6465000000026162000000016300000009686f6f6b2d73746f70000000056576656e740000000165",
+        "key": "a8e204c83b92cd59bfc31f1149f59e83dae98b2bae3daf0ad736d48bba1bbe99"
+      }
+    },
+    {
+      "name": "K9-boundary-b",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "61"
+        },
+        "turn": {
+          "utf8_hex": "6263"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "65"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f6465000000016100000002626300000009686f6f6b2d73746f70000000056576656e740000000165",
+        "key": "bf49cfa8bde1b190a0ba182662e219821f9b22f0f5f034b4aca6f4e4bada89f4"
+      }
+    },
+    {
+      "name": "K10-non-ascii",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "desktop",
+        "session": {
+          "utf8_hex": "73c3a9616e63652d31"
+        },
+        "turn": {
+          "utf8_hex": "e382bfe383bce383b3"
+        },
+        "path": "display-hook",
+        "delivery": {
+          "event": {
+            "utf8_hex": "c3a976"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e000000076465736b746f700000000973c3a9616e63652d3100000009e382bfe383bce383b30000000c646973706c61792d686f6f6b000000056576656e7400000003c3a976",
+        "key": "97528ef1e88807f92fda37f13c6a57e1eb474c0e993236528fd74bf490fadee4"
+      }
+    },
+    {
+      "name": "K11-short-key",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d39"
+          }
+        }
+      },
+      "error": "short-key"
+    },
+    {
+      "name": "K12-witness-length",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "witness_hex": "1446a4811223e84d9ab41c1b080ab6aedbea978719a1f259ee66b826ad6fcf"
+        }
+      },
+      "error": "bad-witness-hash"
+    },
+    {
+      "name": "K13-empty-event",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": ""
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000056576656e7400000000",
+        "key": "9478b7342b7c23c3c783392df2a59f5cc974331ded02c43dcaefe6c3392df0fd"
+      }
+    },
+    {
+      "name": "K14-other-key",
+      "input": {
+        "id_key_hex": "0b88ec45b602446a555353f6a80a1cda034f26d540f07bdc4b52e7702cf35af7",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "hook-stop",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d39"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d3300000009686f6f6b2d73746f70000000056576656e740000000e636c69656e742d6576656e742d39",
+        "key": "330729798021afc2388cb9204fb32578b05408e73fdf1cd753efd0c8a3de9f6c"
+      }
+    },
+    {
+      "name": "K15-path",
+      "input": {
+        "id_key_hex": "fe0eace9f4fea8f5773f2677a3540e99862b356a3111926d5564988aea808b45",
+        "form": "turn",
+        "client": "claude-code",
+        "session": {
+          "utf8_hex": "636c69656e742d73657373696f6e2d37"
+        },
+        "turn": {
+          "utf8_hex": "636c69656e742d7475726e2d33"
+        },
+        "path": "display-hook",
+        "delivery": {
+          "event": {
+            "utf8_hex": "636c69656e742d6576656e742d39"
+          }
+        }
+      },
+      "expect": {
+        "message_hex": "706e65756d612d6964656d2f3100000000047475726e0000000b636c617564652d636f646500000010636c69656e742d73657373696f6e2d370000000d636c69656e742d7475726e2d330000000c646973706c61792d686f6f6b000000056576656e740000000e636c69656e742d6576656e742d39",
+        "key": "08991de04a5aab0718786f13d759492639b724910cfef2d03a050645f62b5805"
+      }
+    }
+  ]
+}

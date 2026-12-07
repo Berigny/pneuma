@@ -1,0 +1,333 @@
+{
+  "about": "docs/contracts/profile.md section 8",
+  "contract": "profile",
+  "version": "1",
+  "cases": [
+    {
+      "name": "L1-setting",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/setting@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/setting"
+      }
+    },
+    {
+      "name": "L1-prompt",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/prompt@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/prompt"
+      }
+    },
+    {
+      "name": "L1-turn",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/turn@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "L1-next-prompt",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/next-prompt@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/next-prompt"
+      }
+    },
+    {
+      "name": "L1-witness",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/witness@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/witness"
+      }
+    },
+    {
+      "name": "L1-check",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/check@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/check"
+      }
+    },
+    {
+      "name": "L1-use",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/use@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/use"
+      }
+    },
+    {
+      "name": "L1-act",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/act@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/act"
+      }
+    },
+    {
+      "name": "L1-place-claim",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/place-claim@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/place-claim"
+      }
+    },
+    {
+      "name": "L1-retraction",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/retraction@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/retraction"
+      }
+    },
+    {
+      "name": "L1-note",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/note@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/note"
+      }
+    },
+    {
+      "name": "L1-decision",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/decision@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/decision"
+      }
+    },
+    {
+      "name": "L1-supersession",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/supersession@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/supersession"
+      }
+    },
+    {
+      "name": "L1-contradiction",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/contradiction@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/contradiction"
+      }
+    },
+    {
+      "name": "L1-grade",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/grade@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/grade"
+      }
+    },
+    {
+      "name": "L1-link",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/link@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/link"
+      }
+    },
+    {
+      "name": "L1-fold",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/fold@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/fold"
+      }
+    },
+    {
+      "name": "L1-taint",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/taint@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/taint"
+      }
+    },
+    {
+      "name": "L1-rules",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/rules@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/rules"
+      }
+    },
+    {
+      "name": "L1-idle-run",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/idle-run@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/idle-run"
+      }
+    },
+    {
+      "name": "L1-erasure",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/erasure@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/erasure"
+      }
+    },
+    {
+      "name": "L1-error",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/error@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/error"
+      }
+    },
+    {
+      "name": "L2-next-version",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/turn@2",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/turn"
+      }
+    },
+    {
+      "name": "L3-capture",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/turn@1",
+        "ext_keys": [
+          "capture/0",
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "record"
+      }
+    },
+    {
+      "name": "L4-create",
+      "input": {
+        "op": "create",
+        "schema_ref": "pneuma/turn@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "record"
+      }
+    }
+  ]
+}
