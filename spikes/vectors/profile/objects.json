@@ -13,8 +13,8 @@
             "key": "ec96e1dd44569f4fbb23b53ccb28e035"
           },
           "actor": {
-            "kind": "human",
-            "id": "human:adde4205c5ad931b6de19bac3d67701c"
+            "kind": "service",
+            "id": "service:pneuma-ingester"
           },
           "at": "2026-12-07T09:15:02.250Z",
           "prev": [],
@@ -30,8 +30,8 @@
         }
       },
       "expect": {
-        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:74f92909936558d2f5c3f1a0a88b7a4cb4f0fcb80eaefbadca8b2edb6eb20f3a\",\"inline\":{\"applies-to\":\"project\",\"capture\":\"on\",\"client\":\"claude-code\",\"session\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:7a151c55a2d45ec5dc0e8b50da9191e4bad42814ca41111b557c5f3ff3220e68\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:1583695ad926fd6c933bdf2a4b0658dd6537449db5e551b4d9f80e36a35b180d\",\"ref\":\"pneuma/setting@1\"},\"subject\":{\"key\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"system\":\"pneuma\",\"type\":\"scope\"},\"v\":\"evidence/0\"}",
-        "id": "sha256:7a151c55a2d45ec5dc0e8b50da9191e4bad42814ca41111b557c5f3ff3220e68",
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:74f92909936558d2f5c3f1a0a88b7a4cb4f0fcb80eaefbadca8b2edb6eb20f3a\",\"inline\":{\"applies-to\":\"project\",\"capture\":\"on\",\"client\":\"claude-code\",\"session\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:acb8b56ea8174f2f8114062d44a4fd1a9ec62d7c0c45899d619d7bdae3593c80\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:1edb9754de1a046e2fd8249a4656e9eae5044319fdf444649057378323c4a08e\",\"ref\":\"pneuma/setting@1\"},\"subject\":{\"key\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"system\":\"pneuma\",\"type\":\"scope\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:acb8b56ea8174f2f8114062d44a4fd1a9ec62d7c0c45899d619d7bdae3593c80",
         "lane": "assert:pneuma/setting"
       }
     },
@@ -2379,13 +2379,12 @@
           {
             "kind": "setting",
             "schema_ref": "pneuma/setting@1",
-            "schema_hash": "sha256:1583695ad926fd6c933bdf2a4b0658dd6537449db5e551b4d9f80e36a35b180d",
+            "schema_hash": "sha256:1edb9754de1a046e2fd8249a4656e9eae5044319fdf444649057378323c4a08e",
             "lane": "assert:pneuma/setting",
             "subject": [
               "scope"
             ],
             "actors": [
-              "human",
               "service"
             ],
             "content": "inline",

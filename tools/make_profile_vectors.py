@@ -136,7 +136,7 @@ RULES_REC = record("rules", "set", SET_DECAY, SVC, {"inline": reason.normalise(D
                     "engine": profile.ENGINE}, at=profile.deterministic_at(READ))
 
 EXAMPLES = {
-    "setting": record("setting", "scope", k("scope-1"), HUM,
+    "setting": record("setting", "scope", k("scope-1"), SVC,
                       {"inline": {"client": "claude-code", "applies-to": "project", "capture": "on",
                                   "session": []}}, {}),
     "prompt": PROMPT,
@@ -427,6 +427,8 @@ def bad_specs():
         ("B6-pair-same", EXAMPLES["link"], put("subject", "key", TURN_ID + "," + TURN_ID),
          [("subject-key", "/subject/key")]),
         ("B7-actor-kind", TURN, put("actor", dict(AGT)), [("actor-kind", "/actor/kind")]),
+        # Design 5: the project setting is "never recorded as human".
+        ("B7-setting-human", EXAMPLES["setting"], put("actor", dict(HUM)), [("actor-kind", "/actor/kind")]),
         ("B8-actor-id", TURN, put("actor", "id", "service:other-writer"), [("actor-id", "/actor/id")]),
         ("B8-human-id", EXAMPLES["act"], put("actor", "id", "human:" + k("p")[:31]), [("actor-id", "/actor/id")]),
         ("B9-on-behalf-of", EXAMPLES["act"], put("actor", "on_behalf_of", "human:" + k("other")),

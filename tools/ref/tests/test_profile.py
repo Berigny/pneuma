@@ -150,7 +150,7 @@ class GeneratorTest(unittest.TestCase):
         files = build()
         self.assertEqual(sorted(files), ["at.json", "bad.json", "idem.json", "lanes.json", "objects.json",
                                          "periods.json"])
-        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 177)
+        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 178)
 
     def test_contract_tables_match(self):
         markdown = CONTRACT.read_text(encoding="utf-8")

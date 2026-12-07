@@ -59,7 +59,7 @@ One `schema.ref` and one lane per kind, `@1` throughout (question 2's default). 
 
 | Kind | Subject | Actors | Content | `at` | `prev` |
 |---|---|---|---|---|---|
-| `setting` | `scope` | `human`, `service` | `inline` | `clock` | `replaces` |
+| `setting` | `scope` | `service` | `inline` | `clock` | `replaces` |
 | `prompt` | `self` | `service` | `blob` | `clock` | `none` |
 | `turn` | `self` | `human`, `service` | `blob` | `clock` | `none` |
 | `next-prompt` | `record` | `service` | `inline` | `clock` | `none` |
@@ -318,7 +318,7 @@ Foundation 2.3 checks ids and canonical bytes against CER's JavaScript `objectId
 
 ### 12.2 Tests
 
-- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 63 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys.
+- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 64 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys.
 - **T19.** The crate's ids, canonical texts and `at` values equal CER's JavaScript's, in the script; and CER's, written back to `node.json`, equal the crate's, in the test.
 - **T20.** The script refuses the crate's file with an id, a canonical text or an `at` changed, or an O case left out, and then writes no `node.json`; and it refuses a CER checkout with a tracked file changed, or at another commit with the same files.
 
@@ -351,7 +351,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | B4 | subject system `evidence-store` | `subject-system` |
 | B5 | a turn about a record; a subject type `chat` | `subject-type` |
 | B6 | an uppercase key, a 31-hex key, a pair in the wrong order, a pair of one id | `subject-key` |
-| B7 | a turn by an agent | `actor-kind` |
+| B7 | a turn by an agent; a project setting by the person | `actor-kind` |
 | B8 | another service id; a human id of 31 hex | `actor-id` |
 | B9 | a human with `on_behalf_of`; an agent on behalf of the service | `on-behalf-of` |
 | B10 | no fraction; six fraction digits | `at-form` |
@@ -466,12 +466,12 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 
 ## How this was checked
 
-- `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 177 cases in under a second.
-- `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 63 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
+- `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 178 cases in under a second.
+- `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 64 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
 - `tools/ref/tests/test_profile.py` checks the reference's own pieces: the time functions at their edges, the pointer escapes, the rule order and the key layout.
 - `cargo test -p pneuma-profile` (F2.2): `tests/vectors.rs` compares the crate with every vector, and CER's `object::check` and `compute_id` accept every sealed object with the same id; `tests/props.rs` redraws fields of the 45 records, reading each field's form from the schema files apart from the crate, and checks that typed to bytes to `check_profile` is the identity, that a change to any one field changes the id (every redrawable field of every record, and drawn ones), that a decimal field refuses leading zeros, signs, values above 2^53 − 1 and a JSON number at its own pointer alone, and that `"10"` stays a string in the bytes, in CER's value and in the record; `tests/api.rs` checks each kind's table against its file, the run stamp both ways, the error codes and T17.
 - `cargo mutants -p pneuma-profile` (F2.2): the result is under "Mutants".
-- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at `/home/user/cer_centr` and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 63 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
+- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at `/home/user/cer_centr` and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 64 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
 - `cargo test -p pneuma-profile --test node` (F2.3), debug and release: T18 to T20.
 
 ## Readings
@@ -483,7 +483,7 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 5. **Which kinds are derived.** Reading: `witness`, `check`, `grade`, `link`, `fold`, `rules`, `idle-run` and `error` have the deterministic `at` and, but `rules`, the run stamp; a witness or check found while a capture is written is still an event read at the head before its batch. The rest use the writer's clock.
 6. **Which kinds replace.** Reading: `setting`, `grade`, `link`, `fold` and `idle-run`, each within its subject and lane; every other kind's `prev` is empty. `prev` may list several ids, to join a fork, in ascending order.
 7. **Subject keys and actors.** Reading: the forms of sections 2.2 and 2.3. A `pair` lists the lower id first, by bytes, so one link has one subject. Only an agent has `on_behalf_of`, a human id.
-8. **Clients and paths.** Reading: `client` is one of `claude-code`, `codex-cli`, `cursor`, `desktop` (design 6's clients) and `other`; `path` is foundation 3.3's six. A paste or a card by the person is written by the `human` actor, a hook's capture by the service.
+8. **Clients and paths.** Reading: `client` is one of `claude-code`, `codex-cli`, `cursor`, `desktop` (design 6's clients) and `other`; `path` is foundation 3.3's six. A paste or a card by the person is written by the `human` actor, a hook's capture by the service. A setting, the project's or a chat's, is written by the service, never as human: design 5 labels the project setting "by your setting" and says it is "never recorded as human", and capture mode is a chat's setting, which counts no care, so the `setting` kind takes only the service actor and the person's toggle is an input the app records (B7-setting-human).
 9. **The screen's counts.** Reading: `screen` carries the screen version and one count per class for both redactions and leftovers, with foundation 3.3's six class names. A later screen version with other classes is a new schema version.
 10. **The counted grade beside the capped one.** Reading: a grade event carries `counted` (the grade by counts alone), `capped` (after the cap) and `grade` (after the Disputed mark), so the grade before the cap stays visible whatever F2.4 and F2.5 settle for question 5's cap.
 11. **No record code in the log.** Design 3 says a record code is never stored. Reading: the profile has no code field, and the plan's "a JSON-number code" negative case is a seq written as a JSON number (B16-number-seq), the same refusal on a field that exists.

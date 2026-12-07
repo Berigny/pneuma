@@ -7,7 +7,6 @@
     "scope"
   ],
   "actors": [
-    "human",
     "service"
   ],
   "content": "inline",
