@@ -1,13 +1,13 @@
-//! Foundation steps F3.3a to F3.3d against `spikes/vectors/decide/`
-//! (`docs/contracts/decide.md`, sections 1 and 3 to 6), through
+//! Foundation steps F3.3a to F3.3e against `spikes/vectors/decide/`
+//! (`docs/contracts/decide.md`, sections 1 and 3 to 7), through
 //! `pneuma-rules` until `pneuma-decide` (F3.4) brings the builders and the
 //! decision to Rust:
 //!
-//! - D1: the place, evidence, standing and recall sets under `rules/` have
-//!   the id and hash every decision names, and each case's facts give the
+//! - D1: the place, evidence, standing, recall and links sets under
+//!   `rules/` have the id and hash every decision names, and each case's facts give the
 //!   run, its trace included, and the why-not answers the reference engine
 //!   gave.
-//! - D2: P10, V10, W9 and L9, each part of a set: the lints of its plain
+//! - D2: P10, V10, W9, L9 and N8, each part of a set: the lints of its plain
 //!   removal, and the cases its removal changes, judged on its repair when
 //!   the checker refuses it (reason.md, reading 62).
 //! - D5: each record's place and "also" entries in a place decision are the
@@ -31,11 +31,15 @@
 //! - D16: L11, each abstain order written into the recall set's text as its
 //!   outranking pairs, gives the hash its case names, and over L8-all-five's
 //!   facts the abstain reason and reasons it names.
-//! - P11, V11, W10 and L10: every refusal code is a code of the contract's
-//!   Code table, and each code of the table is some place case's; the
-//!   evidence builder's are its Evidence code table's, the standing
-//!   builder's its Standing code table's, and the recall builder's its
-//!   Recall code table's.
+//! - D19: each pair's state in a links decision, with the ids that decided
+//!   it, is the held `confirmed` or `retired` atom and its confirming
+//!   candidates' fates in the run's trace (section 7.4), and the pairs
+//!   decided are the `proposed` facts, each written lower id first.
+//! - P11, V11, W10, L10 and N9: every refusal code is a code of the
+//!   contract's Code table, and each code of the table is some place case's;
+//!   the evidence builder's are its Evidence code table's, the standing
+//!   builder's its Standing code table's, the recall builder's its Recall
+//!   code table's, and the links builder's its Links code table's.
 
 // Reads the shipped sets, their vectors and their contract from disk, which
 // the library never does.
@@ -212,6 +216,14 @@ fn each_recall_case_runs_as_its_vector_says() {
     // Contract, "Cases": L1 to L8 and their variants.
     assert_eq!(names.len(), 47);
     covers(&names, "L", 8);
+}
+
+#[test]
+fn each_links_case_runs_as_its_vector_says() {
+    let names = runs_as_its_vectors_say("links");
+    // Contract, "Cases": N1 to N7 and their variants.
+    assert_eq!(names.len(), 38);
+    covers(&names, "N", 7);
 }
 
 /// A claim's state and the ids that decided it, from its candidate's fate
@@ -682,6 +694,84 @@ fn each_recall_decision_is_read_from_the_run() {
     assert_eq!(abstained.len(), 5, "{abstained:?}");
 }
 
+/// A pair's state in a links decision and the ids that decided it
+/// (contract, section 7.4): `confirmed` or `retired` by the rules whose
+/// candidates held when the run holds that atom; else `refused` by every
+/// overturn condition that matched when every confirming candidate was
+/// overturned; else `proposed`, no rule having formed a candidate.
+fn link_state(r: &Run, pair: &[String]) -> Value {
+    let of = |head: &str| -> Vec<&pneuma_rules::Candidate> {
+        r.trace()
+            .stages
+            .iter()
+            .flat_map(|s| &s.candidates)
+            .filter(|k| k.head.predicate() == head && k.head.parts()[1..] == *pair)
+            .collect()
+    };
+    for (head, state) in [("confirmed", "confirmed"), ("retired", "retired")] {
+        let mut atom = vec![head.to_string()];
+        atom.extend(pair.iter().cloned());
+        if r.held().contains(&Atom::new(atom)) {
+            let by: BTreeSet<&str> = of(head)
+                .iter()
+                .filter(|k| matches!(k.fate, Fate::Held))
+                .map(|k| k.rule.as_str())
+                .collect();
+            return json!({"pair": pair, "state": state, "by": by});
+        }
+    }
+    // A moved link in force is confirmed or retired, never anything else.
+    assert!(of("retired").is_empty(), "retired{pair:?} left unheld");
+    let tried = of("confirmed");
+    assert!(
+        tried.iter().all(|k| matches!(k.fate, Fate::Overturned)),
+        "confirmed{pair:?} left unheld and not overturned"
+    );
+    if tried.is_empty() {
+        return json!({"pair": pair, "state": "proposed", "by": []});
+    }
+    let by: BTreeSet<&str> = tried
+        .iter()
+        .flat_map(|k| k.by.iter().map(String::as_str))
+        .collect();
+    json!({"pair": pair, "state": "refused", "by": by})
+}
+
+#[test]
+fn each_links_decision_is_read_from_the_run() {
+    let c = compile(set("links")).unwrap();
+    let mut states = BTreeSet::new();
+    for case in decision_cases("links") {
+        let at = name(&case);
+        let r = run_of(&c, &case);
+        let decision = &case["expect"]["decision"];
+        // The pairs a run decides are its proposals: those plain code
+        // proposed, and the moved links in force (section 7.3).
+        let pairs: Vec<Vec<String>> = facts(&case)
+            .iter()
+            .filter(|a| a.predicate() == "proposed")
+            .map(|a| a.parts()[1..].to_vec())
+            .collect();
+        for pair in &pairs {
+            assert!(pair[0] < pair[1], "{at}: {pair:?} is not lower id first");
+        }
+        let links: Vec<Value> = pairs.iter().map(|p| link_state(&r, p)).collect();
+        assert_eq!(json!(links), decision["links"], "{at}: links");
+        // The run holds nothing the decision leaves out.
+        let decided = links
+            .iter()
+            .filter(|x| x["state"] == "confirmed" || x["state"] == "retired")
+            .count();
+        assert_eq!(r.held().len(), decided, "{at}: held {:?}", r.held());
+        states.extend(links.iter().map(|x| text_of(&x["state"])));
+    }
+    // Every state of the contract's Link state table is some case's.
+    assert_eq!(
+        states,
+        BTreeSet::from(["confirmed", "proposed", "refused", "retired"].map(String::from))
+    );
+}
+
 #[test]
 fn each_abstain_order_is_the_sets_outranking_data() {
     let rs = set("recall");
@@ -795,6 +885,11 @@ fn removing_each_part_changes_the_cases_l9_names() {
     removals_change_the_cases_named("recall", "L9", 19);
 }
 
+#[test]
+fn removing_each_part_changes_the_cases_n8_names() {
+    removals_change_the_cases_named("links", "N8", 11);
+}
+
 /// The codes in the first column of the contract's table whose header
 /// starts with `header`, in order.
 fn contract_codes(header: &str) -> Vec<String> {
@@ -852,10 +947,16 @@ fn each_refusal_gives_codes_of_the_contract() {
         refusals_give_codes_of("recall", "| Recall code |", "L10-"),
         29
     );
-    // The evidence, standing and recall builders' codes are the place
-    // builder's, in its order.
+    assert_eq!(refusals_give_codes_of("links", "| Links code |", "N9-"), 35);
+    // The evidence, standing, recall and links builders' codes are the
+    // place builder's, in its order.
     let all = contract_codes("| Code |");
-    for header in ["| Evidence code |", "| Standing code |", "| Recall code |"] {
+    for header in [
+        "| Evidence code |",
+        "| Standing code |",
+        "| Recall code |",
+        "| Links code |",
+    ] {
         let some = contract_codes(header);
         let in_order: Vec<&String> = all.iter().filter(|c| some.contains(c)).collect();
         assert_eq!(in_order, some.iter().collect::<Vec<_>>(), "{header}");

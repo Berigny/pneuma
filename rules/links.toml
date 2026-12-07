@@ -1,8 +1,12 @@
 # Link confirmation and relinking (design 5, "Confirming links" and
 # "Relinking"; design 9, "What it decides"): a proposed link counts once a
 # checked fact confirms it, and a move retires a link in force that no
-# fact confirms any longer. A draft (foundation step F1.5); its cases and
-# readings are in docs/contracts/reason.md, section 9.
+# fact confirms any longer. Final for the first slice (foundation step
+# F3.3e), the shared-kind rule dormant: the batch plain code reads, the
+# facts it writes and the decision it reads back are
+# docs/contracts/decide.md, section 7, the cases
+# spikes/vectors/decide/links.json, and the readings that contract's and
+# docs/contracts/reason.md's, section 9.
 
 id = "pneuma-rules-links/0"
 engine = "pneuma-reason/0"
@@ -17,8 +21,9 @@ max_facts = 1000000
 max_candidates = 1000000
 max_held = 1000000
 
-# A link between the two records was proposed; in the first slice, by
-# shared use only.
+# A link between the two records was proposed: by plain code, in the
+# first slice from shared use only, or again for a link in force one of
+# whose records moved since it was confirmed.
 [[predicate]]
 name = "proposed"
 args = ["record", "record"]
@@ -39,7 +44,9 @@ args = ["record", "record"]
 origin = "checked"
 
 # The places in force of the two records share a kind: a shared-category
-# depth of 2 or more. No first-slice record has a kind, so this rule fires
+# depth of 2 or more, which plain code computes from their paths. No
+# first-slice place has a kind, so plain code writes this for no
+# first-slice record, and confirm-by-shared-kind stays dormant: it fires
 # only on synthetic kind paths until kinds exist.
 [[predicate]]
 name = "shared_kind"
@@ -52,7 +59,7 @@ name = "in_force"
 args = ["record", "record"]
 origin = "checked"
 
-# One of the two records moved since that link was confirmed.
+# One of the two records moved since the pair's latest link event.
 [[predicate]]
 name = "moved"
 args = ["record", "record"]

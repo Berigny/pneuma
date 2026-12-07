@@ -438,6 +438,81 @@ higher = "abstain-no-match"
 lower = "abstain-none-verified"'''
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
+# F3.3e's: each overturn condition's variable rebound, each taint
+# condition's targets cut, the quoting record bound to the pair's first, an
+# outranking pair reversed, the conflict's keys narrowed to the first
+# record, and a move of another pair retiring a link
+# (docs/contracts/decide.md, "Mutants"). Each fails a case of
+# spikes/vectors/decide/links.json.
+[[mutant]]
+name = "the second record's taint refuses for the first"
+file = "rules/links.toml"
+old = 'body = [["tainted", "?a"]]'
+new = 'body = [["tainted", "?b"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "the first record's taint refuses for the second"
+file = "rules/links.toml"
+old = 'body = [["tainted", "?b"]]'
+new = 'body = [["tainted", "?a"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a quote of a model-written record confirms nothing"
+file = "rules/links.toml"
+old = 'body = [["model_written", "?c"]]'
+new = 'body = [["model_written", "?a"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted first record still shares a kind"
+file = "rules/links.toml"
+after = 'id = "first-tainted"'
+old = 'targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]'
+new = 'targets = ["confirm-by-quote", "confirm-by-joint-use"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted second record still confirms by joint use"
+file = "rules/links.toml"
+after = 'id = "second-tainted"'
+old = 'targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]'
+new = 'targets = ["confirm-by-quote", "confirm-by-shared-kind"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "only the first record's quote confirms"
+file = "rules/links.toml"
+old = 'body = [["proposed", "?a", "?b"], ["verified_between", "?a", "?b", "?c"]]'
+new = 'body = [["proposed", "?a", "?b"], ["verified_between", "?a", "?b", "?a"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a move retires a link a quote still confirms"
+file = "rules/links.toml"
+old = '''higher = "confirm-by-quote"
+lower = "retire-after-move"'''
+new = '''higher = "retire-after-move"
+lower = "confirm-by-quote"'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key narrowed: a retirement and a confirmation sharing a first record clash"
+file = "rules/links.toml"
+old = '''key_a = [0, 1]
+key_b = [0, 1]'''
+new = '''key_a = [0]
+key_b = [0]'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a move since another link of the first record retires a link"
+file = "rules/links.toml"
+old = 'body = [["in_force", "?a", "?b"], ["moved", "?a", "?b"]]'
+new = 'body = [["in_force", "?a", "?b"], ["moved", "?a", "?z"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
 [[mutant]]
 name = "a model's claim the person retracted still places"
 file = "rules/place.toml"
