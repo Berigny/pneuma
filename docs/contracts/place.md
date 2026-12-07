@@ -19,7 +19,7 @@ This contract fixes design 3's placement in plain code (foundation section 3.3, 
 | `crates/pneuma-place/tests/vectors.rs` | Every case of the four files through the crate, each `without` outcome included; that the "same as" pair's counts are its record sets' and that "same as" is its only band; that the vectors' draft list is the place set's parameters, and that each of its entries gives its mode through `TypeList::mode_of`. |
 | `crates/pneuma-place/tests/contract.rs` | Section 1.1's and section 5.3's tables, the Ablation, Code and Band error tables against the crate's `ALL` lists, removal of every rule, and the claim that the draft list reaches only four modes, through the crate. |
 | `crates/pneuma-place/tests/props.rs` | Section 6's properties with `proptest`. |
-| `crates/pneuma-place/tests/shipped.rs` | Section 7's guard: shipped code builds an `Open` only with `Open::none()`. |
+| `crates/pneuma-place/tests/shipped.rs` | Section 7's guard: shipped code builds an `Open` only with `Open::none()`, and names `Open` no other way. |
 
 Every count in these files is a JSON string. Modes are named as design 3 names them (`Text` to `Actions`), and categories by their addresses (`b12`, `b12-s3`).
 
@@ -216,7 +216,7 @@ The generator asserts these over every case and, for the counts and the bands, o
 
 ## 7. Open sets in shipped code
 
-In the foundation every shipped call passes `Open::none()` (foundation 3.3, `crates/pneuma-walks/src/check.rs:17`): the core and the modes are always open, and nothing opens a pair, trio or kind before phase 2. `tests/shipped.rs` reads every Rust file under `crates/*/src/` and fails when any names an item of `Open` other than `none`, `is_open` and `always_open`, so `Open::new`, `Open::parse`, `Open::default` and any later constructor alike, or names `<Open as ...>`. Only `Open`'s own definition in `pneuma-walks` is exempt, and planted text shows the guard fails (reading 20). Tests build other open sets synthetically, as these vectors do.
+In the foundation every shipped call passes `Open::none()` (foundation 3.3, `crates/pneuma-walks/src/check.rs:17`): the core and the modes are always open, and nothing opens a pair, trio or kind before phase 2. `tests/shipped.rs` reads every Rust file under `crates/*/src/` and fails when any names an item of `Open` other than `none`, `is_open` and `always_open`, so `Open::new`, `Open::parse`, `Open::default` and any later constructor alike, as `Open::` or through a qualified path, `<...Open>::`. It also fails on every other name for `Open`, since a name the text cannot follow could hide a builder: a renamed import or a trait path (`Open as`), a type alias of `Open`, and an `impl` for `Open`, whose `Self::` would build one; and on `Open`'s tuple constructor, called or passed as a function, and a struct expression of it. Only `Open`'s own definition is exempt: the struct and the `impl Open` block straight after it in `crates/pneuma-walks/src/check.rs`. The rest of that file, the walk checker among it, is read like any other. Planted text shows the guard fails on each of these forms and on an open set built inside the walk checker (reading 20). Tests build other open sets synthetically, as these vectors do.
 
 ## 8. What `pneuma-place` does not decide
 
@@ -480,7 +480,7 @@ Reading 1 is question 21's of foundation section 12, taken as a default under th
 17. **Uncovered at a category with kinds.** Design 8: "a category that has kinds but fits none of them". Reading: its place has an open kind one slot below it; a record that fits a kind sits at that kind. Kinds two slots below, kinds of other categories and kinds of an "also" entry change nothing (P28).
 18. **Totals and flags.** Reading: the crate gives each record's flags and the two totals; design 8's per-category counts for the viewer's map, and "how many step 1 would count", wait for the viewer and the idle pass, which can sum the flags.
 19. **Places in force.** Foundation 3.3 counts "over places in force as of a seq". Reading: the counts take each record's place in force as a `DefaultPlace`, the sketch's type, whoever placed it; which place is in force as of a seq is the place set's (F3.4).
-20. **"Shipped calls pass `Open::none()`".** Reading: no shipped code builds any other open set (section 7), so every shipped call passes `Open::none()` or a copy of it; a test checks the sources, since no shipped code calls the crate yet.
+20. **"Shipped calls pass `Open::none()`".** Reading: no shipped code builds any other open set (section 7), so every shipped call passes `Open::none()` or a copy of it; a test checks the sources, since no shipped code calls the crate yet. The test also refuses every other name for `Open`, so no alias hides a builder from it.
 21. **One copy of the draft list.** Reading: the crate holds no type list; its caller reads the place set's parameters. The vectors carry the list in every case, and `tests/vectors.rs` checks that their draft is `rules/place.toml`'s, so a change to the set fails until the vectors are rebuilt.
 22. **The error type.** Reading: `thiserror` beside `pneuma-lattice` and `pneuma-walks`, as every library's error enum uses it (foundation 4.3).
 
