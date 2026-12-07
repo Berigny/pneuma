@@ -16,7 +16,8 @@
 //!   and why-not answers included: each list alone in every order or in
 //!   seeded orders (contract, reading 32), and every list at once.
 //! - The decay windows, the evidence set's quote rule, taint sources and
-//!   normalisations, and the place set's type list are the design's.
+//!   normalisations, and the place set's type list are the design's, and
+//!   each set's limits are the contract's drafts.
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -32,8 +33,8 @@ use std::path::PathBuf;
 
 use common::{orders, permuted, render, shuffle_every_list, Spec, Stream, AT_ONCE};
 use pneuma_rules::{
-    check, compile, hash, parse_toml, run, Atom, Compiled, Conflict, ConflictForm, Kind, Lint,
-    Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, WhyNot,
+    check, compile, hash, parse_toml, run, Atom, Compiled, Conflict, ConflictForm, Kind, Limits,
+    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, WhyNot,
     ENGINE_ID,
 };
 use serde_json::{json, Value};
@@ -926,6 +927,30 @@ fn the_evidence_and_place_parameters_are_the_design_s() {
     assert_eq!(load("place").params(), &want);
     for name in ["links", "recall", "standing"] {
         assert!(load(name).params().is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn each_set_s_limits_are_the_contract_s_drafts() {
+    // Reading 52: 100,000 of each for a batch of records or uses, 1,000,000
+    // for a query or an idle-pass batch, and 0 for the decay windows, which
+    // hold no rule. No case comes near them, so a limit cut down to what the
+    // largest case needs would pass every other test, and any real batch one
+    // record larger would then fail.
+    for (name, n) in [
+        ("decay", 0),
+        ("evidence", 100_000),
+        ("links", 1_000_000),
+        ("place", 100_000),
+        ("recall", 1_000_000),
+        ("standing", 100_000),
+    ] {
+        let want = Limits {
+            max_facts: n,
+            max_candidates: n,
+            max_held: n,
+        };
+        assert_eq!(load(name).limits(), want, "{name}");
     }
 }
 

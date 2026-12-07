@@ -125,6 +125,13 @@ new = 'witness_norm = { enum = "norm", values = ["crlf-and-cr-to-lf", "collapse-
 test = { package = "pneuma-rules", target = "shipped", name = "the_evidence_and_place_parameters_are_the_design_s" }
 
 [[mutant]]
+name = "a limit cut to what the largest case needs"
+file = "rules/evidence.toml"
+old = 'max_candidates = 100000'
+new = 'max_candidates = 26'
+test = { package = "pneuma-rules", target = "shipped", name = "each_set_s_limits_are_the_contract_s_drafts" }
+
+[[mutant]]
 name = "a closed later claim still replaces the earlier"
 file = "rules/place.toml"
 after = 'id = "closed"'
