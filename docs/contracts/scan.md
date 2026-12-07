@@ -470,6 +470,7 @@ None: the scan has no rule text. Its lists are data the tests load, and each lis
 | F0 fixes, the lines they change (`--in-diff`) | 259 | 0 | 194 | 17 | 31 | 17 |
 | F0 fixes, the functions that held survivors again | 85 | 0 | 85 | 0 | 0 | 0 |
 | F1.5, the lines it changes (`--in-diff`) | 20 | 0 | 18 | 2 | 0 | 0 |
+| F3.4, the lines it changes (`--in-diff`) | 6 | 0 | 5 | 1 | 0 | 0 |
 
 F0.3's one exclusion is equivalent: `Names::is_empty` is always false, because a names list never loads empty (`empty-names`). Earlier runs found the survivors that the tests named in S10, S11, S15, S16, S25 and S28 now kill: a two-word alias with a word that ends in a digit, a blanked span of wide characters before a later line, the reader's handling of fences, escapes, lifetimes, numbers, raw strings and generics, an allow pattern that reaches back into the line before, a blank line of spaces before a lone trailer, and `Check`'s display. The readers walk their text with character iterators rather than index cursors, and TOML keys come from the `toml` crate's parser, so no mutant can stall a reader into a timeout.
 
@@ -479,10 +480,12 @@ The F0 review's fixes ran it with `--in-diff` over the lines they change in `src
 
 F1.5 adds the `rules` check (`rules.rs`, and its place in `lib.rs` and `main.rs`). The F1 review ran it with `--in-diff` over the lines F1.5 changes in the crate, `git diff 09fab93..82cd99d -- crates/pneuma-scan`, and the review's fixes ran it again: every mutant is caught, and the two unviable ones return a default finding, which does not compile.
 
+F3.4 checks each set's hash against the one `pneuma-decide` compiles in (`rules.rs`). It ran with `--in-diff` over the lines F3.4 changes in the crate, `git diff 6efd922..cb179c5 -- crates/pneuma-scan`: every mutant is caught, and the unviable one returns a default finding, which does not compile.
+
 ## How this was checked
 
 - `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time, and those of S33-S46, S56 and S57 as fixture workspaces that Cargo and clippy read.
-- `cargo run -p pneuma-scan -- leak`, `primes`, `deps`, `purity`, `deletes` and, from F1.5, `rules` on the repository: no findings. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
+- `cargo run -p pneuma-scan -- leak`, `primes`, `deps`, `purity`, `deletes` and, from F1.5, `rules` on the repository: no findings; from F3.4, `rules` also compares each hash with the one `pneuma-decide` compiles in. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
 - The `purity` and `scan` jobs' commands, run locally as CI runs them, the commit scan over each step's own range.
 - cargo-mutants, as above.
 
