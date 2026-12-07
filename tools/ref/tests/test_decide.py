@@ -9,6 +9,9 @@ from ref import ROOT, decide, reason
 CONTRACT = ROOT / "docs" / "contracts" / "decide.md"
 BUILT = {}
 R, R2, P1, P2, MODEL1, A1 = gen.R, gen.R2, gen.P1, gen.P2, gen.MODEL1, gen.A1
+X, X2, Y, Y2, CR, W1, W2, N1 = gen.X, gen.X2, gen.Y, gen.Y2, gen.CR, gen.W1, gen.W2, gen.N1
+S1, S2, S3 = gen.S1, gen.S2, gen.S3
+EVIDENCE = decide.load("evidence")
 
 
 def build():
@@ -175,14 +178,184 @@ class RemovalTest(unittest.TestCase):
         self.assertNotIn("rule:by-model", idle)
 
 
+def evidence_facts_of(b):
+    return {tuple(a) for a in decide.evidence_facts(b)}
+
+
+class EvidenceFactsTest(unittest.TestCase):
+    def test_each_fact_of_section_4_2(self):
+        b = gen.ev_batch(
+            [gen.turn(X, 10, path="paste"), gen.written(N1, 11, session=S1), gen.turn(W1, 12)],
+            [gen.turn(Y, 5, session=S2), gen.turn(CR, 6, session=S2), gen.turn(W2, 7, session=S2)],
+            [gen.quote(X, Y), gen.cite(N1, Y)], copies=[[CR, W1, W2]], counted=[gen.counted_by(Y, S1)],
+            taints=[gen.taint(S1, 8)])
+        got = evidence_facts_of(b)
+        given = {p.name for p in EVIDENCE.predicates if p.given}
+        self.assertEqual({a[0] for a in got}, given)
+        self.assertIn(("not_captured", X), got)
+        self.assertIn(("unmatched_paste", X), got)
+        self.assertIn(("model_written", N1), got)
+        self.assertIn(("tainted", X), got)
+        self.assertIn(("tainted", N1), got)
+        self.assertIn(("already_counted", Y, X), got)
+        self.assertIn(("same_path", CR, W1), got)
+        self.assertIn(("repeat_path", W1, W2), got)
+        # The log's own pair is not decided again.
+        self.assertNotIn(("copy_match", CR, W2), got)
+
+    def test_not_captured_and_model_written_never_meet(self):
+        for path in gen.decide.PATHS:
+            with self.subTest(path):
+                got = evidence_facts_of(gen.one_use(reply=gen.turn(X, 10, path=path)))
+                self.assertEqual(("not_captured", X) in got, path in ("import", "paste"))
+                self.assertNotIn(("model_written", X), got)
+        for kind in decide.MODEL_KINDS:
+            got = evidence_facts_of(gen.one_use(reply=gen.written(X, 10, kind)))
+            self.assertIn(("model_written", X), got)
+            self.assertNotIn(("not_captured", X), got)
+
+    def test_a_paste_is_matched_by_a_captured_copy_alone(self):
+        def unmatched(*others):
+            b = gen.ev_batch([gen.turn(X, 10, path="paste")], list(others), copies=[[X] + [o["id"] for o in others]])
+            return ("unmatched_paste", X) in evidence_facts_of(b)
+
+        self.assertTrue(unmatched(gen.turn(W1, 5, path="paste")))
+        self.assertTrue(unmatched(gen.turn(W1, 5, path="import")))
+        self.assertFalse(unmatched(gen.turn(W1, 5, path="card")))
+        self.assertFalse(unmatched(gen.turn(W1, 5, path="import"), gen.turn(W2, 6, path="transcript")))
+
+    def test_taint_from_an_earlier_seq_of_the_session(self):
+        for seq, session, tainted in ((9, S1, True), (11, S1, False), (9, S2, False)):
+            with self.subTest(seq=seq, session=session):
+                got = evidence_facts_of(gen.one_use(taints=[gen.taint(session, seq)]))
+                self.assertEqual(("tainted", X) in got, tainted)
+
+    def test_already_counted_by_an_earlier_captured_use(self):
+        def counted(first):
+            b = gen.ev_batch([first, gen.turn(X2, 11)], [gen.Y_TURN], [gen.quote(first["id"], Y), gen.cite(X2, Y)])
+            return ("already_counted", Y, X2) in evidence_facts_of(b)
+
+        self.assertTrue(counted(gen.turn(X, 10)))
+        self.assertFalse(counted(gen.turn(X, 10, session=S3)))
+        self.assertFalse(counted(gen.turn(X, 10, path="paste")))
+        self.assertFalse(counted(gen.written(X, 10, session=S1)))
+        # A quote and an id of one record by one reply count as one use.
+        b = gen.ev_batch([gen.turn(X, 10)], [gen.Y_TURN], [gen.quote(X, Y), gen.cite(X, Y)])
+        self.assertNotIn(("already_counted", Y, X), evidence_facts_of(b))
+
+    def test_verified_only_for_used_records_that_verify(self):
+        b = gen.ev_batch([gen.turn(X, 10)], [gen.Y_TURN, gen.turn(Y2, 6, session=S2, verifies=False)],
+                         [gen.quote(X, Y), gen.quote(X, Y2)])
+        got = evidence_facts_of(b)
+        self.assertIn(("verified", Y), got)
+        self.assertNotIn(("verified", Y2), got)
+        self.assertNotIn(("verified", X), got)
+
+
+class TaintEventsTest(unittest.TestCase):
+    def test_one_event_per_use_of_a_listed_kind(self):
+        events = decide.taint_events(EVIDENCE, gen.TOOLS)
+        self.assertEqual([e["source"] for e in events], ["web-fetch", "web-search", "outside-tool"])
+        self.assertEqual([e["session"] for e in events], gen.TOOL_SESSIONS[:3])
+        self.assertEqual(decide.taint_events(EVIDENCE, []), [])
+
+    def test_a_kind_outside_the_enum(self):
+        with self.assertRaises(ValueError):
+            decide.taint_events(EVIDENCE, [gen.tool_use(S1, 5, "browser")])
+        with self.assertRaises(ValueError):
+            decide.taint_events(EVIDENCE, [gen.tool_use(S1, 5, "received")])
+
+    def test_a_changed_list_is_another_set(self):
+        shipped = reason.digest(EVIDENCE)
+        self.assertEqual(reason.digest(gen.with_taint_sources(EVIDENCE, reversed(decide.taint_sources(EVIDENCE)))),
+                         shipped)
+        self.assertNotEqual(reason.digest(gen.with_taint_sources(EVIDENCE, ["web-fetch"])), shipped)
+
+
+class EvidenceRefusalTest(unittest.TestCase):
+    def test_each_refusal_lists_its_problems(self):
+        for name, edit, problems in gen.EVIDENCE_REFUSALS:
+            with self.subTest(name):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.evidence_facts(gen.v11_changed(edit))
+                self.assertEqual(caught.exception.problems, problems)
+
+    def test_the_base_batch_is_accepted(self):
+        self.assertTrue(decide.evidence_facts(gen.v11()))
+
+    def test_a_refused_batch_runs_nothing(self):
+        with self.assertRaises(decide.BuildError):
+            decide.decide_evidence(gen.v11_changed(lambda b: b.update(read_seq="1")))
+
+    def test_values_that_are_not_their_form(self):
+        for value in (None, [], "x", 3):
+            with self.subTest(value=value):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.evidence_facts(value)
+                self.assertEqual(caught.exception.problems, [("bad-input", "")])
+        b = gen.v11()
+        b.update(records={}, uses="x", copies=[{}], taints=[[]])
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.evidence_facts(b)
+        self.assertEqual(caught.exception.problems, [("bad-input", "/records"), ("bad-input", "/uses"),
+                                                     ("bad-input", "/copies/0"), ("bad-input", "/taints/0")])
+
+
+class EvidenceDecisionTest(unittest.TestCase):
+    def test_items_by_conclusion(self):
+        held = [["citation", X, Y, "quote"], ["citation", X2, Y, "id"], ["later_citation", Y, X, "quote"],
+                ["later_citation", Y, X2, "id"], ["quote_truth", Y, X], ["witness", CR, W1]]
+        self.assertEqual(decide.items_of(held), [
+            {"record": X, "gains": ["link", "truth"]},
+            {"record": X2, "gains": ["link"]},
+            {"record": Y, "gains": ["link", "link", "truth", "care"]},
+            {"record": CR, "gains": ["truth"]},
+        ])
+
+    def test_uses_in_log_order_of_their_reply(self):
+        b = gen.ev_batch([gen.turn(X2, 10), gen.turn(X, 11, session=S3)], [gen.Y_TURN],
+                         [gen.cite(X, Y), gen.quote(X, Y), gen.quote(X2, Y)])
+        uses = decide.decide_evidence(b)["decision"]["uses"]
+        self.assertEqual([(u["reply"], u["how"]) for u in uses], [(X2, "quote"), (X, "quote"), (X, "id")])
+
+    def test_not_verified_has_no_candidate(self):
+        out = decide.decide_evidence(gen.one_use(used=gen.turn(Y, 5, session=S2, verifies=False)))
+        self.assertEqual(out["run"]["held"], [])
+        self.assertEqual(out["decision"]["uses"][0]["citation"], {"state": "not-verified", "by": []})
+        self.assertEqual(out["decision"]["items"], [])
+
+
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
-        self.assertEqual(list(files), ["place.json"])
+        self.assertEqual(list(files), ["place.json", "evidence.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 20)
         self.assertEqual(len(cases), 63)
+        cases = files["evidence.json"]["cases"]
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 26)
+        self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
+        self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
+        self.assertEqual(len(cases), 81)
+
+    def test_v9_is_v1(self):
+        cases = {c["name"]: c for c in build()["evidence.json"]["cases"]}
+        self.assertEqual(cases["V9"]["expect"], cases["V1"]["expect"])
+        self.assertEqual(cases["V9"]["input"], cases["V1"]["input"])
+
+    def test_a_wrong_outcome_fails_the_build(self):
+        saved = copy.deepcopy(gen.EVIDENCE_CASES)
+        try:
+            name, about, b, why_not, uses, copies, items = gen.EVIDENCE_CASES[0]
+            key = next(iter(uses))
+            gen.EVIDENCE_CASES[0] = (name, about, b, why_not, {key: (gen.ADMITTED, gen.refused("tainted"),
+                                                                     gen.refused("tainted"))}, copies, None)
+            with self.assertRaises(gen.Failed):
+                gen.build_evidence()
+        finally:
+            gen.EVIDENCE_CASES[:] = saved
 
     def test_p6_is_p3(self):
         cases = {c["name"]: c for c in build()["place.json"]["cases"]}
@@ -222,6 +395,25 @@ class GeneratorTest(unittest.TestCase):
                                                   "| `overturn:same-as-default` | P9 |"),
             "a part dropped": ("| `rule:later-replaces` | P3 | none |\n", ""),
             "the part table missing": ("| Part | A case", "| Piece | A case"),
+            "an evidence code dropped": ("| `repeated-seq` | A seq another record or taint event",
+                                         "| `bad-seq` | A seq another record or taint event"),
+            "an evidence code whose case gives another": ("| V11-after-read |", "| V11-repeated-seq |"),
+            "the evidence code table missing": ("| Evidence code |", "| Evidence error |"),
+            "an evidence fact dropped": ("| `repeat_path` | reply, copy |", "| `path_repeat` | reply, copy |"),
+            "the evidence fact table missing": ("| Evidence fact |", "| Evidence atom |"),
+            "outcomes out of order": ("| `refused` | Overturned, `by` naming every",
+                                      "| `overturned` | Overturned, `by` naming every"),
+            "an outcome whose case does not give it": ("| `outranked` | Outranked, `by` naming the rules that "
+                                                       "outranked it: an id beside a quote of the same record | "
+                                                       "V1-and-id |",
+                                                       "| `outranked` | Outranked, `by` naming the rules that "
+                                                       "outranked it: an id beside a quote of the same record | "
+                                                       "V1 |"),
+            "the outcome table missing": ("| Outcome | Meaning |", "| Fate | Meaning |"),
+            "an evidence part whose case does not change": ("| `overturn:tainted` | V3 |",
+                                                            "| `overturn:tainted` | V4 |"),
+            "an evidence part dropped": ("| `rule:copy-witnesses` | V7 | none |\n", ""),
+            "the evidence part table missing": ("| Evidence part |", "| Evidence piece |"),
         }
         for what, (old, new) in plants.items():
             with self.subTest(what):

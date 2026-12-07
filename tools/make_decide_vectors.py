@@ -1,19 +1,23 @@
-#!/usr/bin/env python3
 """Generate spikes/vectors/decide/ from docs/contracts/decide.md.
 
 The contract is the source; tools/ref/decide.py is its reference in Python,
 standard library only, over the reference engine tools/ref/reason.py and
 the shipped sets under rules/. Foundation step F3.3a writes place.json, the
-place set's cases. Before anything is written this script asserts, for every
-case, the decision the contract claims: each record's place in force with
-its source and claim, the "also" entries in force with their act and
-source, each claim's state with the ids that decided it, every atom the run
-holds, and every why-not answer; that a record's stored default comes from
-the place set's type list; that every order of every list of a batch, a
-reversal and seeded orders of every list of the set give the same facts,
-run, answers and decision; that removing any one part of the set changes
-some case, judged on its repair when the checker refuses the removal; and
-that every refusal code of the builders is some case's.
+place set's cases, and F3.3b evidence.json, the evidence set's. Before
+anything is written this script asserts, for every case, the decision the
+contract claims: for the place set, each record's place in force with its
+source and claim, the "also" entries in force with their act and source,
+and each claim's state with the ids that decided it, a record's stored
+default coming from the place set's type list; for the evidence set, each
+use's and copy's outcome with the ids that decided it, and the items each
+record gains; and for both, every atom the run holds and every why-not
+answer. It asserts that every order of every list of a batch, a reversal
+and seeded orders of every list of the set give the same facts, run,
+answers and decision; that removing any one part of a set changes some
+case, judged on its repair when the checker refuses the removal; that every
+refusal code of the builders is some case's; and that a changed
+taint_sources list changes the evidence set's hash and the taint events
+capture writes.
 
     python3 tools/make_decide_vectors.py           write the files
     python3 tools/make_decide_vectors.py --check   fail if a fresh run differs
@@ -24,8 +28,10 @@ hash equals CER's canon::digest of the same value.
 
 import copy
 import itertools
+import json
 import random
 import sys
+from dataclasses import replace
 
 from ref import decide, reason, run
 from ref.cases import cells
@@ -531,21 +537,21 @@ def permutations(n, rng):
     return [tuple(rng.sample(range(n), n)) for _ in range(BATCH_ORDERS)]
 
 
-def batch_orders(name, b, cs, why_not, want):
+def batch_orders(name, b, cs, why_not, want, decide_fn=decide.decide_place, lists=lists_of):
     """Every order of each list of the batch alone, and seeded orders of
     every list at once, give the same facts, run, answers and decision."""
     rng = random.Random(f"{SEED}-{name}-batch")
-    for path in lists_of(b):
+    for path in lists(b):
         items = at(b, path)
         for order in permutations(len(items), rng):
             again = copy.deepcopy(b)
             at(again, path)[:] = [items[i] for i in order]
-            require(decide.decide_place(again, cs, why_not) == want, f"{name}: {path} as {order}")
+            require(decide_fn(again, cs, why_not) == want, f"{name}: {path} as {order}")
     for _ in range(BATCH_ORDERS):
         again = copy.deepcopy(b)
-        for path in lists_of(again):
+        for path in lists(again):
             rng.shuffle(at(again, path))
-        require(decide.decide_place(again, cs, why_not) == want, f"{name}: every list shuffled")
+        require(decide_fn(again, cs, why_not) == want, f"{name}: every list shuffled")
 
 
 def shuffled_set(rs, rng):
@@ -573,15 +579,15 @@ def reversed_set(rs):
         rv(rs.conflicts), rv(rs.outranks), rs.limits)
 
 
-def set_orders(rs, built):
+def set_orders(rs, built, decide_fn=decide.decide_place, seed="set"):
     """A reversal and seeded orders of every list of the set leave its hash
     and every case as written."""
-    rng = random.Random(f"{SEED}-set")
+    rng = random.Random(f"{SEED}-{seed}")
     for again in [reversed_set(rs)] + [shuffled_set(rs, rng) for _ in range(SET_ORDERS)]:
         cs = reason.compile_set(again)
         require(cs.hash == reason.digest(rs), "a reordered set has another hash")
         for name, b, why_not, want in built:
-            require(decide.decide_place(b, cs, why_not) == want, f"{name}: a reordered set decides otherwise")
+            require(decide_fn(b, cs, why_not) == want, f"{name}: a reordered set decides otherwise")
 
 
 def build_place():
@@ -628,6 +634,633 @@ def build_place():
         cases.append({"name": name, "input": {"batch": b}, "expect": {"refused": refused}})
     require(codes == set(decide.ERRORS), f"no case gives {sorted(set(decide.ERRORS) - codes)}")
     return envelope("section 3", cases)
+
+
+# ---------------------------------------------------------------------------
+# The evidence set's cases (section 4)
+
+EVIDENCE_SET = decide.load("evidence")
+
+
+def schema_enum(name, *path):
+    """An enum of a profile schema: the taint event's sources, a turn's
+    capture paths."""
+    doc = json.loads((decide.ROOT / "schemas" / "pneuma" / f"{name}.json").read_text(encoding="utf-8"))
+    for step in path:
+        doc = doc[step]
+    return doc["enum"]
+
+
+TAINT_SOURCE_ENUM = schema_enum("taint@1", "inline", "source")
+TURN_PATH_ENUM = schema_enum("turn@1", "ext", "path")
+# Replies and the records they use; a reply copied, and its copies; a note
+# and two other records a model writes.
+X, X2, X3, X4, X5, X6 = (rid(b) for b in ("d1", "d2", "d3", "d4", "d5", "d6"))
+Y, Y2, Y3 = rid("e1"), rid("e2"), rid("e3")
+CR, W1, W2, W3 = rid("f0"), rid("f1"), rid("f2"), rid("f3")
+N1, D1, D2 = rid("c5"), rid("c6"), rid("c7")
+# Sessions beside S1 and S2, and one per tool kind for V3-tool-kinds.
+S3, S4 = "7a" * 16, "8b" * 16
+TOOL_SESSIONS = ["9c" * 16, "ad" * 16, "be" * 16, "cf" * 16, "d0" * 16, "e1" * 16]
+
+
+def turn(r, seq, path="hook-stop", session=S1, verifies=True):
+    return {"id": r, "seq": str(seq), "kind": "turn", "verifies": verifies, "path": path, "session": session}
+
+
+def written(r, seq, kind="note", session=None, verifies=True):
+    """A record a model wrote through its write tools: a note, a decision or
+    a supersession."""
+    out = {"id": r, "seq": str(seq), "kind": kind, "verifies": verifies}
+    if session is not None:
+        out["session"] = session
+    return out
+
+
+def quote(x, y):
+    return {"reply": x, "record": y, "how": "quote"}
+
+
+def cite(x, y):
+    return {"reply": x, "record": y, "how": "id"}
+
+
+def taint(session, seq, source="web-fetch"):
+    return {"session": session, "seq": str(seq), "source": source}
+
+
+def counted_by(y, session):
+    return {"record": y, "session": session}
+
+
+def tool_use(session, seq, kind):
+    return {"session": session, "seq": str(seq), "kind": kind}
+
+
+def ev_batch(records, earlier=(), uses=(), copies=(), counted=(), taints=(), read_seq=None):
+    """A batch of its own copies of the records and entries given, which
+    cases share."""
+    seqs = [int(x["seq"]) for x in list(records) + list(earlier) + list(taints)]
+    return copy.deepcopy({
+        "read_seq": str(read_seq if read_seq is not None else max(seqs) + 1),
+        "records": list(records),
+        "earlier": list(earlier),
+        "uses": list(uses),
+        "copies": [list(g) for g in copies],
+        "counted": list(counted),
+        "taints": list(taints),
+    })
+
+
+ADMITTED = ("admitted", [])
+NOT_VERIFIED = ("not-verified", [])
+
+
+def refused(*by):
+    return ("refused", sorted(by))
+
+
+def outranked(*by):
+    return ("outranked", sorted(by))
+
+
+def use(x, y, how, citation=ADMITTED, later=ADMITTED, truth=None):
+    """A use's outcomes: its citation, its later citation and, for a quote,
+    its truth item, which defaults to the later citation's."""
+    if how == "quote":
+        return (x, y, how), (citation, later, truth or later)
+    require(truth is None, "an id adds no truth item")
+    return (x, y, how), (citation, later, None)
+
+
+def later_head(y, x, how):
+    return ["later_citation", y, x, how]
+
+
+# The records most cases share: a reply x of this session at seq 10, and the
+# record y it uses, a turn of another session already in the log.
+Y_TURN = turn(Y, 5, session=S2)
+Y2_TURN = turn(Y2, 6, session=S2)
+
+
+def one_use(how="quote", reply=None, used=None, **kw):
+    """A batch of one reply's use of y."""
+    reply = reply or turn(X, 10)
+    used = used or Y_TURN
+    return ev_batch([reply], [used], [quote(reply["id"], used["id"]) if how == "quote"
+                                     else cite(reply["id"], used["id"])], **kw)
+
+
+TOOLS = [tool_use(s, 10 + i, kind) for i, (s, kind) in enumerate(zip(TOOL_SESSIONS, decide.tool_kinds(EVIDENCE_SET)))]
+REPLIES = [X, X2, X3, X4, X5, X6]
+
+# Each case: name, what it shows, its batch, its why-not queries with their
+# answers, each use's outcomes by (reply, record, how), each copy's by
+# (reply, copy), and, where the case names them, the items each record
+# gains as (link, truth, care). Ids: x to x6 replies, y to y3 the records
+# they use, cr a reply and w1 to w3 its copies, n1 a note, d1 and d2 a
+# decision and a supersession.
+EVIDENCE_CASES = [
+    ("V1", "a verified quote: link and truth to both records, care to the used one",
+     one_use(),
+     [why_missing("cite-by-id", ["citation", X, Y, "id"], ["id_match", X, Y])],
+     dict([use(X, Y, "quote")]), {},
+     {X: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V1-and-id", "a reply that quotes a record and cites its id: one use, by quote; the id is outranked",
+     ev_batch([turn(X, 10)], [Y_TURN], [quote(X, Y), cite(X, Y)]),
+     [why_refused("cite-by-id", ["citation", X, Y, "id"], ("outranked", ["cite-by-quote"])),
+      why_refused("used-by-id", later_head(Y, X, "id"), ("outranked", ["used-by-quote"]))],
+     dict([use(X, Y, "quote"), use(X, Y, "id", outranked("cite-by-quote"), outranked("used-by-quote"))]), {},
+     {X: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V1-several", "a reply quotes two records, and a reply of another session quotes one of them: each use "
+     "counts on its own",
+     ev_batch([turn(X, 10), turn(X2, 11, session=S3)], [Y_TURN, Y2_TURN], [quote(X, Y), quote(X, Y2), quote(X2, Y)]),
+     [],
+     dict([use(X, Y, "quote"), use(X, Y2, "quote"), use(X2, Y, "quote")]), {},
+     {X: ("2", "2", "0"), X2: ("1", "1", "0"), Y: ("2", "2", "2"), Y2: ("1", "1", "1")}),
+    ("V2", "an id alone, the record verified: a link item to each, nothing more",
+     one_use("id"),
+     [why_missing("quote-adds-truth", ["quote_truth", Y, X], ["quote_match", X, Y])],
+     dict([use(X, Y, "id")]), {},
+     {X: ("1", "0", "0"), Y: ("1", "0", "0")}),
+    ("V2-two", "a reply cites one record by id while another reply quotes a second: each use is of its own record",
+     ev_batch([turn(X, 10), turn(X2, 11, session=S3)], [Y_TURN, Y2_TURN], [cite(X, Y), quote(X2, Y2)]),
+     [],
+     dict([use(X, Y, "id"), use(X2, Y2, "quote")]), {},
+     {X: ("1", "0", "0"), X2: ("1", "1", "0"), Y: ("1", "0", "0"), Y2: ("1", "1", "1")}),
+    ("V2-unverified", "an id alone, the record failing to verify at the reply's write: nothing",
+     one_use("id", used=turn(Y, 5, session=S2, verifies=False)),
+     [why_missing("cite-by-id", ["citation", X, Y, "id"], ["verified", Y])],
+     dict([use(X, Y, "id", NOT_VERIFIED, NOT_VERIFIED)]), {},
+     {}),
+    ("V2-unverified-beside", "an id of a record that fails to verify, beside another reply's verified quote: the "
+     "id gives nothing",
+     ev_batch([turn(X, 10), turn(X2, 11, session=S3)], [turn(Y, 5, session=S2, verifies=False), Y2_TURN],
+              [cite(X, Y), quote(X2, Y2)]),
+     [why_missing("used-by-id", later_head(Y, X, "id"), ["verified", Y])],
+     dict([use(X, Y, "id", NOT_VERIFIED, NOT_VERIFIED), use(X2, Y2, "quote")]), {},
+     {X2: ("1", "1", "0"), Y2: ("1", "1", "1")}),
+    ("V2-unverified-quote", "a quote of a record that fails to verify at the reply's write: nothing, as for an id",
+     one_use(used=turn(Y, 5, session=S2, verifies=False)),
+     [why_missing("cite-by-quote", ["citation", X, Y, "quote"], ["verified", Y]),
+      why_missing("quote-adds-truth", ["quote_truth", Y, X], ["verified", Y])],
+     dict([use(X, Y, "quote", NOT_VERIFIED, NOT_VERIFIED)]), {},
+     {}),
+    ("V3", "a tainted reply's quote: its session fetched a web page before it, so the used record gains nothing; "
+     "the reply keeps its own citation",
+     one_use(taints=[taint(S1, 8)]),
+     [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["tainted"])),
+      why_refused("quote-adds-truth", ["quote_truth", Y, X], ("overturned", ["tainted"]))],
+     dict([use(X, Y, "quote", later=refused("tainted"))]), {},
+     {X: ("1", "1", "0")}),
+    ("V3-id", "a tainted reply's citation by id: the used record gains nothing either",
+     one_use("id", taints=[taint(S1, 8, "web-search")]),
+     [why_refused("used-by-id", later_head(Y, X, "id"), ("overturned", ["tainted"]))],
+     dict([use(X, Y, "id", later=refused("tainted"))]), {},
+     {X: ("1", "0", "0")}),
+    ("V3-after", "a taint event of the reply's session after the reply: the reply is not tainted, and the use "
+     "counts",
+     one_use(taints=[taint(S1, 12)]),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V3-received", "a reply whose session received a tainted record in hits[] or from get before it: tainted",
+     one_use(taints=[taint(S1, 8, "received")]),
+     [],
+     dict([use(X, Y, "quote", later=refused("tainted"))]), {},
+     None),
+    ("V3-other-session", "a taint event of another session: the reply is not tainted",
+     one_use(taints=[taint(S3, 8, "outside-tool")]),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V3-tool-kinds", "six sessions, each using one tool kind before its reply quotes y: capture writes a taint "
+     "event for the shipped taint sources alone, so the replies after a web fetch, a web search and an outside "
+     "tool are tainted, and those after a shell, a file read and a file edit count",
+     ev_batch([turn(x, 20 + i, session=s) for i, (x, s) in enumerate(zip(REPLIES, TOOL_SESSIONS))], [Y_TURN],
+              [quote(x, Y) for x in REPLIES], taints=decide.taint_events(EVIDENCE_SET, TOOLS)),
+     [why_refused("used-by-quote", later_head(Y, X3, "quote"), ("overturned", ["tainted"]))],
+     dict([use(x, Y, "quote", later=refused("tainted")) for x in REPLIES[:3]]
+          + [use(x, Y, "quote") for x in REPLIES[3:]]), {},
+     {**{x: ("1", "1", "0") for x in REPLIES}, Y: ("3", "3", "3")}),
+    ("V4", "a reply the person pasted, not a captured turn, quotes y: the used record gains nothing",
+     one_use(reply=turn(X, 10, path="paste")),
+     [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["not-captured"])),
+      why_refused("quote-adds-truth", ["quote_truth", Y, X], ("overturned", ["not-captured"]))],
+     dict([use(X, Y, "quote", later=refused("not-captured"))]), {},
+     {X: ("1", "1", "0")}),
+    ("V4-id", "a pasted reply's citation by id: the used record gains nothing either",
+     one_use("id", reply=turn(X, 10, path="paste")),
+     [why_refused("used-by-id", later_head(Y, X, "id"), ("overturned", ["not-captured"]))],
+     dict([use(X, Y, "id", later=refused("not-captured"))]), {},
+     None),
+    ("V4-import", "an imported reply's quote: an import is the person's copy too",
+     one_use(reply=turn(X, 10, path="import")),
+     [],
+     dict([use(X, Y, "quote", later=refused("not-captured"))]), {},
+     None),
+    ("V4-card", "a reply captured by a card: the app's own capture, so the use counts",
+     one_use(reply=turn(X, 10, path="card")),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V4-paste-of-capture", "a paste whose bytes equal a hook capture in the log quotes y: the paste is still the "
+     "person's copy and gains y nothing, and the two witness each other",
+     ev_batch([turn(X, 10, path="paste")], [turn(CR, 7), Y_TURN], [quote(X, Y)], copies=[[CR, X]]),
+     [],
+     dict([use(X, Y, "quote", later=refused("not-captured"))]),
+     {(CR, X): ADMITTED, (X, CR): ADMITTED},
+     {X: ("1", "2", "0"), CR: ("0", "1", "0")}),
+    ("V5", "a note a model wrote cites y by id: the cited record gains nothing",
+     one_use("id", reply=written(N1, 10)),
+     [why_refused("used-by-id", later_head(Y, N1, "id"), ("overturned", ["model-written"]))],
+     dict([use(N1, Y, "id", later=refused("model-written"))]), {},
+     {N1: ("1", "0", "0")}),
+    ("V5-quote", "a model-written note quotes y: the quoted record gains nothing either",
+     one_use(reply=written(N1, 10)),
+     [why_refused("used-by-quote", later_head(Y, N1, "quote"), ("overturned", ["model-written"])),
+      why_refused("quote-adds-truth", ["quote_truth", Y, N1], ("overturned", ["model-written"]))],
+     dict([use(N1, Y, "quote", later=refused("model-written"))]), {},
+     None),
+    ("V5-kinds", "a decision and a supersession, each written by a model, quote y: model-written as a note is",
+     ev_batch([written(D1, 10, "decision"), written(D2, 11, "supersession")], [Y_TURN], [quote(D1, Y), quote(D2, Y)]),
+     [],
+     dict([use(D1, Y, "quote", later=refused("model-written")), use(D2, Y, "quote", later=refused("model-written"))]),
+     {},
+     None),
+    ("V5-session", "a note of this session quotes y, then a captured reply of the session quotes it: the note "
+     "counts for nothing, so the reply's use is the session's first and counts",
+     ev_batch([written(N1, 10, session=S1), turn(X, 11)], [Y_TURN], [quote(N1, Y), quote(X, Y)]),
+     [],
+     dict([use(N1, Y, "quote", later=refused("model-written")), use(X, Y, "quote")]), {},
+     {N1: ("1", "1", "0"), X: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V6", "a reply of a session whose use of y the log already counted: nothing more to y",
+     one_use(counted=[counted_by(Y, S1)]),
+     [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["already-counted"])),
+      why_refused("quote-adds-truth", ["quote_truth", Y, X], ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote", later=refused("already-counted"))]), {},
+     {X: ("1", "1", "0")}),
+    ("V6-id", "a second use by id from a session the log already counted for y: nothing more to it either",
+     one_use("id", counted=[counted_by(Y, S1)]),
+     [why_refused("used-by-id", later_head(Y, X, "id"), ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "id", later=refused("already-counted"))]), {},
+     None),
+    ("V6-two-records", "a reply quotes a record its session already counted for and another it did not: the "
+     "other still counts",
+     ev_batch([turn(X, 10)], [Y_TURN, Y2_TURN], [quote(X, Y), quote(X, Y2)], counted=[counted_by(Y, S1)]),
+     [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote", later=refused("already-counted")), use(X, Y2, "quote")]), {},
+     {X: ("2", "2", "0"), Y2: ("1", "1", "1")}),
+    ("V6-same-batch", "two versions of one reply in one batch quote y: the session counts once, from the earlier "
+     "version",
+     ev_batch([turn(X, 10), turn(X2, 11)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
+     [why_refused("used-by-quote", later_head(Y, X2, "quote"), ("overturned", ["already-counted"])),
+      why_refused("quote-adds-truth", ["quote_truth", Y, X2], ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote"), use(X2, Y, "quote", later=refused("already-counted"))]), {},
+     {X: ("1", "1", "0"), X2: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V6-other-session", "the log counted another session's use of y, and the person pasted y in this batch: "
+     "neither is this session's use, so x's first use counts; the person's paste is care plain code counts once "
+     "per record per day, and it and y witness each other",
+     ev_batch([turn(W1, 9, path="paste", session=S3), turn(X, 10)], [Y_TURN], [quote(X, Y)], copies=[[Y, W1]],
+              counted=[counted_by(Y, S2)]),
+     [],
+     dict([use(X, Y, "quote")]), {(Y, W1): ADMITTED, (W1, Y): ADMITTED},
+     {X: ("1", "1", "0"), Y: ("1", "2", "1"), W1: ("0", "1", "0")}),
+    ("V6-own-session", "a later reply of y's own session, the first of it to quote y: y's own items from its "
+     "session are no use, so the use counts",
+     one_use(used=turn(Y, 5)),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V6-after-paste", "a paste of this session quotes y, then a captured reply of the session quotes it: the "
+     "paste counts for nothing, so the captured reply's use is the session's first",
+     ev_batch([turn(X, 10, path="paste"), turn(X2, 11)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
+     [],
+     dict([use(X, Y, "quote", later=refused("not-captured")), use(X2, Y, "quote")]), {},
+     None),
+    ("V7", "a reply cr and two copies of it, w1 by its own capture path and w2 by another: a repeat by the "
+     "reply's own path is no witness, and a copy by another path is one",
+     ev_batch([turn(W1, 11), turn(W2, 12, path="display-hook")], [turn(CR, 10)], copies=[[CR, W1, W2]]),
+     [why_refused("copy-witnesses", ["witness", CR, W1], ("overturned", ["same-path"]))],
+     {}, {(CR, W1): refused("same-path"), (W1, CR): refused("same-path"), (CR, W2): ADMITTED, (W2, CR): ADMITTED,
+          (W1, W2): ADMITTED, (W2, W1): refused("repeat-path")},
+     {CR: ("0", "1", "0"), W1: ("0", "1", "0"), W2: ("0", "1", "0")}),
+    ("V7-second-paste", "a hook-captured reply pasted twice in one batch: the first paste is a witness, the second "
+     "a repeat by its path; the capture witnesses each paste, and the pastes are no witness of each other",
+     ev_batch([turn(W1, 11, path="paste"), turn(W2, 12, path="paste")], [turn(CR, 10)], copies=[[CR, W1, W2]]),
+     [why_refused("copy-witnesses", ["witness", CR, W2], ("overturned", ["repeat-path"])),
+      why_refused("copy-witnesses", ["witness", W1, W2], ("overturned", ["same-path"])),
+      why_refused("copy-witnesses", ["witness", W2, W1], ("overturned", ["same-path"]))],
+     {}, {(CR, W1): ADMITTED, (W1, CR): ADMITTED, (CR, W2): refused("repeat-path"), (W2, CR): ADMITTED,
+          (W1, W2): refused("same-path"), (W2, W1): refused("same-path")},
+     {CR: ("0", "1", "0"), W1: ("0", "1", "0"), W2: ("0", "1", "0")}),
+    ("V7-later-paste", "the same second paste in a later batch, the first already in the log: no witness to the "
+     "reply, and the log's copies are not decided again",
+     ev_batch([turn(W2, 12, path="paste")], [turn(CR, 10), turn(W1, 11, path="paste")], copies=[[CR, W1, W2]]),
+     [why_refused("copy-witnesses", ["witness", CR, W2], ("overturned", ["repeat-path"]))],
+     {}, {(CR, W2): refused("repeat-path"), (W2, CR): ADMITTED, (W1, W2): refused("same-path"),
+          (W2, W1): refused("same-path")},
+     {W2: ("0", "1", "0")}),
+    ("V7-beside-uses", "one batch holds uses and copies: each refusal refuses only its own use or copy, and a use "
+     "every refusal applies to keeps only the reply's own citation",
+     ev_batch([turn(X, 20), turn(X2, 21, session=S2), turn(X4, 22, path="paste", session=S4),
+               written(X5, 23, session=S4), turn(CR, 14), turn(W1, 15, path="paste"), turn(W2, 16),
+               turn(W3, 17, path="paste")],
+              [Y_TURN, turn(Y2, 6, session=S3), turn(Y3, 7, path="paste", session=S3)],
+              [quote(X, Y), cite(X2, Y2), quote(X4, Y3), quote(X5, Y3)],
+              copies=[[CR, W1, W2, W3]], counted=[counted_by(Y3, S4)], taints=[taint(S4, 19, "web-search")]),
+     [why_refused("quote-adds-truth", ["quote_truth", Y3, X4],
+                  ("overturned", ["already-counted", "not-captured", "tainted", "unmatched-paste"])),
+      why_refused("quote-adds-truth", ["quote_truth", Y3, X5],
+                  ("overturned", ["already-counted", "model-written", "tainted", "unmatched-paste"])),
+      why_refused("copy-witnesses", ["witness", CR, W2], ("overturned", ["same-path"])),
+      why_refused("copy-witnesses", ["witness", CR, W3], ("overturned", ["repeat-path"]))],
+     dict([use(X, Y, "quote"), use(X2, Y2, "id"),
+           use(X4, Y3, "quote", later=refused("already-counted", "not-captured", "tainted"),
+               truth=refused("already-counted", "not-captured", "tainted", "unmatched-paste")),
+           use(X5, Y3, "quote", later=refused("already-counted", "model-written", "tainted"),
+               truth=refused("already-counted", "model-written", "tainted", "unmatched-paste"))]),
+     {(CR, W1): ADMITTED, (W1, CR): ADMITTED, (CR, W2): refused("same-path"), (W2, CR): refused("same-path"),
+      (CR, W3): refused("repeat-path"), (W3, CR): ADMITTED, (W1, W2): refused("repeat-path"), (W2, W1): ADMITTED,
+      (W1, W3): refused("same-path"), (W3, W1): refused("same-path"), (W2, W3): refused("repeat-path"),
+      (W3, W2): refused("repeat-path")},
+     {X: ("1", "1", "0"), X2: ("1", "0", "0"), X4: ("1", "1", "0"), X5: ("1", "1", "0"), Y: ("1", "1", "1"),
+      Y2: ("1", "0", "0"), CR: ("0", "1", "0"), W1: ("0", "1", "0"), W2: ("0", "1", "0"), W3: ("0", "1", "0")}),
+    ("V8", "a quote of an unmatched paste: no truth item to it; the link and care stay",
+     one_use(used=turn(Y3, 5, path="paste", session=S3)),
+     [why_refused("quote-adds-truth", ["quote_truth", Y3, X], ("overturned", ["unmatched-paste"]))],
+     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     {X: ("1", "1", "0"), Y3: ("1", "0", "1")}),
+    ("V8-id", "a citation by id of an unmatched paste: the link stays on both sides, as for a quote",
+     one_use("id", used=turn(Y3, 5, path="paste", session=S3)),
+     [],
+     dict([use(X, Y3, "id")]), {},
+     {X: ("1", "0", "0"), Y3: ("1", "0", "0")}),
+    ("V8-import", "a quote of an unmatched import: an import is the person's copy as a paste is",
+     one_use(used=turn(Y3, 5, path="import", session=S3)),
+     [],
+     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     None),
+    ("V8-matched", "a quote of a paste whose bytes equal a capture by another path in the log: matched, so the "
+     "quote adds truth; a group of the log's records alone is not decided again",
+     ev_batch([turn(X, 10)], [turn(CR, 4, session=S2), turn(Y3, 5, path="paste", session=S3)], [quote(X, Y3)],
+              copies=[[CR, Y3]]),
+     [],
+     dict([use(X, Y3, "quote")]), {},
+     {X: ("1", "1", "0"), Y3: ("1", "1", "1")}),
+    ("V8-matched-in-batch", "the paste and the reply quoting it in one batch, the paste's capture in the log: "
+     "matched in the same batch, and the paste and the capture witness each other",
+     ev_batch([turn(Y3, 9, path="paste", session=S3), turn(X, 10)], [turn(CR, 4, session=S2)], [quote(X, Y3)],
+              copies=[[CR, Y3]]),
+     [],
+     dict([use(X, Y3, "quote")]), {(CR, Y3): ADMITTED, (Y3, CR): ADMITTED},
+     {X: ("1", "1", "0"), Y3: ("1", "2", "1"), CR: ("0", "1", "0")}),
+    ("V8-pasted-twice", "a quote of a paste whose only copy is a second paste: still unmatched",
+     ev_batch([turn(X, 10)], [turn(Y3, 5, path="paste", session=S3), turn(W1, 6, path="paste", session=S3)],
+              [quote(X, Y3)], copies=[[Y3, W1]]),
+     [],
+     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     None),
+    ("V8-paste-and-import", "a quote of a paste whose only copy is the person's import of it: neither is the app's "
+     "capture, so still unmatched",
+     ev_batch([turn(X, 10)], [turn(Y3, 5, path="paste", session=S3), turn(W1, 6, path="import", session=S3)],
+              [quote(X, Y3)], copies=[[Y3, W1]]),
+     [],
+     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     None),
+    ("V9", "a record returned only in inferred[] and quoted: admitted as any quote is. The batch names no list a "
+     "record was returned in (V11-bad-input-list), so plain code writes V1's quote match and verify result, and "
+     "the case decides as V1 does",
+     one_use(),
+     [why_missing("cite-by-id", ["citation", X, Y, "id"], ["id_match", X, Y])],
+     dict([use(X, Y, "quote")]), {},
+     {X: ("1", "1", "0"), Y: ("1", "1", "1")}),
+]
+
+
+# The evidence builder's refusals (V11): a batch with every list in use,
+# changed, and every problem each change gives, in reading order.
+def v11():
+    return ev_batch([turn(X, 10), turn(W1, 11, path="paste")], [Y_TURN, written(N1, 6)], [quote(X, Y)],
+                    copies=[[Y, W1]], counted=[counted_by(Y, S3)], taints=[taint(S3, 7)])
+
+
+def v11_changed(*edits):
+    b = v11()
+    for edit in edits:
+        edit(b)
+    return b
+
+
+def v11_every(b):
+    """Several problems in one batch, of every code but repeated-seq."""
+    b["note"] = "x"
+    b["records"][0]["seq"] = "010"
+    b["records"].append(turn(X, 9))
+    b["uses"][0]["how"] = "link"
+    b["copies"][0].append(N1)
+    b["counted"][0]["record"] = Y2
+    b["taints"][0]["seq"] = "13"
+
+
+EVIDENCE_REFUSALS = [
+    ("V11-bad-input-member", lambda b: b.update(note="x"), [("bad-input", "/note")]),
+    ("V11-bad-input-list", lambda b: b["uses"][0].update(list="inferred"), [("bad-input", "/uses/0/list")]),
+    ("V11-bad-input-id", lambda b: b["earlier"][1].update(id="sha256:AB"), [("bad-input", "/earlier/1/id")]),
+    ("V11-bad-input-seq", lambda b: b["records"][0].update(seq="010"), [("bad-input", "/records/0/seq")]),
+    ("V11-bad-input-kind", lambda b: b["records"][0].update(kind="reply"), [("bad-input", "/records/0/kind")]),
+    ("V11-bad-input-verifies", lambda b: b["earlier"][0].update(verifies="true"),
+     [("bad-input", "/earlier/0/verifies")]),
+    ("V11-bad-input-path", lambda b: b["records"][0].update(path="hook"), [("bad-input", "/records/0/path")]),
+    ("V11-bad-input-turn-no-session", lambda b: b["records"][0].pop("session"),
+     [("bad-input", "/records/0/session")]),
+    ("V11-bad-input-note-path", lambda b: b["earlier"][1].update(path="paste"), [("bad-input", "/earlier/1/path")]),
+    ("V11-bad-input-how", lambda b: b["uses"][0].update(how="link"), [("bad-input", "/uses/0/how")]),
+    ("V11-bad-input-own-record", lambda b: b["uses"][0].update(record=X), [("bad-input", "/uses/0/record")]),
+    ("V11-bad-input-use-twice", lambda b: b["uses"].append(quote(X, Y)), [("bad-input", "/uses/1")]),
+    ("V11-bad-input-copy-of-note", lambda b: b["copies"][0].append(N1), [("bad-input", "/copies/0/2")]),
+    ("V11-bad-input-copy-twice", lambda b: b["copies"].append([W1, X]), [("bad-input", "/copies/1/0")]),
+    ("V11-bad-input-copy-alone", lambda b: b["copies"][0].pop(), [("bad-input", "/copies/0")]),
+    ("V11-bad-input-counted-twice", lambda b: b["counted"].append(counted_by(Y, S3)), [("bad-input", "/counted/1")]),
+    ("V11-bad-input-source", lambda b: b["taints"][0].update(source="browser"), [("bad-input", "/taints/0/source")]),
+    ("V11-bad-input-session", lambda b: b["taints"][0].update(session="7A" * 16),
+     [("bad-input", "/taints/0/session")]),
+    ("V11-repeated-id", lambda b: b["earlier"][1].update(id=X), [("repeated-id", "/earlier/1/id")]),
+    ("V11-repeated-seq", lambda b: b["taints"][0].update(seq="5"), [("repeated-seq", "/taints/0/seq")]),
+    ("V11-after-read", lambda b: b.update(read_seq="10"), [("after-read", "/records/1/seq")]),
+    ("V11-unknown-record", lambda b: b["uses"][0].update(record=Y2), [("unknown-record", "/uses/0/record")]),
+    ("V11-unknown-reply", lambda b: b["uses"][0].update(reply=Y), [("unknown-record", "/uses/0/reply")]),
+    ("V11-unknown-copy", lambda b: b["copies"][0].append(Y2), [("unknown-record", "/copies/0/2")]),
+    ("V11-unknown-counted", lambda b: b["counted"][0].update(record=Y2), [("unknown-record", "/counted/0/record")]),
+    ("V11-every", v11_every, [
+        ("bad-input", "/note"),
+        ("bad-input", "/records/0/seq"),
+        ("repeated-id", "/records/2/id"),
+        ("bad-input", "/uses/0/how"),
+        ("bad-input", "/copies/0/2"),
+        ("unknown-record", "/counted/0/record"),
+        ("after-read", "/taints/0/seq"),
+    ]),
+]
+
+# The codes the evidence builder gives (section 4.1), in ERRORS order.
+EVIDENCE_ERRORS = ("bad-input", "repeated-id", "repeated-seq", "after-read", "unknown-record")
+
+SHIPPED_SOURCES = ["web-fetch", "web-search", "outside-tool"]
+# V12: the set's hash under each taint_sources list, and the taint events
+# capture writes under some. Each list is the shipped one, reordered, or
+# with one kind added or dropped.
+V12_HASHES = [
+    ("V12-shipped", SHIPPED_SOURCES),
+    ("V12-reordered", ["outside-tool", "web-fetch", "web-search"]),
+    ("V12-add-shell", SHIPPED_SOURCES + ["shell"]),
+    ("V12-add-file-read", SHIPPED_SOURCES + ["file-read"]),
+    ("V12-add-file-edit", SHIPPED_SOURCES + ["file-edit"]),
+    ("V12-drop-web-fetch", ["web-search", "outside-tool"]),
+    ("V12-drop-web-search", ["web-fetch", "outside-tool"]),
+    ("V12-drop-outside-tool", ["web-fetch", "web-search"]),
+    ("V12-every-kind", list(decide.tool_kinds(EVIDENCE_SET))),
+]
+V12_EVENTS = [
+    ("V12-events-shipped", SHIPPED_SOURCES),
+    ("V12-events-add-shell", SHIPPED_SOURCES + ["shell"]),
+    ("V12-events-drop-outside-tool", ["web-fetch", "web-search"]),
+]
+
+
+def with_taint_sources(rs, sources):
+    """The evidence set with another taint_sources list."""
+    params = tuple((n, ("enum", v[1], tuple(sources)) if n == "taint_sources" else v) for n, v in rs.params)
+    return replace(rs, params=params)
+
+
+def check_why_not(name, out, why_not):
+    for got, (rule, head, reason_, want) in zip(out.get("why_not", []), why_not):
+        require(got["reason"] == reason_, f"{name}: why not {rule}: {got}")
+        if reason_ == "refused":
+            fates = [(c["fate"], c.get("overturned_by") or c.get("outranked_by") or c.get("blocked_by")
+                      or c.get("against") or []) for c in got["candidates"]]
+            require(fates == [(f, by) for f, by in want], f"{name}: why not {rule}: {fates}")
+        else:
+            require(got["missing"] == want, f"{name}: why not {rule}: {got['missing']}")
+
+
+def check_evidence_case(name, out, why_not, uses, copies, want_items):
+    """The contract's claims for one evidence case: each use's and copy's
+    outcome, the held atoms they give and nothing else, the items, and the
+    why-not answers."""
+    d = out["decision"]
+    keys = ("citation", "later_citation", "quote_truth")
+    got_uses = {(u["reply"], u["record"], u["how"]): tuple((u[k]["state"], u[k]["by"]) if k in u else None
+                                                           for k in keys) for u in d["uses"]}
+    require(got_uses == uses, f"{name}: uses {got_uses}")
+    got_copies = {(c["reply"], c["copy"]): (c["witness"]["state"], c["witness"]["by"]) for c in d["copies"]}
+    require(got_copies == copies, f"{name}: copies {got_copies}")
+    want_held, counts = set(), {}
+
+    def add(r, k):
+        counts.setdefault(r, [0, 0, 0])[k] += 1
+
+    for (x, y, how), (citation, later_, truth) in uses.items():
+        if citation == ADMITTED:
+            want_held.add(("citation", x, y, how))
+            add(x, 0)
+            if how == "quote":
+                add(x, 1)
+        if later_ == ADMITTED:
+            want_held.add(("later_citation", y, x, how))
+            add(y, 0)
+            if how == "quote":
+                add(y, 2)
+        if truth == ADMITTED:
+            want_held.add(("quote_truth", y, x))
+            add(y, 1)
+    for (r, w), witness in copies.items():
+        if witness == ADMITTED:
+            want_held.add(("witness", r, w))
+            add(r, 1)
+    got_held = {tuple(a) for a in out["run"]["held"]}
+    require(got_held == want_held, f"{name}: held {sorted(got_held)}")
+    require(out["run"]["undecided"] == [], f"{name}: undecided {out['run']['undecided']}")
+    got_items = {i["record"]: tuple(str(i["gains"].count(k)) for k in decide.ITEMS) for i in d["items"]}
+    for i in d["items"]:
+        require(i["gains"] == sorted(i["gains"], key=decide.ITEMS.index), f"{name}: gains order {i}")
+    require(got_items == {r: tuple(str(n) for n in c) for r, c in counts.items()}, f"{name}: items {got_items}")
+    if want_items is not None:
+        require(got_items == want_items, f"{name}: items {got_items}")
+    check_why_not(name, out, why_not)
+
+
+def evidence_lists_of(b):
+    """Every list of an evidence batch whose order carries no meaning."""
+    out = [("records",), ("earlier",), ("uses",), ("copies",), ("counted",), ("taints",)]
+    return out + [("copies", i) for i in range(len(b["copies"]))]
+
+
+def build_evidence():
+    rs = EVIDENCE_SET
+    cs = reason.compile_set(rs)
+    require(rs.id == "pneuma-rules-evidence/0", f"the evidence set is {rs.id}")
+    require(sorted(decide.tool_kinds(rs) + [decide.RECEIVED]) == TAINT_SOURCE_ENUM,
+            "the set's tool kinds and received are the taint event's sources")
+    require(list(decide.PATHS) == TURN_PATH_ENUM, "the builder's capture paths are the turn's")
+    require(decide.taint_sources(rs) == SHIPPED_SOURCES, f"the shipped taint sources are {decide.taint_sources(rs)}")
+    cases, built, names = [], [], set()
+    for name, _, b, why_not, uses, copies, want_items in EVIDENCE_CASES:
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        wn = [(rule, head) for rule, head, _, _ in why_not]
+        out = decide.decide_evidence(b, cs, wn)
+        check_evidence_case(name, out, why_not, uses, copies, want_items)
+        built.append((name, b, wn, out))
+        case = {"name": name, "input": {"batch": b}}
+        if name == "V3-tool-kinds":
+            require(b["taints"] == decide.taint_events(rs, TOOLS), f"{name}: the taints capture writes")
+            case["input"] = {"tools": TOOLS, "batch": b}
+        if why_not:
+            case["input"]["why_not"] = queries(why_not)
+        case["expect"] = out
+        cases.append(case)
+    by_name = {name: out for name, _, _, out in built}
+    require(by_name["V9"] == by_name["V1"], "V9 decides as V1 does")
+    for name, b, wn, out in built:
+        batch_orders(name, b, cs, wn, out, decide.decide_evidence, evidence_lists_of)
+    set_orders(rs, built, decide.decide_evidence, "evidence-set")
+    parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
+    idle = [p["part"] for p in parts if not p["changes"]]
+    require(not idle, f"removing {idle} changes no case")
+    require(len(parts) == 17, f"the evidence set has {len(parts)} parts")
+    cases.append({"name": "V10", "input": {"set": "evidence"}, "expect": {"parts": parts}})
+    codes = set()
+    for name, edit, problems in EVIDENCE_REFUSALS:
+        b = v11_changed(edit)
+        try:
+            decide.evidence_facts(b, rs)
+        except decide.BuildError as err:
+            require(err.problems == problems, f"{name}: refused with {err.problems}")
+            refused_ = err.json()
+        else:
+            raise Failed(f"{name}: not refused")
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        codes.update(code for code, _ in problems)
+        cases.append({"name": name, "input": {"batch": b}, "expect": {"refused": refused_}})
+    require(codes == set(EVIDENCE_ERRORS), f"the evidence refusals give {sorted(codes)}")
+    hashes = {}
+    for name, sources in V12_HASHES:
+        h = reason.digest(with_taint_sources(rs, sources))
+        hashes[name] = h
+        cases.append({"name": name, "input": {"set": "evidence", "taint_sources": sources}, "expect": {"hash": h}})
+    require(hashes["V12-shipped"] == cs.hash == hashes["V12-reordered"], "the shipped list gives the set's hash")
+    others = [h for n, h in hashes.items() if n not in ("V12-shipped", "V12-reordered")]
+    require(len(set(others)) == len(others) and cs.hash not in others, "a changed list changes the hash")
+    for name, sources in V12_EVENTS:
+        events = decide.taint_events(with_taint_sources(rs, sources), TOOLS)
+        require([e["source"] for e in events] == [k for k in decide.tool_kinds(rs) if k in sources],
+                f"{name}: one event per tool use of a taint source")
+        cases.append({"name": name, "input": {"set": "evidence", "taint_sources": sources, "tools": TOOLS},
+                      "expect": {"taints": events}})
+    return envelope("section 4", cases)
 
 
 # ---------------------------------------------------------------------------
@@ -690,23 +1323,70 @@ def contract_problems(markdown, files):
         out.append("no table headed Fact")
     elif sorted(code(r[0]) for r in rows) != given:
         out.append(f"the Fact table lists {sorted(code(r[0]) for r in rows)}; the place set's facts are {given}")
-    rows = table_rows(markdown, "Part")
-    parts = {p["part"]: p["changes"] for p in cases["P10"]["expect"]["parts"]} if "P10" in cases else {}
+    part_problems(out, markdown, "Part", cases.get("P10"), "place")
+    evidence_problems(out, markdown, cases)
+    return out
+
+
+def part_problems(out, markdown, header, removal, name):
+    """A set's Ablation table against its removal case: every part, each
+    with a case its removal changes."""
+    rows = table_rows(markdown, header)
+    parts = {p["part"]: p["changes"] for p in removal["expect"]["parts"]} if removal else {}
     if rows is None:
-        out.append("no table headed Part")
+        out.append(f"no table headed {header}")
+        return
+    got = [code(r[0]) for r in rows]
+    if got != sorted(parts):
+        out.append(f"the {header} table lists {got}; the {name} set's parts are {sorted(parts)}")
+    for r in rows:
+        if len(r) < 2 or code(r[1]) not in parts.get(code(r[0]), []):
+            out.append(f"the {header} table's {r[0]}: removing it does not change {r[1] if len(r) > 1 else '?'}")
+
+
+def evidence_problems(out, markdown, cases):
+    """Section 4's tables against the reference: the facts the evidence
+    builder writes, the outcomes, the codes it refuses with, and each part
+    of the evidence set with a case its removal changes."""
+    rows = table_rows(markdown, "Evidence fact")
+    given = sorted(p.name for p in EVIDENCE_SET.predicates if p.given)
+    if rows is None:
+        out.append("no table headed Evidence fact")
+    elif sorted(code(r[0]) for r in rows) != given:
+        out.append(f"the Evidence fact table lists {sorted(code(r[0]) for r in rows)}; the evidence set's facts are "
+                   f"{given}")
+    rows = table_rows(markdown, "Outcome")
+    if rows is None:
+        out.append("no table headed Outcome")
     else:
         got = [code(r[0]) for r in rows]
-        if got != sorted(parts):
-            out.append(f"the Part table lists {got}; the place set's parts are {sorted(parts)}")
+        if got != list(decide.OUTCOMES):
+            out.append(f"the Outcome table lists {got}; the reference's OUTCOMES is {list(decide.OUTCOMES)}")
         for r in rows:
-            if len(r) < 2 or code(r[1]) not in parts.get(code(r[0]), []):
-                out.append(f"the Part table's {r[0]}: removing it does not change {r[1] if len(r) > 1 else '?'}")
-    return out
+            case = cases.get(code(r[2])) if len(r) > 2 else None
+            d = case["expect"].get("decision", {}) if case and isinstance(case.get("expect"), dict) else {}
+            states = [u[k]["state"] for u in d.get("uses", []) for k in ("citation", "later_citation", "quote_truth")
+                      if k in u] + [c["witness"]["state"] for c in d.get("copies", [])]
+            if code(r[0]) not in states:
+                out.append(f"the Outcome table's {r[0]}: case {r[2] if len(r) > 2 else '?'} does not give it")
+    rows = table_rows(markdown, "Evidence code")
+    if rows is None:
+        out.append("no table headed Evidence code")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(EVIDENCE_ERRORS):
+            out.append(f"the Evidence code table lists {got}; the evidence builder gives {list(EVIDENCE_ERRORS)}")
+        for r in rows:
+            case = cases.get(code(r[-1]))
+            refused_ = case["expect"].get("refused", []) if case and isinstance(case.get("expect"), dict) else []
+            if code(r[0]) not in [x["code"] for x in refused_]:
+                out.append(f"the Evidence code table's {r[0]}: case {r[-1]} does not give it")
+    part_problems(out, markdown, "Evidence part", cases.get("V10"), "evidence")
 
 
 def build():
     try:
-        return {"place.json": build_place()}
+        return {"place.json": build_place(), "evidence.json": build_evidence()}
     except Failed as err:
         raise SystemExit(f"decide: {err}") from None
 

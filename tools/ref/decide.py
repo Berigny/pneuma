@@ -28,6 +28,15 @@ The place set (section 3):
                                   claim's state, read from a run
     decide_place(batch)           all three at once
 
+The evidence set (section 4):
+
+    taint_events(rs, tools)       the taint events capture writes for tool
+                                  uses, by the evidence set's taint_sources
+    evidence_facts(batch)         the facts the evidence set reads
+    evidence_decision(cs, b, r)   each use's and copy's outcome and the
+                                  items each record gains, read from a run
+    decide_evidence(batch)        all three at once
+
 Every check is explicit, never `assert`, so `python3 -O` keeps them.
 """
 
@@ -491,4 +500,350 @@ def decide_place(batch, cs=None, why_not=()):
     if why_not:
         out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
     out["decision"] = place_decision(cs, batch, r)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 4. The evidence set
+
+
+EVIDENCE_BATCH = ("read_seq", "records", "earlier", "uses", "copies", "counted", "taints")
+EVIDENCE_RECORD = ("id", "seq", "kind", "verifies", "path", "session")
+# The kinds of record a batch names (section 4.1): a captured turn, and the
+# three a model writes through its write tools (design 6, "Write tools").
+KINDS = ("turn", "note", "decision", "supersession")
+MODEL_KINDS = ("note", "decision", "supersession")
+# A turn's capture paths (profile.md, section 2.1), and those of the
+# person's copies, which are not the app's own capture (design 5, "a copy").
+PATHS = ("card", "display-hook", "hook-stop", "import", "paste", "transcript")
+COPY_PATHS = ("import", "paste")
+HOWS = ("quote", "id")
+# A taint event's source beside the tool kinds: a tainted record received
+# in hits[] or from get (design 7, "Taint").
+RECEIVED = "received"
+# A use's or a copy's outcome (section 4.4), in the order of the contract's
+# table.
+OUTCOMES = ("admitted", "outranked", "refused", "not-verified")
+# The conclusions a use or a copy can give, with the rule that concludes
+# each and its head, and the items each gives (section 4.3).
+ITEMS = ("link", "truth", "care")
+
+
+def _evidence_set():
+    return load("evidence")
+
+
+def tool_kinds(rs):
+    """The evidence set's tool kinds, its enum `tool`: the kinds a hook
+    reports a tool use by (foundation 3.3, pneuma-capture)."""
+    return list(dict(rs.enums)["tool"])
+
+
+def taint_sources(rs):
+    """The evidence set's taint sources: the tool kinds that bring outside
+    content (reason.md, reading 46)."""
+    for name, value in rs.params:
+        if name == "taint_sources":
+            return list(value[2])
+    raise ValueError(f"{rs.id} has no taint_sources")
+
+
+def taint_events(rs, tools):
+    """The taint events capture writes for tool uses (section 4.2): one for
+    each use whose kind is in the evidence set's taint_sources, for its
+    session from its seq, and none for any other kind. Each tool use is
+    {session, seq, kind}, its kind one of the set's enum `tool`; a use of
+    another kind is a ValueError."""
+    kinds, sources = tool_kinds(rs), set(taint_sources(rs))
+    out = []
+    for t in tools:
+        if t["kind"] not in kinds:
+            raise ValueError(f"{t['kind']!r} is no tool kind of {rs.id}")
+        if t["kind"] in sources:
+            out.append({"session": t["session"], "seq": t["seq"], "source": t["kind"]})
+    return out
+
+
+def _read_evidence(batch, rs=None):
+    """The batch, checked (section 4.1): (records by id, the ids of the
+    batch's own, uses, copy groups, counted, taints). Raises BuildError with
+    every problem, in reading order: the batch's members in EVIDENCE_BATCH's
+    order, each list in its order, and within each object its unknown
+    members, then its missing ones, then each member's own problems, a
+    problem that compares two entries coming after both."""
+    rs = rs or _evidence_set()
+    sources = tool_kinds(rs) + [RECEIVED]
+    problems = []
+    if not _members(problems, batch, EVIDENCE_BATCH, (), ""):
+        raise BuildError(problems)
+
+    def member(value, name, at, read):
+        return read(value[name], at + pointer(name)) if name in value else None
+
+    read = member(batch, "read_seq", "", lambda v, at: seq_of(problems, v, at))
+    ids, seqs = set(), set()
+
+    def new_id(value, at):
+        rid = record_id(problems, value, at)
+        if rid is None:
+            return None
+        if rid in ids:
+            problems.append(("repeated-id", at))
+            return None
+        ids.add(rid)
+        return rid
+
+    def new_seq(value, at):
+        s = seq_of(problems, value, at)
+        if s is None:
+            return None
+        if s in seqs:
+            problems.append(("repeated-seq", at))
+        if read is not None and s > read:
+            problems.append(("after-read", at))
+        seqs.add(s)
+        return s
+
+    def one_of(choices):
+        def read_one(value, at):
+            if isinstance(value, str) and value in choices:
+                return value
+            problems.append(("bad-input", at))
+            return None
+        return read_one
+
+    def a_flag(value, at):
+        if isinstance(value, bool):
+            return value
+        problems.append(("bad-input", at))
+        return None
+
+    records, own = {}, set()
+    for list_name in ("records", "earlier"):
+        for i, rec in enumerate(_list(problems, batch.get(list_name, []), "/" + list_name)):
+            at = pointer(list_name, i)
+            kind = rec.get("kind") if isinstance(rec, dict) else None
+            if kind == "turn":
+                required, optional = EVIDENCE_RECORD, ()
+            elif kind in MODEL_KINDS:
+                required, optional = EVIDENCE_RECORD[:4], ("session",)
+            else:
+                required, optional = EVIDENCE_RECORD[:4], EVIDENCE_RECORD[4:]
+            if not _members(problems, rec, required, optional, at):
+                continue
+            rid = member(rec, "id", at, new_id)
+            seq = member(rec, "seq", at, new_seq)
+            kind = member(rec, "kind", at, one_of(KINDS))
+            verifies = member(rec, "verifies", at, a_flag)
+            path = member(rec, "path", at, one_of(PATHS))
+            session = member(rec, "session", at, lambda v, w: session_key(problems, v, w))
+            if rid is not None:
+                records[rid] = {"seq": seq, "kind": kind, "verifies": verifies, "path": path,
+                                "session": session}
+                if list_name == "records":
+                    own.add(rid)
+
+    def known(value, at, mine=False):
+        rid = record_id(problems, value, at)
+        if rid is not None and rid not in (own if mine else records):
+            problems.append(("unknown-record", at))
+            return None
+        return rid
+
+    uses = []
+    for i, u in enumerate(_list(problems, batch.get("uses", []), "/uses")):
+        at = pointer("uses", i)
+        if not _members(problems, u, ("reply", "record", "how"), (), at):
+            continue
+        x = member(u, "reply", at, lambda v, w: known(v, w, mine=True))
+        y = member(u, "record", at, known)
+        how = member(u, "how", at, one_of(HOWS))
+        if x is not None and x == y:
+            problems.append(("bad-input", at + "/record"))
+            continue
+        if None in (x, y, how):
+            continue
+        if (x, y, how) in uses:
+            problems.append(("bad-input", at))
+            continue
+        uses.append((x, y, how))
+    groups, grouped = [], set()
+    for i, g in enumerate(_list(problems, batch.get("copies", []), "/copies")):
+        at = pointer("copies", i)
+        group = []
+        for j, rid in enumerate(_list(problems, g, at)):
+            got = known(rid, at + pointer(j))
+            if got is None:
+                continue
+            if records[got]["kind"] != "turn" or got in grouped:
+                problems.append(("bad-input", at + pointer(j)))
+                continue
+            grouped.add(got)
+            group.append(got)
+        if isinstance(g, list) and len(g) < 2:
+            problems.append(("bad-input", at))
+        groups.append(group)
+    counted = []
+    for i, c in enumerate(_list(problems, batch.get("counted", []), "/counted")):
+        at = pointer("counted", i)
+        if not _members(problems, c, ("record", "session"), (), at):
+            continue
+        y = member(c, "record", at, known)
+        s = member(c, "session", at, lambda v, w: session_key(problems, v, w))
+        if None in (y, s):
+            continue
+        if (y, s) in counted:
+            problems.append(("bad-input", at))
+            continue
+        counted.append((y, s))
+    taints = []
+    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
+        at = pointer("taints", i)
+        if not _members(problems, t, ("session", "seq", "source"), (), at):
+            continue
+        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
+        seq = member(t, "seq", at, new_seq)
+        member(t, "source", at, one_of(sources))
+        if None not in (s, seq):
+            taints.append((s, seq))
+    if problems:
+        raise BuildError(problems)
+    return records, own, uses, groups, counted, taints
+
+
+def _captured(rec):
+    """Whether a record is a turn the app captured itself: by a hook, a
+    transcript or a card, not the person's paste or import."""
+    return rec["kind"] == "turn" and rec["path"] not in COPY_PATHS
+
+
+def _pairs(records, own, groups):
+    """The copies a run decides: each ordered pair (r, w) of a group, r and
+    w apart, one of them the batch's own (section 4.2)."""
+    out = []
+    for g in groups:
+        for r in g:
+            for w in g:
+                if r != w and (r in own or w in own):
+                    out.append((r, w))
+    return sorted(out, key=lambda p: (records[p[0]]["seq"], records[p[1]]["seq"]))
+
+
+def evidence_facts(batch, rs=None):
+    """The facts the evidence set reads for one batch (section 4.2), sorted:
+    the uses with the verify results of the records they use, the copies
+    with their capture paths, taint, the author, the person's copies, what
+    the log and the batch already counted, and unmatched pastes. Raises
+    BuildError."""
+    records, own, uses, groups, counted, taints = _read_evidence(batch, rs)
+    facts = set()
+    group_of = {rid: g for g in groups for rid in g}
+    for rid, rec in records.items():
+        if rec["kind"] in MODEL_KINDS:
+            facts.add(("model_written", rid))
+        if rec["kind"] == "turn" and rec["path"] in COPY_PATHS:
+            facts.add(("not_captured", rid))
+            if not any(_captured(records[v]) for v in group_of.get(rid, [])):
+                facts.add(("unmatched_paste", rid))
+        if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
+            facts.add(("tainted", rid))
+    for x, y, how in uses:
+        facts.add(("quote_match" if how == "quote" else "id_match", x, y))
+        if records[y]["verifies"]:
+            facts.add(("verified", y))
+        s = records[x]["session"]
+        if s is None:
+            continue
+        earlier = [e for e, f, _ in uses if f == y and e != x and _captured(records[e])
+                   and records[e]["session"] == s and records[e]["seq"] < records[x]["seq"]]
+        if (y, s) in counted or earlier:
+            facts.add(("already_counted", y, x))
+    for g in groups:
+        for r, w in _pairs(records, own, [g]):
+            facts.add(("copy_match", r, w))
+            if records[r]["path"] == records[w]["path"]:
+                facts.add(("same_path", r, w))
+            if any(v not in (r, w) and records[v]["path"] == records[w]["path"]
+                   and records[v]["seq"] < records[w]["seq"] for v in g):
+                facts.add(("repeat_path", r, w))
+    return [list(a) for a in sorted(facts)]
+
+
+def _outcome(r, rule, head):
+    """A conclusion's outcome (section 4.4): its candidate's fate in the
+    run's trace, or not-verified when the run formed no candidate, since
+    every use gives its match and only the used record's verify result can
+    be missing."""
+    found = [c for st in r.trace for c in st["candidates"] if c["rule"] == rule and c["head"] == list(head)]
+    if not found:
+        return {"state": "not-verified", "by": []}
+    if len(found) != 1:
+        raise ValueError(f"{rule} has {len(found)} candidates for {head}")
+    fate = found[0]["fate"]
+    if fate == "held":
+        return {"state": "admitted", "by": []}
+    if fate == "outranked":
+        return {"state": "outranked", "by": list(found[0]["outranked_by"])}
+    if fate == "overturned":
+        return {"state": "refused", "by": list(found[0]["overturned_by"])}
+    raise ValueError(f"the evidence set left {head} {fate}")
+
+
+def items_of(held):
+    """The items the held conclusions give each record (section 4.3): a
+    citation a link item to its reply, with a truth item when it quotes; a
+    later citation a link item to the used record, with a care item when it
+    quotes; a quote's truth a truth item to the used record; a witness a
+    truth item to the reply it copies. Each record's are a list of names,
+    one per item, its links first, then its truth items, then its care."""
+    counts = {}
+
+    def add(rid, item):
+        counts.setdefault(rid, dict.fromkeys(ITEMS, 0))[item] += 1
+
+    for a in held:
+        if a[0] == "citation":
+            add(a[1], "link")
+            if a[3] == "quote":
+                add(a[1], "truth")
+        elif a[0] == "later_citation":
+            add(a[1], "link")
+            if a[3] == "quote":
+                add(a[1], "care")
+        elif a[0] in ("quote_truth", "witness"):
+            add(a[1], "truth")
+    return [{"record": rid, "gains": [k for k in ITEMS for _ in range(counts[rid][k])]} for rid in sorted(counts)]
+
+
+def evidence_decision(cs, batch, r):
+    """What an evidence run decides (section 4.3): for each use, in log
+    order of its reply, the outcome of its citation, its later citation
+    and, for a quote, its truth item; for each copy the run decides, the
+    outcome of its witness; and the items each record gains."""
+    records, own, uses, groups, _, _ = _read_evidence(batch, cs.rs)
+    out = {"set": {"id": cs.id, "hash": cs.hash}, "uses": [], "copies": [], "items": items_of(r.held())}
+    for x, y, how in sorted(uses, key=lambda u: (records[u[0]]["seq"], u[1], HOWS.index(u[2]))):
+        use = {"reply": x, "record": y, "how": how,
+               "citation": _outcome(r, "cite-by-" + how, ("citation", x, y, how)),
+               "later_citation": _outcome(r, "used-by-" + how, ("later_citation", y, x, how))}
+        if how == "quote":
+            use["quote_truth"] = _outcome(r, "quote-adds-truth", ("quote_truth", y, x))
+        out["uses"].append(use)
+    for w_r, w_w in _pairs(records, own, groups):
+        out["copies"].append({"reply": w_r, "copy": w_w,
+                              "witness": _outcome(r, "copy-witnesses", ("witness", w_r, w_w))})
+    return out
+
+
+def decide_evidence(batch, cs=None, why_not=()):
+    """The facts, the run and why-not answers, and the decision, for one
+    batch of the evidence set. Raises BuildError, or reason.RunError for a
+    run that concludes nothing."""
+    cs = cs or compiled("evidence")
+    facts = evidence_facts(batch, cs.rs)
+    r = reason.run(cs, facts)
+    out = {"facts": facts, "run": r.to_json()}
+    if why_not:
+        out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
+    out["decision"] = evidence_decision(cs, batch, r)
     return out
