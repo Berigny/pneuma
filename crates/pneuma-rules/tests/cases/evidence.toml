@@ -384,6 +384,19 @@ held = [
 ]
 
 [[case]]
+name = "V6-own-session"
+about = "a later reply of y's own session, the first of it to quote y: the log holds y's prompt, turn-id and previous-turn items and the next prompt's care from that session, none of them a use, so plain code writes no already_counted and the use counts. V1's facts: the property is in which facts plain code writes, which F3.3b's builders test"
+facts = [
+  ["quote_match", "@x", "@y"],
+  ["verified", "@y"],
+]
+held = [
+  ["citation", "@x", "@y", "quote"],
+  ["later_citation", "@y", "@x", "quote"],
+  ["quote_truth", "@y", "@x"],
+]
+
+[[case]]
 name = "V7"
 about = "a repeat by the reply's own capture path is no witness; a copy by another path is one"
 facts = [

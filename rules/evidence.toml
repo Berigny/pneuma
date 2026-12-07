@@ -109,12 +109,16 @@ name = "model_written"
 args = ["record"]
 origin = "checked"
 
-# The log already holds an item for record y from x's session, or a reply
-# of x's session earlier in this batch, in log order, also quotes or cites
-# y. Every version of a reply is its own record, often in one batch
-# (design 6), and a use counts once per citing session (design 5). The
-# person's acts on y that count once per record per day, a copy, an open or
-# an attach, are care that plain code counts, and never write this fact.
+# The log already holds a use of record y by a reply of x's session that
+# this set admitted, a later citation of y; or a reply of x's session
+# earlier in this batch, in log order, also quotes or cites y. Every version
+# of a reply is its own record, often in one batch (design 6), and a use
+# counts once per citing session (design 5). Only a use writes this fact:
+# y's own items from its own session, its prompt, turn id and previous turn
+# and the next prompt's care, never do, so a session's first use of its own
+# earlier turn counts. Nor do the person's acts on y that count once per
+# record per day, a copy, an open or an attach, which are care that plain
+# code counts.
 [[predicate]]
 name = "already_counted"
 args = ["record", "record"]
