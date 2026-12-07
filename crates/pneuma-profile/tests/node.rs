@@ -8,7 +8,8 @@
 //! as `crates/pneuma-lattice/tests/dictionaries.rs` finds it: it checks
 //! every profile vector and the crate's values against CER's, and writes
 //! CER's values back, which this test compares with the crate's (T18, T19).
-//! The other tests plant faults the script must refuse (T20).
+//! The other tests plant faults the script must refuse (T20): in the
+//! crate's values, in the CER checkout, and in a copy of the vectors.
 //!
 //! Needs `node` (Node 22) on the path, or `NODE`, and `git`.
 //! `PNEUMA_SKIP_NODE=1` skips these tests where Node is not installed, as
@@ -27,9 +28,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use common::{cases, name, records, root};
-use evidence_core::time;
-use pneuma_profile::{deterministic_at, seal};
+use common::{cases, cer, name, records, root};
+use evidence_core::{canon, object, time};
+use pneuma_profile::{deterministic_at, seal, Kind};
 use serde_json::{json, Value};
 
 /// The commit the workspace pins CER at (`Cargo.toml`).
@@ -157,6 +158,11 @@ fn rust_values() -> Value {
 
 /// `node tests/js/profile.mjs --cer <cer>`, with `--rust <out>` if given.
 fn run(node: &str, cer: &Path, out: Option<&Path>) -> Output {
+    run_on(node, cer, out, None)
+}
+
+/// [`run`], with `--vectors <vectors>` if given.
+fn run_on(node: &str, cer: &Path, out: Option<&Path>, vectors: Option<&Path>) -> Output {
     let mut command = Command::new(node);
     command
         .arg(root().join("tests/js/profile.mjs"))
@@ -164,6 +170,9 @@ fn run(node: &str, cer: &Path, out: Option<&Path>) -> Output {
         .arg(cer);
     if let Some(out) = out {
         command.arg("--rust").arg(out);
+    }
+    if let Some(vectors) = vectors {
+        command.arg("--vectors").arg(vectors);
     }
     command.output().expect("node runs")
 }
@@ -335,6 +344,243 @@ fn t20_node_refuses_a_cer_checkout_with_a_changed_file_or_at_another_commit() {
     assert!(!out.status.success());
     assert!(
         text(&out.stderr).contains(&format!("not the pinned {PINNED}")),
+        "{}",
+        text(&out.stderr)
+    );
+}
+
+/// The case of a vector file with this name, to change in place.
+fn case_mut<'a>(file: &'a mut Value, wanted: &str) -> &'a mut Value {
+    file["cases"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|c| c["name"] == wanted)
+        .unwrap_or_else(|| panic!("no case {wanted}"))
+}
+
+/// O1-turn with its `schema.hash` changed and sealed again, so its id,
+/// canonical text and lane still agree with CER's and only the schema hash
+/// is wrong.
+fn reseal_with_another_schema_hash(v: &mut Value) {
+    let c = case_mut(v, "O1-turn");
+    let mut obj: Value = serde_json::from_str(c["expect"]["canonical"].as_str().unwrap()).unwrap();
+    obj.as_object_mut().unwrap().remove("id");
+    obj["schema"]["hash"] = json!(Kind::Setting.schema_hash());
+    let sealed = object::seal(&cer(&obj));
+    c["expect"]["id"] = json!(sealed.get("id").unwrap().as_str().unwrap());
+    c["expect"]["canonical"] = json!(canon::canonicalize(&sealed));
+}
+
+#[test]
+fn t20_node_refuses_each_vector_file_with_a_value_changed() {
+    let Some(node) = node() else { return };
+    let cer = cer_root();
+    let vectors = root().join("spikes/vectors/profile");
+    let other_id = format!("sha256:{}", "0".repeat(64));
+    type Plant = Box<dyn Fn(&mut Value)>;
+    let set = |case: &'static str, path: &'static [&'static str], to: Value| -> Plant {
+        Box::new(move |v: &mut Value| {
+            let mut at = case_mut(v, case);
+            for part in path {
+                at = match at {
+                    Value::Array(items) => &mut items[part.parse::<usize>().unwrap()],
+                    other => &mut other[*part],
+                };
+            }
+            *at = to.clone();
+        })
+    };
+    // (file, what, the change, a case name the refusal names). Each change
+    // is read by one comparison of the script, so leaving that comparison
+    // out lets the run pass.
+    let faults: Vec<(&str, &str, Plant, &str)> = vec![
+        (
+            "objects.json",
+            "an id",
+            set("O1-turn", &["expect", "id"], json!(other_id)),
+            "O1-turn",
+        ),
+        (
+            "objects.json",
+            "a canonical text with a space",
+            Box::new(|v: &mut Value| {
+                let c = case_mut(v, "O1-turn");
+                let spaced = c["expect"]["canonical"]
+                    .as_str()
+                    .unwrap()
+                    .replacen('{', "{ ", 1);
+                c["expect"]["canonical"] = json!(spaced);
+            }),
+            "O1-turn",
+        ),
+        (
+            "objects.json",
+            "a lane",
+            set(
+                "O1-turn",
+                &["expect", "lane"],
+                json!("assert:pneuma/prompt"),
+            ),
+            "O1-turn",
+        ),
+        (
+            "objects.json",
+            "an object's schema hash, sealed again",
+            Box::new(reseal_with_another_schema_hash),
+            "O1-turn",
+        ),
+        (
+            "objects.json",
+            "a rule set's hash",
+            set("O7-decay", &["expect", "hash"], json!(other_id)),
+            "O7-decay",
+        ),
+        (
+            "objects.json",
+            "a kind's schema hash in O10",
+            set(
+                "O10-kinds",
+                &["expect", "kinds", "2", "schema_hash"],
+                json!(other_id),
+            ),
+            "O10-kinds: turn",
+        ),
+        (
+            "objects.json",
+            "a kind's lane in O10",
+            set(
+                "O10-kinds",
+                &["expect", "kinds", "2", "lane"],
+                json!("assert:pneuma/prompt"),
+            ),
+            "O10-kinds: turn",
+        ),
+        (
+            "objects.json",
+            "a schema file O10 leaves out",
+            Box::new(|v: &mut Value| {
+                case_mut(v, "O10-kinds")["expect"]["kinds"]
+                    .as_array_mut()
+                    .unwrap()
+                    .pop();
+            }),
+            "O10-kinds",
+        ),
+        (
+            "bad.json",
+            "a refused object CER refuses too",
+            Box::new(|v: &mut Value| {
+                let c = case_mut(v, "B1-not-assert");
+                let mut obj: Value =
+                    serde_json::from_str(c["input"]["object"].as_str().unwrap()).unwrap();
+                obj.as_object_mut().unwrap().remove("subject");
+                c["input"]["object"] = json!(obj.to_string());
+            }),
+            "B1-not-assert: CER refuses",
+        ),
+        (
+            "bad.json",
+            "a refused object held sealed",
+            Box::new(|v: &mut Value| {
+                let c = case_mut(v, "B1-not-assert");
+                let mut obj: Value =
+                    serde_json::from_str(c["input"]["object"].as_str().unwrap()).unwrap();
+                obj["id"] = json!(format!("sha256:{}", "0".repeat(64)));
+                c["input"]["object"] = json!(obj.to_string());
+            }),
+            "B1-not-assert: held unsealed",
+        ),
+        (
+            "at.json",
+            "an at",
+            set(
+                "A1-no-prev",
+                &["expect", "at"],
+                json!("2026-12-07T09:15:00.124Z"),
+            ),
+            "A1-no-prev",
+        ),
+        (
+            "periods.json",
+            "seconds",
+            set("D3-first-of-second", &["expect", "secs"], json!("345601")),
+            "D3-first-of-second",
+        ),
+        (
+            "periods.json",
+            "nanoseconds",
+            set("D3-first-of-second", &["expect", "nanos"], json!("1")),
+            "D3-first-of-second",
+        ),
+        (
+            "periods.json",
+            "a period",
+            set("D3-first-of-second", &["expect", "period"], json!("2")),
+            "D3-first-of-second",
+        ),
+        (
+            "periods.json",
+            "a day",
+            set("D3-first-of-second", &["expect", "day"], json!("5")),
+            "D3-first-of-second",
+        ),
+        (
+            "lanes.json",
+            "a lane",
+            set("L2-next-version", &["expect", "lane"], json!("record")),
+            "L2-next-version",
+        ),
+        (
+            "idem.json",
+            "a key",
+            set("K1-event", &["expect", "key"], json!("0".repeat(64))),
+            "K1-event",
+        ),
+        (
+            "idem.json",
+            "a message",
+            set("K1-event", &["expect", "message_hex"], json!("00")),
+            "K1-event",
+        ),
+        (
+            "idem.json",
+            "an error code",
+            set("K11-short-key", &["error"], json!("bad-witness-hash")),
+            "K11-short-key",
+        ),
+    ];
+    // The copy as it is passes.
+    let clean = Scratch::new("vectors");
+    for file in std::fs::read_dir(&vectors).unwrap() {
+        let file = file.unwrap();
+        std::fs::copy(file.path(), clean.0.join(file.file_name())).unwrap();
+    }
+    let out = run_on(&node, &cer, None, Some(&clean.0));
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    for (file, what, plant, says) in faults {
+        let dir = Scratch::new("vector-fault");
+        for f in std::fs::read_dir(&clean.0).unwrap() {
+            let f = f.unwrap();
+            std::fs::copy(f.path(), dir.0.join(f.file_name())).unwrap();
+        }
+        let path = dir.0.join(file);
+        let before: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let mut after = before.clone();
+        plant(&mut after);
+        assert_ne!(after, before, "{what}");
+        std::fs::write(&path, serde_json::to_vec_pretty(&after).unwrap()).unwrap();
+        let out = run_on(&node, &cer, None, Some(&dir.0));
+        let stderr = text(&out.stderr);
+        assert!(!out.status.success(), "{file}, {what}: Node passed");
+        assert!(stderr.contains(says), "{file}, {what}: {stderr}");
+    }
+    // A file the script does not check.
+    std::fs::write(clean.0.join("extra.json"), "{}").unwrap();
+    let out = run_on(&node, &cer, None, Some(&clean.0));
+    assert!(!out.status.success(), "an extra file: Node passed");
+    assert!(
+        text(&out.stderr).contains("holds other files"),
         "{}",
         text(&out.stderr)
     );

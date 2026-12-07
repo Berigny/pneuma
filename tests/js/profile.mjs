@@ -24,6 +24,10 @@
 //   node tests/js/profile.mjs --cer DIR             checks the committed
 //                                                   vectors with CER's
 //                                                   JavaScript in DIR
+//   node tests/js/profile.mjs --cer DIR --vectors V checks the six files in
+//                                                   V instead, which must
+//                                                   hold nothing else; a
+//                                                   test plants faults there
 //   node tests/js/profile.mjs --cer DIR --rust OUT  also checks the ids and
 //                                                   ats a Rust test wrote to
 //                                                   OUT/rust.json, and writes
@@ -42,8 +46,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const vectors = join(root, "spikes", "vectors", "profile");
 const schemas = join(root, "schemas", "pneuma");
+const files = ["at.json", "bad.json", "idem.json", "lanes.json", "objects.json", "periods.json"];
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 function cases(file) {
@@ -67,22 +71,23 @@ function pinned() {
 }
 
 function parseArgs(argv) {
-  const out = { cer: null, rust: null, pin: false };
+  const out = { cer: null, rust: null, vectors: null, pin: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--pin") out.pin = true;
-    else if (arg === "--cer" || arg === "--rust") {
+    else if (arg === "--cer" || arg === "--rust" || arg === "--vectors") {
       assert.ok(argv[i + 1] !== undefined, `${arg} needs a directory`);
       out[arg.slice(2)] = resolve(argv[i + 1]);
       i += 1;
     } else assert.fail(`unknown argument ${arg}`);
   }
-  if (out.pin) assert.ok(out.cer === null && out.rust === null, "--pin takes no other argument");
+  if (out.pin) assert.ok(out.cer === null && out.rust === null && out.vectors === null, "--pin takes no other argument");
   else assert.ok(out.cer !== null, "--cer DIR names the CER checkout");
   return out;
 }
 
 const args = parseArgs(process.argv.slice(2));
+const vectors = args.vectors ?? join(root, "spikes", "vectors", "profile");
 const pin = pinned();
 if (args.pin) {
   console.log(`${pin.git} ${pin.rev}`);
@@ -94,6 +99,9 @@ const git = (...a) => execFileSync("git", ["--no-optional-locks", "-C", args.cer
 const head = git("rev-parse", "--verify", "HEAD^{commit}");
 assert.equal(head, pin.rev, `CER at ${args.cer} is at ${head}, not the pinned ${pin.rev}`);
 assert.equal(git("status", "--porcelain", "--untracked-files=no"), "", `CER at ${args.cer} has changed files`);
+
+// Every file of the folder is one of the six this script checks.
+assert.deepEqual(readdirSync(vectors).sort(), files, `the vectors folder ${vectors} holds other files`);
 
 const reference = (file) => import(pathToFileURL(join(args.cer, "tools", "reference", file)).href);
 const ev = await reference("evidence.mjs");
