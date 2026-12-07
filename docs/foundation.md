@@ -1531,7 +1531,7 @@ Lines include doc comments, as the spike's 2,264 source lines do. The spike came
 
 ## 12. Open questions for the owner
 
-Each has a recommended default, taken unless the owner says otherwise before the step named. Readings taken by this plan are among them. The owner has answered question 1 with the default (`docs/decisions.md`, 2026-12-07).
+Each has a recommended default, taken unless the owner says otherwise before the step named. Readings taken by this plan are among them. The owner has answered question 1 and question 5's sixth reading, both with the default (`docs/decisions.md`, 2026-12-07).
 
 1. **Licence** (before F0.1). *Default: Apache-2.0*, as CER uses; it fits every dependency's licence and grants patents. Ship CER's `LICENSE` and `NOTICE`. *The owner's decision, 2026-12-07: Apache-2.0.*
 2. **Record kinds and field names** (frozen at gate D). *Default:* the 22 kinds of section 3.3, one `schema.ref` and lane per kind, `@1` versions, ASCII-only profile data, decimal strings for every number.
@@ -1543,7 +1543,7 @@ Each has a recommended default, taken unless the owner says otherwise before the
    3. Ticks only grow; Durable ignores them; a Durable record demoted with 3 ticks already is out at once.
    4. A day is `received_at` seconds divided by 86,400, in UTC; "once per record per day" uses it.
    5. Events use the period of their read seq; live recall uses the caller's clock; the verifier uses the period of the seq it checks.
-   6. The cap applies before the mark, so a capped Thin record can be marked Disputed.
+   6. The cap applies before the mark, so a capped Thin record can be marked Disputed. *The owner's decision, 2026-12-07: this reading.*
    7. The linked count is not capped at 16.
    8. Intact is 0, 4, 5 or 6: a failed object, hash, decryption or schema check sets it to 0, and none of the four can be "missing".
 6. **Rule-engine semantics** (F1.1a). *Default:* team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter.
