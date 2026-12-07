@@ -48,8 +48,8 @@ moved, change no recall case.
     python3 tools/make_decide_vectors.py           write the files
     python3 tools/make_decide_vectors.py --check   fail if a fresh run differs
 
-There are no checks against CER here: F3.4 tests that each shipped set's
-hash equals CER's canon::digest of the same value.
+There are no checks against CER here: pneuma-decide's tests (F3.4) check
+that each shipped set's hash equals CER's canon::digest of the same value.
 """
 
 import copy

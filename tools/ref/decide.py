@@ -5,8 +5,8 @@ Standard library only. This is the reference that spikes/vectors/decide/
 comes from. It reads the shipped sets under rules/ with tools/ref/reason.py,
 builds the facts each set reads from typed inputs, runs the set and reads
 the decision from the run. pneuma-decide (foundation step F3.4) is the
-second implementation; until it lands, pneuma-rules runs the facts these
-builders write. Section numbers below are the contract's.
+second implementation, which builds the same facts and reads the same
+decisions in Rust. Section numbers below are the contract's.
 
     load(name), compiled(name)    a shipped set, read and compiled (1.1)
     decided(cs, facts)            what a removal compares (1.3)
