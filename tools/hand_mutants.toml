@@ -81,6 +81,14 @@ new = "{}"
 test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
 
 [[mutant]]
+name = "a built-in is never what a model can write"
+file = "crates/pneuma-rules/src/check.rs"
+after = "let written = |atom: &Atom, writable: &BTreeSet<&str>| {"
+old = "sources(atom, &rs.conflicts)"
+new = "(if atom.undecided_conflict().is_some() { Vec::new() } else { sources(atom, &rs.conflicts) })"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
 name = "a comparison rests on checked facts"
 file = "crates/pneuma-rules/src/check.rs"
 after = "let rests = |atom: &Atom, checked: &BTreeSet<&str>| {"

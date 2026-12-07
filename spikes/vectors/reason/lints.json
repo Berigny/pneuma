@@ -1373,6 +1373,51 @@
       }
     },
     {
+      "name": "L14-builtin-written",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"w\", args = [\"enum:thing\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"x\", args = [\"enum:thing\", \"enum:choice\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx1\", kind = \"default\", head = [\"x\", \"?t\", \"one\"], body = [[\"g\", \"?t\"]] },",
+          "  { id = \"rx2\", kind = \"default\", head = [\"x\", \"?t\", \"two\"], body = [[\"w\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"undecided:cx\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"g\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o\", targets = [\"rp\"], body = [[\"q\", \"?t\"]] },",
+          "  { id = \"o2\", targets = [\"rp\"], body = [[\"undecided:cx\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"cx\", predicate = \"x\", key = [0], may_be_undecided = true },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "overturn-reads-model-writable",
+            "part": "overturn:o"
+          },
+          {
+            "lint": "overturn-reads-model-writable",
+            "part": "overturn:o2"
+          }
+        ]
+      }
+    },
+    {
       "name": "L14-given-conflict-written",
       "input": {
         "rules": [

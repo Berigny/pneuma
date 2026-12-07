@@ -794,6 +794,16 @@ L14_CASES = [
                                [rule("rz", ["z", "?t"], ["w", "?t"]), rule("ra", ["a", "?t"], ["z", "?t"]),
                                 rule("rp", ["p", "?t"], ["g", "?t"])], [overturn("o", ["rp"], ["a", "?t"])]),
      [("overturn-reads-model-writable", "overturn:o")]),
+    # A built-in is what a model can write when some predicate of its
+    # conflict is: x(t, two) comes from the model's w, so the undecided key
+    # of cx is a model's to make, read through q by o and directly by o2.
+    ("L14-builtin-written", edge(given("w", origin="inferred", writable=True) + derived("x", args=(T, CH))
+                                 + derived("q", "p"),
+                                 [rule("rx1", ["x", "?t", "one"], ["g", "?t"]), rule("rx2", ["x", "?t", "two"], ["w", "?t"]),
+                                  rule("rq", ["q", "?t"], ["undecided:cx", "?t"]), rule("rp", ["p", "?t"], ["g", "?t"])],
+                                 [overturn("o", ["rp"], ["q", "?t"]), overturn("o2", ["rp"], ["undecided:cx", "?t"])],
+                                 conflicts=[functional("cx", "x", [0], undecided=True)]),
+     [("overturn-reads-model-writable", "overturn:o"), ("overturn-reads-model-writable", "overturn:o2")]),
     ("L14-given-conflict-written", edge(given("w", writable=True) + derived("p"), [rule("rp", ["p", "?t"], ["g", "?t"])],
                                         [overturn("o", ["rp"], ["g2", "?t"])], conflicts=[pair("c", "w", "g2")]),
      [("conflict-across-stages", "conflict:c")]),
