@@ -1,0 +1,23 @@
+[package]
+name = "pneuma-match"
+description = "The byte checks design 9 keeps in plain code, part 1: the compare and witness normalisations, Unicode 17.0.0's word boundaries and words, record citations, and the text view of a record's parts."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+thiserror.workspace = true
+unicode-segmentation.workspace = true
+
+# The tests read the vectors and the contract, read the evidence set's two
+# normalisations through the rule engine's loader (docs/contracts/match.md,
+# section 2.4), and run the properties. Neither is a normal dependency
+# (foundation 3.2).
+[dev-dependencies]
+pneuma-rules.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

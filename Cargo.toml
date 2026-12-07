@@ -12,6 +12,7 @@ members = [
     "crates/pneuma-profile",
     "crates/pneuma-grade",
     "crates/pneuma-place",
+    "crates/pneuma-match",
 ]
 
 [workspace.package]
@@ -38,6 +39,9 @@ serde_json = "1"
 sha2 = "0.11"
 thiserror = "2.0.21"
 toml = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }
+# Unicode 17.0.0's word boundaries, pinned so that word counts never move
+# under a lock update (foundation 3.3, `pneuma-match`).
+unicode-segmentation = "=1.13.3"
 
 # The lint floor every crate inherits with `[lints] workspace = true`
 # (foundation 4.2). A crate cannot add lints beside that line, so pure crates
