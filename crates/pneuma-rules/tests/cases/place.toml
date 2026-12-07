@@ -813,3 +813,49 @@ rule = "by-person"
 head = ["place", "@r", "b7", "person", "@p1"]
 reason = "refused"
 fates = [["overturned", "closed"]]
+
+[[case]]
+name = "P5-also-entry"
+about = "a model claims Images with an \"also\" entry of a closed pair: the claim names a category that is not open, so it is refused, and the default and its stored entries stay"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["closed", "@m1"],
+]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model", "@m1"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case]]
+name = "P5-person-also-entry"
+about = "the person claims Actions, then Sound with an \"also\" entry of a closed pair: the later claim is refused and replaces nothing, so Actions and its entries stay"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b6"],
+  ["person_claim", "@r", "@p2", "b3"],
+  ["later_claim", "@p1", "@p2"],
+  ["closed", "@p2"],
+]
+held = [
+  ["place", "@r", "b6", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b3", "person", "@p2"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@p1"]
+reason = "refused"
+fates = [["overturned", "closed"]]

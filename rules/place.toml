@@ -87,7 +87,8 @@ name = "retracted"
 args = ["record"]
 origin = "checked"
 
-# Claim c names a category that is not open as of the run's seq, or act c
+# Claim c, the person's or a model's, names a category that is not open as
+# of the run's seq, as its address or as one of its "also" entries; or act c
 # sets an "also" entry that is not. Plain code compares the categories with
 # the open ones, an id check, as it compares a claim's session with its
 # record's.
@@ -180,8 +181,10 @@ head = ["also", "?r", "?c", "person"]
 body = [["person_also", "?r", "?c"]]
 
 # A place is an open category (design 3; in the first slice, a mode), for
-# a model's claim and the person's alike, and so is each "also" entry the
-# person sets.
+# a model's claim and the person's alike, and so is each "also" entry, a
+# claim's or an act's: each gets codes as if it were the place (design 3),
+# and routes go to open categories only (design 4). A claim or act with an
+# entry that is not open is refused whole.
 [[overturn]]
 id = "closed"
 targets = ["by-model", "by-person", "later-replaces", "also-by-person", "later-also-replaces"]
