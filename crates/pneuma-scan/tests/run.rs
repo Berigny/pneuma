@@ -77,7 +77,7 @@ fn planted_all() -> (Fixture, String) {
         "tools/clean.rs",
         b"fn clean(p: &str) {\n    let _ = std::fs::remove_file(p);\n}\n",
     );
-    f.write("rules/a.toml", RULE_SET.as_bytes());
+    f.write("rules/place.toml", changed_place().as_bytes());
     let lock = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .args(["generate-lockfile", "--offline", "--quiet"])
         .current_dir(&f.root)
@@ -87,8 +87,17 @@ fn planted_all() -> (Fixture, String) {
     (f, message)
 }
 
-/// A rule set whose one rule reads a predicate it does not declare.
-const RULE_SET: &str = "id = \"pneuma-rules-a/0\"\nengine = \"pneuma-reason/0\"\nlimits = { max_facts = 1, max_candidates = 1, max_held = 1 }\npredicate = [{ name = \"p\", args = [\"record\"], origin = \"derived\" }]\nrule = [{ id = \"r\", kind = \"default\", head = [\"p\", \"?x\"], body = [[\"q\", \"?x\"]] }]\n";
+/// The place set with a limit moved by one: it passes the checker, but
+/// its hash is not the one `pneuma-decide` compiles in.
+fn changed_place() -> String {
+    let place = pneuma_decide::TEXTS[0];
+    let changed = place.replace("max_held = ", "max_held = 1");
+    assert_ne!(changed, place);
+    changed
+}
+
+/// The rules check's finding on it.
+const RULES_FOUND: &str = "rules/place.toml:0: hash not the one pneuma-decide compiles in";
 
 #[test]
 fn s28_each_check_finds_its_own_plant() {
@@ -113,10 +122,7 @@ fn s28_each_check_finds_its_own_plant() {
         ),
         (Check::Leak, format!("docs/a.md:3: {t}")),
         (Check::Names, "docs/b.md:1: model name ".to_owned()),
-        (
-            Check::Rules,
-            "rules/a.toml:0: unknown-predicate rule:r".to_owned(),
-        ),
+        (Check::Rules, RULES_FOUND.to_owned()),
         (
             Check::Deletes,
             "tools/clean.rs:2: remove_file without DELETE-OK".to_owned(),
@@ -433,7 +439,7 @@ fn s31_the_binary_runs_each_new_check_on_its_own() {
         ),
         ("purity", "crates/pneuma-lattice/src/lib.rs:2: std::fs"),
         ("deletes", "tools/clean.rs:2: remove_file without DELETE-OK"),
-        ("rules", "rules/a.toml:0: unknown-predicate rule:r"),
+        ("rules", RULES_FOUND),
     ] {
         let (code, err) = binary(&f.root, &[command], "");
         assert_eq!(

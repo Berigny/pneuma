@@ -8,7 +8,7 @@
 //! pneuma-scan [--root DIR] deps      the dependency rules, over cargo metadata
 //! pneuma-scan [--root DIR] purity    pure crates' sources, roots and normal trees
 //! pneuma-scan [--root DIR] deletes   file removals outside the modules that own them
-//! pneuma-scan [--root DIR] rules     the shipped rule sets, through the rule engine's checker
+//! pneuma-scan [--root DIR] rules     the shipped rule sets: the engine's checker and their hashes
 //! ```
 //!
 //! Findings go to standard error, one per line as `path:line: what`; the

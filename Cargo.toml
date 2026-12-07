@@ -34,6 +34,7 @@ pneuma-rules = { path = "crates/pneuma-rules" }
 pneuma-profile = { path = "crates/pneuma-profile" }
 pneuma-grade = { path = "crates/pneuma-grade" }
 pneuma-place = { path = "crates/pneuma-place" }
+pneuma-decide = { path = "crates/pneuma-decide" }
 
 hmac = "0.13"
 proptest = "1"

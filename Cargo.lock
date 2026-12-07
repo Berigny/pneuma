@@ -463,6 +463,7 @@ dependencies = [
 name = "pneuma-scan"
 version = "0.1.0"
 dependencies = [
+ "pneuma-decide",
  "pneuma-rules",
  "serde",
  "serde_json",

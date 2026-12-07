@@ -1,12 +1,13 @@
 [package]
 name = "pneuma-scan"
-description = "The repository's CI checks, one binary so local runs match CI: the leak scan of internal terms, the model-name and commit scans, the word-to-prime check, the dependency and purity rules, the delete guard, and the rule checker over the shipped rule sets."
+description = "The repository's CI checks, one binary so local runs match CI: the leak scan of internal terms, the model-name and commit scans, the word-to-prime check, the dependency and purity rules, the delete guard, and the rule checker and hashes of the shipped rule sets."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+pneuma-decide.workspace = true
 pneuma-rules.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -25,8 +25,8 @@
 //!   remove files; elsewhere, outside tests, a removal is marked
 //!   `DELETE-OK(<reason>)` on its line.
 //! - **Rules.** Every rule set under `rules/` loads, passes
-//!   `pneuma_rules::check` and is named for its file. Foundation step F3.4
-//!   adds the comparison of each set's hash with `pneuma-decide`'s.
+//!   `pneuma_rules::check`, is named for its file, and has the hash
+//!   `pneuma-decide` compiles in.
 //!
 //! A finding gives a path, a line and what was found, never the line's
 //! text.

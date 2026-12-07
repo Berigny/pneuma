@@ -290,7 +290,7 @@ jobs:
         run: cargo test --workspace --locked --offline --release
 
   scan:
-    name: internal terms, model names, commit messages, primes and removals
+    name: internal terms, model names, commit messages, primes, removals and rule sets
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -306,14 +306,15 @@ jobs:
         run: |
           rustc -V
           python3 -B tools/toolchain.py check
-      # docs/contracts/scan.md, sections 8, 11 and 12. F3.4 adds the rule
-      # sets.
+      # docs/contracts/scan.md, sections 8, 11, 12 and 13.
       - name: Internal terms and model names in the repository's files
         run: cargo run --locked -p pneuma-scan -- leak
       - name: No data file maps words to lattice primes
         run: cargo run --locked -p pneuma-scan -- primes
       - name: File removals only where they are owned or marked
         run: cargo run --locked -p pneuma-scan -- deletes
+      - name: Each shipped rule set passes the checker with the hash pneuma-decide compiles in
+        run: cargo run --locked -p pneuma-scan -- rules
       - name: Internal terms and model names in the range's commit messages
         env:
           EVENT: ${{ github.event_name }}

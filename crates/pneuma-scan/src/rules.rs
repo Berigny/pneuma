@@ -1,10 +1,8 @@
 //! The rule-set check (foundation 3.3, "Rules"; `docs/contracts/scan.md`,
 //! section 13): every rule set the repository ships, a TOML file directly
-//! under `rules/`, loads, passes `pneuma_rules::check`, and carries the id
-//! `pneuma-rules-<its file's name>/<version>`.
-//!
-//! Foundation step F3.4 adds the other half of the plan's check: each
-//! set's hash equals the one `pneuma-decide` compiles in.
+//! under `rules/`, loads, passes `pneuma_rules::check`, carries the id
+//! `pneuma-rules-<its file's name>/<version>`, and has the hash
+//! `pneuma-decide` compiles in beside its name (foundation step F3.4).
 
 use crate::{finding, Finding};
 
@@ -21,8 +19,10 @@ pub fn rule_set_name(path: &str) -> Option<&str> {
 /// The rule-set findings of the file at `path`, holding `bytes`: none for
 /// a file that is not a shipped set. Each is at line 0, since the checker
 /// names parts, not lines: a file that is not UTF-8; each load code of a
-/// set that does not load; an id not named for its file; and each finding
-/// of the checker, as its lint and part.
+/// set that does not load; an id not named for its file; each finding of
+/// the checker, as its lint and part; and a set whose hash is not the one
+/// `pneuma-decide` compiles in beside its name, or that it compiles in
+/// under no name.
 pub fn rules(path: &str, bytes: &[u8]) -> Vec<Finding> {
     let Some(name) = rule_set_name(path) else {
         return Vec::new();
@@ -50,6 +50,20 @@ pub fn rules(path: &str, bytes: &[u8]) -> Vec<Finding> {
     }
     for f in pneuma_rules::check(&rs) {
         out.push(finding(path, 0, &f.to_string()));
+    }
+    match pneuma_decide::SHIPPED
+        .iter()
+        .find(|(set, _, _)| *set == name)
+    {
+        Some((_, _, hash)) if pneuma_rules::hash(&rs) != *hash => {
+            out.push(finding(
+                path,
+                0,
+                "hash not the one pneuma-decide compiles in",
+            ));
+        }
+        Some(_) => {}
+        None => out.push(finding(path, 0, "not a set pneuma-decide ships")),
     }
     out
 }
