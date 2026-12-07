@@ -113,8 +113,10 @@ jobs:
       - name: The spike's tests (debug, Node round trip included)
         run: cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth
 
+  # The codes round trip, and the profile's vectors through CER's JavaScript
+  # reference at the pinned commit (docs/contracts/profile.md, section 12).
   node:
-    name: Node round trip
+    name: Node round trip, and the profile through CER's JavaScript
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -123,6 +125,25 @@ jobs:
           node-version: 22
       - name: Round trip over the vectors
         run: node tests/js/roundtrip.mjs
+      # CER's repository and commit as Cargo.toml pins them, fetched with
+      # git into a folder outside the checkout, made read-only, and its HEAD
+      # checked against the pin.
+      - name: CER at the pinned commit, read-only, in a temporary folder
+        run: |
+          set -euo pipefail
+          source=$(node tests/js/profile.mjs --pin)
+          read -r repo pin <<< "$source"
+          cer="$RUNNER_TEMP/cer"
+          git init --quiet "$cer"
+          git -C "$cer" fetch --quiet --depth 1 "$repo" "$pin"
+          git -C "$cer" checkout --quiet --detach FETCH_HEAD
+          head=$(git -C "$cer" rev-parse HEAD)
+          echo "CER at $head; the pin is $pin"
+          test "$head" = "$pin"
+          chmod -R a-w "$cer"
+          echo "CER=$cer" >> "$GITHUB_ENV"
+      - name: The profile's vectors through CER's JavaScript
+        run: node tests/js/profile.mjs --cer "$CER"
 
   vectors:
     name: vectors match a fresh run
