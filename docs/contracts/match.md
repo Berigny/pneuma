@@ -340,13 +340,17 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 | `crates/pneuma-match/src/view.rs` | the join, LF | a space | `vectors::every_text_view_case` (`U15-two-texts`) |
 | `rules/evidence.toml` | `compare_norm` with `collapse-u0020` | without it | `vectors::the_evidence_sets_lists_are_accepted` |
 
+`tools/hand_mutants.py matching` killed all seven on 2026-12-07 at F3.2, before and after the JSON walk's loops became counts (below).
+
 ### cargo-mutants
 
 `cargo mutants -p pneuma-match` with `.cargo/mutants.toml`, before the crate lands.
 
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
-| `pneuma-match` | to be run | | | | | |
+| `pneuma-match` | 179 | 6 | 169 | 4 | 0 | 0 |
+
+The first run, on 2026-12-07 with cargo-mutants 27.1.0, missed one mutant and timed out on five. The missed one dropped the string scan's own refusal of a raw control character, which `serde_json` refuses again when it decodes the token, so the scan now leaves that to the decoder (reading 21). Four of the timeouts turned `at += 1` or `i += 1` into `*=` in the loops that skip whitespace, digits and a string's bytes, which never moved again; those loops are now counts of a run of bytes, whose mutants the vectors catch. The fifth, `at *= 1` where the walk opens an array, opens a new array at the same byte for ever: `.cargo/mutants.toml` excludes `replace += with *= in pieces`, and with it five mutants like it that the tests would catch: at a `{`, at the `}` or `]` of an empty container, at a `:`, and at a comma or closing bracket. The second run, the table's row, in about three minutes, missed none; the 4 unviable mutants return a default of a type with none (`NormStep`, `Form`, `Word`).
 
 ## How this was checked
 

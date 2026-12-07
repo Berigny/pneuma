@@ -23,7 +23,8 @@
 # vector sets follow, then the draft rule sets under rules/
 # (docs/contracts/reason.md, "Mutants"), then the decay set's parameters
 # (docs/contracts/grades.md, "Mutants"), then placement's
-# (docs/contracts/place.md, "Mutants").
+# (docs/contracts/place.md, "Mutants"), then matching's
+# (docs/contracts/match.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -647,3 +648,56 @@ file = "crates/pneuma-place/src/bands.rs"
 old = "u128::from(c.min(x.size))"
 new = "u128::from(c.max(x.size))"
 test = { package = "pneuma-place", target = "vectors", name = "every_band_case" }
+
+# Matching (docs/contracts/match.md, "Mutants"): changes no removal seam
+# makes, to the words, the trim, an id's digits, the JSON grammar, the view's
+# join and the evidence set's list of steps.
+
+[[mutant]]
+name = "matching: every segment counts as a word"
+file = "crates/pneuma-match/src/word.rs"
+old = "text.unicode_word_indices()"
+new = "text.split_word_bound_indices()"
+test = { package = "pneuma-match", target = "vectors", name = "the_golden_counts" }
+
+[[mutant]]
+name = "matching: the witness trim drops tabs too"
+file = "crates/pneuma-match/src/norm.rs"
+old = "out.trim_matches([' ', '\\n'])"
+new = "out.trim_matches([' ', '\\n', '\\t'])"
+test = { package = "pneuma-match", target = "vectors", name = "every_normalise_case" }
+
+[[mutant]]
+name = "matching: an id's digit f is refused"
+file = "crates/pneuma-match/src/cite.rs"
+old = "b'0'..=b'9' | b'a'..=b'f')"
+new = "b'0'..=b'9' | b'a'..=b'e')"
+test = { package = "pneuma-match", target = "vectors", name = "every_citation_case" }
+
+[[mutant]]
+name = "matching: a form feed is JSON whitespace"
+file = "crates/pneuma-match/src/json.rs"
+old = "matches!(c, b' ' | b'\\t' | b'\\n' | b'\\r')"
+new = "matches!(c, b' ' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c')"
+test = { package = "pneuma-match", target = "vectors", name = "every_text_view_case" }
+
+[[mutant]]
+name = "matching: a JSON number may start with 0 and more digits"
+file = "crates/pneuma-match/src/json.rs"
+old = "b'0' => i += 1,"
+new = "b'0' => i = digits(b, i),"
+test = { package = "pneuma-match", target = "vectors", name = "every_text_view_case" }
+
+[[mutant]]
+name = "matching: the view's pieces are joined by a space"
+file = "crates/pneuma-match/src/view.rs"
+old = '"\n"'
+new = '" "'
+test = { package = "pneuma-match", target = "vectors", name = "every_text_view_case" }
+
+[[mutant]]
+name = "matching: the evidence set's compare_norm drops collapse-u0020"
+file = "rules/evidence.toml"
+old = 'compare_norm = { enum = "norm", values = ["crlf-and-cr-to-lf", "collapse-u0020"] }'
+new = 'compare_norm = { enum = "norm", values = ["crlf-and-cr-to-lf"] }'
+test = { package = "pneuma-match", target = "vectors", name = "the_evidence_sets_lists_are_accepted" }

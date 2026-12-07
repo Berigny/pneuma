@@ -40,4 +40,10 @@ exclude_re = [
     # Equivalent: pneuma-scan never builds an empty Names list (it refuses
     # one with empty-names), so is_empty is always false.
     'replace Names::is_empty -> bool with false$',
+    # Endless: pneuma-match's JSON walk moves past each byte it reads with
+    # `at += 1`, and `at *= 1` leaves it where it was; at a `[` it opens a
+    # new array at the same byte for ever, so the tests can only time out.
+    # The same change at a `{`, an empty container's end, a `:`, a comma or
+    # a closing bracket is caught.
+    'replace \+= with \*= in pieces$',
 ]
