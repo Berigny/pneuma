@@ -230,7 +230,7 @@ fn each_recall_case_runs_as_its_vector_says() {
 fn each_links_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("links");
     // Contract, "Cases": N1 to N7 and their variants.
-    assert_eq!(names.len(), 38);
+    assert_eq!(names.len(), 40);
     covers(&names, "N", 7);
 }
 

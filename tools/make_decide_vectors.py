@@ -2378,6 +2378,19 @@ LINKS_CASES = [
      {AB: link_refused("model-written-citation")}),
     ("N3-model-written-cited", "the same pair, and a captured reply quotes the note: that quote confirms the link",
      ln_batch([n_note(LA), nr(LB)], [AB], uses=[cites(LA, LB), cites(LB, LA)]), [], {AB: QUOTE}),
+    ("N3-model-written-beside-joint-use", "a model-written note cites the other record of a proposed pair, and the "
+     "person attaches both to one prompt: the joint use confirms the link, and the decision names only the rule "
+     "that held, not the citation refused beside it",
+     ln_batch([n_note(LA), nr(LB)], [AB], uses=[cites(LA, LB)], joint_uses=[attach(40, LA, LB)]),
+     [("confirm-by-quote", confirmed_head(AB), "refused", [("overturned", ["model-written-citation"])])],
+     {AB: JOINT}),
+    ("N3-model-written-kinds", "a model-written decision and a model-written supersession each cite the other "
+     "record of a proposed pair: neither confirms, as a note's citation does not",
+     ln_batch([nr(LA, kind="decision"), nr(LB), nr(LC, kind="supersession"), nr(LD)], [AB, (LC, LD)],
+              uses=[cites(LA, LB), cites(LC, LD)]),
+     [("confirm-by-quote", confirmed_head(AB), "refused", [("overturned", ["model-written-citation"])]),
+      ("confirm-by-quote", confirmed_head((LC, LD)), "refused", [("overturned", ["model-written-citation"])])],
+     {AB: link_refused("model-written-citation"), (LC, LD): link_refused("model-written-citation")}),
     ("N4", "a proposal with no confirming fact stays proposed, and why not names the missing fact",
      ln_batch([nr(LA), nr(LB)], [AB]),
      [("confirm-by-quote", confirmed_head(AB), "missing", [["verified_between", LA, LB, "?c"]]),

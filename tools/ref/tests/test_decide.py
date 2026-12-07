@@ -788,6 +788,33 @@ class LinksDecisionTest(unittest.TestCase):
         self.assertEqual(d["links"], [{"pair": [LA, LB], "state": "refused",
                                        "by": ["first-tainted", "second-tainted"]}])
 
+    def test_by_names_only_the_rules_that_held(self):
+        class Run:
+            def __init__(self, held, candidates):
+                self._held, self.trace = held, [{"candidates": candidates}]
+
+            def held(self):
+                return self._held
+
+        head = ["confirmed", LA, LB]
+        r = Run([tuple(head)], [{"rule": "confirm-by-quote", "head": head, "fate": "overturned",
+                                 "overturned_by": ["model-written-citation"]},
+                                {"rule": "confirm-by-joint-use", "head": head, "fate": "held"}])
+        self.assertEqual(decide.link_state(r, (LA, LB)), {"state": "confirmed", "by": ["confirm-by-joint-use"]})
+        b = gen.ln_batch([gen.n_note(LA), gen.nr(LB)], [(LA, LB)], uses=[gen.cites(LA, LB)],
+                         joint_uses=[gen.attach(40, LA, LB)])
+        self.assertEqual(decide.decide_links(b)["decision"]["links"],
+                         [{"pair": [LA, LB], "state": "confirmed", "by": ["confirm-by-joint-use"]}])
+
+    def test_each_model_written_kind_s_citation_is_refused(self):
+        for kind in ("note", "decision", "supersession"):
+            with self.subTest(kind=kind):
+                b = gen.ln_batch([gen.nr(LA, kind=kind), gen.nr(LB)], [(LA, LB)], uses=[gen.cites(LA, LB)])
+                out = decide.decide_links(b)
+                self.assertIn(["model_written", LA], out["facts"])
+                self.assertEqual(out["decision"]["links"], [{"pair": [LA, LB], "state": "refused",
+                                                             "by": ["model-written-citation"]}])
+
     def test_a_moved_link_still_confirmed_stays(self):
         b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], links=[gen.link_event((LA, LB), 20)], moves=[gen.move(LA, 30)],
                          uses=[gen.cites(LA, LB)], joint_uses=[gen.attach(40, LA, LB)])
@@ -829,11 +856,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
         self.assertEqual(len(cases), 84)
         cases = files["links.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 38)
-        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 27)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 40)
+        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 30)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
-        self.assertEqual(len(cases), 74)
+        self.assertEqual(len(cases), 76)
         cases = files["sets.json"]["cases"]
         self.assertEqual([c["name"] for c in cases], ["U1", "U2-thin-rolloff-2", "U2-thin-rolloff-0",
                                                       "U2-disputed-expiry-3", "U2-disputed-expiry-1",
