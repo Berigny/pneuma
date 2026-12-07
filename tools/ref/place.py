@@ -11,6 +11,7 @@ contract's.
     evidences(placed, mode)                      evidencing a mode (3)
     is_unmet(placed, open, without)              unmet pairs (4.2)
     is_uncovered(placed, open, without)          uncovered records (4.3)
+    bands(c, parent, siblings, without)          overlap bands (5)
 
 The modes, pairs and trios are written here from design 3's lists, not
 read from the crate pneuma-lattice, so the two sides stay independent. A
@@ -53,6 +54,12 @@ TYPE_RULES = ("by-kind", "media-exact", "media-wildcard", "fallback", "open-blen
 COUNT_RULES = ("opposite-left-out", "held-by-some-blend", "open-blend-meets", "unmet-is-uncovered",
                "unfit-kinds")
 ERRORS = ("unknown-entry", "repeated-entry", "overlapping-entry")
+BAND_RULES = ("same-as-parent", "same-as", "refinement-of", "exclusive", "no-share-of-nothing",
+              "empty-candidate")
+BAND_ERRORS = ("shared-above-size", "shared-above-candidate")
+# The bands themselves, in the order of design 8's table: the result lists
+# them so, and a band of several siblings in sibling order (section 5.5).
+BANDS = ("same-as-parent", "same-as", "refinement-of", "exclusive")
 
 # A record none of whose parts gives a mode is placed here (reading 6).
 FALLBACK = "Text"
@@ -364,3 +371,77 @@ def unmet_pairs(places, open_set, without=None):
 
 def uncovered(places, open_set, without=None):
     return sum(1 for p in places if is_uncovered(p, open_set, without))
+
+
+# ---------------------------------------------------------------------------
+# 5. Overlap bands
+
+# Design 8's starting bands, uncalibrated: "4/5 or more" and "1/5 or less",
+# each as a numerator over a denominator, compared in whole counts.
+MOST = (4, 5)
+FEW = (1, 5)
+# A count is a u64 in the crate.
+COUNT_MAX = 2 ** 64 - 1
+
+
+class BandError(ValueError):
+    """Counts no sets can have (section 5.1): one of BAND_ERRORS."""
+
+    def __init__(self, code):
+        if code not in BAND_ERRORS:
+            raise ValueError(f"{code!r} is not a band error")
+        super().__init__(code)
+        self.code = code
+
+
+def _count(n):
+    if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= COUNT_MAX:
+        raise ValueError(f"{n!r} is not a count")
+    return n
+
+
+def lies_in(size, shared, on=lambda rule: True):
+    """4/5 or more of a set of `size` records lies in the other set, which
+    holds `shared` of them: 5 x shared >= 4 x size, the set not empty
+    (section 5.2)."""
+    if size == 0 and on("no-share-of-nothing"):
+        return False
+    return MOST[1] * shared >= MOST[0] * size
+
+
+def apart(c, size, shared):
+    """C and a sibling share 1/5 or less of the smaller of the two:
+    5 x shared <= min(|C|, |X|) (section 5.2)."""
+    return FEW[1] * shared <= FEW[0] * min(c, size)
+
+
+def bands(c, parent, siblings, without=None):
+    """Every band that holds (section 5), as (band, sibling index or None)
+    in the order of BANDS, then sibling order. c is |C|; parent and each
+    sibling are (|X|, |C n X|). Counts no sets can have raise BandError:
+    shared-above-size before shared-above-candidate, whichever cover gives
+    them."""
+    on = _on(without, BAND_RULES)
+    c = _count(c)
+    covers = [(_count(x), _count(s)) for x, s in [parent, *siblings]]
+    if any(s > x for x, s in covers):
+        raise BandError("shared-above-size")
+    if any(s > c for _, s in covers):
+        raise BandError("shared-above-candidate")
+    if c == 0 and on("empty-candidate"):
+        return []
+    (p, ps), sibs = covers[0], covers[1:]
+    out = []
+    if on("same-as-parent") and lies_in(p, ps, on):
+        out.append(("same-as-parent", None))
+    same, refines = [], []
+    for i, (x, s) in enumerate(sibs):
+        c_in_x, x_in_c = lies_in(c, s, on), lies_in(x, s, on)
+        if on("same-as") and c_in_x and x_in_c:
+            same.append(("same-as", i))
+        if on("refinement-of") and c_in_x and not x_in_c:
+            refines.append(("refinement-of", i))
+    out += same + refines
+    if on("exclusive") and all(apart(c, x, s) for x, s in sibs):
+        out.append(("exclusive", None))
+    return out

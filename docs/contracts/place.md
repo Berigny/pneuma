@@ -1,24 +1,25 @@
 # Place: contract
 
-This contract fixes design 3's placement in plain code (foundation section 3.3, `pneuma-place`): which mode each declared part of a turn gives under the type list, a record's default place and its "also" entries, which modes a place evidences, and the unmet pair and uncovered counts over places in force. It implements design 3 ("Modes, in block order", "Pairs and trios", "Who picks the place") and design 8 ("Step 1: eligibility", "The uncovered count"), with question 21's default (foundation section 12). The crate built on it is `pneuma-place` (F3.1); design 8's overlap bands are F3.7's and will be added to this contract then. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes design 3's placement in plain code (foundation section 3.3, `pneuma-place`): which mode each declared part of a turn gives under the type list, a record's default place and its "also" entries, which modes a place evidences, and the unmet pair and uncovered counts over places in force. It also fixes design 8's overlap bands: which of the distinctness test's starting bands hold for a candidate category, from the records it shares with its parent and its siblings. It implements design 3 ("Modes, in block order", "Pairs and trios", "Who picks the place") and design 8 ("Step 1: eligibility", "Step 2: the distinctness test", "The uncovered count"), with question 21's default (foundation section 12). The crate built on it is `pneuma-place`: F3.1 built sections 1 to 4, and F3.7 the bands of section 5. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Design sections 2 (the plain aliases), 3 ("Modes, in block order", "Pairs and trios", "Kinds", "What a record carries", "Who picks the place"), 8 ("Step 1: eligibility", "The uncovered count"), 9 ("What it decides") and 12 (item 11); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal), 3.2 (dependencies), 3.3 (`pneuma-place`), 5 (the crate's row of the test table), 7.1 (F3.1), 11 (`Open` from logged decisions waits for phase 2) and 12 (question 21); `docs/decisions.md`, "Defaults taken" of 2026-12-07 (question 21); [reason.md](reason.md), section 9 and reading 41 (the place set and its type list); `crates/pneuma-walks/src/check.rs` (`Open`). DSS `apps/backend/backend/kernel/macro_lattice.py` (`resolve_macro_cube`) and `apps/backend/backend/fieldx_kernel/informational_unit.py` are compared once, by hand (section 8); DSS is a source of test shapes, never of code.
+**Sources.** Design sections 2 (the plain aliases), 3 ("Modes, in block order", "Pairs and trios", "Kinds", "What a record carries", "Who picks the place"), 8 ("Step 1: eligibility", "Step 2: the distinctness test", "Step 3: four outcomes", "The uncovered count"), 9 ("What it decides"), 10 ("Phase 0", its distinctness check) and 12 (items 4 and 11); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal), 3.2 (dependencies), 3.3 (`pneuma-place`, its overlap bands among them), 5 (the crate's row of the test table, and 5.4's bands), 7.1 (F3.1 and F3.7), 8 (phase 0's distinctness row), 11 (`Open` from logged decisions, and the bands calibrated on real overlaps, wait for phase 2) and 12 (question 21); `docs/decisions.md`, "Defaults taken" of 2026-12-07 (question 21); [reason.md](reason.md), section 9 and reading 41 (the place set and its type list); `crates/pneuma-walks/src/check.rs` (`Open`). DSS `apps/backend/backend/kernel/macro_lattice.py` (`resolve_macro_cube`) and `apps/backend/backend/fieldx_kernel/informational_unit.py` are compared once, by hand (section 9); DSS is a source of test shapes, never of code.
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
-| `tools/make_place_vectors.py` | The generator. Before it writes anything it asserts every claim in "Claims": design 3's twelve pairs and eight trios, that the lowest open block holding a set of modes is always a smallest one, and that the place set's type list in `rules/place.toml` gives no default in Motion or Measurements; then section 5's properties over every case and 2,000 seeded random records, that removing any type rule or count rule changes some case, and that every error code is some case's. Through `contract_checks`, `--check` also fails when section 1.1's table, the Ablation table or the Code table differs from the reference. |
-| `tools/ref/place.py` | The reference: declared media types, the type list and its refusals, the default place with its `without` seam, evidencing, and the unmet and uncovered flags and totals with theirs. Standard library only; the modes, pairs and trios are written from design 3's lists, not read from the crate. |
+| `tools/make_place_vectors.py` | The generator. Before it writes anything it asserts every claim in "Claims": design 3's twelve pairs and eight trios, that the lowest open block holding a set of modes is always a smallest one, that the place set's type list in `rules/place.toml` gives no default in Motion or Measurements, and that design 8's whole-count comparisons are its fractions; then section 6's properties over every case, 2,000 seeded random records and 2,000 seeded random covers, that the "same as" pair holds no other band, that removing any type rule, count rule or band rule changes some case, and that every error code is some case's. Through `contract_checks`, `--check` also fails when section 1.1's table, section 5.3's, the Ablation table, the Code table or the Band error table differs from the reference. |
+| `tools/ref/place.py` | The reference: declared media types, the type list and its refusals, the default place with its `without` seam, evidencing, the unmet and uncovered flags and totals with theirs, and the overlap bands with theirs. Standard library only; the modes, pairs and trios are written from design 3's lists, not read from the crate. |
 | `tools/ref/tests/test_place.py` | Its unit tests, and the generator's contract checks against planted mistakes. |
 | `spikes/vectors/place/defaults.json` | P1-P12: a record's parts, an open set and a type list; the default place and its "also" entries, the place without each type rule that changes it, or the type list's refusal. |
 | `spikes/vectors/place/evidences.json` | P13-P19: a place and its "also" entries; the modes it evidences. |
 | `spikes/vectors/place/counts.json` | P20-P34: places in force and an open set; each record's unmet and uncovered flags, the two totals, and the same without each count rule that changes them. |
-| `crates/pneuma-place/` | The crate (F3.1): section 9's shape, with `pneuma-lattice`, `pneuma-walks` and `thiserror` as its only normal dependencies. |
-| `crates/pneuma-place/tests/vectors.rs` | Every case of the three files through the crate, each `without` outcome included; that the vectors' draft list is the place set's parameters, and that each of its entries gives its mode through `TypeList::mode_of`. |
-| `crates/pneuma-place/tests/contract.rs` | Section 1.1's table, the Ablation and Code tables against the crate's `ALL` lists, removal of every rule, and the claim that the draft list reaches only four modes, through the crate. |
-| `crates/pneuma-place/tests/props.rs` | Section 5's properties with `proptest`. |
-| `crates/pneuma-place/tests/shipped.rs` | Section 6's guard: shipped code builds an `Open` only with `Open::none()`. |
+| `spikes/vectors/place/bands.json` | P35-P46: a candidate's count and the covers of its parent and siblings, from synthetic record sets for the "same as" pair; the bands that hold and the same without each band rule that changes them, or the refusal. |
+| `crates/pneuma-place/` | The crate (F3.1, with the bands from F3.7): section 10's shape, with `pneuma-lattice`, `pneuma-walks` and `thiserror` as its only normal dependencies. |
+| `crates/pneuma-place/tests/vectors.rs` | Every case of the four files through the crate, each `without` outcome included; that the "same as" pair's counts are its record sets' and that "same as" is its only band; that the vectors' draft list is the place set's parameters, and that each of its entries gives its mode through `TypeList::mode_of`. |
+| `crates/pneuma-place/tests/contract.rs` | Section 1.1's and section 5.3's tables, the Ablation, Code and Band error tables against the crate's `ALL` lists, removal of every rule, and the claim that the draft list reaches only four modes, through the crate. |
+| `crates/pneuma-place/tests/props.rs` | Section 6's properties with `proptest`. |
+| `crates/pneuma-place/tests/shipped.rs` | Section 7's guard: shipped code builds an `Open` only with `Open::none()`. |
 
 Every count in these files is a JSON string. Modes are named as design 3 names them (`Text` to `Actions`), and categories by their addresses (`b12`, `b12-s3`).
 
@@ -77,7 +78,7 @@ Question 21's default (reading 1), in three steps:
 2. **The lowest open block holding every mode.** The candidates are the modes, always open, and the pairs and trios the open set names. The place is the lowest-numbered candidate whose modes include every mode of the record. Block order puts the six modes before the twelve pairs and the pairs before the eight trios, so this is the smallest open category covering the modes, then the lowest block (reading 2; P7). A record in one mode is placed in that mode (reading 3).
 3. **Else the first mode.** When no candidate holds them all, the place is the record's first mode in block order (Text, Images, Sound, Motion, Measurements, Actions), and every other mode is an "also" entry, in block order (P5, P8).
 
-A default place is a mode, a pair or a trio, never a kind (reading 13; P9). Its "also" entries are modes, never the place, never repeated (reading 12). The default is stored with the capture (design 3), so this rule runs once per record, at capture, with the open set then in force; shipped code passes `Open::none()` (section 6).
+A default place is a mode, a pair or a trio, never a kind (reading 13; P9). Its "also" entries are modes, never the place, never repeated (reading 12). The default is stored with the capture (design 3), so this rule runs once per record, at capture, with the open set then in force; shipped code passes `Open::none()` (section 7).
 
 ### 2.3 The type rules
 
@@ -138,9 +139,68 @@ A record is uncovered when it sits at a category that has an open kind one slot 
 
 - **P20-P34** (`counts.json`): one mode; Text with Actions under each open set; every opposite "also" mode of every place; opposite modes beside others; two "also" modes, apart and opposite each other; pairs, trios and kinds as places and as "also" entries; open kinds at each depth; several records in two orders; none; P5's defaults counted as shipped calls count them.
 
-## 5. Properties
+## 5. Overlap bands
 
-The generator asserts these over every case and, for the counts, over 2,000 seeded random records; `tests/props.rs` checks them with `proptest`, 512 cases each, and adds that an accepted type list gives the same modes whatever order its entries come in (reading 9):
+Design 8's distinctness test compares a candidate category with its siblings and its parent, on its definition and on the records it covers. This section is the records half: the starting bands of design 8's table, as whole-count comparisons, every one that holds (foundation 3.3). They are facts for the phase 2 distinctness rule set, built now so that phase 0's "same as" check runs on synthetic record sets (design 10: "Bills" beside "Invoices" comes out Same as). What a band suggests, comparing definitions, and the two-language case stay with that set, the person and phase 2 (section 8).
+
+### 5.1 Covers
+
+C is what the candidate covers: for a pair or trio, the eligible records evidencing all its modes; for a kind, the records its proposal cites (design 8). `bands` reads counts, never records: `c`, the number of records in C, and a cover for the parent and for each sibling, each the number of records that category covers (`size`) and how many of them are in C (`shared_with_c`). Which records a parent or sibling covers, and for a pair or trio which parent share counts, each of its modes in turn or their union, are the caller's, in phase 2 (design 12, item 4); each call reads one parent cover (reading 23).
+
+A cover that shares more records than it holds, or more than C holds, is no set's. `bands` refuses it with `shared-above-size` or `shared-above-candidate`, the first before the second, whichever cover gives either, so a refusal never depends on sibling order (reading 24; P45).
+
+### 5.2 Shares in whole counts
+
+The bands compare whole counts, never decimals (design 8), with the counts read as above:
+
+- **4/5 or more of A lies in B**: 5 × (the records of A in B) ≥ 4 × (the records in A), with A not empty (section 5.4). "C covers 4/5 or more of X" is 4/5 or more of X lying in C.
+- **C and X share 1/5 or less of the smaller**: 5 × (the records they share) ≤ the smaller of their two counts.
+
+Counts are 64-bit, and the crate multiplies them as 128-bit integers, so no product overflows (reading 27; P44).
+
+### 5.3 The bands
+
+| Band | Holds when | What design 8 then suggests |
+|---|---|---|
+| `same-as-parent` | C covers 4/5 or more of the parent | Same as the parent |
+| `same-as` | 4/5 or more of C lies in sibling X, and C covers 4/5 or more of X | Same as X |
+| `refinement-of` | 4/5 or more of C lies in sibling X, but C covers less than 4/5 of X | Refinement of X |
+| `exclusive` | C and every sibling share 1/5 or less of the smaller | Mutually exclusive, if the definition agrees |
+
+`same-as` and `refinement-of` name their sibling by its index in the list `bands` reads, from 0. When no band holds, design 8's last row applies: nothing is suggested and the person judges.
+
+### 5.4 Empty sets
+
+Whole counts make every comparison with an empty set hold or fail by default, since 5 × 0 ≥ 4 × 0 and 5 × 0 ≤ 0. Reading 25: an empty candidate holds no band, having no records to compare (P42); 4/5 or more of an empty set is never reached, so C never covers 4/5 of an empty parent or sibling (P43); and an empty sibling shares nothing with C, so it never stops `exclusive` (P43, P38). With no siblings at all, `exclusive` holds: no sibling shares anything with C (reading 26; P38).
+
+### 5.5 The result
+
+Every band that holds, in the order of section 5.3's table, and within `same-as` and within `refinement-of` in sibling order; each band once. Listing the siblings in another order gives the same bands, each index moved with its sibling, and the same refusal (section 6; reading 29; P46). For one sibling, `same-as` and `refinement-of` never both hold. `exclusive` never holds beside either while C is not empty, since 4/5 or more of C lying in X is more than 1/5 of the smaller of the two.
+
+`bands` suggests nothing. That "same as the parent" outranks the others, that two others in conflict suggest nothing, and that a sibling lying inside C (4/5 or more of X lies in C, but less than 4/5 of C lies in X) suggests nothing are the phase 2 distinctness set's (design 8, design 9). Such a sibling holds no band here, and it stops `exclusive` (P40); whether it should be a fact of its own is design 12, item 4's, for phase 2 (reading 28).
+
+### 5.6 The band rules
+
+`BandRule::ALL`, in this order; `bands_without` leaves out one. The first four are design 8's starting bands; the last two are reading 25's.
+
+| Rule | What it does | Without it |
+|---|---|---|
+| `same-as-parent` | `same-as-parent` holds as section 5.3 says | it never holds |
+| `same-as` | `same-as` holds as section 5.3 says | it never holds |
+| `refinement-of` | `refinement-of` holds as section 5.3 says | it never holds |
+| `exclusive` | `exclusive` holds as section 5.3 says | it never holds |
+| `no-share-of-nothing` | 4/5 or more of an empty set is never reached | 5 × 0 ≥ 4 × 0, so C covers 4/5 of an empty parent |
+| `empty-candidate` | An empty candidate holds no band | its shares are compared as written, so it is `exclusive` |
+
+The thresholds are design 8's, uncalibrated: 4/5 and 1/5, held as the crate's constants (reading 30). Moving either is a hand mutant ("Mutants").
+
+### 5.7 Tests
+
+- **P35-P46** (`bands.json`): each band at 4/5 or 1/5 exactly, one record short and one over, with counts that 5 does and does not divide; each share's side; two siblings that both hold, the parent beside a sibling, and two bands in conflict; a sibling lying inside C; the "same as" pair from synthetic record sets, each as the candidate; empty candidates, parents and siblings; counts up to 2^64 − 1; every refusal; several siblings in two orders.
+
+## 6. Properties
+
+The generator asserts these over every case and, for the counts and the bands, over 2,000 seeded random records and 2,000 seeded random covers; `tests/props.rs` checks them with `proptest`, 512 cases each, and adds that an accepted type list gives the same modes whatever order its entries come in (reading 9):
 
 - The default place never depends on the order of the parts (foundation 3.3; P12).
 - A default evidences every mode its parts give, and its place is open.
@@ -149,27 +209,34 @@ The generator asserts these over every case and, for the counts, over 2,000 seed
 - Adding an "also" mode opposite one of the place's modes never changes whether a record is unmet.
 - An unmet record is uncovered.
 - The totals never depend on the order of the records.
+- The bands never depend on the order of the siblings: any order gives the same bands, each index moved with its sibling, and the same refusal (foundation 3.3; P46). The generator tries every order of each case's siblings.
+- The bands come in section 5.3's order, then sibling order, each once; `same-as` and `refinement-of` never name one sibling, and neither stands beside `exclusive`.
+- "Same as" is mutual: C is the same as sibling X exactly when X, as a candidate, is the same as C as its sibling.
+- An empty candidate holds no band.
 
-## 6. Open sets in shipped code
+## 7. Open sets in shipped code
 
 In the foundation every shipped call passes `Open::none()` (foundation 3.3, `crates/pneuma-walks/src/check.rs:17`): the core and the modes are always open, and nothing opens a pair, trio or kind before phase 2. `tests/shipped.rs` reads every Rust file under `crates/*/src/` and fails when any names an item of `Open` other than `none`, `is_open` and `always_open`, so `Open::new`, `Open::parse`, `Open::default` and any later constructor alike, or names `<Open as ...>`. Only `Open`'s own definition in `pneuma-walks` is exempt, and planted text shows the guard fails (reading 20). Tests build other open sets synthetically, as these vectors do.
 
-## 7. What `pneuma-place` does not decide
+## 8. What `pneuma-place` does not decide
 
 - **Which place is in force** for a record as of a seq: the place set (F3.4), from the default, a model's claims and the person's (design 9).
 - **Opening a category**, and so the open set: the person, in phase 2 (design 8).
 - **Where the type list comes from**: the place set's parameters, read by the caller (reading 21).
+- **What a band suggests**: the phase 2 distinctness set, from the bands and the definitions; the person decides (design 8, "Step 3: four outcomes").
+- **Which records a cover counts**: the caller, in phase 2, with which parent share counts for a pair or trio (design 12, item 4; reading 23).
 
-## 8. The comparison with DSS
+## 9. The comparison with DSS
 
 Done once, by hand, on 2026-12-07, at DSS commit `8025209cf3687068564de5b7e7c9351167d1b480`. DSS is not in this repository or its CI, so no committed test reads it.
 
 - **`resolve_macro_cube`** (`apps/backend/backend/kernel/macro_lattice.py:442-484`) finds the pair of two modes from the positions their coordinates share, so it can only return one of three pairs. It is right for Images+Sound, Text+Sound and Text+Images and wrong for the other nine (Images+Actions gives Images+Sound, for one), as design 3 says. This contract reads pairs and trios from design 3's lists instead.
 - **DSS's defaults** (`apps/backend/backend/fieldx_kernel/informational_unit.py:247-266`): an attachment whose declared type starts with `image` gives Images, one starting with `audio` Sound, any other Text; an event record gives Actions; turns and unknown records Text. This contract keeps Images and Sound, reads the whole media type rather than its start (`P4-type-prefix`), gives Actions to tool use and its result rather than to event records (design 3), and gives other attachments no mode (reading 6).
+- **DSS's decision record** (`apps/backend/backend/fieldx_kernel/decision_record.py:1-30` and `:41`) checks that a person's verdict among `same_as`, `refinement_of`, `partial_overlap` and `mutually_exclusive` is complete; nothing in it counts the records two meanings share, as design 8's "Lesson from DSS" says. The bands borrow nothing from it: design 8's step 3 already names the four outcomes, and the shares are counted as design 8's table says (section 5).
 
-## 9. The crate's shape
+## 10. The crate's shape
 
-The crate as F3.1 builds it (foundation 3.3, with readings 10, 11, 19 and 22). Every enum has `ALL` in the order above and a `name` as the vectors and tables write it; `PlaceError` has `code`, its conformance code. The crate denies floats, the disallowed methods and types of its `clippy.toml` and printing at its root, as the other pure crates do.
+The crate as F3.1 builds it and F3.7 adds the bands to (foundation 3.3, with readings 10, 11, 19, 22, 24 and 31). Every enum but `Band` has `ALL` in the order above and a `name` as the vectors and tables write it; `PlaceError` and `BandError` have `code`, their conformance code, instead. `Band` has a `name` and the sibling it names, and its order is the result's. The crate denies floats, the disallowed methods and types of its `clippy.toml` and printing at its root, as the other pure crates do.
 
 ```rust
 pub use pneuma_lattice::{Category, Mode, Place};
@@ -206,6 +273,14 @@ pub fn unmet_pairs(places: &[DefaultPlace], open: &Open) -> u64;
 pub fn unmet_pairs_without(places: &[DefaultPlace], open: &Open, rule: CountRule) -> u64;
 pub fn uncovered(places: &[DefaultPlace], open: &Open) -> u64;
 pub fn uncovered_without(places: &[DefaultPlace], open: &Open, rule: CountRule) -> u64;
+pub struct Cover { pub size: u64, pub shared_with_c: u64 }               // |X| and |C ∩ X|
+pub enum Band { SameAsParent, SameAs(usize), RefinementOf(usize), Exclusive }
+impl Band { pub fn name(self) -> &'static str; pub fn sibling(self) -> Option<usize>; }
+pub enum BandRule { SameAsParent, SameAs, RefinementOf, Exclusive, NoShareOfNothing, EmptyCandidate }
+pub enum BandError { SharedAboveSize, SharedAboveCandidate }
+pub fn bands(c: u64, parent: Cover, siblings: &[Cover]) -> Result<Vec<Band>, BandError>;
+pub fn bands_without(c: u64, parent: Cover, siblings: &[Cover], rule: BandRule)
+    -> Result<Vec<Band>, BandError>;
 ```
 
 ## Cases
@@ -261,6 +336,25 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | P33 | "Also" entries that are a pair or a trio | By their modes: Text also Images+Sound is unmet unless `b19` is open; Text also trio 26 leaves out Motion and is unmet |
 | P34 | P5's defaults, as shipped calls produce them, counted under `Open::none()` | Text also Actions and Text also Images are unmet; three or four modes with Sound and Actions, Text twice, and Sound also Actions are not |
 
+### Bands
+
+Under "Input", a sibling is written as its size and what it shares with C: "10 sharing 8". Unless the case is about the parent, the parent is large enough that C covers less than 4/5 of it.
+
+| Case | Input | Expected |
+|---|---|---|
+| P35 | C inside parents of 10 sharing 8, 7, 9 and 10, of 7 sharing 6 and 5, of 13 sharing 11 and 10, each beside a sibling sharing half of C; a parent of 10 sharing 8 with no sibling; a C of 12 sharing 8 of a parent's 10 | `same-as-parent` at 8, 9 and 10 of 10, 6 of 7 and 11 of 13, never one record short; with no sibling, `exclusive` too; only the parent's share counts |
+| P36 | A C of 10 beside a sibling of 10 sharing 8, 9 and 10; a C of 11 beside 10 sharing 8; a C of 10 beside 11 sharing 8; a C of 7 beside 7 sharing 6 and 5; a C of 8 inside a sibling of 10 | `same-as` at 4/5 or more both ways; one record short on C's side, no band; on the sibling's side, `refinement-of`; 5 of 7, no band |
+| P37 | A C of 10 beside siblings of 11 and 40 sharing 8, 40 sharing 10 and 40 sharing 7; a C of 8 inside siblings of 10 and 11 | `refinement-of` while 4/5 or more of C lies in X and C covers less than 4/5 of X; at 4/5 of X, `same-as`; one record short of 4/5 of C, no band |
+| P38 | Siblings sharing exactly 1/5 of the smaller, one under and one over, with C the smaller and with the sibling the smaller; a C of 9 sharing 1 and 2; equal sizes; disjoint; three siblings, all within and one over; no sibling; an empty sibling | `exclusive` while every sibling shares 1/5 or less of the smaller; one over, no band |
+| P39 | Two siblings both `same-as`; `same-as` beside `refinement-of`; two refinements; a parent of 12 sharing 10 beside `same-as`, `refinement-of` and `exclusive` | Every band that holds, in the table's order, then sibling order |
+| P40 | A sibling of 10 sharing 8 with a C of 11; a sibling of 5 wholly inside a C of 20; such a sibling beside a `same-as` sibling, and beside one C is exclusive of | No band names it, and it stops `exclusive` |
+| P41 | "Bills" beside "Invoices", as synthetic record sets: Text holds r1 to r50, Invoices r1 to r10, Bills r2 to r11 and Recipes r31 to r38, each of Bills and Invoices as the candidate beside the other two kinds; two sets of five sharing four | `same-as` the other, and no other band |
+| P42 | An empty candidate beside a sibling, and alone | No band |
+| P43 | An empty parent; an empty sibling | `exclusive` only |
+| P44 | Counts of 2^64 − 1: everything shared; the parent at exactly 4/5 and one record short; a sibling at exactly 1/5 and one over | As small counts give them: no product overflows |
+| P45 | A cover sharing more than it holds, the parent and a sibling; more than C holds, each; both, in two orders; at 2^64 − 1; an empty candidate sharing a record | `shared-above-size`, else `shared-above-candidate`, whatever the order |
+| P46 | Five siblings, one of each sort (`same-as`, `refinement-of`, inside C, sharing half, empty), in two orders | The same bands, each index moved with its sibling |
+
 ## Claims
 
 Every number the design quotes for this part, recomputed by the generator.
@@ -271,7 +365,9 @@ Every number the design quotes for this part, recomputed by the generator.
 | Eight trios, each one mode from each opposite pair | the 2 × 2 × 2 sets are exactly design 3's eight | Confirmed |
 | Mode b is opposite mode b + 3, and opposites are never blended | no pair or trio holds two opposite modes | Confirmed |
 | "The smallest open pair or trio covering every mode, then the lowest block" (foundation 12, question 21) | over every set of one to three modes and every open set of the blocks holding it, the lowest open block holding it is a smallest one | Confirmed: block order already puts modes, then pairs, then trios (reading 2) |
-| DSS's `resolve_macro_cube` returns the wrong pair for 9 of the 12 | by hand (section 8): right only for Images+Sound, Text+Sound and Text+Images | Confirmed |
+| DSS's `resolve_macro_cube` returns the wrong pair for 9 of the 12 | by hand (section 9): right only for Images+Sound, Text+Sound and Text+Images | Confirmed |
+| The bands compare whole counts, never decimals: "4/5 or more of C lies in S" means 5 × the shared count ≥ 4 × the count of C, and "1/5 or less of the smaller" 5 × shared ≤ the smaller count (design 8) | for every count from 1 to 60 and every shared count up to it, the whole-count comparisons agree with exact fractions of 4/5 and 1/5 | Confirmed |
+| "Bills" beside "Invoices" comes out Same as (design 10, phase 0) | on P41's synthetic record sets, each as the candidate, `same-as` the other is the only band that holds | Confirmed for the records half; the definitions and the two-language case stay with the person and phase 2 |
 | No default gives Motion or Measurements; defaults reach only Text, Images, Sound and Actions (design 8) | under the draft list no part of any kind or media type gives either; with design 8's prerequisite that a trio opens only after its three pairs, every default over every open set evidences exactly the modes its parts give, in blocks 1, 2, 3, 6, 7, 8, 11, 12, 15, 19 and 20 | Confirmed, given the prerequisite: with trio 22 open and pair 12 not, Text with Actions would be placed in a trio holding Measurements (`P7-text-actions-open-22`) |
 
 ## Conformance
@@ -280,6 +376,7 @@ Every number the design quotes for this part, recomputed by the generator.
   - `defaults.json`: `{parts, open, types}` to `{place, also}`, with `without` naming each type rule whose removal changes the result and the result then (`null` without `fallback`); or `{types}` to `{refused: [{problem, list, entry}]}`, every problem in reading order.
   - `evidences.json`: `{place, also}` to `{modes}`, in block order.
   - `counts.json`: `{places, open}` to `{unmet, uncovered, unmet_pair_count, uncovered_count}`, the first two one flag per record in input order, with `without` naming each count rule whose removal changes any of the four and all four then.
+  - `bands.json`: `{c, parent, siblings}`, a cover being `{size, shared_with_c}`, to `{bands}`, each band `{band}` or `{band, sibling}` with the sibling's index as a JSON number, with `without` naming each band rule whose removal changes the bands and the bands then; or, for counts no sets can have, `error` with a band error. P41's cases add `records`, `{candidate, parent, siblings}`, the synthetic record ids the counts come from, which the tests count again.
 - **Error codes.** `PlaceError::ALL`, in this order. A refusal is an outcome with every problem, so the cases carry it under `expect`, never `error`.
 
 | Code | Meaning | A case that gives it |
@@ -288,7 +385,14 @@ Every number the design quotes for this part, recomputed by the generator.
 | `repeated-entry` | an entry whose text came earlier, in its list or another | `P11-repeated-same-list` |
 | `overlapping-entry` | an exact entry under a wildcard read earlier, or a wildcard over an exact entry read earlier | `P11-overlapping-same-list` |
 
-- **Decimal members.** None besides the envelope's: the two totals end in `_count`.
+- **Band error codes.** `BandError::ALL`, in this order, which is also the order in which they are checked (section 5.1). Without any band rule, the same refusal.
+
+| Band error | Meaning | A case that gives it |
+|---|---|---|
+| `shared-above-size` | a cover shares more records with C than it holds | `P45-parent-above-size` |
+| `shared-above-candidate` | a cover shares more records with C than C holds | `P45-parent-above-candidate` |
+
+- **Decimal members.** The two totals end in `_count`; the bands add `c` and `size`, and `shared_with_c` ends in `_c`, so every count of `bands.json` is a decimal string too. A sibling's index is a small structural value, a JSON number.
 - **Byte for byte.** Addresses and mode names as strings; every other value is compared parsed.
 - **Carried as text or hex.** A media type that is not printable ASCII (`P4-not-ascii`, `P4-fullwidth-slash`, `P4-trailing-tab`) is a `utf8_hex` carrier, since vector text is printable ASCII.
 
@@ -311,12 +415,18 @@ Every rule-like part: an enum with `ALL`, a `*_without(part)` seam, and a case t
 | `open-blend-meets` | `CountRule::ALL` | `is_unmet_without` | `P21-text-also-actions-open-12` |
 | `unmet-is-uncovered` | `CountRule::ALL` | `is_uncovered_without` | `P21-text-also-actions-none-open` |
 | `unfit-kinds` | `CountRule::ALL` | `is_uncovered_without` | `P28-open-kind-of-the-place` |
+| `same-as-parent` | `BandRule::ALL` | `bands_without` | `P35-parent-four-fifths` |
+| `same-as` | `BandRule::ALL` | `bands_without` | `P36-four-fifths-both` |
+| `refinement-of` | `BandRule::ALL` | `bands_without` | `P37-candidate-at-four-fifths` |
+| `exclusive` | `BandRule::ALL` | `bands_without` | `P38-candidate-smaller-one-fifth` |
+| `no-share-of-nothing` | `BandRule::ALL` | `bands_without` | `P43-empty-parent` |
+| `empty-candidate` | `BandRule::ALL` | `bands_without` | `P42-empty-candidate` |
 
 ## Mutants
 
 ### Hand list
 
-Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.1 adds these to `tools/hand_mutants.toml`, named `placement: ...`:
+Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.1 adds the first five to `tools/hand_mutants.toml`, and F3.7 the last three, each named `placement: ...`:
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
@@ -325,6 +435,9 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 | `crates/pneuma-place/src/media.rs` | the type kept in lowercase | as written | `vectors::every_default_case` (`P4-upper`) |
 | `crates/pneuma-place/src/media.rs` | trailing spaces and tabs dropped | trailing spaces only | `vectors::every_default_case` (`P4-trailing-tab`) |
 | `rules/place.toml` | `actions_parts` with `tool-result` | without it | `vectors::the_draft_is_the_place_sets_list` |
+| `crates/pneuma-place/src/bands.rs` | 4/5, `(4, 5)` | 3/5, `(3, 5)` | `vectors::every_band_case` (`P35-parent-one-short`) |
+| `crates/pneuma-place/src/bands.rs` | 1/5, `(1, 5)` | 2/5, `(2, 5)` | `vectors::every_band_case` (`P38-candidate-smaller-one-over`) |
+| `crates/pneuma-place/src/bands.rs` | the smaller count, `c.min(x.size)` | the larger, `c.max(x.size)` | `vectors::every_band_case` (`P38-sibling-smaller-one-over`) |
 
 `tools/hand_mutants.py placement` killed all five on 2026-12-07.
 
@@ -338,10 +451,11 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 
 ## How this was checked
 
-- `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 355 cases in three files, in under a second.
+- `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 424 cases in four files, in about a second.
 - `tools/ref/tests/test_place.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
-- DSS was compared once, by hand, as section 8 records.
-- F3.1: the crate's tests read every case of the three files and check every `without` outcome; `tests/contract.rs` checks section 1.1's table and the Ablation and Code tables against the crate's `ALL` lists and errors; `tests/props.rs` runs section 5's properties; `tests/shipped.rs` runs section 6's guard over the workspace and over a planted file. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran as "Mutants" records.
+- DSS was compared once, by hand, as section 9 records.
+- F3.7: the crate's tests read every one of the 69 band cases, recount the "same as" pair from its record sets, and check every `without` outcome and every refusal; `tests/contract.rs` checks section 5.3's table, the Band error table and the band rules' Ablation rows; `tests/props.rs` runs the bands' properties.
+- F3.1: the crate's tests read every case of the three files and check every `without` outcome; `tests/contract.rs` checks section 1.1's table and the Ablation and Code tables against the crate's `ALL` lists and errors; `tests/props.rs` runs section 6's properties; `tests/shipped.rs` runs section 7's guard over the workspace and over a planted file. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran as "Mutants" records.
 
 ## Readings
 
@@ -366,13 +480,26 @@ Reading 1 is question 21's of foundation section 12, taken as a default under th
 17. **Uncovered at a category with kinds.** Design 8: "a category that has kinds but fits none of them". Reading: its place has an open kind one slot below it; a record that fits a kind sits at that kind. Kinds two slots below, kinds of other categories and kinds of an "also" entry change nothing (P28).
 18. **Totals and flags.** Reading: the crate gives each record's flags and the two totals; design 8's per-category counts for the viewer's map, and "how many step 1 would count", wait for the viewer and the idle pass, which can sum the flags.
 19. **Places in force.** Foundation 3.3 counts "over places in force as of a seq". Reading: the counts take each record's place in force as a `DefaultPlace`, the sketch's type, whoever placed it; which place is in force as of a seq is the place set's (F3.4).
-20. **"Shipped calls pass `Open::none()`".** Reading: no shipped code builds any other open set (section 6), so every shipped call passes `Open::none()` or a copy of it; a test checks the sources, since no shipped code calls the crate yet.
+20. **"Shipped calls pass `Open::none()`".** Reading: no shipped code builds any other open set (section 7), so every shipped call passes `Open::none()` or a copy of it; a test checks the sources, since no shipped code calls the crate yet.
 21. **One copy of the draft list.** Reading: the crate holds no type list; its caller reads the place set's parameters. The vectors carry the list in every case, and `tests/vectors.rs` checks that their draft is `rules/place.toml`'s, so a change to the set fails until the vectors are rebuilt.
 22. **The error type.** Reading: `thiserror` beside `pneuma-lattice` and `pneuma-walks`, as every library's error enum uses it (foundation 4.3).
 
+Readings 23 to 31 are F3.7's, for the overlap bands. None is a question of foundation section 12, so none is in `docs/decisions.md`; design 12, item 4 leaves the bands' calibration and the parent share of a pair or trio to phase 2.
+
+23. **Counts, one parent per call.** Foundation 3.3's sketch reads `c`, a parent `Cover` and the siblings' `Cover`s. Design 8 gives a pair two parents and a trio three, and leaves open whether each parent's share counts in turn or their union's (design 12, item 4). Reading: `bands` reads counts only and one parent cover per call, so either answer is the caller's: a union is one cover, and "each in turn" is one call per parent. Which records a cover counts, and whether a parent holds all of C, are the caller's too; `bands` reads only the shared count, so C need not lie inside the parent (`P35-parent-candidate-not-inside`).
+24. **Counts no sets can have.** The plan is silent on a cover sharing more records than it holds or than C holds. Reading: `bands` refuses it rather than read it, since a band from such counts would be a checked fact about no sets. `shared-above-size` is checked before `shared-above-candidate`, each over every cover, so the refusal is the same whatever the siblings' order (P45). A refusal is a `BandError`, so `bands` returns `Result<Vec<Band>, BandError>` where the sketch returns `Vec<Band>`; it is apart from `PlaceError`, which refuses a type list's entries.
+25. **Empty sets.** Design 8's comparisons hold or fail by default when a count is 0. Reading: an empty candidate holds no band, since it has no records to compare and step 1 never makes one eligible; 4/5 or more of an empty set is never reached, so C never covers 4/5 of an empty parent or sibling; and an empty sibling shares nothing, so C is exclusive of it (section 5.4). The first and second are `BandRule`s, so removing either changes a case.
+26. **No siblings.** Reading: with no siblings, "C and every sibling share 1/5 or less" holds, so `exclusive` holds: the first pair proposed has nothing to overlap (`P38-no-siblings`). Whether the definition agrees stays with the person.
+27. **Integers.** Reading: counts are `u64`, as the sketch has them, and the crate multiplies them as `u128`, since 5 × a count can pass 2^64 (P44). The vectors write counts as decimal strings, as every count is (foundation 2.2).
+28. **A sibling inside C.** Design 8 suggests nothing when "4/5 of a sibling lies in C but not the other way round", and design 12, item 4 asks whether to suggest anything then. Reading: the sketch's four bands stay four; such a sibling holds no band and stops `exclusive` (P40), and the phase 2 set can read it from the covers, which hold both shares. Making it a band of its own is phase 2's seam.
+29. **Order and indices.** The sketch's `SameAs(usize)` and `RefinementOf(usize)` name a sibling by its index. Reading: the index is the sibling's place in the list passed in, from 0; the result is in section 5.3's order, then sibling order, each band once; and "sibling order never changes the result" means that any order gives the same bands, each index moved with its sibling (P46), and the same refusal.
+30. **The thresholds.** Design 8's bands are "starting" and "uncalibrated", and design 12, item 4 calibrates them on real overlaps in phase 2. Reading: 4/5 and 1/5 are the crate's constants, not parameters; phase 2 may move them into the distinctness set's parameters as a new rule version. A hand mutant moves each by one.
+31. **The band rules.** Foundation 2.5 asks for removal of every rule-like part. Reading: `BandRule::ALL` holds the four starting bands and reading 25's two empty-set rules (section 5.6); the comparisons inside a band are covered by its boundary vectors, the hand mutants and cargo-mutants.
+
 ## Done when
 
-- `python3 tools/make_place_vectors.py --check` passes, so the vectors match this contract, every case id above has a vector case, and section 1.1's table, "Ablation" and "Conformance" match the reference.
-- F3.1: the crate's tests pass against every case of the three files, the draft list is the place set's, and the guard of section 6 passes.
+- `python3 tools/make_place_vectors.py --check` passes, so the vectors match this contract, every case id above has a vector case, and section 1.1's table, section 5.3's, "Ablation" and "Conformance" match the reference.
+- F3.1: the crate's tests pass against every case of the three files, the draft list is the place set's, and the guard of section 7 passes.
 - F3.1: every part in "Ablation" changes its case when removed, every hand mutant fails its test, and `cargo mutants -p pneuma-place` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
+- F3.7: `bands.json` passes in Python and Rust, the "same as" pair included; sibling order never changes the result; every band rule changes its case when removed, every hand mutant fails its test, and `cargo mutants -p pneuma-place` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
 - Every reading has a default, and question 21's is in `docs/decisions.md`.

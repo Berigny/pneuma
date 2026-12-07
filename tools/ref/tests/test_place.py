@@ -164,6 +164,68 @@ class CountsTest(unittest.TestCase):
         self.assertEqual(place.uncovered(records, opened("b1-s1"), "unfit-kinds"), 2)
 
 
+class BandsTest(unittest.TestCase):
+    def test_four_fifths_both_ways(self):
+        self.assertEqual(place.bands(10, (100, 10), [(10, 8)]), [("same-as", 0)])
+        self.assertEqual(place.bands(10, (100, 10), [(11, 8)]), [("refinement-of", 0)])
+        self.assertEqual(place.bands(11, (100, 11), [(10, 8)]), [])
+        self.assertEqual(place.bands(8, (10, 8), []), [("same-as-parent", None), ("exclusive", None)])
+        self.assertEqual(place.bands(7, (10, 7), []), [("exclusive", None)])
+
+    def test_one_fifth_of_the_smaller(self):
+        self.assertEqual(place.bands(10, (100, 10), [(20, 2)]), [("exclusive", None)])
+        self.assertEqual(place.bands(20, (100, 20), [(10, 2)]), [("exclusive", None)])
+        self.assertEqual(place.bands(20, (100, 20), [(10, 3)]), [])
+        self.assertEqual(place.bands(10, (100, 10), [(20, 2), (20, 3)]), [])
+
+    def test_the_result_is_in_band_order_then_sibling_order(self):
+        sibs = [(20, 9), (10, 9), (11, 9)]
+        self.assertEqual(place.bands(10, (12, 10), sibs),
+                         [("same-as-parent", None), ("same-as", 1), ("same-as", 2), ("refinement-of", 0)])
+
+    def test_empty_sets(self):
+        self.assertEqual(place.bands(0, (10, 0), [(5, 0)]), [])
+        self.assertEqual(place.bands(0, (10, 0), [(5, 0)], "empty-candidate"), [("exclusive", None)])
+        self.assertEqual(place.bands(5, (0, 0), []), [("exclusive", None)])
+        self.assertEqual(place.bands(5, (0, 0), [], "no-share-of-nothing"),
+                         [("same-as-parent", None), ("exclusive", None)])
+        self.assertEqual(place.bands(5, (10, 5), [(0, 0)]), [("exclusive", None)])
+
+    def test_each_band_rule_removes_its_band(self):
+        sibs = [(10, 9), (20, 9)]
+        self.assertEqual(place.bands(10, (12, 10), sibs, "same-as-parent"), [("same-as", 0), ("refinement-of", 1)])
+        self.assertEqual(place.bands(10, (12, 10), sibs, "same-as"), [("same-as-parent", None), ("refinement-of", 1)])
+        self.assertEqual(place.bands(10, (12, 10), sibs, "refinement-of"), [("same-as-parent", None), ("same-as", 0)])
+        self.assertEqual(place.bands(10, (100, 10), [(20, 2)], "exclusive"), [])
+
+    def test_largest_counts(self):
+        top = place.COUNT_MAX
+        self.assertEqual(place.bands(top, (top, top), [(top, top)]), [("same-as-parent", None), ("same-as", 0)])
+        with self.assertRaises(ValueError):
+            place.bands(top + 1, (top, top), [])
+
+    def test_refusals(self):
+        for c, parent, sibs, code in ((5, (3, 4), [], "shared-above-size"),
+                                      (5, (10, 6), [], "shared-above-candidate"),
+                                      (5, (10, 5), [(10, 6), (2, 3)], "shared-above-size"),
+                                      (5, (10, 5), [(2, 3), (10, 6)], "shared-above-size"),
+                                      (0, (10, 1), [], "shared-above-candidate")):
+            with self.subTest(parent=parent, sibs=sibs):
+                with self.assertRaises(place.BandError) as err:
+                    place.bands(c, parent, sibs)
+                self.assertEqual(err.exception.code, code)
+
+    def test_bad_shapes_are_value_errors(self):
+        for c, parent in ((-1, (0, 0)), (True, (1, 0)), (1, (1.0, 0)), ("1", (1, 0))):
+            with self.subTest(c=c, parent=parent):
+                with self.assertRaises(ValueError):
+                    place.bands(c, parent, [])
+        with self.assertRaises(ValueError):
+            place.bands(1, (1, 0), [], "no-such-rule")
+        with self.assertRaises(ValueError):
+            place.BandError("no-such-code")
+
+
 class CategoryTest(unittest.TestCase):
     def test_addresses(self):
         for text, want in (("b0", (0,)), ("b26-s26-s26", (26, 26, 26)), ("b1-s1", (1, 1))):
@@ -183,7 +245,7 @@ class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
         self.assertEqual({name: len(f["cases"]) for name, f in files.items()},
-                         {"defaults.json": 274, "evidences.json": 38, "counts.json": 43})
+                         {"defaults.json": 274, "evidences.json": 38, "counts.json": 43, "bands.json": 69})
         for f in files.values():
             self.assertEqual((f["contract"], f["version"]), ("place", "1"))
 
@@ -210,6 +272,16 @@ class GeneratorTest(unittest.TestCase):
             "parts out of order": ("| `by-kind` | `TypeRule::ALL` |", "| `by-kinds` | `TypeRule::ALL` |"),
             "a code whose case gives another": ("`P11-repeated-same-list` |", "`P11-unknown-attachment` |"),
             "the code table missing": ("| Code | Meaning |", "| Error | Meaning |"),
+            "a band rule out of order": ("| `no-share-of-nothing` | `BandRule::ALL` |", "| `no-share-of-none` | `BandRule::ALL` |"),
+            "a band rule with a count rule's seam": ("| `exclusive` | `BandRule::ALL` | `bands_without` |",
+                                                     "| `exclusive` | `BandRule::ALL` | `is_unmet_without` |"),
+            "a band rule whose case does not change": ("| `bands_without` | `P42-empty-candidate` |",
+                                                       "| `bands_without` | `P43-empty-sibling` |"),
+            "a band error whose case gives another": ("| `P45-parent-above-candidate` |", "| `P45-parent-above-size` |"),
+            "the band error table missing": ("| Band error | Meaning |", "| Band refusal | Meaning |"),
+            "a band dropped from section 5.3": ("| `refinement-of` | 4/5 or more of C lies in sibling X, but",
+                                                "| `refines` | 4/5 or more of C lies in sibling X, but"),
+            "section 5.3's table missing": ("| Band | Holds when |", "| Kind of band | Holds when |"),
         }
         for what, (old, new) in plants.items():
             with self.subTest(what):

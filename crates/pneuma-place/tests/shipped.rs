@@ -1,4 +1,4 @@
-//! Section 6 of docs/contracts/place.md: in the foundation every shipped
+//! Section 7 of docs/contracts/place.md: in the foundation every shipped
 //! call passes `Open::none()` (foundation 3.3). No shipped code calls the
 //! crate yet, so the guard reads the sources: no file under `crates/*/src/`
 //! builds an `Open` other than by `Open::none()`, so whatever open set a

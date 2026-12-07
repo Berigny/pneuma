@@ -1,6 +1,7 @@
 //! The contract's tables against the crate (docs/contracts/place.md):
-//! section 1.1's part kinds, "Ablation" and "Conformance"; removal of every
-//! rule; and the claim that the draft list reaches only four modes.
+//! section 1.1's part kinds, section 5.3's bands, "Ablation" and
+//! "Conformance"; removal of every rule; and the claim that the draft list
+//! reaches only four modes.
 
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
@@ -13,9 +14,9 @@ use std::collections::BTreeSet;
 use common::*;
 use pneuma_lattice::modes_of;
 use pneuma_place::{
-    default_place, default_place_without, evidences, is_uncovered, is_uncovered_without, is_unmet,
-    is_unmet_without, modes_given, Category, CountRule, DefaultPlace, Mode, Open, Part, PartKind,
-    PlaceError, TypeList, TypeRule,
+    bands, bands_without, default_place, default_place_without, evidences, is_uncovered,
+    is_uncovered_without, is_unmet, is_unmet_without, modes_given, Band, BandError, BandRule,
+    Category, CountRule, DefaultPlace, Mode, Open, Part, PartKind, PlaceError, TypeList, TypeRule,
 };
 use serde_json::Value;
 
@@ -61,6 +62,11 @@ fn changes(part: &str, seam: &str, case: &Value) -> bool {
         let base = default_place(&parts, &open, &types);
         return default_place_without(&parts, &open, &types, rule) != Some(base);
     }
+    if let Some(rule) = BandRule::ALL.into_iter().find(|r| r.name() == part) {
+        assert_eq!(seam, "bands_without", "{part}");
+        let (c, parent, siblings) = band_input(input);
+        return bands_without(c, parent, &siblings, rule) != bands(c, parent, &siblings);
+    }
     let rule = CountRule::ALL
         .into_iter()
         .find(|r| r.name() == part)
@@ -81,14 +87,17 @@ fn ablation_table_is_the_rules_all() {
         .iter()
         .map(|r| r.name())
         .chain(CountRule::ALL.iter().map(|r| r.name()))
+        .chain(BandRule::ALL.iter().map(|r| r.name()))
         .collect();
     assert_eq!(parts, all);
-    for row in &rows {
+    for (i, row) in rows.iter().enumerate() {
         let part = code(&row[0]);
-        let list = if TypeRule::ALL.iter().any(|r| r.name() == part) {
+        let list = if i < TypeRule::ALL.len() {
             "TypeRule::ALL"
-        } else {
+        } else if i < TypeRule::ALL.len() + CountRule::ALL.len() {
             "CountRule::ALL"
+        } else {
+            "BandRule::ALL"
         };
         assert_eq!(code(&row[1]), list, "{part}");
         let case = case_named(code(&row[3]));
@@ -127,6 +136,49 @@ fn removing_any_rule_changes_some_case() {
             })
         });
         assert!(changed, "removing {} changes no case", rule.name());
+    }
+    let banded = cases("bands.json");
+    for rule in BandRule::ALL {
+        let changed = banded.iter().any(|c| {
+            let (n, parent, siblings) = band_input(&c["input"]);
+            bands_without(n, parent, &siblings, rule) != bands(n, parent, &siblings)
+        });
+        assert!(changed, "removing {} changes no case", rule.name());
+    }
+}
+
+/// Section 5.3's table names the bands in `Band`'s order, the result's.
+#[test]
+fn band_table_is_the_bands() {
+    let rows = table(&contract(), "Band");
+    let names: Vec<&str> = rows.iter().map(|r| code(&r[0])).collect();
+    let mut every = [
+        Band::Exclusive,
+        Band::RefinementOf(0),
+        Band::SameAs(0),
+        Band::SameAsParent,
+    ];
+    every.sort();
+    let all: Vec<&str> = every.iter().map(|b| b.name()).collect();
+    assert_eq!(names, all);
+    assert_eq!(Band::SameAs(3).sibling(), Some(3));
+    assert_eq!(Band::RefinementOf(2).sibling(), Some(2));
+    assert_eq!(Band::SameAsParent.sibling(), None);
+    assert_eq!(Band::Exclusive.sibling(), None);
+}
+
+#[test]
+fn band_error_table_is_band_error_all() {
+    let rows = table(&contract(), "Band error");
+    let codes: Vec<&str> = rows.iter().map(|r| code(&r[0])).collect();
+    let all: Vec<&str> = BandError::ALL.iter().map(|e| e.code()).collect();
+    assert_eq!(codes, all);
+    for (row, error) in rows.iter().zip(BandError::ALL) {
+        assert_eq!(error.to_string(), error.code());
+        let case = case_named(code(&row[2]));
+        let (c, parent, siblings) = band_input(&case["input"]);
+        assert_eq!(bands(c, parent, &siblings), Err(error), "{}", error.code());
+        assert_eq!(case["error"], error.code());
     }
 }
 

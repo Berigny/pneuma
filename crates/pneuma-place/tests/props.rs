@@ -1,4 +1,4 @@
-//! Section 5's properties (docs/contracts/place.md) with `proptest`:
+//! Section 6's properties (docs/contracts/place.md) with `proptest`:
 //!
 //! - the default place never depends on the order of the parts, and an
 //!   accepted type list never on the order of its entries;
@@ -10,7 +10,14 @@
 //! - adding an "also" mode opposite one of the place's modes never changes
 //!   whether a record is unmet;
 //! - an unmet record is uncovered;
-//! - the totals never depend on the order of the records.
+//! - the totals never depend on the order of the records;
+//! - the bands never depend on the order of the siblings, and neither does
+//!   a refusal;
+//! - the bands come in the table's order, then sibling order, once each;
+//!   "same as" and "refinement of" never name one sibling, nor stand beside
+//!   "exclusive";
+//! - "same as" is mutual;
+//! - an empty candidate holds no band.
 
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
@@ -19,8 +26,8 @@
 use std::collections::BTreeMap;
 
 use pneuma_place::{
-    default_place, evidences, is_uncovered, is_unmet, modes_given, uncovered, unmet_pairs,
-    Category, DefaultPlace, Mode, Open, Part, PartKind, Place, TypeList,
+    bands, default_place, evidences, is_uncovered, is_unmet, modes_given, uncovered, unmet_pairs,
+    Band, Category, Cover, DefaultPlace, Mode, Open, Part, PartKind, Place, TypeList,
 };
 use proptest::prelude::*;
 
@@ -101,8 +108,133 @@ fn mode_place(m: Mode) -> Place {
     Place::new(Category::block(m.block()).unwrap()).unwrap()
 }
 
+/// A count: mostly small, so the boundaries are reached, sometimes any u64.
+fn count() -> BoxedStrategy<u64> {
+    prop_oneof![4 => 0u64..60, 1 => any::<u64>()].boxed()
+}
+
+/// A candidate's count and covers that sets can have: no cover shares more
+/// than it holds or than C holds.
+fn band_input() -> impl Strategy<Value = (u64, Cover, Vec<Cover>)> {
+    count().prop_flat_map(|c| {
+        let cover = count().prop_flat_map(move |size| {
+            (0..=size.min(c)).prop_map(move |shared_with_c| Cover {
+                size,
+                shared_with_c,
+            })
+        });
+        (
+            Just(c),
+            cover.clone(),
+            proptest::collection::vec(cover, 0..7),
+        )
+    })
+}
+
+/// Any covers, most of them counts no sets can have.
+fn any_band_input() -> impl Strategy<Value = (u64, Cover, Vec<Cover>)> {
+    let cover = (0u64..12, 0u64..12).prop_map(|(size, shared_with_c)| Cover {
+        size,
+        shared_with_c,
+    });
+    (
+        0u64..12,
+        cover.clone(),
+        proptest::collection::vec(cover, 0..7),
+    )
+}
+
+/// A seeded shuffle's order: order[j] is the index, in the list given, of
+/// the sibling now at j.
+fn shuffled_order(len: usize, seed: u64) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..len).collect();
+    let mut s = seed;
+    for i in (1..len).rev() {
+        s = s
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        let j = usize::try_from(s >> 33).unwrap() % (i + 1);
+        order.swap(i, j);
+    }
+    order
+}
+
+/// Bands read for the siblings in `order`, each index moved with its
+/// sibling, in the result's order.
+fn moved(result: &[Band], order: &[usize]) -> Vec<Band> {
+    let at = |i: usize| order.iter().position(|&o| o == i).unwrap();
+    let mut out: Vec<Band> = result
+        .iter()
+        .map(|&b| match b {
+            Band::SameAs(i) => Band::SameAs(at(i)),
+            Band::RefinementOf(i) => Band::RefinementOf(at(i)),
+            other => other,
+        })
+        .collect();
+    out.sort();
+    out
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(512))]
+
+    #[test]
+    fn bands_never_depend_on_sibling_order(
+        (c, parent, siblings) in band_input(),
+        seed in any::<u64>(),
+    ) {
+        let base = bands(c, parent, &siblings).unwrap();
+        let order = shuffled_order(siblings.len(), seed);
+        let shuffled: Vec<Cover> = order.iter().map(|&i| siblings[i]).collect();
+        prop_assert_eq!(bands(c, parent, &shuffled).unwrap(), moved(&base, &order));
+        let reversed: Vec<Cover> = siblings.iter().rev().copied().collect();
+        let back: Vec<usize> = (0..siblings.len()).rev().collect();
+        prop_assert_eq!(bands(c, parent, &reversed).unwrap(), moved(&base, &back));
+    }
+
+    #[test]
+    fn a_refusal_never_depends_on_sibling_order(
+        (c, parent, siblings) in any_band_input(),
+        seed in any::<u64>(),
+    ) {
+        let base = bands(c, parent, &siblings);
+        let order = shuffled_order(siblings.len(), seed);
+        let shuffled: Vec<Cover> = order.iter().map(|&i| siblings[i]).collect();
+        let got = bands(c, parent, &shuffled);
+        match base {
+            Err(e) => prop_assert_eq!(got, Err(e)),
+            Ok(b) => prop_assert_eq!(got, Ok(moved(&b, &order))),
+        }
+    }
+
+    #[test]
+    fn bands_come_in_order_once_each((c, parent, siblings) in band_input()) {
+        let got = bands(c, parent, &siblings).unwrap();
+        prop_assert!(got.windows(2).all(|w| w[0] < w[1]), "{:?}", got);
+        let named: Vec<usize> = got.iter().filter_map(|b| b.sibling()).collect();
+        let mut distinct = named.clone();
+        distinct.dedup();
+        prop_assert_eq!(&named.len(), &distinct.len(), "{:?}", got);
+        prop_assert!(named.iter().all(|&i| i < siblings.len()));
+        prop_assert!(named.is_empty() || !got.contains(&Band::Exclusive), "{:?}", got);
+        if c == 0 {
+            prop_assert!(got.is_empty(), "{:?}", got);
+        }
+    }
+
+    #[test]
+    fn same_as_is_mutual((c, parent, siblings) in band_input()) {
+        let got = bands(c, parent, &siblings).unwrap();
+        for (i, x) in siblings.iter().enumerate() {
+            let back = Cover { size: c, shared_with_c: x.shared_with_c };
+            let mirror = bands(x.size, Cover { size: 1, shared_with_c: 0 }, &[back]).unwrap();
+            prop_assert_eq!(
+                got.contains(&Band::SameAs(i)),
+                mirror.contains(&Band::SameAs(0)),
+                "{} beside {:?}", c, x
+            );
+        }
+    }
 
     #[test]
     fn the_default_never_depends_on_part_order(

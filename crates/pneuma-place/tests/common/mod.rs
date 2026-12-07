@@ -14,7 +14,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use pneuma_place::{BadEntry, DefaultPlace, Mode, Open, Part, PartKind, Place, TypeList};
+use pneuma_place::{
+    BadEntry, Band, Cover, DefaultPlace, Mode, Open, Part, PartKind, Place, TypeList,
+};
 use pneuma_rules::{parse_toml, Param};
 use serde_json::{json, Value};
 
@@ -43,12 +45,17 @@ pub fn name(case: &Value) -> &str {
     case["name"].as_str().expect("name")
 }
 
-/// The one case of the three files with this name.
+/// The one case of the four files with this name.
 pub fn case_named(wanted: &str) -> Value {
-    let mut found = ["defaults.json", "evidences.json", "counts.json"]
-        .into_iter()
-        .flat_map(cases)
-        .filter(|c| name(c) == wanted);
+    let mut found = [
+        "defaults.json",
+        "evidences.json",
+        "counts.json",
+        "bands.json",
+    ]
+    .into_iter()
+    .flat_map(cases)
+    .filter(|c| name(c) == wanted);
     let case = found.next().unwrap_or_else(|| panic!("no case {wanted}"));
     assert!(found.next().is_none(), "two cases {wanted}");
     case
@@ -152,6 +159,50 @@ pub fn placed_json(p: &DefaultPlace) -> Value {
         "place": p.place.to_string(),
         "also": p.also.iter().map(ToString::to_string).collect::<Vec<_>>(),
     })
+}
+
+/// A count as the vectors write it: a decimal string without a leading
+/// zero, within u64.
+pub fn count(v: &Value) -> u64 {
+    let text = v.as_str().expect("a count is a string");
+    assert!(
+        text == "0" || (!text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit())),
+        "{text} is not a decimal count"
+    );
+    text.parse()
+        .unwrap_or_else(|_| panic!("{text} is not a u64"))
+}
+
+/// `{size, shared_with_c}` as a cover.
+pub fn cover(v: &Value) -> Cover {
+    Cover {
+        size: count(&v["size"]),
+        shared_with_c: count(&v["shared_with_c"]),
+    }
+}
+
+/// A bands case's input: the candidate's count, the parent's cover and the
+/// siblings'.
+pub fn band_input(input: &Value) -> (u64, Cover, Vec<Cover>) {
+    let siblings = input["siblings"]
+        .as_array()
+        .expect("siblings")
+        .iter()
+        .map(cover)
+        .collect();
+    (count(&input["c"]), cover(&input["parent"]), siblings)
+}
+
+/// Bands as the vectors write them.
+pub fn bands_json(bands: &[Band]) -> Value {
+    let list: Vec<Value> = bands
+        .iter()
+        .map(|b| match b.sibling() {
+            Some(i) => json!({"band": b.name(), "sibling": i}),
+            None => json!({"band": b.name()}),
+        })
+        .collect();
+    json!({ "bands": list })
 }
 
 /// The type list of `rules/place.toml`: each mode's list, as a set, since

@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-place"
-description = "Design 3's placement in plain code: the mode each declared part gives under the type list, a record's default place and its \"also\" entries, the modes a place evidences, and the unmet pair and uncovered counts over places in force."
+description = "Design 3's placement in plain code: the mode each declared part gives under the type list, a record's default place and its \"also\" entries, the modes a place evidences, the unmet pair and uncovered counts over places in force, and design 8's overlap bands."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

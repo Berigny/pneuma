@@ -12,7 +12,11 @@ place never depends on the order of the parts, evidences every mode the
 parts give and is open, and is unmet exactly when it falls back to a mode
 for modes a pair or trio could hold; an "also" mode opposite the place
 never makes a record unmet. It asserts that removing any type rule or count
-rule changes some case, and that every error code is some case's.
+rule changes some case, and that every error code is some case's. For the
+overlap bands it asserts that sibling order never changes the result, that
+"same as" is mutual and never beside "refinement of" for one sibling, that
+the "same as" pair holds no other band, and that removing any band rule
+changes some case.
 
     python3 tools/make_place_vectors.py           write the files
     python3 tools/make_place_vectors.py --check   fail if a fresh run differs
@@ -25,12 +29,16 @@ import itertools
 import random
 import re
 import sys
+from fractions import Fraction
 
 from ref import ROOT, place, reason, run
 from ref.cases import cells
 
 ABOUT = "docs/contracts/place.md"
 MODES = place.MODES
+# Counts beyond the envelope's: a candidate's count and a cover's two
+# (section 5.1; "Conformance").
+DECIMALS = ("c", "size")
 
 
 class Failed(Exception):
@@ -401,6 +409,180 @@ def build_counts():
 
 
 # ---------------------------------------------------------------------------
+# bands.json: a candidate's count and its covers to the bands that hold
+
+U64 = place.COUNT_MAX
+
+
+def cov(size, shared):
+    """A cover as the vectors write it: |X| and |C n X|, decimal strings."""
+    return {"size": str(size), "shared_with_c": str(shared)}
+
+
+def read_cover(value):
+    return decimal(value["size"]), decimal(value["shared_with_c"])
+
+
+def decimal(text):
+    require(isinstance(text, str) and re.fullmatch(r"0|[1-9][0-9]*", text) is not None, f"{text!r} is a count")
+    return int(text)
+
+
+def band_json(band):
+    name, sibling = band
+    return {"band": name} if sibling is None else {"band": name, "sibling": sibling}
+
+
+def band_input(i):
+    """A bands case's input as the reference reads it."""
+    return decimal(i["c"]), read_cover(i["parent"]), [read_cover(s) for s in i["siblings"]]
+
+
+def band_case(name, c, parent, siblings, records=None):
+    """A case with the bands that hold and, for each band rule whose removal
+    changes them, the bands then; or the refusal."""
+    covers = {"c": str(c), "parent": cov(*parent), "siblings": [cov(*s) for s in siblings]}
+    if records is not None:
+        covers["records"] = records
+    try:
+        base = place.bands(c, parent, siblings)
+    except place.BandError as err:
+        for rule in place.BAND_RULES:
+            try:
+                place.bands(c, parent, siblings, rule)
+                raise Failed(f"{name}: without {rule} the refusal goes")
+            except place.BandError as other:
+                require(other.code == err.code, f"{name}: without {rule}, {other.code}")
+        return {"name": name, "input": covers, "error": err.code}
+    expect = {"bands": [band_json(b) for b in base]}
+    without = {}
+    for rule in place.BAND_RULES:
+        other = place.bands(c, parent, siblings, rule)
+        if other != base:
+            without[rule] = {"bands": [band_json(b) for b in other]}
+    if without:
+        expect["without"] = without
+    return {"name": name, "input": covers, "expect": expect}
+
+
+def records(prefix, first, last):
+    """Synthetic record ids, <prefix><first> to <prefix><last>."""
+    return [f"{prefix}{n}" for n in range(first, last + 1)]
+
+
+def from_sets(candidate, parent, siblings):
+    """The counts of section 5.1 from record sets: |C|, then |X| and
+    |C n X| for the parent and each sibling."""
+    c = set(candidate)
+    require(len(c) == len(candidate) and all(len(set(x)) == len(x) for x in [parent, *siblings]),
+            "a record set repeats a record")
+    return len(c), (len(parent), len(c & set(parent))), [(len(x), len(c & set(x))) for x in siblings]
+
+
+def set_case(name, candidate, parent, siblings):
+    c, p, sibs = from_sets(candidate, parent, siblings)
+    return band_case(name, c, p, sibs, {"candidate": candidate, "parent": parent, "siblings": siblings})
+
+
+# Design 10's "Bills" beside "Invoices", as synthetic record sets: Text
+# holds fifty records; the kind Invoices cites ten of them, a candidate
+# Bills cites ten that share nine with Invoices, and a third kind, Recipes,
+# cites eight others.
+TEXT = records("r", 1, 50)
+INVOICES = records("r", 1, 10)
+BILLS = records("r", 2, 11)
+RECIPES = records("r", 31, 38)
+
+
+def build_bands():
+    cases = []
+    add = cases.append
+    big = (100, 10)
+
+    def partial(c):
+        """A sibling that shares half of C's records: no band names it, and
+        C is not exclusive of it."""
+        return (c, c // 2)
+
+    # P35: same as the parent, at 4/5 exactly, one record short and one over.
+    for name, size, shared in (("four-fifths", 10, 8), ("one-short", 10, 7), ("one-over", 10, 9),
+                               ("all", 10, 10), ("seven-at-six", 7, 6), ("seven-at-five", 7, 5),
+                               ("thirteen-at-eleven", 13, 11), ("thirteen-at-ten", 13, 10)):
+        add(band_case(f"P35-parent-{name}", shared, (size, shared), [partial(shared)]))
+    add(band_case("P35-parent-four-fifths-no-siblings", 8, (10, 8), []))
+    add(band_case("P35-parent-candidate-not-inside", 12, (10, 8), [partial(12)]))
+    # P36: same as X, at each boundary of either share.
+    for name, c, x, s in (("four-fifths-both", 10, 10, 8), ("one-over-both", 10, 10, 9),
+                          ("all-both", 10, 10, 10), ("candidate-side-one-short", 11, 10, 8),
+                          ("sibling-side-one-short", 10, 11, 8), ("seven-at-six", 7, 7, 6),
+                          ("seven-at-five", 7, 7, 5), ("candidate-smaller", 8, 10, 8)):
+        add(band_case(f"P36-{name}", c, (100, c), [(x, s)]))
+    # P37: a refinement of X, and where it stops.
+    for name, c, x, s in (("candidate-at-four-fifths", 10, 11, 8), ("candidate-inside", 10, 40, 10),
+                          ("candidate-at-four-fifths-large-sibling", 10, 40, 8),
+                          ("candidate-one-short", 10, 40, 7), ("sibling-at-four-fifths", 8, 10, 8),
+                          ("sibling-one-short", 8, 11, 8)):
+        add(band_case(f"P37-{name}", c, (100, c), [(x, s)]))
+    # P38: mutually exclusive, at 1/5 of the smaller, one under and one over.
+    for name, c, sibs in (("candidate-smaller-one-fifth", 10, [(20, 2)]),
+                          ("candidate-smaller-one-under", 10, [(20, 1)]),
+                          ("candidate-smaller-one-over", 10, [(20, 3)]),
+                          ("sibling-smaller-one-fifth", 20, [(10, 2)]),
+                          ("sibling-smaller-one-over", 20, [(10, 3)]),
+                          ("nine-at-one", 9, [(30, 1)]), ("nine-at-two", 9, [(30, 2)]),
+                          ("equal-one-fifth", 10, [(10, 2)]), ("disjoint", 10, [(10, 0)]),
+                          ("every-sibling", 10, [(20, 2), (15, 1), (30, 0)]),
+                          ("one-of-three-over", 10, [(20, 2), (15, 3), (30, 0)]),
+                          ("no-siblings", 10, []), ("empty-sibling", 10, [(0, 0)])):
+        add(band_case(f"P38-{name}", c, (100, c), sibs))
+    # P39: two siblings that both hold, and the parent beside a sibling.
+    for name, parent, sibs in (("two-same-as", big, [(10, 9), (11, 9)]),
+                               ("same-as-and-refinement", big, [(10, 9), (20, 9)]),
+                               ("two-refinements", big, [(20, 9), (30, 10)]),
+                               ("parent-and-same-as", (12, 10), [(10, 9)]),
+                               ("parent-and-refinement", (12, 10), [(20, 9)]),
+                               ("parent-and-exclusive", (12, 10), [(20, 2)])):
+        add(band_case(f"P39-{name}", 10, parent, sibs))
+    # P40: a sibling lying inside C, but not the other way round.
+    for name, c, sibs in (("four-fifths-of-the-sibling", 11, [(10, 8)]), ("whole-sibling", 20, [(5, 5)]),
+                          ("beside-same-as", 10, [(10, 9), (2, 2)]),
+                          ("beside-exclusive", 20, [(30, 2), (5, 5)])):
+        add(band_case(f"P40-{name}", c, (100, c), sibs))
+    # P41: the "same as" pair, from record sets, each as the candidate.
+    add(set_case("P41-bills-beside-invoices", BILLS, TEXT, [RECIPES, INVOICES]))
+    add(set_case("P41-invoices-beside-bills", INVOICES, TEXT, [BILLS, RECIPES]))
+    add(set_case("P41-four-of-five-each-way", records("r", 2, 6), TEXT, [records("r", 1, 5)]))
+    # P42: an empty candidate.
+    add(band_case("P42-empty-candidate", 0, (10, 0), [(5, 0)]))
+    add(band_case("P42-empty-candidate-alone", 0, (0, 0), []))
+    # P43: an empty parent or sibling.
+    add(band_case("P43-empty-parent", 5, (0, 0), []))
+    add(band_case("P43-empty-sibling", 5, (10, 5), [(0, 0)]))
+    # P44: the largest counts, where 5 x a count overflows 64 bits.
+    four_fifths, fifth = U64 // 5 * 4, U64 // 5
+    add(band_case("P44-largest-all", U64, (U64, U64), [(U64, U64)]))
+    add(band_case("P44-largest-parent-four-fifths", U64, (U64, four_fifths), []))
+    add(band_case("P44-largest-parent-one-short", U64, (U64, four_fifths - 1), []))
+    add(band_case("P44-largest-one-fifth", U64, (U64, 0), [(U64, fifth)]))
+    add(band_case("P44-largest-one-over", U64, (U64, 0), [(U64, fifth + 1)]))
+    # P45: counts no sets can have.
+    for name, c, parent, sibs in (("parent-above-size", 5, (3, 4), []),
+                                  ("sibling-above-size", 5, (10, 5), [(2, 3)]),
+                                  ("parent-above-candidate", 5, (10, 6), []),
+                                  ("sibling-above-candidate", 5, (10, 5), [(10, 6)]),
+                                  ("both", 5, (10, 5), [(10, 6), (2, 3)]),
+                                  ("both-reversed", 5, (10, 5), [(2, 3), (10, 6)]),
+                                  ("largest-above-size", U64, (U64, U64), [(U64 - 1, U64)]),
+                                  ("empty-candidate-shares", 0, (10, 1), [])):
+        add(band_case(f"P45-{name}", c, parent, sibs))
+    # P46: several siblings, in two orders.
+    several = [(10, 9), (20, 9), (2, 2), (10, 5), (0, 0)]
+    add(band_case("P46-several", 10, big, several))
+    add(band_case("P46-several-reversed", 10, big, list(reversed(several))))
+    return envelope("section 5", cases)
+
+
+# ---------------------------------------------------------------------------
 # Claims and properties, over everything built
 
 
@@ -464,7 +646,7 @@ def draft_reaches_four_modes():
 
 
 def properties(defaults, counts):
-    """The contract's properties (section 5), over the vectors and over
+    """The contract's properties (section 6), over the vectors and over
     seeded random records."""
     rng = random.Random(20261207)
     for case in defaults["cases"]:
@@ -505,6 +687,86 @@ def properties(defaults, counts):
                     and place.uncovered(shuffled, o) == place.uncovered(places, o), f"{case['name']}: order")
 
 
+def permuted(result, order):
+    """A result read for the siblings in `order`: order[j] is the original
+    index of the sibling now at j."""
+    back = {old: new for new, old in enumerate(order)}
+    out = [(name, None if i is None else back[i]) for name, i in result]
+    return sorted(out, key=lambda b: (place.BANDS.index(b[0]), -1 if b[1] is None else b[1]))
+
+
+def band_outcome(c, parent, siblings, without=None):
+    try:
+        return place.bands(c, parent, siblings, without)
+    except place.BandError as err:
+        return err.code
+
+
+def band_properties(bands_file):
+    """Section 6's band properties, over every case and over seeded random
+    covers: sibling order never changes the result; the result is in band
+    order, then sibling order, once each; "same as" and "refinement of"
+    never name one sibling, nor stand beside "exclusive"; "same as" is
+    mutual; an empty candidate holds no band."""
+    rng = random.Random(20261207)
+
+    def check(c, parent, sibs, where):
+        base = band_outcome(c, parent, sibs)
+        orders = (itertools.permutations(range(len(sibs))) if len(sibs) <= 6
+                  else (rng.sample(range(len(sibs)), len(sibs)) for _ in range(200)))
+        for order in orders:
+            got = band_outcome(c, parent, [sibs[i] for i in order])
+            want = base if isinstance(base, str) else permuted(base, order)
+            require(got == want, f"{where}: siblings in the order {order}")
+        if isinstance(base, str):
+            return
+        keys = [(place.BANDS.index(n), -1 if i is None else i) for n, i in base]
+        require(keys == sorted(set(keys)), f"{where}: the result's order {base}")
+        named = [i for n, i in base if i is not None]
+        require(len(named) == len(set(named)), f"{where}: one sibling named twice")
+        require(not (named and ("exclusive", None) in base), f"{where}: exclusive beside a sibling's band")
+        require(c > 0 or base == [], f"{where}: an empty candidate holds a band")
+        for i, (x, s) in enumerate(sibs):
+            mirror = band_outcome(x, (1, 0), [(c, s)])
+            require((("same-as", i) in base) == (("same-as", 0) in mirror), f"{where}: same as is not mutual")
+
+    for case in bands_file["cases"]:
+        check(*band_input(case["input"]), case["name"])
+    for _ in range(2000):
+        c = rng.choice([0, 1, 2, 5, 7, 10, 11, 13, 40, rng.randint(0, 60)])
+        sibs = []
+        for _ in range(rng.randint(0, 5)):
+            x = rng.randint(0, 60)
+            sibs.append((x, rng.randint(0, min(x, c))))
+        p = rng.randint(0, 60)
+        check(c, (p, rng.randint(0, min(p, c))), sibs, f"random {c} {sibs}")
+
+
+def band_claims():
+    """Design 8: the bands compare whole counts, never decimals. For every
+    count from 1 to 60 and every shared count up to it, the whole-count
+    comparisons are the fractions they stand for."""
+    for size in range(1, 61):
+        for shared in range(size + 1):
+            require(place.lies_in(size, shared) == (Fraction(shared, size) >= Fraction(4, 5)),
+                    f"4/5 of {size} at {shared}")
+            for other in range(size, 61):
+                # size is the smaller count.
+                require(place.apart(size, other, shared) == (Fraction(shared, size) <= Fraction(1, 5)),
+                        f"1/5 of {size} at {shared}")
+                require(place.apart(other, size, shared) == (Fraction(shared, size) <= Fraction(1, 5)),
+                        f"1/5 of {size} at {shared}, the sibling the smaller")
+
+
+def same_as_pair(bands_file):
+    """Foundation 5.4: the "same as" pair covers each other at 4/5 or more,
+    and "same as" is the only band that holds for it."""
+    for case in bands_file["cases"]:
+        if case["name"].startswith("P41-"):
+            got = case["expect"]["bands"]
+            require(len(got) == 1 and got[0]["band"] == "same-as", f"{case['name']}: {got}")
+
+
 def removal(files):
     """Removing any one type rule or count rule changes some case."""
     for rule in place.TYPE_RULES:
@@ -513,11 +775,16 @@ def removal(files):
     for rule in place.COUNT_RULES:
         require(any(rule in c["expect"].get("without", {}) for c in files["counts.json"]["cases"]),
                 f"removing count rule {rule} changes no case")
+    for rule in place.BAND_RULES:
+        require(any(rule in c.get("expect", {}).get("without", {}) for c in files["bands.json"]["cases"]),
+                f"removing band rule {rule} changes no case")
 
 
 def errors(files):
     seen = {p["problem"] for c in files["defaults.json"]["cases"] for p in c["expect"].get("refused", [])}
     require(seen == set(place.ERRORS), f"error codes no case gives: {set(place.ERRORS) - seen}")
+    seen = {c["error"] for c in files["bands.json"]["cases"] if "error" in c}
+    require(seen == set(place.BAND_ERRORS), f"band errors no case gives: {set(place.BAND_ERRORS) - seen}")
 
 
 # ---------------------------------------------------------------------------
@@ -543,7 +810,17 @@ def code(cell):
     return m.group(1) if m else None
 
 
-SEAMS = {"TypeRule::ALL": ("default_place_without",), "CountRule::ALL": ("is_unmet_without", "is_uncovered_without")}
+SEAMS = {"TypeRule::ALL": ("default_place_without",), "CountRule::ALL": ("is_unmet_without", "is_uncovered_without"),
+         "BandRule::ALL": ("bands_without",)}
+
+
+def rule_list(part):
+    """The ALL list a rule-like part belongs to."""
+    if part in place.TYPE_RULES:
+        return "TypeRule::ALL"
+    if part in place.COUNT_RULES:
+        return "CountRule::ALL"
+    return "BandRule::ALL"
 
 
 def contract_problems(markdown, files):
@@ -559,16 +836,16 @@ def contract_problems(markdown, files):
         out.append("no table headed Part")
     else:
         parts = [code(r[0]) for r in rows]
-        if parts != list(place.TYPE_RULES + place.COUNT_RULES):
-            out.append(f"the Part table lists {parts}; the reference's parts are "
-                       f"{list(place.TYPE_RULES + place.COUNT_RULES)}")
+        every_part = list(place.TYPE_RULES + place.COUNT_RULES + place.BAND_RULES)
+        if parts != every_part:
+            out.append(f"the Part table lists {parts}; the reference's parts are {every_part}")
         for r in rows:
             part, enum, seam = code(r[0]), code(r[1]), code(r[2])
             case = every.get(code(r[3])) if len(r) > 3 else None
-            want = "TypeRule::ALL" if part in place.TYPE_RULES else "CountRule::ALL"
+            want = rule_list(part)
             if enum != want or seam not in SEAMS[want]:
                 out.append(f"the Part table's {part}: {enum} and {seam}, not {want} and one of {SEAMS[want]}")
-            if case is None or part not in case["expect"].get("without", {}):
+            if case is None or part not in case.get("expect", {}).get("without", {}):
                 out.append(f"the Part table's {part}: removing it does not change {r[3] if len(r) > 3 else '?'}")
     rows = table_rows(markdown, "Code")
     if rows is None:
@@ -579,19 +856,38 @@ def contract_problems(markdown, files):
             out.append(f"the Code table lists {got}; the reference's ERRORS is {list(place.ERRORS)}")
         for r in rows:
             c = every.get(code(r[2])) if len(r) > 2 else None
-            if c is None or code(r[0]) not in [p["problem"] for p in c["expect"].get("refused", [])]:
+            if c is None or code(r[0]) not in [p["problem"] for p in c.get("expect", {}).get("refused", [])]:
                 out.append(f"the Code table's {r[0]}: case {r[2] if len(r) > 2 else '?'} does not give it")
+    rows = table_rows(markdown, "Band error")
+    if rows is None:
+        out.append("no table headed Band error")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(place.BAND_ERRORS):
+            out.append(f"the Band error table lists {got}; the reference's BAND_ERRORS is {list(place.BAND_ERRORS)}")
+        for r in rows:
+            c = every.get(code(r[2])) if len(r) > 2 else None
+            if c is None or c.get("error") != code(r[0]):
+                out.append(f"the Band error table's {r[0]}: case {r[2] if len(r) > 2 else '?'} does not give it")
+    rows = table_rows(markdown, "Band")
+    if rows is None:
+        out.append("no table headed Band")
+    elif [code(r[0]) for r in rows] != list(place.BANDS):
+        out.append(f"section 5.3 lists {[code(r[0]) for r in rows]}; the bands are {list(place.BANDS)}")
     return out
 
 
 def build():
     try:
         claims()
+        band_claims()
         smallest_is_lowest()
         draft_reaches_four_modes()
         files = {"defaults.json": build_defaults(), "evidences.json": build_evidences(),
-                 "counts.json": build_counts()}
+                 "counts.json": build_counts(), "bands.json": build_bands()}
         properties(files["defaults.json"], files["counts.json"])
+        band_properties(files["bands.json"])
+        same_as_pair(files["bands.json"])
         removal(files)
         errors(files)
         return files
@@ -600,4 +896,5 @@ def build():
 
 
 if __name__ == "__main__":
-    sys.exit(run.main(sys.argv[1:], "place", build, contract_checks=contract_problems))
+    sys.exit(run.main(sys.argv[1:], "place", build, errors=place.BAND_ERRORS, decimal_members=DECIMALS,
+                      contract_checks=contract_problems))

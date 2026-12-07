@@ -1,0 +1,2193 @@
+{
+  "about": "docs/contracts/place.md section 5",
+  "contract": "place",
+  "version": "1",
+  "cases": [
+    {
+      "name": "P35-parent-four-fifths",
+      "input": {
+        "c": "8",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "8"
+        },
+        "siblings": [
+          {
+            "size": "8",
+            "shared_with_c": "4"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P35-parent-one-short",
+      "input": {
+        "c": "7",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "7"
+        },
+        "siblings": [
+          {
+            "size": "7",
+            "shared_with_c": "3"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P35-parent-one-over",
+      "input": {
+        "c": "9",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "9"
+        },
+        "siblings": [
+          {
+            "size": "9",
+            "shared_with_c": "4"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P35-parent-all",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "5"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P35-parent-seven-at-six",
+      "input": {
+        "c": "6",
+        "parent": {
+          "size": "7",
+          "shared_with_c": "6"
+        },
+        "siblings": [
+          {
+            "size": "6",
+            "shared_with_c": "3"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P35-parent-seven-at-five",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "7",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "5",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P35-parent-thirteen-at-eleven",
+      "input": {
+        "c": "11",
+        "parent": {
+          "size": "13",
+          "shared_with_c": "11"
+        },
+        "siblings": [
+          {
+            "size": "11",
+            "shared_with_c": "5"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P35-parent-thirteen-at-ten",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "13",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "5"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P35-parent-four-fifths-no-siblings",
+      "input": {
+        "c": "8",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "8"
+        },
+        "siblings": []
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          },
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": [
+              {
+                "band": "exclusive"
+              }
+            ]
+          },
+          "exclusive": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P35-parent-candidate-not-inside",
+      "input": {
+        "c": "12",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "8"
+        },
+        "siblings": [
+          {
+            "size": "12",
+            "shared_with_c": "6"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P36-four-fifths-both",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P36-one-over-both",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P36-all-both",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "10"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P36-candidate-side-one-short",
+      "input": {
+        "c": "11",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "11"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P36-sibling-side-one-short",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "11",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "refinement-of": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P36-seven-at-six",
+      "input": {
+        "c": "7",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "7"
+        },
+        "siblings": [
+          {
+            "size": "7",
+            "shared_with_c": "6"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P36-seven-at-five",
+      "input": {
+        "c": "7",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "7"
+        },
+        "siblings": [
+          {
+            "size": "7",
+            "shared_with_c": "5"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P36-candidate-smaller",
+      "input": {
+        "c": "8",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "8"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P37-candidate-at-four-fifths",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "11",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "refinement-of": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P37-candidate-inside",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "40",
+            "shared_with_c": "10"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "refinement-of": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P37-candidate-at-four-fifths-large-sibling",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "40",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "refinement-of": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P37-candidate-one-short",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "40",
+            "shared_with_c": "7"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P37-sibling-at-four-fifths",
+      "input": {
+        "c": "8",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "8"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P37-sibling-one-short",
+      "input": {
+        "c": "8",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "8"
+        },
+        "siblings": [
+          {
+            "size": "11",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "refinement-of": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-candidate-smaller-one-fifth",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-candidate-smaller-one-under",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "1"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-candidate-smaller-one-over",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "3"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P38-sibling-smaller-one-fifth",
+      "input": {
+        "c": "20",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "20"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-sibling-smaller-one-over",
+      "input": {
+        "c": "20",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "20"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "3"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P38-nine-at-one",
+      "input": {
+        "c": "9",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "9"
+        },
+        "siblings": [
+          {
+            "size": "30",
+            "shared_with_c": "1"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-nine-at-two",
+      "input": {
+        "c": "9",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "9"
+        },
+        "siblings": [
+          {
+            "size": "30",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P38-equal-one-fifth",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-disjoint",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-every-sibling",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "2"
+          },
+          {
+            "size": "15",
+            "shared_with_c": "1"
+          },
+          {
+            "size": "30",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-one-of-three-over",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "2"
+          },
+          {
+            "size": "15",
+            "shared_with_c": "3"
+          },
+          {
+            "size": "30",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P38-no-siblings",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": []
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P38-empty-sibling",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "0",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P39-two-same-as",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "11",
+            "shared_with_c": "9"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          },
+          {
+            "band": "same-as",
+            "sibling": 1
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P39-same-as-and-refinement",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "20",
+            "shared_with_c": "9"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          },
+          {
+            "band": "refinement-of",
+            "sibling": 1
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": [
+              {
+                "band": "refinement-of",
+                "sibling": 1
+              }
+            ]
+          },
+          "refinement-of": {
+            "bands": [
+              {
+                "band": "same-as",
+                "sibling": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P39-two-refinements",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "30",
+            "shared_with_c": "10"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          },
+          {
+            "band": "refinement-of",
+            "sibling": 1
+          }
+        ],
+        "without": {
+          "refinement-of": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P39-parent-and-same-as",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "12",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          },
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": [
+              {
+                "band": "same-as",
+                "sibling": 0
+              }
+            ]
+          },
+          "same-as": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P39-parent-and-refinement",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "12",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "9"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          },
+          {
+            "band": "refinement-of",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": [
+              {
+                "band": "refinement-of",
+                "sibling": 0
+              }
+            ]
+          },
+          "refinement-of": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P39-parent-and-exclusive",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "12",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "20",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          },
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": [
+              {
+                "band": "exclusive"
+              }
+            ]
+          },
+          "exclusive": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P40-four-fifths-of-the-sibling",
+      "input": {
+        "c": "11",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "11"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "8"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P40-whole-sibling",
+      "input": {
+        "c": "20",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "20"
+        },
+        "siblings": [
+          {
+            "size": "5",
+            "shared_with_c": "5"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P40-beside-same-as",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "2",
+            "shared_with_c": "2"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P40-beside-exclusive",
+      "input": {
+        "c": "20",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "20"
+        },
+        "siblings": [
+          {
+            "size": "30",
+            "shared_with_c": "2"
+          },
+          {
+            "size": "5",
+            "shared_with_c": "5"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P41-bills-beside-invoices",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "50",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "8",
+            "shared_with_c": "0"
+          },
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          }
+        ],
+        "records": {
+          "candidate": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9",
+            "r10",
+            "r11"
+          ],
+          "parent": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9",
+            "r10",
+            "r11",
+            "r12",
+            "r13",
+            "r14",
+            "r15",
+            "r16",
+            "r17",
+            "r18",
+            "r19",
+            "r20",
+            "r21",
+            "r22",
+            "r23",
+            "r24",
+            "r25",
+            "r26",
+            "r27",
+            "r28",
+            "r29",
+            "r30",
+            "r31",
+            "r32",
+            "r33",
+            "r34",
+            "r35",
+            "r36",
+            "r37",
+            "r38",
+            "r39",
+            "r40",
+            "r41",
+            "r42",
+            "r43",
+            "r44",
+            "r45",
+            "r46",
+            "r47",
+            "r48",
+            "r49",
+            "r50"
+          ],
+          "siblings": [
+            [
+              "r31",
+              "r32",
+              "r33",
+              "r34",
+              "r35",
+              "r36",
+              "r37",
+              "r38"
+            ],
+            [
+              "r1",
+              "r2",
+              "r3",
+              "r4",
+              "r5",
+              "r6",
+              "r7",
+              "r8",
+              "r9",
+              "r10"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 1
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P41-invoices-beside-bills",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "50",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "8",
+            "shared_with_c": "0"
+          }
+        ],
+        "records": {
+          "candidate": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9",
+            "r10"
+          ],
+          "parent": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9",
+            "r10",
+            "r11",
+            "r12",
+            "r13",
+            "r14",
+            "r15",
+            "r16",
+            "r17",
+            "r18",
+            "r19",
+            "r20",
+            "r21",
+            "r22",
+            "r23",
+            "r24",
+            "r25",
+            "r26",
+            "r27",
+            "r28",
+            "r29",
+            "r30",
+            "r31",
+            "r32",
+            "r33",
+            "r34",
+            "r35",
+            "r36",
+            "r37",
+            "r38",
+            "r39",
+            "r40",
+            "r41",
+            "r42",
+            "r43",
+            "r44",
+            "r45",
+            "r46",
+            "r47",
+            "r48",
+            "r49",
+            "r50"
+          ],
+          "siblings": [
+            [
+              "r2",
+              "r3",
+              "r4",
+              "r5",
+              "r6",
+              "r7",
+              "r8",
+              "r9",
+              "r10",
+              "r11"
+            ],
+            [
+              "r31",
+              "r32",
+              "r33",
+              "r34",
+              "r35",
+              "r36",
+              "r37",
+              "r38"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P41-four-of-five-each-way",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "50",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "5",
+            "shared_with_c": "4"
+          }
+        ],
+        "records": {
+          "candidate": [
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6"
+          ],
+          "parent": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5",
+            "r6",
+            "r7",
+            "r8",
+            "r9",
+            "r10",
+            "r11",
+            "r12",
+            "r13",
+            "r14",
+            "r15",
+            "r16",
+            "r17",
+            "r18",
+            "r19",
+            "r20",
+            "r21",
+            "r22",
+            "r23",
+            "r24",
+            "r25",
+            "r26",
+            "r27",
+            "r28",
+            "r29",
+            "r30",
+            "r31",
+            "r32",
+            "r33",
+            "r34",
+            "r35",
+            "r36",
+            "r37",
+            "r38",
+            "r39",
+            "r40",
+            "r41",
+            "r42",
+            "r43",
+            "r44",
+            "r45",
+            "r46",
+            "r47",
+            "r48",
+            "r49",
+            "r50"
+          ],
+          "siblings": [
+            [
+              "r1",
+              "r2",
+              "r3",
+              "r4",
+              "r5"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P42-empty-candidate",
+      "input": {
+        "c": "0",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "0"
+        },
+        "siblings": [
+          {
+            "size": "5",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [],
+        "without": {
+          "empty-candidate": {
+            "bands": [
+              {
+                "band": "exclusive"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P42-empty-candidate-alone",
+      "input": {
+        "c": "0",
+        "parent": {
+          "size": "0",
+          "shared_with_c": "0"
+        },
+        "siblings": []
+      },
+      "expect": {
+        "bands": [],
+        "without": {
+          "empty-candidate": {
+            "bands": [
+              {
+                "band": "exclusive"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P43-empty-parent",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "0",
+          "shared_with_c": "0"
+        },
+        "siblings": []
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          },
+          "no-share-of-nothing": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              },
+              {
+                "band": "exclusive"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P43-empty-sibling",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "0",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P44-largest-all",
+      "input": {
+        "c": "18446744073709551615",
+        "parent": {
+          "size": "18446744073709551615",
+          "shared_with_c": "18446744073709551615"
+        },
+        "siblings": [
+          {
+            "size": "18446744073709551615",
+            "shared_with_c": "18446744073709551615"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          },
+          {
+            "band": "same-as",
+            "sibling": 0
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": [
+              {
+                "band": "same-as",
+                "sibling": 0
+              }
+            ]
+          },
+          "same-as": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P44-largest-parent-four-fifths",
+      "input": {
+        "c": "18446744073709551615",
+        "parent": {
+          "size": "18446744073709551615",
+          "shared_with_c": "14757395258967641292"
+        },
+        "siblings": []
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as-parent"
+          },
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "same-as-parent": {
+            "bands": [
+              {
+                "band": "exclusive"
+              }
+            ]
+          },
+          "exclusive": {
+            "bands": [
+              {
+                "band": "same-as-parent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P44-largest-parent-one-short",
+      "input": {
+        "c": "18446744073709551615",
+        "parent": {
+          "size": "18446744073709551615",
+          "shared_with_c": "14757395258967641291"
+        },
+        "siblings": []
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P44-largest-one-fifth",
+      "input": {
+        "c": "18446744073709551615",
+        "parent": {
+          "size": "18446744073709551615",
+          "shared_with_c": "0"
+        },
+        "siblings": [
+          {
+            "size": "18446744073709551615",
+            "shared_with_c": "3689348814741910323"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "exclusive"
+          }
+        ],
+        "without": {
+          "exclusive": {
+            "bands": []
+          }
+        }
+      }
+    },
+    {
+      "name": "P44-largest-one-over",
+      "input": {
+        "c": "18446744073709551615",
+        "parent": {
+          "size": "18446744073709551615",
+          "shared_with_c": "0"
+        },
+        "siblings": [
+          {
+            "size": "18446744073709551615",
+            "shared_with_c": "3689348814741910324"
+          }
+        ]
+      },
+      "expect": {
+        "bands": []
+      }
+    },
+    {
+      "name": "P45-parent-above-size",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "3",
+          "shared_with_c": "4"
+        },
+        "siblings": []
+      },
+      "error": "shared-above-size"
+    },
+    {
+      "name": "P45-sibling-above-size",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "2",
+            "shared_with_c": "3"
+          }
+        ]
+      },
+      "error": "shared-above-size"
+    },
+    {
+      "name": "P45-parent-above-candidate",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "6"
+        },
+        "siblings": []
+      },
+      "error": "shared-above-candidate"
+    },
+    {
+      "name": "P45-sibling-above-candidate",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "6"
+          }
+        ]
+      },
+      "error": "shared-above-candidate"
+    },
+    {
+      "name": "P45-both",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "6"
+          },
+          {
+            "size": "2",
+            "shared_with_c": "3"
+          }
+        ]
+      },
+      "error": "shared-above-size"
+    },
+    {
+      "name": "P45-both-reversed",
+      "input": {
+        "c": "5",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "5"
+        },
+        "siblings": [
+          {
+            "size": "2",
+            "shared_with_c": "3"
+          },
+          {
+            "size": "10",
+            "shared_with_c": "6"
+          }
+        ]
+      },
+      "error": "shared-above-size"
+    },
+    {
+      "name": "P45-largest-above-size",
+      "input": {
+        "c": "18446744073709551615",
+        "parent": {
+          "size": "18446744073709551615",
+          "shared_with_c": "18446744073709551615"
+        },
+        "siblings": [
+          {
+            "size": "18446744073709551614",
+            "shared_with_c": "18446744073709551615"
+          }
+        ]
+      },
+      "error": "shared-above-size"
+    },
+    {
+      "name": "P45-empty-candidate-shares",
+      "input": {
+        "c": "0",
+        "parent": {
+          "size": "10",
+          "shared_with_c": "1"
+        },
+        "siblings": []
+      },
+      "error": "shared-above-candidate"
+    },
+    {
+      "name": "P46-several",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "20",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "2",
+            "shared_with_c": "2"
+          },
+          {
+            "size": "10",
+            "shared_with_c": "5"
+          },
+          {
+            "size": "0",
+            "shared_with_c": "0"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 0
+          },
+          {
+            "band": "refinement-of",
+            "sibling": 1
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": [
+              {
+                "band": "refinement-of",
+                "sibling": 1
+              }
+            ]
+          },
+          "refinement-of": {
+            "bands": [
+              {
+                "band": "same-as",
+                "sibling": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "P46-several-reversed",
+      "input": {
+        "c": "10",
+        "parent": {
+          "size": "100",
+          "shared_with_c": "10"
+        },
+        "siblings": [
+          {
+            "size": "0",
+            "shared_with_c": "0"
+          },
+          {
+            "size": "10",
+            "shared_with_c": "5"
+          },
+          {
+            "size": "2",
+            "shared_with_c": "2"
+          },
+          {
+            "size": "20",
+            "shared_with_c": "9"
+          },
+          {
+            "size": "10",
+            "shared_with_c": "9"
+          }
+        ]
+      },
+      "expect": {
+        "bands": [
+          {
+            "band": "same-as",
+            "sibling": 4
+          },
+          {
+            "band": "refinement-of",
+            "sibling": 3
+          }
+        ],
+        "without": {
+          "same-as": {
+            "bands": [
+              {
+                "band": "refinement-of",
+                "sibling": 3
+              }
+            ]
+          },
+          "refinement-of": {
+            "bands": [
+              {
+                "band": "same-as",
+                "sibling": 4
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

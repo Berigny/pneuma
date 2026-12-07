@@ -5,9 +5,10 @@
 //!
 //! A record's declared parts, an open set and the type list go in; its
 //! default place, the modes it evidences and the unmet pair and uncovered
-//! counts come out. Nothing here decides which place is in force for a
-//! record, or opens a category: the place set and the person do (design 8
-//! and 9).
+//! counts come out, and for a candidate category the overlap bands that
+//! hold. Nothing here decides which place is in force for a record, what a
+//! band suggests, or opens a category: the rule sets and the person do
+//! (design 8 and 9).
 //!
 //! - [`Part`], a declared part of a [`PartKind`], and [`MediaType`], the
 //!   type an attachment declares (section 1).
@@ -21,9 +22,13 @@
 //! - [`is_unmet`], [`is_uncovered`], [`unmet_pairs`] and [`uncovered`] over
 //!   places in force; each has a `_without` that leaves out one
 //!   [`CountRule`] (section 4).
+//! - [`bands`]: design 8's overlap bands that hold for a candidate category,
+//!   from its count and a [`Cover`] for its parent and each sibling, as
+//!   [`Band`]s; counts no sets can have are a [`BandError`];
+//!   [`bands_without`] leaves out one [`BandRule`] (section 5).
 //!
 //! Every shipped call passes [`Open::none()`]: nothing opens a pair, trio or
-//! kind before phase 2 (section 6). Tests build other open sets.
+//! kind before phase 2 (section 7). Tests build other open sets.
 
 // A pure crate (foundation 1.2): integers only, and none of the file
 // system, network, process, thread, clock, environment, standard-stream or
@@ -36,11 +41,13 @@
     clippy::print_stderr
 )]
 
+mod bands;
 mod counts;
 mod media;
 mod place;
 mod types;
 
+pub use bands::{bands, bands_without, Band, BandError, BandRule, Cover};
 pub use counts::{
     evidences, is_uncovered, is_uncovered_without, is_unmet, is_unmet_without, uncovered,
     uncovered_without, unmet_pairs, unmet_pairs_without, CountRule,
