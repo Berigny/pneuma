@@ -714,6 +714,32 @@
       }
     },
     {
+      "name": "U9-repeated-problems",
+      "input": {
+        "norm": "compare",
+        "steps": [
+          "crlf-and-cr-to-lf",
+          "collapse-u0020",
+          "nfc",
+          "nfc",
+          "trim-u0020-lf",
+          "trim-u0020-lf"
+        ]
+      },
+      "expect": {
+        "problems": [
+          {
+            "problem": "unknown-step",
+            "step": "nfc"
+          },
+          {
+            "problem": "step-not-applied",
+            "step": "trim-u0020-lf"
+          }
+        ]
+      }
+    },
+    {
       "name": "U9-empty",
       "input": {
         "norm": "witness",

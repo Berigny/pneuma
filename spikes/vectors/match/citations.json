@@ -158,6 +158,15 @@
       }
     },
     {
+      "name": "U13-cut-short-at-end",
+      "input": {
+        "reply": "see record://sha256:9a521f092a"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
       "name": "U13-letter-after",
       "input": {
         "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869g"

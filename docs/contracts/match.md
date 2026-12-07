@@ -235,7 +235,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | U6 | Compare: runs of U+0020 inside, at both ends and beside LF; tabs, no-break and ideographic spaces; a space beside a tab or a no-break space; CRLF between spaces | Each run of U+0020 one; nothing else changed |
 | U7 | Compare: NFC and NFD forms, mixed case, a ligature and fullwidth letters, an emoji sequence, a text already normal, empty | Unchanged, so NFC and NFD forms do not match |
 | U8 | Witness: U+0020 and LF at both ends, CRLF and CR at the ends, tabs and no-break spaces at the ends, a blank text, empty, inner blank lines, inner runs of spaces | The compare form trimmed of U+0020 and LF at both ends |
-| U9 | Lists of steps: the evidence set's two, read from `rules/evidence.toml`; the witness steps in run order; the trim in compare; compare without the collapse; witness without the trim; an unknown name; a name in capitals; a repeat; an empty list; every problem at once | Accepted, or every problem in order |
+| U9 | Lists of steps: the evidence set's two, read from `rules/evidence.toml`; the witness steps in run order; the trim in compare; compare without the collapse; witness without the trim; an unknown name; a name in capitals; a repeat of an accepted name, and repeats of an unknown name and of a step not applied; an empty list; every problem at once | Accepted, or every problem in order, each name once |
 
 ### Witness
 
@@ -249,7 +249,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Case | Input | Expected |
 |---|---|---|
 | U12 | One citation: in a sentence, alone, in parentheses, in a link, in angle brackets, between underscores, before a path, beside other scripts, on its own line with CRLF | The id |
-| U13 | Upper-case hex; one upper-case digit; 63 and 65 digits; a letter or digit after; a letter, `-`, `+` or `.` before; the scheme or `sha256` in capitals; one slash; another algorithm; no algorithm; a bare id; a space inside; two citations run together | No citation |
+| U13 | Upper-case hex; one upper-case digit; 63 and 65 digits; an id cut short by the end of the reply; a letter or digit after; a letter, `-`, `+` or `.` before; the scheme or `sha256` in capitals; one slash; another algorithm; no algorithm; a bare id; a space inside; two citations run together | No citation |
 | U14 | One id twice; two ids in the order 2, 1, 2; two ids with a comma between; no citation | Each id once, in the order of its first citation |
 
 ### Text view
@@ -355,7 +355,7 @@ The first run, on 2026-12-07 with cargo-mutants 27.1.0, missed one mutant and ti
 
 ## How this was checked
 
-- `python3 tools/make_match_vectors.py` checks Unicode's file, asserts everything the Files table lists and writes 2,142 cases in six files, in under a second.
+- `python3 tools/make_match_vectors.py` checks Unicode's file, asserts everything the Files table lists and writes 2,144 cases in six files, in under a second.
 - `tools/ref/tests/test_match.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 8 records.
 - The crate's tests read every case of the six files and check every `without` outcome; `tests/contract.rs` checks section 2.1's table and the Ablation and Code tables against the crate's `ALL` lists; `tests/props.rs` runs section 5's properties; `tests/lint.rs` runs section 6's guard. `tools/hand_mutants.py matching` and `cargo mutants -p pneuma-match` ran as "Mutants" records.

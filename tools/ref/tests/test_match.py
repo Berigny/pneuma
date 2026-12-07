@@ -171,8 +171,8 @@ class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
         self.assertEqual({name: len(f["cases"]) for name, f in files.items()},
-                         {"word-break.json": 1944, "words.json": 26, "normalise.json": 46, "witness.json": 17,
-                          "citations.json": 31, "text-view.json": 78})
+                         {"word-break.json": 1944, "words.json": 26, "normalise.json": 47, "witness.json": 17,
+                          "citations.json": 32, "text-view.json": 78})
         for f in files.values():
             self.assertEqual((f["contract"], f["version"]), ("match", "1"))
 

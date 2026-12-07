@@ -286,6 +286,7 @@ def build_normalise():
         steps_case("U9-unknown", "compare", compare + ["nfc"]),
         steps_case("U9-name-in-capitals", "compare", ["CRLF-AND-CR-TO-LF", "collapse-u0020"]),
         steps_case("U9-repeated", "compare", compare + ["collapse-u0020"]),
+        steps_case("U9-repeated-problems", "compare", compare + ["nfc", "nfc", "trim-u0020-lf", "trim-u0020-lf"]),
         steps_case("U9-empty", "witness", []),
         steps_case("U9-every-problem", "compare", ["casefold", "trim-u0020-lf", "collapse-u0020"]),
     ]
@@ -370,6 +371,7 @@ CITATIONS = (
     ("U13-one-upper-case-digit", f"{P}{one_upper(H1)}"),
     ("U13-63-digits", f"{P}{H1[:63]} end"),
     ("U13-65-digits", f"{P}{H1}a"),
+    ("U13-cut-short-at-end", f"see {P}{H1[:10]}"),
     ("U13-letter-after", f"{P}{H1}g"),
     ("U13-digit-after", f"{P}{H1}7"),
     ("U13-letter-before", f"x{P}{H1}"),
