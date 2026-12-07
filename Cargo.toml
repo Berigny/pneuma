@@ -9,6 +9,7 @@ members = [
     "crates/pneuma-depth",
     "crates/pneuma-scan",
     "crates/pneuma-rules",
+    "crates/pneuma-profile",
 ]
 
 [workspace.package]
@@ -21,11 +22,13 @@ publish = false
 # CER at a pinned commit, used unchanged (design section 12; AGENTS.md).
 evidence-coordinate = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+evidence-log = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 
 pneuma-lattice = { path = "crates/pneuma-lattice" }
 pneuma-walks = { path = "crates/pneuma-walks" }
 pneuma-rules = { path = "crates/pneuma-rules" }
 
+hmac = "0.13"
 proptest = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

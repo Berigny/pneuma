@@ -1,0 +1,114 @@
+# Purity guard of a pure crate (foundation 1.2 and 4.2). The same file is in
+# each pure crate, since clippy reads only the nearest clippy.toml.
+#
+# A pure crate reads its inputs as arguments: it never touches files,
+# clocks, threads, processes or the network, uses integers only, and uses
+# ordered maps so that iteration order never varies between processes. These
+# lists name the std items that reach those, after CER's
+# crates/evidence-coordinate/clippy.toml at the pinned commit, so clippy finds
+# a use however it is written: a braced import, an alias or a method call.
+# They add the float types, the process's environment and standard streams,
+# and the per-process hash seed, none of which is an input (foundation 2.4).
+# The crate root denies clippy::disallowed_methods and
+# clippy::disallowed_types. A test file that reads vectors from disk or runs
+# a program allows them in that file, with its reason.
+
+# This file replaces the workspace's clippy.toml, so it repeats its setting:
+# the workspace denies clippy::unwrap_used, and tests may unwrap.
+allow-unwrap-in-tests = true
+
+disallowed-types = [
+    { path = "std::fs::DirBuilder", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::DirEntry", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::File", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::FileTimes", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::FileType", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::Metadata", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::OpenOptions", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::Permissions", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::ReadDir", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::net::TcpListener", reason = "a pure crate has no network" },
+    { path = "std::net::TcpStream", reason = "a pure crate has no network" },
+    { path = "std::net::UdpSocket", reason = "a pure crate has no network" },
+    { path = "std::process::Child", reason = "a pure crate runs no process" },
+    { path = "std::process::ChildStderr", reason = "a pure crate runs no process" },
+    { path = "std::process::ChildStdin", reason = "a pure crate runs no process" },
+    { path = "std::process::ChildStdout", reason = "a pure crate runs no process" },
+    { path = "std::process::Command", reason = "a pure crate runs no process" },
+    { path = "std::process::Stdio", reason = "a pure crate runs no process" },
+    { path = "std::thread::Builder", reason = "a pure crate has no threads" },
+    { path = "std::thread::JoinHandle", reason = "a pure crate has no threads" },
+    { path = "std::thread::Scope", reason = "a pure crate has no threads" },
+    { path = "std::thread::ScopedJoinHandle", reason = "a pure crate has no threads" },
+    { path = "std::thread::Thread", reason = "a pure crate has no threads" },
+    { path = "std::time::Instant", reason = "a pure crate reads no clock; seq and period are arguments" },
+    { path = "std::time::SystemTime", reason = "a pure crate reads no clock; seq and period are arguments" },
+    { path = "std::collections::HashMap", reason = "iteration order varies between processes; use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "iteration order varies between processes; use BTreeSet" },
+    { path = "std::hash::RandomState", reason = "seeded per process, so hashes and their order vary between runs" },
+    { path = "std::collections::hash_map::RandomState", reason = "seeded per process, so hashes and their order vary between runs" },
+    { path = "f32", reason = "integers only: an exact value is a fraction of integers (foundation 1.2)" },
+    { path = "f64", reason = "integers only: an exact value is a fraction of integers (foundation 1.2)" },
+]
+
+disallowed-methods = [
+    { path = "std::env::args", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::args_os", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::current_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::current_exe", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::home_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::set_current_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::temp_dir", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::var", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::var_os", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::vars", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::env::vars_os", reason = "the process's environment is not an input; the caller passes data in" },
+    { path = "std::io::stdin", reason = "a pure crate reads no standard stream; the caller passes data in" },
+    { path = "std::io::stdout", reason = "a pure crate writes no standard stream; it returns what it finds" },
+    { path = "std::io::stderr", reason = "a pure crate writes no standard stream; it returns what it finds" },
+    { path = "std::fs::canonicalize", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::copy", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::create_dir", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::create_dir_all", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::exists", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::hard_link", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::metadata", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::read", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::read_dir", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::read_link", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::read_to_string", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::remove_dir", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::remove_dir_all", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::remove_file", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::rename", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::set_permissions", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::symlink_metadata", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::fs::write", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::canonicalize", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::exists", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::is_dir", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::is_file", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::is_symlink", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::metadata", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::read_dir", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::read_link", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::symlink_metadata", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::path::Path::try_exists", reason = "a pure crate has no file system; the caller passes data in" },
+    { path = "std::net::ToSocketAddrs::to_socket_addrs", reason = "a pure crate has no network" },
+    { path = "std::process::abort", reason = "a pure crate runs no process" },
+    { path = "std::process::exit", reason = "a pure crate runs no process" },
+    { path = "std::process::id", reason = "a pure crate runs no process" },
+    { path = "std::thread::available_parallelism", reason = "a pure crate has no threads" },
+    { path = "std::thread::current", reason = "a pure crate has no threads" },
+    { path = "std::thread::park", reason = "a pure crate has no threads" },
+    { path = "std::thread::park_timeout", reason = "a pure crate has no threads" },
+    { path = "std::thread::scope", reason = "a pure crate has no threads" },
+    { path = "std::thread::sleep", reason = "a pure crate has no threads" },
+    { path = "std::thread::spawn", reason = "a pure crate has no threads" },
+    { path = "std::thread::yield_now", reason = "a pure crate has no threads" },
+    # Also through a value whose type is not named, such as UNIX_EPOCH.elapsed().
+    { path = "std::time::Instant::elapsed", reason = "a pure crate reads no clock; seq and period are arguments" },
+    { path = "std::time::Instant::now", reason = "a pure crate reads no clock; seq and period are arguments" },
+    { path = "std::time::SystemTime::elapsed", reason = "a pure crate reads no clock; seq and period are arguments" },
+    { path = "std::time::SystemTime::now", reason = "a pure crate reads no clock; seq and period are arguments" },
+]

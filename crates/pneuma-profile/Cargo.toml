@@ -1,0 +1,21 @@
+[package]
+name = "pneuma-profile"
+description = "The pneuma/0 profile: the 22 kinds read from their schema files, records sealed to CER evidence/0 objects, the profile check, the deterministic time of events, periods and days, the idempotency key, the run stamp and the fact log."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+evidence-core.workspace = true
+evidence-log.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
