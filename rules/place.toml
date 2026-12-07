@@ -5,11 +5,12 @@
 # readings are in docs/contracts/reason.md, section 9.
 #
 # A claim carries "also" entries beside its address, and the default place
-# its stored ones (design 3). The set decides which claim is in force, and
-# plain code reads the "also" entries in force from it: a held place has
-# one held candidate, whose body is that claim or the default place
-# (reading 66). A person's act that sets only "also" entries is a claim of
-# their own that restates the address in force.
+# its stored ones (design 3). The person may also set "also" entries alone,
+# an act of their own that names no address. The set decides both what is
+# in force: the place names the claim whose address it is, and "also" the
+# act whose entries are. The person's latest act that sets entries wins
+# over the entries of the claim the place names, so setting them leaves the
+# address and its source with that claim (reading 66).
 
 id = "pneuma-rules-place/0"
 engine = "pneuma-reason/0"
@@ -45,6 +46,14 @@ name = "person_claim"
 args = ["record", "record", "address"]
 origin = "checked"
 
+# The person set "also" entries on the record by an act (a record of its
+# own) that names no address. The viewer never fills in an address from the
+# place in force, so this act is no claim of one.
+[[predicate]]
+name = "person_also"
+args = ["record", "record"]
+origin = "checked"
+
 # A model placed the record by a claim.
 [[predicate]]
 name = "model_claim"
@@ -53,22 +62,32 @@ origin = "inferred"
 model_writable = true
 
 # Claim d is on the same record as claim c, by the same source, at a later
-# seq.
+# seq. Only claims of an address: the person's acts that set only "also"
+# entries are ordered by later_also.
 [[predicate]]
 name = "later_claim"
 args = ["record", "record"]
 origin = "checked"
 
-# The person retracted this claim. The viewer retracts the person's own
-# claims; should a retraction name a model's claim, it refuses it alike.
+# Act d of the person's sets "also" entries on the same record as act c,
+# which sets only "also" entries, at a later seq: d is a claim of the
+# person's, which carries entries, or another act that sets only them.
+[[predicate]]
+name = "later_also"
+args = ["record", "record"]
+origin = "checked"
+
+# The person retracted this claim or act. The viewer retracts the person's
+# own; should a retraction name a model's claim, it refuses it alike.
 [[predicate]]
 name = "retracted"
 args = ["record"]
 origin = "checked"
 
-# Claim c names a category that is not open as of the run's seq. Plain
-# code compares the claim's category with the open ones, an id check, as it
-# compares a claim's session with its record's.
+# Claim c names a category that is not open as of the run's seq, or act c
+# sets an "also" entry that is not. Plain code compares the categories with
+# the open ones, an id check, as it compares a claim's session with its
+# record's.
 [[predicate]]
 name = "closed"
 args = ["record"]
@@ -82,17 +101,26 @@ name = "other_session"
 args = ["record"]
 origin = "checked"
 
-# A later claim by the same source replaces this one.
+# A later claim or act by the same source replaces this one.
 [[predicate]]
 name = "replaced"
 args = ["record"]
 origin = "derived"
 
-# The place in force, and its source. Its one held candidate names the
-# claim, or the default, whose "also" entries are in force.
+# The place in force, its source, and the claim whose address it is: a
+# claim of the person's or a model's, or for the default the record itself,
+# whose capture stores the default place.
 [[predicate]]
 name = "place"
-args = ["record", "address", "source"]
+args = ["record", "address", "source", "record"]
+origin = "derived"
+
+# The "also" entries in force, by the act that set them and its source: a
+# claim, the record itself for the default's stored entries, or the
+# person's act that sets only "also" entries.
+[[predicate]]
+name = "also"
+args = ["record", "record", "source"]
 origin = "derived"
 
 # Each source's later claim c replaces its earlier one e, unless c is
@@ -106,29 +134,54 @@ kind = "default"
 head = ["replaced", "?e"]
 body = [["later_claim", "?e", "?c"]]
 
+# The person's later act that sets "also" entries, a claim or another act
+# that sets only them, replaces an act that sets only them, unless the
+# later one is retracted or closed. It leaves every claim's address as it
+# was.
+[[rule]]
+id = "later-also-replaces"
+kind = "default"
+head = ["replaced", "?e"]
+body = [["later_also", "?e", "?c"]]
+
 [[rule]]
 id = "by-default"
 kind = "default"
-head = ["place", "?r", "?a", "default"]
+head = ["place", "?r", "?a", "default", "?r"]
 body = [["default_place", "?r", "?a"]]
 
 [[rule]]
 id = "by-model"
 kind = "default"
-head = ["place", "?r", "?a", "model"]
+head = ["place", "?r", "?a", "model", "?c"]
 body = [["model_claim", "?r", "?c", "?a"]]
 
 [[rule]]
 id = "by-person"
 kind = "default"
-head = ["place", "?r", "?a", "person"]
+head = ["place", "?r", "?a", "person", "?c"]
 body = [["person_claim", "?r", "?c", "?a"]]
 
+# The "also" entries of the claim the place names, by its source.
+[[rule]]
+id = "also-of-place"
+kind = "default"
+head = ["also", "?r", "?c", "?s"]
+body = [["place", "?r", "?a", "?s", "?c"]]
+
+# The person's act that sets only "also" entries.
+[[rule]]
+id = "also-by-person"
+kind = "default"
+head = ["also", "?r", "?c", "person"]
+body = [["person_also", "?r", "?c"]]
+
 # A place is an open category (design 3; in the first slice, a mode), for
-# a model's claim and the person's alike.
+# a model's claim and the person's alike, and so is each "also" entry the
+# person sets.
 [[overturn]]
 id = "closed"
-targets = ["by-model", "by-person", "later-replaces"]
+targets = ["by-model", "by-person", "later-replaces", "also-by-person", "later-also-replaces"]
 body = [["closed", "?c"]]
 
 # A model may claim only its own session's records. Refused, its claim
@@ -151,23 +204,29 @@ id = "same-as-default"
 targets = ["by-model"]
 body = [["default_place", "?r", "?a"]]
 
-# A replaced claim places nothing.
+# A replaced claim places nothing, and a replaced act sets no entries.
 [[overturn]]
 id = "replaced"
-targets = ["by-model", "by-person"]
+targets = ["by-model", "by-person", "also-by-person"]
 body = [["replaced", "?c"]]
 
-# A retracted claim places nothing and replaces nothing, whatever its
-# source.
+# A retracted claim or act places nothing, sets nothing and replaces
+# nothing, whatever its source.
 [[overturn]]
 id = "retracted"
-targets = ["by-model", "by-person", "later-replaces"]
+targets = ["by-model", "by-person", "later-replaces", "also-by-person", "later-also-replaces"]
 body = [["retracted", "?c"]]
 
 # One place per record.
 [[conflict]]
 id = "one-place"
 predicate = "place"
+key = [0]
+
+# One act's "also" entries per record.
+[[conflict]]
+id = "one-also"
+predicate = "also"
 key = [0]
 
 # The person outranks a model, and a model the default; the person outranks
@@ -179,3 +238,10 @@ lower = "by-model"
 [[outranks]]
 higher = "by-model"
 lower = "by-default"
+
+# The person's "also" entries win over a model's claim's and the default's
+# (design 3), and over those of the person's own claim in force, which came
+# before the act: a later claim replaces the act instead.
+[[outranks]]
+higher = "also-by-person"
+lower = "also-of-place"

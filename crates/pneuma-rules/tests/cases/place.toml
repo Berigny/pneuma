@@ -2,9 +2,13 @@
 # docs/contracts/reason.md, section 9). Each case gives the facts plain code
 # writes for one batch's claims, on record r and in P1-two-records on r2 too,
 # every atom the run holds, and why a rule does not conclude a head where the
-# case names a refusal. Synthetic ids only: an argument "@name" stands for
-# ids.name. Addresses: b1 is Text, b2 Images, b3 Sound, b6 Actions, b7 the
-# pair of Images and Sound.
+# case names a refusal. p1 to p3 are the person's claims, m1 and m2 a
+# model's, and a1 and a2 the person's acts that set only "also" entries.
+# Each placed record holds one "also" atom, naming the act whose entries are
+# in force: the claim the place names, the record itself for the default's
+# stored entries, or the person's act. Synthetic ids only: an argument
+# "@name" stands for ids.name. Addresses: b1 is Text, b2 Images, b3 Sound,
+# b6 Actions, b7 the pair of Images and Sound.
 
 [ids]
 r = "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
@@ -14,6 +18,8 @@ p2 = "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
 p3 = "sha256:a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3"
 m1 = "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
 m2 = "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+a1 = "sha256:b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"
+a2 = "sha256:b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
 
 [[case]]
 name = "P1"
@@ -22,11 +28,14 @@ facts = [
   ["default_place", "@r", "b1"],
   ["model_claim", "@r", "@m1", "b2"],
 ]
-held = [["place", "@r", "b2", "model"]]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+]
 
 [[case.why_not]]
 rule = "by-default"
-head = ["place", "@r", "b1", "default"]
+head = ["place", "@r", "b1", "default", "@r"]
 reason = "refused"
 fates = [["outranked", "by-model"]]
 
@@ -39,8 +48,10 @@ facts = [
   ["default_place", "@r2", "b2"],
 ]
 held = [
-  ["place", "@r", "b2", "model"],
-  ["place", "@r2", "b2", "default"],
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+  ["place", "@r2", "b2", "default", "@r2"],
+  ["also", "@r2", "@r2", "default"],
 ]
 
 [[case]]
@@ -51,17 +62,20 @@ facts = [
   ["model_claim", "@r", "@m1", "b2"],
   ["person_claim", "@r", "@p1", "b3"],
 ]
-held = [["place", "@r", "b3", "person"]]
+held = [
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["outranked", "by-person"]]
 
 [[case.why_not]]
 rule = "by-default"
-head = ["place", "@r", "b1", "default"]
+head = ["place", "@r", "b1", "default", "@r"]
 reason = "refused"
 fates = [["outranked", "by-model", "by-person"]]
 
@@ -76,12 +90,13 @@ facts = [
 ]
 held = [
   ["replaced", "@p1"],
-  ["place", "@r", "b2", "person"],
+  ["place", "@r", "b2", "person", "@p2"],
+  ["also", "@r", "@p2", "person"],
 ]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b3", "person"]
+head = ["place", "@r", "b3", "person", "@p1"]
 reason = "refused"
 fates = [["overturned", "replaced"]]
 
@@ -100,7 +115,8 @@ facts = [
 ]
 held = [
   ["replaced", "@p1"],
-  ["place", "@r", "b2", "person"],
+  ["place", "@r", "b2", "person", "@p2"],
+  ["also", "@r", "@p2", "person"],
 ]
 
 [[case.why_not]]
@@ -111,7 +127,7 @@ fates = [["overturned", "retracted"]]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b3", "person"]
+head = ["place", "@r", "b3", "person", "@p1"]
 reason = "refused"
 fates = [["overturned", "replaced"]]
 
@@ -126,12 +142,13 @@ facts = [
 ]
 held = [
   ["replaced", "@m1"],
-  ["place", "@r", "b3", "model"],
+  ["place", "@r", "b3", "model", "@m2"],
+  ["also", "@r", "@m2", "model"],
 ]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "replaced"]]
 
@@ -145,7 +162,10 @@ facts = [
   ["later_claim", "@p1", "@p2"],
   ["retracted", "@p2"],
 ]
-held = [["place", "@r", "b3", "person"]]
+held = [
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case.why_not]]
 rule = "later-replaces"
@@ -155,7 +175,7 @@ fates = [["overturned", "retracted"]]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b2", "person"]
+head = ["place", "@r", "b2", "person", "@p2"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
 
@@ -168,11 +188,14 @@ facts = [
   ["retracted", "@p1"],
   ["model_claim", "@r", "@m1", "b2"],
 ]
-held = [["place", "@r", "b2", "model"]]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b3", "person"]
+head = ["place", "@r", "b3", "person", "@p1"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
 
@@ -184,11 +207,14 @@ facts = [
   ["person_claim", "@r", "@p1", "b3"],
   ["retracted", "@p1"],
 ]
-held = [["place", "@r", "b1", "default"]]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b3", "person"]
+head = ["place", "@r", "b3", "person", "@p1"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
 
@@ -200,11 +226,14 @@ facts = [
   ["model_claim", "@r", "@m1", "b2"],
   ["retracted", "@m1"],
 ]
-held = [["place", "@r", "b1", "default"]]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
 
@@ -218,7 +247,10 @@ facts = [
   ["later_claim", "@m1", "@m2"],
   ["retracted", "@m2"],
 ]
-held = [["place", "@r", "b2", "model"]]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+]
 
 [[case.why_not]]
 rule = "later-replaces"
@@ -228,7 +260,7 @@ fates = [["overturned", "retracted"]]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b3", "model"]
+head = ["place", "@r", "b3", "model", "@m2"]
 reason = "refused"
 fates = [["overturned", "retracted"]]
 
@@ -240,11 +272,14 @@ facts = [
   ["model_claim", "@r", "@m1", "b7"],
   ["closed", "@m1"],
 ]
-held = [["place", "@r", "b1", "default"]]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b7", "model"]
+head = ["place", "@r", "b7", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "closed"]]
 
@@ -258,7 +293,10 @@ facts = [
   ["later_claim", "@m1", "@m2"],
   ["closed", "@m2"],
 ]
-held = [["place", "@r", "b2", "model"]]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+]
 
 [[case.why_not]]
 rule = "later-replaces"
@@ -268,7 +306,7 @@ fates = [["overturned", "closed"]]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b7", "model"]
+head = ["place", "@r", "b7", "model", "@m2"]
 reason = "refused"
 fates = [["overturned", "closed"]]
 
@@ -282,11 +320,14 @@ facts = [
   ["later_claim", "@p1", "@p2"],
   ["closed", "@p2"],
 ]
-held = [["place", "@r", "b3", "person"]]
+held = [
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b7", "person"]
+head = ["place", "@r", "b7", "person", "@p2"]
 reason = "refused"
 fates = [["overturned", "closed"]]
 
@@ -307,12 +348,13 @@ facts = [
 ]
 held = [
   ["replaced", "@p1"],
-  ["place", "@r", "b2", "person"],
+  ["place", "@r", "b2", "person", "@p2"],
+  ["also", "@r", "@p2", "person"],
 ]
 
 [[case.why_not]]
 rule = "by-person"
-head = ["place", "@r", "b3", "person"]
+head = ["place", "@r", "b3", "person", "@p1"]
 reason = "refused"
 fates = [["overturned", "replaced"]]
 
@@ -324,11 +366,14 @@ facts = [
   ["model_claim", "@r", "@m1", "b2"],
   ["other_session", "@m1"],
 ]
-held = [["place", "@r", "b1", "default"]]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "other-session"]]
 
@@ -342,7 +387,10 @@ facts = [
   ["later_claim", "@m1", "@m2"],
   ["other_session", "@m2"],
 ]
-held = [["place", "@r", "b2", "model"]]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+]
 
 [[case.why_not]]
 rule = "later-replaces"
@@ -352,7 +400,7 @@ fates = [["overturned", "other-session"]]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b3", "model"]
+head = ["place", "@r", "b3", "model", "@m2"]
 reason = "refused"
 fates = [["overturned", "other-session"]]
 
@@ -363,11 +411,14 @@ facts = [
   ["default_place", "@r", "b1"],
   ["model_claim", "@r", "@m1", "b1"],
 ]
-held = [["place", "@r", "b1", "default"]]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b1", "model"]
+head = ["place", "@r", "b1", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "same-as-default"]]
 
@@ -379,11 +430,14 @@ facts = [
   ["model_claim", "@r", "@m1", "b2"],
   ["person_claim", "@r", "@p1", "b1"],
 ]
-held = [["place", "@r", "b1", "person"]]
+held = [
+  ["place", "@r", "b1", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["outranked", "by-person"]]
 
@@ -394,7 +448,10 @@ facts = [
   ["default_place", "@r", "b1"],
   ["person_claim", "@r", "@p1", "b1"],
 ]
-held = [["place", "@r", "b1", "person"]]
+held = [
+  ["place", "@r", "b1", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case]]
 name = "P8-after-claim"
@@ -407,18 +464,19 @@ facts = [
 ]
 held = [
   ["replaced", "@m1"],
-  ["place", "@r", "b1", "default"],
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
 ]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b1", "model"]
+head = ["place", "@r", "b1", "model", "@m2"]
 reason = "refused"
 fates = [["overturned", "same-as-default"]]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "replaced"]]
 
@@ -430,11 +488,14 @@ facts = [
   ["person_claim", "@r", "@p1", "b3"],
   ["model_claim", "@r", "@m1", "b2"],
 ]
-held = [["place", "@r", "b3", "person"]]
+held = [
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b2", "model"]
+head = ["place", "@r", "b2", "model", "@m1"]
 reason = "refused"
 fates = [["outranked", "by-person"]]
 
@@ -446,10 +507,244 @@ facts = [
   ["person_claim", "@r", "@p1", "b3"],
   ["model_claim", "@r", "@m1", "b1"],
 ]
-held = [["place", "@r", "b3", "person"]]
+held = [
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
 
 [[case.why_not]]
 rule = "by-model"
-head = ["place", "@r", "b1", "model"]
+head = ["place", "@r", "b1", "model", "@m1"]
 reason = "refused"
 fates = [["overturned", "same-as-default"]]
+
+[[case]]
+name = "P2-also"
+about = "default Text; a model claims Images; the person sets \"also\" entries alone; the model then claims Actions: the act names no address, so the model's later claim replaces its earlier one and places, and the person's entries win over the model's"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["person_also", "@r", "@a1"],
+  ["model_claim", "@r", "@m2", "b6"],
+  ["later_claim", "@m1", "@m2"],
+]
+held = [
+  ["replaced", "@m1"],
+  ["place", "@r", "b6", "model", "@m2"],
+  ["also", "@r", "@a1", "person"],
+]
+
+[[case.why_not]]
+rule = "by-model"
+head = ["place", "@r", "b2", "model", "@m1"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b2", "person", "@a1"]
+reason = "missing"
+missing = [["person_claim", "@r", "@a1", "b2"]]
+
+[[case.why_not]]
+rule = "also-of-place"
+head = ["also", "@r", "@m2", "model"]
+reason = "refused"
+fates = [["outranked", "also-by-person"]]
+
+[[case]]
+name = "P2-also-default"
+about = "default Text; the person sets \"also\" entries alone: Text, still placed by default, with the person's entries"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@a1", "person"],
+]
+
+[[case.why_not]]
+rule = "also-of-place"
+head = ["also", "@r", "@r", "default"]
+reason = "refused"
+fates = [["outranked", "also-by-person"]]
+
+[[case]]
+name = "P9-also-default"
+about = "default Text; the person sets \"also\" entries alone; a model then claims Images: the act names no address, so the model's claim places, and the person's entries stay"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["model_claim", "@r", "@m1", "b2"],
+]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@a1", "person"],
+]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b1", "person", "@a1"]
+reason = "missing"
+missing = [["person_claim", "@r", "@a1", "b1"]]
+
+[[case.why_not]]
+rule = "also-of-place"
+head = ["also", "@r", "@m1", "model"]
+reason = "refused"
+fates = [["outranked", "also-by-person"]]
+
+[[case]]
+name = "P3-also-then-claim"
+about = "the person sets \"also\" entries alone, then claims Sound: the later claim carries entries of its own and replaces the act's"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["later_also", "@a1", "@p1"],
+]
+held = [
+  ["replaced", "@a1"],
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
+
+[[case.why_not]]
+rule = "also-by-person"
+head = ["also", "@r", "@a1", "person"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case]]
+name = "P3-claim-then-also"
+about = "the person claims Sound, then sets \"also\" entries alone: Sound stays the person's claim, and the later act's entries are in force"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["person_also", "@r", "@a1"],
+]
+held = [
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@a1", "person"],
+]
+
+[[case.why_not]]
+rule = "also-of-place"
+head = ["also", "@r", "@p1", "person"]
+reason = "refused"
+fates = [["outranked", "also-by-person"]]
+
+[[case]]
+name = "P3-also-twice"
+about = "the person sets \"also\" entries alone twice: the later act replaces the earlier, and the record stays at its default place"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["person_also", "@r", "@a2"],
+  ["later_also", "@a1", "@a2"],
+]
+held = [
+  ["replaced", "@a1"],
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@a2", "person"],
+]
+
+[[case.why_not]]
+rule = "also-by-person"
+head = ["also", "@r", "@a1", "person"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case]]
+name = "P4-also"
+about = "a model claims Images; the person sets \"also\" entries alone and retracts the act: the model's claim and its entries are in force"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["model_claim", "@r", "@m1", "b2"],
+  ["person_also", "@r", "@a1"],
+  ["retracted", "@a1"],
+]
+held = [
+  ["place", "@r", "b2", "model", "@m1"],
+  ["also", "@r", "@m1", "model"],
+]
+
+[[case.why_not]]
+rule = "also-by-person"
+head = ["also", "@r", "@a1", "person"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "P4-also-later-claim"
+about = "the person sets \"also\" entries alone, then claims Sound and retracts the claim: the retracted claim places and replaces nothing, so the act's entries stay at the default place"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["later_also", "@a1", "@p1"],
+  ["retracted", "@p1"],
+]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@a1", "person"],
+]
+
+[[case.why_not]]
+rule = "later-also-replaces"
+head = ["replaced", "@a1"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b3", "person", "@p1"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
+name = "P5-also"
+about = "the person sets an \"also\" entry of a closed pair: refused like a claim of one, and the default's entries stay"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["closed", "@a1"],
+]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@r", "default"],
+]
+
+[[case.why_not]]
+rule = "also-by-person"
+head = ["also", "@r", "@a1", "person"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case]]
+name = "P5-also-later-claim"
+about = "the person sets \"also\" entries alone, then claims a closed pair: the claim is refused and replaces nothing, so the act's entries stay at the default place"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["person_claim", "@r", "@p1", "b7"],
+  ["later_also", "@a1", "@p1"],
+  ["closed", "@p1"],
+]
+held = [
+  ["place", "@r", "b1", "default", "@r"],
+  ["also", "@r", "@a1", "person"],
+]
+
+[[case.why_not]]
+rule = "later-also-replaces"
+head = ["replaced", "@a1"]
+reason = "refused"
+fates = [["overturned", "closed"]]
+
+[[case.why_not]]
+rule = "by-person"
+head = ["place", "@r", "b7", "person", "@p1"]
+reason = "refused"
+fates = [["overturned", "closed"]]

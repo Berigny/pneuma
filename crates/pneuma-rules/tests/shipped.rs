@@ -19,8 +19,8 @@
 //! - The decay windows, the evidence set's quote rule, taint sources and
 //!   normalisations, and the place set's type list are the design's, and
 //!   each set's limits are the contract's drafts.
-//! - Each place in force names the one claim, or the default, whose "also"
-//!   entries plain code reads.
+//! - Each place in force names the claim whose address it is, and each
+//!   placed record one act whose "also" entries are in force.
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -37,8 +37,8 @@ use std::path::PathBuf;
 use common::{orders, permuted, render, shuffle_every_list, Spec, Stream, AT_ONCE};
 use pneuma_rules::{
     check, compile, hash, parse_toml, run, Atom, Compiled, Conflict, ConflictForm, Kind, Limits,
-    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, Why,
-    WhyNot, ENGINE_ID,
+    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, WhyNot,
+    ENGINE_ID,
 };
 use serde_json::{json, Value};
 
@@ -277,7 +277,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (125, 116));
+    assert_eq!((count, queries), (135, 131));
 }
 
 #[test]
@@ -438,7 +438,7 @@ fn removing_any_part_changes_some_case() {
     // Rules, overturn conditions, conflicts and outranking pairs of the five
     // sets with rules; the decay windows have none.
     assert!(load("decay").parts().is_empty());
-    assert_eq!(removed, 66);
+    assert_eq!(removed, 71);
     assert!(refused > 0 && refused < removed, "{refused}");
 }
 
@@ -450,7 +450,7 @@ fn a_rule_that_decides_nothing_fails_removal() {
     // is found idle.
     let rs = load("place");
     let mut s = Spec::of(&rs, rs.limits());
-    let dead = Atom::new(["place", "?r", "?a", "model"].map(String::from));
+    let dead = Atom::new(["place", "?r", "?a", "model", "?c"].map(String::from));
     // A claim that is both the person's and a model's: plain code writes
     // no such pair, so no case holds one.
     let body = vec![
@@ -522,24 +522,25 @@ fn a_removal_that_leaves_a_conflict_on_a_given_predicate_is_judged() {
     // predicate, so the repair drops it and the cases still judge the
     // removal (reading 62).
     //
-    // A conflict on `replaced`, whose one position is its key, can never
-    // see two heads differ: it decides nothing and is found so, and
-    // removing `later-replaces` is judged, not refused.
-    let rs = load("place");
+    // A conflict on the recall set's `eligible`, whose one position is its
+    // key, can never see two heads differ: it decides nothing and is found
+    // so, and removing the rule `eligible`, the one rule concluding the
+    // predicate, which `hit` reads, is judged, not refused.
+    let rs = load("recall");
     let mut s = Spec::of(&rs, rs.limits());
     s.conflicts.push(Conflict {
         id: "dead-conflict".to_string(),
         form: ConflictForm::Functional {
-            predicate: "replaced".to_string(),
+            predicate: "eligible".to_string(),
             key: vec![0],
         },
         may_be_undecided: false,
     });
     let with = parse_toml(&render(&s)).unwrap();
     assert_eq!(check(&with), []);
-    assert!(!check(&with.without(&PartId::Rule("later-replaces".to_string()))).is_empty());
+    assert!(!check(&with.without(&PartId::Rule("eligible".to_string()))).is_empty());
     assert_eq!(
-        idle_parts(&with, &cases("place")),
+        idle_parts(&with, &cases("recall")),
         ["conflict:dead-conflict"]
     );
 
@@ -844,18 +845,22 @@ fn each_predicate_is_of_the_design_s_class() {
         (
             "place",
             vec![
+                row("also", &[rec, rec, "source"], d, false, false),
                 // The log: the type list's place for the record.
                 row("closed", &[rec], c, false, false),
                 row("default_place", &[rec, "address"], c, false, false),
-                // The log's order of claims by one source.
+                // The log's order of the person's acts that set "also"
+                // entries, and of claims by one source.
+                row("later_also", &[rec, rec], c, false, false),
                 row("later_claim", &[rec, rec], c, false, false),
                 // A model's place claim.
                 row("model_claim", &[rec, rec, "address"], i, true, false),
                 // The log's session of the claim.
                 row("other_session", &[rec], c, false, false),
                 // The person's acts.
+                row("person_also", &[rec, rec], c, false, false),
                 row("person_claim", &[rec, rec, "address"], c, false, false),
-                row("place", &[rec, "address", "source"], d, false, false),
+                row("place", &[rec, "address", "source", rec], d, false, false),
                 row("replaced", &[rec], d, false, false),
                 row("retracted", &[rec], c, false, false),
             ],
@@ -924,7 +929,7 @@ fn each_rule_is_of_the_kind_the_design_names() {
     }
     fixed.sort();
     assert_eq!(fixed, ["recall:hit", "standing:demote"]);
-    assert_eq!(default, 23);
+    assert_eq!(default, 26);
 }
 
 /// An enum-list parameter of `enum_name` holding `values`.
@@ -1055,36 +1060,58 @@ fn each_set_s_limits_are_the_contract_s_drafts() {
 }
 
 #[test]
-fn each_place_in_force_names_one_claim() {
-    // The place set decides which claim is in force, and plain code takes
-    // the "also" entries in force from that claim, or the default's stored
-    // ones (design 3; contract, reading 66). So each held place has one
-    // held candidate, whose body is the claim of the place's source or the
-    // default place.
+fn each_place_and_its_also_entries_name_their_claim() {
+    // The place set decides the claim whose address is in force and the act
+    // whose "also" entries are (design 3; contract, reading 66). So each
+    // held place names a claim of its source that the facts hold at its
+    // address, or the record itself for the default; and each placed record
+    // holds one `also`, naming the place's claim and source, or else an act
+    // of the person's that sets only "also" entries, which moves neither
+    // the place's address nor its source.
     let c = compiled("place");
-    let mut places = 0;
+    let (mut places, mut acts) = (0, 0);
     for case in cases("place") {
-        let r = run(&facts_of(&c, &case)).unwrap();
-        for atom in r.held() {
-            if atom.predicate() != "place" {
-                continue;
-            }
+        let held = run(&facts_of(&c, &case)).unwrap().held();
+        let fact = |p: &str, args: &[&str]| {
+            case.facts.contains(&Atom::new(
+                std::iter::once(p)
+                    .chain(args.iter().copied())
+                    .map(String::from),
+            ))
+        };
+        let of = |p: &'static str| held.iter().filter(move |a| a.predicate() == p);
+        for place in of("place") {
             places += 1;
-            let at = format!("{} {atom}", case.name);
-            let Some(Why::Held { by, .. }) = r.why(&atom) else {
-                panic!("{at}: not held");
+            let at = format!("{} {place}", case.name);
+            let [r, a, s, claim] = [0, 1, 2, 3].map(|i| place.args()[i].as_str());
+            let named = match s {
+                "default" => claim == r && fact("default_place", &[r, a]),
+                "model" => fact("model_claim", &[r, claim, a]),
+                _ => fact("person_claim", &[r, claim, a]),
             };
-            assert_eq!(by.len(), 1, "{at}: {by:?}");
-            let want = match atom.args()[2].as_str() {
-                "default" => "default_place",
-                "model" => "model_claim",
-                _ => "person_claim",
-            };
-            let named: Vec<&str> = by[0].body.iter().map(Atom::predicate).collect();
-            assert_eq!(named, [want], "{at}");
+            assert!(named, "{at}");
+            let also: Vec<&Atom> = of("also").filter(|x| x.args()[0] == r).collect();
+            assert_eq!(also.len(), 1, "{at}: {also:?}");
+            let [act, source] = [1, 2].map(|i| also[0].args()[i].as_str());
+            if (act, source) != (claim, s) {
+                acts += 1;
+                assert!(
+                    source == "person" && fact("person_also", &[r, act]),
+                    "{at}: {}",
+                    also[0]
+                );
+            }
+        }
+        for also in of("also") {
+            let r = &also.args()[0];
+            assert!(
+                of("place").any(|p| &p.args()[0] == r),
+                "{}: {also} with no place",
+                case.name
+            );
         }
     }
-    assert!(places > 20, "{places}");
+    assert!(places > 30 && acts > 5, "{places} {acts}");
 }
 
 #[test]

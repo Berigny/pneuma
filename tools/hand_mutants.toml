@@ -152,6 +152,7 @@ test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_w
 [[mutant]]
 name = "a conflict key widened: a record holds a place per address"
 file = "rules/place.toml"
+after = 'id = "one-place"'
 old = 'key = [0]'
 new = 'key = [0, 1]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
@@ -181,8 +182,8 @@ test = { package = "pneuma-rules", target = "shipped", name = "each_set_s_limits
 name = "a closed later claim still replaces the earlier"
 file = "rules/place.toml"
 after = 'id = "closed"'
-old = 'targets = ["by-model", "by-person", "later-replaces"]'
-new = 'targets = ["by-model", "by-person"]'
+old = '"by-person", "later-replaces", '
+new = '"by-person", '
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
@@ -284,13 +285,14 @@ test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_w
 name = "a model's claim the person retracted still places"
 file = "rules/place.toml"
 after = 'id = "retracted"'
-old = 'targets = ["by-model", "by-person", "later-replaces"]'
-new = 'targets = ["by-person", "later-replaces"]'
+old = 'targets = ["by-model", "by-person"'
+new = 'targets = ["by-person"'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
 name = "a conflict key narrowed: one place per batch"
 file = "rules/place.toml"
+after = 'id = "one-place"'
 old = 'key = [0]'
 new = 'key = []'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
@@ -314,15 +316,16 @@ test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_w
 name = "a retraction also refuses the default place"
 file = "rules/place.toml"
 after = 'id = "retracted"'
-old = 'targets = ["by-model", "by-person", "later-replaces"]'
-new = 'targets = ["by-model", "by-person", "later-replaces", "by-default"]'
+old = '"later-also-replaces"]'
+new = '"later-also-replaces", "by-default"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
 name = "a replaced claim also refuses the default place"
 file = "rules/place.toml"
-old = 'targets = ["by-model", "by-person"]'
-new = 'targets = ["by-model", "by-person", "by-default"]'
+after = 'id = "replaced"'
+old = '"also-by-person"]'
+new = '"also-by-person", "by-default"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
@@ -330,6 +333,78 @@ name = "any retraction stops every later claim replacing"
 file = "rules/place.toml"
 old = 'body = [["later_claim", "?e", "?c"]]'
 new = 'body = [["later_claim", "?e", "?z"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a claim's \"also\" entries outrank the person's act"
+file = "rules/place.toml"
+old = """higher = "also-by-person"
+lower = "also-of-place""""
+new = """higher = "also-of-place"
+lower = "also-by-person""""
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key widened: a record holds every act's \"also\" entries"
+file = "rules/place.toml"
+after = 'id = "one-also"'
+old = 'key = [0]'
+new = 'key = [0, 1]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key narrowed: one act's \"also\" entries per batch"
+file = "rules/place.toml"
+after = 'id = "one-also"'
+old = 'key = [0]'
+new = 'key = []'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a replaced act's \"also\" entries stay in force"
+file = "rules/place.toml"
+after = 'id = "replaced"'
+old = ', "also-by-person"]'
+new = ']'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a retracted act's \"also\" entries stay in force"
+file = "rules/place.toml"
+after = 'id = "retracted"'
+old = '"later-replaces", "also-by-person"'
+new = '"later-replaces"'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a retracted later claim still replaces an act's \"also\" entries"
+file = "rules/place.toml"
+after = 'id = "retracted"'
+old = ', "later-also-replaces"]'
+new = ']'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "an act's closed \"also\" entry is still in force"
+file = "rules/place.toml"
+after = 'id = "closed"'
+old = '"later-replaces", "also-by-person"'
+new = '"later-replaces"'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a closed later claim still replaces an act's \"also\" entries"
+file = "rules/place.toml"
+after = 'id = "closed"'
+old = ', "later-also-replaces"]'
+new = ']'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "the person's later claim leaves an act's \"also\" entries in force"
+file = "rules/place.toml"
+old = 'body = [["later_also", "?e", "?c"]]'
+new = 'body = [["later_claim", "?e", "?c"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
