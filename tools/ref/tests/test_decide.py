@@ -1012,6 +1012,23 @@ class GeneratorTest(unittest.TestCase):
         finally:
             grades_gen.thin_fact = saved
 
+    def test_batch_orders_follow_foundation_2_5(self):
+        # Each list alone in every order up to 8 items, else 2,000 seeded
+        # orders; then 64 seeded orders of every list at once.
+        for n, alone in ((8, 40320), (9, 2000)):
+            with self.subTest(n=n):
+                tried = []
+
+                def decide_fn(b, cs, why_not):
+                    tried.append(tuple(b["items"]))
+                    return "same"
+
+                gen.batch_orders("order", {"items": list(range(n))}, None, (), "same", decide_fn,
+                                 lambda b: [("items",)])
+                self.assertEqual(len(tried), alone + 64)
+                if n == 8:
+                    self.assertEqual(len(set(tried[:alone])), alone)
+
     def test_p6_is_p3(self):
         cases = {c["name"]: c for c in build()["place.json"]["cases"]}
         self.assertEqual(cases["P6"]["expect"], cases["P3"]["expect"])

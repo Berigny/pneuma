@@ -19,9 +19,11 @@ reference; for the recall set, each record's result with the skip reasons
 that decided it, the abstain reason and every reason that applied, in the
 set's order; for the links set, each pair's state with the ids that decided
 it, every pair written lower id first; and for all five, every atom the run
-holds and every why-not answer. It asserts that every order of every list
-of a batch, a reversal and seeded orders of every list of the set give the
-same facts, run, answers and decision; that removing any one part of a set
+holds and every why-not answer. It asserts that each list of a batch
+alone, in every order when it has up to 8 items and in 2,000 seeded orders
+otherwise (foundation 2.5), 64 seeded orders of every list at once, a
+reversal and seeded orders of every list of the set give the same facts,
+run, answers and decision; that removing any one part of a set
 changes some case, judged on its repair when the checker refuses the
 removal; that every refusal code of the builders is some case's; that a
 changed taint_sources list changes the evidence set's hash and the taint
@@ -64,10 +66,12 @@ from ref.cases import cells
 
 ABOUT = "docs/contracts/decide.md"
 SEED = 20261207
-# Seeded orders of a batch's lists beyond every permutation of up to
-# EVERY_UP_TO items, and seeded orders of the set's lists, per case.
-EVERY_UP_TO = 6
-BATCH_ORDERS = 24
+# Every order of a batch's list of up to EVERY_UP_TO items, else
+# BATCH_ORDERS seeded ones (foundation 2.5); AT_ONCE seeded orders of every
+# list of the batch at once; and seeded orders of the set's lists, per case.
+EVERY_UP_TO = 8
+BATCH_ORDERS = 2000
+AT_ONCE = 64
 SET_ORDERS = 4
 
 
@@ -564,7 +568,8 @@ def permutations(n, rng):
 
 
 def batch_orders(name, b, cs, why_not, want, decide_fn=decide.decide_place, lists=lists_of):
-    """Every order of each list of the batch alone, and seeded orders of
+    """Each list of the batch alone, in every order up to EVERY_UP_TO items
+    and BATCH_ORDERS seeded orders beyond, and AT_ONCE seeded orders of
     every list at once, give the same facts, run, answers and decision."""
     rng = random.Random(f"{SEED}-{name}-batch")
     for path in lists(b):
@@ -573,7 +578,7 @@ def batch_orders(name, b, cs, why_not, want, decide_fn=decide.decide_place, list
             again = copy.deepcopy(b)
             at(again, path)[:] = [items[i] for i in order]
             require(decide_fn(again, cs, why_not) == want, f"{name}: {path} as {order}")
-    for _ in range(BATCH_ORDERS):
+    for _ in range(AT_ONCE):
         again = copy.deepcopy(b)
         for path in lists(again):
             rng.shuffle(at(again, path))
