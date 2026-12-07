@@ -399,6 +399,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-place"
+version = "0.1.0"
+dependencies = [
+ "pneuma-lattice",
+ "pneuma-rules",
+ "pneuma-walks",
+ "proptest",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "pneuma-profile"
 version = "0.1.0"
 dependencies = [

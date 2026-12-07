@@ -1,0 +1,196 @@
+//! Every case of `spikes/vectors/place/` through the crate, each `without`
+//! outcome included (docs/contracts/place.md).
+
+mod common;
+
+use std::collections::BTreeSet;
+
+use common::*;
+use pneuma_place::{
+    default_place, default_place_without, evidences, is_uncovered, is_uncovered_without, is_unmet,
+    is_unmet_without, modes_given, uncovered, uncovered_without, unmet_pairs, unmet_pairs_without,
+    CountRule, Mode, TypeList, TypeRule,
+};
+use serde_json::{json, Value};
+
+#[test]
+fn every_default_case() {
+    let all = cases("defaults.json");
+    assert_eq!(all.len(), 274);
+    for case in &all {
+        let n = name(case);
+        let input = &case["input"];
+        let expect = &case["expect"];
+        let types = types(&input["types"]);
+        if let Some(refused) = expect.get("refused") {
+            let bad = types.expect_err(n);
+            assert_eq!(&refused_json(&bad), refused, "{n}");
+            continue;
+        }
+        let types = types.unwrap_or_else(|b| panic!("{n}: {b:?}"));
+        let parts = parts(&input["parts"]);
+        let open = open(&input["open"]);
+        let got = default_place(&parts, &open, &types);
+        let want = json!({"place": expect["place"], "also": expect["also"]});
+        assert_eq!(placed_json(&got), want, "{n}");
+        let without = expect
+            .get("without")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        for key in without.keys() {
+            assert!(
+                TypeRule::ALL.iter().any(|r| r.name() == key),
+                "{n}: {key} is no type rule"
+            );
+        }
+        for rule in TypeRule::ALL {
+            let got = default_place_without(&parts, &open, &types, rule);
+            let got = got.as_ref().map_or(Value::Null, placed_json);
+            let want = without.get(rule.name()).cloned().unwrap_or(want.clone());
+            assert_eq!(got, want, "{n} without {}", rule.name());
+        }
+    }
+}
+
+#[test]
+fn every_evidence_case() {
+    let all = cases("evidences.json");
+    assert_eq!(all.len(), 38);
+    for case in &all {
+        let n = name(case);
+        let p = placed(&case["input"]);
+        let got: Vec<&str> = Mode::ALL
+            .into_iter()
+            .filter(|&m| evidences(&p, m))
+            .map(Mode::name)
+            .collect();
+        assert_eq!(Value::from(got), case["expect"]["modes"], "{n}");
+    }
+}
+
+/// A counts case's four outputs, with every rule or with one left out.
+fn counted(
+    places: &[pneuma_place::DefaultPlace],
+    open: &pneuma_place::Open,
+    rule: Option<CountRule>,
+) -> Value {
+    let flags = |f: &dyn Fn(&pneuma_place::DefaultPlace) -> bool| -> Vec<bool> {
+        places.iter().map(f).collect()
+    };
+    match rule {
+        None => json!({
+            "unmet": flags(&|p| is_unmet(p, open)),
+            "uncovered": flags(&|p| is_uncovered(p, open)),
+            "unmet_pair_count": unmet_pairs(places, open).to_string(),
+            "uncovered_count": uncovered(places, open).to_string(),
+        }),
+        Some(r) => json!({
+            "unmet": flags(&|p| is_unmet_without(p, open, r)),
+            "uncovered": flags(&|p| is_uncovered_without(p, open, r)),
+            "unmet_pair_count": unmet_pairs_without(places, open, r).to_string(),
+            "uncovered_count": uncovered_without(places, open, r).to_string(),
+        }),
+    }
+}
+
+#[test]
+fn every_count_case() {
+    let all = cases("counts.json");
+    assert_eq!(all.len(), 43);
+    for case in &all {
+        let n = name(case);
+        let input = &case["input"];
+        let places: Vec<_> = input["places"]
+            .as_array()
+            .expect("places")
+            .iter()
+            .map(placed)
+            .collect();
+        let open = open(&input["open"]);
+        let mut expect = case["expect"].clone();
+        let without = expect
+            .as_object_mut()
+            .and_then(|o| o.remove("without"))
+            .and_then(|w| w.as_object().cloned())
+            .unwrap_or_default();
+        assert_eq!(counted(&places, &open, None), expect, "{n}");
+        for key in without.keys() {
+            assert!(
+                CountRule::ALL.iter().any(|r| r.name() == key),
+                "{n}: {key} is no count rule"
+            );
+        }
+        for rule in CountRule::ALL {
+            let want = without.get(rule.name()).unwrap_or(&expect);
+            assert_eq!(
+                &counted(&places, &open, Some(rule)),
+                want,
+                "{n} without {}",
+                rule.name()
+            );
+        }
+    }
+}
+
+/// Reading 21: the vectors' draft list is the place set's, so a change to
+/// the set fails here until the vectors are rebuilt from it.
+#[test]
+fn the_draft_is_the_place_sets_list() {
+    let draft = lists(&case_named("P1-text")["input"]["types"]);
+    let as_sets: std::collections::BTreeMap<Mode, BTreeSet<String>> = draft
+        .into_iter()
+        .map(|(m, entries)| (m, entries.into_iter().collect()))
+        .collect();
+    assert_eq!(as_sets, place_sets_lists());
+    // Every case that names the draft names the same list.
+    let first = &case_named("P1-text")["input"]["types"];
+    let synthetic = &case_named("P10-gpx")["input"]["types"];
+    for case in cases("defaults.json") {
+        let t = &case["input"]["types"];
+        let n = name(&case);
+        if n.starts_with("P10-") || n.starts_with("P7-") || n.starts_with("P8-") {
+            assert_eq!(t, synthetic, "{n}");
+        } else if !n.starts_with("P11-") && !n.starts_with("P6-empty-list") {
+            assert_eq!(t, first, "{n}");
+        }
+    }
+}
+
+#[test]
+fn the_draft_gives_each_entry_its_mode() {
+    let lists = place_sets_lists()
+        .into_iter()
+        .map(|(m, entries)| (m, entries.into_iter().collect::<Vec<_>>()))
+        .collect();
+    let types = TypeList::new(&lists).expect("the place set's list");
+    let case = |n: &str| case_named(n)["input"]["parts"].clone();
+    for (n, mode) in [
+        ("P1-text", Mode::Text),
+        ("P1-tool-use", Mode::Actions),
+        ("P1-tool-result", Mode::Actions),
+        ("P1-image", Mode::Images),
+        ("P1-audio", Mode::Sound),
+    ] {
+        let parts = parts(&case(n));
+        assert_eq!(modes_given(&parts, &types), [mode], "{n}");
+        assert_eq!(types.mode_of(&parts[0]), Some(mode), "{n}");
+    }
+    for n in ["P3-pdf-alone", "P3-no-media-type", "P4-type-prefix"] {
+        assert_eq!(types.mode_of(&parts(&case(n))[0]), None, "{n}");
+    }
+}
+
+#[test]
+fn list_names_round_trip() {
+    for mode in Mode::ALL {
+        let name = TypeList::list_name(mode);
+        assert_eq!(TypeList::list_mode(&name), Some(mode));
+    }
+    assert_eq!(
+        TypeList::list_name(Mode::Measurements),
+        "measurements_parts"
+    );
+    assert_eq!(TypeList::list_mode("text"), None);
+    assert_eq!(TypeList::list_mode("Text_parts"), None);
+}

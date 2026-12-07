@@ -11,6 +11,7 @@ members = [
     "crates/pneuma-rules",
     "crates/pneuma-profile",
     "crates/pneuma-grade",
+    "crates/pneuma-place",
 ]
 
 [workspace.package]

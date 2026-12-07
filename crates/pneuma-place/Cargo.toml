@@ -1,0 +1,24 @@
+[package]
+name = "pneuma-place"
+description = "Design 3's placement in plain code: the mode each declared part gives under the type list, a record's default place and its \"also\" entries, the modes a place evidences, and the unmet pair and uncovered counts over places in force."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pneuma-lattice.workspace = true
+pneuma-walks.workspace = true
+thiserror.workspace = true
+
+# The tests read the vectors and the contract, check the vectors' draft type
+# list against the place set's parameters, and run the properties
+# (docs/contracts/place.md, readings 21 and 22). None of these is a normal
+# dependency (foundation 3.2).
+[dev-dependencies]
+pneuma-rules.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
