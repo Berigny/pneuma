@@ -124,6 +124,27 @@ fn t3_t4_t16_the_kinds_table_and_constants_are_o10s() {
 }
 
 #[test]
+#[allow(clippy::disallowed_types)] // runs git, which the library never does
+fn git_never_converts_a_schema_files_line_endings() {
+    // Each schema file's bytes are hashed into every id of its kind, so a
+    // checkout with core.autocrlf set must still hold them as committed.
+    for kind in Kind::ALL {
+        let path = format!("schemas/pneuma/{kind}@1.json");
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(root())
+            .args(["check-attr", "text", "--", &path])
+            .output()
+            .expect("git runs");
+        assert!(out.status.success(), "git check-attr {path}");
+        assert_eq!(
+            String::from_utf8(out.stdout).unwrap(),
+            format!("{path}: text: unset\n")
+        );
+    }
+}
+
+#[test]
 fn t5_zeros_empties_and_ten_stay_strings() {
     let zero = record_named("O2-grade-zero");
     let Content::Inline(inline) = &zero.content else {

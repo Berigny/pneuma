@@ -108,10 +108,60 @@ pub(crate) fn schema(kind: Kind) -> &'static Schema {
     &SCHEMAS[kind as usize]
 }
 
-/// A schema file's declarations, refusing one that names another kind or
-/// holds a value this reader does not know.
+/// A schema file's members, in the order its layout writes them.
+const MEMBERS: [&str; 11] = [
+    "schema", "profile", "kind", "about", "subject", "actors", "content", "at", "prev", "ext",
+    "inline",
+];
+
+/// A value in the vector files' layout, as the reference writes it
+/// (`canon.layout`: two-space indent, `": "` and `","` with a line break
+/// between members), without the final newline. A schema file holds only
+/// printable ASCII names and small integers, whose text here is CER's
+/// canonical text.
+fn layout(value: &Value, indent: usize, out: &mut String) {
+    let (open, close, items): (char, char, Vec<(Option<&str>, &Value)>) = match value {
+        Value::Object(members) => (
+            '{',
+            '}',
+            members.iter().map(|(k, v)| (Some(k.as_str()), v)).collect(),
+        ),
+        Value::Array(items) => ('[', ']', items.iter().map(|v| (None, v)).collect()),
+        scalar => return out.push_str(&canon::canonicalize(scalar)),
+    };
+    out.push(open);
+    if !items.is_empty() {
+        for (i, (name, item)) in items.into_iter().enumerate() {
+            out.push_str(if i == 0 { "\n" } else { ",\n" });
+            out.push_str(&" ".repeat(indent + 2));
+            if let Some(name) = name {
+                out.push_str(&canon::canonicalize(&Value::String(name.to_string())));
+                out.push_str(": ");
+            }
+            layout(item, indent + 2, out);
+        }
+        out.push('\n');
+        out.push_str(&" ".repeat(indent));
+    }
+    out.push(close);
+}
+
+/// A schema file's declarations, refusing one that names another kind,
+/// holds a value this reader does not know, or is not byte for byte the
+/// layout the reference writes and refuses otherwise: each record's
+/// `schema.hash` is the hash of these bytes, so a checkout that changed
+/// them (line endings, say) would change every id of the kind.
 pub(crate) fn load(kind: Kind, bytes: &'static [u8]) -> Result<Schema, String> {
+    if bytes.contains(&b'\r') {
+        return Err("a carriage return: the file's line endings were changed".to_string());
+    }
     let value = json::parse(bytes).map_err(|e| e.to_string())?;
+    let mut text = String::new();
+    layout(&value, 0, &mut text);
+    text.push('\n');
+    if text.as_bytes() != bytes {
+        return Err("not in the vector files' layout".to_string());
+    }
     let reference = format!("pneuma/{}@1", kind.name());
     let named = |member: &str| value.get(member).and_then(Value::as_str);
     if named("schema") != Some(reference.as_str())
@@ -131,6 +181,13 @@ pub(crate) fn load(kind: Kind, bytes: &'static [u8]) -> Result<Schema, String> {
     };
     if inline.is_some() != (content == ContentForm::Inline) {
         return Err("an inline table exactly when the content is inline".to_string());
+    }
+    let members: Vec<&str> = value
+        .as_object()
+        .map(|m| m.iter().map(|(k, _)| k.as_str()).collect())
+        .unwrap_or_default();
+    if members != MEMBERS {
+        return Err(format!("the members {MEMBERS:?}, in that order"));
     }
     let schema_member = Value::Object(vec![("ref".to_string(), Value::String(reference.clone()))]);
     let object = Value::Object(vec![
@@ -217,11 +274,16 @@ fn count(value: Option<&Value>) -> Result<usize, String> {
 mod tests {
     use super::*;
 
-    /// A schema file of `kind` with one member's text replaced.
+    /// A schema file of `kind` with one member's text replaced, laid out
+    /// again so that only the planted value is wrong.
     fn planted(kind: Kind, from: &str, to: &str) -> &'static [u8] {
         let text = std::str::from_utf8(FILES[kind as usize]).unwrap();
         assert!(text.contains(from), "{from} in {kind}'s file");
-        Box::leak(text.replacen(from, to, 1).into_bytes().into_boxed_slice())
+        let value = json::parse(text.replacen(from, to, 1).as_bytes()).unwrap();
+        let mut out = String::new();
+        layout(&value, 0, &mut out);
+        out.push('\n');
+        Box::leak(out.into_bytes().into_boxed_slice())
     }
 
     #[test]
@@ -294,6 +356,43 @@ mod tests {
             (Kind::Use, "\"inline\": {", "\"inline\": null, \"x\": {"),
         ] {
             assert!(load(kind, planted(kind, from, to)).is_err(), "{to}");
+        }
+    }
+
+    #[test]
+    fn a_file_whose_bytes_are_not_the_layout_is_refused() {
+        let leak =
+            |text: String| -> &'static [u8] { Box::leak(text.into_bytes().into_boxed_slice()) };
+        let turn = std::str::from_utf8(FILES[Kind::Turn as usize]).unwrap();
+        for (what, bytes) in [
+            (
+                "line endings as a checkout may convert them",
+                leak(turn.replace('\n', "\r\n")),
+            ),
+            ("one carriage return", leak(turn.replacen('\n', "\r\n", 1))),
+            ("four-space indent", leak(turn.replace("  ", "    "))),
+            ("no final newline", leak(turn.trim_end().to_string())),
+            (
+                "a space before a colon",
+                leak(turn.replacen("\": ", "\" : ", 1)),
+            ),
+            (
+                "members out of order",
+                leak(turn.replacen(
+                    "\"profile\": \"pneuma/0\",\n  \"kind\": \"turn\"",
+                    "\"kind\": \"turn\",\n  \"profile\": \"pneuma/0\"",
+                    1,
+                )),
+            ),
+        ] {
+            assert_ne!(bytes, FILES[Kind::Turn as usize], "{what}");
+            assert!(load(Kind::Turn, bytes).is_err(), "{what}");
+        }
+        // Every committed file is its own layout.
+        for (kind, bytes) in Kind::ALL.into_iter().zip(FILES) {
+            let mut text = String::new();
+            layout(&json::parse(bytes).unwrap(), 0, &mut text);
+            assert_eq!(format!("{text}\n").as_bytes(), bytes, "{kind}");
         }
     }
 

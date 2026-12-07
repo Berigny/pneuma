@@ -1,0 +1,5 @@
+# Each record's schema.hash is the SHA-256 of its kind's schema file, so
+# those bytes go into every id (docs/contracts/profile.md, section 3.3). Git
+# never converts their line endings, whatever core.autocrlf says, and the
+# crate and the reference refuse a schema file that is not in its layout.
+schemas/** -text
