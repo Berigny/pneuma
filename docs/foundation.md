@@ -810,7 +810,7 @@ Changes to the root `Cargo.toml`:
 - `resolver = "3"` (now `"2"`, `Cargo.toml:2`). Resolver 2 ignores `rust-version` when it picks versions: in a scratch test it locked `proptest` 1.12.0, which needs Rust 1.88, under `rust-version = "1.75"`. Resolver 3 respects it, and works with edition 2021.
 - `rust-version = "1.89"` stays (`Cargo.toml:13`). It is forced by `rusqlite` 0.43, which CER's `evidence-store` uses. The whole dependency set below passes `cargo +1.89.0 check --workspace --all-targets --locked`.
 - `edition = "2021"` and `publish = false` stay (`Cargo.toml:12`, `:14`).
-- `license = "Apache-2.0"` in `[workspace.package]`, and `license.workspace = true` in every crate: the owner's answer to section 12, question 1, on 2026-12-07. The repository's `LICENSE` holds the text.
+- `license = "Apache-2.0"` in `[workspace.package]`, and `license.workspace = true` in every crate: the owner's answer to section 12, question 1, on 2026-12-07. The repository's `LICENSE` holds the text, and `pneuma-scan deps` fails a crate whose licence is anything else (`docs/contracts/scan.md`, section 9.2).
 - The dev-profile `opt-level = 3` for CER's arithmetic and SHA-256 stays (`Cargo.toml:35-42`); `chacha20poly1305` joins it if vault tests are slow in debug.
 - `Cargo.lock` stays committed, and every cargo step in CI uses `--locked`.
 
@@ -909,7 +909,7 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = ["https://github.com/Berigny/CER_CENTR"]
 ```
 
-On a copy of the repository with these dependencies, `cargo deny check` reports advisories, bans, licences and sources all ok, with one duplicate-version warning (`syn` 2 and 3). Since the owner chose Apache-2.0 (section 12, question 1), `[licenses.private]` no longer skips the workspace's own crates, so a crate without a licence field fails the licence check.
+On a copy of the repository with these dependencies, `cargo deny check` reports advisories, bans, licences and sources all ok, with one duplicate-version warning (`syn` 2 and 3). Since the owner chose Apache-2.0 (section 12, question 1), `[licenses.private]` no longer skips the workspace's own crates, so a crate without a licence field fails the licence check; one with another allowed licence passes it, and `pneuma-scan deps` catches that (section 4.1).
 
 ### 4.5 CI
 

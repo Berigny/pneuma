@@ -236,20 +236,23 @@ A crate's **tree** is every crate reachable from it over its own dependencies of
 | SQLite | every crate that names `rusqlite`, but as `pneuma-synth`'s dev-dependency | `rusqlite as a <kind>` |
 | SQLite's one use | `pneuma-synth`'s dev-dependency on `rusqlite` | `rusqlite at <requirement>, not =0.43`; `rusqlite without bundled` |
 | Pure trees | the pure crates | `<name> in its normal tree`, for each impure crate |
+| The licence (foundation 4.1) | every workspace crate | `licence <expression>, not Apache-2.0`; `no licence, not Apache-2.0` |
 
 - A kind reads `dependency`, `build-dependency` or `dev-dependency`. "Names" means the crate's own manifest declares it: a banned crate may still reach a crate that is not pure through another crate, such as CER's.
 - The **pure crates** are foundation 3.1's thirteen: `pneuma-lattice`, `pneuma-walks`, `pneuma-codes`, `pneuma-depth`, `pneuma-rules`, `pneuma-profile`, `pneuma-grade`, `pneuma-match`, `pneuma-place`, `pneuma-decide`, `pneuma-state`, `pneuma-screen` and `pneuma-similar`.
 - The **impure crates** are foundation 3.2's `rusqlite`, `libsqlite3-sys`, `getrandom` and `evidence-store`; `tokio` and `axum`, which CER's own step refuses; the four banned crates; and `security-framework`, the system keychain's crate.
 - The SQLite requirement is compared as written: `=0.43`, CER's version pinned exactly. CER itself asks for `0.43`, so the lockfile holds one `rusqlite`.
-- Metadata without its graph, or with a part the rules read missing or of the wrong type: `cargo` (metadata).
+- The **licence** is the owner's choice of 2026-12-07 (`docs/decisions.md`): every crate takes the workspace's `license = "Apache-2.0"`. Cargo's licence expression is compared as written, so `MIT OR Apache-2.0` fails too, and a crate with only a `license-file` has no licence. The deny job's licence check covers the workspace's crates as well, but only refuses a crate with no licence or one outside its allow list, so another allowed licence would pass it.
+- Metadata without its graph, or with a part the rules read missing or of the wrong type (a licence that is not text included): `cargo` (metadata).
 
 ### 9.3 Tests
 
 - **S33.** A workspace shaped as foundation 3.2 plans, with stand-ins for CER and SQLite, passes.
 - **S34-S39.** Each rule fails: directly, as a dev-dependency, through another crate, renamed and for another platform; a build-dependency of a dependency is in the tree and its dev-dependency is not; a crate the rule does not name passes; SQLite at another version, with a requirement that is not exact, with none, or without `bundled`.
 - **S40.** Metadata with a part missing or of the wrong type, and Cargo failing on a broken manifest or a missing folder: `cargo`.
-- **S41.** The repository keeps the rules, and the policy's lists are foundation 3.2's, compared entry by entry with section 9.2's, so a misspelt entry fails rather than dropping its rule.
-- **S56.** One workspace breaks every rule once; with each list of the policy emptied, its own finding goes and only that one.
+- **S41.** The repository keeps the rules, and the policy's lists are foundation 3.2's, compared entry by entry with section 9.2's, so a misspelt entry fails rather than dropping its rule; its licence is Apache-2.0.
+- **S56.** One workspace breaks every rule once; with each list of the policy emptied, or its licence, its own finding goes and only that one.
+- **S59.** The licence: inherited from the workspace or written out, Apache-2.0 passes; no key, another licence, Apache-2.0 offered beside another, and a licence file each fail; a crate outside the workspace is not checked; another policy's licence is the one compared, and an empty one checks nothing.
 
 ## 10. The purity check
 
@@ -469,6 +472,7 @@ None: the scan has no rule text. Its lists are data the tests load, and each lis
 | F0 fixes, the lines they change (`--in-diff`) | 259 | 0 | 194 | 17 | 31 | 17 |
 | F0 fixes, the functions that held survivors again | 85 | 0 | 85 | 0 | 0 | 0 |
 | F1.5, the lines it changes (`--in-diff`) | 20 | 0 | 18 | 2 | 0 | 0 |
+| The licence rule, the lines it changes (`--in-diff`, the `deps` tests) | 6 | 0 | 4 | 2 | 0 | 0 |
 
 F0.3's one exclusion is equivalent: `Names::is_empty` is always false, because a names list never loads empty (`empty-names`). Earlier runs found the survivors that the tests named in S10, S11, S15, S16, S25 and S28 now kill: a two-word alias with a word that ends in a digit, a blanked span of wide characters before a later line, the reader's handling of fences, escapes, lifetimes, numbers, raw strings and generics, an allow pattern that reaches back into the line before, a blank line of spaces before a lone trailer, and `Check`'s display. The readers walk their text with character iterators rather than index cursors, and TOML keys come from the `toml` crate's parser, so no mutant can stall a reader into a timeout.
 
@@ -480,7 +484,7 @@ F1.5 adds the `rules` check (`rules.rs`, and its place in `lib.rs` and `main.rs`
 
 ## How this was checked
 
-- `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time, and those of S33-S46, S56 and S57 as fixture workspaces that Cargo and clippy read.
+- `cargo test -p pneuma-scan`, in debug and release: every case above, with the fixtures of S6, S13, S14 and S24 generated from the design's table at test time, and those of S33-S46, S56, S57 and S59 as fixture workspaces that Cargo and clippy read.
 - `cargo run -p pneuma-scan -- leak`, `primes`, `deps`, `purity`, `deletes` and, from F1.5, `rules` on the repository: no findings. The commit scan over the whole history, `git log --format='%H%n%B%x00' | cargo run -p pneuma-scan -- commits`: no findings, so the job's fallback for a new branch passes.
 - The `purity` and `scan` jobs' commands, run locally as CI runs them, the commit scan over each step's own range.
 - cargo-mutants, as above.
