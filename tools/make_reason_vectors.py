@@ -799,9 +799,10 @@ L14_CASES = [
                                [rule("rz", ["z", "?t"], ["w", "?t"]), rule("ra", ["a", "?t"], ["z", "?t"]),
                                 rule("rp", ["p", "?t"], ["g", "?t"])], [overturn("o", ["rp"], ["a", "?t"])]),
      [("overturn-reads-model-writable", "overturn:o")]),
-    # A built-in is what a model can write when some predicate of its
-    # conflict is: x(t, two) comes from the model's w, so the undecided key
-    # of cx is a model's to make, read through q by o and directly by o2.
+    # A built-in is what a model can write when a predicate of its conflict
+    # is: x(t, two) comes from the model's w, so the undecided key of cx, a
+    # conflict over x alone, is a model's to make, read through q by o and
+    # directly by o2.
     ("L14-builtin-written", edge(given("w", origin="inferred", writable=True) + derived("x", args=(T, CH))
                                  + derived("q", "p"),
                                  [rule("rx1", ["x", "?t", "one"], ["g", "?t"]), rule("rx2", ["x", "?t", "two"], ["w", "?t"]),
@@ -809,6 +810,15 @@ L14_CASES = [
                                  [overturn("o", ["rp"], ["q", "?t"]), overturn("o2", ["rp"], ["undecided:cx", "?t"])],
                                  conflicts=[functional("cx", "x", [0], undecided=True)]),
      [("overturn-reads-model-writable", "overturn:o"), ("overturn-reads-model-writable", "overturn:o2")]),
+    # Some predicate of its conflict, not every one: c pairs x, which the
+    # model's w gives, with the checked g2, so o reads what a model can
+    # write though g2 is not, and c, naming a given predicate, is refused
+    # too.
+    ("L14-builtin-written-pair", edge(given("w", origin="inferred", writable=True) + derived("x", "p"),
+                                      [rule("rx", ["x", "?t"], ["w", "?t"]), rule("rp", ["p", "?t"], ["g", "?t"])],
+                                      [overturn("o", ["rp"], ["undecided:c", "?t"])],
+                                      conflicts=[pair("c", "x", "g2", undecided=True)]),
+     [("overturn-reads-model-writable", "overturn:o"), ("conflict-across-stages", "conflict:c")]),
     ("L14-given-conflict-written", edge(given("w", writable=True) + derived("p"), [rule("rp", ["p", "?t"], ["g", "?t"])],
                                         [overturn("o", ["rp"], ["g2", "?t"])], conflicts=[pair("c", "w", "g2")]),
      [("conflict-across-stages", "conflict:c")]),

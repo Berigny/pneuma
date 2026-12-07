@@ -117,6 +117,18 @@ old = "if o.body.iter().any(|a| written(a, &writable)) {"
 new = "if o.body.iter().all(|a| written(a, &writable)) {"
 test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
 
+[[mutant]]
+name = "a built-in is what a model can write only when every predicate of its conflict is"
+file = "crates/pneuma-rules/src/check.rs"
+old = """sources(atom, &rs.conflicts)
+            .iter()
+            .any(|p| writable.contains(p))"""
+new = """{
+            let s = sources(atom, &rs.conflicts);
+            !s.is_empty() && s.iter().all(|p| writable.contains(p))
+        }"""
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
 # The shipped-set test's repair of a removal the checker refuses
 # (docs/contracts/reason.md, reading 62): a conflict left unranked may stay
 # undecided, the least change. Dropping it instead lets a pair that decides
