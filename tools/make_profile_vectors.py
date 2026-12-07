@@ -476,6 +476,8 @@ def bad_specs():
         ("B20-fraction", GRADE, put(*INL, "ticks", "1.0"), [("bad-decimal", f"{inl}/ticks")]),
         ("B20-space", GRADE, put(*INL, "ticks", " 1"), [("bad-decimal", f"{inl}/ticks")]),
         ("B20-too-big", GRADE, put(E, P0, "read", str(2 ** 53)), [("bad-decimal", f"{data}/read")]),
+        # More digits than Python reads at all: refused before any reading.
+        ("B20-long", GRADE, put(*INL, "ticks", "1" * 5000), [("bad-decimal", f"{inl}/ticks")]),
         ("B21-bad-token", TURN, put(E, P0, "path", "stop"), [("bad-token", f"{data}/path")]),
         ("B21-case", TURN, put(E, P0, "client", "Claude-Code"), [("bad-token", f"{data}/client")]),
         ("B22-bad-format", TURN, put(E, P0, "prompt", [PROMPT_ID.upper().replace("SHA256", "sha256")]),
@@ -483,6 +485,7 @@ def bad_specs():
         ("B22-address", EXAMPLES["place-claim"], put(*INL, "address", ["b27"]), [("bad-format", f"{inl}/address/0")]),
         ("B22-fraction-terms", GRADE, put(*INL, "product", "2/4"), [("bad-format", f"{inl}/product")]),
         ("B22-fraction-zero", GRADE, put(*INL, "product", "1/0"), [("bad-format", f"{inl}/product")]),
+        ("B22-long-fraction", GRADE, put(*INL, "product", "1/" + "1" * 5000), [("bad-format", f"{inl}/product")]),
         ("B22-long-name", EXAMPLES["error"], put(*INL, "names", [long_name]), [("bad-format", f"{inl}/names/0")]),
         ("B22-key", TURN, put(E, P0, "scope", k("s")[:30]), [("bad-format", f"{data}/scope")]),
         ("B23-list-size", TURN, put(E, P0, "prompt", sorted([PROMPT_ID, h("prompt 0")])),
@@ -568,7 +571,26 @@ def bad_specs():
                                    put("at", "2026-12-07T09:15:02.25Z"), put(E, "capture/0", {})),
          [("not-assert", "/op"), ("unknown-kind", "/schema/ref"), ("subject-system", "/subject/system"),
           ("at-form", "/at"), ("ext-keys", "/ext")]),
+        # One number twice in a set, as 100 and 1e2: each is json-number, and
+        # their canonical bytes are one, so the set repeats an item. The
+        # text keeps 1e2 (RAW_TEXT).
+        ("B26-equal-numbers", TURN, put(E, P0, "labels", [100, 100]),
+         [("json-number", f"{data}/labels/0"), ("json-number", f"{data}/labels/1"),
+          ("list-order", f"{data}/labels")]),
     ]
+
+
+# A case's JSON text where json.dumps cannot write it: the number 1e2.
+RAW_TEXT = {"B26-equal-numbers": ('"labels":[100,100]', '"labels":[100,1e2]')}
+
+
+def raw_text(name, text):
+    """The case's JSON text, with RAW_TEXT's one change made."""
+    if name not in RAW_TEXT:
+        return text
+    old, new = RAW_TEXT[name]
+    require(text.count(old) == 1, f"{name}: {old} once in the text")
+    return text.replace(old, new)
 
 
 # Every two rules one object can break together, but those where one is
@@ -590,7 +612,10 @@ def build_bad():
     cases = []
     named = {}
     for name, rec, fn, want in bad_specs():
-        obj = mutate(rec, fn)
+        text = raw_text(name, json.dumps(mutate(rec, fn), separators=(",", ":")))
+        require(canon.PRINTABLE.fullmatch(text), f"{name}: printable")
+        # The reference checks the text the vector holds.
+        obj = json.loads(text)
         found = profile.check(obj, TABLE)
         require(found == want, f"{name}: problems {found}, not {want}")
         require(found == sorted(found, key=lambda p: (profile.RULES.index(p[0]), p[1].encode())), f"{name}: order")
@@ -601,8 +626,6 @@ def build_bad():
         for rule in profile.RULES:
             require(profile.check(obj, TABLE, without=rule) == [p for p in found if p[0] != rule],
                     f"{name}: leaving out {rule} drops only its reports")
-        text = json.dumps(obj, separators=(",", ":"))
-        require(canon.PRINTABLE.fullmatch(text), f"{name}: printable")
         named[name] = obj
         cases.append({"name": name, "input": {"object": text},
                       "expect": {"problems": [{"error": c, "where": w} for c, w in found]}})
