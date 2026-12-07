@@ -1061,6 +1061,91 @@
       }
     },
     {
+      "name": "U20-array-trailing-comma",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[\"a\",]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[\"a\",]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-array-closed-by-brace",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[\"a\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[\"a\"}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-empty-array-closed-by-brace",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "[}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "[}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-empty-object-closed-by-bracket",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{]"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{]",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
+      "name": "U20-lone-surrogate-in-key",
+      "input": {
+        "parts": [
+          {
+            "form": "json",
+            "text": "{\"\\ud800\": \"v\"}"
+          }
+        ]
+      },
+      "expect": {
+        "view": "{\"\\ud800\": \"v\"}",
+        "without": {
+          "bytes-if-unparsed": ""
+        }
+      }
+    },
+    {
       "name": "U20-short-literal",
       "input": {
         "parts": [

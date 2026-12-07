@@ -703,6 +703,13 @@ new = "b'0' => i = digits(b, i),"
 test = { package = "pneuma-match", target = "vectors", name = "every_text_view_case" }
 
 [[mutant]]
+name = "matching: a JSON array may close with a brace"
+file = "crates/pneuma-match/src/json.rs"
+old = "(Some(Container::Array), b']') => {"
+new = "(Some(Container::Array), b']' | b'}') => {"
+test = { package = "pneuma-match", target = "vectors", name = "every_text_view_case" }
+
+[[mutant]]
 name = "matching: the view's pieces are joined by a space"
 file = "crates/pneuma-match/src/view.rs"
 old = '"\n"'

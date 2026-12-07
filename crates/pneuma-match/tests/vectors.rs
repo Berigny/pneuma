@@ -264,7 +264,7 @@ fn every_citation_case() {
 #[test]
 fn every_text_view_case() {
     let all = cases("text-view.json");
-    assert_eq!(all.len(), 73);
+    assert_eq!(all.len(), 78);
     let rules: Vec<&str> = ViewRule::ALL.iter().map(|r| r.name()).collect();
     for case in &all {
         let n = name(case);

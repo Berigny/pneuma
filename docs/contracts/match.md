@@ -118,7 +118,7 @@ The text view is what term ids and quote spans both read (foundation 3.3). `text
 
 ### 4.2 The JSON a part is read as
 
-A JSON part is read as RFC 8259 says, and nothing looser: one value, with only RFC 8259's whitespace (space, tab, LF, CR) around it and between its tokens; strings with RFC 8259's escapes only, and a surrogate escape only as half of a pair; numbers by RFC 8259's grammar; `true`, `false` and `null` in lowercase. So a byte order mark, a comment, a trailing comma, single quotes, `NaN`, a leading zero, a raw control character in a string, a lone surrogate escape and text after the value each make a part that does not parse (U20). There is no limit on size or nesting beyond the input's (U21, `U22-deep-nesting`), numbers are read by their grammar and never as values, so any length or exponent parses (`U22-huge-numbers`), and a key repeated in one object is read each time, in document order (`U22-repeated-key`).
+A JSON part is read as RFC 8259 says, and nothing looser: one value, with only RFC 8259's whitespace (space, tab, LF, CR) around it and between its tokens; strings with RFC 8259's escapes only, and a surrogate escape only as half of a pair; numbers by RFC 8259's grammar; `true`, `false` and `null` in lowercase. So a byte order mark, a comment, a trailing comma in an object or an array, single quotes, `NaN`, a leading zero, a raw control character in a string, a lone surrogate escape in a value or a key, a container closed by the other kind's bracket and text after the value each make a part that does not parse (U20). There is no limit on size or nesting beyond the input's (U21, `U22-deep-nesting`), numbers are read by their grammar and never as values, so any length or exponent parses (`U22-huge-numbers`), and a key repeated in one object is read each time, in document order (`U22-repeated-key`).
 
 ### 4.3 Pieces and the join
 
@@ -261,7 +261,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | U17 | An array of numbers; nested arrays; `true`, `false` and `null`; numbers beside strings | String values only |
 | U18 | Escapes: `\n`, `\u00e9`, hex in capitals, a surrogate pair, the short escapes, `\r\n`, an escaped key | Decoded |
 | U19 | No string value: a number, `true`, `null`, an empty object, an empty array, nested empty containers, a JSON part between two texts | No piece |
-| U20 | A part declared JSON that does not parse: 37 ways, among them a trailing comma, a byte order mark, lone surrogates, `NaN`, a comment, a leading zero, raw control characters, a form feed or no-break space as whitespace, a missing colon or comma, text after the value, empty | Its bytes as one piece |
+| U20 | A part declared JSON that does not parse: 39 ways, among them a trailing comma in an object and in an array, a byte order mark, lone surrogates in a value and in a key, `NaN`, a comment, a leading zero, raw control characters, a form feed or no-break space as whitespace, a missing colon or comma, an object closed by `]` and an array, empty or not, by `}`, an empty object closed by `]`, text after the value, empty | Its bytes as one piece |
 | U21 | A string of 150,000 characters | Every word: 30,000 |
 | U22 | A repeated key, 10,000 levels of nesting, numbers beyond any float, every whitespace, a top-level string, empty strings, an empty key and value, raw non-ASCII, a raw U+007F | Each string value and nothing more |
 | U23 | A turn's parts: a text, a tool call and its result; a part that does not parse between two that do | The pieces in part order |
@@ -328,7 +328,7 @@ Word boundaries and words have no rule of this crate's to remove: they are Unico
 
 ### Hand list
 
-Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.2 adds these to `tools/hand_mutants.toml`, each named `matching: ...`:
+Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.2 adds the first seven to `tools/hand_mutants.toml`, and the review of F3.2 the last, each named `matching: ...`:
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
@@ -337,10 +337,11 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 | `crates/pneuma-match/src/cite.rs` | an id's digits, `b'a'..=b'f'` | `b'a'..=b'e'` | `vectors::every_citation_case` (`U12-alone`) |
 | `crates/pneuma-match/src/json.rs` | RFC 8259's whitespace | with form feed | `vectors::every_text_view_case` (`U20-form-feed`) |
 | `crates/pneuma-match/src/json.rs` | a number's `0`, alone | followed by digits | `vectors::every_text_view_case` (`U20-leading-zero`) |
+| `crates/pneuma-match/src/json.rs` | an array closed by `]` | by `]` or `}` | `vectors::every_text_view_case` (`U20-array-closed-by-brace`) |
 | `crates/pneuma-match/src/view.rs` | the join, LF | a space | `vectors::every_text_view_case` (`U15-two-texts`) |
 | `rules/evidence.toml` | `compare_norm` with `collapse-u0020` | without it | `vectors::the_evidence_sets_lists_are_accepted` |
 
-`tools/hand_mutants.py matching` killed all seven on 2026-12-07 at F3.2, before and after the JSON walk's loops became counts (below).
+`tools/hand_mutants.py matching` killed all seven on 2026-12-07 at F3.2, before and after the JSON walk's loops became counts (below), and the eighth on 2026-12-07 in the review's fixes.
 
 ### cargo-mutants
 
@@ -354,7 +355,7 @@ The first run, on 2026-12-07 with cargo-mutants 27.1.0, missed one mutant and ti
 
 ## How this was checked
 
-- `python3 tools/make_match_vectors.py` checks Unicode's file, asserts everything the Files table lists and writes 2,137 cases in six files, in under a second.
+- `python3 tools/make_match_vectors.py` checks Unicode's file, asserts everything the Files table lists and writes 2,142 cases in six files, in under a second.
 - `tools/ref/tests/test_match.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 8 records.
 - The crate's tests read every case of the six files and check every `without` outcome; `tests/contract.rs` checks section 2.1's table and the Ablation and Code tables against the crate's `ALL` lists; `tests/props.rs` runs section 5's properties; `tests/lint.rs` runs section 6's guard. `tools/hand_mutants.py matching` and `cargo mutants -p pneuma-match` ran as "Mutants" records.
