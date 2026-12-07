@@ -687,6 +687,11 @@ LINT_CASES = [
                              conflicts=[functional("one-p", "p", [0]), pair("pq", "p", "q", (0, 1), (0, 1))],
                              outranks=ranks(("ra", "rb")), enums=(THING, CHOICE)),
      [("overturn-reads-model-writable", "overturn:oh")]),
+    # An overturn condition that reads a checked atom beside one a model can
+    # write still reads what a model can write.
+    ("L10-mixed", ruleset("l10", given("a") + given("b", origin="inferred", writable=True) + derived("p"),
+                          [rule("r1", ["p", "?t"], ["a", "?t"])], [overturn("o1", ["r1"], ["b", "?t"], ["a", "?t"])]),
+     [("overturn-reads-model-writable", "overturn:o1")]),
     ("L11", ruleset("l11", BASE, [rule("rp", ["p", "?t"], ["a", "?t"]), rule("rq", ["q", "?t"], ["p", "?t"])],
                     conflicts=[pair("pq", "p", "q")], outranks=ranks(("rp", "rq"))),
      [("conflict-across-stages", "conflict:pq")]),

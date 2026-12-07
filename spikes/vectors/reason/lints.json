@@ -537,6 +537,36 @@
       }
     },
     {
+      "name": "L10-mixed",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l10/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"r1\"], body = [[\"b\", \"?t\"], [\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "overturn-reads-model-writable",
+            "part": "overturn:o1"
+          }
+        ]
+      }
+    },
+    {
       "name": "L11",
       "input": {
         "rules": [
