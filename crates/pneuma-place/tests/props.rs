@@ -147,7 +147,7 @@ fn any_band_input() -> impl Strategy<Value = (u64, Cover, Vec<Cover>)> {
 }
 
 /// A seeded shuffle's order: order[j] is the index, in the list given, of
-/// the sibling now at j.
+/// the item now at j.
 fn shuffled_order(len: usize, seed: u64) -> Vec<usize> {
     let mut order: Vec<usize> = (0..len).collect();
     let mut s = seed;
@@ -349,7 +349,12 @@ proptest! {
     fn the_totals_never_depend_on_record_order(
         places in proptest::collection::vec(placed(), 0..8),
         open in open(),
+        seed in any::<u64>(),
     ) {
+        let order = shuffled_order(places.len(), seed);
+        let shuffled: Vec<DefaultPlace> = order.iter().map(|&i| places[i].clone()).collect();
+        prop_assert_eq!(unmet_pairs(&shuffled, &open), unmet_pairs(&places, &open));
+        prop_assert_eq!(uncovered(&shuffled, &open), uncovered(&places, &open));
         let mut reversed = places.clone();
         reversed.reverse();
         prop_assert_eq!(unmet_pairs(&reversed, &open), unmet_pairs(&places, &open));

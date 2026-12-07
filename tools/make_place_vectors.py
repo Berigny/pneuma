@@ -653,6 +653,15 @@ def draft_reaches_four_modes():
                     f"the draft gives {part} a mode it should not")
 
 
+def orders(items, rng):
+    """Foundation 2.5's shuffle: every order of up to 8 items, and beyond
+    that 2,000 seeded ones."""
+    items = list(items)
+    if len(items) <= 8:
+        return itertools.permutations(items)
+    return (rng.sample(items, len(items)) for _ in range(2000))
+
+
 def properties(defaults, counts):
     """The contract's properties (section 6), over the vectors and over
     seeded random records."""
@@ -663,9 +672,7 @@ def properties(defaults, counts):
         i = case["input"]
         tl, o, parts = place.TypeList(i["types"]), place.parse_open(i["open"]), read_parts(i["parts"])
         base = place.default_place(parts, o, tl)
-        orders = itertools.permutations(parts) if len(parts) <= 8 else (rng.sample(parts, len(parts))
-                                                                         for _ in range(200))
-        for order in orders:
+        for order in orders(parts, rng):
             require(place.default_place(list(order), o, tl) == base, f"{case['name']}: the order of the parts")
         given = place.part_modes(parts, tl)
         require(all(place.evidences(base, m) for m in given), f"{case['name']}: a given mode not evidenced")
@@ -689,8 +696,8 @@ def properties(defaults, counts):
         i = case["input"]
         places = [place.Placed.read(r) for r in i["places"]]
         o = place.parse_open(i["open"])
-        for _ in range(8):
-            shuffled = rng.sample(places, len(places))
+        for shuffled in orders(places, rng):
+            shuffled = list(shuffled)
             require(place.unmet_pairs(shuffled, o) == place.unmet_pairs(places, o)
                     and place.uncovered(shuffled, o) == place.uncovered(places, o), f"{case['name']}: order")
 
@@ -720,9 +727,7 @@ def band_properties(bands_file):
 
     def check(c, parent, sibs, where):
         base = band_outcome(c, parent, sibs)
-        orders = (itertools.permutations(range(len(sibs))) if len(sibs) <= 6
-                  else (rng.sample(range(len(sibs)), len(sibs)) for _ in range(200)))
-        for order in orders:
+        for order in orders(range(len(sibs)), rng):
             got = band_outcome(c, parent, [sibs[i] for i in order])
             want = base if isinstance(base, str) else permuted(base, order)
             require(got == want, f"{where}: siblings in the order {order}")

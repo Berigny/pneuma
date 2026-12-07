@@ -200,7 +200,7 @@ The thresholds are design 8's, uncalibrated: 4/5 and 1/5, held as the crate's co
 
 ## 6. Properties
 
-The generator asserts these over every case and, for the counts and the bands, over 2,000 seeded random records and 2,000 seeded random covers; `tests/props.rs` checks them with `proptest`, 512 cases each, and adds that an accepted type list gives the same modes whatever order its entries come in (reading 9):
+The generator asserts these over every case and, for the counts and the bands, over 2,000 seeded random records and 2,000 seeded random covers; `tests/props.rs` checks them with `proptest`, 512 cases each, and adds that an accepted type list gives the same modes whatever order its entries come in (reading 9). Where a property is about order, the generator tries every order of up to 8 parts, records or siblings, and 2,000 seeded orders of more (foundation 2.5); `tests/props.rs` tries a seeded shuffle of each, and the reverse of the parts, records and accepted siblings:
 
 - The default place never depends on the order of the parts (foundation 3.3; P12).
 - A default evidences every mode its parts give, and its place is open.
@@ -209,7 +209,7 @@ The generator asserts these over every case and, for the counts and the bands, o
 - Adding an "also" mode opposite one of the place's modes never changes whether a record is unmet.
 - An unmet record is uncovered.
 - The totals never depend on the order of the records.
-- The bands never depend on the order of the siblings: any order gives the same bands, each index moved with its sibling, and the same refusal (foundation 3.3; P46). The generator tries every order of each case's siblings.
+- The bands never depend on the order of the siblings: any order gives the same bands, each index moved with its sibling, and the same refusal (foundation 3.3; P46).
 - The bands come in section 5.3's order, then sibling order, each once; `same-as` and `refinement-of` never name one sibling, and neither stands beside `exclusive`.
 - "Same as" is mutual: C is the same as sibling X exactly when X, as a candidate, is the same as C as its sibling.
 - An empty candidate holds no band.
