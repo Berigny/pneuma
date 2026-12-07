@@ -4,14 +4,17 @@ import copy
 import unittest
 
 import make_decide_vectors as gen
-from ref import ROOT, decide, reason
+import make_grades_vectors as grades_gen
+from ref import ROOT, decide, grades, reason
 
 CONTRACT = ROOT / "docs" / "contracts" / "decide.md"
 BUILT = {}
 R, R2, P1, P2, MODEL1, A1 = gen.R, gen.R2, gen.P1, gen.P2, gen.MODEL1, gen.A1
 X, X2, Y, Y2, CR, W1, W2, N1 = gen.X, gen.X2, gen.Y, gen.Y2, gen.CR, gen.W1, gen.W2, gen.N1
 S1, S2, S3 = gen.S1, gen.S2, gen.S3
+SUP, SUP2, NOTE, NOTE2, T, T2, K1, K2 = gen.SUP, gen.SUP2, gen.NOTE, gen.NOTE2, gen.T, gen.T2, gen.K1, gen.K2
 EVIDENCE = decide.load("evidence")
+STANDING = decide.load("standing")
 
 
 def build():
@@ -325,10 +328,183 @@ class EvidenceDecisionTest(unittest.TestCase):
         self.assertEqual(out["decision"]["items"], [])
 
 
+def standing_facts_of(b):
+    return {tuple(a) for a in decide.standing_facts(b)}
+
+
+class StandingFactsTest(unittest.TestCase):
+    def test_each_fact_of_section_5_2(self):
+        b = gen.st_batch([gen.st_turn(T, 4, gen.THIN), gen.st_turn(T2, 5), gen.st_note(NOTE, 6, session=S1),
+                          gen.st_sup(SUP, 8, T2)],
+                         [gen.contra(K1, 7, NOTE, T)], [gen.retract(9, K1), gen.retract(10, SUP)],
+                         [gen.taint(S1, 3)])
+        self.assertEqual(standing_facts_of(b), {
+            ("supersedes", SUP, T2),
+            ("contradicts", NOTE, T),
+            ("maker_established", NOTE),
+            ("maker_established", SUP),
+            ("tainted", NOTE),
+            ("retracted", NOTE, T),
+            ("retracted", SUP, T2),
+            ("thin", T),
+        })
+        given = {p.name for p in STANDING.predicates if p.given}
+        self.assertEqual({a[0] for a in standing_facts_of(b)}, given)
+
+    def test_the_maker_s_own_count_is_its_copies_and_attaches(self):
+        def established(c):
+            b = gen.st_batch([gen.st_turn(T, 5), gen.st_sup(SUP, 8, T, c)])
+            return ("maker_established", SUP) in standing_facts_of(b)
+
+        self.assertFalse(established(gen.UNLIFTED))
+        self.assertFalse(established(gen.with_counts(gen.UNLIFTED, copy=1)))
+        self.assertFalse(established(gen.with_counts(gen.UNLIFTED, attach=1)))
+        self.assertTrue(established(gen.with_counts(gen.UNLIFTED, copy=1, attach=1)))
+        self.assertTrue(established(gen.with_counts(gen.UNLIFTED, copy=2)))
+        self.assertFalse(established(gen.THIN_MAKER))
+        # Three link items, as every Established count needs.
+        self.assertFalse(established(gen.counts(4, 2, 1, copy=1, attach=1)))
+        rec = decide.standing_records(gen.st_batch([gen.st_sup(SUP, 8, T, gen.UNLIFTED), gen.st_turn(T, 5)]))[SUP]
+        self.assertEqual(decide.graded(rec), ("established", "established"))
+        self.assertNotIn(decide.maker_grade(rec), ("established", "durable"))
+
+    def test_maker_established_for_makers_only(self):
+        b = gen.st_batch([gen.st_turn(T, 5), gen.st_note(NOTE, 6), gen.st_sup(SUP, 8, T)])
+        got = standing_facts_of(b)
+        self.assertIn(("maker_established", SUP), got)
+        self.assertNotIn(("maker_established", NOTE), got)
+        self.assertNotIn(("maker_established", T), got)
+
+    def test_thin_for_every_record_counted_and_capped(self):
+        b = gen.st_batch([gen.st_turn(T, 4, gen.THIN), gen.st_turn(T2, 5),
+                          gen.st_note(NOTE, 6, gen.CAPPED_ESTABLISHED, cap=True),
+                          gen.st_note(NOTE2, 7, gen.CAPPED_ESTABLISHED), gen.st_sup(SUP, 8, T, gen.THIN_MAKER)])
+        thin = {a[1] for a in standing_facts_of(b) if a[0] == "thin"}
+        self.assertEqual(thin, {T, NOTE, SUP})
+
+    def test_taint_from_an_earlier_seq_of_the_session(self):
+        for seq, session, tainted in ((6, S1, True), (9, S1, False), (6, S3, False)):
+            with self.subTest(seq=seq, session=session):
+                b = gen.st_batch([gen.st_turn(T, 5), gen.st_sup(SUP, 8, T, session=S1)],
+                                 taints=[gen.taint(session, seq)])
+                self.assertEqual(("tainted", SUP) in standing_facts_of(b), tainted)
+        b = gen.st_batch([gen.st_turn(T, 5), gen.st_sup(SUP, 8, T)], taints=[gen.taint(S2, 3)])
+        self.assertIn(("tainted", T), standing_facts_of(b))
+        self.assertNotIn(("tainted", SUP), standing_facts_of(b))
+
+    def test_thin_fact_under_the_three_readings(self):
+        self.assertEqual(decide.READINGS, grades_gen.READINGS)
+        for counted, cap, want in (("established", True, (True, False, False)), ("thin", True, (True, True, False)),
+                                   ("thin", False, (True, True, True)), ("established", False, (False,) * 3),
+                                   ("collapsed", True, (False,) * 3)):
+            capped = grades.final_grade(counted, {"cap": cap, "demoted": False, "disputed": False})["capped"]
+            with self.subTest(counted=counted, cap=cap):
+                self.assertEqual(tuple(decide.thin_fact(counted, capped, cap, r) for r in decide.READINGS), want)
+        with self.assertRaises(ValueError):
+            decide.thin_fact("thin", "thin", False, "strict")
+
+    def test_a_stricter_reading_drops_the_capped_mark(self):
+        b = gen.st_batch([gen.st_note(T, 5, gen.CAPPED_ESTABLISHED, cap=True), gen.st_note(NOTE, 6)],
+                         [gen.contra(K1, 7, NOTE, T)])
+        self.assertIn(["disputed", T], decide.decide_standing(b)["run"]["held"])
+        out = decide.decide_standing(b, reading="lowest-level")
+        self.assertNotIn(["thin", T], out["facts"])
+        self.assertEqual(out["decision"]["contradictions"][0]["state"], "stands")
+        self.assertEqual(out["run"]["held"], [["contradiction_stands", NOTE, T]])
+
+
+class StandingRefusalTest(unittest.TestCase):
+    def test_every_code_is_some_case_s(self):
+        codes = {c for _, _, problems in gen.STANDING_REFUSALS for c, _ in problems}
+        self.assertEqual(codes, set(gen.STANDING_ERRORS))
+        self.assertLess(codes, set(decide.ERRORS))
+
+    def test_each_refusal_lists_its_problems(self):
+        for name, edit, problems in gen.STANDING_REFUSALS:
+            with self.subTest(name):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.standing_facts(gen.w10_changed(edit))
+                self.assertEqual(caught.exception.problems, problems)
+
+    def test_the_base_batch_is_accepted(self):
+        self.assertTrue(decide.standing_facts(gen.w10()))
+
+    def test_a_refused_batch_runs_nothing(self):
+        with self.assertRaises(decide.BuildError):
+            decide.decide_standing(gen.w10_changed(lambda b: b.update(read_seq="1")))
+
+    def test_values_that_are_not_their_form(self):
+        for value in (None, [], "x", 3):
+            with self.subTest(value=value):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.standing_facts(value)
+                self.assertEqual(caught.exception.problems, [("bad-input", "")])
+        b = gen.w10()
+        b.update(records={}, contradictions="x", retractions=[[]], taints=[{}])
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.standing_facts(b)
+        self.assertEqual(caught.exception.problems, [
+            ("bad-input", "/records"), ("bad-input", "/contradictions"), ("bad-input", "/retractions/0"),
+            ("bad-input", "/taints/0/session"), ("bad-input", "/taints/0/seq"), ("bad-input", "/taints/0/source")])
+
+    def test_counts_that_are_not_their_form(self):
+        for value in ("x", ["1"], 1, None):
+            with self.subTest(value=value):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.standing_facts(gen.w10_changed(lambda b: b["records"][0].update(counts=value)))
+                self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts")])
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.standing_facts(gen.w10_changed(lambda b: b["records"][0]["counts"].update(truth=1)))
+        self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts/truth")])
+        top = str(grades.MAX_COUNT)
+        self.assertTrue(decide.standing_facts(gen.w10_changed(
+            lambda b: b["records"][0]["counts"].update(setting="0", open=top, intact=top))))
+        # Care is one count, so its members together stay within one.
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.standing_facts(gen.w10_changed(lambda b: b["records"][0]["counts"].update(open=top)))
+        self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts")])
+
+    def test_a_bad_contradiction_is_still_a_claim(self):
+        # A contradiction with a bad note keeps its id, so its retraction is not unknown beside it.
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.standing_facts(gen.w10_changed(lambda b: b["contradictions"][0].update(note=T2),
+                                                  lambda b: b["retractions"].append(gen.retract(10, K1))))
+        self.assertEqual(caught.exception.problems, [("bad-input", "/contradictions/0/note")])
+
+
+class StandingDecisionTest(unittest.TestCase):
+    def test_states_by_fate(self):
+        b = gen.st_batch([gen.st_turn(T, 4, gen.THIN), gen.st_turn(T2, 5), gen.st_note(NOTE, 6, session=S1),
+                          gen.st_note(NOTE2, 7, gen.THIN_MAKER), gen.st_sup(SUP, 10, T2)],
+                         [gen.contra(K1, 8, NOTE, T), gen.contra(K2, 9, NOTE2, T)], [gen.retract(11, K1)],
+                         [gen.taint(S1, 3)])
+        d = decide.decide_standing(b)["decision"]
+        self.assertEqual(d["set"]["id"], "pneuma-rules-standing/0")
+        self.assertEqual(d["supersessions"], [{"supersession": SUP, "target": T2, "state": "stands", "by": []}])
+        self.assertEqual(d["contradictions"], [
+            {"contradiction": K1, "note": NOTE, "target": T, "state": "refused", "by": ["retracted", "tainted"]},
+            {"contradiction": K2, "note": NOTE2, "target": T, "state": "not-established", "by": []}])
+
+    def test_each_record_s_standing(self):
+        b = gen.st_batch([gen.st_turn(T, 5, gen.THIN), gen.st_note(NOTE, 6, gen.CAPPED_THIN, cap=True),
+                          gen.st_sup(SUP2, 8, T)], [gen.contra(K1, 7, NOTE, T)])
+        self.assertEqual(decide.decide_standing(b)["decision"]["records"], [
+            {"record": SUP2, "cap": False, "demoted": False, "disputed": False},
+            {"record": NOTE, "cap": True, "demoted": False, "disputed": False},
+            {"record": T, "cap": False, "demoted": True, "disputed": False}])
+
+    def test_supersessions_and_contradictions_in_log_order(self):
+        b = gen.st_batch([gen.st_turn(T, 4), gen.st_note(NOTE, 5), gen.st_sup(SUP2, 6, T), gen.st_sup(SUP, 9, T)],
+                         [gen.contra(K2, 7, NOTE, T)])
+        d = decide.decide_standing(b)["decision"]
+        self.assertEqual([x["supersession"] for x in d["supersessions"]], [SUP2, SUP])
+        self.assertEqual([x["contradiction"] for x in d["contradictions"]], [K2])
+
+
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
-        self.assertEqual(list(files), ["place.json", "evidence.json"])
+        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 20)
@@ -339,6 +515,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
         self.assertEqual(len(cases), 81)
+        cases = files["standing.json"]["cases"]
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 25)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 33)
+        self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
+        self.assertEqual(len(cases), 59)
 
     def test_v9_is_v1(self):
         cases = {c["name"]: c for c in build()["evidence.json"]["cases"]}
@@ -356,6 +537,25 @@ class GeneratorTest(unittest.TestCase):
                 gen.build_evidence()
         finally:
             gen.EVIDENCE_CASES[:] = saved
+
+    def test_a_wrong_standing_fails_the_build(self):
+        saved = copy.deepcopy(gen.STANDING_CASES)
+        try:
+            name, about, b, why_not, sups, contras, marks, finals = gen.STANDING_CASES[0]
+            gen.STANDING_CASES[0] = (name, about, b, why_not, sups, contras, marks, {T: ("established", "thin")})
+            with self.assertRaises(gen.Failed):
+                gen.build_standing()
+        finally:
+            gen.STANDING_CASES[:] = saved
+
+    def test_a_switch_unlike_the_grades_one_fails_the_build(self):
+        saved = grades_gen.thin_fact
+        try:
+            grades_gen.thin_fact = lambda counted, capped, cap, reading="default": counted == "thin"
+            with self.assertRaises(gen.Failed):
+                gen.build_standing()
+        finally:
+            grades_gen.thin_fact = saved
 
     def test_p6_is_p3(self):
         cases = {c["name"]: c for c in build()["place.json"]["cases"]}
@@ -401,8 +601,10 @@ class GeneratorTest(unittest.TestCase):
             "the evidence code table missing": ("| Evidence code |", "| Evidence error |"),
             "an evidence fact dropped": ("| `repeat_path` | reply, copy |", "| `path_repeat` | reply, copy |"),
             "the evidence fact table missing": ("| Evidence fact |", "| Evidence atom |"),
-            "outcomes out of order": ("| `refused` | Overturned, `by` naming every",
-                                      "| `overturned` | Overturned, `by` naming every"),
+            "outcomes out of order": ("| `refused` | Overturned, `by` naming every overturn condition that matched "
+                                      "| V3 |",
+                                      "| `overturned` | Overturned, `by` naming every overturn condition that "
+                                      "matched | V3 |"),
             "an outcome whose case does not give it": ("| `outranked` | Outranked, `by` naming the rules that "
                                                        "outranked it: an id beside a quote of the same record | "
                                                        "V1-and-id |",
@@ -414,6 +616,24 @@ class GeneratorTest(unittest.TestCase):
                                                             "| `overturn:tainted` | V4 |"),
             "an evidence part dropped": ("| `rule:copy-witnesses` | V7 | none |\n", ""),
             "the evidence part table missing": ("| Evidence part |", "| Evidence piece |"),
+            "a standing code dropped": ("| `unknown-claim` | A retraction of no supersession",
+                                        "| `unknown-retraction` | A retraction of no supersession"),
+            "a standing code whose case gives another": ("| W10-after-read |", "| W10-repeated-seq |"),
+            "the standing code table missing": ("| Standing code |", "| Standing error |"),
+            "a standing fact dropped": ("| `maker_established` | maker |", "| `maker_counted` | maker |"),
+            "the standing fact table missing": ("| Standing fact |", "| Standing atom |"),
+            "standing states out of order": ("| `not-established` | No candidate", "| `unestablished` | No candidate"),
+            "a standing state whose case does not give it": ("matched, `tainted` and `retracted` | W8 |",
+                                                             "matched, `tainted` and `retracted` | W1 |"),
+            "the standing state table missing": ("| Standing state |", "| Standing fate |"),
+            "a stricter reading's grade changed": ("| `W5-capped-thin` | `disputed` | `disputed` | `thin` |",
+                                                   "| `W5-capped-thin` | `disputed` | `thin` | `thin` |"),
+            "a stricter reading's case dropped": ("| `W5-capped` | `disputed` | `thin` | `thin` |\n", ""),
+            "the standing case table missing": ("| Standing case |", "| Standing reading |"),
+            "a standing part whose case does not change": ("| `overturn:retracted` | W3 |",
+                                                           "| `overturn:retracted` | W8 |"),
+            "a standing part dropped": ("| `rule:demote` | W1 | none |\n", ""),
+            "the standing part table missing": ("| Standing part |", "| Standing piece |"),
         }
         for what, (old, new) in plants.items():
             with self.subTest(what):

@@ -37,13 +37,26 @@ The evidence set (section 4):
                                   items each record gains, read from a run
     decide_evidence(batch)        all three at once
 
+The standing set (section 5):
+
+    standing_facts(batch, rd)     the facts the standing set reads, thin(t)
+                                  under one reading of question 5's sixth
+    thin_fact(counted, capped,    that reading's switch (grades.md, 4.4)
+              cap, reading)
+    graded(rec), maker_grade(rec) a record's counted and capped grades, and
+                                  a maker's own count for its standing
+    standing_decision(cs, b, r)   each supersession's and contradiction's
+                                  state and each record's standing, read
+                                  from a run
+    decide_standing(batch)        all three at once
+
 Every check is explicit, never `assert`, so `python3 -O` keeps them.
 """
 
 import re
 from dataclasses import replace
 
-from . import ROOT, place, reason
+from . import ROOT, grades, place, reason
 
 # The sets under rules/, in the order foundation 3.3 lists them.
 SETS = ("place", "evidence", "standing", "recall", "links", "decay")
@@ -846,4 +859,330 @@ def decide_evidence(batch, cs=None, why_not=()):
     if why_not:
         out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
     out["decision"] = evidence_decision(cs, batch, r)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 5. The standing set
+
+
+STANDING_BATCH = ("read_seq", "records", "contradictions", "retractions", "taints")
+STANDING_RECORD = ("id", "seq", "kind", "target", "session", "cap", "counts")
+# A record's counts as of the run's seq (section 5.1): the three factors
+# besides care, then care by the act or fact that gives it. Design 5's
+# reuse is two acts here, opening and attaching, since the standing test
+# counts one and not the other (reading 30).
+COUNTS = ("intact", "linked", "truth", "setting", "next-prompt", "copy", "open", "attach",
+          "quoted-later-citation")
+CARE = COUNTS[3:]
+# The care a maker's standing counts: the person's own acts on it, copying
+# it and attaching it to a prompt (design 5). Every maker is model-written
+# (reading 29).
+OWN_CARE = ("copy", "attach")
+# A supersession's or contradiction's state (section 5.4), in the order of
+# the contract's table.
+STANDINGS = ("stands", "refused", "not-established")
+# Question 5's sixth reading, the default, and the two stricter readings
+# grades.md, section 4.4, names beside it.
+READINGS = ("default", "lowest-level", "cap-wins")
+
+
+def _grade_of(counts, care):
+    """The counted grade of counts whose care is the sum of the care
+    members named."""
+    return grades.counted_grade(grades.levels({"intact": counts["intact"], "linked": counts["linked"],
+                                               "truth": counts["truth"],
+                                               "care": sum(counts[k] for k in care)}))
+
+
+def graded(rec):
+    """A record's counted grade, every care member counted, and its grade
+    after the model-written cap: (counted, capped)."""
+    counted = _grade_of(rec["counts"], CARE)
+    capped = grades.final_grade(counted, {"cap": rec["cap"], "demoted": False, "disputed": False})["capped"]
+    return counted, capped
+
+
+def maker_grade(rec):
+    """A maker's own count for its standing (section 5.2): its counted
+    grade with care from the person's copies and attaches alone, read from
+    the counts as of the run's seq, before any demotion."""
+    return _grade_of(rec["counts"], OWN_CARE)
+
+
+def thin_fact(counted, capped, cap, reading="default"):
+    """Whether plain code writes thin(t) for a record: the one switch of
+    question 5's sixth reading (grades.md, section 4.4). default: its grade
+    counted and capped is Thin, so a capped record can be marked.
+    lowest-level: its lowest level is 1, read before the cap. cap-wins: as
+    in DSS, the cap wins, so a record still capped is never marked."""
+    if reading == "default":
+        return capped == "thin"
+    if reading == "lowest-level":
+        return counted == "thin"
+    if reading == "cap-wins":
+        return counted == "thin" and not cap
+    raise ValueError(f"{reading!r} is not one of {READINGS}")
+
+
+def _read_standing(batch):
+    """The batch, checked (section 5.1): (records by id, contradictions by
+    id, retractions, taints). Raises BuildError with every problem, in
+    reading order: the batch's members in STANDING_BATCH's order, each list
+    in its order, and within each object its unknown members, then its
+    missing ones, then each member's own problems, a problem that compares
+    two entries coming after both."""
+    sources = tool_kinds(_evidence_set()) + [RECEIVED]
+    problems = []
+    if not _members(problems, batch, STANDING_BATCH, (), ""):
+        raise BuildError(problems)
+
+    def member(value, name, at, read):
+        return read(value[name], at + pointer(name)) if name in value else None
+
+    read = member(batch, "read_seq", "", lambda v, at: seq_of(problems, v, at))
+    ids, seqs = set(), set()
+
+    def new_id(value, at):
+        rid = record_id(problems, value, at)
+        if rid is None:
+            return None
+        if rid in ids:
+            problems.append(("repeated-id", at))
+            return None
+        ids.add(rid)
+        return rid
+
+    def new_seq(value, at):
+        s = seq_of(problems, value, at)
+        if s is None:
+            return None
+        if s in seqs:
+            problems.append(("repeated-seq", at))
+        if read is not None and s > read:
+            problems.append(("after-read", at))
+        seqs.add(s)
+        return s
+
+    def one_of(choices):
+        def read_one(value, at):
+            if isinstance(value, str) and value in choices:
+                return value
+            problems.append(("bad-input", at))
+            return None
+        return read_one
+
+    def a_flag(value, at):
+        if isinstance(value, bool):
+            return value
+        problems.append(("bad-input", at))
+        return None
+
+    def counts_of(value, at):
+        if not _members(problems, value, COUNTS, (), at):
+            return None
+        out = {}
+        for name in COUNTS:
+            if name not in value:
+                continue
+            n = seq_of(problems, value[name], at + pointer(name))
+            if n is not None and n > grades.MAX_COUNT:
+                problems.append(("bad-input", at + pointer(name)))
+                n = None
+            out[name] = n
+        if len(out) != len(COUNTS) or None in out.values():
+            return None
+        if sum(out[k] for k in CARE) > grades.MAX_COUNT:
+            # The care count is one count (grades.md, section 1.2).
+            problems.append(("bad-input", at))
+            return None
+        return out
+
+    records, targets = {}, []
+    for i, rec in enumerate(_list(problems, batch.get("records", []), "/records")):
+        at = pointer("records", i)
+        kind = rec.get("kind") if isinstance(rec, dict) else None
+        if kind == "turn":
+            required, optional = ("id", "seq", "kind", "session", "counts"), ()
+        elif kind == "supersession":
+            required, optional = ("id", "seq", "kind", "target", "cap", "counts"), ("session",)
+        elif kind in MODEL_KINDS:
+            required, optional = ("id", "seq", "kind", "cap", "counts"), ("session",)
+        else:
+            required, optional = ("id", "seq", "kind", "counts"), ("target", "session", "cap")
+        if not _members(problems, rec, required, optional, at):
+            continue
+        rid = member(rec, "id", at, new_id)
+        seq = member(rec, "seq", at, new_seq)
+        kind = member(rec, "kind", at, one_of(KINDS))
+        target = member(rec, "target", at, lambda v, w: record_id(problems, v, w))
+        if target is not None:
+            targets.append((rid, target, at + "/target"))
+        session = member(rec, "session", at, lambda v, w: session_key(problems, v, w))
+        cap = member(rec, "cap", at, a_flag)
+        counts = member(rec, "counts", at, counts_of)
+        if rid is not None:
+            records[rid] = {"seq": seq, "kind": kind, "target": target, "session": session, "cap": bool(cap),
+                            "counts": counts}
+    for rid, target, at in targets:
+        if target == rid:
+            problems.append(("bad-input", at))
+        elif target not in records:
+            problems.append(("unknown-record", at))
+    contradictions, pairs = {}, set()
+    for i, c in enumerate(_list(problems, batch.get("contradictions", []), "/contradictions")):
+        at = pointer("contradictions", i)
+        if not _members(problems, c, ("id", "seq", "note", "target"), (), at):
+            continue
+        cid = member(c, "id", at, new_id)
+        seq = member(c, "seq", at, new_seq)
+        note = member(c, "note", at, lambda v, w: record_id(problems, v, w))
+        if note is not None and note not in records:
+            problems.append(("unknown-record", at + "/note"))
+            note = None
+        elif note is not None and records[note]["kind"] != "note":
+            problems.append(("bad-input", at + "/note"))
+            note = None
+        target = member(c, "target", at, lambda v, w: record_id(problems, v, w))
+        if target is not None and target not in records:
+            problems.append(("unknown-record", at + "/target"))
+            target = None
+        elif target is not None and target == note:
+            problems.append(("bad-input", at + "/target"))
+            target = None
+        if None not in (note, target):
+            if (note, target) in pairs:
+                problems.append(("bad-input", at))
+            pairs.add((note, target))
+        if cid is not None:
+            contradictions[cid] = {"seq": seq, "note": note, "target": target}
+    retractions = []
+    for i, x in enumerate(_list(problems, batch.get("retractions", []), "/retractions")):
+        at = pointer("retractions", i)
+        if not _members(problems, x, ("seq", "of"), (), at):
+            continue
+        s = member(x, "seq", at, new_seq)
+        of = member(x, "of", at, lambda v, w: record_id(problems, v, w))
+        if of is None:
+            continue
+        if of in contradictions:
+            made = contradictions[of]["seq"]
+        elif of in records and records[of]["kind"] == "supersession":
+            made = records[of]["seq"]
+        else:
+            problems.append(("unknown-claim", at + "/of"))
+            continue
+        if s is not None and made is not None and s < made:
+            problems.append(("retraction-before-claim", at + "/seq"))
+        retractions.append(of)
+    taints = []
+    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
+        at = pointer("taints", i)
+        if not _members(problems, t, ("session", "seq", "source"), (), at):
+            continue
+        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
+        seq = member(t, "seq", at, new_seq)
+        member(t, "source", at, one_of(sources))
+        if None not in (s, seq):
+            taints.append((s, seq))
+    if problems:
+        raise BuildError(problems)
+    return records, contradictions, retractions, taints
+
+
+def standing_records(batch):
+    """The batch's records, read and checked as standing_facts reads them:
+    {id: {seq, kind, target, session, cap, counts}}, each count an integer.
+    Raises BuildError."""
+    return _read_standing(batch)[0]
+
+
+def _made(records, contradictions):
+    """Every supersession and contradiction of the batch, (id, maker,
+    target), in log order."""
+    out = [(rid, rid, rec["target"], rec["seq"]) for rid, rec in records.items() if rec["kind"] == "supersession"]
+    out += [(cid, c["note"], c["target"], c["seq"]) for cid, c in contradictions.items()]
+    return [(i, s, t) for i, s, t, _ in sorted(out, key=lambda m: m[3])]
+
+
+def standing_facts(batch, reading="default"):
+    """The facts the standing set reads for one recount (section 5.2),
+    sorted: each supersession and contradiction with its maker and target,
+    the makers whose own count is Established or better, taint, the
+    person's retractions, and the records whose grade counted and capped is
+    Thin. reading is grades.md 4.4's switch; only the default ships. Raises
+    BuildError."""
+    records, contradictions, retractions, taints = _read_standing(batch)
+    facts = set()
+    for rid, rec in records.items():
+        if rec["kind"] == "supersession":
+            facts.add(("supersedes", rid, rec["target"]))
+        if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
+            facts.add(("tainted", rid))
+        if thin_fact(*graded(rec), rec["cap"], reading):
+            facts.add(("thin", rid))
+    for c in contradictions.values():
+        facts.add(("contradicts", c["note"], c["target"]))
+    for _, maker, _ in _made(records, contradictions):
+        if maker_grade(records[maker]) in ("established", "durable"):
+            facts.add(("maker_established", maker))
+    for of in retractions:
+        if of in contradictions:
+            facts.add(("retracted", contradictions[of]["note"], contradictions[of]["target"]))
+        else:
+            facts.add(("retracted", of, records[of]["target"]))
+    return [list(a) for a in sorted(facts)]
+
+
+def _standing_of(r, rule, head):
+    """A supersession's or contradiction's state (section 5.4): its
+    candidate's fate in the run's trace, or not-established when the run
+    formed no candidate, since every supersession and contradiction gives
+    its fact and only its maker's count can be missing."""
+    found = [c for st in r.trace for c in st["candidates"] if c["rule"] == rule and c["head"] == list(head)]
+    if not found:
+        return {"state": "not-established", "by": []}
+    if len(found) != 1:
+        raise ValueError(f"{rule} has {len(found)} candidates for {head}")
+    fate = found[0]["fate"]
+    if fate == "held":
+        return {"state": "stands", "by": []}
+    if fate == "overturned":
+        return {"state": "refused", "by": list(found[0]["overturned_by"])}
+    raise ValueError(f"the standing set left {head} {fate}")
+
+
+def standing_decision(cs, batch, r):
+    """What a standing run decides (section 5.3): each supersession's and
+    contradiction's state, in log order, and each record's standing as
+    pneuma-grade's final grade takes it, {cap, demoted, disputed}, by id."""
+    records, contradictions, _, _ = _read_standing(batch)
+    held = set(r.held())
+    out = {"set": {"id": cs.id, "hash": cs.hash}, "supersessions": [], "contradictions": [], "records": []}
+    for made, maker, target in _made(records, contradictions):
+        if made in records:
+            out["supersessions"].append(dict({"supersession": made, "target": target},
+                                             **_standing_of(r, "supersession-stands",
+                                                            ("supersession_stands", maker, target))))
+        else:
+            out["contradictions"].append(dict({"contradiction": made, "note": maker, "target": target},
+                                              **_standing_of(r, "contradiction-stands",
+                                                             ("contradiction_stands", maker, target))))
+    for rid in sorted(records):
+        out["records"].append({"record": rid, "cap": records[rid]["cap"], "demoted": ("demoted", rid) in held,
+                               "disputed": ("disputed", rid) in held})
+    return out
+
+
+def decide_standing(batch, cs=None, why_not=(), reading="default"):
+    """The facts, the run and why-not answers, and the decision, for one
+    recount of the standing set. Raises BuildError, or reason.RunError for a
+    run that concludes nothing."""
+    cs = cs or compiled("standing")
+    facts = standing_facts(batch, reading)
+    r = reason.run(cs, facts)
+    out = {"facts": facts, "run": r.to_json()}
+    if why_not:
+        out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
+    out["decision"] = standing_decision(cs, batch, r)
     return out

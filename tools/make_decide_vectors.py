@@ -3,21 +3,25 @@
 The contract is the source; tools/ref/decide.py is its reference in Python,
 standard library only, over the reference engine tools/ref/reason.py and
 the shipped sets under rules/. Foundation step F3.3a writes place.json, the
-place set's cases, and F3.3b evidence.json, the evidence set's. Before
-anything is written this script asserts, for every case, the decision the
-contract claims: for the place set, each record's place in force with its
-source and claim, the "also" entries in force with their act and source,
-and each claim's state with the ids that decided it, a record's stored
-default coming from the place set's type list; for the evidence set, each
-use's and copy's outcome with the ids that decided it, and the items each
-record gains; and for both, every atom the run holds and every why-not
-answer. It asserts that every order of every list of a batch, a reversal
-and seeded orders of every list of the set give the same facts, run,
-answers and decision; that removing any one part of a set changes some
+place set's cases, F3.3b evidence.json, the evidence set's, and F3.3c
+standing.json, the standing set's. Before anything is written this script
+asserts, for every case, the decision the contract claims: for the place
+set, each record's place in force with its source and claim, the "also"
+entries in force with their act and source, and each claim's state with
+the ids that decided it, a record's stored default coming from the place
+set's type list; for the evidence set, each use's and copy's outcome with
+the ids that decided it, and the items each record gains; for the standing
+set, each supersession's and contradiction's state with the ids that
+decided it, each record's standing and the final grades it gives through
+the grades reference; and for all three, every atom the run holds and every
+why-not answer. It asserts that every order of every list of a batch, a
+reversal and seeded orders of every list of the set give the same facts,
+run, answers and decision; that removing any one part of a set changes some
 case, judged on its repair when the checker refuses the removal; that every
-refusal code of the builders is some case's; and that a changed
-taint_sources list changes the evidence set's hash and the taint events
-capture writes.
+refusal code of the builders is some case's; that a changed taint_sources
+list changes the evidence set's hash and the taint events capture writes;
+and that the standing builder's thin(t) is the grades generator's under
+each reading of question 5's sixth, with the cases a stricter one changes.
 
     python3 tools/make_decide_vectors.py           write the files
     python3 tools/make_decide_vectors.py --check   fail if a fresh run differs
@@ -33,7 +37,8 @@ import random
 import sys
 from dataclasses import replace
 
-from ref import decide, reason, run
+import make_grades_vectors as grades_gen
+from ref import decide, grades, reason, run
 from ref.cases import cells
 
 ABOUT = "docs/contracts/decide.md"
@@ -1264,6 +1269,456 @@ def build_evidence():
 
 
 # ---------------------------------------------------------------------------
+# The standing set's cases (section 5)
+
+STANDING_SET = decide.load("standing")
+# Supersession records, notes that contradict, the records they name, three
+# versions of one record, and the contradictions themselves.
+SUP, SUP2, SUP3 = rid("5a"), rid("5b"), rid("5c")
+NOTE, NOTE2 = rid("6a"), rid("6b")
+T, T2, T3 = rid("7a"), rid("7b"), rid("7c")
+V1, V2, V3 = rid("9a"), rid("9b"), rid("9c")
+K1, K2 = rid("8a"), rid("8b")
+
+
+def counts(intact, linked, truth, **care):
+    """A record's counts as of the run's seq: intact, linked and truth, then
+    each care member, 0 unless named (next_prompt for next-prompt, and so
+    on)."""
+    out = {"intact": str(intact), "linked": str(linked), "truth": str(truth)}
+    for name in decide.CARE:
+        out[name] = str(care.pop(name.replace("-", "_"), 0))
+    require(not care, f"no care member {sorted(care)}")
+    return out
+
+
+# A turn counted Established, (3, 2, 2), and one counted Thin, (3, 1, 1).
+ESTABLISHED = counts(6, 3, 1, setting=1, next_prompt=1)
+THIN = counts(6, 2, 1, setting=1)
+# A model-written maker the person's copy and attach lift: its own count for
+# standing is (2, 2, 2), Established.
+LIFTED = counts(4, 3, 1, copy=1, attach=1)
+# A maker whose own count stays Thin, (2, 1, 1), and one whose care comes
+# only from the acts and facts standing leaves out: counted Established,
+# (2, 2, 2), with truth-and-care 0 for standing.
+THIN_MAKER = counts(4, 1, 1, copy=1)
+UNLIFTED = counts(4, 3, 1, setting=1, next_prompt=1, open=1, quoted_later_citation=1)
+# Model-written records no item has reached since their write, so capped:
+# counted Established, (2, 2, 2), and counted Thin, (2, 1, 1).
+CAPPED_ESTABLISHED = counts(4, 3, 2, setting=1)
+CAPPED_THIN = counts(4, 1, 1, setting=1)
+
+
+def st_turn(r, seq, c=ESTABLISHED, session=S2):
+    return {"id": r, "seq": str(seq), "kind": "turn", "session": session, "counts": c}
+
+
+def st_written(r, seq, kind, c, target=None, session=None, cap=False):
+    out = {"id": r, "seq": str(seq), "kind": kind}
+    if target is not None:
+        out["target"] = target
+    if session is not None:
+        out["session"] = session
+    out["cap"] = cap
+    out["counts"] = c
+    return out
+
+
+def st_sup(r, seq, target, c=LIFTED, **kw):
+    """A supersession record, which a model writes with record_supersession."""
+    return st_written(r, seq, "supersession", c, target, **kw)
+
+
+def st_note(r, seq, c=LIFTED, **kw):
+    return st_written(r, seq, "note", c, **kw)
+
+
+def contra(c, seq, note, target):
+    """A note's citation of target marked contradicts."""
+    return {"id": c, "seq": str(seq), "note": note, "target": target}
+
+
+def st_batch(records, contradictions=(), retractions=(), taints=(), read_seq=None):
+    seqs = [int(x["seq"]) for x in list(records) + list(contradictions) + list(retractions) + list(taints)]
+    return copy.deepcopy({
+        "read_seq": str(read_seq if read_seq is not None else max(seqs) + 1),
+        "records": list(records),
+        "contradictions": list(contradictions),
+        "retractions": list(retractions),
+        "taints": list(taints),
+    })
+
+
+STANDS = ("stands", [])
+NOT_ESTABLISHED = ("not-established", [])
+
+
+def st_refused(*by):
+    return ("refused", sorted(by))
+
+
+def with_counts(base, **more):
+    """base's counts with more added to the members named."""
+    out = dict(base)
+    for k, v in more.items():
+        k = k.replace("_", "-")
+        out[k] = str(int(out[k]) + v)
+    return out
+
+
+# Each case: name, what it shows, its batch, its why-not queries with their
+# answers, each supersession's and each contradiction's state by id, the
+# records the run demotes or marks Disputed, and each named record's
+# (counted, final) grade through pneuma-grade's final grade. Ids: SUP to
+# SUP3 supersession records, NOTE and NOTE2 notes, T to T3 the records they
+# name, V1 to V3 three versions, K1 and K2 contradictions.
+STANDING_CASES = [
+    ("W1", "a supersession by an Established maker stands and demotes its target one step",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T)]),
+     [],
+     {SUP: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+    ("W2", "a supersession by a Thin maker does not stand",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, THIN_MAKER)]),
+     [why_missing("supersession-stands", ["supersession_stands", SUP, T], ["maker_established", SUP]),
+      why_missing("demote", ["demoted", T], ["supersession_stands", "?s", T])],
+     {SUP: NOT_ESTABLISHED}, {}, {},
+     {T: ("established", "established"), SUP: ("thin", "thin")}),
+    ("W2-contradiction", "a contradiction by a Thin maker does not stand either, so its Thin target is not "
+     "Disputed",
+     st_batch([st_turn(T, 5, THIN), st_note(NOTE, 6, THIN_MAKER)], [contra(K1, 7, NOTE, T)]),
+     [why_missing("contradiction-stands", ["contradiction_stands", NOTE, T], ["maker_established", NOTE])],
+     {}, {K1: NOT_ESTABLISHED}, {},
+     {T: ("thin", "thin")}),
+    ("W3", "three versions, the newest's supersession retracted: v2 still supersedes v1, and v2 keeps its grade",
+     st_batch([st_turn(V1, 5), st_sup(V2, 6, V1), st_sup(V3, 7, V2)], retractions=[retract(9, V3)]),
+     [why_refused("supersession-stands", ["supersession_stands", V3, V2], ("overturned", ["retracted"]))],
+     {V2: STANDS, V3: st_refused("retracted")}, {}, {V1: "demoted"},
+     {V1: ("established", "disputed"), V2: ("established", "established")}),
+    ("W3-chain", "three versions, none retracted: v1 and v2 each sit one grade lower, since being superseded "
+     "does not cancel v2's own supersession, whose standing reads v2's count before any demotion",
+     st_batch([st_turn(V1, 5), st_sup(V2, 6, V1), st_sup(V3, 7, V2)]),
+     [],
+     {V2: STANDS, V3: STANDS}, {}, {V1: "demoted", V2: "demoted"},
+     {V1: ("established", "disputed"), V2: ("established", "disputed"), V3: ("established", "established")}),
+    ("W4", "two standing supersessions of one record give one step",
+     st_batch([st_turn(T, 5), st_sup(SUP, 7, T), st_sup(SUP2, 8, T)]),
+     [],
+     {SUP: STANDS, SUP2: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+    ("W4-one-retracted", "two supersessions of one record, one retracted: the other still stands, and the step "
+     "stays",
+     st_batch([st_turn(T, 5), st_sup(SUP, 7, T), st_sup(SUP2, 8, T)], retractions=[retract(9, SUP2)]),
+     [why_refused("supersession-stands", ["supersession_stands", SUP2, T], ("overturned", ["retracted"]))],
+     {SUP: STANDS, SUP2: st_refused("retracted")}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+    ("W5", "a standing contradiction of a Thin record marks it Disputed",
+     st_batch([st_turn(T, 5, THIN), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
+     [],
+     {}, {K1: STANDS}, {T: "disputed"},
+     {T: ("thin", "disputed")}),
+    ("W5-superseded", "a Thin record with a standing supersession and a standing contradiction: demoted, not "
+     "Disputed",
+     st_batch([st_turn(T, 5, THIN), st_note(NOTE, 6), st_sup(SUP2, 8, T)], [contra(K1, 7, NOTE, T)]),
+     [why_refused("mark-disputed", ["disputed", T], ("blocked", ["demote"]))],
+     {SUP2: STANDS}, {K1: STANDS}, {T: "demoted"},
+     {T: ("thin", "collapsed")}),
+    ("W5-two-targets", "W5 beside a Thin record nothing contradicts: only the contradicted one is Disputed",
+     st_batch([st_turn(T2, 4, THIN), st_turn(T, 5, THIN), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
+     [why_missing("mark-disputed", ["disputed", T2], ["contradiction_stands", "?s", T2])],
+     {}, {K1: STANDS}, {T: "disputed"},
+     {T: ("thin", "disputed"), T2: ("thin", "thin")}),
+    ("W5-other-target", "one recount: a standing supersession of t2 and a standing contradiction of Thin t: t2 "
+     "is demoted and t Disputed",
+     st_batch([st_turn(T2, 4), st_turn(T, 5, THIN), st_note(NOTE2, 6), st_sup(SUP, 8, T2)],
+              [contra(K1, 7, NOTE2, T)]),
+     [],
+     {SUP: STANDS}, {K1: STANDS}, {T2: "demoted", T: "disputed"},
+     {T2: ("established", "disputed"), T: ("thin", "disputed")}),
+    ("W5-capped", "a model-written record counted Established and still capped, so Thin after the cap: a "
+     "standing contradiction marks it Disputed (question 5's sixth reading, the default)",
+     st_batch([st_note(T, 5, CAPPED_ESTABLISHED, cap=True), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
+     [],
+     {}, {K1: STANDS}, {T: "disputed"},
+     {T: ("established", "disputed")}),
+    ("W5-capped-thin", "a model-written record counted Thin and still capped: a standing contradiction marks it "
+     "Disputed, where DSS's cap would win",
+     st_batch([st_note(T, 5, CAPPED_THIN, cap=True), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
+     [],
+     {}, {K1: STANDS}, {T: "disputed"},
+     {T: ("thin", "disputed")}),
+    ("W6", "a standing contradiction of an Established record changes no grade",
+     st_batch([st_turn(T, 5), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
+     [why_missing("mark-disputed", ["disputed", T], ["thin", T])],
+     {}, {K1: STANDS}, {},
+     {T: ("established", "established")}),
+    ("W6-two-targets", "a standing contradiction of an Established record beside a Thin record nothing "
+     "contradicts: no grade changes",
+     st_batch([st_turn(T2, 4, THIN), st_turn(T, 5), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
+     [],
+     {}, {K1: STANDS}, {},
+     {T: ("established", "established"), T2: ("thin", "thin")}),
+    ("W7-before", "a model-written supersession counted Established by the project setting, the next prompt, "
+     "an opening and a later quoted citation, none of them the person's copy or attach: it does not stand",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, UNLIFTED)]),
+     [why_missing("supersession-stands", ["supersession_stands", SUP, T], ["maker_established", SUP])],
+     {SUP: NOT_ESTABLISHED}, {}, {},
+     {T: ("established", "established"), SUP: ("established", "established")}),
+    ("W7-after", "the same once the person's copy and attach lift its maker: it stands",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, with_counts(UNLIFTED, copy=1, attach=1))]),
+     [],
+     {SUP: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+    ("W7-copy-only", "the same with a copy alone: truth-and-care 2 for standing, level 1, so it does not stand",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, with_counts(UNLIFTED, copy=1))]),
+     [why_missing("supersession-stands", ["supersession_stands", SUP, T], ["maker_established", SUP])],
+     {SUP: NOT_ESTABLISHED}, {}, {},
+     {T: ("established", "established")}),
+    ("W7-copies-two-days", "the same with copies on two days, two copy items: it stands",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, with_counts(UNLIFTED, copy=2))]),
+     [],
+     {SUP: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+    ("W8", "a tainted maker's supersession never stands: its session fetched a web page before it",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, session=S1)], taints=[taint(S1, 6)]),
+     [why_refused("supersession-stands", ["supersession_stands", SUP, T], ("overturned", ["tainted"]))],
+     {SUP: st_refused("tainted")}, {}, {},
+     {T: ("established", "established")}),
+    ("W8-contradiction", "a tainted maker's contradiction, and a contradiction the person retracted, do not "
+     "stand either",
+     st_batch([st_turn(T, 4, THIN), st_note(NOTE, 6, session=S1), st_note(NOTE2, 7)],
+              [contra(K1, 8, NOTE, T), contra(K2, 9, NOTE2, T)], [retract(10, K2)], [taint(S1, 5)]),
+     [why_refused("contradiction-stands", ["contradiction_stands", NOTE, T], ("overturned", ["tainted"])),
+      why_refused("contradiction-stands", ["contradiction_stands", NOTE2, T], ("overturned", ["retracted"]))],
+     {}, {K1: st_refused("tainted"), K2: st_refused("retracted")}, {},
+     {T: ("thin", "thin")}),
+    ("W8-one-of-two", "a note contradicts two Thin records and the person retracts one contradiction: the other "
+     "still stands",
+     st_batch([st_turn(T, 4, THIN), st_turn(T2, 5, THIN), st_note(NOTE, 6)],
+              [contra(K1, 7, NOTE, T), contra(K2, 8, NOTE, T2)], [retract(9, K1)]),
+     [why_refused("contradiction-stands", ["contradiction_stands", NOTE, T], ("overturned", ["retracted"]))],
+     {}, {K1: st_refused("retracted"), K2: STANDS}, {T2: "disputed"},
+     {T: ("thin", "thin"), T2: ("thin", "disputed")}),
+    ("W8-after", "the maker's session fetched a web page after the supersession: the maker is not tainted, so "
+     "it stands",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, session=S1)], taints=[taint(S1, 9)]),
+     [],
+     {SUP: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+    ("W8-received", "the maker's session received a tainted record before the supersession: it does not stand",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, session=S1)], taints=[taint(S1, 6, "received")]),
+     [why_refused("supersession-stands", ["supersession_stands", SUP, T], ("overturned", ["tainted"]))],
+     {SUP: st_refused("tainted")}, {}, {},
+     {T: ("established", "established")}),
+    ("W8-other-session", "another session fetched a web page before the supersession: the maker is not "
+     "tainted, so it stands",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, session=S1)], taints=[taint(S3, 6)]),
+     [],
+     {SUP: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed")}),
+]
+
+
+# The standing builder's refusals (W10): a batch with every list in use,
+# changed, and every problem each change gives, in reading order.
+def w10():
+    return st_batch([st_turn(T, 4, THIN), st_turn(T2, 5), st_sup(SUP, 6, T), st_note(NOTE, 7)],
+                    [contra(K1, 8, NOTE, T)], [retract(9, SUP)], [taint(S3, 3)])
+
+
+def w10_changed(*edits):
+    b = w10()
+    for edit in edits:
+        edit(b)
+    return b
+
+
+def w10_every(b):
+    """Several problems in one batch, of every code but repeated-seq."""
+    b["note"] = "x"
+    b["records"][1]["seq"] = "05"
+    b["records"].append(st_note(T, 10))
+    b["records"][2]["target"] = T3
+    b["contradictions"].append(contra(K2, 1, NOTE, T))
+    b["retractions"].append(retract(2, T2))
+    b["retractions"].append(retract(0, K1))
+    b["taints"][0]["seq"] = "13"
+
+
+STANDING_REFUSALS = [
+    ("W10-bad-input-member", lambda b: b["records"][0].update(note="x"), [("bad-input", "/records/0/note")]),
+    ("W10-bad-input-id", lambda b: b["records"][1].update(id="sha256:AB"), [("bad-input", "/records/1/id")]),
+    ("W10-bad-input-seq", lambda b: b["records"][1].update(seq="05"), [("bad-input", "/records/1/seq")]),
+    ("W10-bad-input-kind", lambda b: b["records"][1].update(kind="reply"), [("bad-input", "/records/1/kind")]),
+    ("W10-bad-input-count", lambda b: b["records"][1]["counts"].update(intact="06"),
+     [("bad-input", "/records/1/counts/intact")]),
+    ("W10-bad-input-count-too-large", lambda b: b["records"][1]["counts"].update(linked="4294967296"),
+     [("bad-input", "/records/1/counts/linked")]),
+    ("W10-bad-input-care-too-large", lambda b: b["records"][1]["counts"].update(setting=str(grades.MAX_COUNT)),
+     [("bad-input", "/records/1/counts")]),
+    ("W10-bad-input-count-reuse", lambda b: b["records"][1]["counts"].update(reuse="1"),
+     [("bad-input", "/records/1/counts/reuse")]),
+    ("W10-bad-input-count-missing", lambda b: b["records"][1]["counts"].pop("attach"),
+     [("bad-input", "/records/1/counts/attach")]),
+    ("W10-bad-input-turn-cap", lambda b: b["records"][1].update(cap=False), [("bad-input", "/records/1/cap")]),
+    ("W10-bad-input-turn-no-session", lambda b: b["records"][1].pop("session"),
+     [("bad-input", "/records/1/session")]),
+    ("W10-bad-input-turn-target", lambda b: b["records"][1].update(target=T), [("bad-input", "/records/1/target")]),
+    ("W10-bad-input-no-cap", lambda b: b["records"][3].pop("cap"), [("bad-input", "/records/3/cap")]),
+    ("W10-bad-input-cap", lambda b: b["records"][3].update(cap="true"), [("bad-input", "/records/3/cap")]),
+    ("W10-bad-input-note-target", lambda b: b["records"][3].update(target=T), [("bad-input", "/records/3/target")]),
+    ("W10-bad-input-no-target", lambda b: b["records"][2].pop("target"), [("bad-input", "/records/2/target")]),
+    ("W10-bad-input-own-target", lambda b: b["records"][2].update(target=SUP), [("bad-input", "/records/2/target")]),
+    ("W10-bad-input-session", lambda b: b["records"][3].update(session="6F" * 16),
+     [("bad-input", "/records/3/session")]),
+    ("W10-bad-input-contradiction-member", lambda b: b["contradictions"][0].update(why="x"),
+     [("bad-input", "/contradictions/0/why")]),
+    ("W10-bad-input-contradiction-by-turn", lambda b: b["contradictions"][0].update(note=T2),
+     [("bad-input", "/contradictions/0/note")]),
+    ("W10-bad-input-contradiction-of-itself", lambda b: b["contradictions"][0].update(target=NOTE),
+     [("bad-input", "/contradictions/0/target")]),
+    ("W10-bad-input-contradiction-twice", lambda b: b["contradictions"].append(contra(K2, 10, NOTE, T)),
+     [("bad-input", "/contradictions/1")]),
+    ("W10-bad-input-source", lambda b: b["taints"][0].update(source="browser"), [("bad-input", "/taints/0/source")]),
+    ("W10-repeated-id", lambda b: b["contradictions"][0].update(id=T2), [("repeated-id", "/contradictions/0/id")]),
+    ("W10-repeated-seq", lambda b: b["taints"][0].update(seq="4"), [("repeated-seq", "/taints/0/seq")]),
+    ("W10-after-read", lambda b: b.update(read_seq="8"), [("after-read", "/retractions/0/seq")]),
+    ("W10-unknown-record", lambda b: b["records"][2].update(target=T3), [("unknown-record", "/records/2/target")]),
+    ("W10-unknown-note", lambda b: b["contradictions"][0].update(note=NOTE2),
+     [("unknown-record", "/contradictions/0/note")]),
+    ("W10-unknown-target", lambda b: b["contradictions"][0].update(target=T3),
+     [("unknown-record", "/contradictions/0/target")]),
+    ("W10-unknown-claim", lambda b: b["retractions"][0].update(of=T2), [("unknown-claim", "/retractions/0/of")]),
+    ("W10-unknown-claim-missing", lambda b: b["retractions"][0].update(of=SUP2),
+     [("unknown-claim", "/retractions/0/of")]),
+    ("W10-retraction-before-claim", lambda b: b["retractions"].append(retract(2, K1)),
+     [("retraction-before-claim", "/retractions/1/seq")]),
+    ("W10-every", w10_every, [
+        ("bad-input", "/note"),
+        ("bad-input", "/records/1/seq"),
+        ("repeated-id", "/records/4/id"),
+        ("unknown-record", "/records/2/target"),
+        ("bad-input", "/contradictions/1"),
+        ("unknown-claim", "/retractions/1/of"),
+        ("retraction-before-claim", "/retractions/2/seq"),
+        ("after-read", "/taints/0/seq"),
+    ]),
+]
+
+# The codes the standing builder gives (section 5.1), in ERRORS order.
+STANDING_ERRORS = ("bad-input", "repeated-id", "repeated-seq", "after-read", "unknown-record", "unknown-claim",
+                   "retraction-before-claim")
+
+
+def check_standing_case(name, out, why_not, sups, contras, marks, finals, b):
+    """The contract's claims for one standing case: each supersession's and
+    contradiction's state, the held atoms they give and nothing else, each
+    record's standing, the final grades named, and the why-not answers."""
+    d = out["decision"]
+    got = {s["supersession"]: (s["state"], s["by"]) for s in d["supersessions"]}
+    require(got == {k: (s, list(by)) for k, (s, by) in sups.items()}, f"{name}: supersessions {got}")
+    got = {c["contradiction"]: (c["state"], c["by"]) for c in d["contradictions"]}
+    require(got == {k: (s, list(by)) for k, (s, by) in contras.items()}, f"{name}: contradictions {got}")
+    want_held = set()
+    for s in d["supersessions"]:
+        if s["state"] == "stands":
+            want_held.add(("supersession_stands", s["supersession"], s["target"]))
+    for c in d["contradictions"]:
+        if c["state"] == "stands":
+            want_held.add(("contradiction_stands", c["note"], c["target"]))
+    want_held.update((mark, r) for r, mark in marks.items())
+    got_held = {tuple(a) for a in out["run"]["held"]}
+    require(got_held == want_held, f"{name}: held {sorted(got_held)}")
+    require(out["run"]["undecided"] == [], f"{name}: undecided {out['run']['undecided']}")
+    records = {rec["id"]: rec for rec in b["records"]}
+    standing = decide.standing_records(b)
+    require([x["record"] for x in d["records"]] == sorted(records), f"{name}: the records decided")
+    for x in d["records"]:
+        r = x["record"]
+        require((x["demoted"], x["disputed"]) == (marks.get(r) == "demoted", marks.get(r) == "disputed"),
+                f"{name}: {r}'s standing {x}")
+        require(x["cap"] == records[r].get("cap", False), f"{name}: {r}'s cap")
+        counted, _ = decide.graded(standing[r])
+        final = grades.final_grade(counted, {k: x[k] for k in ("cap", "demoted", "disputed")})
+        if r in finals:
+            require((counted, final["grade"]) == finals[r], f"{name}: {r} graded {counted}, {final['grade']}")
+    check_why_not(name, out, why_not)
+
+
+def standing_lists_of(b):
+    """Every list of a standing batch whose order carries no meaning."""
+    return [("records",), ("contradictions",), ("retractions",), ("taints",)]
+
+
+def reading_grades(b, cs):
+    """Each record's final grade under each of decide.READINGS, for those
+    whose grade a stricter reading changes: {record: [grade, ...]}."""
+    out = {}
+    records = decide.standing_records(b)
+    for rid, rec in records.items():
+        row = []
+        for reading in decide.READINGS:
+            d = decide.decide_standing(b, cs, reading=reading)["decision"]
+            x = next(x for x in d["records"] if x["record"] == rid)
+            counted, _ = decide.graded(rec)
+            row.append(grades.final_grade(counted, {k: x[k] for k in ("cap", "demoted", "disputed")})["grade"])
+        if len(set(row)) > 1:
+            out[rid] = row
+    return out
+
+
+def build_standing():
+    rs = STANDING_SET
+    cs = reason.compile_set(rs)
+    require(rs.id == "pneuma-rules-standing/0", f"the standing set is {rs.id}")
+    require(decide.READINGS == grades_gen.READINGS, "the readings are grades.md 4.4's")
+    for counted in grades.COUNTED:
+        for cap in (False, True):
+            capped = grades.final_grade(counted, {"cap": cap, "demoted": False, "disputed": False})["capped"]
+            for reading in decide.READINGS:
+                require(decide.thin_fact(counted, capped, cap, reading)
+                        == grades_gen.thin_fact(counted, capped, cap, reading),
+                        f"thin({counted}, cap {cap}) under {reading}: the builder's switch is the grades one")
+    cases, built, names = [], [], set()
+    for name, _, b, why_not, sups, contras, marks, finals in STANDING_CASES:
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        wn = [(rule, head) for rule, head, _, _ in why_not]
+        out = decide.decide_standing(b, cs, wn)
+        check_standing_case(name, out, why_not, sups, contras, marks, finals, b)
+        built.append((name, b, wn, out))
+        case = {"name": name, "input": {"batch": b}}
+        if why_not:
+            case["input"]["why_not"] = queries(why_not)
+        case["expect"] = out
+        cases.append(case)
+    for name, b, wn, out in built:
+        batch_orders(name, b, cs, wn, out, decide.decide_standing, standing_lists_of)
+    set_orders(rs, built, decide.decide_standing, "standing-set")
+    parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
+    idle = [p["part"] for p in parts if not p["changes"]]
+    require(not idle, f"removing {idle} changes no case")
+    require(len(parts) == 7, f"the standing set has {len(parts)} parts")
+    cases.append({"name": "W9", "input": {"set": "standing"}, "expect": {"parts": parts}})
+    codes = set()
+    for name, edit, problems in STANDING_REFUSALS:
+        b = w10_changed(edit)
+        try:
+            decide.standing_facts(b)
+        except decide.BuildError as err:
+            require(err.problems == problems, f"{name}: refused with {err.problems}")
+            refused_ = err.json()
+        else:
+            raise Failed(f"{name}: not refused")
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        codes.update(code for code, _ in problems)
+        cases.append({"name": name, "input": {"batch": b}, "expect": {"refused": refused_}})
+    require(codes == set(STANDING_ERRORS), f"the standing refusals give {sorted(codes)}")
+    return envelope("section 5", cases)
+
+
+# ---------------------------------------------------------------------------
 # The contract's tables
 
 
@@ -1289,7 +1744,8 @@ def code(cell):
 def contract_problems(markdown, files):
     """The contract's tables against the reference: the refusal codes, the
     claim states, the facts the place builder writes, and each part of the
-    place set with a case its removal changes."""
+    place set with a case its removal changes; then section 4's and section
+    5's."""
     out = []
     cases = {c["name"]: c for f in files.values() for c in f["cases"]}
     rows = table_rows(markdown, "Code")
@@ -1325,6 +1781,7 @@ def contract_problems(markdown, files):
         out.append(f"the Fact table lists {sorted(code(r[0]) for r in rows)}; the place set's facts are {given}")
     part_problems(out, markdown, "Part", cases.get("P10"), "place")
     evidence_problems(out, markdown, cases)
+    standing_problems(out, markdown, cases)
     return out
 
 
@@ -1384,9 +1841,64 @@ def evidence_problems(out, markdown, cases):
     part_problems(out, markdown, "Evidence part", cases.get("V10"), "evidence")
 
 
+def standing_problems(out, markdown, cases):
+    """Section 5's tables against the reference: the facts the standing
+    builder writes, the states, the codes it refuses with, the cases a
+    stricter reading of question 5's sixth changes, and each part of the
+    standing set with a case its removal changes."""
+    rows = table_rows(markdown, "Standing fact")
+    given = sorted(p.name for p in STANDING_SET.predicates if p.given)
+    if rows is None:
+        out.append("no table headed Standing fact")
+    elif sorted(code(r[0]) for r in rows) != given:
+        out.append(f"the Standing fact table lists {sorted(code(r[0]) for r in rows)}; the standing set's facts "
+                   f"are {given}")
+    rows = table_rows(markdown, "Standing state")
+    if rows is None:
+        out.append("no table headed Standing state")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(decide.STANDINGS):
+            out.append(f"the Standing state table lists {got}; the reference's STANDINGS is "
+                       f"{list(decide.STANDINGS)}")
+        for r in rows:
+            case = cases.get(code(r[-1]))
+            d = case["expect"].get("decision", {}) if case and isinstance(case.get("expect"), dict) else {}
+            states = [x["state"] for x in d.get("supersessions", []) + d.get("contradictions", [])]
+            if code(r[0]) not in states:
+                out.append(f"the Standing state table's {r[0]}: case {r[-1]} does not give it")
+    rows = table_rows(markdown, "Standing code")
+    if rows is None:
+        out.append("no table headed Standing code")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(STANDING_ERRORS):
+            out.append(f"the Standing code table lists {got}; the standing builder gives {list(STANDING_ERRORS)}")
+        for r in rows:
+            case = cases.get(code(r[-1]))
+            refused_ = case["expect"].get("refused", []) if case and isinstance(case.get("expect"), dict) else []
+            if code(r[0]) not in [x["code"] for x in refused_]:
+                out.append(f"the Standing code table's {r[0]}: case {r[-1]} does not give it")
+    rows = table_rows(markdown, "Standing case")
+    if rows is None:
+        out.append("no table headed Standing case")
+    else:
+        cs = reason.compile_set(STANDING_SET)
+        want = []
+        for name, _, b, *_ in STANDING_CASES:
+            changed = reading_grades(b, cs)
+            if len(changed) > 1:
+                out.append(f"{name}: a stricter reading changes {len(changed)} records")
+            want += [[name] + row for row in changed.values()]
+        listed = [[code(c) for c in r[:4]] for r in rows]
+        if listed != want:
+            out.append(f"the Standing case table lists {listed}; the readings change {want}")
+    part_problems(out, markdown, "Standing part", cases.get("W9"), "standing")
+
+
 def build():
     try:
-        return {"place.json": build_place(), "evidence.json": build_evidence()}
+        return {"place.json": build_place(), "evidence.json": build_evidence(), "standing.json": build_standing()}
     except Failed as err:
         raise SystemExit(f"decide: {err}") from None
 

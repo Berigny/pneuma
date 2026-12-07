@@ -1,22 +1,24 @@
 # Decide: contract
 
-This contract fixes the first slice's decisions as runs of the shipped rule sets under `rules/` over facts that plain code builds: the shared fact builders, what a set's run gives, and what plain code reads back from it. It implements design 9's table ("What it decides") through the rule engine of [reason.md](reason.md), with design 3's placement and design 6's place states. Foundation step F3.3a wrote sections 1 to 3, the place set, and F3.3b section 4, the evidence set; F3.3c to F3.3e add a section each for the standing, recall and links sets (section 5). The crate built on it is `pneuma-decide` (F3.4); until it lands, `pneuma-rules` runs the facts these builders write. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the first slice's decisions as runs of the shipped rule sets under `rules/` over facts that plain code builds: the shared fact builders, what a set's run gives, and what plain code reads back from it. It implements design 9's table ("What it decides") through the rule engine of [reason.md](reason.md), with design 3's placement and design 6's place states. Foundation step F3.3a wrote sections 1 to 3, the place set, F3.3b section 4, the evidence set, and F3.3c section 5, the standing set; F3.3d and F3.3e add a section each for the recall and links sets (section 6). The crate built on it is `pneuma-decide` (F3.4); until it lands, `pneuma-rules` runs the facts these builders write. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Design sections 2 (the plain aliases), 3 ("Who picks the place", "What a record carries", the weights of a verified citation), 5 ("What each factor counts", "Capture cards", "Model-written records", and the regrading of a turn's verified use at turn close), 6 (the `place` tool and its states, the write tools), 7 ("Taint", "Use facts"), 8 (which "also" entries count) and 9 ("What it decides", "Inference proposes, determinism confirms", "Lesson from DSS"); foundation sections 2.2 (vectors), 2.5 (removal and shuffle), 3.3 (`pneuma-decide`, its draft table and its "Avoids" line), 5 (the crate's row of the test table), 5.4 (P1-P9 and V1-V9), 7.1 (F3.3a and F3.3b), 9 ("Only the first problem reported") and 12 (question 17); [reason.md](reason.md), section 9 and readings 1, 32, 36 to 46, 57 to 59, 62 and 64 to 66; [place.md](place.md), sections 2 and 7 (the default place and open sets); [profile.md](profile.md), sections 2.1 and 2.2 (the `place-claim`, `turn` and `taint` kinds, capture paths and session keys). DSS `packages/code-state/dss_code_state/resolver.py` (the latest claim per source by log position) is a source of the case shapes P3 and P6, never of code.
+**Sources.** Design sections 2 (the plain aliases), 3 ("Who picks the place", "What a record carries", the weights of a verified citation), 5 ("What each factor counts", "Capture cards", "Model-written records", the care it counts, "Change over time", "When a supersession or contradiction stands", and the regrading of a turn's verified use at turn close), 6 (the `place` tool and its states, the write tools, a note's citation marked `contradicts`), 7 ("Taint", "Use facts"), 8 (which "also" entries count), 9 ("What it decides", "Inference proposes, determinism confirms", "Lesson from DSS") and 10 (the viewer's retraction of a supersession or contradiction); foundation sections 2.2 (vectors), 2.5 (removal and shuffle), 3.3 (`pneuma-decide`, its draft table and its "Avoids" line), 5 (the crate's row of the test table), 5.4 (P1-P9, V1-V9 and W1-W8), 7.1 (F3.3a to F3.3c), 9 ("Only the first problem reported") and 12 (questions 5 and 17); [reason.md](reason.md), section 9 and readings 1, 32, 36 to 48, 57 to 59 and 61 to 66; [grades.md](grades.md), sections 3 and 4 (the counted grade, the final grade and its `Standing`, and question 5's sixth reading); [place.md](place.md), sections 2 and 7 (the default place and open sets); [profile.md](profile.md), sections 2.1 and 2.2 (the `place-claim`, `turn`, `taint`, `act`, `supersession`, `contradiction` and `retraction` kinds, capture paths and session keys). DSS `packages/code-state/dss_code_state/resolver.py` (the latest claim per source by log position) is a source of the case shapes P3 and P6, never of code.
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
-| `tools/make_decide_vectors.py` | The generator. Before it writes anything it asserts, for every case of sections 3 and 4, the decision the case table claims: for the place set, each record's place in force with its source and claim, the "also" entries in force with their act and source, and each claim's state with the ids that decided it; for the evidence set, each use's and copy's outcome with the ids that decided it, and the items each record gains; for both, every atom the run holds, nothing undecided, and every why-not answer. It asserts that the stored defaults come from the place set's type list; that P6 decides as P3 does and V9 as V1 does; that the evidence builder's tool kinds and capture paths are the profile's; that every order of each list of a batch, seeded orders of every list at once, a reversal and seeded orders of every list of the set give the same facts, run, answers, decision and hash; that removing any one of each set's 17 parts changes some case; that each refusal gives exactly its problems and every code is some case's; and that each changed `taint_sources` list changes the evidence set's hash and the taint events capture writes. Through `contract_checks`, `--check` also fails when the Code, State, Fact, Part, Evidence code, Evidence fact, Outcome or Evidence part table differs from the reference. It runs in about three seconds. |
-| `tools/ref/decide.py` | The reference: the shipped sets read and compiled by `tools/ref/reason.py`, the removal and repair of section 1.3, the shared builders of section 2, the place set's facts, run and decision of section 3, and the evidence set's facts, taint events, run and decision of section 4. Standard library only. |
+| `tools/make_decide_vectors.py` | The generator. Before it writes anything it asserts, for every case of sections 3 to 5, the decision the case table claims: for the place set, each record's place in force with its source and claim, the "also" entries in force with their act and source, and each claim's state with the ids that decided it; for the evidence set, each use's and copy's outcome with the ids that decided it, and the items each record gains; for the standing set, each supersession's and contradiction's state with the ids that decided it, each record's standing, and the final grade the grades reference gives each record the case names; for all three, every atom the run holds, nothing undecided, and every why-not answer. It asserts that the stored defaults come from the place set's type list; that P6 decides as P3 does and V9 as V1 does; that the evidence builder's tool kinds and capture paths are the profile's; that the standing builder's `thin_fact` is the grades generator's under each reading of question 5's sixth; that every order of each list of a batch, seeded orders of every list at once, a reversal and seeded orders of every list of the set give the same facts, run, answers, decision and hash; that removing any one part of a set, 17 of the place set, 17 of the evidence set and 7 of the standing set, changes some case; that each refusal gives exactly its problems and every code is some case's; and that each changed `taint_sources` list changes the evidence set's hash and the taint events capture writes. Through `contract_checks`, `--check` also fails when the Code, State, Fact, Part, Evidence code, Evidence fact, Outcome, Evidence part, Standing code, Standing fact, Standing state, Standing case or Standing part table differs from the reference. It runs in about five seconds. |
+| `tools/ref/decide.py` | The reference: the shipped sets read and compiled by `tools/ref/reason.py`, the removal and repair of section 1.3, the shared builders of section 2, the place set's facts, run and decision of section 3, the evidence set's facts, taint events, run and decision of section 4, and the standing set's facts, `thin_fact`, run and decision of section 5, its grades from `tools/ref/grades.py`. Standard library only. |
 | `tools/ref/tests/test_decide.py` | Its unit tests, and the generator's contract checks against planted mistakes. |
 | `spikes/vectors/decide/place.json` | P1-P11: a batch and its why-not queries; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; P10, each part's removal. |
 | `spikes/vectors/decide/evidence.json` | V1-V12: a batch and its why-not queries, V3-tool-kinds with the tool uses its taint events come from; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; V10, each part's removal; V12, the set's hash under each `taint_sources` list and the taint events capture writes under some. |
-| `crates/pneuma-rules/tests/decide.rs` | Every case of `place.json` and `evidence.json` through `pneuma-rules`: the set's id and hash, the run and its trace, the why-not answers; the place and "also" entries the decision names as held atoms, and each claim's state from its candidate's fate; each use's and copy's outcome from its candidate's fate, and the items from the held atoms; P10's and V10's lints and changed cases; the taint events and hashes of V3-tool-kinds and V12. |
-| `crates/pneuma-rules/tests/shipped.rs` | Reads the place cases from `place.json` (reading 1) and the evidence cases from `evidence.json` (reading 13) for its checks of every shipped set: removal, every order of every list, and the claims and acts each case names. |
+| `spikes/vectors/decide/standing.json` | W1-W10: a batch and its why-not queries; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; W9, each part's removal. |
+| `crates/pneuma-rules/tests/decide.rs` | Every case of `place.json`, `evidence.json` and `standing.json` through `pneuma-rules`: the set's id and hash, the run and its trace, the why-not answers; the place and "also" entries the decision names as held atoms, and each claim's state from its candidate's fate; each use's and copy's outcome from its candidate's fate, and the items from the held atoms; each supersession's and contradiction's state from its candidate's fate, and each record's standing from the held atoms and the batch; P10's, V10's and W9's lints and changed cases; the taint events and hashes of V3-tool-kinds and V12. |
+| `crates/pneuma-rules/tests/shipped.rs` | Reads the place cases from `place.json` (reading 1), the evidence cases from `evidence.json` (reading 13) and the standing cases from `standing.json` (reading 35) for its checks of every shipped set: removal, every order of every list, and the claims and acts each case names. |
 | `rules/place.toml` | The place set, final for the first slice (section 3.5). |
 | `rules/evidence.toml` | The evidence set, final for the first slice (section 4.5). |
+| `rules/standing.toml` | The standing set, final for the first slice (section 5.5). |
 
 Every seq and record id in these files is a JSON string.
 
@@ -32,7 +34,7 @@ For a batch, a builder writes the facts the set reads, sorted, and the engine ru
 
 ### 1.3 Removal
 
-Every rule, overturn condition, conflict and outranking pair of a set must change some case (design 9, "Lesson from DSS"; foundation 2.5). For each part in `reason.parts` order, P10 and V10 give the lints of its plain removal and the names of the cases whose held atoms, undecided records or error the set without it changes. A removal the checker refuses runs on its repair, as `shipped.rs` makes it ([reason.md](reason.md), reading 62): a rule's removal keeps the outranking the set completed to among the rules left; a conflict whose rivals no outranking then decides may stay undecided; a derived predicate no rule concludes any longer is given; and a conflict naming such a predicate goes. No part changes no case.
+Every rule, overturn condition, conflict and outranking pair of a set must change some case (design 9, "Lesson from DSS"; foundation 2.5). For each part in `reason.parts` order, P10, V10 and W9 give the lints of its plain removal and the names of the cases whose held atoms, undecided records or error the set without it changes. A removal the checker refuses runs on its repair, as `shipped.rs` makes it ([reason.md](reason.md), reading 62): a rule's removal keeps the outranking the set completed to among the rules left; a conflict whose rivals no outranking then decides may stay undecided; a derived predicate no rule concludes any longer is given; and a conflict naming such a predicate goes. No part changes no case.
 
 ### 1.4 Order
 
@@ -41,8 +43,8 @@ No order changes a decision. Every order of each list of a batch alone (every pe
 ### 1.5 Tests
 
 - **D1.** `decide.rs`: each set has the id and hash every decision names, and each case's facts run through `pneuma-rules` to the run, trace included, and the why-not answers the reference engine gave.
-- **D2.** `decide.rs`: P10's and V10's lints, and their changed cases, recomputed on each part's repair.
-- **D3.** `shipped.rs`: every order of the rules, overturn conditions, conflicts, outranking pairs and facts, and every list at once, on the place and evidence cases.
+- **D2.** `decide.rs`: P10's, V10's and W9's lints, and their changed cases, recomputed on each part's repair.
+- **D3.** `shipped.rs`: every order of the rules, overturn conditions, conflicts, outranking pairs and facts, and every list at once, on the place, evidence and standing cases.
 
 ## 2. The shared fact builders
 
@@ -56,7 +58,7 @@ A record id, a claim's included, is `sha256:` and 64 lowercase hex. A seq is a d
 
 ### 2.3 Refusals
 
-A builder refuses a batch whole, with every problem it finds, each a code and a JSON pointer into the batch, in reading order: the batch's members in the order section 3.1 or 4.1 lists them, each list in its order, and within each object its unknown members, then its missing ones, then each member's own problems in the order section 3.1 or 4.1 lists them, a problem that compares two members coming after both (reading 9). A refused batch gives no facts and no run. The Code table gives the place builder's meanings; the evidence builder gives five of its codes, with the meanings of section 4.1.
+A builder refuses a batch whole, with every problem it finds, each a code and a JSON pointer into the batch, in reading order: the batch's members in the order section 3.1, 4.1 or 5.1 lists them, each list in its order, and within each object its unknown members, then its missing ones, then each member's own problems in the order that section lists them, a problem that compares two members coming after both (reading 9). A refused batch gives no facts and no run. The Code table gives the place builder's meanings; the evidence builder gives five of its codes, with the meanings of section 4.1, and the standing builder seven, with those of section 5.1.
 
 | Code | Meaning | Case |
 |---|---|---|
@@ -217,13 +219,91 @@ A conclusion's outcome is its candidate's fate in the run's trace. Every use giv
 - **D10.** `shipped.rs`: every order of the set's lists and the facts, and removal, on the evidence cases.
 - **D11.** `test_decide.py`: the builder writes each fact of 4.2 and no other; `taint_events` and a tool kind outside the enum; each refusal code and a batch with several problems.
 
-## 5. What later steps add
+## 5. The standing set
 
-F3.3c to F3.3e add the standing, recall and links sets, each with its builders, its section here, its file under `spikes/vectors/decide/` and its cases (W, L and N), and move that set's fixtures out of `crates/pneuma-rules/tests/cases/` as readings 1 and 13 do for the place and evidence sets. They share `later`, the refusals of 2.3, removal and order (1.3 and 1.4). The decay set holds parameters only and has no cases.
+### 5.1 The batch
+
+A standing batch is `{read_seq, records, contradictions, retractions, taints}`, all as of `read_seq`, for one recount:
+
+- `read_seq`: the run's seq. Every seq of the batch is at or before it, and no two records, contradictions, retractions or taint events share one.
+- `records`: each `{id, seq, kind, target?, session?, cap?, counts}`: the supersessions, the notes that contradict, the records they name, and any other record the recount grades. `kind` is `turn`, `note`, `decision` or `supersession`. A turn has its `session` and no `target` or `cap`; a record a model writes has its `cap`, and a `session` only where the capture path supplies one (reading 16); a supersession has its `target`, another record of the batch, and no other kind has one (reading 38). `cap` is whether the model-written cap still holds, no item having been counted for the record since its write (design 5; reading 33). `counts` holds the record's counts as of `read_seq` (reading 36), each a decimal of at most 2^32 − 1, and the care members together at most that, since care is one count ([grades.md](grades.md), section 1.2): `intact`, `linked` and `truth`, then care by the act or fact that gives it, `setting`, `next-prompt`, `copy`, `open`, `attach` and `quoted-later-citation` (reading 30).
+- `contradictions`: each `{id, seq, note, target}`, the profile's `contradiction` event: a note's citation of `target` marked `contradicts` (design 6), `note` a note of the batch and `target` another of its records. A note contradicts a record at most once (reading 34).
+- `retractions`: each `{seq, of}`, the person's retraction of the supersession record or the contradiction `of` (design 10).
+- `taints`: the log's taint events, each `{session, seq, source}`, `source` one of the evidence set's tool kinds or `received` (4.2).
+
+The builder refuses a batch with every problem, in reading order (2.3), and gives seven of the codes:
+
+| Standing code | Meaning | Case |
+|---|---|---|
+| `bad-input` | A member unknown or missing, a value not of its form, a count above 2^32 − 1 or care counts that sum above it, a turn with a cap or a target or without a session, a model-written record without a cap, a target on a record that is no supersession or naming the supersession itself, a contradiction whose note is no note or whose target is its note, a note contradicting one record twice | W10-bad-input-member |
+| `repeated-id` | An id another record or contradiction of the batch has | W10-repeated-id |
+| `repeated-seq` | A seq another record, contradiction, retraction or taint event of the batch has | W10-repeated-seq |
+| `after-read` | A seq after the run's | W10-after-read |
+| `unknown-record` | A supersession's target, or a contradiction's note or target, that the batch does not hold | W10-unknown-record |
+| `unknown-claim` | A retraction of no supersession record or contradiction of the batch | W10-unknown-claim |
+| `retraction-before-claim` | A retraction at a seq before its supersession's or contradiction's | W10-retraction-before-claim |
+
+### 5.2 The facts
+
+The maker of a supersession is its own record, which `record_supersession` writes with its target, and of a contradiction its note (reading 38).
+
+| Standing fact | Arguments | Written when |
+|---|---|---|
+| `supersedes` | supersession, target | for each supersession record |
+| `contradicts` | note, target | for each contradiction |
+| `maker_established` | maker | for each maker whose own count gives Established or better: its counted grade with care from its `copy` and `attach` counts alone (reading 29) |
+| `tainted` | record | for each record whose session has a taint event at an earlier seq, as in 4.2 |
+| `retracted` | maker, target | for each retraction, the pair of the supersession or contradiction it names ([reason.md](reason.md), reading 63) |
+| `thin` | record | for each record whose grade, counted and capped, is Thin (5.5; reading 37) |
+
+**The maker's own count.** Design 5 tests a maker's own count "as of the previous seq, before any demotion": the builder reads it from the counts the batch carries, as of `read_seq`, and never from a grade a recount gave, so a maker that is itself superseded still stands on its own count (W3-chain; [reason.md](reason.md), reading 48). Every maker is a model's in the first slice, so its care counts only the person's copies and attaches of it (reading 29). One copy beside one truth item gives truth-and-care 2, level 1, and does not lift it (W7-copy-only); a copy and an attach, or copies on two days, do (W7-after, W7-copies-two-days); the project setting, the next prompt, an opening and a later quoted citation count toward its grade but not its standing (W7-before). It also needs three link items, as every Established count does.
+
+### 5.3 The decision
+
+The decision is `{set, supersessions, contradictions, records}`:
+
+- `supersessions`: for each supersession record, in log order, `{supersession, target, state, by}`, from the candidate of `supersession-stands` for its pair (5.4).
+- `contradictions`: for each contradiction, in log order, `{contradiction, note, target, state, by}`, from the candidate of `contradiction-stands` for its pair.
+- `records`: for each record, by id, `{record, cap, demoted, disputed}`, the `Standing` that `pneuma-grade`'s final grade takes ([grades.md](grades.md), section 4.1): `cap` the batch's, and `demoted` and `disputed` whether the run holds `demoted(r)` and `disputed(r)`.
+
+The decision names no grade (reading 31). The generator gives each record's counted grade and standing to the grades reference's `final_grade` and asserts the final grade the case table names: a standing supersession takes an Established target to Disputed (W1) and a Thin one to Collapsed (W5-superseded), one step in all however many stand (W4), and a standing contradiction marks a Thin target Disputed (W5).
+
+### 5.4 Standing states
+
+A supersession's or contradiction's state is its candidate's fate in the run's trace. Every supersession and contradiction gives its fact, so a pair with no candidate lacks only its maker's own count (reading 32).
+
+| Standing state | Meaning | Case |
+|---|---|---|
+| `stands` | Held: a supersession demotes its target, and a contradiction marks a Thin target that no standing supersession demotes | W1 |
+| `refused` | Overturned, `by` naming every overturn condition that matched, `tainted` and `retracted` | W8 |
+| `not-established` | No candidate: the maker's own count is below Established | W2 |
+
+### 5.5 The set, final
+
+`rules/standing.toml` is final for the first slice with the rules F1.5 drafted and gate A's audits settled: 4 rules, 2 overturn conditions, 1 conflict and no outranking pair, in 2 stages. F3.3c changes only its comments, so every case of this section holds on the set as gate A left it and its hash is unchanged. No rule reads a parameter, and the set has none.
+
+The set reads one grade, through `thin(t)`, and that fact is the one switch of question 5's sixth reading ([grades.md](grades.md), section 4.4). The builder's `thin_fact` writes it from the grade counted and capped, `Graded::capped`, under the plan's default, reading 6, so a capped record counted Established or Thin is marked (W5-capped, W5-capped-thin). The generator checks `thin_fact` against the grades generator's under all three readings and reruns every standing case under each; the Standing case table lists the cases whose final grade a stricter reading changes, each with that grade under the three:
+
+| Standing case | Reading 6 (default) | Lowest level before the cap | The cap wins |
+|---|---|---|---|
+| `W5-capped` | `disputed` | `thin` | `thin` |
+| `W5-capped-thin` | `disputed` | `disputed` | `thin` |
+
+Where its grade changes, a case also loses `thin(t)` from its facts and `disputed(t)` from its run, and its contradiction still stands. No other case changes: every other record a contradiction names is a turn, which has no cap.
+
+### 5.6 Tests
+
+- **D12.** `decide.rs`: each standing case's facts run through `pneuma-rules` to its run, trace included, and its why-not answers; each supersession's and contradiction's state is its candidate's fate in the Rust run's trace (5.4); each record's `demoted` and `disputed` are the held atoms, and its `cap` the batch's (5.3); W9's lints and changed cases; each W10 code is the Standing code table's.
+- **D13.** `shipped.rs`: every order of the set's lists and the facts, and removal, on the standing cases.
+- **D14.** `test_decide.py`: the builder writes each fact of 5.2 and no other; the maker's own count from its copies and attaches alone; `thin_fact` under the three readings; each refusal code and a batch with several problems.
+
+## 6. What later steps add
+
+F3.3d and F3.3e add the recall and links sets, each with its builders, its section here, its file under `spikes/vectors/decide/` and its cases (L and N), and move that set's fixtures out of `crates/pneuma-rules/tests/cases/` as readings 1, 13 and 35 do for the place, evidence and standing sets. They share `later`, the refusals of 2.3, removal and order (1.3 and 1.4). The decay set holds parameters only and has no cases.
 
 ## Cases
 
-Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`. In the P cases, `r` and `r2` are records of this session, `b1` Text, `b2` Images, `b3` Sound, `b6` Actions and `b7` the pair of Images and Sound, closed in the first slice. In the V cases, `x` is a reply of this session captured by a hook at seq 10, unless a row says otherwise, and `y` a turn of another session in the log that verifies.
+Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`. In the P cases, `r` and `r2` are records of this session, `b1` Text, `b2` Images, `b3` Sound, `b6` Actions and `b7` the pair of Images and Sound, closed in the first slice. In the V cases, `x` is a reply of this session captured by a hook at seq 10, unless a row says otherwise, and `y` a turn of another session in the log that verifies. In the W cases, `t` and `t2` are turns counted Established unless a row says Thin, `s` and `s2` supersession records and `n` a note, each written by a model, past its cap, and lifted by the person's copy and attach to an own count of Established, unless a row says otherwise; `v1` to `v3` are three versions, `v1` a turn and the others supersession records.
 
 | Case | Claims, in seq order | Expected |
 |---|---|---|
@@ -250,10 +330,20 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | V10 | Each of the evidence set's 17 parts removed, on its repair when the checker refuses the removal | Its lints, and the cases it changes: at least one each (the Evidence part table) |
 | V11 | A batch with every list in use and one problem: an unknown member, a use naming the list it came from, a bad id, seq, kind, verify result, path or source, a turn with no session, a note with a path, a bad use, a use of the reply itself or repeated, a group naming a note, a turn twice or one turn, a `counted` entry repeated, a session not lowercase, a repeated id or seq, a seq after the run's, an unknown record, reply, copy or `counted` record; V11-every, seven problems at once | Refused with exactly its problems, each code and pointer, in reading order |
 | V12 | The set's `taint_sources` as shipped, reordered, with `shell`, `file-read` or `file-edit` added, with each kind dropped, and every kind; V12-events: the taint events six tool uses give under three lists | The shipped list and its reordering give the set's hash, every other list another; one event for each use of a listed kind |
+| W1 | s supersedes t | `stands`; t one step lower, Established to Disputed |
+| W2 | s's own count is Thin. W2-contradiction: n's own count is Thin, and n contradicts Thin t | `not-established`; t keeps its grade; W2-contradiction: t stays Thin, not Disputed |
+| W3 | v2 supersedes v1, v3 supersedes v2, and the person retracts v3's supersession. W3-chain: none retracted | v2's `stands`, v3's `refused` by `retracted`: v1 one step lower, v2 keeps its grade; W3-chain: v1 and v2 each one step lower |
+| W4 | s and s2 supersede t. W4-one-retracted: s2's retracted | Both `stands`; t one step lower in all; W4-one-retracted: s's stands and the step stays |
+| W5 | n contradicts Thin t. W5-superseded: s2 supersedes t too; W5-two-targets: beside Thin t2, which nothing contradicts; W5-other-target: s supersedes Established t2; W5-capped, W5-capped-thin: t is a note still capped, counted Established and Thin | `stands`; t Disputed; W5-superseded: t one step lower, Thin to Collapsed, not Disputed; W5-two-targets: t2 stays Thin; W5-other-target: t2 one step lower and t Disputed; W5-capped and W5-capped-thin: Disputed (5.5) |
+| W6 | n contradicts Established t. W6-two-targets: beside Thin t2, which nothing contradicts | `stands`; no grade changes |
+| W7 | s counted Established by the project setting, the next prompt, an opening and a later quoted citation (W7-before); then lifted by the person's copy and attach (W7-after); by a copy alone (W7-copy-only); by copies on two days (W7-copies-two-days) | W7-before and W7-copy-only: `not-established`; W7-after and W7-copies-two-days: `stands`, t one step lower |
+| W8 | s's session fetched a web page before s. W8-contradiction: a tainted note's contradiction of Thin t beside one the person retracted; W8-one-of-two: n contradicts Thin t and t2, and the person retracts the first; W8-after: the fetch after s; W8-received: a `received` event; W8-other-session: another session's fetch | `refused` by `tainted`, t keeps its grade; W8-contradiction: `refused` by `tainted` and by `retracted`, t stays Thin; W8-one-of-two: the other `stands` and t2 is Disputed; W8-after and W8-other-session: `stands` |
+| W9 | Each of the standing set's 7 parts removed, on its repair when the checker refuses the removal | Its lints, and the cases it changes: at least one each (the Standing part table) |
+| W10 | A batch with every list in use and one problem: an unknown member, a bad id, seq, kind or count, a count above 2^32 − 1, care counts that sum above it, a `reuse` count, a count missing, a turn with a cap or a target or without a session, a model-written record without a cap or with a bad one, a note with a target, a supersession without one or of itself, a session not lowercase, an unknown member of a contradiction, a contradiction by a turn, of its own note or repeated, a bad taint source, a repeated id or seq, a seq after the run's, an unknown supersession target, note or contradiction target, a retraction of a turn or of an unknown record, a retraction before its claim; W10-every, eight problems at once | Refused with exactly its problems, each code and pointer, in reading order |
 
 ## Claims
 
-Foundation 5.4's placement and evidence tables, recomputed by the generator through the reference engine and by `decide.rs` through `pneuma-rules`.
+Foundation 5.4's placement, evidence and standing tables, recomputed by the generator through the reference engine and by `decide.rs` through `pneuma-rules`.
 
 | Claim (foundation 5.4) | Recomputed | Verdict |
 |---|---|---|
@@ -275,14 +365,22 @@ Foundation 5.4's placement and evidence tables, recomputed by the generator thro
 | V7: refused, `same-path` | The witness by the reply's own path `refused` by `same-path`; a repeat of a witness's path by `repeat-path` | Confirmed |
 | V8: refused, `unmatched-paste` | The truth item to the paste `refused` by `unmatched-paste`; its link and care `admitted` | Confirmed |
 | V9: a record only in `inferred[]` admitted when quoted | V1's facts, run and decision, equal as values | Confirmed |
+| W1: a supersession by an Established maker stands and demotes one step | `stands`; `demoted(t)`, t counted `established`, final `disputed` | Confirmed |
+| W2: a Thin maker's does not | `not-established`: `maker_established(s)` missing; t `established` | Confirmed |
+| W3: a chain of three versions with the newest retracted | v3's `refused` by `retracted`, v2's `stands`: v1 `disputed`, v2 `established` | Confirmed |
+| W4: two supersessions of one record give one step | Both `stands`, one `demoted(t)`: t `disputed`, not `thin` | Confirmed |
+| W5: a contradiction of a Thin record marks it Disputed | `stands`; `disputed(t)`, t counted `thin`, final `disputed` | Confirmed |
+| W6: a contradiction of an Established record changes nothing | `stands`; no `thin(t)`, so no `disputed(t)`; t `established` | Confirmed |
+| W7: a model-written supersession stands only after the person's own copy or attach lifts the maker | W7-before, counted Established, `not-established`; W7-after `stands` | Confirmed |
+| W8: a tainted maker's supersession never stands | `refused` by `tainted` | Confirmed |
 
 ## Conformance
 
 What a second implementation must reproduce, and how it is compared.
 
-- **Files and envelope.** `spikes/vectors/decide/place.json` and `evidence.json` follow the envelope in [README.md](README.md). A place or evidence case's `input` is `{batch, why_not?}`, each why-not query `{rule, head}`, and V3-tool-kinds' also has `tools`, each `{session, seq, kind}`; its `expect` is `{facts, run, why_not?, decision}`. P10's and V10's `input` is `{set}` and their `expect` `{parts: [{part, lints, changes}]}`. A P11 or V11 case's `expect` is `{refused: [{code, where}]}`. A V12 case's `input` is `{set, taint_sources, tools?}` and its `expect` `{hash}`, or `{taints}` when it has `tools`.
+- **Files and envelope.** `spikes/vectors/decide/place.json`, `evidence.json` and `standing.json` follow the envelope in [README.md](README.md). A place, evidence or standing case's `input` is `{batch, why_not?}`, each why-not query `{rule, head}`, and V3-tool-kinds' also has `tools`, each `{session, seq, kind}`; its `expect` is `{facts, run, why_not?, decision}`. P10's, V10's and W9's `input` is `{set}` and their `expect` `{parts: [{part, lints, changes}]}`. A P11, V11 or W10 case's `expect` is `{refused: [{code, where}]}`. A V12 case's `input` is `{set, taint_sources, tools?}` and its `expect` `{hash}`, or `{taints}` when it has `tools`.
 - **Error codes.** The builders' codes are the Code table's, in its order: `BuildError::ALL` in `pneuma-decide` (F3.4). They appear in `refused`, never as a case's `error`, since a refusal lists every problem.
-- **Decimal members.** `read_seq` and `seq` are seqs, decimal strings; every id is a string. A record's `verifies` is a JSON boolean. The items carry no count: a record's `gains` names each item once per gain.
+- **Decimal members.** `read_seq` and `seq` are seqs, decimal strings; every id is a string. A record's `verifies` and `cap` are JSON booleans, and each of its `counts` a decimal string, compared as a number. The items carry no count: a record's `gains` names each item once per gain.
 - **Byte for byte.** The set's hash, V12's hashes, every fact, held atom and trace entry, and every pointer. Runs, answers and decisions are compared as parsed values.
 - **Carried as text or hex.** Nothing: every value is printable ASCII.
 
@@ -332,7 +430,19 @@ Every part of the evidence set, likewise; V10 lists every case each changes.
 | `rule:used-by-id` | V2 | none |
 | `rule:used-by-quote` | V1 | none |
 
-The builders' refusal codes are an enum without a removal seam: no code is a rule, and each is some P11 or V11 case's. The `taint_sources` list is a parameter, not a part: V12 shows that each change of it changes the set's hash and V3-tool-kinds that the shipped list decides which replies are tainted.
+Every part of the standing set, likewise; W9 lists every case each changes. Removing `supersession-stands` or `contradiction-stands` leaves `demote` or `mark-disputed` reading a predicate no rule concludes, so the checker refuses it and the repair gives that predicate (1.3).
+
+| Standing part | A case its removal changes | Lints of its plain removal |
+|---|---|---|
+| `conflict:superseded` | W5-superseded | none |
+| `overturn:retracted` | W3 | none |
+| `overturn:tainted` | W8 | none |
+| `rule:contradiction-stands` | W5 | `unknown-predicate` |
+| `rule:demote` | W1 | none |
+| `rule:mark-disputed` | W5 | none |
+| `rule:supersession-stands` | W1 | `unknown-predicate` |
+
+The builders' refusal codes are an enum without a removal seam: no code is a rule, and each is some P11, V11 or W10 case's. The `taint_sources` list is a parameter, not a part: V12 shows that each change of it changes the set's hash and V3-tool-kinds that the shipped list decides which replies are tainted.
 
 ## Mutants
 
@@ -356,16 +466,29 @@ The evidence set's mutants of gate A (an outranking pair reversed, the verify re
 | `rules/evidence.toml` | `body = [["repeat_path", "?r", "?w"]]` | `body = [["repeat_path", "?w", "?r"]]` | V7-second-paste |
 | `rules/evidence.toml` | `taint_sources`'s values `["web-fetch", "web-search", "outside-tool"]` | `["web-fetch", "web-search"]` | V3-tool-kinds, in `decide::taint_events_are_the_tool_uses_of_the_listed_kinds` |
 
+The standing set's mutants of F1.5 and gate A (`maker_established` dropped from either rule, `retracted` reading `?z`, `mark-disputed` reading `?z`, `superseded`'s keys narrowed) name `shipped::each_case_holds_what_the_design_says`, which now reads the standing cases from `standing.json`, and each fails a W case there: [reason.md](reason.md), "Mutants", names it. F3.3c adds one for each variable a change leaves well-formed, for each overturn condition's targets cut, and for the fixed rule, each against the same test; the reference, run on each, fails the same cases:
+
+| File | Text | Replacement | Case that must fail |
+|---|---|---|---|
+| `rules/standing.toml` | `body = [["supersedes", "?s", "?t"], ["maker_established", "?s"]]` | `body = [["supersedes", "?s", "?t"], ["maker_established", "?t"]]` | W1, since `maker_established` is written for makers only (reading 37) |
+| `rules/standing.toml` | `body = [["tainted", "?s"]]` | `body = [["tainted", "?t"]]` | W8 |
+| `rules/standing.toml` | `body = [["retracted", "?s", "?t"]]` | `body = [["retracted", "?t", "?s"]]` | W3 |
+| `rules/standing.toml` | `body = [["contradiction_stands", "?s", "?t"], ["thin", "?t"]]` | `body = [["contradiction_stands", "?s", "?t"], ["thin", "?s"]]` | W5 |
+| `rules/standing.toml` | `targets = ["supersession-stands", "contradiction-stands"]` under `tainted` | `targets = ["supersession-stands"]` | W8-contradiction |
+| `rules/standing.toml` | `targets = ["supersession-stands", "contradiction-stands"]` under `retracted` | `targets = ["contradiction-stands"]` | W3 |
+| `rules/standing.toml` | `kind = "fixed"` of `demote` | `kind = "default"` | Every case: the checker refuses the set, since `superseded` then joins two default rules no outranking pair ranks (`unranked-conflict`) |
+
 ### cargo-mutants
 
-None: F3.3a and F3.3b add no crate code, only tests over `pneuma-rules`, whose run is in [reason.md](reason.md). `pneuma-decide`'s row lands with F3.4.
+None: F3.3a to F3.3c add no crate code, only tests over `pneuma-rules`, whose run is in [reason.md](reason.md). `pneuma-decide`'s row lands with F3.4.
 
 ## How this was checked
 
-- The generator asserts every claim of the case table and section 1, in about three seconds.
+- The generator asserts every claim of the case table and section 1, in about five seconds.
 - The 37 cases F1.5 wrote by hand in `crates/pneuma-rules/tests/cases/place.toml` were rebuilt from batches through the builders, and gave the same facts, held atoms and why-not queries, before that file was removed; five cases were added (P3-also-cleared, P5-open, P7-no-session, P7-person, P9-also-same-address).
 - The 28 evidence cases F1.5 and gate A wrote by hand in `crates/pneuma-rules/tests/cases/evidence.toml` were rebuilt from batches through the builder, each under its name, before that file was removed. Each holds the atoms its fixture held, but where the builder writes facts the fixture left out: V7, V7-second-paste and V7-later-paste decide every ordered pair of their groups (reading 20), so the capture also witnesses each paste and V7 also shows a repeat of a witness's path; V7-second-paste-both-ways, which wrote every pair by hand, is V7-second-paste now; and V7-beside-uses's one record with every refusal is two, a paste and a note, since a record is the person's copy or a model's, not both (reading 15). A paste reply's facts also hold `unmatched_paste` for the reply, which no rule reads for a reply. Fifteen cases were added (V3-after, V3-received, V3-other-session, V3-tool-kinds, V4-import, V4-card, V4-paste-of-capture, V5-kinds, V5-session, V6-after-paste, V8-import, V8-matched, V8-matched-in-batch, V8-pasted-twice, V8-paste-and-import), and V9 is V1's batch (reading 26).
-- `decide.rs` runs every case through `pneuma-rules` and compares the run, trace included, the why-not answers, the decision's atoms and states, P10 and V10, and V12's hashes and taint events, with the vectors; `shipped.rs` runs its order and removal checks over the same cases.
+- The 16 standing cases F1.5 and gate A wrote by hand in `crates/pneuma-rules/tests/cases/standing.toml` were rebuilt from batches through the builder, each under its name, before that file was removed. Each holds the atoms and gives the why-not answers its fixture did. Their facts are the fixture's, but for `thin` of the Thin maker of W2 and W2-contradiction, which the builder writes for every Thin record (reading 37) and no rule reads for a maker; and W7-before and W7-after, which gave W2's and W1's facts, now come from counts, so the builder's own reading of the maker's care decides them (reading 29). Nine cases were added (W3-chain, W4-one-retracted, W5-capped, W5-capped-thin, W7-copy-only, W7-copies-two-days, W8-after, W8-received, W8-other-session).
+- `decide.rs` runs every case through `pneuma-rules` and compares the run, trace included, the why-not answers, the decision's atoms, states and standings, P10, V10 and W9, and V12's hashes and taint events, with the vectors; `shipped.rs` runs its order and removal checks over the same cases.
 
 ## Readings
 
@@ -399,10 +522,21 @@ Where the design is unclear or silent, and the reading taken.
 26. **V9 and `inferred[]`.** Design 7 admits a verified use of a record returned only in `inferred[]`: "the verified quote, not similarity, is the evidence". Reading: the batch names no list a record was returned in, and the builder refuses a use that does (V11-bad-input-list), so V9's batch is V1's and decides as V1 does; that nothing in the facts tells the lists apart is the property.
 27. **No new refusal code.** Reading: the evidence builder gives five of 2.3's codes and no new one; a use whose reply is a record of the log rather than the batch's own is `unknown-record` (V11-unknown-reply), since the batch holds no such reply.
 28. **Items per batch.** Reading: the decision gives each record's items in this batch from the held conclusions, as a list with one name per item rather than a count per kind; F8.2 counts them into the record's factors, where the counts' caps and per-day limits apply (design 5). The run never reads a grade. A count per kind would put the three item names beside counts, and where all three are prime the word-to-prime check reads that as a table ([scan.md](scan.md), section 11); a list of names holds no integer.
+29. **Every maker is a model's.** Design 5 counts as care for a model-written maker's standing "only the person's own acts on it: copying it or attaching it to a prompt". In the first slice every supersession is written by `record_supersession` and every contradiction is a note's marked citation (design 6), so every maker is a model's. Reading: `maker_established` counts care from a maker's `copy` and `attach` alone, for every maker, and the builder refuses a contradiction whose note is no note (W10-bad-input-contradiction-by-turn). Should a maker of another kind come later, its care counts in full, in a new version of the builder.
+30. **Opening and attaching apart.** Design 5 counts "a reuse: the person opens the record in the app or attaches it to a prompt" as one care act, but the standing test counts attaching and not opening, and the profile's `act` kind names `attach` beside `copy` and `reuse`. Reading: a record's counts split design 5's reuse into `open`, the profile's `reuse` act, and `attach`, so the grade counts both and the maker's standing only `attach` (W7-before, W7-after); a `reuse` count is refused (W10-bad-input-count-reuse). Copies and attaches are counted once per record per day as design 5 says, before the batch: two copies on two days are two (W7-copies-two-days).
+31. **The decision gives standing, not grades.** Design 9's table gives "stands or not; Disputed; one-grade demotion", and `pneuma-grade`'s final grade orders the step and the mark ([reason.md](reason.md), reading 47; [grades.md](grades.md), section 4). Reading: the decision gives each record's `Standing`, `{cap, demoted, disputed}`, as `final_grade` takes it, and no grade, so the precedence stays in one place; the generator asserts the final grades through the grades reference, and `decide.rs`, whose crate does not depend on `pneuma-grade`, checks the standing. F3.4's `pneuma-decide` and F3.5's state builder hand it to `final_grade`.
+32. **Not established, whatever else.** Reading: a supersession or contradiction whose maker's own count is below Established forms no candidate, so its state is `not-established` whether or not taint or a retraction also applies; plain code reads only the trace, and the viewer shows it as not standing either way. Once its maker is lifted, taint and retraction decide it (W8, W3).
+33. **The cap is the batch's.** Design 5 writes a model-written record no higher than Thin until an item is counted for it after its write, and [grades.md](grades.md), section 4.1, leaves `cap` to plain code. Reading: the batch carries `cap` for each model-written record, since counts say nothing of when their items came; a turn has none, the cap at write for captures being left out (design 5), and a turn with a `cap` member is refused (W10-bad-input-turn-cap). A maker's standing reads its counts and not its cap: the copy and attach that lift it are items counted after its write.
+34. **One contradiction per note and target.** `retracted(s, t)` names the pair ([reason.md](reason.md), reading 63), so two contradictions of one record by one note could not be retracted apart. Reading: the builder refuses a second (W10-bad-input-contradiction-twice), and F8.3's `record_note` writes one contradiction per target, however many of the note's citations of it are marked.
+35. **Where the standing cases live.** As readings 1 and 13: `standing.json` replaces `crates/pneuma-rules/tests/cases/standing.toml`, which is removed, and `shipped.rs` reads the standing cases from it. The recall and links sets keep their fixtures until F3.3d and F3.3e.
+36. **As of the previous seq.** Design 5 reads the maker's own count "as of the previous seq, before any demotion, so a replay cannot flip it". Reading: the batch's counts are those as of `read_seq`, the seq before the recount's own events. A count holds no demotion or mark, which apply to the grade and not to the items, so a run depends only on the log up to `read_seq`, and a record superseded in the same recount still makes its own supersession stand (W3-chain).
+37. **`thin` for every record.** Reading: the builder writes `thin(t)` for every record of the batch whose grade, counted and capped, is Thin, a maker included, not only for a contradiction's target, so `mark-disputed` must join the contradiction's own target (W5-two-targets, W8-one-of-two); `maker_established` is written for makers only, since no rule reads it of another record.
+38. **A supersession is its own maker.** The profile's `supersession` kind carries its `target`: the record `record_supersession` writes is both the supersession and the record making it. Reading: `supersedes(s, t)` names that record as `s`, so its own count is the maker's and a retraction names it in `of`; a supersession of itself is refused (W10-bad-input-own-target), and a `target` on any other kind (W10-bad-input-note-target). A contradiction is an event of its own, so its id is the contradiction's and its `note` the maker.
 
 ### Open questions
 
 - **Where a model's place claim records its session** (readings 3, 4 and 16). The profile's `place-claim` kind carries no session, so `pneuma-state` cannot yet read a model's claim's session from the log; nor do `note`, `decision` and `supersession` carry the session that wrote them, so a model's claim of its own note is refused as another session's. Either those kinds gain a session member, or the capture path supplies the session of the `place` call and of each record a session writes. This is for F3.5a (the facts `pneuma-state` builds) and F8.3 (model-written records and place claims) to settle, before gate D; until then the builders' inputs are the sessions as given. The evidence builder reads the same session for taint and `already_counted` (reading 16).
+- **Question 5's sixth reading** is the owner's (foundation section 12). The builder takes the plan's default, reading 6 (5.5); either stricter form changes only `thin_fact`'s switch and the cases of the Standing case table.
 - **Which hook tool names are which kind.** The set's enum `tool` has six kinds, and its `taint_sources` lists three (reading 19). Which client tool, by its hook's name, is a web fetch, a web search or an outside tool, and which is a shell, a file read or a file edit, is F8.1c's `ToolUsed` to map from each client's hook events; a tool of no kind is refused there, so the list is never read for a kind it does not know.
 
 ## Done when
