@@ -25,6 +25,7 @@ The shared fact builders (section 2):
 
 The place set (section 3):
 
+    MODEL_CLAIMS                  the most model claims one record takes
     place_facts(batch)            the facts the place set reads
     place_decision(cs, batch, r)  the place, the "also" entries and each
                                   claim's state, read from a run
@@ -98,6 +99,11 @@ STATES = ("in_force", "same_as_default", "outranked", "refused", "replaced", "re
 # by a check; `retracted` and `replaced` name the person's later acts, and
 # `same-as-default` a model's claim of the default address (section 3.4).
 REFUSING = ("closed", "other-session")
+
+# The most model claims one record takes, of any session and whatever their
+# state: the place tool refuses a model's claim past them, and the builder
+# each one a batch holds (section 3.1; reading 73).
+MODEL_CLAIMS = 256
 
 SOURCES = ("person", "model")
 RECORD = re.compile(r"sha256:[0-9a-f]{64}")
@@ -351,7 +357,8 @@ CLAIM_MEMBERS = ("id", "seq", "source", "record", "address", "also", "session")
 
 def _read_batch(batch):
     """The batch, checked (section 3.1): (read seq, open set, records by id,
-    claims by id, retractions). Raises BuildError with every problem, in
+    claims by id, retractions), with at most MODEL_CLAIMS model claims on
+    each record. Raises BuildError with every problem, in
     reading order: the batch's members in BATCH's order, each list in its
     order, and within each object its unknown members, then its missing
     ones, then each member's own problems in the contract's order."""
@@ -401,7 +408,7 @@ def _read_batch(batch):
             also = member(d, "also", at + "/default", lambda v, w: entries(problems, v, address, w)) or []
         if rid is not None:
             records[rid] = {"session": session, "place": address, "also": also}
-    claims = {}
+    claims, by_model = {}, {}
     for i, c in enumerate(_list(problems, batch.get("claims", []), "/claims")):
         at = pointer("claims", i)
         source = c.get("source") if isinstance(c, dict) else None
@@ -419,6 +426,10 @@ def _read_batch(batch):
         rid = member(c, "record", at, lambda v, w: record_id(problems, v, w))
         if rid is not None and rid not in records:
             problems.append(("unknown-record", at + "/record"))
+        elif rid is not None and model:
+            by_model[rid] = by_model.get(rid, 0) + 1
+            if by_model[rid] > MODEL_CLAIMS:
+                problems.append(("bad-input", at + "/record"))
         address = None
         if "address" in c:
             listed = _list(problems, c["address"], at + "/address")

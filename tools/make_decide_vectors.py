@@ -23,8 +23,9 @@ holds and every why-not answer. It asserts that each list of a batch
 alone, in every order when it has up to 8 items and in 2,000 seeded orders
 otherwise (foundation 2.5), 64 seeded orders of every list at once, a
 reversal and seeded orders of every list of the set give the same facts,
-run, answers and decision; that removing any one part of a set
-changes some case, judged on its repair when the checker refuses the
+run, answers and decision; that each record of a place batch naming
+several decides as the batch of that record alone does; that removing any
+one part of a set changes some case, judged on its repair when the checker refuses the
 removal; that every refusal code of the builders is some case's; that a
 changed taint_sources list changes the evidence set's hash and the taint
 events capture writes; that the standing builder's thin(t) is the grades
@@ -485,6 +486,17 @@ def every(b):
     b["retractions"] += [retract(6, R), retract(4, P1)]
 
 
+def crowded(b):
+    """A model's 256 more claims on r, of either session, so that r holds
+    one past the most model claims a record takes, the first of them
+    retracted (reading 73)."""
+    for i in range(decide.MODEL_CLAIMS):
+        b["claims"].append(model("sha256:" + f"{0xd000 + i:064x}", 7 + i, R, "b6" if i % 2 else "b2",
+                                 session=S2 if i % 2 else S1))
+    b["retractions"].append(retract(7 + decide.MODEL_CLAIMS, MODEL1))
+    b["read_seq"] = str(8 + decide.MODEL_CLAIMS)
+
+
 REFUSALS = [
     ("P11-bad-input-member", lambda b: b["claims"][0].update(note="x"), [("bad-input", "/claims/0/note")]),
     ("P11-bad-input-seq", lambda b: b["claims"][0].update(seq="05"), [("bad-input", "/claims/0/seq")]),
@@ -504,6 +516,7 @@ REFUSALS = [
     ("P11-bad-input-open-mode", lambda b: b.update(open=["b2"]), [("bad-input", "/open/0")]),
     ("P11-bad-input-record-session", lambda b: b["records"][0].update(session="5E" * 16),
      [("bad-input", "/records/0/session")]),
+    ("P11-bad-input-model-claims", crowded, [("bad-input", "/claims/257/record")]),
     ("P11-repeated-id", lambda b: b["claims"][1].update(id=R), [("repeated-id", "/claims/1/id")]),
     ("P11-repeated-seq", lambda b: b["claims"][1].update(seq="5"), [("repeated-seq", "/claims/1/seq")]),
     ("P11-after-read", lambda b: b.update(read_seq="5"), [("after-read", "/claims/1/seq")]),
@@ -637,6 +650,20 @@ def set_orders(rs, built, decide_fn=decide.decide_place, seed="set"):
             require(decide_fn(b, cs, why_not) == want, f"{name}: a reordered set decides otherwise")
 
 
+def one_record_each(name, b, cs, want):
+    """Each record of a batch decides as the batch of that record alone
+    does, with its own claims and acts and their retractions, since plain
+    code runs the place set once per record (reading 73)."""
+    for rec in b["records"]:
+        mine = [c for c in b["claims"] if c["record"] == rec["id"]]
+        ids = {c["id"] for c in mine}
+        alone = dict(b, records=[rec], claims=mine, retractions=[x for x in b["retractions"] if x["of"] in ids])
+        got = decide.decide_place(alone, cs)["decision"]
+        require(got["records"] == [x for x in want["decision"]["records"] if x["record"] == rec["id"]]
+                and got["claims"] == [x for x in want["decision"]["claims"] if x["claim"] in ids],
+                f"{name}: {NAMES.get(rec['id'], rec['id'])} alone decides otherwise")
+
+
 def build_place():
     rs = PLACE_SET
     cs = reason.compile_set(rs)
@@ -659,6 +686,10 @@ def build_place():
     require({k: v for k, v in by_name["P6"].items()} == by_name["P3"], "P6 decides as P3 does")
     for name, b, wn, out in built:
         batch_orders(name, b, cs, wn, out)
+    several = [(name, b, out) for name, b, _, out in built if len(b["records"]) > 1]
+    require(len(several) == 2, f"{len(several)} place cases name several records")
+    for name, b, out in several:
+        one_record_each(name, b, cs, out)
     set_orders(rs, built)
     parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
     idle = [p["part"] for p in parts if not p["changes"]]

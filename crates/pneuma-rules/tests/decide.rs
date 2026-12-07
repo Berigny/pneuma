@@ -982,7 +982,7 @@ fn refusals_give_codes_of(set_name: &str, header: &str, prefix: &str) -> usize {
 
 #[test]
 fn each_refusal_gives_codes_of_the_contract() {
-    assert_eq!(refusals_give_codes_of("place", "| Code |", "P11-"), 21);
+    assert_eq!(refusals_give_codes_of("place", "| Code |", "P11-"), 22);
     assert_eq!(
         refusals_give_codes_of("evidence", "| Evidence code |", "V11-"),
         27

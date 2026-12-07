@@ -135,6 +135,58 @@ class RefusalTest(unittest.TestCase):
             decide.BuildError([])
 
 
+def claim_id(i):
+    return "sha256:" + f"{0xe000 + i:064x}"
+
+
+class ModelClaimsTest(unittest.TestCase):
+    """A record takes at most MODEL_CLAIMS model claims (section 3.1;
+    reading 73)."""
+
+    def crowded(self, n, r=R, **kw):
+        return [gen.model(claim_id(i), 1 + i, r, "b7", session=S2, **kw) for i in range(n)]
+
+    def test_a_model_claim_past_the_256th_is_refused(self):
+        claims = self.crowded(decide.MODEL_CLAIMS + 2)
+        claims[3]["session"] = S1
+        b = gen.batch(claims[:1] + [gen.person(P1, 300, R, "b3")] + claims[1:],
+                      [gen.retract(301, claim_id(0))])
+        with self.assertRaises(decide.BuildError) as got:
+            decide.place_facts(b)
+        self.assertEqual(got.exception.problems, [("bad-input", "/claims/257/record"),
+                                                  ("bad-input", "/claims/258/record")])
+
+    def test_the_bound_is_per_record_and_counts_no_person_s_claim(self):
+        claims = self.crowded(decide.MODEL_CLAIMS)
+        claims.append(gen.model(MODEL1, 500, R2, "b2"))
+        claims += [gen.person(claim_id(1000 + i), 600 + i, R, "b3") for i in range(3)]
+        b = gen.batch(claims, records=[gen.record(R), gen.record(R2)])
+        self.assertIn(("model_claim", R2, MODEL1, "b2"), facts_of(b))
+
+    def test_without_the_bound_one_record_passes_max_facts(self):
+        pairs = sum(1 for _ in decide.later([(i, claim_id(i)) for i in range(448)]))
+        self.assertGreater(pairs, dict(decide.load("place").limits)["max_facts"])
+        with self.assertRaises(decide.BuildError):
+            decide.place_facts(gen.batch(self.crowded(448)))
+
+    def test_the_person_s_claim_wins_beside_the_most_model_claims(self):
+        """256 model claims of another session, closed and retracted, and
+        300 of the person's claims and acts, each closed and retracted but
+        the last, which is in force: the run stays within the limits."""
+        claims = self.crowded(decide.MODEL_CLAIMS)
+        for i in range(299):
+            seq = 1000 + i
+            claims.append(gen.act(claim_id(1000 + i), seq, R, "b7") if i % 2 else
+                          gen.person(claim_id(1000 + i), seq, R, "b7"))
+        retractions = [gen.retract(2000 + i, c["id"]) for i, c in enumerate(claims)]
+        claims.append(gen.person(P1, 3000, R, "b3"))
+        out = decide.decide_place(gen.batch(claims, retractions))
+        limits = dict(decide.load("place").limits)
+        self.assertLessEqual(len(out["facts"]), limits["max_facts"])
+        self.assertEqual([(x["place"], x["source"], x["claim"]) for x in out["decision"]["records"]],
+                         [("b3", "person", P1)])
+
+
 class SeqRangeTest(unittest.TestCase):
     BUILDERS = [("place", gen.p2, decide.place_facts, ("claims", 0, "seq")),
                 ("evidence", gen.v11, decide.evidence_facts, ("records", 0, "seq")),
@@ -876,8 +928,8 @@ class GeneratorTest(unittest.TestCase):
                                        "sets.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 21)
-        self.assertEqual(len(cases), 64)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 22)
+        self.assertEqual(len(cases), 65)
         cases = files["evidence.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 27)
