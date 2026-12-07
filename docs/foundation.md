@@ -873,7 +873,7 @@ All resolve together with CER at the pinned commit and compile on 1.89. `x25519-
 - `rusqlite` directly, outside one test: pneuma owns no SQLite file. The one dev-dependency, and any later use, must be exactly CER's `0.43` with `bundled`, because `libsqlite3-sys` declares `links = "sqlite3"` and two versions cannot coexist.
 - A logging crate: run reports and error events are the record. Logging arrives with the app binary, with its content canary.
 
-CER's `LICENSE` and `NOTICE` ship with any binary pneuma builds.
+CER's `LICENSE` and `NOTICE` ship with any binary pneuma builds, with every other dependency's licence notice (section 11).
 
 ### 4.4 Supply chain: `deny.toml`
 

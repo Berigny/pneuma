@@ -207,7 +207,7 @@ class GeneratorTest(unittest.TestCase):
     def test_contract_table_drift_is_caught(self):
         markdown = CONTRACT.read_text(encoding="utf-8")
         files = build()
-        # The reading table's first row, whichever form the default takes.
+        # The reading table's first row, whichever case it lists.
         lines = markdown.splitlines()
         row = lines[next(i for i, line in enumerate(lines) if line.startswith("| Vector case |")) + 2]
         *first, last = row.rstrip(" |").split(" | ")
