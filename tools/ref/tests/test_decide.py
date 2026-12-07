@@ -823,9 +823,30 @@ class LinksFactsTest(unittest.TestCase):
                 b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], [(LA, LB)], taints=[gen.taint(session, seq)])
                 self.assertEqual({a for a in links_facts_of(b) if a[0] == "tainted"}, want)
 
-    def test_a_joint_use_gives_every_pair(self):
-        b = gen.ln_batch([gen.nr(LA), gen.nr(LB), gen.nr(LC)], joint_uses=[gen.attach(40, LC, LA, LB)])
-        self.assertEqual(links_facts_of(b), {("joint_use", LA, LB), ("joint_use", LA, LC), ("joint_use", LB, LC)})
+    def test_a_joint_use_gives_each_proposed_pair_it_names(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB), gen.nr(LC), gen.nr(LD)], [(LA, LB), (LB, LC), (LC, LD)],
+                         joint_uses=[gen.attach(40, LC, LA, LB)])
+        self.assertEqual({a for a in links_facts_of(b) if a[0] == "joint_use"},
+                         {("joint_use", LA, LB), ("joint_use", LB, LC)})
+
+    def test_a_shared_kind_only_of_a_pair_the_run_decides(self):
+        b = gen.ln_batch([gen.nr(LA, KP1), gen.nr(LB, KP2), gen.nr(LC, KP1), gen.nr(LD, KP2)], [(LA, LB)],
+                         links=[gen.link_event((LC, LD), 20)], moves=[gen.move(LA, 30)],
+                         joint_uses=[gen.attach(40, LA, LB, LC, LD)])
+        self.assertEqual({a for a in links_facts_of(b) if a[0] in ("shared_kind", "joint_use")},
+                         {("shared_kind", LA, LB), ("joint_use", LA, LB)})
+        b["moves"].append(gen.move(LC, 31))
+        self.assertEqual({a for a in links_facts_of(b) if a[0] in ("shared_kind", "joint_use")},
+                         {("shared_kind", LA, LB), ("joint_use", LA, LB), ("shared_kind", LC, LD),
+                          ("joint_use", LC, LD)})
+
+    def test_facts_grow_with_the_proposals_not_the_records(self):
+        many = ["sha256:" + f"{0xf000 + i:064x}" for i in range(400)]
+        b = gen.ln_batch([gen.nr(r, KP1, kind="note", seq=1 + i) for i, r in enumerate(many)], [(many[0], many[1])],
+                         joint_uses=[gen.attach(1000, *many[:300]), gen.attach(1001, *many[100:])])
+        self.assertEqual(sorted(a for a in links_facts_of(b) if a[0] != "model_written"),
+                         [("joint_use", many[0], many[1]), ("proposed", many[0], many[1]),
+                          ("shared_kind", many[0], many[1])])
 
 
 class LinksRefusalTest(unittest.TestCase):

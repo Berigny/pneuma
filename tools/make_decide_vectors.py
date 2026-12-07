@@ -2454,15 +2454,18 @@ LINKS_CASES = [
       ("confirm-by-joint-use", confirmed_head(AB), "missing", [["joint_use", LA, LB]]),
       ("confirm-by-shared-kind", confirmed_head(AB), "missing", [["shared_kind", LA, LB]])],
      {AB: STAYS_PROPOSED}),
-    ("N4-unproposed", "confirming facts for a pair nobody proposed: no link",
+    ("N4-unproposed", "a quote, a joint use and a shared kind of a pair nobody proposed: no link, and the "
+     "builder writes the quote alone, since it writes joint uses and shared kinds for proposed pairs only",
      ln_batch([nr(LA, KP1), nr(LB, KP2)], uses=[cites(LA, LB)], joint_uses=[attach(40, LA, LB)]),
      [("confirm-by-quote", confirmed_head(AB), "missing", [["proposed", LA, LB]])], {}),
     ("N4-other-proposed", "every confirming fact for a pair nobody proposed, beside a proposed pair that shares its "
-     "second record and one that shares its first: no link",
+     "second record and one that shares its first: no link, and why not names the pair's joint use and shared "
+     "kind missing beside its proposal, since the builder writes those for proposed pairs only",
      ln_batch([nr(LA), nr(LB, KP1), nr(LC, KP2), nr(LD)], [(LA, LC), (LB, LD)], uses=[cites(LB, LC)],
               joint_uses=[attach(40, LB, LC)]),
-     [("confirm-by-joint-use", confirmed_head((LB, LC)), "missing", [["proposed", LB, LC]]),
-      ("confirm-by-shared-kind", confirmed_head((LB, LC)), "missing", [["proposed", LB, LC]])],
+     [("confirm-by-joint-use", confirmed_head((LB, LC)), "missing", [["joint_use", LB, LC], ["proposed", LB, LC]]),
+      ("confirm-by-shared-kind", confirmed_head((LB, LC)), "missing",
+       [["proposed", LB, LC], ["shared_kind", LB, LC]])],
      {(LA, LC): STAYS_PROPOSED, (LB, LD): STAYS_PROPOSED}),
     ("N4-proposed-before", "the log proposed the pair before, a record moved since, and plain code proposes it "
      "again: no link was in force, so nothing retires, and it stays proposed",

@@ -77,7 +77,6 @@ The links set (section 7):
 Every check is explicit, never `assert`, so `python3 -O` keeps them.
 """
 
-import itertools
 import re
 from dataclasses import replace
 
@@ -1739,9 +1738,9 @@ def _proposals(links, moves, proposed):
 def links_facts(batch):
     """The facts the links set reads for one idle-pass batch (section 7.2),
     sorted, each pair with the lower record id first: the pairs proposed,
-    the verified uses, joint uses and shared kinds between records, the
-    links in force and the pairs that moved, taint and the author. Raises
-    BuildError."""
+    the verified uses between records, the joint uses and shared kinds of
+    the pairs proposed, the links in force and the pairs that moved, taint
+    and the author. Raises BuildError."""
     records, links, moves, proposed, uses, joint, taints = _read_links(batch)
     facts = set()
     for rid, rec in records.items():
@@ -1749,11 +1748,11 @@ def links_facts(batch):
             facts.add(("model_written", rid))
         if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
             facts.add(("tainted", rid))
-    for a, b in itertools.combinations(sorted(records), 2):
-        if shared_depth(records[a]["place"], records[b]["place"]) >= KIND_DEPTH:
-            facts.add(("shared_kind", a, b))
-    for pair in _proposals(links, moves, proposed):
+    decided = _proposals(links, moves, proposed)
+    for pair in decided:
         facts.add(("proposed",) + pair)
+        if shared_depth(records[pair[0]]["place"], records[pair[1]]["place"]) >= KIND_DEPTH:
+            facts.add(("shared_kind",) + pair)
     for pair, (_, state) in links.items():
         if state == "confirmed":
             facts.add(("in_force",) + pair)
@@ -1761,9 +1760,8 @@ def links_facts(batch):
         facts.add(("moved",) + pair)
     for x, y in uses:
         facts.add(("verified_between",) + tuple(sorted((x, y))) + (x,))
-    for group in joint:
-        for pair in itertools.combinations(sorted(group), 2):
-            facts.add(("joint_use",) + pair)
+    for group in map(set, joint):
+        facts.update(("joint_use",) + pair for pair in decided if set(pair) <= group)
     return [list(a) for a in sorted(facts)]
 
 
