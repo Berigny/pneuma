@@ -214,7 +214,7 @@ fn each_evidence_case_runs_as_its_vector_says() {
 fn each_standing_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("standing");
     // Contract, "Cases": W1 to W8 and their variants.
-    assert_eq!(names.len(), 25);
+    assert_eq!(names.len(), 26);
     covers(&names, "W", 8);
 }
 

@@ -1328,6 +1328,8 @@ LIFTED = counts(4, 3, 1, copy=1, attach=1)
 # only from the acts and facts standing leaves out: counted Established,
 # (2, 2, 2), with truth-and-care 0 for standing.
 THIN_MAKER = counts(4, 1, 1, copy=1)
+# A maker whose own count is Durable, (3, 3, 3): Established or better.
+DURABLE_MAKER = counts(6, 6, 2, copy=2, attach=2)
 UNLIFTED = counts(4, 3, 1, setting=1, next_prompt=1, open=1, quoted_later_citation=1)
 # Model-written records no item has reached since their write, so capped:
 # counted Established, (2, 2, 2), and counted Thin, (2, 1, 1).
@@ -1404,6 +1406,12 @@ STANDING_CASES = [
      [],
      {SUP: STANDS}, {}, {T: "demoted"},
      {T: ("established", "disputed")}),
+    ("W1-durable-maker", "a supersession by a Durable maker stands too: its maker is Established or better by "
+     "count",
+     st_batch([st_turn(T, 5), st_sup(SUP, 8, T, DURABLE_MAKER)]),
+     [],
+     {SUP: STANDS}, {}, {T: "demoted"},
+     {T: ("established", "disputed"), SUP: ("durable", "durable")}),
     ("W2", "a supersession by a Thin maker does not stand",
      st_batch([st_turn(T, 5), st_sup(SUP, 8, T, THIN_MAKER)]),
      [why_missing("supersession-stands", ["supersession_stands", SUP, T], ["maker_established", SUP]),

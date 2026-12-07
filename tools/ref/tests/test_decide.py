@@ -367,6 +367,11 @@ class StandingFactsTest(unittest.TestCase):
         self.assertTrue(established(gen.with_counts(gen.UNLIFTED, copy=1, attach=1)))
         self.assertTrue(established(gen.with_counts(gen.UNLIFTED, copy=2)))
         self.assertFalse(established(gen.THIN_MAKER))
+        # Established or better: a Durable maker counts too.
+        durable = decide.standing_records(gen.st_batch([gen.st_sup(SUP, 8, T, gen.DURABLE_MAKER),
+                                                         gen.st_turn(T, 5)]))[SUP]
+        self.assertEqual(decide.maker_grade(durable), "durable")
+        self.assertTrue(established(gen.DURABLE_MAKER))
         # Three link items, as every Established count needs.
         self.assertFalse(established(gen.counts(4, 2, 1, copy=1, attach=1)))
         rec = decide.standing_records(gen.st_batch([gen.st_sup(SUP, 8, T, gen.UNLIFTED), gen.st_turn(T, 5)]))[SUP]
@@ -811,10 +816,10 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
         self.assertEqual(len(cases), 81)
         cases = files["standing.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 25)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 26)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 33)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
-        self.assertEqual(len(cases), 59)
+        self.assertEqual(len(cases), 60)
         cases = files["recall.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 47)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 28)

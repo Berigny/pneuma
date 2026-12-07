@@ -180,6 +180,182 @@
       }
     },
     {
+      "name": "W1-durable-maker",
+      "input": {
+        "batch": {
+          "read_seq": "9",
+          "records": [
+            {
+              "id": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "seq": "5",
+              "kind": "turn",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "truth": "1",
+                "setting": "1",
+                "next-prompt": "1",
+                "copy": "0",
+                "open": "0",
+                "attach": "0",
+                "quoted-later-citation": "0"
+              }
+            },
+            {
+              "id": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "seq": "8",
+              "kind": "supersession",
+              "target": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "cap": false,
+              "counts": {
+                "intact": "6",
+                "linked": "6",
+                "truth": "2",
+                "setting": "0",
+                "next-prompt": "0",
+                "copy": "2",
+                "open": "0",
+                "attach": "2",
+                "quoted-later-citation": "0"
+              }
+            }
+          ],
+          "contradictions": [],
+          "retractions": [],
+          "taints": []
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "maker_established",
+            "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+          ],
+          [
+            "supersedes",
+            "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+            "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "demoted",
+              "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+            ],
+            [
+              "supersession_stands",
+              "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "contradiction_stands",
+                "supersession_stands"
+              ],
+              "candidates": [
+                {
+                  "rule": "supersession-stands",
+                  "kind": "default",
+                  "head": [
+                    "supersession_stands",
+                    "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                    "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                  ],
+                  "body": [
+                    [
+                      "maker_established",
+                      "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+                    ],
+                    [
+                      "supersedes",
+                      "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                      "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "supersession_stands",
+                  "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                  "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "demoted",
+                "disputed"
+              ],
+              "candidates": [
+                {
+                  "rule": "demote",
+                  "kind": "fixed",
+                  "head": [
+                    "demoted",
+                    "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                  ],
+                  "body": [
+                    [
+                      "supersession_stands",
+                      "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                      "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "demoted",
+                  "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-standing/0",
+            "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+          },
+          "supersessions": [
+            {
+              "supersession": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "target": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "state": "stands",
+              "by": []
+            }
+          ],
+          "contradictions": [],
+          "records": [
+            {
+              "record": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "cap": false,
+              "demoted": false,
+              "disputed": false
+            },
+            {
+              "record": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "cap": false,
+              "demoted": true,
+              "disputed": false
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "W2",
       "input": {
         "batch": {
@@ -5410,6 +5586,7 @@
             "lints": [],
             "changes": [
               "W1",
+              "W1-durable-maker",
               "W3",
               "W3-chain",
               "W4",
@@ -5441,6 +5618,7 @@
             ],
             "changes": [
               "W1",
+              "W1-durable-maker",
               "W3",
               "W3-chain",
               "W4",
