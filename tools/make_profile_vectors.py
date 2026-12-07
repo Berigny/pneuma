@@ -1194,7 +1194,7 @@ def cer_checks(cer):
                         f"{case['name']}: CER's verify says {out}")
                 n_ids += 1
             for name, obj in named.items():
-                rid, text = profile.sealed(obj)
+                rid, text = profile.sealed_any(obj)
                 path = Path(tmp) / f"{name}.json"
                 path.write_text(text, encoding="utf-8")
                 code_, out = cli("verify", str(path))

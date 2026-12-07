@@ -119,6 +119,15 @@ class CheckTest(unittest.TestCase):
             with self.subTest(x=x):
                 self.assertEqual(profile._es_number(x), text)
 
+    def test_sealed_any_writes_numbers_as_cer_does(self):
+        # The same id and text as sealed() wherever that can write the object.
+        self.assertEqual(profile.sealed_any(self.obj), profile.sealed(self.obj))
+        self.obj["ext"][profile.PROFILE]["labels"] = [100, 1e2]
+        rid, text = profile.sealed_any(self.obj)
+        self.assertIn('"labels":[100,100]', text)
+        self.obj["ext"][profile.PROFILE]["labels"] = [100, 100]
+        self.assertEqual(profile.sealed(self.obj), (rid, text))
+
     def test_problems_sort_by_rule_then_pointer(self):
         self.obj["op"] = "create"
         self.obj["ext"][profile.PROFILE]["client"] = ""

@@ -269,6 +269,15 @@ def sealed(obj):
     return out["id"], canon.canonical(out).decode("utf-8")
 
 
+def sealed_any(obj):
+    """(id, canonical text) of any object CER's parser gives, a number such
+    as 1e2 included, which canon.canonical does not write: RFC 8785 by the
+    writer a set's order uses, as CER's seal writes it."""
+    body = {k: v for k, v in obj.items() if k != "id"}
+    rid = canon.sha256_hex(_rfc8785(body).encode("utf-8"))
+    return rid, _rfc8785(dict(body, id=rid))
+
+
 def seal(record, table=None):
     """(id, canonical text) of a record's sealed object."""
     return sealed(to_object(record, table))
