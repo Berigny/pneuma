@@ -4,7 +4,8 @@
 # another version of reply x, later in log order; x4 is a record that every
 # use refusal applies to, using y3; reply r has copies w, w2 and w3, and in
 # V7-second-paste-both-ways w and w2 are two pastes of the hook-captured r,
-# each a record that r and the other paste match too. Each case gives the
+# each a record that r and the other paste match too; in V6-other-session w
+# is the person's paste of y, which y matches too. Each case gives the
 # facts plain code writes once it has found the matches, every atom the run
 # holds, and why a rule does not conclude a head where the case names a
 # refusal. Synthetic ids only: an argument "@name" stands for ids.name.
@@ -364,6 +365,23 @@ rule = "quote-adds-truth"
 head = ["quote_truth", "@y", "@x3"]
 reason = "refused"
 fates = [["overturned", "already-counted"]]
+
+[[case]]
+name = "V6-other-session"
+about = "a reply of a session that has never used the record quotes it, on a day the person opened the record and in the batch of the person's paste of it: those acts count once per record per day, as care plain code counts, and write no already_counted, so the use counts, and the paste and the record are each other's witness"
+facts = [
+  ["quote_match", "@x2", "@y"],
+  ["verified", "@y"],
+  ["copy_match", "@y", "@w"],
+  ["copy_match", "@w", "@y"],
+]
+held = [
+  ["citation", "@x2", "@y", "quote"],
+  ["later_citation", "@y", "@x2", "quote"],
+  ["quote_truth", "@y", "@x2"],
+  ["witness", "@y", "@w"],
+  ["witness", "@w", "@y"],
+]
 
 [[case]]
 name = "V7"
