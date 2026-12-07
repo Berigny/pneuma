@@ -207,10 +207,14 @@ class GeneratorTest(unittest.TestCase):
     def test_contract_table_drift_is_caught(self):
         markdown = CONTRACT.read_text(encoding="utf-8")
         files = build()
+        # The reading table's first row, whichever form the default takes.
+        lines = markdown.splitlines()
+        row = lines[next(i for i, line in enumerate(lines) if line.startswith("| Vector case |")) + 2]
+        *first, last = row.rstrip(" |").split(" | ")
+        other = "`durable`" if last != "`durable`" else "`thin`"
         plants = {
-            "a reading row dropped": ("| `T22-capped-thin-marked` | `disputed` | `disputed` | `thin` |\n", ""),
-            "a reading grade changed": ("| `T22-capped-thin-marked` | `disputed` | `disputed` | `thin` |",
-                                        "| `T22-capped-thin-marked` | `disputed` | `thin` | `thin` |"),
+            "a reading row dropped": (row + "\n", ""),
+            "a reading grade changed": (row, " | ".join(first + [other]) + " |"),
             "a part whose case does not change": ("| `mark` | `FinalStep::ALL` | `final_grade_without` | "
                                                   "`T19-thin-marked` |",
                                                   "| `mark` | `FinalStep::ALL` | `final_grade_without` | "
