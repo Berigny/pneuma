@@ -1,6 +1,7 @@
 """The decide reference and generator (docs/contracts/decide.md)."""
 
 import copy
+import random
 import unittest
 
 import make_decide_vectors as gen
@@ -351,6 +352,42 @@ class EvidenceFactsTest(unittest.TestCase):
         self.assertIn(("verified", Y), got)
         self.assertNotIn(("verified", Y2), got)
         self.assertNotIn(("verified", X), got)
+
+    def test_copy_facts_as_section_4_2_words_them(self):
+        """The builder finds a group's pairs from the batch's own turns and
+        a repeat among the earliest turns of the copy's path; on seeded
+        groups that gives the facts section 4.2 words, read over every pair
+        and every third turn."""
+        def worded(b):
+            records, own, _, groups, _, _ = decide._read_evidence(b)
+            out = set()
+            for g in groups:
+                for r in g:
+                    for w in g:
+                        if r == w or not (r in own or w in own):
+                            continue
+                        out.add(("copy_match", r, w))
+                        if records[r]["path"] == records[w]["path"]:
+                            out.add(("same_path", r, w))
+                        if any(v not in (r, w) and records[v]["path"] == records[w]["path"]
+                               and records[v]["seq"] < records[w]["seq"] for v in g):
+                            out.add(("repeat_path", r, w))
+            return out
+
+        rnd = random.Random("copy facts")
+        for trial in range(500):
+            n = rnd.randint(2, 12)
+            paths = decide.PATHS[:rnd.randint(1, len(decide.PATHS))]
+            turns = [gen.turn(group_id(i), seq, path=rnd.choice(paths))
+                     for i, seq in enumerate(rnd.sample(range(1, 100), n))]
+            own = rnd.randint(1, n)
+            b = gen.ev_batch(turns[:own], turns[own:], copies=[[t["id"] for t in rnd.sample(turns, n)]])
+            got = {f for f in evidence_facts_of(b) if f[0] in ("copy_match", "same_path", "repeat_path")}
+            self.assertEqual(got, worded(b), trial)
+
+
+def group_id(i):
+    return "sha256:" + f"{0xf000 + i:064x}"
 
 
 class TaintEventsTest(unittest.TestCase):

@@ -791,14 +791,25 @@ def _captured(rec):
 
 def _pairs(records, own, groups):
     """The copies a run decides: each ordered pair (r, w) of a group, r and
-    w apart, one of them the batch's own (section 4.2)."""
-    out = []
+    w apart, one of them the batch's own (section 4.2), found from the
+    batch's own turns, so a group's pairs of the log's turns alone cost
+    nothing."""
+    out = set()
     for g in groups:
-        for r in g:
-            for w in g:
-                if r != w and (r in own or w in own):
-                    out.append((r, w))
+        for o in g:
+            if o in own:
+                out.update(p for v in g if v != o for p in ((o, v), (v, o)))
     return sorted(out, key=lambda p: (records[p[0]]["seq"], records[p[1]]["seq"]))
+
+
+def _earliest(records, group, n):
+    """The n earliest turns of each capture path in a group, by seq."""
+    out = {}
+    for v in sorted(group, key=lambda v: records[v]["seq"]):
+        firsts = out.setdefault(records[v]["path"], [])
+        if len(firsts) < n:
+            firsts.append(v)
+    return out
 
 
 def evidence_facts(batch, rs=None):
@@ -831,12 +842,15 @@ def evidence_facts(batch, rs=None):
         if (y, s) in counted or earlier:
             facts.add(("already_counted", y, x))
     for g in groups:
+        # A third turn of w's path before w is one of the two earliest of
+        # that path whenever the group holds one: the earliest, or the next
+        # when the earliest is r.
+        firsts = _earliest(records, g, 2)
         for r, w in _pairs(records, own, [g]):
             facts.add(("copy_match", r, w))
             if records[r]["path"] == records[w]["path"]:
                 facts.add(("same_path", r, w))
-            if any(v not in (r, w) and records[v]["path"] == records[w]["path"]
-                   and records[v]["seq"] < records[w]["seq"] for v in g):
+            if any(v not in (r, w) and records[v]["seq"] < records[w]["seq"] for v in firsts[records[w]["path"]]):
                 facts.add(("repeat_path", r, w))
     return [list(a) for a in sorted(facts)]
 
