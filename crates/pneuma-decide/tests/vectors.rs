@@ -487,6 +487,120 @@ fn d28_each_pointer_names_a_place_in_its_batch() {
     }
 }
 
+/// A case's batch through the crate, as JSON in and out.
+fn through(set: &str, batch: &Value) -> Result<Decided, Value> {
+    decide(
+        set,
+        compiled(set),
+        &shipped().decay.windows,
+        &to_cer(batch),
+        &[],
+    )
+    .map_err(|r| refused_json(&r))
+}
+
+/// A named case's batch, with `change` made to it.
+fn changed(set: &str, name: &str, change: impl Fn(&mut Value)) -> Value {
+    let mut batch = to_json(case_named(set, name).batch());
+    change(&mut batch);
+    batch
+}
+
+/// The refusal of a batch the reference refuses.
+fn refused_with(set: &str, batch: &Value) -> Value {
+    let Err(problems) = through(set, batch) else {
+        panic!("{set}: {batch} is decided");
+    };
+    problems
+}
+
+/// D28: near misses decided, or refused, as the reference decides them.
+/// In P3-three, a record id one digit short, or in capitals, is no record
+/// id, and a retraction at its claim's seq repeats a seq but comes no
+/// earlier than the claim, as does W3's at its supersession's; in P5-open,
+/// a pair or trio under a mode may be listed open, and a mode or the core
+/// may not; in W1, care counts of 2^32 - 1 in all are one count, and one
+/// more is not; in L1, a turn must name its path, and one on no known path
+/// may still say whether it was matched.
+#[test]
+fn d28_near_misses_are_decided_as_the_reference_decides_them() {
+    let no_record = json!([
+        {"code": "bad-input", "where": "/records/0/id"},
+        {"code": "unknown-record", "where": "/claims/0/record"},
+        {"code": "unknown-record", "where": "/claims/1/record"},
+        {"code": "unknown-record", "where": "/claims/2/record"},
+    ]);
+    let short = format!("sha256:{}", &"0a".repeat(32)[..63]);
+    let capitals = format!("sha256:{}", "0A".repeat(32));
+    for id in [short, capitals] {
+        let batch = changed("place", "P3-three", |b| b["records"][0]["id"] = json!(id));
+        assert_eq!(refused_with("place", &batch), no_record, "{id}");
+    }
+    let repeated = json!([{"code": "repeated-seq", "where": "/retractions/0/seq"}]);
+    for (set, name, made) in [
+        ("place", "P3-three", "claims"),
+        ("standing", "W3", "records"),
+    ] {
+        let batch = changed(set, name, |b| {
+            let of = b["retractions"][0]["of"].clone();
+            let seq = b[made]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["id"] == of)
+                .unwrap()["seq"]
+                .clone();
+            b["retractions"][0]["seq"] = seq;
+        });
+        assert_eq!(refused_with(set, &batch), repeated, "{name}");
+    }
+    let want = through("place", &changed("place", "P5-open", |_| {})).unwrap();
+    for under in ["b2-s3", "b6-s1-s2"] {
+        let batch = changed("place", "P5-open", |b| b["open"] = json!(["b7", under]));
+        let Ok(got) = through("place", &batch) else {
+            panic!("{under} may be open");
+        };
+        assert_eq!(got.decision, want.decision, "{under}");
+    }
+    for mode in ["b6", "b0"] {
+        let batch = changed("place", "P5-open", |b| b["open"] = json!(["b7", mode]));
+        assert_eq!(
+            refused_with("place", &batch),
+            json!([{"code": "bad-input", "where": "/open/1"}]),
+            "{mode}"
+        );
+    }
+    let care = |setting: &str, next: &str| {
+        changed("standing", "W1", |b| {
+            let counts = &mut b["records"][0]["counts"];
+            for name in ["copy", "open", "attach", "quoted-later-citation"] {
+                counts[name] = json!("0");
+            }
+            counts["setting"] = json!(setting);
+            counts["next-prompt"] = json!(next);
+        })
+    };
+    assert!(through("standing", &care("4294967295", "0")).is_ok());
+    assert_eq!(
+        refused_with("standing", &care("4294967294", "2")),
+        json!([{"code": "bad-input", "where": "/records/0/counts"}])
+    );
+    let no_path = changed("recall", "L1", |b| {
+        b["records"][0].as_object_mut().unwrap().remove("path");
+    });
+    let other_path = changed("recall", "L1", |b| {
+        b["records"][0]["path"] = json!("nowhere");
+        b["records"][0]["matched"] = json!(false);
+    });
+    for batch in [no_path, other_path] {
+        assert_eq!(
+            refused_with("recall", &batch),
+            json!([{"code": "bad-input", "where": "/records/0/path"}]),
+            "{batch}"
+        );
+    }
+}
+
 /// The first two decided cases of a file whose names start with `prefix`.
 fn two_batches(file: &str, prefix: &str) -> [Cer; 2] {
     let mut found = cases(file)
@@ -496,10 +610,11 @@ fn two_batches(file: &str, prefix: &str) -> [Cer; 2] {
     [found.next().unwrap(), found.next().unwrap()]
 }
 
-/// X19's other half (`docs/contracts/reason.md`, reading 55): one decision called from two callers, the shipped sets'
-/// method on one batch and the free function over a second load of the
-/// same texts on another, carries one rule-set id and hash in both stamps,
-/// the hash its rule-set record holds.
+/// X19's other half (`docs/contracts/reason.md`, reading 55): one
+/// decision called from two callers, the shipped sets' method on one batch
+/// and the free function over a second load of the same texts on another,
+/// carries one rule-set id and hash in both stamps, the hash its rule-set
+/// record holds.
 #[test]
 fn x19_two_callers_carry_one_rule_set() {
     let s = shipped();

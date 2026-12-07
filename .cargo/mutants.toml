@@ -40,4 +40,17 @@ exclude_re = [
     # Equivalent: pneuma-scan never builds an empty Names list (it refuses
     # one with empty-names), so is_empty is always false.
     'replace Names::is_empty -> bool with false$',
+    # pneuma-decide reads its facts only from a batch it has accepted, and
+    # every seq of an accepted batch is distinct (repeated-seq), so these
+    # comparisons never meet two equal seqs: two records, a move and a link
+    # event, or a taint and a record. A third-earliest turn of a path before
+    # w finds no repeat the two earliest do not: both come before it, and r
+    # is at most one of them.
+    'pneuma-decide/src/evidence\.rs:\d+:\d+: replace < with <= in EvidenceFacts::facts$',
+    'pneuma-decide/src/links\.rs:\d+:\d+: replace > with >= in LinkFacts::read$',
+    'pneuma-decide/src/read\.rs:\d+:\d+: replace < with <= in tainted$',
+    # Equivalent: (x, y) and (y, x) are one pair when x is y, and pair has
+    # refused that already.
+    'pneuma-decide/src/links\.rs:\d+:\d+: replace < with <= in LinkFacts::read$',
+    'pneuma-decide/src/links\.rs:\d+:\d+: replace < with <= in pair$',
 ]

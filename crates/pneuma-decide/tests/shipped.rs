@@ -15,11 +15,12 @@
 
 mod common;
 
-use common::{cases, root, rules_text, shipped, text};
+use common::{case_named, cases, root, rules_text, shipped, text};
 use evidence_core::canon;
 use evidence_core::json::Value as Cer;
 use pneuma_decide::{
-    load, rule_set_record, BuildError, DecayParams, DecideError, Refused, SHIPPED, TEXTS,
+    load, place_decision, place_run, recall_decision, recall_run, rule_set_record, BuildError,
+    DecayParams, DecideError, PlaceFacts, RecallFacts, Refused, SHIPPED, TEXTS,
 };
 use pneuma_place::{Open, Part, PartKind};
 use pneuma_profile::{seal, RecordId, Seq, Timestamp};
@@ -133,7 +134,7 @@ fn d32_each_vector_hash_is_cers_digest() {
             changed += 1;
         }
     }
-    assert!(changed >= 6 + 6 + 6, "{changed}");
+    assert_eq!(changed, 9 + 6 + 6);
 }
 
 fn strings(v: &Value) -> Vec<String> {
@@ -370,6 +371,69 @@ fn d37_each_error_code_is_listed() {
         refused.to_string(),
         "bad-input at /records; bad-input at /claims; bad-input at /retractions"
     );
+}
+
+/// A set compiled from the shipped text of `name` with `from` made `to`.
+fn changed_set(name: &str, from: &str, to: &str) -> pneuma_rules::Compiled {
+    let text = rules_text(name);
+    assert_eq!(text.matches(from).count(), 1, "{from}");
+    compile(parse_toml(&text.replace(from, to)).unwrap()).unwrap()
+}
+
+/// D37: a run whose fates the decision has no reading for is `not-read`,
+/// never a guess: the place set with its same-as-default condition under
+/// another id, over P8; the recall set with every two eligible records in
+/// conflict, over L7-hit-beside-unverified's two; and, over L8-all-five,
+/// the recall set with an abstain order broken in two, so no reason holds,
+/// or with every reason under out-of-scope alone, so four share a rank.
+#[test]
+fn d37_a_run_the_decision_cannot_read_is_not_read() {
+    let c = changed_set("place", "id = \"same-as-default\"", "id = \"as-default\"");
+    let f = PlaceFacts::read(case_named("place", "P8").batch()).unwrap();
+    let e = place_decision(&f, &place_run(&c, &f).unwrap()).unwrap_err();
+    assert_eq!(e.code(), "not-read");
+    assert!(e.to_string().contains("as-default"), "{e}");
+    let c = changed_set(
+        "recall",
+        "[[conflict]]\n",
+        "[[conflict]]\nid = \"one-eligible\"\npredicate = \"eligible\"\nkey = []\nmay_be_undecided = true\n\n[[conflict]]\n",
+    );
+    let batch = case_named("recall", "L7-hit-beside-unverified");
+    let f = RecallFacts::read(batch.batch(), &shipped().decay.windows).unwrap();
+    let e = recall_decision(&f, &recall_run(&c, &f).unwrap()).unwrap_err();
+    assert_eq!(e.code(), "not-read");
+    assert!(e.to_string().contains("eligible("), "{e}");
+    let text = rules_text("recall");
+    let undecided = |t: &str| t.replace("key = []\n", "key = []\nmay_be_undecided = true\n");
+    let pair =
+        "[[outranks]]\nhigher = \"abstain-unknown-terms\"\nlower = \"abstain-none-verified\"\n";
+    assert_eq!(text.matches(pair).count(), 1);
+    let start = text.find("[[outranks]]").unwrap();
+    let mut star = text[..start].to_string();
+    for lower in [
+        "unknown-place",
+        "unknown-terms",
+        "none-verified",
+        "no-match",
+    ] {
+        star.push_str(&format!(
+            "[[outranks]]\nhigher = \"abstain-out-of-scope\"\nlower = \"abstain-{lower}\"\n\n"
+        ));
+    }
+    let f = RecallFacts::read(
+        case_named("recall", "L8-all-five").batch(),
+        &shipped().decay.windows,
+    )
+    .unwrap();
+    for (changed, why) in [
+        (text.replace(pair, ""), "0 abstain reasons held"),
+        (star, "no one order"),
+    ] {
+        let c = compile(parse_toml(&undecided(&changed)).unwrap()).unwrap();
+        let e = recall_decision(&f, &recall_run(&c, &f).unwrap()).unwrap_err();
+        assert_eq!(e.code(), "not-read");
+        assert!(e.to_string().contains(why), "{e}");
+    }
 }
 
 /// D38: each case of the grades vectors' `final.json` that names its
