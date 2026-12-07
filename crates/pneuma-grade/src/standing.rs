@@ -12,8 +12,8 @@
 //! Question 5's sixth reading, the cap before the mark, is the set's fact
 //! `thin(t)`, which plain code writes from the grade counted and capped
 //! ([`Graded::capped`]). A stricter reading would write it from
-//! [`Graded::counted`] instead, or only for an uncapped record; nothing
-//! here would change (contract section 4.4).
+//! [`Graded::counted`] instead, or only for an uncapped record; no code
+//! here would change, only these doc comments (contract section 4.4).
 
 use crate::error::GradeError;
 use crate::grade::Grade;
