@@ -1,8 +1,10 @@
 # Which place is in force for a record (design 3, "Who picks the place";
 # design 9, "What it decides"): one place, labelled by its source. The
 # person outranks a model, a model the default, and each source's later
-# claim its earlier one. A draft (foundation step F1.5); its cases and
-# readings are in docs/contracts/reason.md, section 9.
+# claim its earlier one. Drafted at foundation step F1.5 and final for the
+# first slice at F3.3a: its cases are spikes/vectors/decide/place.json,
+# whose facts tools/ref/decide.py builds, and its readings are in
+# docs/contracts/decide.md and docs/contracts/reason.md, section 9.
 #
 # A claim carries "also" entries beside its address, and the default place
 # its stored ones (design 3). The person may also set "also" entries alone,
@@ -97,9 +99,12 @@ name = "closed"
 args = ["record"]
 origin = "checked"
 
-# Model claim c was made in a session other than its record's. The person's
-# claims come from the viewer and belong to no session, so plain code
-# writes this for a model's claim only.
+# Model claim c was made in a session other than its record's, or its
+# record belongs to no session. The engine compares no two values, so plain
+# code compares the claim's session with the record's session, an input of
+# the batch, and writes this when they differ (decide.md, readings 2 to 5).
+# The person's claims come from the viewer and belong to no session, so
+# plain code writes this for a model's claim only.
 [[predicate]]
 name = "other_session"
 args = ["record"]
