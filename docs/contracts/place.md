@@ -330,18 +330,18 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 
 ### cargo-mutants
 
-`cargo mutants -p pneuma-place` with `.cargo/mutants.toml`, before the crate lands.
+`cargo mutants -p pneuma-place` with `.cargo/mutants.toml`, before the crate lands. F3.1 ran it over the whole crate, as the mutants workflow runs every crate each night. The first run tested 105 mutants and missed one: `TypeList::mode_of` returning `None`, which no test then read directly. `vectors::the_draft_gives_each_entry_its_mode` now reads it for a part of each kind and for three parts no entry lists; a rerun over `types.rs` caught or found unviable all 21 of its mutants. The second run, on 2026-12-07, with cargo-mutants 27.1.0, in under two minutes, over the crate as it lands, is the table's row. `.cargo/mutants.toml` excludes none of this crate's mutants, and the 15 unviable ones do not compile.
 
 | Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
 |---|---|---|---|---|---|---|
-| `pneuma-place` | (F3.1's run) | | | | 0 | 0 |
+| `pneuma-place` | 105 | 0 | 90 | 15 | 0 | 0 |
 
 ## How this was checked
 
 - `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 355 cases in three files, in under a second.
 - `tools/ref/tests/test_place.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 8 records.
-- F3.1: the crate's tests read every case of the three files and check every `without` outcome; `tests/contract.rs` checks section 1.1's table and the Ablation and Code tables against the crate's `ALL` lists and errors; `tests/props.rs` runs section 5's properties; `tests/shipped.rs` runs section 6's guard over the workspace and over a planted file.
+- F3.1: the crate's tests read every case of the three files and check every `without` outcome; `tests/contract.rs` checks section 1.1's table and the Ablation and Code tables against the crate's `ALL` lists and errors; `tests/props.rs` runs section 5's properties; `tests/shipped.rs` runs section 6's guard over the workspace and over a planted file. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran as "Mutants" records.
 
 ## Readings
 

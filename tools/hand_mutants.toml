@@ -22,7 +22,8 @@
 # step dropped). The first entry is the runner's sample; the rule engine's
 # vector sets follow, then the draft rule sets under rules/
 # (docs/contracts/reason.md, "Mutants"), then the decay set's parameters
-# (docs/contracts/grades.md, "Mutants").
+# (docs/contracts/grades.md, "Mutants"), then placement's
+# (docs/contracts/place.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -586,3 +587,41 @@ file = "rules/decay.toml"
 old = "period_secs = 345600"
 new = "period_secs = 345601"
 test = { package = "pneuma-grade", target = "vectors", name = "every_claim_holds" }
+
+# Placement (docs/contracts/place.md, "Mutants"): each change is one that
+# removing a type rule cannot make, against the crate's vector tests.
+
+[[mutant]]
+name = "placement: a record with no mode falls back to Images"
+file = "crates/pneuma-place/src/place.rs"
+old = "pub const FALLBACK: Mode = Mode::Text;"
+new = "pub const FALLBACK: Mode = Mode::Images;"
+test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
+
+[[mutant]]
+name = "placement: the highest open block holding every mode is chosen"
+file = "crates/pneuma-place/src/place.rs"
+old = "holding.iter().min().copied()"
+new = "holding.iter().max().copied()"
+test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
+
+[[mutant]]
+name = "placement: a media type's type is compared as written"
+file = "crates/pneuma-place/src/media.rs"
+old = "type_name: type_name.to_ascii_lowercase(),"
+new = "type_name: type_name.to_string(),"
+test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
+
+[[mutant]]
+name = "placement: a trailing tab is kept in a media type"
+file = "crates/pneuma-place/src/media.rs"
+old = "head.trim_end_matches([' ', '\\t'])"
+new = "head.trim_end_matches(' ')"
+test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
+
+[[mutant]]
+name = "placement: the place set's type list drops tool-result"
+file = "rules/place.toml"
+old = 'actions_parts = { enum = "part", values = ["tool-use", "tool-result"] }'
+new = 'actions_parts = { enum = "part", values = ["tool-use"] }'
+test = { package = "pneuma-place", target = "vectors", name = "the_draft_is_the_place_sets_list" }
