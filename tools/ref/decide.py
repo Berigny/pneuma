@@ -35,6 +35,9 @@ The evidence set (section 4):
 
     taint_events(rs, tools)       the taint events capture writes for tool
                                   uses, by the evidence set's taint_sources
+    COPY_GROUP                    the most turns one copy group lists
+    copy_group(own, log)          the copy group plain code lists for a
+                                  batch, cut to COPY_GROUP turns
     evidence_facts(batch)         the facts the evidence set reads
     evidence_decision(cs, b, r)   each use's and copy's outcome and the
                                   items each record gains, read from a run
@@ -589,6 +592,9 @@ MODEL_KINDS = ("note", "decision", "supersession")
 # person's copies, which are not the app's own capture (design 5, "a copy").
 PATHS = ("card", "display-hook", "hook-stop", "import", "paste", "transcript")
 COPY_PATHS = ("import", "paste")
+# The most turns one copy group lists: plain code cuts a larger group with
+# copy_group, and the builder refuses one (section 4.1; reading 74).
+COPY_GROUP = 128
 HOWS = ("quote", "id")
 # A taint event's source beside the tool kinds: a tainted record received
 # in hits[] or from get (design 7, "Taint").
@@ -634,6 +640,30 @@ def taint_events(rs, tools):
         if t["kind"] in sources:
             out.append({"session": t["session"], "seq": t["seq"], "source": t["kind"]})
     return out
+
+
+def copy_group(own, log):
+    """The copy group plain code lists for one batch (section 4.1; reading
+    74), from the batch's own turns equal in bytes after the witness
+    normalisation, `own`, and the log's, `log`, each {id, seq, path}: every
+    turn of `own`, the two earliest of `log` of each capture path, then the
+    earliest others of `log`, COPY_GROUP turns at most, as ids in log
+    order. Every pair of two turns it lists has the facts it has in the
+    whole group, since a repeat of a copy's path is found among the two
+    earliest of that path (section 4.2). Raises ValueError when `own` and
+    those two of each path pass COPY_GROUP."""
+    def seq(t):
+        return int(t["seq"])
+
+    firsts, others, seen = [], [], {}
+    for t in sorted(log, key=seq):
+        n = seen.get(t["path"], 0)
+        seen[t["path"]] = n + 1
+        (firsts if n < 2 else others).append(t)
+    room = COPY_GROUP - len(own) - len(firsts)
+    if room < 0:
+        raise ValueError(f"{len(own)} of the batch's own turns and {len(firsts)} of the log's pass {COPY_GROUP}")
+    return [t["id"] for t in sorted(list(own) + firsts + others[:room], key=seq)]
 
 
 def _read_evidence(batch, rs=None):
@@ -752,7 +782,7 @@ def _read_evidence(batch, rs=None):
                 continue
             grouped.add(got)
             group.append(got)
-        if isinstance(g, list) and len(g) < 2:
+        if isinstance(g, list) and not 2 <= len(g) <= COPY_GROUP:
             problems.append(("bad-input", at))
         groups.append(group)
     counted = []

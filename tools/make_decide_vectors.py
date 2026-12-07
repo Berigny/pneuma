@@ -1141,6 +1141,16 @@ def v11_every(b):
     b["taints"][0]["seq"] = "13"
 
 
+def crowded_copies(b):
+    """Y's group one turn past the most a copy group lists: the log's 127
+    more turns equal to it, by each capture path in turn (reading 74)."""
+    for i in range(decide.COPY_GROUP - 1):
+        t = turn("sha256:" + f"{0xc000 + i:064x}", 100 + i, path=decide.PATHS[i % len(decide.PATHS)], session=S2)
+        b["earlier"].append(t)
+        b["copies"][0].append(t["id"])
+    b["read_seq"] = str(100 + decide.COPY_GROUP)
+
+
 EVIDENCE_REFUSALS = [
     ("V11-bad-input-member", lambda b: b.update(note="x"), [("bad-input", "/note")]),
     ("V11-bad-input-list", lambda b: b["uses"][0].update(list="inferred"), [("bad-input", "/uses/0/list")]),
@@ -1161,6 +1171,7 @@ EVIDENCE_REFUSALS = [
     ("V11-bad-input-copy-of-note", lambda b: b["copies"][0].append(N1), [("bad-input", "/copies/0/2")]),
     ("V11-bad-input-copy-twice", lambda b: b["copies"].append([W1, X]), [("bad-input", "/copies/1/0")]),
     ("V11-bad-input-copy-alone", lambda b: b["copies"][0].pop(), [("bad-input", "/copies/0")]),
+    ("V11-bad-input-copy-many", crowded_copies, [("bad-input", "/copies/0")]),
     ("V11-bad-input-counted-twice", lambda b: b["counted"].append(counted_by(Y, S3)), [("bad-input", "/counted/1")]),
     ("V11-bad-input-source", lambda b: b["taints"][0].update(source="browser"), [("bad-input", "/taints/0/source")]),
     ("V11-bad-input-session", lambda b: b["taints"][0].update(session="7A" * 16),

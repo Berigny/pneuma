@@ -14566,6 +14566,1225 @@
       }
     },
     {
+      "name": "V11-bad-input-copy-many",
+      "input": {
+        "batch": {
+          "read_seq": "228",
+          "records": [
+            {
+              "id": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "seq": "10",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            {
+              "id": "sha256:f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
+              "seq": "11",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            }
+          ],
+          "earlier": [
+            {
+              "id": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "seq": "5",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5c5",
+              "seq": "6",
+              "kind": "note",
+              "verifies": true
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c000",
+              "seq": "100",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c001",
+              "seq": "101",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c002",
+              "seq": "102",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c003",
+              "seq": "103",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c004",
+              "seq": "104",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c005",
+              "seq": "105",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c006",
+              "seq": "106",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c007",
+              "seq": "107",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c008",
+              "seq": "108",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c009",
+              "seq": "109",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c00a",
+              "seq": "110",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c00b",
+              "seq": "111",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c00c",
+              "seq": "112",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c00d",
+              "seq": "113",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c00e",
+              "seq": "114",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c00f",
+              "seq": "115",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c010",
+              "seq": "116",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c011",
+              "seq": "117",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c012",
+              "seq": "118",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c013",
+              "seq": "119",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c014",
+              "seq": "120",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c015",
+              "seq": "121",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c016",
+              "seq": "122",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c017",
+              "seq": "123",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c018",
+              "seq": "124",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c019",
+              "seq": "125",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c01a",
+              "seq": "126",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c01b",
+              "seq": "127",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c01c",
+              "seq": "128",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c01d",
+              "seq": "129",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c01e",
+              "seq": "130",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c01f",
+              "seq": "131",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c020",
+              "seq": "132",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c021",
+              "seq": "133",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c022",
+              "seq": "134",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c023",
+              "seq": "135",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c024",
+              "seq": "136",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c025",
+              "seq": "137",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c026",
+              "seq": "138",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c027",
+              "seq": "139",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c028",
+              "seq": "140",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c029",
+              "seq": "141",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c02a",
+              "seq": "142",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c02b",
+              "seq": "143",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c02c",
+              "seq": "144",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c02d",
+              "seq": "145",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c02e",
+              "seq": "146",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c02f",
+              "seq": "147",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c030",
+              "seq": "148",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c031",
+              "seq": "149",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c032",
+              "seq": "150",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c033",
+              "seq": "151",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c034",
+              "seq": "152",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c035",
+              "seq": "153",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c036",
+              "seq": "154",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c037",
+              "seq": "155",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c038",
+              "seq": "156",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c039",
+              "seq": "157",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c03a",
+              "seq": "158",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c03b",
+              "seq": "159",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c03c",
+              "seq": "160",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c03d",
+              "seq": "161",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c03e",
+              "seq": "162",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c03f",
+              "seq": "163",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c040",
+              "seq": "164",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c041",
+              "seq": "165",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c042",
+              "seq": "166",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c043",
+              "seq": "167",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c044",
+              "seq": "168",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c045",
+              "seq": "169",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c046",
+              "seq": "170",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c047",
+              "seq": "171",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c048",
+              "seq": "172",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c049",
+              "seq": "173",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c04a",
+              "seq": "174",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c04b",
+              "seq": "175",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c04c",
+              "seq": "176",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c04d",
+              "seq": "177",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c04e",
+              "seq": "178",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c04f",
+              "seq": "179",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c050",
+              "seq": "180",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c051",
+              "seq": "181",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c052",
+              "seq": "182",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c053",
+              "seq": "183",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c054",
+              "seq": "184",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c055",
+              "seq": "185",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c056",
+              "seq": "186",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c057",
+              "seq": "187",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c058",
+              "seq": "188",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c059",
+              "seq": "189",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c05a",
+              "seq": "190",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c05b",
+              "seq": "191",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c05c",
+              "seq": "192",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c05d",
+              "seq": "193",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c05e",
+              "seq": "194",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c05f",
+              "seq": "195",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c060",
+              "seq": "196",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c061",
+              "seq": "197",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c062",
+              "seq": "198",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c063",
+              "seq": "199",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c064",
+              "seq": "200",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c065",
+              "seq": "201",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c066",
+              "seq": "202",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c067",
+              "seq": "203",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c068",
+              "seq": "204",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c069",
+              "seq": "205",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c06a",
+              "seq": "206",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c06b",
+              "seq": "207",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c06c",
+              "seq": "208",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c06d",
+              "seq": "209",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c06e",
+              "seq": "210",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c06f",
+              "seq": "211",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c070",
+              "seq": "212",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c071",
+              "seq": "213",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c072",
+              "seq": "214",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c073",
+              "seq": "215",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c074",
+              "seq": "216",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c075",
+              "seq": "217",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c076",
+              "seq": "218",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c077",
+              "seq": "219",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c078",
+              "seq": "220",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c079",
+              "seq": "221",
+              "kind": "turn",
+              "verifies": true,
+              "path": "display-hook",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c07a",
+              "seq": "222",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c07b",
+              "seq": "223",
+              "kind": "turn",
+              "verifies": true,
+              "path": "import",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c07c",
+              "seq": "224",
+              "kind": "turn",
+              "verifies": true,
+              "path": "paste",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c07d",
+              "seq": "225",
+              "kind": "turn",
+              "verifies": true,
+              "path": "transcript",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            },
+            {
+              "id": "sha256:000000000000000000000000000000000000000000000000000000000000c07e",
+              "seq": "226",
+              "kind": "turn",
+              "verifies": true,
+              "path": "card",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            }
+          ],
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote"
+            }
+          ],
+          "copies": [
+            [
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c000",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c001",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c002",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c003",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c004",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c005",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c006",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c007",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c008",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c009",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c00a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c00b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c00c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c00d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c00e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c00f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c010",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c011",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c012",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c013",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c014",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c015",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c016",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c017",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c018",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c019",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c01a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c01b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c01c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c01d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c01e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c01f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c020",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c021",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c022",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c023",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c024",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c025",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c026",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c027",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c028",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c029",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c02a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c02b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c02c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c02d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c02e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c02f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c030",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c031",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c032",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c033",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c034",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c035",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c036",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c037",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c038",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c039",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c03a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c03b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c03c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c03d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c03e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c03f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c040",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c041",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c042",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c043",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c044",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c045",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c046",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c047",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c048",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c049",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c04a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c04b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c04c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c04d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c04e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c04f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c050",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c051",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c052",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c053",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c054",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c055",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c056",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c057",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c058",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c059",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c05a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c05b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c05c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c05d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c05e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c05f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c060",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c061",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c062",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c063",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c064",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c065",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c066",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c067",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c068",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c069",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c06a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c06b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c06c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c06d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c06e",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c06f",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c070",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c071",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c072",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c073",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c074",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c075",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c076",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c077",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c078",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c079",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c07a",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c07b",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c07c",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c07d",
+              "sha256:000000000000000000000000000000000000000000000000000000000000c07e"
+            ]
+          ],
+          "counted": [
+            {
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "session": "7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+            }
+          ],
+          "taints": [
+            {
+              "session": "7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "seq": "7",
+              "source": "web-fetch"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "refused": [
+          {
+            "code": "bad-input",
+            "where": "/copies/0"
+          }
+        ]
+      }
+    },
+    {
       "name": "V11-bad-input-counted-twice",
       "input": {
         "batch": {

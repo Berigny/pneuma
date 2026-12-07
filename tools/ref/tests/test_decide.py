@@ -3,6 +3,7 @@
 import copy
 import random
 import unittest
+from unittest import mock
 
 import make_decide_vectors as gen
 import make_grades_vectors as grades_gen
@@ -437,6 +438,111 @@ class EvidenceRefusalTest(unittest.TestCase):
             decide.evidence_facts(b)
         self.assertEqual(caught.exception.problems, [("bad-input", "/records"), ("bad-input", "/uses"),
                                                      ("bad-input", "/copies/0"), ("bad-input", "/taints/0")])
+
+
+def log_turn(i, seq, path):
+    return {"id": group_id(i), "seq": str(seq), "path": path}
+
+
+class CopyGroupTest(unittest.TestCase):
+    """A copy group lists at most COPY_GROUP turns, by plain code's cut
+    (section 4.1; reading 74)."""
+
+    def group(self, n, path="hook-stop", own_path="hook-stop", own=1):
+        """A batch of n of the log's turns by one path and `own` of its own,
+        all in one group."""
+        log = [gen.turn(group_id(i), 1 + i, path=path, session=S2) for i in range(n)]
+        mine = [gen.turn(group_id(n + i), 1 + n + i, path=own_path) for i in range(own)]
+        return gen.ev_batch(mine, log, copies=[[t["id"] for t in log + mine]])
+
+    def test_a_group_past_the_bound_is_refused(self):
+        self.assertTrue(decide.evidence_facts(self.group(decide.COPY_GROUP - 1)))
+        b = self.group(decide.COPY_GROUP)
+        b["copies"][0][3] = N1
+        with self.assertRaises(decide.BuildError) as got:
+            decide.evidence_facts(b)
+        self.assertEqual(got.exception.problems, [("unknown-record", "/copies/0/3"), ("bad-input", "/copies/0")])
+
+    def test_without_the_bound_one_turn_passes_max_facts(self):
+        """G of the log's turns and the batch's own, all by one path, give
+        6G - 1 facts, so a turn equal to 16,667 earlier ones would pass the
+        set's max_facts."""
+        with mock.patch.object(decide, "COPY_GROUP", 1000):
+            for n in (10, 100, 500):
+                self.assertEqual(len(decide.evidence_facts(self.group(n))), 6 * n - 1)
+        self.assertGreater(6 * 16667 - 1, dict(EVIDENCE.limits)["max_facts"])
+
+    def test_a_group_at_the_bound_stays_within_the_limits(self):
+        """At the bound, a group all of the batch's own pastes, of one
+        tainted session, writes three facts at most for each pair and each
+        turn, under half the set's max_facts; and a paste of the batch's
+        own beside the log's others runs and decides each of its copies:
+        the paste and each turn it copies witness each other."""
+        limits, n = dict(EVIDENCE.limits), decide.COPY_GROUP
+        b = self.group(0, own_path="paste", own=n)
+        b["taints"] = [gen.taint(S1, 0)]
+        facts = decide.evidence_facts(b)
+        self.assertEqual(sum(f[0] == "copy_match" for f in facts), n * (n - 1))
+        self.assertEqual({f[0] for f in facts}, {"copy_match", "same_path", "repeat_path", "not_captured",
+                                                 "unmatched_paste", "tainted"})
+        self.assertLessEqual(len(facts), 3 * n * (n - 1) + 3 * n)
+        self.assertLessEqual(3 * n * (n - 1) + 3 * n, limits["max_facts"] // 2)
+        self.assertLessEqual(n * (n - 1), min(limits["max_candidates"], limits["max_held"]))
+        out = decide.decide_evidence(self.group(decide.COPY_GROUP - 1, own_path="paste"))
+        self.assertEqual(len(out["decision"]["copies"]), 2 * (decide.COPY_GROUP - 1))
+        self.assertEqual(out["decision"]["items"], [{"record": group_id(i), "gains": ["truth"]}
+                                                    for i in range(decide.COPY_GROUP)])
+
+    def test_the_cut_keeps_the_batch_s_own_and_two_of_each_path(self):
+        log = [log_turn(i, 10 + i, "hook-stop") for i in range(300)]
+        log += [log_turn(300 + i, 400 + i, "paste") for i in range(3)]
+        own = [log_turn(400, 900, "display-hook")]
+        got = decide.copy_group(own, list(reversed(log)))
+        self.assertEqual(len(got), decide.COPY_GROUP)
+        self.assertEqual(got, [group_id(i) for i in range(decide.COPY_GROUP - 3)]
+                         + [group_id(300), group_id(301), group_id(400)])
+        self.assertEqual(decide.copy_group(own, log[:5]), [group_id(i) for i in range(5)] + [group_id(400)])
+        crowd = [log_turn(500 + i, 1000 + i, "card") for i in range(decide.COPY_GROUP - 3)]
+        with self.assertRaises(ValueError):
+            decide.copy_group(crowd, log)
+        self.assertEqual(len(decide.copy_group(crowd[1:], log)), decide.COPY_GROUP)
+
+    def test_the_cut_keeps_every_pair_of_the_turns_it_lists(self):
+        """On seeded groups past the bound, the cut group's facts are the
+        whole group's facts of the turns it lists, and its run decides each
+        copy it lists, and gives each turn it lists the items, as the whole
+        group's run does."""
+        rnd = random.Random("copy group cut")
+        for trial in range(4):
+            # Most of the log's turns by one path, early on; a few by each
+            # other path, later; and the batch's own last, the first by a
+            # path that has two or more of those later turns, so that the
+            # cut keeps the second of them only as one of the two earliest
+            # of its path.
+            common, *rare = rnd.sample(decide.PATHS, len(decide.PATHS))
+            n = rnd.randint(decide.COPY_GROUP, 2 * decide.COPY_GROUP)
+            listed = [(common, seq) for seq in rnd.sample(range(1, 1000), n)]
+            late = [p for i, p in enumerate(rare) for _ in range(rnd.randint(2 if i == 0 else 0, 3))]
+            listed += zip(late, rnd.sample(range(1000, 1500), len(late)))
+            listed += [(p, 2000 + i) for i, p in enumerate([rare[0]] + rnd.choices(decide.PATHS, k=rnd.randint(0, 2)))]
+            turns = [gen.turn(group_id(i), seq, path=p, session=rnd.choice((S1, S2)))
+                     for i, (p, seq) in enumerate(listed)]
+            own, log = turns[n + len(late):], turns[:n + len(late)]
+            kept = decide.copy_group(own, log)
+            self.assertEqual(len(kept), decide.COPY_GROUP)
+            whole = gen.ev_batch(own, log, copies=[[t["id"] for t in turns]])
+            cut = gen.ev_batch(own, [t for t in log if t["id"] in kept], copies=[kept],
+                               read_seq=int(whole["read_seq"]))
+            with mock.patch.object(decide, "COPY_GROUP", 1000):
+                want = decide.decide_evidence(whole)
+            got = decide.decide_evidence(cut)
+            listed = set(kept)
+            self.assertEqual(got["facts"], [f for f in want["facts"] if listed.issuperset(f[1:])], trial)
+            self.assertEqual(got["decision"]["copies"], [c for c in want["decision"]["copies"]
+                                                         if c["reply"] in listed and c["copy"] in listed], trial)
+            self.assertEqual(got["decision"]["items"], [x for x in want["decision"]["items"]
+                                                        if x["record"] in listed], trial)
+            self.assertLess(len(got["decision"]["copies"]), len(want["decision"]["copies"]), trial)
 
 
 class EvidenceDecisionTest(unittest.TestCase):
@@ -990,10 +1096,10 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(len(cases), 65)
         cases = files["evidence.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 27)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 28)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
-        self.assertEqual(len(cases), 82)
+        self.assertEqual(len(cases), 83)
         cases = files["standing.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 26)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
