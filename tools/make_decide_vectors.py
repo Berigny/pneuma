@@ -1,27 +1,33 @@
 """Generate spikes/vectors/decide/ from docs/contracts/decide.md.
 
 The contract is the source; tools/ref/decide.py is its reference in Python,
-standard library only, over the reference engine tools/ref/reason.py and
-the shipped sets under rules/. Foundation step F3.3a writes place.json, the
-place set's cases, F3.3b evidence.json, the evidence set's, and F3.3c
-standing.json, the standing set's. Before anything is written this script
-asserts, for every case, the decision the contract claims: for the place
-set, each record's place in force with its source and claim, the "also"
-entries in force with their act and source, and each claim's state with
-the ids that decided it, a record's stored default coming from the place
-set's type list; for the evidence set, each use's and copy's outcome with
-the ids that decided it, and the items each record gains; for the standing
-set, each supersession's and contradiction's state with the ids that
-decided it, each record's standing and the final grades it gives through
-the grades reference; and for all three, every atom the run holds and every
-why-not answer. It asserts that every order of every list of a batch, a
-reversal and seeded orders of every list of the set give the same facts,
-run, answers and decision; that removing any one part of a set changes some
-case, judged on its repair when the checker refuses the removal; that every
-refusal code of the builders is some case's; that a changed taint_sources
-list changes the evidence set's hash and the taint events capture writes;
-and that the standing builder's thin(t) is the grades generator's under
-each reading of question 5's sixth, with the cases a stricter one changes.
+standard library only, over the reference engine tools/ref/reason.py and the
+shipped sets under rules/. Foundation step F3.3a writes place.json, the
+place set's cases, F3.3b evidence.json, the evidence set's, F3.3c
+standing.json, the standing set's, and F3.3d recall.json, the recall set's.
+Before anything is written this script asserts, for every case, the decision
+the contract claims: for the place set, each record's place in force with
+its source and claim, the "also" entries in force with their act and source,
+and each claim's state with the ids that decided it, a record's stored
+default coming from the place set's type list; for the evidence set, each
+use's and copy's outcome with the ids that decided it, and the items each
+record gains; for the standing set, each supersession's and contradiction's
+state with the ids that decided it, each record's standing and the final
+grades it gives through the grades reference; for the recall set, each
+record's result with the skip reasons that decided it, the abstain reason
+and every reason that applied, in the set's order; and for all four, every
+atom the run holds and every why-not answer. It asserts that every order of
+every list of a batch, a reversal and seeded orders of every list of the set
+give the same facts, run, answers and decision; that removing any one part
+of a set changes some case, judged on its repair when the checker refuses
+the removal; that every refusal code of the builders is some case's; that a
+changed taint_sources list changes the evidence set's hash and the taint
+events capture writes; that the standing builder's thin(t) is the grades
+generator's under each reading of question 5's sixth, with the cases a
+stricter one changes; that no recall decision reads the match or verify
+result of a record that is not an eligible match; and that each abstain
+order written as the recall set's outranking pairs gives its own hash and
+puts the reasons in that order.
 
     python3 tools/make_decide_vectors.py           write the files
     python3 tools/make_decide_vectors.py --check   fail if a fresh run differs
@@ -1719,6 +1725,480 @@ def build_standing():
 
 
 # ---------------------------------------------------------------------------
+# The recall set's cases (section 6)
+
+RECALL_SET = decide.load("recall")
+# Design 7's order, step 8, as question 15's default keeps it: the set's
+# outranking pairs give it, and the generator checks the runs against it.
+ABSTAIN_ORDER = ("out-of-scope", "unknown-place", "unknown-terms", "none-verified", "no-match")
+SKIPS = ("collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased")
+# Records of one query: rc1 and rc2 as most cases use them, and rc3 to rc8,
+# one skipped for each reason.
+RC = [rid(b) for b in ("31", "32", "33", "34", "35", "36", "37", "38")]
+RC1, RC2 = RC[0], RC[1]
+# The run's period: each record is written this many periods before it.
+NOW = 5197
+
+
+def rc(r, seq, grade="established", age=0, ticks=0, kind="turn", path="hook-stop", matched=False, erased=False,
+       in_scope=True, matches=True, verifies=True):
+    """A searched record: by default an Established turn captured by a hook
+    in this period, in scope, matching the query and verifying."""
+    out = {"id": r, "seq": str(seq), "kind": kind}
+    if kind == "turn":
+        out["path"] = path
+        if path in decide.COPY_PATHS:
+            out["matched"] = matched
+    out.update({"written": str(NOW - age), "grade": grade, "ticks": str(ticks), "erased": erased,
+                "in_scope": in_scope, "matches": matches, "verifies": verifies})
+    return out
+
+
+# What makes a record skipped for each reason, under the decay set's
+# windows: Thin rolls off at age 1, Disputed expires at age 2, Established
+# fades at 3 ticks (design 5).
+STATE_OF = {
+    "collapsed": {"grade": "collapsed"},
+    "rolled-off": {"grade": "thin", "age": 1},
+    "expired": {"grade": "disputed", "age": 2},
+    "faded": {"ticks": 3},
+    "unmatched-paste": {"path": "paste"},
+    "erased": {"erased": True},
+}
+
+
+def skipped_rc(r, seq, state, **kw):
+    return rc(r, seq, **dict(STATE_OF[state], **kw))
+
+
+def rc_query(place=None, includes=None, out_of_scope=False, unknown_terms=False):
+    out = {"out_of_scope": out_of_scope, "unknown_terms": unknown_terms}
+    if place is not None:
+        out["place"] = place
+    if includes is not None:
+        out["includes"] = includes
+    return out
+
+
+def rc_batch(records=(), query=None, open_=(), read_seq=None):
+    seqs = [int(r["seq"]) for r in records]
+    return {"read_seq": str(read_seq if read_seq is not None else max(seqs, default=0) + 1), "now": str(NOW),
+            "open": list(open_), "query": query or rc_query(), "records": list(records)}
+
+
+# The query-level reasons as a query gives them: a scope the caller cannot
+# read; a place that is no open category (b7, a pair, closed in the first
+# slice); a term the index does not know.
+OUT_OF_SCOPE = {"out_of_scope": True}
+UNKNOWN_PLACE = {"place": "b7"}
+UNKNOWN_TERMS = {"unknown_terms": True}
+# Every skipped record of the every-skip cases: rc3 to rc8, one per reason.
+EVERY_SKIP = [skipped_rc(r, 3 + i, s) for i, (r, s) in enumerate(zip(RC[2:], SKIPS))]
+EVERY_SKIP_RESULTS = {r: ("skipped", [s]) for r, s in zip(RC[2:], SKIPS)}
+HIT = ("hit", [])
+ELIGIBLE = ("eligible", [])
+NOT_IN_SCOPE = ("out-of-scope", [])
+
+
+def skipped(*by):
+    return ("skipped", list(by))
+
+
+def overturned(*by):
+    return [("overturned", list(by))]
+
+
+def query_of(*parts):
+    q = {}
+    for p in parts:
+        q.update(p)
+    return rc_query(**q)
+
+
+def eligible_head(r):
+    return ["eligible", r]
+
+
+def abstain_head(reason_):
+    return ["abstain", reason_]
+
+
+def one_skip(state):
+    """L1 to L6: rc1 skipped for one reason beside rc2, a hit."""
+    return (rc_batch([skipped_rc(RC1, 1, state), rc(RC2, 2)]),
+            [("eligible", eligible_head(RC1), "refused", overturned(state))],
+            {RC1: skipped(state), RC2: HIT}, None, [])
+
+
+def alone(*query_parts, records=(), results=None, why_not=()):
+    return rc_batch(records, query_of(*query_parts)), list(why_not), results or {}
+
+
+def pair_case(first, second):
+    """L8: two of the first four reasons, the earlier holding; a query with
+    an eligible match that fails to verify gives none-verified."""
+    reasons = {"out-of-scope": OUT_OF_SCOPE, "unknown-place": UNKNOWN_PLACE, "unknown-terms": UNKNOWN_TERMS}
+    parts = [reasons[x] for x in (first, second) if x in reasons]
+    records = [rc(RC1, 1, verifies=False)] if second == "none-verified" else []
+    results = {RC1: ELIGIBLE} if records else {}
+    b = rc_batch(records, query_of(*parts))
+    wn = [(f"abstain-{second}", abstain_head(second), "refused", [("outranked", [f"abstain-{first}"])])]
+    return b, wn, results, first, [first, second, "no-match"]
+
+
+# Each case: name, what it shows, its batch, its why-not queries with their
+# answers, each record's result with the skip reasons that decided it, the
+# abstain reason and every reason that applied. Ids: rc1 and rc2 records of
+# the query, rc3 to rc8 one skipped for each reason.
+RECALL_CASES = [
+    ("L1", "a collapsed record is skipped with its reason; another record is a hit", *one_skip("collapsed")),
+    ("L2", "a rolled-off record is skipped with its reason", *one_skip("rolled-off")),
+    ("L2-age-0", "a Thin record in the period of its write is in recall",
+     rc_batch([rc(RC1, 1, grade="thin")]), [], {RC1: HIT}, None, []),
+    ("L3", "an expired record is skipped with its reason", *one_skip("expired")),
+    ("L3-age-1", "a Disputed record one period after its write is in recall",
+     rc_batch([rc(RC1, 1, grade="disputed", age=1)]), [], {RC1: HIT}, None, []),
+    ("L4", "a faded record is skipped with its reason", *one_skip("faded")),
+    ("L4-two-ticks", "an Established record two fade ticks on is in recall",
+     rc_batch([rc(RC1, 1, ticks=2)]), [], {RC1: HIT}, None, []),
+    ("L4-durable", "a Durable record never fades or rolls off",
+     rc_batch([rc(RC1, 1, grade="durable", age=1000, ticks=5)]), [], {RC1: HIT}, None, []),
+    ("L5", "an unmatched paste is skipped with its reason", *one_skip("unmatched-paste")),
+    ("L5-import", "an unmatched import is skipped as an unmatched paste",
+     rc_batch([rc(RC1, 1, path="import"), rc(RC2, 2)]),
+     [("eligible", eligible_head(RC1), "refused", overturned("unmatched-paste"))],
+     {RC1: skipped("unmatched-paste"), RC2: HIT}, None, []),
+    ("L5-matched", "a paste the log has matched to a capture is in recall",
+     rc_batch([rc(RC1, 1, path="paste", matched=True)]), [], {RC1: HIT}, None, []),
+    ("L5-rolled-off", "an unmatched paste that has also rolled off is skipped for both reasons",
+     rc_batch([rc(RC1, 1, path="paste", grade="thin", age=1), rc(RC2, 2)]),
+     [("eligible", eligible_head(RC1), "refused", overturned("rolled-off", "unmatched-paste"))],
+     {RC1: skipped("rolled-off", "unmatched-paste"), RC2: HIT}, None, []),
+    ("L6", "an erased record is skipped with its reason", *one_skip("erased")),
+    ("L7-hit", "an eligible record that matches and verifies is a hit, and the query does not abstain",
+     rc_batch([rc(RC1, 1)]),
+     [("abstain-none-verified", abstain_head("none-verified"), "refused", overturned("has-hit")),
+      ("abstain-no-match", abstain_head("no-match"), "refused", overturned("has-hit"))],
+     {RC1: HIT}, None, []),
+    ("L7-hit-unknown-terms", "a query with an unknown term still hits on its known terms, and does not abstain",
+     *alone(UNKNOWN_TERMS, records=[rc(RC1, 1)], results={RC1: HIT},
+            why_not=[("abstain-unknown-terms", abstain_head("unknown-terms"), "refused", overturned("has-hit"))]),
+     None, []),
+    ("L7-hit-every-reason", "every query-level reason applies and a hit survives: no abstain reason holds",
+     *alone(OUT_OF_SCOPE, UNKNOWN_PLACE, UNKNOWN_TERMS, records=[rc(RC1, 1)], results={RC1: HIT},
+            why_not=[("abstain-out-of-scope", abstain_head("out-of-scope"), "refused", overturned("has-hit")),
+                     ("abstain-unknown-place", abstain_head("unknown-place"), "refused", overturned("has-hit"))]),
+     None, []),
+    ("L7-out-of-scope", "the query names a scope the caller cannot read",
+     *alone(OUT_OF_SCOPE), "out-of-scope", ["out-of-scope", "no-match"]),
+    ("L7-record-out-of-scope", "a record outside the caller's read scope is never a hit, and the query is not "
+     "out of scope",
+     *alone(records=[rc(RC1, 1, in_scope=False)], results={RC1: NOT_IN_SCOPE},
+            why_not=[("eligible", eligible_head(RC1), "missing", [["in_scope", RC1]])]),
+     "no-match", ["no-match"]),
+    ("L7-unknown-place", "the query names a place that is no open category: a pair, closed",
+     *alone(UNKNOWN_PLACE), "unknown-place", ["unknown-place", "no-match"]),
+    ("L7-unknown-place-core", "the query names the core",
+     *alone({"place": "b0"}), "unknown-place", ["unknown-place", "no-match"]),
+    ("L7-unknown-place-no-category", "the query names a place that is no category",
+     *alone({"place": "b27"}), "unknown-place", ["unknown-place", "no-match"]),
+    ("L7-unknown-place-includes", "the query's includes names no mode",
+     *alone({"includes": "b7"}), "unknown-place", ["unknown-place", "no-match"]),
+    ("L7-place-open", "a place of an open pair and a mode in includes are known, and the query hits",
+     rc_batch([rc(RC1, 1)], rc_query(place="b7", includes="b2"), open_=["b7"]), [], {RC1: HIT}, None, []),
+    ("L7-unknown-terms", "the query holds a term the index does not know",
+     *alone(UNKNOWN_TERMS), "unknown-terms", ["unknown-terms", "no-match"]),
+    ("L7-none-verified", "an eligible record matches and fails to verify",
+     *alone(records=[rc(RC1, 1, verifies=False)], results={RC1: ELIGIBLE},
+            why_not=[("hit", ["hit", RC1], "missing", [["verified", RC1]]),
+                     ("abstain-no-match", abstain_head("no-match"), "refused",
+                      [("outranked", ["abstain-none-verified"])])]),
+     "none-verified", ["none-verified", "no-match"]),
+    ("L7-no-match", "an eligible record that does not match",
+     *alone(records=[rc(RC1, 1, matches=False, verifies=False)], results={RC1: ELIGIBLE}),
+     "no-match", ["no-match"]),
+    ("L7-no-match-verified", "an eligible record that verifies but does not match is no hit",
+     *alone(records=[rc(RC1, 1, matches=False)], results={RC1: ELIGIBLE},
+            why_not=[("hit", ["hit", RC1], "missing", [["matches", RC1]])]),
+     "no-match", ["no-match"]),
+    ("L7-all-skipped", "the only matching record is skipped: no eligible record matched",
+     *alone(records=[skipped_rc(RC1, 1, "faded")], results={RC1: skipped("faded")}), "no-match", ["no-match"]),
+    ("L7-hit-beside-unverified", "one eligible match fails to verify and another is a hit: a hit survives, so "
+     "the query does not abstain",
+     *alone(records=[rc(RC1, 1, verifies=False), rc(RC2, 2)], results={RC1: ELIGIBLE, RC2: HIT},
+            why_not=[("hit", ["hit", RC1], "missing", [["verified", RC1]]),
+                     ("abstain-none-verified", abstain_head("none-verified"), "refused",
+                      overturned("has-hit") * 2)]),
+     None, []),
+    ("L7-skipped-beside-eligible", "the only matching record is skipped, and an eligible record does not match: "
+     "no eligible record matched",
+     *alone(records=[skipped_rc(RC1, 1, "faded"), rc(RC2, 2, matches=False)],
+            results={RC1: skipped("faded"), RC2: ELIGIBLE},
+            why_not=[("eligible", eligible_head(RC1), "refused", overturned("faded"))]),
+     "no-match", ["no-match"]),
+] + [
+    (f"L7-all-skipped-{s}", f"the only matching record is skipped as {s}: no eligible record matched",
+     *alone(records=[skipped_rc(RC1, 1, s)], results={RC1: skipped(s)}), "no-match", ["no-match"])
+    for s in SKIPS if s != "faded"
+] + [
+    (f"L7-{x}-every-skip", "the query's reason beside six matching records, one skipped for each reason: the "
+     "skips refuse no abstain reason",
+     *alone(part, records=EVERY_SKIP, results=EVERY_SKIP_RESULTS), x, [x, "no-match"])
+    for x, part in (("out-of-scope", OUT_OF_SCOPE), ("unknown-place", UNKNOWN_PLACE),
+                    ("unknown-terms", UNKNOWN_TERMS))
+] + [
+    ("L7-none-verified-every-skip", "an eligible match that fails to verify beside six matching records, one "
+     "skipped for each reason: none verified",
+     *alone(records=[rc(RC1, 1, verifies=False)] + EVERY_SKIP,
+            results=dict({RC1: ELIGIBLE}, **EVERY_SKIP_RESULTS)),
+     "none-verified", ["none-verified", "no-match"]),
+] + [
+    (f"L8-{a}-{b}", f"both apply: the earlier, {a}", *pair_case(a, b))
+    for a, b in itertools.combinations(ABSTAIN_ORDER[:4], 2)
+] + [
+    ("L8-every-reason", "out-of-scope, unknown-place, unknown-terms and no-match all apply: the first, "
+     "out-of-scope",
+     *alone(OUT_OF_SCOPE, UNKNOWN_PLACE, UNKNOWN_TERMS,
+            why_not=[("abstain-no-match", abstain_head("no-match"), "refused",
+                      [("outranked", ["abstain-out-of-scope", "abstain-unknown-place", "abstain-unknown-terms"])])]),
+     "out-of-scope", ["out-of-scope", "unknown-place", "unknown-terms", "no-match"]),
+    ("L8-all-five", "every reason applies, the core named as the place and an eligible match unverified: the "
+     "first, out-of-scope, and every reason in the order",
+     *alone(OUT_OF_SCOPE, {"place": "b0"}, UNKNOWN_TERMS, records=[rc(RC1, 1, verifies=False)],
+            results={RC1: ELIGIBLE},
+            why_not=[("abstain-no-match", abstain_head("no-match"), "refused",
+                      [("outranked", ["abstain-none-verified", "abstain-out-of-scope", "abstain-unknown-place",
+                                      "abstain-unknown-terms"])])]),
+     "out-of-scope", list(ABSTAIN_ORDER)),
+]
+
+
+# The recall builder's refusals (L10): a batch with every member in use,
+# changed, and every problem each change gives, in reading order.
+def l10():
+    return rc_batch([rc(RC1, 4), rc(RC2, 5, path="paste", matched=True), rc(RC[2], 6, kind="note")],
+                    rc_query(place="b7", includes="b1"), open_=["b7"])
+
+
+def l10_changed(*edits):
+    b = l10()
+    for edit in edits:
+        edit(b)
+    return b
+
+
+def l10_every(b):
+    """Several problems in one batch, of every code."""
+    b["note"] = "x"
+    b["open"].append("b7")
+    b["query"]["place"] = 2
+    b["records"][0]["written"] = str(NOW + 1)
+    b["records"][1]["seq"] = "4"
+    b["records"][2]["grade"] = "good"
+    b["records"].append(rc(RC1, 9))
+
+
+RECALL_REFUSALS = [
+    ("L10-bad-input-member", lambda b: b["records"][0].update(note="x"), [("bad-input", "/records/0/note")]),
+    ("L10-bad-input-no-now", lambda b: b.pop("now"), [("bad-input", "/now")]),
+    ("L10-bad-input-now", lambda b: b.update(now="05"), [("bad-input", "/now")]),
+    ("L10-bad-input-now-too-large", lambda b: b.update(now=str(grades.SAFE_INT + 1)), [("bad-input", "/now")]),
+    ("L10-bad-input-open-mode", lambda b: b["open"].append("b2"), [("bad-input", "/open/1")]),
+    ("L10-bad-input-open-repeated", lambda b: b["open"].append("b7"), [("bad-input", "/open/1")]),
+    ("L10-bad-input-query-member", lambda b: b["query"].update(near="b2"), [("bad-input", "/query/near")]),
+    ("L10-bad-input-query-missing", lambda b: b["query"].pop("out_of_scope"),
+     [("bad-input", "/query/out_of_scope")]),
+    ("L10-bad-input-query-place", lambda b: b["query"].update(place=2), [("bad-input", "/query/place")]),
+    ("L10-bad-input-query-flag", lambda b: b["query"].update(unknown_terms="true"),
+     [("bad-input", "/query/unknown_terms")]),
+    ("L10-bad-input-id", lambda b: b["records"][1].update(id="sha256:AB"), [("bad-input", "/records/1/id")]),
+    ("L10-bad-input-seq", lambda b: b["records"][1].update(seq="05"), [("bad-input", "/records/1/seq")]),
+    ("L10-bad-input-kind", lambda b: b["records"][1].update(kind="reply"), [("bad-input", "/records/1/kind")]),
+    ("L10-bad-input-path", lambda b: b["records"][0].update(path="browser"), [("bad-input", "/records/0/path")]),
+    ("L10-bad-input-paste-no-matched", lambda b: b["records"][1].pop("matched"),
+     [("bad-input", "/records/1/matched")]),
+    ("L10-bad-input-capture-matched", lambda b: b["records"][0].update(matched=True),
+     [("bad-input", "/records/0/matched")]),
+    ("L10-bad-input-matched", lambda b: b["records"][1].update(matched="yes"),
+     [("bad-input", "/records/1/matched")]),
+    ("L10-bad-input-note-path", lambda b: b["records"][2].update(path="hook-stop"),
+     [("bad-input", "/records/2/path")]),
+    ("L10-bad-input-written", lambda b: b["records"][0].update(written="-1"), [("bad-input", "/records/0/written")]),
+    ("L10-bad-input-grade", lambda b: b["records"][0].update(grade="good"), [("bad-input", "/records/0/grade")]),
+    ("L10-bad-input-ticks", lambda b: b["records"][0].update(ticks="1.5"), [("bad-input", "/records/0/ticks")]),
+    ("L10-bad-input-ticks-too-large", lambda b: b["records"][0].update(ticks=str(grades.SAFE_INT + 1)),
+     [("bad-input", "/records/0/ticks")]),
+    ("L10-bad-input-flag", lambda b: b["records"][0].update(erased="false"), [("bad-input", "/records/0/erased")]),
+    ("L10-bad-input-flag-missing", lambda b: b["records"][2].pop("verifies"),
+     [("bad-input", "/records/2/verifies")]),
+    ("L10-repeated-id", lambda b: b["records"][1].update(id=RC1), [("repeated-id", "/records/1/id")]),
+    ("L10-repeated-seq", lambda b: b["records"][1].update(seq="4"), [("repeated-seq", "/records/1/seq")]),
+    ("L10-after-read", lambda b: b.update(read_seq="5"), [("after-read", "/records/2/seq")]),
+    ("L10-after-now", lambda b: b["records"][0].update(written=str(NOW + 1)),
+     [("after-read", "/records/0/written")]),
+    ("L10-every", l10_every, [
+        ("bad-input", "/note"),
+        ("bad-input", "/open/1"),
+        ("bad-input", "/query/place"),
+        ("after-read", "/records/0/written"),
+        ("repeated-seq", "/records/1/seq"),
+        ("bad-input", "/records/2/grade"),
+        ("repeated-id", "/records/3/id"),
+        ("after-read", "/records/3/seq"),
+    ]),
+]
+
+# The codes the recall builder gives (section 6.1), in ERRORS order.
+RECALL_ERRORS = ("bad-input", "repeated-id", "repeated-seq", "after-read")
+
+
+def abstain_rules(order):
+    return [f"abstain-{x}" for x in order]
+
+
+def with_abstain_order(rs, order):
+    """The recall set with its outranking pairs giving another abstain
+    order: each reason over the next."""
+    rules = abstain_rules(order)
+    return replace(rs, outranks=tuple(zip(rules, rules[1:])))
+
+
+def swapped(order, i):
+    out = list(order)
+    out[i], out[i + 1] = out[i + 1], out[i]
+    return out
+
+
+# L11: the abstain order as data. The shipped order, its reverse, and each
+# order one swap of neighbours away, written as the set's outranking pairs,
+# each over L8-all-five's facts, where every reason applies.
+ABSTAIN_ORDERS = [
+    ("L11-shipped", list(ABSTAIN_ORDER)),
+    ("L11-reversed", list(reversed(ABSTAIN_ORDER))),
+] + [(f"L11-{swapped(ABSTAIN_ORDER, i)[i]}-before-{ABSTAIN_ORDER[i]}", swapped(ABSTAIN_ORDER, i))
+     for i in range(len(ABSTAIN_ORDER) - 1)]
+
+
+def check_recall_case(name, out, why_not, results, abstain, reasons):
+    """The contract's claims for one recall case: each record's result with
+    the reasons that decided it, the abstain reason and every reason that
+    applied, the held atoms they give and nothing else, and the why-not
+    answers."""
+    d = out["decision"]
+    got = {x["record"]: (x["result"], x["by"]) for x in d["records"]}
+    require(got == {r: (res, list(by)) for r, (res, by) in results.items()}, f"{name}: records {got}")
+    require((d["abstain"], d["reasons"]) == (abstain, reasons), f"{name}: abstains {d['abstain']}, {d['reasons']}")
+    require(reasons == sorted(reasons, key=ABSTAIN_ORDER.index), f"{name}: reasons out of order")
+    require(abstain == (reasons[0] if reasons else None), f"{name}: the abstain reason is not the first")
+    require((abstain is None) == any(res == "hit" for res, _ in results.values()),
+            f"{name}: abstains only when no hit survives")
+    want_held = set()
+    for r, (res, _) in results.items():
+        if res in ("hit", "eligible"):
+            want_held.add(("eligible", r))
+        if res == "hit":
+            want_held.add(("hit", r))
+    if abstain is not None:
+        want_held.add(("abstain", abstain))
+    got_held = {tuple(a) for a in out["run"]["held"]}
+    require(got_held == want_held, f"{name}: held {sorted(got_held)}")
+    require(out["run"]["undecided"] == [], f"{name}: undecided {out['run']['undecided']}")
+    check_why_not(name, out, why_not)
+
+
+def flips(b, results):
+    """Batches that change a record's match or verify result where the
+    decision must not read it: a record skipped or out of scope, and an
+    eligible record that does not match."""
+    for i, rec in enumerate(b["records"]):
+        res = results[rec["id"]][0]
+        names = ("matches", "verifies") if res in ("skipped", "out-of-scope") else \
+            ("verifies",) if res == "eligible" and not rec["matches"] else ()
+        for flag in names:
+            again = copy.deepcopy(b)
+            again["records"][i][flag] = not rec[flag]
+            yield f"{rec['id']} {flag}", again
+
+
+def recall_lists_of(b):
+    """Every list of a recall batch whose order carries no meaning."""
+    return [("open",), ("records",)]
+
+
+def build_recall():
+    rs = RECALL_SET
+    cs = reason.compile_set(rs)
+    require(rs.id == "pneuma-rules-recall/0", f"the recall set is {rs.id}")
+    enums = dict(rs.enums)
+    require(tuple(enums["state"]) == SKIPS, f"the set's skip reasons are {enums['state']}")
+    require(sorted(enums["reason"]) == sorted(ABSTAIN_ORDER), f"the set's abstain reasons are {enums['reason']}")
+    require(set(decide.GRADE_STATES.values()) | {"unmatched-paste", "erased"} == set(SKIPS),
+            "the builder writes every skip reason")
+    cases, built, names = [], [], set()
+    for name, _, b, why_not, results, abstain, reasons in RECALL_CASES:
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        wn = [(rule, head) for rule, head, _, _ in why_not]
+        out = decide.decide_recall(b, cs, wn)
+        check_recall_case(name, out, why_not, results, abstain, reasons)
+        for what, again in flips(b, results):
+            require(decide.decide_recall(again, cs)["decision"] == out["decision"],
+                    f"{name}: {what} changes the decision")
+        built.append((name, b, wn, out))
+        case = {"name": name, "input": {"batch": b}}
+        if why_not:
+            case["input"]["why_not"] = queries(why_not)
+        case["expect"] = out
+        cases.append(case)
+    decisions = [out["decision"] for *_, out in built]
+    for x in ABSTAIN_ORDER:
+        alone_ = [x] if x == "no-match" else [x, "no-match"]
+        require(any(d["reasons"] == alone_ for d in decisions), f"no case gives {x} alone")
+    for a, b in itertools.combinations(ABSTAIN_ORDER, 2):
+        require(any(set(d["reasons"]) - {"no-match"} == {a, b} - {"no-match"} and d["abstain"] == a
+                    for d in decisions), f"no case gives {a} and {b} alone")
+    for s in SKIPS:
+        require(any(r["by"] == [s] for d in decisions for r in d["records"]), f"no case skips for {s} alone")
+    for name, b, wn, out in built:
+        batch_orders(name, b, cs, wn, out, decide.decide_recall, recall_lists_of)
+    set_orders(rs, built, decide.decide_recall, "recall-set")
+    parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
+    idle = [p["part"] for p in parts if not p["changes"]]
+    require(not idle, f"removing {idle} changes no case")
+    require(len(parts) == 19, f"the recall set has {len(parts)} parts")
+    cases.append({"name": "L9", "input": {"set": "recall"}, "expect": {"parts": parts}})
+    codes = set()
+    for name, edit, problems in RECALL_REFUSALS:
+        b = l10_changed(edit)
+        try:
+            decide.recall_facts(b)
+        except decide.BuildError as err:
+            require(err.problems == problems, f"{name}: refused with {err.problems}")
+            refused_ = err.json()
+        else:
+            raise Failed(f"{name}: not refused")
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        codes.update(code for code, _ in problems)
+        cases.append({"name": name, "input": {"batch": b}, "expect": {"refused": refused_}})
+    require(codes == set(RECALL_ERRORS), f"the recall refusals give {sorted(codes)}")
+    facts = next(out["facts"] for name, _, _, out in built if name == "L8-all-five")
+    hashes = {}
+    for name, order in ABSTAIN_ORDERS:
+        again = reason.compile_set(with_abstain_order(rs, order))
+        r = reason.run(again, facts)
+        abstain, reasons = decide.abstain_of(r)
+        require((abstain, reasons) == (order[0], order), f"{name}: abstains {abstain}, {reasons}")
+        hashes[name] = again.hash
+        cases.append({"name": name, "input": {"set": "recall", "order": order, "case": "L8-all-five"},
+                      "expect": {"hash": again.hash, "abstain": abstain, "reasons": reasons}})
+    require(hashes["L11-shipped"] == cs.hash, "the shipped order gives the set's hash")
+    others = [h for n, h in hashes.items() if n != "L11-shipped"]
+    require(len(set(others)) == len(others) and cs.hash not in others, "another order changes the hash")
+    return envelope("section 6", cases)
+
+
+# ---------------------------------------------------------------------------
 # The contract's tables
 
 
@@ -1744,8 +2224,8 @@ def code(cell):
 def contract_problems(markdown, files):
     """The contract's tables against the reference: the refusal codes, the
     claim states, the facts the place builder writes, and each part of the
-    place set with a case its removal changes; then section 4's and section
-    5's."""
+    place set with a case its removal changes; then section 4's, section
+    5's and section 6's."""
     out = []
     cases = {c["name"]: c for f in files.values() for c in f["cases"]}
     rows = table_rows(markdown, "Code")
@@ -1782,6 +2262,7 @@ def contract_problems(markdown, files):
     part_problems(out, markdown, "Part", cases.get("P10"), "place")
     evidence_problems(out, markdown, cases)
     standing_problems(out, markdown, cases)
+    recall_problems(out, markdown, cases)
     return out
 
 
@@ -1896,9 +2377,64 @@ def standing_problems(out, markdown, cases):
     part_problems(out, markdown, "Standing part", cases.get("W9"), "standing")
 
 
+def recall_problems(out, markdown, cases):
+    """Section 6's tables against the reference: the facts the recall
+    builder writes, the record results, the abstain reasons in the order the
+    shipped set gives them, the codes it refuses with, and each part of the
+    recall set with a case its removal changes."""
+    rows = table_rows(markdown, "Recall fact")
+    given = sorted(p.name for p in RECALL_SET.predicates if p.given)
+    if rows is None:
+        out.append("no table headed Recall fact")
+    elif sorted(code(r[0]) for r in rows) != given:
+        out.append(f"the Recall fact table lists {sorted(code(r[0]) for r in rows)}; the recall set's facts are "
+                   f"{given}")
+
+    def decision(cell):
+        case = cases.get(code(cell))
+        return case["expect"].get("decision", {}) if case and isinstance(case.get("expect"), dict) else {}
+
+    rows = table_rows(markdown, "Recall result")
+    if rows is None:
+        out.append("no table headed Recall result")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(decide.RESULTS):
+            out.append(f"the Recall result table lists {got}; the reference's RESULTS is {list(decide.RESULTS)}")
+        for r in rows:
+            if code(r[0]) not in [x["result"] for x in decision(r[-1]).get("records", [])]:
+                out.append(f"the Recall result table's {r[0]}: case {r[-1]} does not give it")
+    rows = table_rows(markdown, "Abstain reason")
+    shipped = cases.get("L11-shipped")
+    order = shipped["expect"]["reasons"] if shipped else []
+    if rows is None:
+        out.append("no table headed Abstain reason")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != order:
+            out.append(f"the Abstain reason table lists {got}; the shipped set's order is {order}")
+        for r in rows:
+            if decision(r[-1]).get("abstain") != code(r[0]):
+                out.append(f"the Abstain reason table's {r[0]}: case {r[-1]} does not abstain so")
+    rows = table_rows(markdown, "Recall code")
+    if rows is None:
+        out.append("no table headed Recall code")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(RECALL_ERRORS):
+            out.append(f"the Recall code table lists {got}; the recall builder gives {list(RECALL_ERRORS)}")
+        for r in rows:
+            case = cases.get(code(r[-1]))
+            refused_ = case["expect"].get("refused", []) if case and isinstance(case.get("expect"), dict) else []
+            if code(r[0]) not in [x["code"] for x in refused_]:
+                out.append(f"the Recall code table's {r[0]}: case {r[-1]} does not give it")
+    part_problems(out, markdown, "Recall part", cases.get("L9"), "recall")
+
+
 def build():
     try:
-        return {"place.json": build_place(), "evidence.json": build_evidence(), "standing.json": build_standing()}
+        return {"place.json": build_place(), "evidence.json": build_evidence(), "standing.json": build_standing(),
+                "recall.json": build_recall()}
     except Failed as err:
         raise SystemExit(f"decide: {err}") from None
 

@@ -20,6 +20,8 @@ The shared fact builders (section 2):
     later(items)                  every (earlier, later) pair, by seq
     stored_default(rs, parts, o)  a capture's default place, by the place
                                   set's type list
+    open_entries(problems, v, at) the pairs, trios and kinds a batch lists
+                                  open
 
 The place set (section 3):
 
@@ -49,6 +51,17 @@ The standing set (section 5):
                                   state and each record's standing, read
                                   from a run
     decide_standing(batch)        all three at once
+
+The recall set (section 6):
+
+    recall_facts(batch)           the facts the recall set reads for one
+                                  query, each record's states from its
+                                  final grade, age and ticks under the decay
+                                  set's windows
+    recall_decision(cs, b, r)     each record's result, the abstain reason
+                                  and every reason that applied, read from a
+                                  run
+    decide_recall(batch)          all three at once
 
 Every check is explicit, never `assert`, so `python3 -O` keeps them.
 """
@@ -260,6 +273,21 @@ def entries(problems, value, address, at):
     return out
 
 
+def open_entries(problems, value, at):
+    """The pairs, trios and kinds open as of the run's seq: a set of
+    categories. Modes are open from install and are never listed (reading
+    6), so a mode, the core, a value that is no category, or a repeat, is a
+    problem at that entry."""
+    out = set()
+    for i, a in enumerate(_list(problems, value, at)):
+        c = place.parse_category(a)
+        if c is None or len(c) == 1 and c[0] <= 6 or a in out:
+            problems.append(("bad-input", at + pointer(i)))
+            continue
+        out.add(a)
+    return out
+
+
 def later(items):
     """Every pair (earlier, later) of the items, each (seq, id), in which the
     second has the greater seq: log order, compared as numbers."""
@@ -308,13 +336,7 @@ def _read_batch(batch):
         return read(value[name], at + pointer(name)) if name in value else None
 
     read = member(batch, "read_seq", "", lambda v, at: seq_of(problems, v, at))
-    open_set = set()
-    for i, a in enumerate(_list(problems, batch.get("open", []), "/open")):
-        c = place.parse_category(a)
-        if c is None or len(c) == 1 and c[0] <= 6 or a in open_set:
-            problems.append(("bad-input", pointer("open", i)))
-            continue
-        open_set.add(a)
+    open_set = open_entries(problems, batch.get("open", []), "/open")
     ids, seqs = set(), set()
 
     def new_id(value, at):
@@ -1185,4 +1207,283 @@ def decide_standing(batch, cs=None, why_not=(), reading="default"):
     if why_not:
         out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
     out["decision"] = standing_decision(cs, batch, r)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 6. The recall set
+
+
+RECALL_BATCH = ("read_seq", "now", "open", "query", "records")
+RECALL_QUERY = ("place", "includes", "out_of_scope", "unknown_terms")
+RECALL_RECORD = ("id", "seq", "kind", "path", "matched", "written", "grade", "ticks", "erased", "in_scope",
+                 "matches", "verifies")
+# A record's result in a recall run (section 6.4), in the order of the
+# contract's table.
+RESULTS = ("hit", "eligible", "skipped", "out-of-scope")
+# pneuma-grade's recall state of a final grade at an age with its fade
+# ticks (grades.md, section 5), as the recall set's enum `state` names it:
+# a Collapsed record, `never` in recall, is skipped as collapsed, and a
+# record `in` recall has no state.
+GRADE_STATES = {"never": "collapsed", "rolled-off": "rolled-off", "expired": "expired", "faded": "faded"}
+# The modes, the only categories a query's `includes` may name (design 7).
+MODES = tuple(range(1, 7))
+
+
+def decay_windows(rs=None):
+    """The decay set's windows, as pneuma-grade's recall state reads them:
+    thin_rolloff, disputed_expiry, fade_every and fade_out."""
+    params = dict((rs or load("decay")).params)
+    return grades.windows({name: params[name][1] for name in grades.WINDOW_NAMES})
+
+
+def recall_states(grade, age, ticks, matched, erased, w):
+    """Every state recall skips a record for (section 6.2): the one its
+    final grade, age and fade ticks give under the decay windows, if any;
+    unmatched-paste for a paste or an import the log has not matched to a
+    captured turn (matched is False; None for any other record); and
+    erased. In the order of the set's enum."""
+    out = []
+    got = GRADE_STATES.get(grades.recall_state(grade, age, ticks, w))
+    if got is not None:
+        out.append(got)
+    if matched is False:
+        out.append("unmatched-paste")
+    if erased:
+        out.append("erased")
+    return out
+
+
+def unknown_place(query, open_set):
+    """Whether the query's place or mode is unknown (section 6.2): a place
+    that is no category, the core, or a category not open as of the run's
+    seq; or an `includes` that is no mode."""
+    if query["place"] is not None:
+        c = place.parse_category(query["place"])
+        if c is None or c == (0,) or not place.is_open(c, place.parse_open(open_set)):
+            return True
+    if query["includes"] is not None:
+        c = place.parse_category(query["includes"])
+        if c is None or len(c) != 1 or c[0] not in MODES:
+            return True
+    return False
+
+
+def _read_recall(batch):
+    """The batch, checked (section 6.1): (read seq, now, open set, query,
+    records by id). Raises BuildError with every problem, in reading order:
+    the batch's members in RECALL_BATCH's order, each list in its order, and
+    within each object its unknown members, then its missing ones, then
+    each member's own problems in the contract's order, a problem that
+    compares two members coming after both."""
+    problems = []
+    if not _members(problems, batch, RECALL_BATCH, (), ""):
+        raise BuildError(problems)
+
+    def member(value, name, at, read):
+        return read(value[name], at + pointer(name)) if name in value else None
+
+    def a_flag(value, at):
+        if isinstance(value, bool):
+            return value
+        problems.append(("bad-input", at))
+        return None
+
+    def a_text(value, at):
+        if isinstance(value, str):
+            return value
+        problems.append(("bad-input", at))
+        return None
+
+    def up_to_safe(value, at):
+        """A period or a tick count: a decimal of at most 2^53 - 1, as
+        pneuma-grade counts them (grades.md, section 5)."""
+        n = seq_of(problems, value, at)
+        if n is not None and n > grades.SAFE_INT:
+            problems.append(("bad-input", at))
+            return None
+        return n
+
+    def one_of(choices):
+        def read_one(value, at):
+            if isinstance(value, str) and value in choices:
+                return value
+            problems.append(("bad-input", at))
+            return None
+        return read_one
+
+    read = member(batch, "read_seq", "", lambda v, at: seq_of(problems, v, at))
+    now = member(batch, "now", "", up_to_safe)
+    open_set = open_entries(problems, batch.get("open", []), "/open")
+    query = {"place": None, "includes": None, "out_of_scope": False, "unknown_terms": False}
+    q = batch.get("query")
+    if "query" in batch and _members(problems, q, RECALL_QUERY[2:], RECALL_QUERY[:2], "/query"):
+        for name in RECALL_QUERY:
+            got = member(q, name, "/query", a_text if name in RECALL_QUERY[:2] else a_flag)
+            if got is not None:
+                query[name] = got
+    ids, seqs = set(), set()
+
+    def new_id(value, at):
+        rid = record_id(problems, value, at)
+        if rid is None:
+            return None
+        if rid in ids:
+            problems.append(("repeated-id", at))
+            return None
+        ids.add(rid)
+        return rid
+
+    def new_seq(value, at):
+        s = seq_of(problems, value, at)
+        if s is None:
+            return None
+        if s in seqs:
+            problems.append(("repeated-seq", at))
+        if read is not None and s > read:
+            problems.append(("after-read", at))
+        seqs.add(s)
+        return s
+
+    records = {}
+    for i, rec in enumerate(_list(problems, batch.get("records", []), "/records")):
+        at = pointer("records", i)
+        kind = rec.get("kind") if isinstance(rec, dict) else None
+        path = rec.get("path") if isinstance(rec, dict) else None
+        if kind == "turn" and path in COPY_PATHS:
+            left_out, optional = (), ()
+        elif kind == "turn" and path in PATHS:
+            left_out, optional = ("matched",), ()
+        elif kind == "turn":
+            left_out, optional = ("matched",), ("matched",)
+        elif kind in MODEL_KINDS:
+            left_out, optional = ("path", "matched"), ()
+        else:
+            left_out, optional = ("path", "matched"), ("path", "matched")
+        required = tuple(m for m in RECALL_RECORD if m not in left_out)
+        if not _members(problems, rec, required, optional, at):
+            continue
+        rid = member(rec, "id", at, new_id)
+        seq = member(rec, "seq", at, new_seq)
+        member(rec, "kind", at, one_of(KINDS))
+        path = member(rec, "path", at, one_of(PATHS))
+        matched = member(rec, "matched", at, a_flag)
+        written = member(rec, "written", at, up_to_safe)
+        if None not in (written, now) and written > now:
+            # A negative age, which pneuma-grade refuses (reading 40).
+            problems.append(("after-read", at + "/written"))
+        grade = member(rec, "grade", at, one_of(grades.GRADES))
+        ticks = member(rec, "ticks", at, up_to_safe)
+        flags = {name: member(rec, name, at, a_flag) for name in RECALL_RECORD[8:]}
+        if rid is not None:
+            records[rid] = dict({"seq": seq, "path": path, "matched": matched, "written": written,
+                                 "grade": grade, "ticks": ticks}, **flags)
+    if problems:
+        raise BuildError(problems)
+    return read, now, open_set, query, records
+
+
+def recall_records(batch):
+    """The batch's records, read and checked as recall_facts reads them:
+    {id: {seq, path, matched, written, grade, ticks, erased, in_scope,
+    matches, verifies}}, each number an integer. Raises BuildError."""
+    return _read_recall(batch)[4]
+
+
+def recall_facts(batch, decay=None):
+    """The facts the recall set reads for one query (section 6.2), sorted:
+    each record in the caller's read scope, each state recall skips it for,
+    whether the query matches it and whether it verifies, and the query's
+    own reasons. Raises BuildError."""
+    _, now, open_set, query, records = _read_recall(batch)
+    w = decay_windows(decay)
+    facts = set()
+    for rid, rec in records.items():
+        if rec["in_scope"]:
+            facts.add(("in_scope", rid))
+        for state in recall_states(rec["grade"], now - rec["written"], rec["ticks"], rec["matched"],
+                                   rec["erased"], w):
+            facts.add(("state", rid, state))
+        if rec["matches"]:
+            facts.add(("matches", rid))
+        if rec["verifies"]:
+            facts.add(("verified", rid))
+    if query["out_of_scope"]:
+        facts.add(("out_of_scope",))
+    if unknown_place(query, open_set):
+        facts.add(("unknown_place",))
+    if query["unknown_terms"]:
+        facts.add(("unknown_terms",))
+    return [list(a) for a in sorted(facts)]
+
+
+def result_of(r, rid):
+    """A record's result (section 6.4): from the candidate of `eligible` for
+    it, out-of-scope when the run formed none, since only `in_scope` can be
+    missing from that rule's body; skipped, with every skip reason that
+    matched, when it was overturned; otherwise a hit when the run holds
+    hit(r), and eligible when it does not."""
+    found = [c for st in r.trace for c in st["candidates"]
+             if c["rule"] == "eligible" and c["head"] == ["eligible", rid]]
+    if not found:
+        return {"result": "out-of-scope", "by": []}
+    if len(found) != 1:
+        raise ValueError(f"eligible has {len(found)} candidates for {rid}")
+    fate = found[0]["fate"]
+    if fate == "overturned":
+        return {"result": "skipped", "by": list(found[0]["overturned_by"])}
+    if fate != "held":
+        raise ValueError(f"the recall set left eligible({rid}) {fate}")
+    return {"result": "hit" if ("hit", rid) in set(r.held()) else "eligible", "by": []}
+
+
+def abstain_of(r):
+    """The query's abstain reason and every reason that applied (section
+    6.3): the one `abstain` atom the run holds, or None when a hit survives;
+    and each reason with a candidate the run did not overturn, the held one
+    first and the rest by how many rivals outrank each, so the list follows
+    the set's outranking data and no order is written here."""
+    held = [a[1] for a in r.held() if a[0] == "abstain"]
+    if len(held) > 1:
+        raise ValueError(f"the recall set held {len(held)} abstain reasons")
+    live = [c for st in r.trace for c in st["candidates"]
+            if c["head"][0] == "abstain" and c["fate"] in ("held", "outranked")]
+    if not held:
+        if live:
+            raise ValueError("an abstain reason applied, yet none held")
+        return None, []
+    rank = {}
+    for c in live:
+        # A reason's candidates share their head's fate: none-verified has
+        # one per eligible match.
+        n = len(c.get("outranked_by", []))
+        if rank.setdefault(c["head"][1], n) != n:
+            raise ValueError(f"{c['head'][1]}'s candidates are ranked apart")
+    ranked = sorted(rank, key=rank.get)
+    if [rank[x] for x in ranked] != list(range(len(ranked))) or ranked[0] != held[0]:
+        raise ValueError(f"the abstain reasons that applied are not in one order: {rank}")
+    return held[0], ranked
+
+
+def recall_decision(cs, batch, r):
+    """What a recall run decides (section 6.3): each record's result, by
+    id, and the query's abstain reason with every reason that applied."""
+    records = recall_records(batch)
+    abstain, reasons = abstain_of(r)
+    return {"set": {"id": cs.id, "hash": cs.hash},
+            "records": [dict({"record": rid}, **result_of(r, rid)) for rid in sorted(records)],
+            "abstain": abstain, "reasons": reasons}
+
+
+def decide_recall(batch, cs=None, why_not=()):
+    """The facts, the run and why-not answers, and the decision, for one
+    query of the recall set. Raises BuildError, or reason.RunError for a run
+    that concludes nothing."""
+    cs = cs or compiled("recall")
+    facts = recall_facts(batch)
+    r = reason.run(cs, facts)
+    out = {"facts": facts, "run": r.to_json()}
+    if why_not:
+        out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
+    out["decision"] = recall_decision(cs, batch, r)
     return out

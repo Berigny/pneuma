@@ -1,24 +1,26 @@
 # Decide: contract
 
-This contract fixes the first slice's decisions as runs of the shipped rule sets under `rules/` over facts that plain code builds: the shared fact builders, what a set's run gives, and what plain code reads back from it. It implements design 9's table ("What it decides") through the rule engine of [reason.md](reason.md), with design 3's placement and design 6's place states. Foundation step F3.3a wrote sections 1 to 3, the place set, F3.3b section 4, the evidence set, and F3.3c section 5, the standing set; F3.3d and F3.3e add a section each for the recall and links sets (section 6). The crate built on it is `pneuma-decide` (F3.4); until it lands, `pneuma-rules` runs the facts these builders write. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the first slice's decisions as runs of the shipped rule sets under `rules/` over facts that plain code builds: the shared fact builders, what a set's run gives, and what plain code reads back from it. It implements design 9's table ("What it decides") through the rule engine of [reason.md](reason.md), with design 3's placement and design 6's place states. Foundation step F3.3a wrote sections 1 to 3, the place set, F3.3b section 4, the evidence set, F3.3c section 5, the standing set, and F3.3d section 6, the recall set; F3.3e adds a section for the links set (section 7). The crate built on it is `pneuma-decide` (F3.4); until it lands, `pneuma-rules` runs the facts these builders write. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Design sections 2 (the plain aliases), 3 ("Who picks the place", "What a record carries", the weights of a verified citation), 5 ("What each factor counts", "Capture cards", "Model-written records", the care it counts, "Change over time", "When a supersession or contradiction stands", and the regrading of a turn's verified use at turn close), 6 (the `place` tool and its states, the write tools, a note's citation marked `contradicts`), 7 ("Taint", "Use facts"), 8 (which "also" entries count), 9 ("What it decides", "Inference proposes, determinism confirms", "Lesson from DSS") and 10 (the viewer's retraction of a supersession or contradiction); foundation sections 2.2 (vectors), 2.5 (removal and shuffle), 3.3 (`pneuma-decide`, its draft table and its "Avoids" line), 5 (the crate's row of the test table), 5.4 (P1-P9, V1-V9 and W1-W8), 7.1 (F3.3a to F3.3c), 9 ("Only the first problem reported") and 12 (questions 5 and 17); [reason.md](reason.md), section 9 and readings 1, 32, 36 to 48, 57 to 59 and 61 to 66; [grades.md](grades.md), sections 3 and 4 (the counted grade, the final grade and its `Standing`, and question 5's sixth reading); [place.md](place.md), sections 2 and 7 (the default place and open sets); [profile.md](profile.md), sections 2.1 and 2.2 (the `place-claim`, `turn`, `taint`, `act`, `supersession`, `contradiction` and `retraction` kinds, capture paths and session keys). DSS `packages/code-state/dss_code_state/resolver.py` (the latest claim per source by log position) is a source of the case shapes P3 and P6, never of code.
+**Sources.** Design sections 2 (the plain aliases), 3 ("Who picks the place", "What a record carries", the weights of a verified citation), 5 ("What each factor counts", "Capture cards", "Model-written records", the care it counts, "Change over time", "When a supersession or contradiction stands", and the regrading of a turn's verified use at turn close), 6 (the `place` tool and its states, the write tools, a note's citation marked `contradicts`), 7 ("The query", its steps 1 to 9, "Taint", "Use facts"), 8 (which "also" entries count), 9 ("What it decides", "Inference proposes, determinism confirms", "Lesson from DSS") and 10 (the viewer's retraction of a supersession or contradiction); foundation sections 2.2 (vectors), 2.4 (periods and ages), 2.5 (removal and shuffle), 3.3 (`pneuma-decide`, its draft table, "The abstain order is data" and its "Avoids" line; `pneuma-recall`, `get` of an id out of scope; the pastes not yet in recall), 5 (the crate's row of the test table), 5.4 (P1-P9, V1-V9, W1-W8 and L1-L8), 7.1 (F3.3a to F3.3d), 9 ("Only the first problem reported") and 12 (questions 5, 15 and 17); [reason.md](reason.md), section 9 and readings 1, 32, 36 to 48, 57 to 59 and 61 to 66; [grades.md](grades.md), sections 3 to 5 (the counted grade, the final grade and its `Standing`, question 5's sixth reading, and the recall state under the decay windows); [place.md](place.md), sections 2 and 7 (the default place, categories and open sets); [profile.md](profile.md), sections 2.1 and 2.2 (the `place-claim`, `turn`, `taint`, `act`, `supersession`, `contradiction` and `retraction` kinds, capture paths and session keys). DSS `packages/code-state/dss_code_state/resolver.py` (the latest claim per source by log position) is a source of the case shapes P3 and P6, never of code.
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
-| `tools/make_decide_vectors.py` | The generator. Before it writes anything it asserts, for every case of sections 3 to 5, the decision the case table claims: for the place set, each record's place in force with its source and claim, the "also" entries in force with their act and source, and each claim's state with the ids that decided it; for the evidence set, each use's and copy's outcome with the ids that decided it, and the items each record gains; for the standing set, each supersession's and contradiction's state with the ids that decided it, each record's standing, and the final grade the grades reference gives each record the case names; for all three, every atom the run holds, nothing undecided, and every why-not answer. It asserts that the stored defaults come from the place set's type list; that P6 decides as P3 does and V9 as V1 does; that the evidence builder's tool kinds and capture paths are the profile's; that the standing builder's `thin_fact` is the grades generator's under each reading of question 5's sixth; that every order of each list of a batch, seeded orders of every list at once, a reversal and seeded orders of every list of the set give the same facts, run, answers, decision and hash; that removing any one part of a set, 17 of the place set, 17 of the evidence set and 7 of the standing set, changes some case; that each refusal gives exactly its problems and every code is some case's; and that each changed `taint_sources` list changes the evidence set's hash and the taint events capture writes. Through `contract_checks`, `--check` also fails when the Code, State, Fact, Part, Evidence code, Evidence fact, Outcome, Evidence part, Standing code, Standing fact, Standing state, Standing case or Standing part table differs from the reference. It runs in about five seconds. |
-| `tools/ref/decide.py` | The reference: the shipped sets read and compiled by `tools/ref/reason.py`, the removal and repair of section 1.3, the shared builders of section 2, the place set's facts, run and decision of section 3, the evidence set's facts, taint events, run and decision of section 4, and the standing set's facts, `thin_fact`, run and decision of section 5, its grades from `tools/ref/grades.py`. Standard library only. |
+| `tools/make_decide_vectors.py` | The generator. Before it writes anything it asserts, for every case of sections 3 to 5, the decision the case table claims: for the place set, each record's place in force with its source and claim, the "also" entries in force with their act and source, and each claim's state with the ids that decided it; for the evidence set, each use's and copy's outcome with the ids that decided it, and the items each record gains; for the standing set, each supersession's and contradiction's state with the ids that decided it, each record's standing, and the final grade the grades reference gives each record the case names; for the recall set, each record's result with the skip reasons that decided it, the abstain reason and every reason that applied, in the set's order; for all four, every atom the run holds, nothing undecided, and every why-not answer. It asserts that the stored defaults come from the place set's type list; that P6 decides as P3 does and V9 as V1 does; that the evidence builder's tool kinds and capture paths are the profile's; that the standing builder's `thin_fact` is the grades generator's under each reading of question 5's sixth; that every order of each list of a batch, seeded orders of every list at once, a reversal and seeded orders of every list of the set give the same facts, run, answers, decision and hash; that removing any one part of a set, 17 of the place set, 17 of the evidence set, 7 of the standing set and 19 of the recall set, changes some case; that each refusal gives exactly its problems and every code is some case's; that each changed `taint_sources` list changes the evidence set's hash and the taint events capture writes; that no recall decision reads the match or verify result of a record that is not an eligible match; that the recall cases give each abstain reason alone and each pair; and that each abstain order written as the recall set's outranking pairs gives its own hash, first reason and order of reasons. Through `contract_checks`, `--check` also fails when the Code, State, Fact, Part, Evidence code, Evidence fact, Outcome, Evidence part, Standing code, Standing fact, Standing state, Standing case, Standing part, Recall code, Recall fact, Recall result, Abstain reason or Recall part table differs from the reference. It runs in about ten seconds. |
+| `tools/ref/decide.py` | The reference: the shipped sets read and compiled by `tools/ref/reason.py`, the removal and repair of section 1.3, the shared builders of section 2, the place set's facts, run and decision of section 3, the evidence set's facts, taint events, run and decision of section 4, the standing set's facts, `thin_fact`, run and decision of section 5, its grades from `tools/ref/grades.py`, and the recall set's facts, run and decision of section 6, its skip states from `tools/ref/grades.py` under the decay set's windows. Standard library only. |
 | `tools/ref/tests/test_decide.py` | Its unit tests, and the generator's contract checks against planted mistakes. |
 | `spikes/vectors/decide/place.json` | P1-P11: a batch and its why-not queries; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; P10, each part's removal. |
 | `spikes/vectors/decide/evidence.json` | V1-V12: a batch and its why-not queries, V3-tool-kinds with the tool uses its taint events come from; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; V10, each part's removal; V12, the set's hash under each `taint_sources` list and the taint events capture writes under some. |
 | `spikes/vectors/decide/standing.json` | W1-W10: a batch and its why-not queries; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; W9, each part's removal. |
-| `crates/pneuma-rules/tests/decide.rs` | Every case of `place.json`, `evidence.json` and `standing.json` through `pneuma-rules`: the set's id and hash, the run and its trace, the why-not answers; the place and "also" entries the decision names as held atoms, and each claim's state from its candidate's fate; each use's and copy's outcome from its candidate's fate, and the items from the held atoms; each supersession's and contradiction's state from its candidate's fate, and each record's standing from the held atoms and the batch; P10's, V10's and W9's lints and changed cases; the taint events and hashes of V3-tool-kinds and V12. |
-| `crates/pneuma-rules/tests/shipped.rs` | Reads the place cases from `place.json` (reading 1), the evidence cases from `evidence.json` (reading 13) and the standing cases from `standing.json` (reading 35) for its checks of every shipped set: removal, every order of every list, and the claims and acts each case names. |
+| `spikes/vectors/decide/recall.json` | L1-L11: a batch and its why-not queries; the facts, the run with its trace, the why-not answers and the decision, or the batch's refusal; L9, each part's removal; L11, the set's hash under each abstain order, with the abstain reason and reasons it gives over L8-all-five's facts. |
+| `crates/pneuma-rules/tests/decide.rs` | Every case of `place.json`, `evidence.json`, `standing.json` and `recall.json` through `pneuma-rules`: the set's id and hash, the run and its trace, the why-not answers; the place and "also" entries the decision names as held atoms, and each claim's state from its candidate's fate; each use's and copy's outcome from its candidate's fate, and the items from the held atoms; each supersession's and contradiction's state from its candidate's fate, and each record's standing from the held atoms and the batch; each recall record's result from its candidate's fate and the held atoms, and the abstain reason and reasons from the held atom and the abstain candidates' fates; P10's, V10's, W9's and L9's lints and changed cases; the taint events and hashes of V3-tool-kinds and V12; L11's hashes and abstain reasons. |
+| `crates/pneuma-rules/tests/shipped.rs` | Reads the place cases from `place.json` (reading 1), the evidence cases from `evidence.json` (reading 13), the standing cases from `standing.json` (reading 35) and the recall cases from `recall.json` (reading 39) for its checks of every shipped set: removal, every order of every list, and the claims and acts each case names. |
 | `rules/place.toml` | The place set, final for the first slice (section 3.5). |
 | `rules/evidence.toml` | The evidence set, final for the first slice (section 4.5). |
 | `rules/standing.toml` | The standing set, final for the first slice (section 5.5). |
+| `rules/recall.toml` | The recall set, final for the first slice, its abstain order as outranking data (sections 6.5 and 6.6). |
 
 Every seq and record id in these files is a JSON string.
 
@@ -30,11 +32,11 @@ Each shipped set is `rules/<name>.toml`, read by `reason.parse_toml` in Python a
 
 ### 1.2 A case's record
 
-For a batch, a builder writes the facts the set reads, sorted, and the engine runs them. A case's `expect` holds the facts, the run (held atoms, undecided records and trace, as [reason.md](reason.md)'s vectors write a run), the answer to each why-not query of its `input`, and the decision plain code reads from the run (sections 3.3 and 4.3). Nothing of the decision is built apart from the run: plain code reads held atoms and candidates' fates, and never decides beside the set.
+For a batch, a builder writes the facts the set reads, sorted, and the engine runs them. A case's `expect` holds the facts, the run (held atoms, undecided records and trace, as [reason.md](reason.md)'s vectors write a run), the answer to each why-not query of its `input`, and the decision plain code reads from the run (sections 3.3, 4.3, 5.3 and 6.3). Nothing of the decision is built apart from the run: plain code reads held atoms and candidates' fates, and never decides beside the set.
 
 ### 1.3 Removal
 
-Every rule, overturn condition, conflict and outranking pair of a set must change some case (design 9, "Lesson from DSS"; foundation 2.5). For each part in `reason.parts` order, P10, V10 and W9 give the lints of its plain removal and the names of the cases whose held atoms, undecided records or error the set without it changes. A removal the checker refuses runs on its repair, as `shipped.rs` makes it ([reason.md](reason.md), reading 62): a rule's removal keeps the outranking the set completed to among the rules left; a conflict whose rivals no outranking then decides may stay undecided; a derived predicate no rule concludes any longer is given; and a conflict naming such a predicate goes. No part changes no case.
+Every rule, overturn condition, conflict and outranking pair of a set must change some case (design 9, "Lesson from DSS"; foundation 2.5). For each part in `reason.parts` order, P10, V10, W9 and L9 give the lints of its plain removal and the names of the cases whose held atoms, undecided records or error the set without it changes. A removal the checker refuses runs on its repair, as `shipped.rs` makes it ([reason.md](reason.md), reading 62): a rule's removal keeps the outranking the set completed to among the rules left; a conflict whose rivals no outranking then decides may stay undecided; a derived predicate no rule concludes any longer is given; and a conflict naming such a predicate goes. No part changes no case.
 
 ### 1.4 Order
 
@@ -43,8 +45,8 @@ No order changes a decision. Every order of each list of a batch alone (every pe
 ### 1.5 Tests
 
 - **D1.** `decide.rs`: each set has the id and hash every decision names, and each case's facts run through `pneuma-rules` to the run, trace included, and the why-not answers the reference engine gave.
-- **D2.** `decide.rs`: P10's, V10's and W9's lints, and their changed cases, recomputed on each part's repair.
-- **D3.** `shipped.rs`: every order of the rules, overturn conditions, conflicts, outranking pairs and facts, and every list at once, on the place, evidence and standing cases.
+- **D2.** `decide.rs`: P10's, V10's, W9's and L9's lints, and their changed cases, recomputed on each part's repair.
+- **D3.** `shipped.rs`: every order of the rules, overturn conditions, conflicts, outranking pairs and facts, and every list at once, on the place, evidence, standing and recall cases.
 
 ## 2. The shared fact builders
 
@@ -58,7 +60,7 @@ A record id, a claim's included, is `sha256:` and 64 lowercase hex. A seq is a d
 
 ### 2.3 Refusals
 
-A builder refuses a batch whole, with every problem it finds, each a code and a JSON pointer into the batch, in reading order: the batch's members in the order section 3.1, 4.1 or 5.1 lists them, each list in its order, and within each object its unknown members, then its missing ones, then each member's own problems in the order that section lists them, a problem that compares two members coming after both (reading 9). A refused batch gives no facts and no run. The Code table gives the place builder's meanings; the evidence builder gives five of its codes, with the meanings of section 4.1, and the standing builder seven, with those of section 5.1.
+A builder refuses a batch whole, with every problem it finds, each a code and a JSON pointer into the batch, in reading order: the batch's members in the order section 3.1, 4.1, 5.1 or 6.1 lists them, each list in its order, and within each object its unknown members, then its missing ones, then each member's own problems in the order that section lists them, a problem that compares two members coming after both (reading 9). A refused batch gives no facts and no run. The Code table gives the place builder's meanings; the evidence builder gives five of its codes, with the meanings of section 4.1, the standing builder seven, with those of section 5.1, and the recall builder four, with those of section 6.1.
 
 | Code | Meaning | Case |
 |---|---|---|
@@ -297,13 +299,98 @@ Where its grade changes, a case also loses `thin(t)` from its facts and `dispute
 - **D13.** `shipped.rs`: every order of the set's lists and the facts, and removal, on the standing cases.
 - **D14.** `test_decide.py`: the builder writes each fact of 5.2 and no other; the maker's own count from its copies and attaches alone; `thin_fact` under the three readings; each refusal code and a batch with several problems.
 
-## 6. What later steps add
+## 6. The recall set
 
-F3.3d and F3.3e add the recall and links sets, each with its builders, its section here, its file under `spikes/vectors/decide/` and its cases (L and N), and move that set's fixtures out of `crates/pneuma-rules/tests/cases/` as readings 1, 13 and 35 do for the place, evidence and standing sets. They share `later`, the refusals of 2.3, removal and order (1.3 and 1.4). The decay set holds parameters only and has no cases.
+### 6.1 The batch
+
+A recall batch is `{read_seq, now, open, query, records}`, for one query, all as of `read_seq`:
+
+- `read_seq`: the run's seq. Every record's seq is at or before it, and no two records share one.
+- `now`: the run's period, that of the clock the caller passes (foundation 2.4), a decimal of at most 2^53 − 1 (reading 41).
+- `open`: the pairs, trios and kinds open as of `read_seq`, as in 3.1: no mode, and none twice (reading 6).
+- `query`: `{place?, includes?, out_of_scope, unknown_terms}`: the query's `place` and `includes` as the caller gave them, strings, and two results of plain code's checks, `out_of_scope`, whether the query names a scope the caller cannot read, and `unknown_terms`, whether step 2's lookup met a term the index does not know (design 7, steps 1 and 2; reading 40).
+- `records`: each `{id, seq, kind, path?, matched?, written, grade, ticks, erased, in_scope, matches, verifies}`, a record the search reached. `kind` and `path` are as in 4.1: a turn has its capture path and a record a model writes has none. `matched` is on a turn by `paste` or `import` alone: whether the log matched it to a capture by another path (reading 43). `written` is its write period, at or before `now`; `grade` its final grade as of `read_seq`, `collapsed`, `thin`, `disputed`, `established` or `durable`; `ticks` its fade ticks as of `now`, a decimal of at most 2^53 − 1 ([grades.md](grades.md), section 5); `erased` whether an erasure names it. The last three are plain code's checks of it: `in_scope`, within the caller's read scope; `matches`, the query's place, mode and known terms match it; `verifies`, it verifies against the newest checkpoint or by the hash chain from it (design 7, steps 1, 3 and 6; reading 40).
+
+The builder refuses a batch with every problem, in reading order (2.3), and gives four of the codes:
+
+| Recall code | Meaning | Case |
+|---|---|---|
+| `bad-input` | A member unknown or missing, a value not of its form, a period or tick count above 2^53 − 1, an open entry that is a mode or repeated, `matched` on a record that is no paste or import or missing from one, a path on a record a model writes | L10-bad-input-member |
+| `repeated-id` | An id another record of the batch has | L10-repeated-id |
+| `repeated-seq` | A seq another record of the batch has | L10-repeated-seq |
+| `after-read` | A seq after the run's, or a write period after `now` | L10-after-read |
+
+### 6.2 The facts
+
+| Recall fact | Arguments | Written when |
+|---|---|---|
+| `in_scope` | record | for each record within the caller's read scope |
+| `state` | record, state | for each state recall skips the record for, every one that holds (reading 44): `collapsed`, `rolled-off`, `expired` or `faded`, `pneuma-grade`'s recall state of its grade at age `now` − `written` with its ticks, under the decay set's windows (reading 41); `unmatched-paste` for a paste or an import not matched (reading 43); `erased` |
+| `matches` | record | for each record the query matches |
+| `verified` | record | for each record that verifies |
+| `out_of_scope` | none | when the query names a scope the caller cannot read |
+| `unknown_place` | none | when the query's place is no category, the core, or a category not open as of `read_seq`, or its `includes` is no mode (reading 42) |
+| `unknown_terms` | none | when the query holds a term the index does not know |
+
+**The windows' edges.** Under the decay set's windows, Thin is in recall at age 0 and rolled off at 1 (L2-age-0, L2), Disputed in at 1 and expired at 2 (L3-age-1, L3), Established in with 2 ticks and faded with 3 (L4-two-ticks, L4), Durable in at every age and tick count (L4-durable), and Collapsed never (L1), as [grades.md](grades.md)'s T10 has them.
+
+### 6.3 The decision
+
+The decision is `{set, records, abstain, reasons}`:
+
+- `records`: for each record, by id, `{record, result, by}`, from the candidate of `eligible` for it (6.4).
+- `abstain`: the reason of the one `abstain` atom the run holds, or null when a hit survives.
+- `reasons`: every abstain reason that applied, each one the run formed a candidate for and did not overturn: the held one first, then the rest by how many reasons outrank each, as the trace's `outranked_by` gives it, so the list follows the set's outranking data and nothing in the decision holds an order (6.5; reading 46). Empty when a hit survives.
+
+`pneuma-recall` (F4.5) answers a query with `abstain` and, as its `why_not`, `reasons` (design 7, step 8).
+
+### 6.4 Record results
+
+A record's result is its `eligible` candidate's fate in the run's trace, and whether the run holds `hit(r)`.
+
+| Recall result | Meaning | Case |
+|---|---|---|
+| `hit` | Held eligible, and the run holds `hit(r)`: it matches and verifies | L1 |
+| `eligible` | Held eligible, and no hit: it does not match, or does not verify | L7-none-verified |
+| `skipped` | Overturned, `by` naming every skip reason that matched | L1 |
+| `out-of-scope` | No candidate: the record is outside the caller's read scope, `in_scope` being the one fact `eligible` reads (reading 45) | L7-record-out-of-scope |
+
+The decision never reads a record's match or verify result where the record is not an eligible match: the generator flips `matches` and `verifies` of every skipped or out-of-scope record, and `verifies` of every eligible record that does not match, and the decision stays as written (reading 47).
+
+### 6.5 The abstain order
+
+The first slice's order is design 7's proposed one, question 15's default (`docs/decisions.md`, 2026-12-06), and the set holds it as data: the conflict `abstain-first` keeps one `abstain` per query, and four outranking pairs, which the engine completes transitively, rank the five rules under it (reading 48). Each reason alone gives itself, beside no-match where it is another; each pair of the first four gives the earlier (L8); all five give the first and list every one in order (L8-all-five).
+
+| Abstain reason | Applies when | Case |
+|---|---|---|
+| `out-of-scope` | The query names a scope the caller cannot read | L7-out-of-scope |
+| `unknown-place` | The query's place or mode is unknown (6.2) | L7-unknown-place |
+| `unknown-terms` | The query holds a term the index does not know | L7-unknown-terms |
+| `none-verified` | An eligible record matches, and no hit survives | L7-none-verified |
+| `no-match` | No hit survives: it has no condition, so it applies to every query that abstains ([reason.md](reason.md), reading 50) | L7-no-match |
+
+L11 writes six orders as the set's outranking pairs: as shipped, reversed, and each one swap of neighbours away. Every order but the shipped one gives the set another hash, and over L8-all-five's facts, where every reason applies, each gives its own first reason and lists the reasons in its own order. So a changed order is a new version of the set, which every decision names by its hash, and never a code change (foundation 3.3).
+
+### 6.6 The set, final
+
+`rules/recall.toml` is final for the first slice with the rules F1.5 drafted and gate A's audits settled: 7 rules, 7 overturn conditions, 1 conflict and 4 outranking pairs, in 3 stages. F3.3d changes only its comments, so every case of this section holds on the set as gate A left it and its hash is unchanged. No rule reads a parameter, and the set has none; the windows the builder reads are the decay set's.
+
+The set reads no grade: the builder takes each record's final grade as given and turns it into a state. Question 5's sixth reading reaches recall only through that final grade, which the standing set's `thin(t)` decides, so the switch stays that one fact ([grades.md](grades.md), section 4.4; reading 51).
+
+### 6.7 Tests
+
+- **D15.** `decide.rs`: each recall case's facts run through `pneuma-rules` to its run, trace included, and its why-not answers; each record's result and `by` are its `eligible` candidate's fate in the Rust run's trace and the held `hit` atoms, and `abstain` and `reasons` the held `abstain` atom and the abstain candidates' fates (6.3, 6.4); L9's lints and changed cases; each L10 code is the Recall code table's.
+- **D16.** `decide.rs`: each L11 order, written into the recall set as its outranking pairs and rendered as a set's text, which the crate loads, checks and compiles, gives the case's hash, and over L8-all-five's facts its abstain reason and reasons; the shipped order is `rules/recall.toml`'s own pairs.
+- **D17.** `shipped.rs`: every order of the set's lists and the facts, and removal, on the recall cases.
+- **D18.** `test_decide.py`: the builder writes each fact of 6.2 and no other; each skip state at the windows' edges and every state that holds; `unknown_place` for each form of place and mode; the decision's results and reasons read from the trace; each refusal code and a batch with several problems.
+
+## 7. What later steps add
+
+F3.3e adds the links set, with its builders, its section here, its file under `spikes/vectors/decide/` and its cases (N), and moves its fixtures out of `crates/pneuma-rules/tests/cases/` as readings 1, 13, 35 and 39 do for the other sets. It shares `later`, the refusals of 2.3, removal and order (1.3 and 1.4). The decay set holds parameters only and has no cases.
 
 ## Cases
 
-Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`. In the P cases, `r` and `r2` are records of this session, `b1` Text, `b2` Images, `b3` Sound, `b6` Actions and `b7` the pair of Images and Sound, closed in the first slice. In the V cases, `x` is a reply of this session captured by a hook at seq 10, unless a row says otherwise, and `y` a turn of another session in the log that verifies. In the W cases, `t` and `t2` are turns counted Established unless a row says Thin, `s` and `s2` supersession records and `n` a note, each written by a model, past its cap, and lifted by the person's copy and attach to an own count of Established, unless a row says otherwise; `v1` to `v3` are three versions, `v1` a turn and the others supersession records.
+Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`. In the P cases, `r` and `r2` are records of this session, `b1` Text, `b2` Images, `b3` Sound, `b6` Actions and `b7` the pair of Images and Sound, closed in the first slice. In the V cases, `x` is a reply of this session captured by a hook at seq 10, unless a row says otherwise, and `y` a turn of another session in the log that verifies. In the W cases, `t` and `t2` are turns counted Established unless a row says Thin, `s` and `s2` supersession records and `n` a note, each written by a model, past its cap, and lifted by the person's copy and attach to an own count of Established, unless a row says otherwise; `v1` to `v3` are three versions, `v1` a turn and the others supersession records. In the L cases, `rc1` and `rc2` are records of the query, Established turns captured by a hook in the run's period, in scope, matching and verifying, unless a row says otherwise, and `rc3` to `rc8` matching records skipped one for each reason; `b7`, the pair of Images and Sound, is closed.
 
 | Case | Claims, in seq order | Expected |
 |---|---|---|
@@ -340,10 +427,21 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | W8 | s's session fetched a web page before s. W8-contradiction: a tainted note's contradiction of Thin t beside one the person retracted; W8-one-of-two: n contradicts Thin t and t2, and the person retracts the first; W8-after: the fetch after s; W8-received: a `received` event; W8-other-session: another session's fetch | `refused` by `tainted`, t keeps its grade; W8-contradiction: `refused` by `tainted` and by `retracted`, t stays Thin; W8-one-of-two: the other `stands` and t2 is Disputed; W8-after and W8-other-session: `stands` |
 | W9 | Each of the standing set's 7 parts removed, on its repair when the checker refuses the removal | Its lints, and the cases it changes: at least one each (the Standing part table) |
 | W10 | A batch with every list in use and one problem: an unknown member, a bad id, seq, kind or count, a count above 2^32 − 1, care counts that sum above it, a `reuse` count, a count missing, a turn with a cap or a target or without a session, a model-written record without a cap or with a bad one, a note with a target, a supersession without one or of itself, a session not lowercase, an unknown member of a contradiction, a contradiction by a turn, of its own note or repeated, a bad taint source, a repeated id or seq, a seq after the run's, an unknown supersession target, note or contradiction target, a retraction of a turn or of an unknown record, a retraction before its claim; W10-every, eight problems at once | Refused with exactly its problems, each code and pointer, in reading order |
+| L1 | rc1 Collapsed, beside rc2 | rc1 `skipped` by `collapsed`; rc2 a `hit`; no abstain reason |
+| L2 | rc1 Thin at age 1, beside rc2. L2-age-0: rc1 Thin at age 0, alone | rc1 `skipped` by `rolled-off`; L2-age-0: a `hit` |
+| L3 | rc1 Disputed at age 2, beside rc2. L3-age-1: at age 1, alone | `skipped` by `expired`; L3-age-1: a `hit` |
+| L4 | rc1 with 3 fade ticks, beside rc2. L4-two-ticks: with 2, alone; L4-durable: Durable at age 1,000 with 5 | `skipped` by `faded`; L4-two-ticks and L4-durable: a `hit` |
+| L5 | rc1 an unmatched paste, beside rc2. L5-import: an unmatched import; L5-matched: a matched paste, alone; L5-rolled-off: an unmatched paste, Thin at age 1 | `skipped` by `unmatched-paste`; L5-matched: a `hit`; L5-rolled-off: `skipped` by `rolled-off` and `unmatched-paste` |
+| L6 | rc1 erased, beside rc2 | `skipped` by `erased` |
+| L7 | Each reason alone: L7-out-of-scope; L7-unknown-place, `b7` as the place, L7-unknown-place-core, L7-unknown-place-no-category and L7-unknown-place-includes; L7-unknown-terms; L7-none-verified, rc1 failing to verify; L7-no-match and L7-no-match-verified, rc1 matching nothing. L7-record-out-of-scope: rc1 outside the read scope; L7-all-skipped, L7-all-skipped-collapsed and the other skips, and L7-skipped-beside-eligible: the only match skipped. L7-hit, L7-hit-unknown-terms, L7-hit-every-reason, L7-place-open with `b7` open and `b2` as the mode, and L7-hit-beside-unverified: a hit survives. L7-out-of-scope-every-skip and the other three: each reason beside rc3 to rc8 | That reason, listed with `no-match`, or `no-match` alone; L7-record-out-of-scope: rc1 `out-of-scope`; a skipped match refuses no reason and is no match; where a hit survives, no abstain reason and none listed |
+| L8 | Each pair of the first four reasons; L8-every-reason: the first three; L8-all-five: every reason, the core as the place and rc1 failing to verify | The earlier, every reason that applied listed in order; L8-all-five: `out-of-scope`, and all five in order |
+| L9 | Each of the recall set's 19 parts removed, on its repair when the checker refuses the removal | Its lints, and the cases it changes: at least one each (the Recall part table) |
+| L10 | A batch with every member in use and one problem: an unknown member, `now` missing, bad or above 2^53 − 1, an open mode or entry repeated, an unknown or missing query member, a place or flag of the query not of its form, a bad id, seq, kind or path, `matched` missing from a paste, on a hook capture or not a boolean, a path on a note, a bad write period, grade or tick count, a tick count above 2^53 − 1, a flag not a boolean or missing, a repeated id or seq, a seq after the run's, a write period after `now`; L10-every, eight problems at once | Refused with exactly its problems, each code and pointer, in reading order |
+| L11 | The abstain order as shipped, reversed, and each one swap of neighbours away, written as the set's outranking pairs, over L8-all-five's facts | The shipped order gives the set's hash and every other another; each gives its own first reason and lists the reasons in its order |
 
 ## Claims
 
-Foundation 5.4's placement, evidence and standing tables, recomputed by the generator through the reference engine and by `decide.rs` through `pneuma-rules`.
+Foundation 5.4's placement, evidence and standing tables and its recall cases, recomputed by the generator through the reference engine and by `decide.rs` through `pneuma-rules`.
 
 | Claim (foundation 5.4) | Recomputed | Verdict |
 |---|---|---|
@@ -373,15 +471,18 @@ Foundation 5.4's placement, evidence and standing tables, recomputed by the gene
 | W6: a contradiction of an Established record changes nothing | `stands`; no `thin(t)`, so no `disputed(t)`; t `established` | Confirmed |
 | W7: a model-written supersession stands only after the person's own copy or attach lifts the maker | W7-before, counted Established, `not-established`; W7-after `stands` | Confirmed |
 | W8: a tainted maker's supersession never stands | `refused` by `tainted` | Confirmed |
+| L1-L6: one case per skip reason (collapsed, rolled-off, expired, faded, unmatched-paste, erased) | Each `skipped` by its own reason alone, beside a `hit` | Confirmed |
+| L7: each abstain reason alone | Each the held `abstain`, listed with `no-match` alone, and `no-match` alone for no match | Confirmed |
+| L8: every pair of abstain reasons gives the earlier one in the order | Each of the ten pairs held the earlier and `outranked` the later: the six of the first four in L8, the four with `no-match` in L7 | Confirmed |
 
 ## Conformance
 
 What a second implementation must reproduce, and how it is compared.
 
-- **Files and envelope.** `spikes/vectors/decide/place.json`, `evidence.json` and `standing.json` follow the envelope in [README.md](README.md). A place, evidence or standing case's `input` is `{batch, why_not?}`, each why-not query `{rule, head}`, and V3-tool-kinds' also has `tools`, each `{session, seq, kind}`; its `expect` is `{facts, run, why_not?, decision}`. P10's, V10's and W9's `input` is `{set}` and their `expect` `{parts: [{part, lints, changes}]}`. A P11, V11 or W10 case's `expect` is `{refused: [{code, where}]}`. A V12 case's `input` is `{set, taint_sources, tools?}` and its `expect` `{hash}`, or `{taints}` when it has `tools`.
+- **Files and envelope.** `spikes/vectors/decide/place.json`, `evidence.json`, `standing.json` and `recall.json` follow the envelope in [README.md](README.md). A place, evidence, standing or recall case's `input` is `{batch, why_not?}`, each why-not query `{rule, head}`, and V3-tool-kinds' also has `tools`, each `{session, seq, kind}`; its `expect` is `{facts, run, why_not?, decision}`. P10's, V10's, W9's and L9's `input` is `{set}` and their `expect` `{parts: [{part, lints, changes}]}`. A P11, V11, W10 or L10 case's `expect` is `{refused: [{code, where}]}`. A V12 case's `input` is `{set, taint_sources, tools?}` and its `expect` `{hash}`, or `{taints}` when it has `tools`. An L11 case's `input` is `{set, order, case}`, the order as the five reasons and `case` the case whose facts it runs, and its `expect` `{hash, abstain, reasons}`.
 - **Error codes.** The builders' codes are the Code table's, in its order: `BuildError::ALL` in `pneuma-decide` (F3.4). They appear in `refused`, never as a case's `error`, since a refusal lists every problem.
-- **Decimal members.** `read_seq` and `seq` are seqs, decimal strings; every id is a string. A record's `verifies` and `cap` are JSON booleans, and each of its `counts` a decimal string, compared as a number. The items carry no count: a record's `gains` names each item once per gain.
-- **Byte for byte.** The set's hash, V12's hashes, every fact, held atom and trace entry, and every pointer. Runs, answers and decisions are compared as parsed values.
+- **Decimal members.** `read_seq` and `seq` are seqs, decimal strings; every id is a string. A record's `verifies` and `cap` are JSON booleans, and each of its `counts` a decimal string, compared as a number. A recall batch's `now` and a record's `written` and `ticks` are decimal strings; `matched`, `erased`, `in_scope`, `matches`, `verifies` and the query's `out_of_scope` and `unknown_terms` are JSON booleans; a decision's `abstain` is a string or null. The items carry no count: a record's `gains` names each item once per gain.
+- **Byte for byte.** The set's hash, V12's and L11's hashes, every fact, held atom and trace entry, and every pointer. Runs, answers and decisions are compared as parsed values.
 - **Carried as text or hex.** Nothing: every value is printable ASCII.
 
 ## Ablation
@@ -442,7 +543,31 @@ Every part of the standing set, likewise; W9 lists every case each changes. Remo
 | `rule:mark-disputed` | W5 | none |
 | `rule:supersession-stands` | W1 | `unknown-predicate` |
 
-The builders' refusal codes are an enum without a removal seam: no code is a rule, and each is some P11, V11 or W10 case's. The `taint_sources` list is a parameter, not a part: V12 shows that each change of it changes the set's hash and V3-tool-kinds that the shipped list decides which replies are tainted.
+Every part of the recall set, likewise; L9 lists every case each changes. Removing `eligible` or `hit` leaves a rule reading a predicate no rule concludes, so the checker refuses it and the repair gives that predicate; removing an abstain rule inside the order, or an outranking pair, leaves two reasons unranked under `abstain-first`, and the repair keeps the order the set completed to among the rules left, or lets the conflict stay undecided (1.3).
+
+| Recall part | A case its removal changes | Lints of its plain removal |
+|---|---|---|
+| `conflict:abstain-first` | L8-out-of-scope-unknown-place | none |
+| `outranks:abstain-none-verified>abstain-no-match` | L7-none-verified | `unranked-conflict` |
+| `outranks:abstain-out-of-scope>abstain-unknown-place` | L8-out-of-scope-unknown-place | `unranked-conflict` |
+| `outranks:abstain-unknown-place>abstain-unknown-terms` | L8-unknown-place-unknown-terms | `unranked-conflict` |
+| `outranks:abstain-unknown-terms>abstain-none-verified` | L8-unknown-terms-none-verified | `unranked-conflict` |
+| `overturn:collapsed` | L1 | none |
+| `overturn:erased` | L6 | none |
+| `overturn:expired` | L3 | none |
+| `overturn:faded` | L4 | none |
+| `overturn:has-hit` | L7-hit | none |
+| `overturn:rolled-off` | L2 | none |
+| `overturn:unmatched-paste` | L5 | none |
+| `rule:abstain-no-match` | L7-no-match | none |
+| `rule:abstain-none-verified` | L7-none-verified | `unranked-conflict` |
+| `rule:abstain-out-of-scope` | L7-out-of-scope | none |
+| `rule:abstain-unknown-place` | L7-unknown-place | `unranked-conflict` |
+| `rule:abstain-unknown-terms` | L7-unknown-terms | `unranked-conflict` |
+| `rule:eligible` | L1 | `unknown-predicate` |
+| `rule:hit` | L7-hit | `unknown-predicate` |
+
+The builders' refusal codes are an enum without a removal seam: no code is a rule, and each is some P11, V11, W10 or L10 case's. The `taint_sources` list is a parameter, not a part: V12 shows that each change of it changes the set's hash and V3-tool-kinds that the shipped list decides which replies are tainted. The abstain order is the recall set's outranking pairs, each a part above; L11 shows that each other order changes the set's hash and the reason a query gives.
 
 ## Mutants
 
@@ -478,17 +603,32 @@ The standing set's mutants of F1.5 and gate A (`maker_established` dropped from 
 | `rules/standing.toml` | `targets = ["supersession-stands", "contradiction-stands"]` under `retracted` | `targets = ["contradiction-stands"]` | W3 |
 | `rules/standing.toml` | `kind = "fixed"` of `demote` | `kind = "default"` | Every case: the checker refuses the set, since `superseded` then joins two default rules no outranking pair ranks (`unranked-conflict`) |
 
+The recall set's mutants of F1.5 and gate A (`matches` dropped from `hit`, `has-hit` binding the candidate's record, `abstain-none-verified` reading any eligible record, a skip reason's targets widened to an abstain rule, and `hit` made default) name `shipped::each_case_holds_what_the_design_says`, which now reads the recall cases from `recall.json`, or the rule kinds' pin, and each fails an L case there: [reason.md](reason.md), "Mutants", names it. F3.3d adds one for each skip reason's variable a change leaves well-formed, for `has-hit`'s targets cut, for the conflict's key widened, and for two reasons swapped in the order, each against the same test; the reference, run on each, fails the same cases:
+
+| File | Text | Replacement | Case that must fail |
+|---|---|---|---|
+| `rules/recall.toml` | `body = [["state", "?r", "collapsed"]]` | `body = [["state", "?z", "collapsed"]]` | L1, its hit skipped |
+| `rules/recall.toml` | `body = [["state", "?r", "rolled-off"]]` | `body = [["state", "?z", "rolled-off"]]` | L2 |
+| `rules/recall.toml` | `body = [["state", "?r", "expired"]]` | `body = [["state", "?z", "expired"]]` | L3 |
+| `rules/recall.toml` | `body = [["state", "?r", "faded"]]` | `body = [["state", "?z", "faded"]]` | L4 |
+| `rules/recall.toml` | `body = [["state", "?r", "unmatched-paste"]]` | `body = [["state", "?z", "unmatched-paste"]]` | L5 |
+| `rules/recall.toml` | `body = [["state", "?r", "erased"]]` | `body = [["state", "?z", "erased"]]` | L6 |
+| `rules/recall.toml` | `has-hit`'s targets, ending `"abstain-none-verified", "abstain-no-match"` | ending `"abstain-none-verified"` | L7-hit, which abstains `no-match` beside its hit |
+| `rules/recall.toml` | `key = []` of `abstain-first` | `key = [0]` | L8-out-of-scope-unknown-place, which holds both reasons |
+| `rules/recall.toml` | the pairs `abstain-unknown-terms` over `abstain-none-verified` and `abstain-none-verified` over `abstain-no-match` | `abstain-unknown-terms` over `abstain-no-match` and `abstain-no-match` over `abstain-none-verified` | L7-none-verified, which abstains `no-match` |
+
 ### cargo-mutants
 
-None: F3.3a to F3.3c add no crate code, only tests over `pneuma-rules`, whose run is in [reason.md](reason.md). `pneuma-decide`'s row lands with F3.4.
+None: F3.3a to F3.3d add no crate code, only tests over `pneuma-rules`, whose run is in [reason.md](reason.md). `pneuma-decide`'s row lands with F3.4.
 
 ## How this was checked
 
-- The generator asserts every claim of the case table and section 1, in about five seconds.
+- The generator asserts every claim of the case table and section 1, in about ten seconds.
 - The 37 cases F1.5 wrote by hand in `crates/pneuma-rules/tests/cases/place.toml` were rebuilt from batches through the builders, and gave the same facts, held atoms and why-not queries, before that file was removed; five cases were added (P3-also-cleared, P5-open, P7-no-session, P7-person, P9-also-same-address).
 - The 28 evidence cases F1.5 and gate A wrote by hand in `crates/pneuma-rules/tests/cases/evidence.toml` were rebuilt from batches through the builder, each under its name, before that file was removed. Each holds the atoms its fixture held, but where the builder writes facts the fixture left out: V7, V7-second-paste and V7-later-paste decide every ordered pair of their groups (reading 20), so the capture also witnesses each paste and V7 also shows a repeat of a witness's path; V7-second-paste-both-ways, which wrote every pair by hand, is V7-second-paste now; and V7-beside-uses's one record with every refusal is two, a paste and a note, since a record is the person's copy or a model's, not both (reading 15). A paste reply's facts also hold `unmatched_paste` for the reply, which no rule reads for a reply. Fifteen cases were added (V3-after, V3-received, V3-other-session, V3-tool-kinds, V4-import, V4-card, V4-paste-of-capture, V5-kinds, V5-session, V6-after-paste, V8-import, V8-matched, V8-matched-in-batch, V8-pasted-twice, V8-paste-and-import), and V9 is V1's batch (reading 26).
 - The 16 standing cases F1.5 and gate A wrote by hand in `crates/pneuma-rules/tests/cases/standing.toml` were rebuilt from batches through the builder, each under its name, before that file was removed. Each holds the atoms and gives the why-not answers its fixture did. Their facts are the fixture's, but for `thin` of the Thin maker of W2 and W2-contradiction, which the builder writes for every Thin record (reading 37) and no rule reads for a maker; and W7-before and W7-after, which gave W2's and W1's facts, now come from counts, so the builder's own reading of the maker's care decides them (reading 29). Nine cases were added (W3-chain, W4-one-retracted, W5-capped, W5-capped-thin, W7-copy-only, W7-copies-two-days, W8-after, W8-received, W8-other-session).
-- `decide.rs` runs every case through `pneuma-rules` and compares the run, trace included, the why-not answers, the decision's atoms, states and standings, P10, V10 and W9, and V12's hashes and taint events, with the vectors; `shipped.rs` runs its order and removal checks over the same cases.
+- The 34 recall cases F1.5 and gate A wrote by hand in `crates/pneuma-rules/tests/cases/recall.toml` were rebuilt from batches through the builder, each under its name, before that file was removed, and each gave the fixture's facts, held atoms and why-not queries. Thirteen cases were added (L2-age-0, L3-age-1, L4-two-ticks, L4-durable, L5-import, L5-matched, L5-rolled-off, L7-record-out-of-scope, L7-unknown-place-core, L7-unknown-place-no-category, L7-unknown-place-includes, L7-place-open, L8-all-five).
+- `decide.rs` runs every case through `pneuma-rules` and compares the run, trace included, the why-not answers, the decision's atoms, states, standings, results and abstain reasons, P10, V10, W9 and L9, V12's hashes and taint events, and L11's hashes and abstain reasons, with the vectors; `shipped.rs` runs its order and removal checks over the same cases.
 
 ## Readings
 
@@ -532,11 +672,25 @@ Where the design is unclear or silent, and the reading taken.
 36. **As of the previous seq.** Design 5 reads the maker's own count "as of the previous seq, before any demotion, so a replay cannot flip it". Reading: the batch's counts are those as of `read_seq`, the seq before the recount's own events. A count holds no demotion or mark, which apply to the grade and not to the items, so a run depends only on the log up to `read_seq`, and a record superseded in the same recount still makes its own supersession stand (W3-chain).
 37. **`thin` for every record.** Reading: the builder writes `thin(t)` for every record of the batch whose grade, counted and capped, is Thin, a maker included, not only for a contradiction's target, so `mark-disputed` must join the contradiction's own target (W5-two-targets, W8-one-of-two); `maker_established` is written for makers only, since no rule reads it of another record.
 38. **A supersession is its own maker.** The profile's `supersession` kind carries its `target`: the record `record_supersession` writes is both the supersession and the record making it. Reading: `supersedes(s, t)` names that record as `s`, so its own count is the maker's and a retraction names it in `of`; a supersession of itself is refused (W10-bad-input-own-target), and a `target` on any other kind (W10-bad-input-note-target). A contradiction is an event of its own, so its id is the contradiction's and its `note` the maker.
+39. **Where the recall cases live.** As readings 1, 13 and 35: `recall.json` replaces `crates/pneuma-rules/tests/cases/recall.toml`, which is removed, and `shipped.rs` reads the recall cases from it. The links set keeps its fixture until F3.3e.
+40. **What plain code checks, and what the set decides.** Design 9 has plain code match, order and verify, and the set decide which records may be hits and when a query abstains. Reading: the batch carries the results of plain code's checks as booleans, a record's `in_scope` (the index key's scope, step 1), `matches` (place, mode and known terms, steps 2 and 3) and `verifies` (step 6), and the query's `out_of_scope` and `unknown_terms` (step 2's report: the term lookup is `pneuma-recall`'s, F4.5), and the builder writes them as given. It computes only what reads the log's state, the skip states and `unknown_place`, as the other builders compute `closed` and `tainted`. The order of hits (steps 4 and 5) and the similarity half (step 7) read nothing the set decides and stay in `pneuma-recall`; the set never orders.
+41. **A record's state from its grade.** Design 7 skips collapsed, rolled-off, expired and faded records, and foundation 3.3's draft writes `state` "from its grade, age and ticks". Reading: the batch carries each record's final grade as of `read_seq`, its write period and its fade ticks as of `now`, and the builder asks the grades reference's `recall_state` for the grade at age `now` − `written` under the decay set's windows ([grades.md](grades.md), section 5): `never` is `collapsed`, and `in` writes no state. A record written after `now` would have a negative age, which `pneuma-grade` refuses, so the builder refuses it as `after-read` (L10-after-now). Periods are decimals from 0, since a write's period is its log entry's (foundation 2.4), never a client's claim.
+42. **An unknown place.** Design 7 has `place` filter exactly and `includes` name a mode, and foundation 3.3's draft writes `unknown_place` when "the query's place or mode is no open category, or the core"; the codes-and-walks default makes a query placed at the core an unknown place (`docs/decisions.md`, 2026-12-06). Reading: `unknown_place` holds when the place is no category (L7-unknown-place-no-category), the core (L7-unknown-place-core), or a category not open as of `read_seq` under the batch's open set, as the place set's `closed` reads it (L7-unknown-place; reading 6); or when `includes` names anything but a mode, `b1` to `b6` (L7-unknown-place-includes). A place of an open pair, and a mode, are known (L7-place-open).
+43. **An unmatched paste.** Foundation 3.3 keeps a paste "saved, not yet in recall" until a capture by another path matches it. Reading: `matched` is carried for a turn by `paste` or `import`, the person's copy (reading 15), read as reading 21 reads the groups: unmatched while no turn of its group is captured. An import is skipped as `unmatched-paste` too, since the set's enum names one reason for both (L5-import), and a matched paste is in recall (L5-matched). A turn by any other path, or a record a model writes, has no `matched` and is never an unmatched paste.
+44. **Every skip reason that holds.** Design 7 skips each record "for a stated reason". Reading: the builder writes every state that holds, so a paste both unmatched and rolled off is skipped by both, and its `by` names each in the trace's order (L5-rolled-off); no reason hides another.
+45. **A record out of scope.** Reading: a record the batch carries outside the caller's read scope writes no `in_scope`, forms no `eligible` candidate and is `out-of-scope` (L7-record-out-of-scope), as `get` of an id out of scope gives `why_not: out-of-scope` (foundation 3.3). It is not the query's `out_of_scope`, which holds only when the query names a scope the caller cannot read: a query whose records are all out of scope found no match in its scope, and abstains `no-match`.
+46. **Every reason that applied.** Design 7: "`abstain` names the first reason that applies … `why_not` lists every reason that applied", and [reason.md](reason.md), reading 50, left to F3.3d how no-match shows there. Reading: `reasons` lists each abstain reason the run formed a candidate for and did not overturn, the held one first, then by how many reasons outrank each, as the trace gives it (L8-all-five). No-match has no condition, so it is listed whenever the query abstains: no hit survived, which is what it says. A query whose hit survives lists none, even where query-level reasons held (L7-hit-every-reason), since design 7's `why_not` explains an abstention, and every candidate `has-hit` overturns is no reason that applied.
+47. **A match that decides nothing.** Reading: `none-verified` reads an eligible match, so a skipped or out-of-scope record's match and verify results, and an eligible record's verify result where it does not match, change no decision: a skipped match is not a match that failed to verify (L7-all-skipped, L7-skipped-beside-eligible). The generator flips each such result in every case and checks the decision.
+48. **The abstain order is data.** Foundation 3.3: "The abstain order is data, so changing it is a new rule version, never a code change." Reading: the order lives in the set's four outranking pairs and nowhere else: the builder writes no order, and the decision reads `reasons` from the trace's `outranked_by`. L11 writes six orders as outranking pairs; each gives its own hash and, over the same facts, its own first reason and list. Question 15's default, design 7's order, is the shipped one (`docs/decisions.md`, 2026-12-06); another order is a new version of the set.
+49. **Results per record.** Design 7 skips each record "for a stated reason" and returns hits; foundation 3.3's `eligibility` gives an `Eligibility`. Reading: each record of the batch gets one of four results from its `eligible` candidate (6.4), so plain code reads a skip's reasons, a hit and a record out of scope from the run alone, and never decides beside it.
+50. **No new refusal code.** Reading: the recall builder gives four of 2.3's codes and no new one; a write period after `now` is `after-read`, the period's form of a seq after the run's (L10-after-now), since both name an input later than the run that reads it.
+51. **The final grade, given.** [grades.md](grades.md), section 4.4, keeps question 5's sixth reading in one switch, the standing set's `thin(t)`. Reading: the recall builder takes the final grade, which that switch has already decided, and reads no counted or capped grade, so a stricter reading changes recall only through the final grades the state builder hands it (F3.5), and no recall case changes, since each names its grade.
 
 ### Open questions
 
 - **Where a model's place claim records its session** (readings 3, 4 and 16). The profile's `place-claim` kind carries no session, so `pneuma-state` cannot yet read a model's claim's session from the log; nor do `note`, `decision` and `supersession` carry the session that wrote them, so a model's claim of its own note is refused as another session's. Either those kinds gain a session member, or the capture path supplies the session of the `place` call and of each record a session writes. This is for F3.5a (the facts `pneuma-state` builds) and F8.3 (model-written records and place claims) to settle, before gate D; until then the builders' inputs are the sessions as given. The evidence builder reads the same session for taint and `already_counted` (reading 16).
-- **Question 5's sixth reading** is the owner's (foundation section 12). The builder takes the plan's default, reading 6 (5.5); either stricter form changes only `thin_fact`'s switch and the cases of the Standing case table.
+- **Question 5's sixth reading** is the owner's (foundation section 12). The builder takes the plan's default, reading 6 (5.5); either stricter form changes only `thin_fact`'s switch and the cases of the Standing case table, and recall takes final grades as given (reading 51).
+- **A place at the core: refused or abstained** (reading 42). Foundation 5.10 lists a place at the core among `pneuma-recall`'s refusals, while spine check 7 and the codes-and-walks default (`docs/decisions.md`, 2026-12-06) have it abstain `unknown-place`. The set abstains (L7-unknown-place-core); whether the tool also refuses such a query before it searches, and with which code, is F4.5's to settle, and either way it returns no hit.
 - **Which hook tool names are which kind.** The set's enum `tool` has six kinds, and its `taint_sources` lists three (reading 19). Which client tool, by its hook's name, is a web fetch, a web search or an outside tool, and which is a shell, a file read or a file edit, is F8.1c's `ToolUsed` to map from each client's hook events; a tool of no kind is refused there, so the list is never read for a kind it does not know.
 
 ## Done when

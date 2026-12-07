@@ -15,6 +15,8 @@ S1, S2, S3 = gen.S1, gen.S2, gen.S3
 SUP, SUP2, NOTE, NOTE2, T, T2, K1, K2 = gen.SUP, gen.SUP2, gen.NOTE, gen.NOTE2, gen.T, gen.T2, gen.K1, gen.K2
 EVIDENCE = decide.load("evidence")
 STANDING = decide.load("standing")
+RECALL = decide.load("recall")
+RC1, RC2, RC3, RC4 = gen.RC[:4]
 
 
 def build():
@@ -501,10 +503,160 @@ class StandingDecisionTest(unittest.TestCase):
         self.assertEqual([x["contradiction"] for x in d["contradictions"]], [K2])
 
 
+def recall_facts_of(b):
+    return {tuple(a) for a in decide.recall_facts(b)}
+
+
+class RecallFactsTest(unittest.TestCase):
+    def test_each_fact_of_section_6_2(self):
+        b = gen.rc_batch([gen.rc(RC1, 1, grade="thin", age=1, path="paste", erased=True, verifies=False),
+                          gen.rc(RC2, 2, matches=False), gen.rc(RC3, 3, in_scope=False)],
+                         gen.rc_query(place="b0", out_of_scope=True, unknown_terms=True))
+        self.assertEqual(recall_facts_of(b), {
+            ("in_scope", RC1),
+            ("in_scope", RC2),
+            ("state", RC1, "rolled-off"),
+            ("state", RC1, "unmatched-paste"),
+            ("state", RC1, "erased"),
+            ("matches", RC1),
+            ("matches", RC3),
+            ("verified", RC2),
+            ("verified", RC3),
+            ("out_of_scope",),
+            ("unknown_place",),
+            ("unknown_terms",),
+        })
+        given = {p.name for p in RECALL.predicates if p.given}
+        self.assertEqual({a[0] for a in recall_facts_of(b)}, given)
+
+    def test_a_plain_query_writes_no_reason(self):
+        b = gen.rc_batch([gen.rc(RC1, 1)])
+        self.assertEqual(recall_facts_of(b), {("in_scope", RC1), ("matches", RC1), ("verified", RC1)})
+
+    def test_the_decay_windows_edges(self):
+        w = decide.decay_windows()
+        for grade, age, ticks, want in (("thin", 0, 0, []), ("thin", 1, 0, ["rolled-off"]),
+                                        ("disputed", 1, 0, []), ("disputed", 2, 0, ["expired"]),
+                                        ("established", 9, 2, []), ("established", 9, 3, ["faded"]),
+                                        ("thin", 0, 9, []), ("durable", 1000, 9, []),
+                                        ("collapsed", 0, 0, ["collapsed"])):
+            with self.subTest(grade=grade, age=age, ticks=ticks):
+                self.assertEqual(decide.recall_states(grade, age, ticks, None, False, w), want)
+
+    def test_every_state_that_holds_in_the_enum_s_order(self):
+        w = decide.decay_windows()
+        self.assertEqual(decide.recall_states("collapsed", 0, 0, False, True, w),
+                         ["collapsed", "unmatched-paste", "erased"])
+        self.assertEqual(decide.recall_states("thin", 1, 0, False, False, w), ["rolled-off", "unmatched-paste"])
+        self.assertEqual(decide.recall_states("established", 0, 0, True, False, w), [])
+        self.assertEqual(dict(RECALL.enums)["state"], gen.SKIPS)
+        self.assertEqual(set(decide.GRADE_STATES.values()) | {"unmatched-paste", "erased"}, set(gen.SKIPS))
+
+    def test_the_state_is_read_at_the_run_s_period(self):
+        # A Thin record written in the run's period is in recall, and one
+        # period earlier has rolled off: the age is now less the write.
+        for age, want in ((0, set()), (1, {("state", RC1, "rolled-off")})):
+            with self.subTest(age=age):
+                got = recall_facts_of(gen.rc_batch([gen.rc(RC1, 1, grade="thin", age=age)]))
+                self.assertEqual({a for a in got if a[0] == "state"}, want)
+
+    def test_only_a_paste_or_import_is_unmatched(self):
+        for path, matched, want in (("paste", False, True), ("import", False, True), ("paste", True, False),
+                                    ("hook-stop", False, False)):
+            with self.subTest(path=path, matched=matched):
+                b = gen.rc_batch([gen.rc(RC1, 1, path=path, matched=matched)])
+                self.assertEqual(("state", RC1, "unmatched-paste") in recall_facts_of(b), want)
+
+    def test_an_unknown_place(self):
+        for place_, includes, open_, want in ((None, None, [], False), ("b0", None, [], True),
+                                              ("b27", None, [], True), ("x", None, [], True),
+                                              ("b7", None, [], True), ("b7", None, ["b7"], False),
+                                              ("b2", None, [], False), (None, "b2", [], False),
+                                              (None, "b7", ["b7"], True), (None, "b0", [], True),
+                                              ("b7", "b1", ["b7"], False), ("b7", "b9", ["b7"], True)):
+            with self.subTest(place=place_, includes=includes, open=open_):
+                b = gen.rc_batch([], gen.rc_query(place=place_, includes=includes), open_=open_)
+                self.assertEqual(("unknown_place",) in recall_facts_of(b), want)
+
+
+class RecallRefusalTest(unittest.TestCase):
+    def test_every_code_is_some_case_s(self):
+        codes = {c for _, _, problems in gen.RECALL_REFUSALS for c, _ in problems}
+        self.assertEqual(codes, set(gen.RECALL_ERRORS))
+        self.assertLess(codes, set(decide.ERRORS))
+
+    def test_each_refusal_lists_its_problems(self):
+        for name, edit, problems in gen.RECALL_REFUSALS:
+            with self.subTest(name):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.recall_facts(gen.l10_changed(edit))
+                self.assertEqual(caught.exception.problems, problems)
+
+    def test_the_base_batch_is_accepted(self):
+        self.assertTrue(decide.recall_facts(gen.l10()))
+
+    def test_a_refused_batch_runs_nothing(self):
+        with self.assertRaises(decide.BuildError):
+            decide.decide_recall(gen.l10_changed(lambda b: b.update(read_seq="1")))
+
+    def test_values_that_are_not_their_form(self):
+        for value in (None, [], "x", 3):
+            with self.subTest(value=value):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.recall_facts(value)
+                self.assertEqual(caught.exception.problems, [("bad-input", "")])
+        b = gen.l10()
+        b.update(open="b7", query=[], records=[[]])
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.recall_facts(b)
+        self.assertEqual(caught.exception.problems, [
+            ("bad-input", "/open"), ("bad-input", "/query"), ("bad-input", "/records/0")])
+
+    def test_the_largest_periods(self):
+        top = str(grades.SAFE_INT)
+        b = gen.l10_changed(lambda b: b.update(now=top), lambda b: b["records"][0].update(written=top, ticks=top))
+        self.assertTrue(decide.recall_facts(b))
+
+
+class RecallDecisionTest(unittest.TestCase):
+    def test_results_by_fate(self):
+        b = gen.rc_batch([gen.rc(RC1, 1), gen.rc(RC2, 2, matches=False), gen.skipped_rc(RC3, 3, "erased"),
+                          gen.rc(RC4, 4, in_scope=False)])
+        d = decide.decide_recall(b)["decision"]
+        self.assertEqual(d["set"]["id"], "pneuma-rules-recall/0")
+        self.assertEqual(d["records"], [
+            {"record": RC1, "result": "hit", "by": []},
+            {"record": RC2, "result": "eligible", "by": []},
+            {"record": RC3, "result": "skipped", "by": ["erased"]},
+            {"record": RC4, "result": "out-of-scope", "by": []}])
+        self.assertEqual((d["abstain"], d["reasons"]), (None, []))
+
+    def test_reasons_in_the_set_s_order(self):
+        b = gen.rc_batch([gen.rc(RC1, 1, verifies=False)],
+                         gen.rc_query(place="b7", out_of_scope=True, unknown_terms=True))
+        d = decide.decide_recall(b)["decision"]
+        self.assertEqual((d["abstain"], d["reasons"]), ("out-of-scope", list(gen.ABSTAIN_ORDER)))
+        order = list(reversed(gen.ABSTAIN_ORDER))
+        cs = reason.compile_set(gen.with_abstain_order(RECALL, order))
+        d = decide.decide_recall(b, cs)["decision"]
+        self.assertEqual((d["abstain"], d["reasons"]), ("no-match", order))
+
+    def test_several_none_verified_candidates_are_one_reason(self):
+        b = gen.rc_batch([gen.rc(RC1, 1, verifies=False), gen.rc(RC2, 2, verifies=False)])
+        d = decide.decide_recall(b)["decision"]
+        self.assertEqual((d["abstain"], d["reasons"]), ("none-verified", ["none-verified", "no-match"]))
+        self.assertEqual([x["result"] for x in d["records"]], ["eligible", "eligible"])
+
+    def test_a_skipped_match_is_no_reason(self):
+        b = gen.rc_batch([gen.skipped_rc(RC1, 1, "faded", verifies=False)])
+        d = decide.decide_recall(b)["decision"]
+        self.assertEqual((d["abstain"], d["reasons"]), ("no-match", ["no-match"]))
+
+
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
-        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json"])
+        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json", "recall.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 20)
@@ -520,6 +672,13 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 33)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(len(cases), 59)
+        cases = files["recall.json"]["cases"]
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 47)
+        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 28)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 29)
+        self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
+        self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
+        self.assertEqual(len(cases), 83)
 
     def test_v9_is_v1(self):
         cases = {c["name"]: c for c in build()["evidence.json"]["cases"]}
@@ -547,6 +706,37 @@ class GeneratorTest(unittest.TestCase):
                 gen.build_standing()
         finally:
             gen.STANDING_CASES[:] = saved
+
+    def test_a_wrong_result_fails_the_build(self):
+        saved = copy.deepcopy(gen.RECALL_CASES)
+        try:
+            name, about, b, why_not, results, abstain, reasons = gen.RECALL_CASES[0]
+            gen.RECALL_CASES[0] = (name, about, b, why_not, dict(results, **{RC1: gen.HIT}), abstain, reasons)
+            with self.assertRaises(gen.Failed):
+                gen.build_recall()
+        finally:
+            gen.RECALL_CASES[:] = saved
+
+    def test_a_wrong_abstain_fails_the_build(self):
+        saved = copy.deepcopy(gen.RECALL_CASES)
+        try:
+            i = next(i for i, c in enumerate(gen.RECALL_CASES) if c[0] == "L7-none-verified")
+            name, about, b, why_not, results, abstain, reasons = gen.RECALL_CASES[i]
+            gen.RECALL_CASES[i] = (name, about, b, why_not, results, "no-match", reasons)
+            with self.assertRaises(gen.Failed):
+                gen.build_recall()
+        finally:
+            gen.RECALL_CASES[:] = saved
+
+    def test_an_order_the_set_does_not_give_fails_the_build(self):
+        saved = list(gen.ABSTAIN_ORDERS)
+        try:
+            name, order = gen.ABSTAIN_ORDERS[0]
+            gen.ABSTAIN_ORDERS[0] = (name, gen.swapped(order, 0))
+            with self.assertRaises(gen.Failed):
+                gen.build_recall()
+        finally:
+            gen.ABSTAIN_ORDERS[:] = saved
 
     def test_a_switch_unlike_the_grades_one_fails_the_build(self):
         saved = grades_gen.thin_fact
@@ -634,6 +824,29 @@ class GeneratorTest(unittest.TestCase):
                                                            "| `overturn:retracted` | W8 |"),
             "a standing part dropped": ("| `rule:demote` | W1 | none |\n", ""),
             "the standing part table missing": ("| Standing part |", "| Standing piece |"),
+            "a recall code dropped": ("| `repeated-id` | An id another record of the batch has | L10-repeated-id |",
+                                      "| `bad-id` | An id another record of the batch has | L10-repeated-id |"),
+            "a recall code whose case gives another": ("| L10-repeated-seq |", "| L10-repeated-id |"),
+            "the recall code table missing": ("| Recall code |", "| Recall error |"),
+            "a recall fact dropped": ("| `unknown_terms` | none |", "| `unknown_words` | none |"),
+            "the recall fact table missing": ("| Recall fact |", "| Recall atom |"),
+            "results out of order": ("| `hit` | Held eligible, and the run holds", "| `found` | Held eligible, and "
+                                     "the run holds"),
+            "a result whose case does not give it": ("or does not verify | L7-none-verified |",
+                                                     "or does not verify | L1 |"),
+            "the result table missing": ("| Recall result |", "| Recall fate |"),
+            "abstain reasons out of order": ("| `out-of-scope` | The query names a scope the caller cannot read | "
+                                             "L7-out-of-scope |\n| `unknown-place` | The query's place or mode is "
+                                             "unknown (6.2) | L7-unknown-place |",
+                                             "| `unknown-place` | The query's place or mode is unknown (6.2) | "
+                                             "L7-unknown-place |\n| `out-of-scope` | The query names a scope the "
+                                             "caller cannot read | L7-out-of-scope |"),
+            "an abstain reason whose case does not give it": ("does not know | L7-unknown-terms |",
+                                                              "does not know | L7-unknown-place |"),
+            "the abstain reason table missing": ("| Abstain reason |", "| Abstain cause |"),
+            "a recall part whose case does not change": ("| `overturn:erased` | L6 |", "| `overturn:erased` | L5 |"),
+            "a recall part dropped": ("| `rule:hit` | L7-hit | `unknown-predicate` |\n", ""),
+            "the recall part table missing": ("| Recall part |", "| Recall piece |"),
         }
         for what, (old, new) in plants.items():
             with self.subTest(what):
