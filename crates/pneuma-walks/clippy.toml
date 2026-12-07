@@ -1,5 +1,8 @@
-# Purity guard of a pure crate (foundation 1.2 and 4.2). The same file is in
-# each pure crate, since clippy reads only the nearest clippy.toml.
+# Purity guard of a pure crate (foundation 1.2 and 4.2). The same lists are
+# in each pure crate, since clippy reads only the nearest clippy.toml; the
+# others end with two entries for Open, defined here, which clippy cannot
+# name from this crate's own file. The place crate's tests/shipped.rs reads
+# this crate's sources for them instead.
 #
 # A pure crate reads its inputs as arguments: it never touches files,
 # clocks, threads, processes or the network, uses integers only, and uses

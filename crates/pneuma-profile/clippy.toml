@@ -1,5 +1,6 @@
 # Purity guard of a pure crate (foundation 1.2 and 4.2). The same file is in
-# each pure crate, since clippy reads only the nearest clippy.toml.
+# each pure crate, since clippy reads only the nearest clippy.toml, but for
+# pneuma-walks', which leaves out the two Open entries at the end.
 #
 # A pure crate reads its inputs as arguments: it never touches files,
 # clocks, threads, processes or the network, uses integers only, and uses
@@ -111,4 +112,10 @@ disallowed-methods = [
     { path = "std::time::Instant::now", reason = "a pure crate reads no clock; seq and period are arguments" },
     { path = "std::time::SystemTime::elapsed", reason = "a pure crate reads no clock; seq and period are arguments" },
     { path = "std::time::SystemTime::now", reason = "a pure crate reads no clock; seq and period are arguments" },
+    # Open sets (docs/contracts/place.md, section 7): every shipped call
+    # passes Open::none(), so no code builds another, through any path,
+    # alias, re-export, Self:: or method value. A test that builds one
+    # allows the lint where it does.
+    { path = "pneuma_walks::Open::new", reason = "shipped calls pass Open::none() (place contract, section 7)" },
+    { path = "pneuma_walks::Open::parse", reason = "shipped calls pass Open::none() (place contract, section 7)" },
 ]

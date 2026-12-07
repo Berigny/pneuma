@@ -8,7 +8,9 @@
 //! `impl` for it, whose `Self::` would build one. Only `Open`'s own
 //! definition, its struct and the `impl Open` block straight after it, is
 //! exempt; the rest of the file that holds it is read like any other. Tests
-//! build other open sets.
+//! build other open sets. Clippy refuses `Open::new` and `Open::parse` by
+//! path besides, in every crate but `pneuma-walks`; the last test checks
+//! that the `clippy.toml` files list them.
 
 // Reads the workspace's sources from disk, which the library never does.
 #![allow(clippy::disallowed_methods)]
@@ -326,6 +328,33 @@ fn the_rest_of_the_definitions_file_is_read() {
         .iter()
         .all(|(line, _)| (first..=last).contains(line)));
     assert!(!builders(&text).is_empty());
+}
+
+/// Clippy refuses `Open::new` and `Open::parse` however a path names
+/// them, in every crate but `pneuma-walks`: each crate's own `clippy.toml`
+/// lists them, or the workspace's, which a crate without one reads.
+/// `pneuma-walks`' file cannot name the crate's own items, so it leaves
+/// them out, and the guard above reads its sources.
+#[test]
+fn clippy_refuses_open_builders_outside_pneuma_walks() {
+    let lists = |toml: &str| {
+        ["new", "parse"]
+            .iter()
+            .all(|item| toml.contains(&format!("{{ path = \"pneuma_walks::Open::{item}\", ")))
+    };
+    let workspace = std::fs::read_to_string(root().join("clippy.toml")).unwrap();
+    assert!(lists(&workspace), "the workspace's clippy.toml");
+    let mut own = 0;
+    for krate in std::fs::read_dir(root().join("crates")).unwrap() {
+        let toml = krate.unwrap().path().join("clippy.toml");
+        if toml.is_file() {
+            own += 1;
+            let walks = toml.ends_with("pneuma-walks/clippy.toml");
+            let text = std::fs::read_to_string(&toml).unwrap();
+            assert_eq!(lists(&text), !walks, "{}", toml.display());
+        }
+    }
+    assert!(own > 1, "the crates' own clippy.toml files are read");
 }
 
 #[test]

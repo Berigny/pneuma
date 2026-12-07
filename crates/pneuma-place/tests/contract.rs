@@ -197,6 +197,8 @@ fn code_table_is_place_error_all() {
 }
 
 /// The open set design 8 allows: a trio opens only after its three pairs.
+// A test builds open sets other than Open::none() (section 7).
+#[allow(clippy::disallowed_methods)]
 fn with_prerequisites(opened: &[u8]) -> Open {
     let mut blocks: BTreeSet<u8> = opened.iter().copied().collect();
     for &t in opened.iter().filter(|&&b| b >= 19) {

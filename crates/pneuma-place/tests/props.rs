@@ -70,6 +70,8 @@ fn part() -> impl Strategy<Value = Part> {
 }
 
 /// An open set of pairs, trios and a few kinds.
+// A test builds open sets other than Open::none() (section 7).
+#[allow(clippy::disallowed_methods)]
 fn open() -> impl Strategy<Value = Open> {
     proptest::collection::btree_set(
         prop_oneof![
