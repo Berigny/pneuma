@@ -29,6 +29,9 @@ One module per contract joins these as each contract lands:
     decide    the shipped rule sets through the reference engine: the
               shared fact builders, removal, and the place set's facts,
               run and decision (docs/contracts/decide.md)
+    state     the log folded as of a seq: each record's items, grades,
+              history, standing, place and links, and the events due
+              (docs/contracts/state.md)
 """
 
 from pathlib import Path
