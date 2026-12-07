@@ -1,6 +1,6 @@
 name: cer-access
 
-# What the token in the PAT1 secret can see of CER's repository
+# What the token in the PAT11 secret can see of CER's repository
 # (docs/contracts/ci.md, section 11): its account, its kind, and whether
 # the API and git can read the repository. It prints no secret.
 on:
@@ -14,14 +14,14 @@ permissions:
 
 jobs:
   access:
-    name: what PAT1 can see of CER's repository
+    name: what PAT11 can see of CER's repository
     runs-on: ubuntu-latest
     steps:
       - name: The token's account, kind and access
         env:
-          TOKEN: ${{ secrets.PAT1 }}
+          TOKEN: ${{ secrets.PAT11 }}
         run: |
-          if [ -z "$TOKEN" ]; then echo "PAT1 is empty here"; exit 1; fi
+          if [ -z "$TOKEN" ]; then echo "PAT11 is empty here"; exit 1; fi
           h=$(mktemp)
           curl -sS -D "$h" -o user.json -H "Authorization: Bearer $TOKEN" https://api.github.com/user
           python3 -c 'import json; print("account:", json.load(open("user.json")).get("login"))'
