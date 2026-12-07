@@ -49,7 +49,7 @@ No order changes a decision. Each list of a batch alone, the items of a batch at
 
 ### 1.5 Tests
 
-- **D1.** `decide.rs`: each set has the id and hash every decision names, and each case's facts run through `pneuma-rules` to the run, trace included, and the why-not answers the reference engine gave.
+- **D1.** `decide.rs`: each set has the id and hash every decision names, and each case's facts run through `pneuma-rules` to the run, trace included, and the why-not answers the reference engine gave. The hash is checked apart from the runs, and each set with its limits raised by one, another hash, still runs every case as written, so a set's run test compares only what the set decides and a hand mutant naming it is killed by a case's run.
 - **D2.** `decide.rs`: P10's, V10's, W9's, L9's and N8's lints, and their changed cases, recomputed on each part's repair.
 - **D3.** `shipped.rs`: every order of the rules, overturn conditions, conflicts, outranking pairs and facts, and every list at once, on the place, evidence, standing, recall and links cases.
 
@@ -751,7 +751,7 @@ The builders' refusal codes are an enum without a removal seam: no code is a rul
 
 ### Hand list
 
-`tools/hand_mutants.toml` holds the place set's mutants, changes that removal cannot make: a default rule made fixed, conflict keys widened and narrowed, outranking reversed, an overturn condition's targets cut or widened, and a variable rebound. Each names the test that must fail: for a change to what the set decides, `shipped::each_case_holds_what_the_design_says`, which now reads the place cases from `place.json`, or `decide::each_place_case_runs_as_its_vector_says`; for the type list, `pneuma-place`'s pin of it. [reason.md](reason.md), "Mutants", lists them with the cases each fails. F3.3a adds two for the other-session test, and points the repair's mutant at `tests/common/mod.rs`, where `shipped.rs` and `decide.rs` now share it:
+`tools/hand_mutants.toml` holds the place set's mutants, changes that removal cannot make: a default rule made fixed, conflict keys widened and narrowed, outranking reversed, an overturn condition's targets cut or widened, and a variable rebound. Each names the test that must fail: for a change to what the set decides, `shipped::each_case_holds_what_the_design_says`, which now reads the place cases from `place.json`, or `decide::each_place_case_runs_as_its_vector_says`; for the type list, `pneuma-place`'s pin of it. [reason.md](reason.md), "Mutants", lists them with the cases each fails. F3.3a adds two for the other-session test, and points the repair's mutant at `tests/common/mod.rs`, where `shipped.rs` and `decide.rs` now share it. Each fails P7-after-claim's run in `decide::each_place_case_runs_as_its_vector_says`, which compares the run and why-not answers alone, the decisions' set hash being `decide::each_decision_names_its_sets_id_and_hash`'s:
 
 | File | Text | Replacement | Case that must fail |
 |---|---|---|---|

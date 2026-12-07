@@ -6,7 +6,8 @@
 //! - D1: the place, evidence, standing, recall and links sets under
 //!   `rules/` have the id and hash every decision names, and each case's facts give the
 //!   run, its trace included, and the why-not answers the reference engine
-//!   gave.
+//!   gave, under the set as shipped and with its limits raised by one, so
+//!   that a run test compares only what the set decides.
 //! - D2: P10, V10, W9, L9 and N8, each part of a set: the lints of its plain
 //!   removal, and the cases its removal changes, judged on its repair when
 //!   the checker refuses it (reason.md, reading 62).
@@ -146,21 +147,22 @@ fn decided(c: &Compiled, facts: &[Atom]) -> Value {
     }
 }
 
-/// D1 for one set: each case's decision names the set's id and hash, and
-/// its facts give the run, trace included, and the why-not answers its
-/// vector holds. Returns the cases' names.
+/// D1 for one set: each case's facts give the run, trace included, and the
+/// why-not answers its vector holds. It compares only what the rules
+/// decide, so a change to a set's text that decides nothing otherwise,
+/// such as a limit raised, passes it, and a hand mutant that names it is
+/// killed by a case's run. Returns the cases' names.
 fn runs_as_its_vectors_say(set_name: &str) -> Vec<String> {
-    let c = compile(set(set_name)).unwrap();
+    runs_as_vectors_say(&compile(set(set_name)).unwrap(), set_name)
+}
+
+/// The run and why-not answers of each case of `set_name`'s file, under `c`.
+fn runs_as_vectors_say(c: &Compiled, set_name: &str) -> Vec<String> {
     let all = decision_cases(set_name);
     for case in &all {
         let at = name(case);
         let expect = &case["expect"];
-        assert_eq!(
-            expect["decision"]["set"],
-            json!({"id": c.id(), "hash": c.hash()}),
-            "{at}"
-        );
-        let r = run_of(&c, case);
+        let r = run_of(c, case);
         assert_eq!(json!(r), expect["run"], "{at}: run");
         let queries = case["input"]
             .get("why_not")
@@ -177,6 +179,44 @@ fn runs_as_its_vectors_say(set_name: &str) -> Vec<String> {
         assert_eq!(answers, want, "{at}: why not");
     }
     all.iter().map(|k| name(k).to_string()).collect()
+}
+
+/// D1: every decision of the five sets with rules names its set's id and
+/// hash, so that an event can be reproduced from the rule version.
+#[test]
+fn each_decision_names_its_sets_id_and_hash() {
+    for set_name in ["place", "evidence", "standing", "recall", "links"] {
+        let c = compile(set(set_name)).unwrap();
+        let all = decision_cases(set_name);
+        assert!(!all.is_empty(), "{set_name}");
+        for case in &all {
+            assert_eq!(
+                case["expect"]["decision"]["set"],
+                json!({"id": c.id(), "hash": c.hash()}),
+                "{}",
+                name(case)
+            );
+        }
+    }
+}
+
+/// Each set's limits raised by one change its hash and nothing it decides:
+/// every case still runs as its vector says, so the run tests compare only
+/// what a set decides, and a hand mutant naming one is killed by a case's
+/// run, never by the hash alone.
+#[test]
+fn a_limit_raised_leaves_every_case_running_as_its_vector_says() {
+    for set_name in ["place", "evidence", "standing", "recall", "links"] {
+        let rs = set(set_name);
+        let l = rs.limits();
+        let mut raised = l;
+        raised.max_facts += 1;
+        let more = parse_toml(&render(&Spec::of(&rs, raised))).unwrap();
+        assert_eq!(more.limits().max_facts, l.max_facts + 1, "{set_name}");
+        let c = compile(more).unwrap();
+        assert_ne!(c.hash(), compile(rs).unwrap().hash(), "{set_name}");
+        assert!(!runs_as_vectors_say(&c, set_name).is_empty(), "{set_name}");
+    }
 }
 
 /// Whether some case covers each of `letter`1 to `letter``last`: its name is
