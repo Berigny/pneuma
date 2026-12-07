@@ -1,0 +1,119 @@
+"""The state reference and generator (docs/contracts/state.md)."""
+
+import unittest
+
+import make_state_vectors as gen
+from ref import ROOT, decide, profile, state
+
+CONTRACT = ROOT / "docs" / "contracts" / "state.md"
+
+
+def logged(fn, name="test"):
+    L = gen.Log(name)
+    fn(L)
+    return L
+
+
+class SpineTest(unittest.TestCase):
+    def test_the_spine_s_counts_scores_and_events(self):
+        L = logged(gen.h1_spine)
+        self.assertEqual([L.view(x)["score"] for x in ("A", "B", "C")], ["60", "120", "48"])
+        self.assertEqual(L.view("B")["place"], {"place": "b1", "also": ["b6"], "source": "default"})
+        self.assertEqual(L.written[-1], [("B", "promoted"), ("C", "written")])
+
+    def test_a_fold_from_scratch_equals_the_fold_one_item_at_a_time(self):
+        L = logged(gen.h15_supersession)
+        for at in (5, 17, 31, len(L.items)):
+            scratch = state.State.as_of(L.items, at, L.state.shipped)
+            again = state.State(L.state.shipped)
+            for item in L.items[:at]:
+                again.apply(item)
+            self.assertEqual([scratch.record(r) for r in scratch.records()],
+                             [again.record(r) for r in again.records()])
+            self.assertEqual(scratch.made(), again.made())
+
+
+class DueTest(unittest.TestCase):
+    def test_written_events_leave_none_due(self):
+        L = logged(gen.h28_fade)
+        st = L.state
+        self.assertEqual(st.due_events(st.head_period()), [])
+        self.assertEqual(st.due_events(st.head_period()), [])
+
+    def test_due_events_read_at_the_head_with_the_deterministic_at(self):
+        L = gen.Log("due")
+        L.setting()
+        with L.batch():
+            L.prompt("Ap", "s1")
+            L.turn("A", "s1", prompt="Ap")
+        events = [i for i in L.items if i["record"]["kind"] == "grade"]
+        self.assertEqual([i["record"]["content"]["inline"]["event"] for i in events], ["written"])
+        e = events[0]["record"]
+        read = int(e["data"]["read"])
+        self.assertEqual(read, int(events[0]["seq"]) - 1)
+        self.assertEqual(e["at"], profile.deterministic_at(profile.parse_at(L.items[read - 1]["received_at"])))
+        self.assertEqual(profile.check(profile.to_object(e)), [])
+        self.assertNotEqual(L.items[read - 1]["received_at"], events[0]["received_at"])
+
+    def test_another_period_is_refused(self):
+        L = logged(gen.h1_spine)
+        with self.assertRaises(state.StateError) as got:
+            L.state.due_events(L.state.head_period() + 1)
+        self.assertEqual(got.exception.code, "bad-period")
+        with self.assertRaises(state.StateError) as got:
+            state.State().due_events(0)
+        self.assertEqual(got.exception.code, "bad-period")
+
+
+class RefusalTest(unittest.TestCase):
+    def test_every_refusal_but_a_failed_run_is_a_case_s(self):
+        cases = gen.refused_cases()
+        self.assertEqual({c["error"] for c in cases}, set(state.ERRORS) - {"run-failed"})
+
+    def test_a_refused_item_leaves_the_fold_as_it_was(self):
+        L = logged(gen.h1_spine)
+        before = [L.state.record(r) for r in L.state.records()]
+        rec = dict(L.items[-1]["record"])
+        item = {"seq": str(len(L.items) + 1), "received_at": L.now(), "id": profile.seal(rec)[0], "record": rec}
+        with self.assertRaises(state.StateError) as got:
+            L.state.apply(item)
+        self.assertEqual(got.exception.code, "bad-record")
+        self.assertEqual([L.state.record(r) for r in L.state.records()], before)
+        self.assertEqual(L.state.head, len(L.items))
+
+
+class ReadingTest(unittest.TestCase):
+    def test_a_stricter_reading_drops_the_capped_mark(self):
+        L = logged(gen.h21_capped_marked)
+        n2 = L.ids["N2"]
+        grades_of = {}
+        for reading in decide.READINGS:
+            st = state.State.as_of(L.items, len(L.items), state.Shipped(reading=reading))
+            grades_of[reading] = st.record(n2)["grade"]
+        self.assertEqual(grades_of, {"default": "disputed", "lowest-level": "thin", "cap-wins": "thin"})
+
+    def test_removing_an_item_never_counts_it(self):
+        L = logged(gen.h1_spine)
+        st = state.State.as_of(L.items, len(L.items), state.Shipped(without="next-prompt"))
+        self.assertEqual(st.record(L.ids["A"])["items"]["care"], ["setting"])
+        with self.assertRaises(ValueError):
+            state.Shipped(without="no-such-item")
+
+
+class ContractTest(unittest.TestCase):
+    def test_the_contract_s_tables_match_and_a_drift_is_caught(self):
+        markdown = CONTRACT.read_text(encoding="utf-8")
+        files = {"refused.json": gen.envelope("section 3.2", gen.refused_cases())}
+        gen.BUILT["readings"] = [["H21-capped-marked", "N2", "disputed", "thin", "thin"]]
+        gen.BUILT["ablation"] = [[f"{f}: {n}", c] for f, n, c in (
+            (r[0].split(": ")[0], r[0].split(": ")[1], r[1]) for r in
+            ([gen.code(x) for x in row[:2]] for row in gen.table_rows(markdown, "Part")))]
+        self.assertEqual(gen.contract_problems(markdown, files), [])
+        drifted = markdown.replace("| `seq-order` |", "| `bad-record` |", 1)
+        self.assertEqual(len(gen.contract_problems(drifted, files)), 2)
+        drifted = markdown.replace("| `H21-capped-marked` | `N2` |", "| `H21-capped-marked` | `N` |")
+        self.assertEqual(len(gen.contract_problems(drifted, files)), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

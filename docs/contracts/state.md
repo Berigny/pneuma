@@ -1,0 +1,381 @@
+# State: contract
+
+This contract fixes the log folded as of a seq (foundation section 3.3, `pneuma-state`): which log items the fold takes and which it refuses, the items it counts for each record from logged facts, the batches it builds for the shipped sets and runs through the decide builders, each record's view (counts, levels, grades, standing, grade history, fade ticks, recall state, place in force and links), each supersession's and contradiction's state, and the events it lists as due, with their bytes. It implements design 5 ("What each factor counts", "Change over time" and its regrading section), design 6 ("Writing", "Write tools") and design 9 ("How a decision is recorded and replayed") over the `pneuma/0` profile. Foundation step F3.5a writes it, with the Python reference and three vector files; F3.5b builds the crate's fold against them, and F3.6 adds replay, `verify_written` and the fold's properties. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+
+**Sources.** Design sections 2, 5, 6, 7 and 9; foundation sections 2.4, 3.3 (`pneuma-state`), 5.5, 6.1 and 12 (questions 4 and 5); `docs/decisions.md`, 2026-12-06 and 2026-12-07; [profile.md](profile.md) (records, the run stamp, periods, the deterministic `at`), [grades.md](grades.md) (levels, the final grade, history and ticks), [decide.md](decide.md) (the five builders and their decisions). DSS's `packages/code-state/dss_code_state/resolver.py:88-150` is the shape of log position as time, taken as an idea only. No CER file is read: the fold reads a log CER wrote.
+
+**Files.**
+
+| Path | What it holds |
+|---|---|
+| `tools/make_state_vectors.py` | The generator. It writes each vector log as the app's one writer would: capture batches, the person's and a model's acts, and after each batch the events the fold lists as due, in batches of their own, until none is due. Before it writes anything it asserts, for each scripted session, the counts, grades, places, standing and due events at the seqs this contract's Cases table names; for every log, scripted or random, at every seq, section 8.2's invariants; that a fold from scratch at the last seq equals the fold one item at a time; that each refusal leaves the fold as it was; the removal of every item (section 10); and section 9's table. `--check` fails if the committed vectors differ from a fresh run, a case id below has no vector case, or a table of section 3.2, 4.2, 9 or 10 differs from what the reference gives. |
+| `tools/ref/state.py` | The reference: `Shipped`, `State` with `apply`, `as_of`, `record`, `made` and `due_events`, and `StateError`. Standard library only, no floating point, no clock, file or network access. |
+| `spikes/vectors/state/sessions.json` | H1-H36: the scripted sessions, each a log with its per-seq views, states and due events and its final state. |
+| `spikes/vectors/state/random.json` | R1-R10: seeded random logs, likewise. |
+| `spikes/vectors/state/refused.json` | Q1-Q6: logs whose last item the fold refuses, and a call it refuses. |
+
+Every code, seq, period, count and record id in these files is a JSON string.
+
+## 1. The log
+
+### 1.1 Log items and write batches
+
+A log item is `{seq, received_at, id, record}`: CER's seq and `received_at`, the record as [profile.md](profile.md) carries it (`{kind, subject, actor, at, prev, content, data}`), and its id from `seal`. It is F2.2's `LogItem`. A **write batch** is a run of consecutive items with one `received_at`: CER gives one `received_at` to every item of a batch, and the writer never gives two batches one (reading 1).
+
+### 1.2 Tests
+
+- **T1.** Every vector log folds item by item; each item's id is its record's `seal`.
+
+## 2. The fold
+
+`State::new(shipped)` is an empty fold. `apply(item)` folds the next item in seq order; `as_of(log, at)` folds a log's items up to seq `at`, one at a time. `Shipped` holds the six shipped sets compiled, the decay set's windows, question 5's sixth reading (section 9) and the removal seam (section 10). The fold keeps, besides the items, what a fold one item at a time needs of earlier seqs: each record's final grade at each seq where it changed, with that seq's period, and each move (section 5.3). Every other part of the view is recomputed from the items as of the head, so a fold from scratch equals the fold one item at a time at every seq (F3.6 checks it at every seq; the generator at each log's last).
+
+### 2.1 Tests
+
+- **T2.** For every vector log, `as_of(log, last)` gives the final views and states the case's `final` holds.
+
+## 3. What the fold refuses
+
+### 3.1 The checks
+
+Before it folds an item the fold checks, in this order: its members; its seq, one above the head; its `received_at`, a CER time no earlier than the item before; its record, which `to_object` builds and the profile check passes; its id, the record's `seal` and not already logged; every record its fields name (below), logged already and of the kinds the field takes; and the two events it reads only in their write batch. A refused item leaves the fold exactly as it was (reading 3).
+
+| Kind | Fields that name logged records |
+|---|---|
+| `next-prompt` | subject, a graded record; `prompt`, a prompt |
+| `witness` | subject and `copy`, turns |
+| `check` | subject and `record`, graded records |
+| `act` | subject and `with`, graded records |
+| `place-claim` | subject, a graded record |
+| `retraction` | subject, a place claim, supersession or contradiction |
+| `contradiction` | subject, a graded record; `note`, a note |
+| `supersession` | `target`, a graded record |
+| `grade`, `erasure` | subject, a graded record |
+| `link` | both records of its pair, graded records |
+| `fold` | subject, `versions` and `carried`, graded records |
+| `taint` | `record`, a graded record |
+
+A turn's `prompt` and `previous` may name records the log does not hold: the item is not refused, and the link item is not counted (4.2).
+
+### 3.2 Refusals
+
+| Refusal | Meaning | Cases |
+|---|---|---|
+| `seq-order` | The seq is not one above the head, or `received_at` is before the item before's | `Q1-seq-gap`, `Q1-received-earlier` |
+| `bad-record` | The item is not `{seq, received_at, id, record}`, `received_at` is no CER time, the record fails `to_object` or the profile check, or the id is not its `seal` or is logged already | `Q2-id`, `Q2-profile`, `Q2-repeated` |
+| `unknown-record` | A field names no logged record of the kinds it takes (3.1), or a use names no used record | `Q3-unknown`, `Q3-kind` |
+| `outside-batch` | A use (`quote-match` or `id-match` check) whose reply is not a record of the use's write batch, or a witness neither of whose two turns is | `Q4-use`, `Q4-witness` |
+| `refused-batch` | A decide builder refuses the batch the item makes: a model's claim without a place, a contradiction of a pair already contradicted, a stored default without one place, or any of [decide.md](decide.md)'s section 2.3 | `Q5-contradiction`, `Q5-model-claim` |
+| `run-failed` | A shipped set's run fails, at a limit or a fixed conflict; the shipped sets' limits are far above any vector log, so no case reaches it | none |
+| `bad-period` | `due_events(now)` with a `now` other than the head's period, or on an empty fold | `Q6-period` |
+
+### 3.3 Tests
+
+- **T3.** Each Q case's last item, or its call, is refused with its code, and the views and states are those of the log without it.
+
+## 4. Counting
+
+### 4.1 Graded records
+
+A turn, note, decision or supersession is a graded record. Its own fields: its seq, its write batch, its write period (the period of its `received_at`), its session (a turn's `session`; a model's record, its agent's id, reading 6), scope, client, turn, capture path (a turn's), labels, prompt, previous, and a supersession's target. A prompt carries no grade; it is linked through its turn.
+
+**Intact** is `intact_count` of [grades.md](grades.md) with the four checks passed, the provenance item when a turn's labels hold all five of `actor`, `client`, `model`, `prompt-origin` and `turn-id`, and the capture path item for every turn (reading 5). So a hook's turn is 6, a paste, import or card 5, and a model's record 4.
+
+### 4.2 Items
+
+Each item has a name, a factor, and the seq of the fact that gives it. A view lists each factor's items in this table's order.
+
+| Item | Factor | One per | Counted when |
+|---|---|---|---|
+| `prompt` | linked | turn | the turn names a prompt logged before it |
+| `previous-turn` | linked | turn | the turn names a turn logged before it; a card's only once its session resolves (reading 15) |
+| `turn-id` | linked | turn | the turn has the `turn-id` label, or is a card whose session resolves, and no turn with its client, session and turn names another prompt (reading 16) |
+| `citation` | linked | use the evidence set admits | the run holds `citation(reply, record, how)` for the record as reply |
+| `later-citation` | linked | citing session | the run holds `later_citation(record, reply, how)` |
+| `link` | linked | pair | the pair's latest link event is `confirmed` (4.4) |
+| `display-witness` | truth | turn | a witness event names the turn as its own copy (reading 7) |
+| `witness` | truth | capture path | the run holds `witness(reply, copy)` for the record as reply |
+| `quoted-citation` | truth | use the evidence set admits | a held `citation` by quote |
+| `quote-truth` | truth | citing session | the run holds `quote_truth(record, reply)` |
+| `setting` | care | record | the scope's latest project setting before the record has capture on; for a card, a chat setting with capture on names its session; a paste or import has none (reading 12) |
+| `next-prompt` | care | record | a next-prompt event names the record, and its prompt's origin is `person`; one at most |
+| `copy` | care | record per UTC day | the person's `copy` act names the record, or a paste or import of it is in its copy group (reading 11) |
+| `open` | care | record per UTC day | a `reuse` act names it, on a day with no `attach` of it (reading 14) |
+| `attach` | care | record per UTC day | an `attach` act names it |
+| `quoted-later-citation` | care | citing session | a held `later_citation` by quote |
+
+The four counts are intact and the number of items of each factor; `care` is the sum of the six care items, and the standing batch reads them one by one as [decide.md](decide.md)'s `COUNTS` (section 6). Levels, the counted grade and the score are [grades.md](grades.md)'s.
+
+**An erased record** (question 4's default, reading 30): items counted while it was logged stay counted; after its erasure's seq, no item of its own is counted, no use of it and no copy of it enters an evidence batch, and a link event naming it counts for neither record.
+
+### 4.3 Evidence batches
+
+Each write batch with a graded record of its own and a use or a copy to decide is one evidence batch ([decide.md](decide.md), 4.1), as of its last seq up to the head:
+
+- `records`: the batch's graded records; `earlier`: the records its uses and copies name from earlier batches. `verifies` is true for a record a `verified` check of the batch names as its subject.
+- `uses`: each `quote-match` (`how` `quote`) or `id-match` (`id`) check of the batch, its subject the reply and its `record` the used record.
+- `copies`: each copy group, from the witness events up to the batch's last seq (a display witness left out), that holds a turn of the batch and two turns at least, cut by `copy_group`.
+- `counted`: each later citation an earlier batch's run admitted, with the reply's session, that names a record of the batch.
+- `taints`: every taint event up to the batch's last seq.
+
+Its run's decision gives the items above, each at the batch's last seq. Once a batch is whole its decision never changes (reading 9).
+
+### 4.4 Links in force
+
+A pair's latest link event, by seq, is its state. A pair whose latest event is `confirmed` gives each of its records one `link` item at that event's seq.
+
+### 4.5 The cap
+
+A model's record is capped while no item of it comes from a fact after its write batch (design 5: "once an item is counted for one after its write"); every other record is never capped (reading 18).
+
+### 4.6 Tests
+
+- **T4.** For every vector log at every seq, each changed view's counts, items and levels equal the case's.
+- **T5.** H1's spine: A is Thin 60 (6, 2, 1 + 2), B Established 120 (6, 3, 1 + 2) with "also" `b6`, C Thin 48 (6, 3, 1 + 1). H2: an uncited turn is Thin 48, Established 120 after the next prompt, Durable 336 after three quoting turns of three sessions; H3: a first turn is Thin 60 and Established 192.
+
+## 5. A record's view
+
+### 5.1 The view
+
+`record(id)` gives `{record, kind, seq, written, counts, items, levels, score, counted, capped, grade, standing, history, ticks, state, place, claims, links, tainted, matched, erased}`: the counts (intact, linked, truth, care) and items of section 4; the levels, score and the three grades of [grades.md](grades.md) (`final_grade` of the counted grade with `{cap, demoted, disputed}`); `standing`, those three flags; `history`, the grade history's spans as `[age, grade]`; `ticks` and `state`, the fade ticks and recall state as of the head's period under the decay set's windows; `place`, `{place, also, source}` or null, and `claims`, each place claim's state (5.3); `links`, the other record of each pair in force; `tainted`, its session has a taint event before it; `matched`, for a paste or import, whether its copy group holds a turn the app captured, else null; `erased`.
+
+### 5.2 History, ticks and recall state
+
+The fold keeps each record's final grade at each seq where it changed, with that seq's period. Its history ([grades.md](grades.md), reading 2) starts with its grade at its own seq at age 0, and for each period p from its write period on, the last grade folded in p holds from age p + 1 − written, when it differs from the span before. Ticks are `ticks(history, now)`; the state is `recall_state(grade, now − written, ticks)`.
+
+### 5.3 Place and moves
+
+Each graded record with a stored default has one place-set run ([decide.md](decide.md), 3.1): the default is the first `place-claim` by the service; a claim by an agent is a model's, with the agent's session (reading 6); a claim by the person is the person's, an "also" act when it names no place; a retraction of a claim is the person's retraction; the open set is empty in the first slice. A record with no default logged yet has no place. A record **moves** at a seq where its place in force differs from the seq before.
+
+### 5.4 Tests
+
+- **T6.** For every vector log at every seq, each changed view equals the case's, field by field.
+- **T7.** H22-H24: the default, a model's claim of its own session, the person's claim and its retraction; another session's claim and a closed place refused, a model's claim of the default same as default; the person's "also" act.
+
+## 6. Standing
+
+When the log holds a supersession or a contradiction, each seq has one standing run ([decide.md](decide.md), 5.1) over every supersession and contradiction: its records are the supersessions, their targets, and each contradiction's note and target, each with its counts as of the seq, its cap (a model's record) and its session; its contradictions, its retractions of a supersession or contradiction, and every taint event. `thin(t)` is the decide builder's (`standing_facts` with the reading `Shipped` holds; section 9). The decision gives each record's `demoted` and `disputed` and each supersession's and contradiction's state; `made()` lists the states in log order.
+
+### 6.1 Tests
+
+- **T8.** For every vector log at every seq, the states that changed equal the case's `made`.
+- **T9.** H15-H21: a maker's own count lets a supersession stand only after the person's copy, and its target drops a step; two supersessions drop one step, retracting both restores; a chain demotes B and C and retracting A restores B alone; a tainted maker's does not stand; a contradiction marks a Thin target Disputed and its retraction restores it; an Established target is unchanged; a capped note counted Established is marked (section 9).
+
+## 7. Due events
+
+### 7.1 Now and the read seq
+
+`due_events(now)` lists the events due as of the head, each read at the head: `now` must be the period of the head's `received_at`, as the run stamp's `period` is its read seq's ([profile.md](profile.md), 3.4); any other is `bad-period`. An idle pass reads at its own `idle-run` started event, whose `received_at` is the pass's time (reading 23). The events come in log order of their records, each record's lineage event before its age event, then the link events by pair. Each has the service as actor, its `prev` the latest event of its subject and lane (the log's, or one listed before it), and the deterministic `at` of the head's `received_at` and its prev's `at`.
+
+### 7.2 Grade events
+
+A **lineage** event is due when a record has no grade event, or its counted, capped or final grade differs from its latest grade event's. Its `event` (reading 24): `written` for the first; else `demoted` when the standing set now demotes it and did not at that event, `marked-disputed` when it now marks it, `restored` when a demotion or mark it had has ended; else `promoted` when its capped or final grade rose, and `demoted` when it fell, which only a retired link or a lost turn id gives.
+
+An **age** event is due, at most one per record per call: `rolled-off`, `expired` or `faded` when its recall state is that and no age event of that name follows its latest lineage event; else `fade-tick` when its ticks passed the latest grade event's (reading 25).
+
+Each carries `{event, counts, product, counted, capped, grade, ticks}`, the counts its four and the product [grades.md](grades.md)'s. A lineage event's stamp names the evidence, links, standing and decay sets, the engine, and the standing run's held `demoted` or `disputed` of the record with the rules that gave it; an age event's names the decay set alone and no engine (reading 27).
+
+### 7.3 Link events
+
+A pair is decided when its latest link event is `proposed`, or `confirmed` with a move of one of its records after it; both records must have a place. One links run decides them all ([decide.md](decide.md), 7.1): its records, the latest events of the pairs decided, the records' moves, the proposals, the verified uses between the records from every evidence batch, the person's attaches that name two of them or more as joint uses, and every taint event. A link event is due for each pair the run confirms, `because` the rules that confirmed it by reading 62's names, and for each moved pair it retires, `because` `moved`; a proposal the run leaves proposed or refuses has none (reading 26). Its stamp names the links set, the engine, and the held atom with its rules.
+
+### 7.4 Tests
+
+- **T10.** For every vector log at every seq, `due_events(now)` at the head's period gives the case's ids, in order, and each event passes the profile check, reads at the head and has the deterministic `at`.
+- **T11.** In every vector log, the events written after a batch leave none due at the end: a second call at the same seq, period and rule hashes after they are written lists nothing (foundation 5.5; F3.6 checks it at every seq).
+- **T12.** H25-H32: a link confirmed by a verified quote and confirmed again after a move; a link with no confirming fact retired after a move, its records recounted; a joint use confirms a proposal; fade ticks at ages 7 and 14 and `faded` at 21; a Thin record rolled off at age 1, once; a Disputed one expired at age 2; a record lifted back into recall by an open; a demotion that takes an Established record out of recall at once.
+
+## 8. The vectors
+
+### 8.1 Each seq
+
+Each case's `input` is `{log}`. Its `expect` is `{steps, final}`: one step per seq, `{seq, records, made, due}`, the views that changed at that seq (all of a record's view, its ticks and state included), the supersession and contradiction states that changed, and the ids of the events due at that seq; and `final`, `{records, made, due}`, every view and state at the last seq, and no due event.
+
+### 8.2 Invariants
+
+At every seq of every log the generator checks that each view's linked, truth and care counts are its items, its levels are [grades.md](grades.md)'s of its counts, its three grades are `final_grade`'s of its counted grade and standing, its score is its levels', and its history starts at age 0; and that every due event passes the profile check and reads at the head and its period.
+
+### 8.3 Scripted sessions
+
+H1-H36, in the Cases table: one log each, written through the generator's writer, with the expectations each row names asserted at the seqs where it names them.
+
+### 8.4 Random logs
+
+R1-R10: from the seed `pneuma-state-<n>`, 18 to 26 random steps over three sessions and two model sessions: exchanges with random closes, paths, places and uses; pastes and imports, matched or not; notes and supersessions with quoting citations; contradictions; the person's copies, attaches and opens; claims and retractions; taint; proposals; idle passes of one to eight periods; erasures and days passing. None makes a builder refuse.
+
+## 9. Question 5's sixth reading
+
+The fold's standing run takes `thin(t)` from `decide.standing_facts` under the reading `Shipped` holds, the default unless a test names another, so the fold writes no `thin(t)` of its own ([grades.md](grades.md), 4.4). The generator folds every scripted session's log again under the two stricter readings and checks that this table lists exactly the records whose final grade changes:
+
+| Vector case | Record | Reading 6 (default) | Lowest level before the cap | The cap wins |
+|---|---|---|---|---|
+| `H21-capped-marked` | `N2` | `disputed` | `thin` | `thin` |
+
+No random log is folded again; their grades are under the default.
+
+## 10. Removal
+
+`Shipped(without=item)` is a fold that never counts one item. For each item the generator folds the first scripted session whose final views count it, without it, and checks that the final views change:
+
+| Part | A case its removal changes |
+|---|---|
+| `linked: prompt` | `H1-spine` |
+| `linked: previous-turn` | `H1-spine` |
+| `linked: turn-id` | `H1-spine` |
+| `linked: citation` | `H2-design-example` |
+| `linked: later-citation` | `H2-design-example` |
+| `linked: link` | `H25-link-moved` |
+| `truth: display-witness` | `H1-spine` |
+| `truth: witness` | `H5-paste-then-capture` |
+| `truth: quoted-citation` | `H2-design-example` |
+| `truth: quote-truth` | `H2-design-example` |
+| `care: setting` | `H1-spine` |
+| `care: next-prompt` | `H1-spine` |
+| `care: copy` | `H5-paste-then-capture` |
+| `care: open` | `H31-lift-back` |
+| `care: attach` | `H27-joint-use` |
+| `care: quoted-later-citation` | `H2-design-example` |
+
+## Cases
+
+Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`. Every scripted session starts with the project setting, capture on; a turn is captured by hook with all five labels, its display witness and its stored default `b1`, unless a row says otherwise; `s1` to `s4` are sessions and `m1`, `m2` model sessions; a maker is a model's record with three verified quoting citations, Established by its own count once the person copies it.
+
+| Case | Log | Asserted |
+|---|---|---|
+| H1 | Foundation 6.1's spine: A, B with "also" `b6`, C in one session, each closing the one before | A Thin 24 then 60; B Established 120; C Thin 48; events `written`, `written`, then `promoted` and `written` |
+| H2 | Design 5's example: an uncited turn U, then its next prompt, then three quoting turns of three sessions | U Thin 48, Established 120, Durable 336 with six links, four truth and five care items; a quoting turn's citation and quoted citation |
+| H3 | A session's first turn, its next prompt, three quoting turns | Thin 60, then Established 192 |
+| H4 | The next prompt in the turn's own batch | written Established 120 at once |
+| H5 | A paste, later a hook capture of it with the witness | the paste Collapsed and unmatched, then matched with one truth item; the capture's witness and copy |
+| H6 | A capture, a paste matched in its batch, a second paste a day later | the second's witness to the reply refused as a repeat path; the reply's copy care on two days |
+| H7 | Two hook Stops of one reply, then a turn reusing its turn id with another prompt | the sibling's witness refused as same path; both keep the turn id; the third takes it from all |
+| H8 | Capture cards before and after the chat's setting | Collapsed, then Thin once the session resolves; a second card's previous turn; its witness arriving later |
+| H9 | An automated next prompt | no care from it |
+| H10 | A reply of a session tainted by a web fetch quotes U | the reply keeps its citation; U gains nothing |
+| H11 | A `received` taint, and an untainted session's quote | only the untainted quote counts for U |
+| H12 | A quote, a verified id and an unverified id of U | link and truth from the quote; a link from the verified id; nothing from the unverified one |
+| H13 | Two replies of one session quote U | U's later citation counted once |
+| H14 | A note with three quoting citations, later the person's copy | counted Established, capped Thin; the copy lifts the cap: `promoted` |
+| H15 | A supersession of an Established turn, later the person's copy | `not-established`, then `stands`; the target Disputed; `demoted` and `promoted` |
+| H16 | Two supersessions of one target, retracted one by one | one step; still one; `restored` |
+| H17 | B supersedes C, A supersedes B; A retracted | B and C a step lower; B `restored`, C not |
+| H18 | A supersession by a tainted model session | refused; no demotion |
+| H19 | A contradiction of a Thin turn, the maker copied, then retracted | `marked-disputed`, then `restored` |
+| H20 | A contradiction of an Established turn | stands; no change |
+| H21 | A contradiction of a note counted Established and capped | Disputed under reading 6 (section 9) |
+| H22 | The default, a model's claim of its session, the person's claim, its retraction | `b1`, `b2` by the model, `b3` by the person, `b2` again |
+| H23 | Another session's claim, a model's claim of the default, the person's claim of `b7` | refused, same as default, refused; the default holds |
+| H24 | The default's "also" `b6`, then the person's "also" act `b2` | "also" `b2` |
+| H25 | A verified quote, a proposal, then a move | confirmed `verified-quote`; confirmed again after the move |
+| H26 | A link an earlier pass confirmed with no fact the log keeps, then a move | retired; A falls to Thin: `demoted` |
+| H27 | The person attaches A with B, then a proposal | attach care to both; confirmed `joint-use` |
+| H28 | An Established turn, idle passes seven periods apart | `fade-tick` at 7 and 14, `faded` at 21, nothing at 28 |
+| H29 | A Thin turn, idle passes one period apart | `rolled-off` once |
+| H30 | A Disputed turn, idle passes one period apart | in at age 1, `expired` at 2 |
+| H31 | A Thin turn rolled off, then opened a day later | Established, back in recall: `promoted` |
+| H32 | An Established turn at age 2, then a supersession that stands | `demoted` and `expired` in one call |
+| H33 | An erasure | erased; grade unchanged; no event |
+| H34 | A transcript capture, an import matched to it, an unmatched import | witness both ways and copy care; the unmatched import Collapsed |
+| H35 | A quote of an unmatched paste | the reply's citation and quoted citation; the paste's later citation and care, no truth |
+| H36 | A turn quoted, erased, then quoted and copied | the first quote's items stay; the later quote and copy count nothing |
+| R1 | Seeded random log 1 (8.4) | the invariants of 8.2 at every seq |
+| R2 | Seeded random log 2 | likewise |
+| R3 | Seeded random log 3 | likewise |
+| R4 | Seeded random log 4 | likewise |
+| R5 | Seeded random log 5 | likewise |
+| R6 | Seeded random log 6 | likewise |
+| R7 | Seeded random log 7 | likewise |
+| R8 | Seeded random log 8 | likewise |
+| R9 | Seeded random log 9 | likewise |
+| R10 | Seeded random log 10 | likewise |
+| Q1 | A seq skipped; a `received_at` before the item before's | `seq-order` |
+| Q2 | An id not the record's; a record the profile check refuses; a record logged twice | `bad-record` |
+| Q3 | A claim of an unlogged record; a next prompt naming a turn | `unknown-record` |
+| Q4 | A use in a batch after its reply's; a witness of two earlier turns | `outside-batch` |
+| Q5 | A second contradiction of one pair; a model's claim with no place | `refused-batch` |
+| Q6 | `due_events` one period past the head's | `bad-period` |
+
+## Claims
+
+| Claim | Recomputed | Verdict |
+|---|---|---|
+| Foundation 6.1: A Thin 60 (6, 2, 1 + 2), B Established 120 (6, 3, 1 + 2), C Thin 48 (6, 3, 1 + 1) | H1 | Confirmed |
+| Design 5's example: Thin 48, Established 120 after the next prompt, Durable with full score after three quoting turns | H2: 48, 120, 336 | Confirmed |
+| Design 5: a session's first turn is Thin (60) after the next prompt and Established (192) after the three quoting turns | H3 | Confirmed |
+| Design 5: "When the next prompt closes the turn, both share one batch, so the record is written established" | H4: `written`, Established | Confirmed |
+| Design 6: a card reaches Thin once its witness arrives and its session resolves | H8 | Confirmed |
+| Design 5: a Thin record rolls off at age 1, a Disputed one expires at age 2, an Established one gains a tick at each multiple of 7 and leaves recall after three | H28-H30 | Confirmed |
+| Foundation 5.5: 25 or more scripted sessions | 36 | Confirmed |
+
+## Conformance
+
+- **Files and envelope.** Each file follows the envelope in [README.md](README.md). `sessions.json` and `random.json`: `input` `{log}`, `expect` `{steps, final}` (8.1). `refused.json`: `input` `{log}`, whose last item the fold refuses, or `{log, now}` for `Q6`, and `error` the refusal's code.
+- **Error codes.** `state.ERRORS`, in section 3.2's order: `seq-order`, `bad-record`, `unknown-record`, `outside-batch`, `refused-batch`, `run-failed`, `bad-period`. The crate's `StateError::ALL` lists the same.
+- **Decimal members.** `ticks`, `written`, `score`, `levels`, `age` and `read`, beside the envelope's.
+- **Byte for byte.** Every log item's record seals to its id; every due event's id is its `seal`, so the crate compares ids, and an equal id is an equal object. Views and states are compared as parsed values.
+- **Carried as text or hex.** Nothing: every record is printable ASCII.
+
+## Ablation
+
+Section 10's table: each item, with the scripted session its removal changes. The sets' own parts are [decide.md](decide.md)'s.
+
+## Mutants
+
+### Hand list
+
+None in this step: the reference is Python, and the crate's hand list comes with F3.5b. The generator's removal (section 10) and the stricter readings (section 9) are this step's checks that each counting rule and the reading's switch change some case.
+
+### cargo-mutants
+
+`cargo mutants -p pneuma-state` with `.cargo/mutants.toml`, from F3.5b; F3.6 asks for zero unexplained mutants.
+
+## How this was checked
+
+- **Run on 2026-12-07**: `python3 tools/make_state_vectors.py` writes the three files after every assertion above; `--check` then matches; the reference's unit tests (`tools/ref/tests/test_state.py`) pass. The scripted sessions' numbers were worked by hand from design 5's tables before the fold ran, and each disagreement was settled against the design and the sets, not by copying the fold's answer: the tainted reply keeps its own citation (H10), since the evidence set's `tainted` overturns only the used record's items; a sibling Stop keeps the turn id (H7).
+
+## Readings
+
+1. **Write batches from `received_at`.** CER gives each item of a batch the same `received_at` and the writer opens each batch at a new millisecond or later, so a run of consecutive items with one `received_at` is one write batch. Reading: the fold finds batches from the log alone; a batch's own events (uses, witnesses, the cap) need no other marker.
+2. **Seq order.** Reading: the next item's seq is one above the head, as CER's log gives them, and its `received_at` is never before the item before's.
+3. **A refused item changes nothing.** Reading: the fold checks an item and builds the state with it; on any refusal the state is the one before, so `apply` is all or nothing, as a batch is.
+4. **Graded records.** Reading: turns and the three kinds a model writes carry grades; a prompt is linked through its turn.
+5. **Intact.** Design 5's four checks are the verifier's (F5): the fold reads a log CER and the profile check accepted, so it counts them passed. The provenance item needs all five labels; the capture path item is a turn's `path`. A model's record has neither, so it is intact 4, level 2, and "reaches established at most", as design 5 says.
+6. **A model's session is its agent.** [decide.md](decide.md)'s open question asks where a model's claim and record carry their session. Reading: the agent's id is `agent:<session key>`, the session the model writes in, as the profile's example has it, so the fold reads a model's session from its actor with no new profile member; F8.3's capture writes the id so.
+7. **The display witness.** Design 6 stores the display text "only as the witness": no record of its own. Reading: a witness event whose `copy` is its own subject is the display witness, one truth item for the display hook's path, counted by plain code once; the evidence set decides copies between two records, and its `copy-witnesses` would hold for this one, whose paths always differ.
+8. **Uses from check events.** Reading: a `quote-match` or `id-match` check names the reply as subject and the used record in `record`, in the reply's write batch; a `verified` check names the used record as subject in the same batch, one verify result per record per batch ([decide.md](decide.md), reading 24).
+9. **One evidence batch per write batch.** Reading: each write batch with a graded record of its own and a use or a copy is one batch, read at its last seq as of the head, with the copy groups of the witness events up to then and the later citations earlier batches admitted. Once the batch is whole its decision is fixed, so a later witness or erasure never changes it.
+10. **Where a witness is decided.** Design 6 writes the witness in the capture's batch. Reading: a witness event joins a turn of its own batch; one joining two turns of earlier batches would be decided by no batch, so the fold refuses it (`outside-batch`), as it refuses a use outside its reply's batch.
+11. **A copy's care.** [reason.md](reason.md), reading 58 leaves the care half of a paste to plain code. Reading: each paste or import in a record's copy group is the person's copy of it, on the paste's UTC day, so a capture gains care from its pastes and each paste from the others; the app's own captures are not copies.
+12. **The setting.** Reading: the scope's latest project setting before the record, if capture is on, is care for a capture or a model's record; a card's is the chat setting naming its session; a paste or import, the person's own copy, has none.
+13. **The next prompt.** Reading: one item at most, from a next-prompt event whose prompt's `origin` is `person`.
+14. **Opening and attaching.** [decide.md](decide.md), reading 30 splits reuse into opening and attaching. Reading: a reuse act counts as `open` on a day with no attach of the record, so one day's open and attach are one reuse; an act's `with` names records acted on together, each gaining the care, and an attach naming two records or more is a joint use.
+15. **A card's session resolves** when the log holds a chat setting with capture on naming it, at any seq up to the head; its previous turn, turn id and setting count from the later of the card's seq and that setting's.
+16. **A unique turn id.** Siblings are versions of one reply: one client, session and turn, one prompt. Reading: a turn id is unique while no turn with its client, session and turn names another prompt; a later such turn takes the item from all of them.
+17. **Links in force.** Reading: a pair's latest link event, whatever wrote it, is its state; `confirmed` gives each record one link item.
+18. **The cap.** Reading: "an item counted after its write" is an item whose fact's seq is after the record's write batch: its own citations in that batch keep the cap.
+19. **Place batches.** Reading: one place-set run per record, the first service claim its stored default, every other claim passed as written; the open set is empty in the first slice. [decide.md](decide.md)'s question on the person's claims past those checked (reading 73) stays open: the fold passes them all.
+20. **Moves.** Reading: a record moves at a seq where its place in force differs from the seq before; "also" changes are no move.
+21. **One standing run per seq**, over every supersession and contradiction with counts as of that seq, before any demotion (design 5: "as of the previous seq" for an event read at it).
+22. **History from the fold.** Reading: the grade as a period starts is the last grade folded in the period before it, so the fold keeps each change with its period and never reads a clock.
+23. **`now` is the head's period.** The run stamp's period is its read seq's ([profile.md](profile.md), 3.4 and the log rules), so `due_events` refuses any other; an idle pass first writes its `idle-run` started event at its own time and reads at it.
+24. **Lineage events.** Reading: one is due when the counted, capped or final grade differs from the latest grade event's; a change of counts within one grade writes none. Its name follows the standing flags first, then the direction of the change; a fall with no standing change, which only a retired link or a lost turn id gives, is `demoted`, since the profile names no other fall.
+25. **Age events.** Age events are keyed by record, period and the decay set's hash ([profile.md](profile.md), 4.1). Reading: at most one per record per call; an out-of-recall state is written once after the latest lineage event, and ticks past it write nothing more.
+26. **Link events.** Reading: the fold decides only pairs the log has proposed and links in force whose records moved after their latest event; proposing is F10's idle pass. A moved link is written again either way, so it is decided once per move.
+27. **Stamps.** Reading: a lineage event names the four sets its grade reads (evidence, links, standing, and decay for its ticks) and the engine, with the standing run's conclusions about the record; an age event reads only the decay windows, so it names the decay set and no engine.
+28. **Order and prev.** Reading: events come in log order of their records, lineage before age, then link events by pair, each chained to the latest of its subject and lane.
+29. **No place events.** The profile has no kind for a place decision, and the stored default is written by the capture in its batch; the fold lists none.
+30. **An erased record** (question 4's default, `docs/decisions.md`, 2026-12-07): items counted while it was logged stay; after the erasure no item of its own counts, and no use, copy or link of it enters a batch or a count. The verifier's listing of it is F5's.
+31. **Kinds that change no view.** `use` (the unused count is recall's), `fold` (folding siblings is F10's), `rules`, `idle-run` and `error` are folded and checked but change no view.
+
+### Open questions
+
+- **The person's claims past those checked** ([decide.md](decide.md), reading 73) stays with F8.3 and the limits gate C measures: the fold passes every claim to the place set.
+- **Who writes the agent's id** (reading 6): F8.3's capture must write `agent:<session key>`; until then the fold reads it so.
+- **A fall named `demoted`** (reading 24): the profile names no event for a count that falls with no supersession; if the verifier or the viewer needs to tell them apart, a new event name is a profile change at gate D.
+
+## Done when
+
+- [x] `tools/ref/state.py` folds every vector log, standard library only, with no floating point.
+- [x] `python3 tools/make_state_vectors.py --check` passes, with 36 scripted sessions, 10 random logs and every refusal but `run-failed` a case's.
+- [ ] F3.5b: `pneuma-state`'s per-seq counts, grades, places, standing and due events equal these for every vector log.
+- [ ] F3.6: incremental equals scratch at every seq, a second `due_events` is empty, events byte-identical across processes, shuffle, `verify_written`.
