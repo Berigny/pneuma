@@ -4,8 +4,9 @@ The contract is the source; tools/ref/decide.py is its reference in Python,
 standard library only, over the reference engine tools/ref/reason.py and the
 shipped sets under rules/. Foundation step F3.3a writes place.json, the
 place set's cases, F3.3b evidence.json, the evidence set's, F3.3c
-standing.json, the standing set's, F3.3d recall.json, the recall set's, and
-F3.3e links.json, the links set's. Before anything is written this script
+standing.json, the standing set's, F3.3d recall.json, the recall set's,
+F3.3e links.json, the links set's, and F3.3f sets.json, the six sets
+together. Before anything is written this script
 asserts, for every case, the decision the contract claims: for the place
 set, each record's place in force with its source and claim, the "also"
 entries in force with their act and source, and each claim's state with the
@@ -32,7 +33,14 @@ written as the recall set's outranking pairs gives its own hash and puts
 the reasons in that order; and that the links builder's shared depth is the
 codes-and-walks spike's, that no two first-slice places share a kind, and
 that every links case with its places cut to their blocks writes no shared
-kind and forms no candidate of the shared-kind rule.
+kind and forms no candidate of the shared-kind rule. For the six sets
+together it asserts that rules/ holds exactly the six, that each removal
+case lists every part of its set and each part changes some named case of
+its file, that the decay set holds parameters only, 71 parts in all; and
+that each decay window the recall builder reads, moved by one each way,
+gives its own hash and changes only the state facts of the recall cases it
+names, each of which then runs otherwise, while fade_every and period_secs,
+moved, change no recall case.
 
     python3 tools/make_decide_vectors.py           write the files
     python3 tools/make_decide_vectors.py --check   fail if a fresh run differs
@@ -2647,6 +2655,125 @@ def build_links():
 
 
 # ---------------------------------------------------------------------------
+# The six sets together (section 8)
+
+DECAY_SET = decide.load("decay")
+# Each set with rules, the file of its cases and its removal case.
+REMOVALS = {"place": ("place.json", "P10"), "evidence": ("evidence.json", "V10"),
+            "standing": ("standing.json", "W9"), "recall": ("recall.json", "L9"), "links": ("links.json", "N8")}
+# The decay set's parameters, as design 5 gives them.
+DECAY_PARAMS = {"thin_rolloff": 1, "disputed_expiry": 2, "fade_every": 7, "fade_out": 3, "period_secs": 345_600}
+# The windows the recall builder reads through the grades reference's recall
+# state. A record's fade ticks come in its batch as counted, and its periods
+# as numbers, so fade_every and period_secs reach no recall case.
+RECALL_WINDOWS = ("thin_rolloff", "disputed_expiry", "fade_out")
+# U2: each of those windows moved by one each way, with the edge case of
+# section 6.2 the move must change.
+DECAY_MOVES = [
+    ("thin_rolloff", 2, "L2"),
+    ("thin_rolloff", 0, "L2-age-0"),
+    ("disputed_expiry", 3, "L3"),
+    ("disputed_expiry", 1, "L3-age-1"),
+    ("fade_out", 4, "L4"),
+    ("fade_out", 2, "L4-two-ticks"),
+]
+
+
+def with_param(rs, name, value):
+    """The set with an integer parameter set to another value."""
+    require(any(n == name for n, _ in rs.params), f"{rs.id} has no parameter {name}")
+    return replace(rs, params=tuple((n, ("integer", value) if n == name else v) for n, v in rs.params))
+
+
+def decision_cases(envelope_):
+    """The cases of a file whose batch gave facts: no removal, refusal, hash
+    or order case."""
+    return [c for c in envelope_["cases"] if "facts" in c.get("expect", {})]
+
+
+def the_six_sets(files):
+    """U1: each shipped set's id, hash, parts, stages, parameters and
+    removal case, after checking that every part of every set changes some
+    named case of its own file and that the decay set holds parameters
+    only."""
+    on_disk = sorted(p.name for p in (decide.ROOT / "rules").iterdir())
+    require(on_disk == sorted(f"{name}.toml" for name in decide.SETS), f"rules/ holds {on_disk}")
+    entries, total = [], 0
+    for name in decide.SETS:
+        rs = decide.load(name)
+        cs = reason.compile_set(rs)
+        require(rs.id == f"pneuma-rules-{name}/0", f"{name}: the id {rs.id}")
+        require(reason.check(rs) == [], f"{name}: the checker refuses it")
+        parts = reason.parts(rs)
+        removal = REMOVALS.get(name)
+        if removal is None:
+            require(not parts and not rs.predicates and not rs.enums, f"{name}: holds more than parameters")
+            require(dict((n, v) for n, (_, v) in rs.params) == DECAY_PARAMS, f"{name}: parameters {rs.params}")
+            require(all(v == 0 for _, v in rs.limits), f"{name}: limits {rs.limits}")
+        else:
+            file, case = removal
+            named = {c["name"] for c in decision_cases(files[file])}
+            found = [c for c in files[file]["cases"] if c["name"] == case]
+            require(len(found) == 1, f"{name}: no removal case {case}")
+            listed = found[0]["expect"]["parts"]
+            require([p["part"] for p in listed] == parts, f"{case} lists {[p['part'] for p in listed]}")
+            for p in listed:
+                require(p["changes"], f"{name}: removing {p['part']} changes no case")
+                require(set(p["changes"]) <= named, f"{name}: {p['part']} changes {p['changes']}, not all named")
+        total += len(parts)
+        # The parts by id, not a count per kind: an object of kinds and
+        # counts would pair words with small primes, which the scan's
+        # word-to-prime check refuses (docs/contracts/scan.md, section 11).
+        entries.append({"set": name, "id": rs.id, "hash": cs.hash, "parts": parts, "stages": str(cs.stages),
+                        "params": sorted(n for n, _ in rs.params), "removal": removal[1] if removal else None})
+    require(total == 71, f"the six sets have {total} parts")
+    return {"name": "U1", "input": {"sets": list(decide.SETS)}, "expect": {"sets": entries, "parts": str(total)}}
+
+
+def window_moves(files):
+    """U2: each decay window the recall builder reads, moved by one each way:
+    the decay set's hash, and each recall case whose facts change, with the
+    state facts it loses and gains and a run that differs from its own.
+    fade_every and period_secs, moved either way, change no recall case."""
+    cs = reason.compile_set(RECALL_SET)
+    shipped = reason.compile_set(DECAY_SET).hash
+    recall = [(c["name"], c["input"]["batch"], c["expect"]) for c in decision_cases(files["recall.json"])]
+    for name in DECAY_PARAMS:
+        if name in RECALL_WINDOWS:
+            continue
+        for value in (DECAY_PARAMS[name] - 1, DECAY_PARAMS[name] + 1):
+            moved = with_param(DECAY_SET, name, value)
+            for case, b, expect in recall:
+                require(decide.recall_facts(b, moved) == expect["facts"], f"{name} {value} changes {case}")
+    cases, hashes = [], set()
+    for name, value, edge in DECAY_MOVES:
+        require(abs(value - DECAY_PARAMS[name]) == 1, f"{name} {value}: not a move by one")
+        moved = with_param(DECAY_SET, name, value)
+        require(reason.check(moved) == [], f"{name} {value}: the checker refuses it")
+        h = reason.compile_set(moved).hash
+        hashes.add(h)
+        changes = []
+        for case, b, expect in recall:
+            facts = decide.recall_facts(b, moved)
+            if facts == expect["facts"]:
+                continue
+            before, after = {tuple(a) for a in expect["facts"]}, {tuple(a) for a in facts}
+            removed, added = sorted(before - after), sorted(after - before)
+            require(all(a[0] == "state" for a in removed + added), f"{name} {value}: {case} changes more than states")
+            require(reason.run(cs, facts).to_json() != expect["run"], f"{name} {value}: {case}'s run stays")
+            changes.append({"case": case, "removed": [list(a) for a in removed], "added": [list(a) for a in added]})
+        require(any(c["case"] == edge for c in changes), f"{name} {value}: {edge} stays")
+        cases.append({"name": f"U2-{name.replace('_', '-')}-{value}", "input": {"set": "decay", "param": name, "value": str(value)},
+                      "expect": {"hash": h, "changes": changes}})
+    require(len(hashes) == len(DECAY_MOVES) and shipped not in hashes, "a moved window keeps a hash")
+    return cases
+
+
+def build_sets(files):
+    return envelope("section 8", [the_six_sets(files)] + window_moves(files))
+
+
+# ---------------------------------------------------------------------------
 # The contract's tables
 
 
@@ -2672,8 +2799,8 @@ def code(cell):
 def contract_problems(markdown, files):
     """The contract's tables against the reference: the refusal codes, the
     claim states, the facts the place builder writes, and each part of the
-    place set with a case its removal changes; then section 4's, section
-    5's and section 6's."""
+    place set with a case its removal changes; then those of sections 4 to
+    8."""
     out = []
     cases = {c["name"]: c for f in files.values() for c in f["cases"]}
     rows = table_rows(markdown, "Code")
@@ -2712,6 +2839,7 @@ def contract_problems(markdown, files):
     standing_problems(out, markdown, cases)
     recall_problems(out, markdown, cases)
     links_problems(out, markdown, cases)
+    sets_problems(out, markdown, cases)
     return out
 
 
@@ -2918,10 +3046,51 @@ def links_problems(out, markdown, cases):
     part_problems(out, markdown, "Links part", cases.get("N8"), "links")
 
 
+def sets_problems(out, markdown, cases):
+    """Section 8's tables against the reference: each shipped set's id,
+    parts of each kind, stages, parameters and removal case, as U1 gives them,
+    and each decay window moved by one, its shipped value and a case the
+    move changes, as U2 gives them."""
+    rows = table_rows(markdown, "Set")
+    c1 = cases.get("U1")
+    entries = c1["expect"]["sets"] if c1 else []
+
+    def kind(e, prefix):
+        return str(sum(p.startswith(prefix) for p in e["parts"]))
+
+    want = [[e["set"], f"`{e['id']}`", kind(e, "rule:"), kind(e, "overturn:"), kind(e, "conflict:"),
+             kind(e, "outranks:"), e["stages"], ", ".join(f"`{p}`" for p in e["params"]) or "none",
+             e["removal"] or "none"] for e in entries]
+    if rows is None:
+        out.append("no table headed Set")
+    elif rows != want:
+        out.append(f"the Set table gives {rows}; U1 gives {want}")
+    rows = table_rows(markdown, "Decay window")
+    moves = {(c["input"]["param"], c["input"]["value"]): [x["case"] for x in c["expect"]["changes"]]
+             for name, c in cases.items() if name.startswith("U2-")}
+    if rows is None:
+        out.append("no table headed Decay window")
+        return
+    got = [(code(r[0]), r[2] if len(r) > 2 else "?") for r in rows]
+    if sorted(got) != sorted(moves):
+        out.append(f"the Decay window table moves {got}; U2 moves {sorted(moves)}")
+    for r in rows:
+        if len(r) < 4:
+            out.append(f"the Decay window table's {r[0]}: a row of {len(r)} cells")
+            continue
+        name, value = code(r[0]), r[2]
+        if r[1] != str(DECAY_PARAMS.get(name)):
+            out.append(f"the Decay window table's {name}: shipped as {r[1]}, the set's is {DECAY_PARAMS.get(name)}")
+        if r[3] not in moves.get((name, value), []):
+            out.append(f"the Decay window table's {name} at {value}: the move does not change {r[3]}")
+
+
 def build():
     try:
-        return {"place.json": build_place(), "evidence.json": build_evidence(), "standing.json": build_standing(),
-                "recall.json": build_recall(), "links.json": build_links()}
+        files = {"place.json": build_place(), "evidence.json": build_evidence(), "standing.json": build_standing(),
+                 "recall.json": build_recall(), "links.json": build_links()}
+        files["sets.json"] = build_sets(files)
+        return files
     except Failed as err:
         raise SystemExit(f"decide: {err}") from None
 

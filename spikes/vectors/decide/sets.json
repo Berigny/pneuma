@@ -1,0 +1,504 @@
+{
+  "about": "docs/contracts/decide.md section 8",
+  "contract": "decide",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U1",
+      "input": {
+        "sets": [
+          "place",
+          "evidence",
+          "standing",
+          "recall",
+          "links",
+          "decay"
+        ]
+      },
+      "expect": {
+        "sets": [
+          {
+            "set": "place",
+            "id": "pneuma-rules-place/0",
+            "hash": "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa",
+            "parts": [
+              "conflict:one-also",
+              "conflict:one-place",
+              "outranks:also-by-person>also-of-place",
+              "outranks:by-model>by-default",
+              "outranks:by-person>by-model",
+              "overturn:closed",
+              "overturn:other-session",
+              "overturn:replaced",
+              "overturn:retracted",
+              "overturn:same-as-default",
+              "rule:also-by-person",
+              "rule:also-of-place",
+              "rule:by-default",
+              "rule:by-model",
+              "rule:by-person",
+              "rule:later-also-replaces",
+              "rule:later-replaces"
+            ],
+            "stages": "3",
+            "params": [
+              "actions_parts",
+              "images_parts",
+              "sound_parts",
+              "text_parts"
+            ],
+            "removal": "P10"
+          },
+          {
+            "set": "evidence",
+            "id": "pneuma-rules-evidence/0",
+            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520",
+            "parts": [
+              "conflict:one-citation",
+              "conflict:one-later-citation",
+              "outranks:cite-by-quote>cite-by-id",
+              "outranks:used-by-quote>used-by-id",
+              "overturn:already-counted",
+              "overturn:model-written",
+              "overturn:not-captured",
+              "overturn:repeat-path",
+              "overturn:same-path",
+              "overturn:tainted",
+              "overturn:unmatched-paste",
+              "rule:cite-by-id",
+              "rule:cite-by-quote",
+              "rule:copy-witnesses",
+              "rule:quote-adds-truth",
+              "rule:used-by-id",
+              "rule:used-by-quote"
+            ],
+            "stages": "1",
+            "params": [
+              "compare_norm",
+              "day_secs",
+              "max_other",
+              "min_words",
+              "taint_sources",
+              "witness_norm"
+            ],
+            "removal": "V10"
+          },
+          {
+            "set": "standing",
+            "id": "pneuma-rules-standing/0",
+            "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66",
+            "parts": [
+              "conflict:superseded",
+              "overturn:retracted",
+              "overturn:tainted",
+              "rule:contradiction-stands",
+              "rule:demote",
+              "rule:mark-disputed",
+              "rule:supersession-stands"
+            ],
+            "stages": "2",
+            "params": [],
+            "removal": "W9"
+          },
+          {
+            "set": "recall",
+            "id": "pneuma-rules-recall/0",
+            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+            "parts": [
+              "conflict:abstain-first",
+              "outranks:abstain-none-verified>abstain-no-match",
+              "outranks:abstain-out-of-scope>abstain-unknown-place",
+              "outranks:abstain-unknown-place>abstain-unknown-terms",
+              "outranks:abstain-unknown-terms>abstain-none-verified",
+              "overturn:collapsed",
+              "overturn:erased",
+              "overturn:expired",
+              "overturn:faded",
+              "overturn:has-hit",
+              "overturn:rolled-off",
+              "overturn:unmatched-paste",
+              "rule:abstain-no-match",
+              "rule:abstain-none-verified",
+              "rule:abstain-out-of-scope",
+              "rule:abstain-unknown-place",
+              "rule:abstain-unknown-terms",
+              "rule:eligible",
+              "rule:hit"
+            ],
+            "stages": "3",
+            "params": [],
+            "removal": "L9"
+          },
+          {
+            "set": "links",
+            "id": "pneuma-rules-links/0",
+            "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf",
+            "parts": [
+              "conflict:confirmed-or-retired",
+              "outranks:confirm-by-joint-use>retire-after-move",
+              "outranks:confirm-by-quote>retire-after-move",
+              "outranks:confirm-by-shared-kind>retire-after-move",
+              "overturn:first-tainted",
+              "overturn:model-written-citation",
+              "overturn:second-tainted",
+              "rule:confirm-by-joint-use",
+              "rule:confirm-by-quote",
+              "rule:confirm-by-shared-kind",
+              "rule:retire-after-move"
+            ],
+            "stages": "1",
+            "params": [],
+            "removal": "N8"
+          },
+          {
+            "set": "decay",
+            "id": "pneuma-rules-decay/0",
+            "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
+            "parts": [],
+            "stages": "0",
+            "params": [
+              "disputed_expiry",
+              "fade_every",
+              "fade_out",
+              "period_secs",
+              "thin_rolloff"
+            ],
+            "removal": null
+          }
+        ],
+        "parts": "71"
+      }
+    },
+    {
+      "name": "U2-thin-rolloff-2",
+      "input": {
+        "set": "decay",
+        "param": "thin_rolloff",
+        "value": "2"
+      },
+      "expect": {
+        "hash": "sha256:9d50342ec1481a3ce0614288bfb391931df8f185bca43a1316833575296c0a85",
+        "changes": [
+          {
+            "case": "L2",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L5-rolled-off",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-all-skipped-rolled-off",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-out-of-scope-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-unknown-place-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-unknown-terms-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-none-verified-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+                "rolled-off"
+              ]
+            ],
+            "added": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-thin-rolloff-0",
+      "input": {
+        "set": "decay",
+        "param": "thin_rolloff",
+        "value": "0"
+      },
+      "expect": {
+        "hash": "sha256:ddb30c85af46ea411315c99176facc30b6546dbcd979aacd70cbd5a9d71602a9",
+        "changes": [
+          {
+            "case": "L2-age-0",
+            "removed": [],
+            "added": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "rolled-off"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-disputed-expiry-3",
+      "input": {
+        "set": "decay",
+        "param": "disputed_expiry",
+        "value": "3"
+      },
+      "expect": {
+        "hash": "sha256:9a937c82caecdcd944e95eb3ff3bbedf2d3b6b47b7d686a51ee5e2bd897b3a33",
+        "changes": [
+          {
+            "case": "L3",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "expired"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-all-skipped-expired",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "expired"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-out-of-scope-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3535353535353535353535353535353535353535353535353535353535353535",
+                "expired"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-unknown-place-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3535353535353535353535353535353535353535353535353535353535353535",
+                "expired"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-unknown-terms-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3535353535353535353535353535353535353535353535353535353535353535",
+                "expired"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-none-verified-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3535353535353535353535353535353535353535353535353535353535353535",
+                "expired"
+              ]
+            ],
+            "added": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-disputed-expiry-1",
+      "input": {
+        "set": "decay",
+        "param": "disputed_expiry",
+        "value": "1"
+      },
+      "expect": {
+        "hash": "sha256:968e0b6fc2baf23b37abc9213d0e5764e35db350085c8d579673936b5441d747",
+        "changes": [
+          {
+            "case": "L3-age-1",
+            "removed": [],
+            "added": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "expired"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-fade-out-4",
+      "input": {
+        "set": "decay",
+        "param": "fade_out",
+        "value": "4"
+      },
+      "expect": {
+        "hash": "sha256:b6fadfeb2b8bc4469005cd3eeacfe0588b2c4488c8225f7898b2386cb22608f0",
+        "changes": [
+          {
+            "case": "L4",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "faded"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-all-skipped",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "faded"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-skipped-beside-eligible",
+            "removed": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "faded"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-out-of-scope-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3636363636363636363636363636363636363636363636363636363636363636",
+                "faded"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-unknown-place-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3636363636363636363636363636363636363636363636363636363636363636",
+                "faded"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-unknown-terms-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3636363636363636363636363636363636363636363636363636363636363636",
+                "faded"
+              ]
+            ],
+            "added": []
+          },
+          {
+            "case": "L7-none-verified-every-skip",
+            "removed": [
+              [
+                "state",
+                "sha256:3636363636363636363636363636363636363636363636363636363636363636",
+                "faded"
+              ]
+            ],
+            "added": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "U2-fade-out-2",
+      "input": {
+        "set": "decay",
+        "param": "fade_out",
+        "value": "2"
+      },
+      "expect": {
+        "hash": "sha256:8b093d402ddcf17104bcd79b1026a6fe984b759093adb5d2d7f2a5b46251cfce",
+        "changes": [
+          {
+            "case": "L4-two-ticks",
+            "removed": [],
+            "added": [
+              [
+                "state",
+                "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+                "faded"
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -798,7 +798,8 @@ class LinksDecisionTest(unittest.TestCase):
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
-        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json", "recall.json", "links.json"])
+        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json", "recall.json", "links.json",
+                                       "sets.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 20)
@@ -827,6 +828,92 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(len(cases), 74)
+        cases = files["sets.json"]["cases"]
+        self.assertEqual([c["name"] for c in cases], ["U1", "U2-thin-rolloff-2", "U2-thin-rolloff-0",
+                                                      "U2-disputed-expiry-3", "U2-disputed-expiry-1",
+                                                      "U2-fade-out-4", "U2-fade-out-2"])
+
+    def test_the_six_sets_together(self):
+        c1 = build()["sets.json"]["cases"][0]["expect"]
+        self.assertEqual([e["set"] for e in c1["sets"]], list(decide.SETS))
+        self.assertEqual([e["removal"] for e in c1["sets"]], ["P10", "V10", "W9", "L9", "N8", None])
+        self.assertEqual(sum(len(e["parts"]) for e in c1["sets"]), 71)
+        self.assertEqual([e["parts"] for e in c1["sets"]], [reason.parts(decide.load(n)) for n in decide.SETS])
+        self.assertEqual(c1["parts"], "71")
+        decay = c1["sets"][-1]
+        self.assertEqual(decay["params"], sorted(gen.DECAY_PARAMS))
+        self.assertEqual(decay["hash"], reason.compile_set(decide.load("decay")).hash)
+
+    def test_a_removal_case_that_leaves_out_a_part_fails_the_build(self):
+        files = copy.deepcopy(build())
+        removal = next(c for c in files["links.json"]["cases"] if c["name"] == "N8")
+        removal["expect"]["parts"].pop()
+        with self.assertRaises(gen.Failed):
+            gen.the_six_sets(files)
+
+    def test_a_part_that_changes_no_named_case_fails_the_build(self):
+        for changes in ([], ["N99"]):
+            with self.subTest(changes=changes):
+                files = copy.deepcopy(build())
+                removal = next(c for c in files["links.json"]["cases"] if c["name"] == "N8")
+                removal["expect"]["parts"][0]["changes"] = changes
+                with self.assertRaises(gen.Failed):
+                    gen.the_six_sets(files)
+
+    def test_a_decay_set_with_a_rule_fails_the_build(self):
+        files, saved = build(), gen.REMOVALS
+        try:
+            gen.REMOVALS = {k: v for k, v in saved.items() if k != "links"}
+            with self.assertRaises(gen.Failed):
+                gen.the_six_sets(files)
+        finally:
+            gen.REMOVALS = saved
+
+    def test_with_param_moves_one_parameter(self):
+        moved = gen.with_param(gen.DECAY_SET, "fade_out", 4)
+        self.assertEqual(dict(moved.params)["fade_out"], ("integer", 4))
+        self.assertEqual({n: v for n, v in moved.params if n != "fade_out"},
+                         {n: v for n, v in gen.DECAY_SET.params if n != "fade_out"})
+        with self.assertRaises(gen.Failed):
+            gen.with_param(gen.DECAY_SET, "fade_in", 4)
+
+    def test_a_window_move_unlike_the_table_fails_the_build(self):
+        # A move by two, a move that leaves its edge case, and fade_every
+        # claimed to change a recall case.
+        files = build()
+        for move in (("thin_rolloff", 3, "L2"), ("fade_out", 4, "L4-two-ticks"), ("fade_every", 8, "L4")):
+            with self.subTest(move=move):
+                saved = list(gen.DECAY_MOVES)
+                try:
+                    gen.DECAY_MOVES.append(move)
+                    with self.assertRaises(gen.Failed):
+                        gen.window_moves(files)
+                finally:
+                    gen.DECAY_MOVES[:] = saved
+
+    def test_a_window_said_to_reach_no_recall_case_fails_the_build(self):
+        files, saved = build(), gen.RECALL_WINDOWS
+        try:
+            gen.RECALL_WINDOWS = ("thin_rolloff", "disputed_expiry")
+            with self.assertRaises(gen.Failed):
+                gen.window_moves(files)
+        finally:
+            gen.RECALL_WINDOWS = saved
+
+    def test_a_window_that_moves_more_than_a_state_fails_the_build(self):
+        files, saved = build(), decide.recall_facts
+        try:
+            def recall_facts(batch, decay=None):
+                facts = saved(batch, decay)
+                # Only a moved thin_rolloff writes a fact other than a state.
+                if decay is not None and dict(decay.params)["thin_rolloff"] != ("integer", 1):
+                    facts = facts + [["unknown_terms"]]
+                return facts
+            decide.recall_facts = recall_facts
+            with self.assertRaises(gen.Failed):
+                gen.window_moves(files)
+        finally:
+            decide.recall_facts = saved
 
     def test_v9_is_v1(self):
         cases = {c["name"]: c for c in build()["evidence.json"]["cases"]}
@@ -1039,6 +1126,18 @@ class GeneratorTest(unittest.TestCase):
                                                         "| `overturn:second-tainted` | N3-first |"),
             "a links part dropped": ("| `rule:retire-after-move` | N5 | none |\n", ""),
             "the links part table missing": ("| Links part |", "| Links piece |"),
+            "a set's count changed": ("| standing | `pneuma-rules-standing/0` | 4 | 2 | 1 | 0 | 2 | none | W9 |",
+                                      "| standing | `pneuma-rules-standing/0` | 4 | 2 | 1 | 1 | 2 | none | W9 |"),
+            "a set's parameter dropped": ("`sound_parts`, `text_parts` | P10 |", "`text_parts` | P10 |"),
+            "a set dropped": ("| decay | `pneuma-rules-decay/0` |", "| decays | `pneuma-rules-decay/0` |"),
+            "the set table missing": ("| Set | Id |", "| Rule set | Id |"),
+            "a window's shipped value changed": ("| `fade_out` | 3 | 2 | L4-two-ticks |",
+                                                 "| `fade_out` | 4 | 2 | L4-two-ticks |"),
+            "a case the move does not change": ("| `thin_rolloff` | 1 | 0 | L2-age-0 |",
+                                                "| `thin_rolloff` | 1 | 0 | L2 |"),
+            "a move the cases do not make": ("| `disputed_expiry` | 2 | 1 | L3-age-1 |",
+                                             "| `disputed_expiry` | 2 | 0 | L3-age-1 |"),
+            "the decay window table missing": ("| Decay window |", "| Decay param |"),
         }
         for what, (old, new) in plants.items():
             with self.subTest(what):
