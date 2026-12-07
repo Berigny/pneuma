@@ -115,6 +115,7 @@ def citations(reply, without=None):
     on = {r for r in CITATION_RULES if r != without}
     digits = LOWER_HEX if "lowercase-hex" in on else ANY_HEX
     out = []
+    seen = set()  # beside the list, so many distinct ids cost no more than a pass
     at = reply.find(CITATION_PREFIX)
     while at >= 0:
         nxt = reply.find(CITATION_PREFIX, at + len(CITATION_PREFIX))
@@ -127,8 +128,9 @@ def citations(reply, without=None):
         if "ends-after-the-id" in on and after in ASCII_LETTERS_DIGITS:
             ok = False
         cited = "sha256:" + hexed
-        if ok and not ("once-each" in on and cited in out):
+        if ok and not ("once-each" in on and cited in seen):
             out.append(cited)
+            seen.add(cited)
         at = nxt
     return out
 

@@ -11,7 +11,7 @@
 //! - the text view of text parts is their join by LF, and of a JSON array
 //!   of strings, however written, its strings joined by LF;
 //! - citations are lowercase ids, each once, in the order of first
-//!   citation.
+//!   citation, and a reply of many distinct citations reads in moments.
 
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
@@ -247,5 +247,27 @@ proptest! {
             prop_assert!(id[7..].bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')));
         }
         prop_assert_eq!(got, want);
+    }
+}
+
+/// A reply holds 100,000 distinct citations, each written twice: each is
+/// cited once, in order. The reader checks a repeat against an ordered set
+/// of the ids found, so this takes moments; a search of the list found so
+/// far took minutes (section 3.1).
+#[test]
+fn many_distinct_citations_each_once() {
+    const N: u64 = 100_000;
+    // Multiplying by an odd number is one to one on u64, so the ids differ.
+    let id = |i: u64| format!("{:064x}", i.wrapping_mul(0x9e37_79b9_7f4a_7c15));
+    let mut reply = String::new();
+    for _ in 0..2 {
+        for i in 0..N {
+            writeln!(reply, "see {CITATION_PREFIX}{}", id(i)).unwrap();
+        }
+    }
+    let got = citations(&reply);
+    assert_eq!(got.len(), 100_000);
+    for (i, cited) in (0..N).zip(&got) {
+        assert_eq!(cited, &format!("sha256:{}", id(i)));
     }
 }

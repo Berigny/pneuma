@@ -1,6 +1,8 @@
 //! Citations by id (contract section 3): design 5's `record://<id>`, with a
 //! record's id as CER writes it, `sha256:` and 64 lowercase hex digits.
 
+use std::collections::BTreeSet;
+
 /// What a citation starts with: the scheme, then the id's `sha256:`.
 pub const CITATION_PREFIX: &str = "record://sha256:";
 
@@ -67,6 +69,10 @@ fn find(reply: &str, skip: Option<CitationRule>) -> Vec<String> {
     let on = |rule: CitationRule| skip != Some(rule);
     let bytes = reply.as_bytes();
     let mut out: Vec<String> = Vec::new();
+    // The digits of each id found, so that a reply's distinct citations are
+    // checked against an ordered set, not the whole list: a reply is input
+    // and may hold many. The order still comes from `out`.
+    let mut seen: BTreeSet<&[u8]> = BTreeSet::new();
     for (at, _) in reply.match_indices(CITATION_PREFIX) {
         let before = at.checked_sub(1).and_then(|i| bytes.get(i)).copied();
         if on(CitationRule::SchemeStartsHere) && before.is_some_and(is_scheme_byte) {
@@ -91,13 +97,12 @@ fn find(reply: &str, skip: Option<CitationRule>) -> Vec<String> {
         if on(CitationRule::EndsAfterTheId) && after.is_some_and(|b| b.is_ascii_alphanumeric()) {
             continue;
         }
-        // The digits are ASCII, so `start` and `end` lie on character
-        // boundaries.
-        let id = format!("sha256:{}", &reply[start..end]);
-        if on(CitationRule::OnceEach) && out.contains(&id) {
+        if on(CitationRule::OnceEach) && !seen.insert(digits) {
             continue;
         }
-        out.push(id);
+        // The digits are ASCII, so `start` and `end` lie on character
+        // boundaries.
+        out.push(format!("sha256:{}", &reply[start..end]));
     }
     out
 }

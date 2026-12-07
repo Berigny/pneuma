@@ -106,9 +106,12 @@ A reply cites a record by `record://<id>` (design 5), and a record's id is `sha2
 
 The scheme and `sha256:` are matched as written, in lowercase. Anything else may stand around a citation: punctuation, other scripts, a path after it. Whether a cited record verifies is a fact the caller supplies (foundation 3.3); a citation by id alone gives a link only, and the evidence set decides what counts (design 9).
 
+A reply is input and may hold many citations, so `citations` checks a repeat against an ordered set of the ids it has found, beside the list that keeps their order: its work grows as n log n in the number of distinct ids, not as their square.
+
 ### 3.2 Tests
 
 - **Every case.** `vectors::every_citation_case`: U12-U14 through `citations` and `citations_without`.
+- **Many ids.** `props::many_distinct_citations_each_once`: 100,000 distinct citations, each written twice, are each cited once, in order, in under a second.
 
 ## 4. The text view
 
