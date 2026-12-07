@@ -63,9 +63,20 @@ The recall set (section 6):
                                   run
     decide_recall(batch)          all three at once
 
+The links set (section 7):
+
+    shared_depth(a, b)            the shared-category depth of two places
+    links_facts(batch)            the facts the links set reads for one
+                                  idle-pass batch, a moved link in force
+                                  proposed again
+    links_decision(cs, b, r)      each pair's state with the ids that decided
+                                  it, read from a run
+    decide_links(batch)           all three at once
+
 Every check is explicit, never `assert`, so `python3 -O` keeps them.
 """
 
+import itertools
 import re
 from dataclasses import replace
 
@@ -1486,4 +1497,301 @@ def decide_recall(batch, cs=None, why_not=()):
     if why_not:
         out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
     out["decision"] = recall_decision(cs, batch, r)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 7. The links set
+
+
+LINKS_BATCH = ("read_seq", "records", "links", "moves", "proposed", "uses", "joint_uses", "taints")
+LINKS_RECORD = ("id", "seq", "kind", "place", "session")
+# A link event's state, as the profile's `link` kind names it.
+LINK_EVENTS = ("confirmed", "proposed", "retired")
+# A pair's state after a links run (section 7.4), in the order of the
+# contract's table.
+LINK_STATES = ("confirmed", "refused", "proposed", "retired")
+# The shared-category depth from which two places share a kind: their block
+# and their first kind slot (design 5, "Confirming links"; design 7).
+KIND_DEPTH = 2
+
+
+def shared_depth(a, b):
+    """The shared-category depth of two places (design 7): for two different
+    paths, the number of leading slots they share, 0 or 1 or 2; for one
+    path, all the slots it has. Each place is a category as place.md writes
+    it, never the core."""
+    x, y = place.parse_place(a), place.parse_place(b)
+    if x == y:
+        return len(x)
+    n = 0
+    for p, q in zip(x, y):
+        if p != q:
+            break
+        n += 1
+    return n
+
+
+def _read_links(batch):
+    """The batch, checked (section 7.1): (records by id, the latest link
+    event of each pair, moves, proposed pairs, uses, joint uses, taints),
+    each pair (lower, higher) by the bytes of the ids. Raises BuildError
+    with every problem, in reading order: the batch's members in
+    LINKS_BATCH's order, each list in its order, and within each object its
+    unknown members, then its missing ones, then each member's own problems
+    in the contract's order, a problem that compares two entries coming
+    after both."""
+    sources = tool_kinds(_evidence_set()) + [RECEIVED]
+    problems = []
+    if not _members(problems, batch, LINKS_BATCH, (), ""):
+        raise BuildError(problems)
+
+    def member(value, name, at, read):
+        return read(value[name], at + pointer(name)) if name in value else None
+
+    read = member(batch, "read_seq", "", lambda v, at: seq_of(problems, v, at))
+    ids, seqs = set(), set()
+
+    def new_id(value, at):
+        rid = record_id(problems, value, at)
+        if rid is None:
+            return None
+        if rid in ids:
+            problems.append(("repeated-id", at))
+            return None
+        ids.add(rid)
+        return rid
+
+    def new_seq(value, at):
+        s = seq_of(problems, value, at)
+        if s is None:
+            return None
+        if s in seqs:
+            problems.append(("repeated-seq", at))
+        if read is not None and s > read:
+            problems.append(("after-read", at))
+        seqs.add(s)
+        return s
+
+    def one_of(choices):
+        def read_one(value, at):
+            if isinstance(value, str) and value in choices:
+                return value
+            problems.append(("bad-input", at))
+            return None
+        return read_one
+
+    records = {}
+    for i, rec in enumerate(_list(problems, batch.get("records", []), "/records")):
+        at = pointer("records", i)
+        kind = rec.get("kind") if isinstance(rec, dict) else None
+        optional = () if kind == "turn" else LINKS_RECORD[4:]
+        required = tuple(m for m in LINKS_RECORD if m not in optional)
+        if not _members(problems, rec, required, optional, at):
+            continue
+        rid = member(rec, "id", at, new_id)
+        seq = member(rec, "seq", at, new_seq)
+        kind = member(rec, "kind", at, one_of(KINDS))
+        where = member(rec, "place", at, lambda v, w: a_place(problems, v, w))
+        session = member(rec, "session", at, lambda v, w: session_key(problems, v, w))
+        if rid is not None:
+            records[rid] = {"seq": seq, "kind": kind, "place": where, "session": session}
+
+    def known(value, at):
+        rid = record_id(problems, value, at)
+        if rid is not None and rid not in records:
+            problems.append(("unknown-record", at))
+            return None
+        return rid
+
+    def a_pair(value, at):
+        """Two records of the batch in either order, as (lower, higher), or
+        None."""
+        if not isinstance(value, list) or len(value) != 2:
+            problems.append(("bad-input", at))
+            return None
+        x, y = (known(v, at + pointer(j)) for j, v in enumerate(value))
+        if None in (x, y):
+            return None
+        if x == y:
+            problems.append(("bad-input", at + "/1"))
+            return None
+        return (x, y) if x < y else (y, x)
+
+    links = {}
+    for i, e in enumerate(_list(problems, batch.get("links", []), "/links")):
+        at = pointer("links", i)
+        if not _members(problems, e, ("records", "seq", "state"), (), at):
+            continue
+        pair = member(e, "records", at, a_pair)
+        seq = member(e, "seq", at, new_seq)
+        state = member(e, "state", at, one_of(LINK_EVENTS))
+        if pair is not None and pair in links:
+            problems.append(("bad-input", at + "/records"))
+            continue
+        if None not in (pair, seq, state):
+            links[pair] = (seq, state)
+    moves = []
+    for i, m in enumerate(_list(problems, batch.get("moves", []), "/moves")):
+        at = pointer("moves", i)
+        if not _members(problems, m, ("record", "seq"), (), at):
+            continue
+        r = member(m, "record", at, known)
+        seq = member(m, "seq", at, new_seq)
+        if None not in (r, seq):
+            moves.append((r, seq))
+    proposed = []
+    for i, p in enumerate(_list(problems, batch.get("proposed", []), "/proposed")):
+        at = pointer("proposed", i)
+        pair = a_pair(p, at)
+        if pair is None:
+            continue
+        if pair in proposed or links.get(pair, (None, None))[1] == "confirmed":
+            # Proposed twice, or a link in force: the builder proposes a
+            # moved link in force again itself (section 7.2).
+            problems.append(("bad-input", at))
+            continue
+        proposed.append(pair)
+    uses = []
+    for i, u in enumerate(_list(problems, batch.get("uses", []), "/uses")):
+        at = pointer("uses", i)
+        if not _members(problems, u, ("reply", "record"), (), at):
+            continue
+        x = member(u, "reply", at, known)
+        y = member(u, "record", at, known)
+        if x is not None and x == y:
+            problems.append(("bad-input", at + "/record"))
+            continue
+        if None in (x, y):
+            continue
+        if (x, y) in uses:
+            problems.append(("bad-input", at))
+            continue
+        uses.append((x, y))
+    joint = []
+    for i, j in enumerate(_list(problems, batch.get("joint_uses", []), "/joint_uses")):
+        at = pointer("joint_uses", i)
+        if not _members(problems, j, ("seq", "records"), (), at):
+            continue
+        member(j, "seq", at, new_seq)
+        if "records" not in j:
+            continue
+        group = []
+        for k, x in enumerate(_list(problems, j["records"], at + "/records")):
+            got = known(x, at + pointer("records", k))
+            if got is None:
+                continue
+            if got in group:
+                problems.append(("bad-input", at + pointer("records", k)))
+                continue
+            group.append(got)
+        if isinstance(j["records"], list) and len(j["records"]) < 2:
+            problems.append(("bad-input", at + "/records"))
+        joint.append(group)
+    taints = []
+    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
+        at = pointer("taints", i)
+        if not _members(problems, t, ("session", "seq", "source"), (), at):
+            continue
+        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
+        seq = member(t, "seq", at, new_seq)
+        member(t, "source", at, one_of(sources))
+        if None not in (s, seq):
+            taints.append((s, seq))
+    if problems:
+        raise BuildError(problems)
+    return records, links, moves, proposed, uses, joint, taints
+
+
+def _moved(links, moves):
+    """The pairs one of whose records moved after the pair's latest link
+    event, whatever its state."""
+    return {pair for pair, (seq, _) in links.items() if any(r in pair and s > seq for r, s in moves)}
+
+
+def _proposals(links, moves, proposed):
+    """The pairs a run decides (section 7.2): those plain code proposed, and
+    each link in force one of whose records moved since it was confirmed,
+    proposed again with its current facts (reason.md, reading 51)."""
+    again = {pair for pair in _moved(links, moves) if links[pair][1] == "confirmed"}
+    return sorted(set(proposed) | again)
+
+
+def links_facts(batch):
+    """The facts the links set reads for one idle-pass batch (section 7.2),
+    sorted, each pair with the lower record id first: the pairs proposed,
+    the verified uses, joint uses and shared kinds between records, the
+    links in force and the pairs that moved, taint and the author. Raises
+    BuildError."""
+    records, links, moves, proposed, uses, joint, taints = _read_links(batch)
+    facts = set()
+    for rid, rec in records.items():
+        if rec["kind"] in MODEL_KINDS:
+            facts.add(("model_written", rid))
+        if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
+            facts.add(("tainted", rid))
+    for a, b in itertools.combinations(sorted(records), 2):
+        if shared_depth(records[a]["place"], records[b]["place"]) >= KIND_DEPTH:
+            facts.add(("shared_kind", a, b))
+    for pair in _proposals(links, moves, proposed):
+        facts.add(("proposed",) + pair)
+    for pair, (_, state) in links.items():
+        if state == "confirmed":
+            facts.add(("in_force",) + pair)
+    for pair in _moved(links, moves):
+        facts.add(("moved",) + pair)
+    for x, y in uses:
+        facts.add(("verified_between",) + tuple(sorted((x, y))) + (x,))
+    for group in joint:
+        for pair in itertools.combinations(sorted(group), 2):
+            facts.add(("joint_use",) + pair)
+    return [list(a) for a in sorted(facts)]
+
+
+def link_state(r, pair):
+    """A pair's state (section 7.4): confirmed, by the rules whose
+    candidates held, when the run holds confirmed(a, b); retired, by the
+    rule that held, when it holds retired(a, b); else refused, by every
+    overturn condition that matched, when every candidate of a confirming
+    rule was overturned; else proposed, no rule having formed a
+    candidate."""
+    held = set(r.held())
+    found = {}
+    for st in r.trace:
+        for c in st["candidates"]:
+            if c["head"][1:] == list(pair):
+                found.setdefault(c["head"][0], []).append(c)
+    for head, state in (("confirmed", "confirmed"), ("retired", "retired")):
+        if (head,) + tuple(pair) in held:
+            return {"state": state, "by": sorted({c["rule"] for c in found[head] if c["fate"] == "held"})}
+    if found.get("retired"):
+        raise ValueError(f"the links set left retired{pair} unheld")
+    tried = found.get("confirmed", [])
+    if any(c["fate"] != "overturned" for c in tried):
+        raise ValueError(f"the links set left confirmed{pair} {[c['fate'] for c in tried]}")
+    if tried:
+        return {"state": "refused", "by": sorted({o for c in tried for o in c["overturned_by"]})}
+    return {"state": "proposed", "by": []}
+
+
+def links_decision(cs, batch, r):
+    """What a links run decides (section 7.3): for each pair it decides, by
+    pair, its state and the ids that decided it."""
+    _, links, moves, proposed, _, _, _ = _read_links(batch)
+    return {"set": {"id": cs.id, "hash": cs.hash},
+            "links": [dict({"pair": list(pair)}, **link_state(r, pair))
+                      for pair in _proposals(links, moves, proposed)]}
+
+
+def decide_links(batch, cs=None, why_not=()):
+    """The facts, the run and why-not answers, and the decision, for one
+    idle-pass batch of the links set. Raises BuildError, or reason.RunError
+    for a run that concludes nothing."""
+    cs = cs or compiled("links")
+    facts = links_facts(batch)
+    r = reason.run(cs, facts)
+    out = {"facts": facts, "run": r.to_json()}
+    if why_not:
+        out["why_not"] = [reason.why_not(r, rule, head) for rule, head in why_not]
+    out["decision"] = links_decision(cs, batch, r)
     return out

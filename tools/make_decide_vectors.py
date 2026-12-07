@@ -4,30 +4,35 @@ The contract is the source; tools/ref/decide.py is its reference in Python,
 standard library only, over the reference engine tools/ref/reason.py and the
 shipped sets under rules/. Foundation step F3.3a writes place.json, the
 place set's cases, F3.3b evidence.json, the evidence set's, F3.3c
-standing.json, the standing set's, and F3.3d recall.json, the recall set's.
-Before anything is written this script asserts, for every case, the decision
-the contract claims: for the place set, each record's place in force with
-its source and claim, the "also" entries in force with their act and source,
-and each claim's state with the ids that decided it, a record's stored
-default coming from the place set's type list; for the evidence set, each
-use's and copy's outcome with the ids that decided it, and the items each
-record gains; for the standing set, each supersession's and contradiction's
-state with the ids that decided it, each record's standing and the final
-grades it gives through the grades reference; for the recall set, each
-record's result with the skip reasons that decided it, the abstain reason
-and every reason that applied, in the set's order; and for all four, every
-atom the run holds and every why-not answer. It asserts that every order of
-every list of a batch, a reversal and seeded orders of every list of the set
-give the same facts, run, answers and decision; that removing any one part
-of a set changes some case, judged on its repair when the checker refuses
-the removal; that every refusal code of the builders is some case's; that a
+standing.json, the standing set's, F3.3d recall.json, the recall set's, and
+F3.3e links.json, the links set's. Before anything is written this script
+asserts, for every case, the decision the contract claims: for the place
+set, each record's place in force with its source and claim, the "also"
+entries in force with their act and source, and each claim's state with the
+ids that decided it, a record's stored default coming from the place set's
+type list; for the evidence set, each use's and copy's outcome with the ids
+that decided it, and the items each record gains; for the standing set,
+each supersession's and contradiction's state with the ids that decided it,
+each record's standing and the final grades it gives through the grades
+reference; for the recall set, each record's result with the skip reasons
+that decided it, the abstain reason and every reason that applied, in the
+set's order; for the links set, each pair's state with the ids that decided
+it, every pair written lower id first; and for all five, every atom the run
+holds and every why-not answer. It asserts that every order of every list
+of a batch, a reversal and seeded orders of every list of the set give the
+same facts, run, answers and decision; that removing any one part of a set
+changes some case, judged on its repair when the checker refuses the
+removal; that every refusal code of the builders is some case's; that a
 changed taint_sources list changes the evidence set's hash and the taint
 events capture writes; that the standing builder's thin(t) is the grades
 generator's under each reading of question 5's sixth, with the cases a
 stricter one changes; that no recall decision reads the match or verify
-result of a record that is not an eligible match; and that each abstain
-order written as the recall set's outranking pairs gives its own hash and
-puts the reasons in that order.
+result of a record that is not an eligible match; that each abstain order
+written as the recall set's outranking pairs gives its own hash and puts
+the reasons in that order; and that the links builder's shared depth is the
+codes-and-walks spike's, that no two first-slice places share a kind, and
+that every links case with its places cut to their blocks writes no shared
+kind and forms no candidate of the shared-kind rule.
 
     python3 tools/make_decide_vectors.py           write the files
     python3 tools/make_decide_vectors.py --check   fail if a fresh run differs
@@ -43,8 +48,10 @@ import random
 import sys
 from dataclasses import replace
 
+import make_codes_walks_vectors as walks
 import make_grades_vectors as grades_gen
 from ref import decide, grades, reason, run
+from ref import place as place_ref
 from ref.cases import cells
 
 ABOUT = "docs/contracts/decide.md"
@@ -2199,6 +2206,447 @@ def build_recall():
 
 
 # ---------------------------------------------------------------------------
+# The links set's cases (section 7)
+
+LINKS_SET = decide.load("links")
+# Records of one idle-pass batch, a before b before c before d before e by
+# the bytes of their ids, as the fixture F1.5 wrote had them, each a turn of
+# its own session at its own seq unless a case says otherwise; and f, which
+# no batch holds.
+LA, LB, LC, LD, LE, LF = (rid(b) for b in ("3a", "3b", "3c", "3d", "3e", "3f"))
+LINK_SESSIONS = {LA: S1, LB: S2, LC: S3, LD: S4, LE: S1}
+LINK_SEQS = {LA: 10, LB: 11, LC: 12, LD: 13, LE: 14}
+# Places: Text, a mode, and synthetic kind paths, which no first-slice
+# record has (design 7). KP1, KP2 and KP3 lie in block 12, KP1 and KP2
+# sharing the kind b12-s3 and KP3 another; KP4 and KP5 share the kind
+# b14-s2.
+TEXT_PLACE = "b1"
+KP1, KP2, KP3, KP4, KP5 = "b12-s3", "b12-s3-s5", "b12-s4", "b14-s2", "b14-s2-s1"
+
+
+def nr(r, where=TEXT_PLACE, kind="turn", seq=None):
+    """A record of the batch: a turn of its own session, or a record a model
+    writes, of no session, at its place in force."""
+    out = {"id": r, "seq": str(LINK_SEQS[r] if seq is None else seq), "kind": kind, "place": where}
+    if kind == "turn":
+        out["session"] = LINK_SESSIONS[r]
+    return out
+
+
+def n_note(r, where=TEXT_PLACE):
+    return nr(r, where, kind="note")
+
+
+def link_event(pair, seq, state="confirmed"):
+    """The log's latest link event of a pair."""
+    return {"records": list(pair), "seq": str(seq), "state": state}
+
+
+def move(r, seq):
+    return {"record": r, "seq": str(seq)}
+
+
+def cites(x, y):
+    """A verified use: x quotes or cites y by id, and y verifies."""
+    return {"reply": x, "record": y}
+
+
+def attach(seq, *rs):
+    """The person's act that attaches every one of the records to one
+    prompt."""
+    return {"seq": str(seq), "records": list(rs)}
+
+
+def ln_batch(records, proposed=(), links=(), moves=(), uses=(), joint_uses=(), taints=(), read_seq=None):
+    """A batch of its own copies of the records and entries given."""
+    seqs = [int(x["seq"]) for x in list(records) + list(links) + list(moves) + list(joint_uses) + list(taints)]
+    return copy.deepcopy({"read_seq": str(read_seq if read_seq is not None else max(seqs, default=0) + 1),
+                          "records": list(records), "links": list(links), "moves": list(moves),
+                          "proposed": [list(p) for p in proposed], "uses": list(uses),
+                          "joint_uses": list(joint_uses), "taints": list(taints)})
+
+
+AB = (LA, LB)
+IN_FORCE = link_event(AB, 20)
+
+
+def by_rules(*rules):
+    return ("confirmed", list(rules))
+
+
+QUOTE, JOINT, KIND = (by_rules(f"confirm-by-{x}") for x in ("quote", "joint-use", "shared-kind"))
+RETIRED = ("retired", ["retire-after-move"])
+STAYS_PROPOSED = ("proposed", [])
+
+
+def link_refused(*by):
+    return ("refused", list(by))
+
+
+def confirmed_head(pair):
+    return ["confirmed", *pair]
+
+
+def retired_head(pair):
+    return ["retired", *pair]
+
+
+# Each case: name, what it shows, its batch, its why-not queries with their
+# answers, and each pair the run decides with its state and the ids that
+# decided it. Ids: a to e records of the batch, a before b before c before
+# d before e; every place Text unless a row names a kind path.
+LINKS_CASES = [
+    ("N1", "confirmed by a verified quote between the pair",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)]), [], {AB: QUOTE}),
+    ("N1-second", "the higher id quotes the lower: the pair is still written lower id first, and confirmed",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LB, LA)]), [], {AB: QUOTE}),
+    ("N2", "confirmed by the person's joint use",
+     ln_batch([nr(LA), nr(LB)], [AB], joint_uses=[attach(40, LA, LB)]), [], {AB: JOINT}),
+    ("N2-beside-note", "the person's joint use confirms a pair in a batch that also holds a model-written note: "
+     "the note refuses nothing of it",
+     ln_batch([nr(LA), nr(LB), n_note(LC)], [AB], joint_uses=[attach(40, LA, LB)]), [], {AB: JOINT}),
+    ("N2-three", "the person attaches three records to one prompt: a joint use of each pair, and only the "
+     "proposed pair is confirmed",
+     ln_batch([nr(LA), nr(LB), nr(LC)], [AB], joint_uses=[attach(40, LC, LA, LB)]), [], {AB: JOINT}),
+    ("N3-first", "the first record is tainted: not confirmed",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)], taints=[taint(S1, 5)]),
+     [("confirm-by-quote", confirmed_head(AB), "refused", [("overturned", ["first-tainted"])])],
+     {AB: link_refused("first-tainted")}),
+    ("N3-second", "the second record is tainted: not confirmed",
+     ln_batch([nr(LA), nr(LB)], [AB], joint_uses=[attach(40, LA, LB)], taints=[taint(S2, 5)]),
+     [("confirm-by-joint-use", confirmed_head(AB), "refused", [("overturned", ["second-tainted"])])],
+     {AB: link_refused("second-tainted")}),
+    ("N3-first-joint", "the first record is tainted: the person's joint use confirms nothing either",
+     ln_batch([nr(LA), nr(LB)], [AB], joint_uses=[attach(40, LA, LB)], taints=[taint(S1, 5)]),
+     [("confirm-by-joint-use", confirmed_head(AB), "refused", [("overturned", ["first-tainted"])])],
+     {AB: link_refused("first-tainted")}),
+    ("N3-second-quote", "the second record is tainted: a verified quote confirms nothing either",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)], taints=[taint(S2, 5)]),
+     [("confirm-by-quote", confirmed_head(AB), "refused", [("overturned", ["second-tainted"])])],
+     {AB: link_refused("second-tainted")}),
+    ("N3-kind-first", "the first record is tainted: a shared kind confirms nothing either",
+     ln_batch([nr(LA, KP1), nr(LB, KP2)], [AB], taints=[taint(S1, 5)]),
+     [("confirm-by-shared-kind", confirmed_head(AB), "refused", [("overturned", ["first-tainted"])])],
+     {AB: link_refused("first-tainted")}),
+    ("N3-kind-second", "the second record is tainted: a shared kind confirms nothing either",
+     ln_batch([nr(LA, KP1), nr(LB, KP2)], [AB], taints=[taint(S2, 5)]),
+     [("confirm-by-shared-kind", confirmed_head(AB), "refused", [("overturned", ["second-tainted"])])],
+     {AB: link_refused("second-tainted")}),
+    ("N3-both", "both records are tainted, and the person's joint use and a quote between them: every candidate "
+     "refused by both",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)], joint_uses=[attach(40, LA, LB)],
+              taints=[taint(S1, 5), taint(S2, 6)]),
+     [("confirm-by-joint-use", confirmed_head(AB), "refused",
+       [("overturned", ["first-tainted", "second-tainted"])])],
+     {AB: link_refused("first-tainted", "second-tainted")}),
+    ("N3-after", "the first record's session fetches a web page after it: not tainted, and confirmed",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)], taints=[taint(S1, 15)]), [], {AB: QUOTE}),
+    ("N3-other-session", "another session fetches a web page: neither record tainted, and confirmed",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)], taints=[taint(S3, 5)]), [], {AB: QUOTE}),
+    ("N3-received", "the first record's session received a tainted record: not confirmed",
+     ln_batch([nr(LA), nr(LB)], [AB], uses=[cites(LA, LB)], taints=[taint(S1, 5, "received")]),
+     [("confirm-by-quote", confirmed_head(AB), "refused", [("overturned", ["first-tainted"])])],
+     {AB: link_refused("first-tainted")}),
+    ("N3-model-written", "a model-written note cites the other record of a proposed pair: not confirmed, and the "
+     "cited record gains nothing",
+     ln_batch([n_note(LA), nr(LB)], [AB], uses=[cites(LA, LB)]),
+     [("confirm-by-quote", confirmed_head(AB), "refused", [("overturned", ["model-written-citation"])])],
+     {AB: link_refused("model-written-citation")}),
+    ("N3-model-written-cited", "the same pair, and a captured reply quotes the note: that quote confirms the link",
+     ln_batch([n_note(LA), nr(LB)], [AB], uses=[cites(LA, LB), cites(LB, LA)]), [], {AB: QUOTE}),
+    ("N4", "a proposal with no confirming fact stays proposed, and why not names the missing fact",
+     ln_batch([nr(LA), nr(LB)], [AB]),
+     [("confirm-by-quote", confirmed_head(AB), "missing", [["verified_between", LA, LB, "?c"]]),
+      ("confirm-by-joint-use", confirmed_head(AB), "missing", [["joint_use", LA, LB]]),
+      ("confirm-by-shared-kind", confirmed_head(AB), "missing", [["shared_kind", LA, LB]])],
+     {AB: STAYS_PROPOSED}),
+    ("N4-unproposed", "confirming facts for a pair nobody proposed: no link",
+     ln_batch([nr(LA, KP1), nr(LB, KP2)], uses=[cites(LA, LB)], joint_uses=[attach(40, LA, LB)]),
+     [("confirm-by-quote", confirmed_head(AB), "missing", [["proposed", LA, LB]])], {}),
+    ("N4-other-proposed", "every confirming fact for a pair nobody proposed, beside a proposed pair that shares its "
+     "second record and one that shares its first: no link",
+     ln_batch([nr(LA), nr(LB, KP1), nr(LC, KP2), nr(LD)], [(LA, LC), (LB, LD)], uses=[cites(LB, LC)],
+              joint_uses=[attach(40, LB, LC)]),
+     [("confirm-by-joint-use", confirmed_head((LB, LC)), "missing", [["proposed", LB, LC]]),
+      ("confirm-by-shared-kind", confirmed_head((LB, LC)), "missing", [["proposed", LB, LC]])],
+     {(LA, LC): STAYS_PROPOSED, (LB, LD): STAYS_PROPOSED}),
+    ("N4-proposed-before", "the log proposed the pair before, a record moved since, and plain code proposes it "
+     "again: no link was in force, so nothing retires, and it stays proposed",
+     ln_batch([nr(LA), nr(LB)], [AB], links=[link_event(AB, 20, "proposed")], moves=[move(LA, 30)]),
+     [("retire-after-move", retired_head(AB), "missing", [["in_force", LA, LB]])], {AB: STAYS_PROPOSED}),
+    ("N5", "a link in force is retired after one of its records moves: a moved from the kind it shared with b",
+     ln_batch([nr(LA), nr(LB, KP2)], links=[IN_FORCE], moves=[move(LA, 30)]),
+     [("confirm-by-shared-kind", confirmed_head(AB), "missing", [["shared_kind", LA, LB]])], {AB: RETIRED}),
+    ("N5-second", "the other record moves: retired too",
+     ln_batch([nr(LA, KP1), nr(LB)], links=[IN_FORCE], moves=[move(LB, 30)]), [], {AB: RETIRED}),
+    ("N5-one-of-two", "a record moves between the confirmations of its two links: only the earlier link moved "
+     "since, and only it retires",
+     ln_batch([nr(LA), nr(LB), nr(LC)], links=[link_event((LA, LC), 20), link_event(AB, 25)], moves=[move(LA, 22)]),
+     [("retire-after-move", retired_head(AB), "missing", [["moved", LA, LB]])], {(LA, LC): RETIRED}),
+    ("N5-unmoved", "a link in force whose records did not move is not retired",
+     ln_batch([nr(LA), nr(LB)], links=[IN_FORCE]),
+     [("retire-after-move", retired_head(AB), "missing", [["moved", LA, LB]])], {}),
+    ("N5-moved-before", "a record moved before the link was confirmed: not moved since, so not retired",
+     ln_batch([nr(LA), nr(LB)], links=[IN_FORCE], moves=[move(LA, 15)]),
+     [("retire-after-move", retired_head(AB), "missing", [["moved", LA, LB]])], {}),
+    ("N5-retired", "a pair that moves again after its link was retired: nothing left to retire",
+     ln_batch([nr(LA), nr(LB)], links=[link_event(AB, 20, "retired")], moves=[move(LA, 30)]),
+     [("retire-after-move", retired_head(AB), "missing", [["in_force", LA, LB]])], {}),
+    ("N5-quote", "a moved pair a verified quote still confirms stays",
+     ln_batch([nr(LA), nr(LB)], links=[IN_FORCE], moves=[move(LA, 30)], uses=[cites(LA, LB)]),
+     [("retire-after-move", retired_head(AB), "refused", [("outranked", ["confirm-by-quote"])])], {AB: QUOTE}),
+    ("N5-joint-use", "a moved pair the person's joint use still confirms stays",
+     ln_batch([nr(LA), nr(LB)], links=[IN_FORCE], moves=[move(LA, 30)], joint_uses=[attach(40, LA, LB)]),
+     [("retire-after-move", retired_head(AB), "refused", [("outranked", ["confirm-by-joint-use"])])],
+     {AB: JOINT}),
+    ("N5-kind", "a moved pair whose new places still share a kind stays",
+     ln_batch([nr(LA, KP2), nr(LB, KP1)], links=[IN_FORCE], moves=[move(LA, 30)]),
+     [("retire-after-move", retired_head(AB), "refused", [("outranked", ["confirm-by-shared-kind"])])],
+     {AB: KIND}),
+    ("N6", "a place correction relinks: the old link retires and the new pair is confirmed",
+     ln_batch([nr(LA), nr(LB), nr(LC)], [(LA, LC)], links=[IN_FORCE], moves=[move(LA, 30)],
+              joint_uses=[attach(40, LA, LC)]),
+     [], {AB: RETIRED, (LA, LC): JOINT}),
+    ("N6-kind", "a place correction moves a from the kind b12-s3, which it shared with b, to b14-s2, which it "
+     "shares with c: the old link retires and the new pair is confirmed by its kind",
+     ln_batch([nr(LA, KP4), nr(LB, KP1), nr(LC, KP5)], [(LA, LC)], links=[IN_FORCE], moves=[move(LA, 30)]),
+     [("confirm-by-shared-kind", confirmed_head(AB), "missing", [["shared_kind", LA, LB]])],
+     {AB: RETIRED, (LA, LC): KIND}),
+    ("N6-mixed", "one idle-pass batch: the person attaches model-written note a with b, a and d share a kind, and "
+     "the link of c and d moved: both pairs confirmed and the moved link retired",
+     ln_batch([n_note(LA, KP1), nr(LB), nr(LC), nr(LD, KP2)], [AB, (LA, LD)], links=[link_event((LC, LD), 20)],
+              moves=[move(LC, 30)], joint_uses=[attach(40, LA, LB)]),
+     [], {AB: JOINT, (LA, LD): KIND, (LC, LD): RETIRED}),
+    ("N7-kind", "two records whose places share a kind on a synthetic kind path: confirmed",
+     ln_batch([nr(LA, KP1), nr(LB, KP2)], [AB]), [], {AB: KIND}),
+    ("N7-kind-beside-note", "a shared kind confirms a pair in a batch that also holds a model-written note: the "
+     "note refuses nothing of it",
+     ln_batch([nr(LA, KP1), nr(LB, KP2), n_note(LC)], [AB]), [], {AB: KIND}),
+    ("N7-same-kind", "two records at one kind path share all its slots: confirmed",
+     ln_batch([nr(LA, KP1), nr(LB, KP1)], [AB]), [], {AB: KIND}),
+    ("N7-kind-apart", "two kinds of one block share a depth of 1 only: not confirmed",
+     ln_batch([nr(LA, KP1), nr(LB, KP3)], [AB]),
+     [("confirm-by-shared-kind", confirmed_head(AB), "missing", [["shared_kind", LA, LB]])],
+     {AB: STAYS_PROPOSED}),
+    ("N7-modes", "first-slice records share at most a mode, so the builder writes no shared kind: inert",
+     ln_batch([nr(LA), nr(LB)], [AB]),
+     [("confirm-by-shared-kind", confirmed_head(AB), "missing", [["shared_kind", LA, LB]])],
+     {AB: STAYS_PROPOSED}),
+]
+
+
+# The links builder's refusals (N9): a batch with every list in use,
+# changed, and every problem each change gives, in reading order.
+def n9():
+    return ln_batch([nr(LA), nr(LB, KP1), n_note(LC, KP2), nr(LD), nr(LE)], [(LA, LC)], links=[IN_FORCE],
+                    moves=[move(LA, 30)], uses=[cites(LC, LA)], joint_uses=[attach(40, LA, LD)],
+                    taints=[taint(S2, 5)])
+
+
+def n9_changed(*edits):
+    b = n9()
+    for edit in edits:
+        edit(b)
+    return b
+
+
+def n9_every(b):
+    """Several problems in one batch, of every code."""
+    b["note"] = "x"
+    b["records"][4]["place"] = "b0"
+    b["records"].append(nr(LA, seq=13))
+    b["links"][0]["state"] = "kept"
+    b["moves"][0]["record"] = LF
+    b["proposed"].append([LC, LA])
+    b["joint_uses"][0]["seq"] = "50"
+
+
+LINKS_REFUSALS = [
+    ("N9-bad-input-member", lambda b: b["records"][0].update(note="x"), [("bad-input", "/records/0/note")]),
+    ("N9-bad-input-batch-member", lambda b: b.update(open=[]), [("bad-input", "/open")]),
+    ("N9-bad-input-no-list", lambda b: b.pop("moves"), [("bad-input", "/moves")]),
+    ("N9-bad-input-list", lambda b: b.update(links={}), [("bad-input", "/links")]),
+    ("N9-bad-input-id", lambda b: b["records"][4].update(id="sha256:AB"), [("bad-input", "/records/4/id")]),
+    ("N9-bad-input-seq", lambda b: b["records"][4].update(seq="014"), [("bad-input", "/records/4/seq")]),
+    ("N9-bad-input-kind", lambda b: b["records"][4].update(kind="reply"), [("bad-input", "/records/4/kind")]),
+    ("N9-bad-input-place-core", lambda b: b["records"][4].update(place="b0"), [("bad-input", "/records/4/place")]),
+    ("N9-bad-input-place", lambda b: b["records"][4].update(place="b12-s27"),
+     [("bad-input", "/records/4/place")]),
+    ("N9-bad-input-turn-no-session", lambda b: b["records"][4].pop("session"),
+     [("bad-input", "/records/4/session")]),
+    ("N9-bad-input-session", lambda b: b["records"][4].update(session="5E" * 16),
+     [("bad-input", "/records/4/session")]),
+    ("N9-bad-input-link-member", lambda b: b["links"][0].update(because=["moved"]),
+     [("bad-input", "/links/0/because")]),
+    ("N9-bad-input-link-one", lambda b: b["links"][0].update(records=[LA]), [("bad-input", "/links/0/records")]),
+    ("N9-bad-input-link-same", lambda b: b["links"][0].update(records=[LA, LA]),
+     [("bad-input", "/links/0/records/1")]),
+    ("N9-bad-input-link-state", lambda b: b["links"][0].update(state="kept"), [("bad-input", "/links/0/state")]),
+    ("N9-bad-input-link-repeated", lambda b: b["links"].append(link_event((LB, LA), 21, "retired")),
+     [("bad-input", "/links/1/records")]),
+    ("N9-bad-input-move-member", lambda b: b["moves"][0].pop("seq"), [("bad-input", "/moves/0/seq")]),
+    ("N9-bad-input-proposed", lambda b: b["proposed"][0].append(LD), [("bad-input", "/proposed/0")]),
+    ("N9-bad-input-proposed-same", lambda b: b["proposed"][0].__setitem__(1, LA),
+     [("bad-input", "/proposed/0/1")]),
+    ("N9-bad-input-proposed-repeated", lambda b: b["proposed"].append([LC, LA]), [("bad-input", "/proposed/1")]),
+    ("N9-bad-input-proposed-in-force", lambda b: b["proposed"].append([LB, LA]), [("bad-input", "/proposed/1")]),
+    ("N9-bad-input-use-itself", lambda b: b["uses"][0].update(record=LC), [("bad-input", "/uses/0/record")]),
+    ("N9-bad-input-use-repeated", lambda b: b["uses"].append(cites(LC, LA)), [("bad-input", "/uses/1")]),
+    ("N9-bad-input-joint-one", lambda b: b["joint_uses"][0].update(records=[LA]),
+     [("bad-input", "/joint_uses/0/records")]),
+    ("N9-bad-input-joint-twice", lambda b: b["joint_uses"][0]["records"].append(LA),
+     [("bad-input", "/joint_uses/0/records/2")]),
+    ("N9-bad-input-taint-source", lambda b: b["taints"][0].update(source="browser"),
+     [("bad-input", "/taints/0/source")]),
+    ("N9-repeated-id", lambda b: b["records"][4].update(id=LA), [("repeated-id", "/records/4/id")]),
+    ("N9-repeated-seq", lambda b: b["moves"][0].update(seq="20"), [("repeated-seq", "/moves/0/seq")]),
+    ("N9-after-read", lambda b: b.update(read_seq="39"), [("after-read", "/joint_uses/0/seq")]),
+    ("N9-unknown-record", lambda b: b["uses"][0].update(record=LF), [("unknown-record", "/uses/0/record")]),
+    ("N9-unknown-record-link", lambda b: b["links"][0].update(records=[LF, LB]),
+     [("unknown-record", "/links/0/records/0")]),
+    ("N9-unknown-record-move", lambda b: b["moves"][0].update(record=LF), [("unknown-record", "/moves/0/record")]),
+    ("N9-unknown-record-proposed", lambda b: b["proposed"][0].__setitem__(1, LF),
+     [("unknown-record", "/proposed/0/1")]),
+    ("N9-unknown-record-joint", lambda b: b["joint_uses"][0]["records"].append(LF),
+     [("unknown-record", "/joint_uses/0/records/2")]),
+    ("N9-every", n9_every, [
+        ("bad-input", "/note"),
+        ("bad-input", "/records/4/place"),
+        ("repeated-id", "/records/5/id"),
+        ("repeated-seq", "/records/5/seq"),
+        ("bad-input", "/links/0/state"),
+        ("unknown-record", "/moves/0/record"),
+        ("bad-input", "/proposed/1"),
+        ("after-read", "/joint_uses/0/seq"),
+    ]),
+]
+
+# The codes the links builder gives (section 7.1), in ERRORS order.
+LINKS_ERRORS = ("bad-input", "repeated-id", "repeated-seq", "after-read", "unknown-record")
+# The links set's predicates that name a pair in their first two arguments,
+# which the builder writes with the lower record id first (reason.md,
+# reading 67).
+PAIR_PREDICATES = sorted(p.name for p in LINKS_SET.predicates if len(p.args) >= 2)
+# The first slice's places: the 26 blocks, the modes, pairs and trios, none
+# with a kind (design 7).
+FIRST_SLICE_PLACES = [f"b{n}" for n in range(1, 27)]
+
+
+def check_links_case(name, out, why_not, states):
+    """The contract's claims for one links case: each pair's state with the
+    ids that decided it, the held atoms they give and nothing else, every
+    pair written lower id first, and the why-not answers."""
+    d = out["decision"]
+    got = {tuple(x["pair"]): (x["state"], x["by"]) for x in d["links"]}
+    require(got == {p: (s, list(by)) for p, (s, by) in states.items()}, f"{name}: links {got}")
+    want_held = {(s,) + p for p, (s, _) in states.items() if s in ("confirmed", "retired")}
+    got_held = {tuple(a) for a in out["run"]["held"]}
+    require(got_held == want_held, f"{name}: held {sorted(got_held)}")
+    require(out["run"]["undecided"] == [], f"{name}: undecided {out['run']['undecided']}")
+    heads = [head for _, head, _, _ in why_not]
+    for a in out["facts"] + out["run"]["held"] + heads:
+        require(a[0] not in PAIR_PREDICATES or a[1] < a[2], f"{name}: {a} is not written lower id first")
+    check_why_not(name, out, why_not)
+
+
+def walks_path(category):
+    """A place as the codes-and-walks spike writes its path: the block and
+    two kind slots, 0 where absent."""
+    return tuple(category) + (0,) * (3 - len(category))
+
+
+def check_depths():
+    """The builder's shared depth is the codes-and-walks spike's, the depth
+    by leading slots, over every pair of a spread of places; and no two
+    first-slice places share a kind."""
+    paths = [(b,) for b in range(1, 27)] + [(b, s) for b in (1, 12, 26) for s in (1, 3, 26)] + \
+        [(b, s, t) for b in (1, 12, 26) for s in (1, 3, 26) for t in (1, 5, 26)]
+    for x in paths:
+        for y in paths:
+            got = decide.shared_depth(place_ref.address(x), place_ref.address(y))
+            require(got == walks.shared_depth(walks_path(x), walks_path(y)), f"the depth of {x} and {y} is {got}")
+    for a in FIRST_SLICE_PLACES:
+        for b in FIRST_SLICE_PLACES:
+            require(decide.shared_depth(a, b) < decide.KIND_DEPTH, f"{a} and {b} share a kind")
+
+
+def at_blocks(b):
+    """The batch with every record's place cut to its block: the first
+    slice's places, which have no kind."""
+    again = copy.deepcopy(b)
+    for rec in again["records"]:
+        rec["place"] = place_ref.address(place_ref.parse_place(rec["place"])[:1])
+    return again
+
+
+def links_lists_of(b):
+    """Every list of a links batch whose order carries no meaning: each list
+    of the batch, each proposed pair, each link's pair and each joint use's
+    records."""
+    out = [(k,) for k in decide.LINKS_BATCH[1:]]
+    out += [("proposed", i) for i in range(len(b["proposed"]))]
+    out += [("links", i, "records") for i in range(len(b["links"]))]
+    return out + [("joint_uses", i, "records") for i in range(len(b["joint_uses"]))]
+
+
+def build_links():
+    rs = LINKS_SET
+    cs = reason.compile_set(rs)
+    require(rs.id == "pneuma-rules-links/0", f"the links set is {rs.id}")
+    require(PAIR_PREDICATES == ["confirmed", "in_force", "joint_use", "moved", "proposed", "retired",
+                                "shared_kind", "verified_between"], f"the set's pairs are {PAIR_PREDICATES}")
+    require(sorted(decide.LINK_EVENTS) == schema_enum("link@1", "inline", "state"),
+            "the link events' states are the profile's")
+    check_depths()
+    cases, built, names = [], [], set()
+    for name, _, b, why_not, states in LINKS_CASES:
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        wn = [(rule, head) for rule, head, _, _ in why_not]
+        out = decide.decide_links(b, cs, wn)
+        check_links_case(name, out, why_not, states)
+        dormant = decide.decide_links(at_blocks(b), cs)
+        require(not any(a[0] == "shared_kind" for a in dormant["facts"]), f"{name}: a shared kind at the blocks")
+        require(not any(c["rule"] == "confirm-by-shared-kind" for st in dormant["run"]["trace"]
+                        for c in st["candidates"]), f"{name}: the shared-kind rule fires at the blocks")
+        built.append((name, b, wn, out))
+        case = {"name": name, "input": {"batch": b}}
+        if why_not:
+            case["input"]["why_not"] = queries(why_not)
+        case["expect"] = out
+        cases.append(case)
+    decisions = [out["decision"] for *_, out in built]
+    for state in decide.LINK_STATES:
+        require(any(x["state"] == state for d in decisions for x in d["links"]), f"no case gives {state}")
+    for rule in ("confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"):
+        require(any(x["by"] == [rule] for d in decisions for x in d["links"]), f"no case confirms by {rule} alone")
+    for name, b, wn, out in built:
+        batch_orders(name, b, cs, wn, out, decide.decide_links, links_lists_of)
+    set_orders(rs, built, decide.decide_links, "links-set")
+    parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
+    idle = [p["part"] for p in parts if not p["changes"]]
+    require(not idle, f"removing {idle} changes no case")
+    require(len(parts) == 11, f"the links set has {len(parts)} parts")
+    cases.append({"name": "N8", "input": {"set": "links"}, "expect": {"parts": parts}})
+    codes = set()
+    for name, edit, problems in LINKS_REFUSALS:
+        b = n9_changed(edit)
+        try:
+            decide.links_facts(b)
+        except decide.BuildError as err:
+            require(err.problems == problems, f"{name}: refused with {err.problems}")
+            refused_ = err.json()
+        else:
+            raise Failed(f"{name}: not refused")
+        require(name not in names, f"{name}: named twice")
+        names.add(name)
+        codes.update(code for code, _ in problems)
+        cases.append({"name": name, "input": {"batch": b}, "expect": {"refused": refused_}})
+    require(codes == set(LINKS_ERRORS), f"the links refusals give {sorted(codes)}")
+    return envelope("section 7", cases)
+
+
+# ---------------------------------------------------------------------------
 # The contract's tables
 
 
@@ -2263,6 +2711,7 @@ def contract_problems(markdown, files):
     evidence_problems(out, markdown, cases)
     standing_problems(out, markdown, cases)
     recall_problems(out, markdown, cases)
+    links_problems(out, markdown, cases)
     return out
 
 
@@ -2431,10 +2880,48 @@ def recall_problems(out, markdown, cases):
     part_problems(out, markdown, "Recall part", cases.get("L9"), "recall")
 
 
+def links_problems(out, markdown, cases):
+    """Section 7's tables against the reference: the facts the links builder
+    writes, the pairs' states, the codes it refuses with, and each part of
+    the links set with a case its removal changes."""
+    rows = table_rows(markdown, "Links fact")
+    given = sorted(p.name for p in LINKS_SET.predicates if p.given)
+    if rows is None:
+        out.append("no table headed Links fact")
+    elif sorted(code(r[0]) for r in rows) != given:
+        out.append(f"the Links fact table lists {sorted(code(r[0]) for r in rows)}; the links set's facts are "
+                   f"{given}")
+    rows = table_rows(markdown, "Link state")
+    if rows is None:
+        out.append("no table headed Link state")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(decide.LINK_STATES):
+            out.append(f"the Link state table lists {got}; the reference's LINK_STATES is {list(decide.LINK_STATES)}")
+        for r in rows:
+            case = cases.get(code(r[-1]))
+            d = case["expect"].get("decision", {}) if case and isinstance(case.get("expect"), dict) else {}
+            if code(r[0]) not in [x["state"] for x in d.get("links", [])]:
+                out.append(f"the Link state table's {r[0]}: case {r[-1]} does not give it")
+    rows = table_rows(markdown, "Links code")
+    if rows is None:
+        out.append("no table headed Links code")
+    else:
+        got = [code(r[0]) for r in rows]
+        if got != list(LINKS_ERRORS):
+            out.append(f"the Links code table lists {got}; the links builder gives {list(LINKS_ERRORS)}")
+        for r in rows:
+            case = cases.get(code(r[-1]))
+            refused_ = case["expect"].get("refused", []) if case and isinstance(case.get("expect"), dict) else []
+            if code(r[0]) not in [x["code"] for x in refused_]:
+                out.append(f"the Links code table's {r[0]}: case {r[-1]} does not give it")
+    part_problems(out, markdown, "Links part", cases.get("N8"), "links")
+
+
 def build():
     try:
         return {"place.json": build_place(), "evidence.json": build_evidence(), "standing.json": build_standing(),
-                "recall.json": build_recall()}
+                "recall.json": build_recall(), "links.json": build_links()}
     except Failed as err:
         raise SystemExit(f"decide: {err}") from None
 

@@ -17,6 +17,9 @@ EVIDENCE = decide.load("evidence")
 STANDING = decide.load("standing")
 RECALL = decide.load("recall")
 RC1, RC2, RC3, RC4 = gen.RC[:4]
+LINKS = decide.load("links")
+LA, LB, LC, LD, LF = gen.LA, gen.LB, gen.LC, gen.LD, gen.LF
+KP1, KP2, KP3 = gen.KP1, gen.KP2, gen.KP3
 
 
 def build():
@@ -653,10 +656,149 @@ class RecallDecisionTest(unittest.TestCase):
         self.assertEqual((d["abstain"], d["reasons"]), ("no-match", ["no-match"]))
 
 
+def links_facts_of(b):
+    return {tuple(a) for a in decide.links_facts(b)}
+
+
+class LinksFactsTest(unittest.TestCase):
+    def test_each_fact_of_section_7_2(self):
+        b = gen.ln_batch([gen.nr(LA, KP1), gen.nr(LB, KP2), gen.n_note(LC), gen.nr(LD)], [(LB, LA)],
+                         links=[gen.link_event((LD, LA), 20)], moves=[gen.move(LD, 30)], uses=[gen.cites(LC, LB)],
+                         joint_uses=[gen.attach(40, LD, LA)], taints=[gen.taint(gen.S2, 5)])
+        self.assertEqual(links_facts_of(b), {
+            ("proposed", LA, LB),
+            ("proposed", LA, LD),
+            ("in_force", LA, LD),
+            ("moved", LA, LD),
+            ("verified_between", LB, LC, LC),
+            ("joint_use", LA, LD),
+            ("shared_kind", LA, LB),
+            ("tainted", LB),
+            ("model_written", LC),
+        })
+        given = {p.name for p in LINKS.predicates if p.given}
+        self.assertEqual({a[0] for a in links_facts_of(b)}, given)
+
+    def test_a_plain_proposal_writes_only_itself(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], [(LA, LB)])
+        self.assertEqual(links_facts_of(b), {("proposed", LA, LB)})
+
+    def test_every_pair_is_written_lower_id_first(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], [(LB, LA)], uses=[gen.cites(LB, LA)],
+                         joint_uses=[gen.attach(40, LB, LA)])
+        self.assertEqual(links_facts_of(b), {("proposed", LA, LB), ("verified_between", LA, LB, LB),
+                                             ("joint_use", LA, LB)})
+
+    def test_the_shared_depth(self):
+        for a, b, want in (("b1", "b1", 1), ("b1", "b2", 0), ("b12", "b12-s3", 1), (KP1, KP1, 2),
+                           (KP2, KP2, 3), (KP1, KP2, 2), (KP1, KP3, 1), ("b12-s3-s5", "b12-s3-s6", 2),
+                           ("b12-s3", "b13-s3", 0)):
+            with self.subTest(a=a, b=b):
+                self.assertEqual(decide.shared_depth(a, b), want)
+                self.assertEqual(decide.shared_depth(b, a), want)
+
+    def test_no_first_slice_place_shares_a_kind(self):
+        for a in gen.FIRST_SLICE_PLACES:
+            for b in gen.FIRST_SLICE_PLACES:
+                self.assertLess(decide.shared_depth(a, b), decide.KIND_DEPTH)
+
+    def test_a_moved_link_in_force_is_proposed_again(self):
+        for state, seq, want in (("confirmed", 30, {("proposed", LA, LB), ("in_force", LA, LB), ("moved", LA, LB)}),
+                                 ("confirmed", 15, {("in_force", LA, LB)}),
+                                 ("retired", 30, {("moved", LA, LB)}),
+                                 ("proposed", 30, {("moved", LA, LB)})):
+            with self.subTest(state=state, seq=seq):
+                b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], links=[gen.link_event((LA, LB), 20, state)],
+                                 moves=[gen.move(LA, seq)])
+                self.assertEqual(links_facts_of(b), want)
+
+    def test_a_move_moves_only_the_links_before_it(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB), gen.nr(LC)],
+                         links=[gen.link_event((LA, LC), 20), gen.link_event((LA, LB), 25)], moves=[gen.move(LA, 22)])
+        self.assertEqual({a for a in links_facts_of(b) if a[0] in ("moved", "proposed")},
+                         {("moved", LA, LC), ("proposed", LA, LC)})
+
+    def test_taint_before_the_record_only(self):
+        for session, seq, want in ((gen.S1, 5, {("tainted", LA)}), (gen.S1, 15, set()), (gen.S3, 5, set())):
+            with self.subTest(session=session, seq=seq):
+                b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], [(LA, LB)], taints=[gen.taint(session, seq)])
+                self.assertEqual({a for a in links_facts_of(b) if a[0] == "tainted"}, want)
+
+    def test_a_joint_use_gives_every_pair(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB), gen.nr(LC)], joint_uses=[gen.attach(40, LC, LA, LB)])
+        self.assertEqual(links_facts_of(b), {("joint_use", LA, LB), ("joint_use", LA, LC), ("joint_use", LB, LC)})
+
+
+class LinksRefusalTest(unittest.TestCase):
+    def test_every_code_is_some_case_s(self):
+        codes = {c for _, _, problems in gen.LINKS_REFUSALS for c, _ in problems}
+        self.assertEqual(codes, set(gen.LINKS_ERRORS))
+        self.assertLess(codes, set(decide.ERRORS))
+
+    def test_each_refusal_lists_its_problems(self):
+        for name, edit, problems in gen.LINKS_REFUSALS:
+            with self.subTest(name):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.links_facts(gen.n9_changed(edit))
+                self.assertEqual(caught.exception.problems, problems)
+
+    def test_the_base_batch_is_accepted(self):
+        self.assertTrue(decide.links_facts(gen.n9()))
+
+    def test_a_refused_batch_runs_nothing(self):
+        with self.assertRaises(decide.BuildError):
+            decide.decide_links(gen.n9_changed(lambda b: b.update(read_seq="1")))
+
+    def test_values_that_are_not_their_form(self):
+        for value in (None, [], "x", 3):
+            with self.subTest(value=value):
+                with self.assertRaises(decide.BuildError) as caught:
+                    decide.links_facts(value)
+                self.assertEqual(caught.exception.problems, [("bad-input", "")])
+        b = gen.n9()
+        b.update(links=[[]], proposed=["x"], joint_uses=[{"seq": "41", "records": "x"}])
+        with self.assertRaises(decide.BuildError) as caught:
+            decide.links_facts(b)
+        self.assertEqual(caught.exception.problems, [
+            ("bad-input", "/links/0"), ("bad-input", "/proposed/0"), ("bad-input", "/joint_uses/0/records")])
+
+
+class LinksDecisionTest(unittest.TestCase):
+    def test_states_by_pair(self):
+        b = gen.ln_batch([gen.n_note(LA, KP1), gen.nr(LB), gen.nr(LC), gen.nr(LD, KP2)], [(LA, LB), (LA, LD)],
+                         links=[gen.link_event((LC, LD), 20)], moves=[gen.move(LC, 30)],
+                         joint_uses=[gen.attach(40, LA, LB)])
+        d = decide.decide_links(b)["decision"]
+        self.assertEqual(d["set"]["id"], "pneuma-rules-links/0")
+        self.assertEqual(d["links"], [
+            {"pair": [LA, LB], "state": "confirmed", "by": ["confirm-by-joint-use"]},
+            {"pair": [LA, LD], "state": "confirmed", "by": ["confirm-by-shared-kind"]},
+            {"pair": [LC, LD], "state": "retired", "by": ["retire-after-move"]}])
+
+    def test_a_refusal_names_every_condition_that_matched(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], [(LA, LB)], uses=[gen.cites(LA, LB)],
+                         joint_uses=[gen.attach(40, LA, LB)], taints=[gen.taint(gen.S1, 5), gen.taint(gen.S2, 6)])
+        d = decide.decide_links(b)["decision"]
+        self.assertEqual(d["links"], [{"pair": [LA, LB], "state": "refused",
+                                       "by": ["first-tainted", "second-tainted"]}])
+
+    def test_a_moved_link_still_confirmed_stays(self):
+        b = gen.ln_batch([gen.nr(LA), gen.nr(LB)], links=[gen.link_event((LA, LB), 20)], moves=[gen.move(LA, 30)],
+                         uses=[gen.cites(LA, LB)], joint_uses=[gen.attach(40, LA, LB)])
+        d = decide.decide_links(b)["decision"]
+        self.assertEqual(d["links"], [{"pair": [LA, LB], "state": "confirmed",
+                                       "by": ["confirm-by-joint-use", "confirm-by-quote"]}])
+
+    def test_only_proposals_and_moved_links_are_decided(self):
+        b = gen.ln_batch([gen.nr(LA, KP1), gen.nr(LB, KP2), gen.nr(LC)], links=[gen.link_event((LA, LC), 20)],
+                         uses=[gen.cites(LA, LB)])
+        self.assertEqual(decide.decide_links(b)["decision"]["links"], [])
+
+
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()
-        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json", "recall.json"])
+        self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json", "recall.json", "links.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 20)
@@ -679,6 +821,12 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
         self.assertEqual(len(cases), 83)
+        cases = files["links.json"]["cases"]
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 38)
+        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 27)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
+        self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
+        self.assertEqual(len(cases), 74)
 
     def test_v9_is_v1(self):
         cases = {c["name"]: c for c in build()["evidence.json"]["cases"]}
@@ -727,6 +875,36 @@ class GeneratorTest(unittest.TestCase):
                 gen.build_recall()
         finally:
             gen.RECALL_CASES[:] = saved
+
+    def test_a_wrong_link_state_fails_the_build(self):
+        saved = copy.deepcopy(gen.LINKS_CASES)
+        try:
+            name, about, b, why_not, states = gen.LINKS_CASES[0]
+            gen.LINKS_CASES[0] = (name, about, b, why_not, {pair: gen.RETIRED for pair in states})
+            with self.assertRaises(gen.Failed):
+                gen.build_links()
+        finally:
+            gen.LINKS_CASES[:] = saved
+
+    def test_a_shared_mode_that_confirms_fails_the_build(self):
+        # Two places that share a mode would share a kind at depth 1, so
+        # first-slice places would confirm by it: the dormancy checks fail.
+        saved = decide.KIND_DEPTH
+        try:
+            decide.KIND_DEPTH = 1
+            with self.assertRaises(gen.Failed):
+                gen.build_links()
+        finally:
+            decide.KIND_DEPTH = saved
+
+    def test_a_depth_unlike_the_spike_s_fails_the_build(self):
+        saved = decide.shared_depth
+        try:
+            decide.shared_depth = lambda a, b: 3 if a == b else saved(a, b)
+            with self.assertRaises(gen.Failed):
+                gen.build_links()
+        finally:
+            decide.shared_depth = saved
 
     def test_an_order_the_set_does_not_give_fails_the_build(self):
         saved = list(gen.ABSTAIN_ORDERS)
@@ -847,6 +1025,20 @@ class GeneratorTest(unittest.TestCase):
             "a recall part whose case does not change": ("| `overturn:erased` | L6 |", "| `overturn:erased` | L5 |"),
             "a recall part dropped": ("| `rule:hit` | L7-hit | `unknown-predicate` |\n", ""),
             "the recall part table missing": ("| Recall part |", "| Recall piece |"),
+            "a links code dropped": ("| `unknown-record` | A link event, move", "| `unknown-pair` | A link event, move"),
+            "a links code whose case gives another": ("| N9-after-read |", "| N9-repeated-seq |"),
+            "the links code table missing": ("| Links code |", "| Links error |"),
+            "a links fact dropped": ("| `joint_use` | record, record |", "| `used_together` | record, record |"),
+            "the links fact table missing": ("| Links fact |", "| Links atom |"),
+            "link states out of order": ("| `refused` | Every candidate of a confirming rule",
+                                         "| `blocked` | Every candidate of a confirming rule"),
+            "a link state whose case does not give it": ("the pair stays proposed | N4 |",
+                                                         "the pair stays proposed | N1 |"),
+            "the link state table missing": ("| Link state |", "| Link fate |"),
+            "a links part whose case does not change": ("| `overturn:second-tainted` | N3-second |",
+                                                        "| `overturn:second-tainted` | N3-first |"),
+            "a links part dropped": ("| `rule:retire-after-move` | N5 | none |\n", ""),
+            "the links part table missing": ("| Links part |", "| Links piece |"),
         }
         for what, (old, new) in plants.items():
             with self.subTest(what):
