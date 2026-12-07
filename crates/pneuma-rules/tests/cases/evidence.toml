@@ -2,10 +2,12 @@
 # docs/contracts/reason.md, section 9). Reply x uses record y, and in
 # V1-several also y2, which reply x2 of another session uses too; x3 is
 # another version of reply x, later in log order; x4 is a record that every
-# use refusal applies to, using y3; reply r has copies w, w2 and w3. Each case gives the facts plain code writes once it has
-# found the matches, every atom the run holds, and why a rule does not
-# conclude a head where the case names a refusal. Synthetic ids only: an
-# argument "@name" stands for ids.name.
+# use refusal applies to, using y3; reply r has copies w, w2 and w3, and in
+# V7-second-paste-both-ways w and w2 are two pastes of the hook-captured r,
+# each a record that r and the other paste match too. Each case gives the
+# facts plain code writes once it has found the matches, every atom the run
+# holds, and why a rule does not conclude a head where the case names a
+# refusal. Synthetic ids only: an argument "@name" stands for ids.name.
 
 [ids]
 x = "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
@@ -409,6 +411,44 @@ rule = "copy-witnesses"
 head = ["witness", "@r", "@w2"]
 reason = "refused"
 fates = [["overturned", "repeat-path"]]
+
+[[case]]
+name = "V7-second-paste-both-ways"
+about = "a hook-captured reply and two pastes of it in one batch, with every match plain code writes: the capture and the first paste are each other's witness, the second paste is the capture's witness and a repeat of the paste path, and two pastes are no witness of each other"
+facts = [
+  ["copy_match", "@r", "@w"],
+  ["copy_match", "@r", "@w2"],
+  ["repeat_path", "@r", "@w2"],
+  ["copy_match", "@w", "@r"],
+  ["copy_match", "@w", "@w2"],
+  ["same_path", "@w", "@w2"],
+  ["copy_match", "@w2", "@r"],
+  ["copy_match", "@w2", "@w"],
+  ["same_path", "@w2", "@w"],
+]
+held = [
+  ["witness", "@r", "@w"],
+  ["witness", "@w", "@r"],
+  ["witness", "@w2", "@r"],
+]
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@r", "@w2"]
+reason = "refused"
+fates = [["overturned", "repeat-path"]]
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@w", "@w2"]
+reason = "refused"
+fates = [["overturned", "same-path"]]
+
+[[case.why_not]]
+rule = "copy-witnesses"
+head = ["witness", "@w2", "@w"]
+reason = "refused"
+fates = [["overturned", "same-path"]]
 
 [[case]]
 name = "V8"

@@ -303,6 +303,14 @@ new = 'targets = ["copy-witnesses", "used-by-quote", "quote-adds-truth"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
+name = "a copy by any reply's own path is no witness"
+file = "rules/evidence.toml"
+after = 'id = "same-path"'
+old = 'body = [["same_path", "?r", "?w"]]'
+new = 'body = [["same_path", "?s", "?w"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
 name = "a use already counted refuses every witness of the batch"
 file = "rules/evidence.toml"
 after = 'id = "already-counted"'
