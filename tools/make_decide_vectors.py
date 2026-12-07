@@ -1932,6 +1932,9 @@ RECALL_CASES = [
      *alone({"place": "b27"}), "unknown-place", ["unknown-place", "no-match"]),
     ("L7-unknown-place-includes", "the query's includes names no mode",
      *alone({"includes": "b7"}), "unknown-place", ["unknown-place", "no-match"]),
+    ("L7-unknown-place-includes-kind", "the query's includes names a kind path of a mode's block, which is no "
+     "mode either",
+     *alone({"includes": "b1-s3"}), "unknown-place", ["unknown-place", "no-match"]),
     ("L7-place-open", "a place of an open pair and a mode in includes are known, and the query hits",
      rc_batch([rc(RC1, 1)], rc_query(place="b7", includes="b2"), open_=["b7"]), [], {RC1: HIT}, None, []),
     ("L7-unknown-terms", "the query holds a term the index does not know",

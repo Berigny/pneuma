@@ -581,7 +581,8 @@ class RecallFactsTest(unittest.TestCase):
                                               ("b7", None, [], True), ("b7", None, ["b7"], False),
                                               ("b2", None, [], False), (None, "b2", [], False),
                                               (None, "b7", ["b7"], True), (None, "b0", [], True),
-                                              ("b7", "b1", ["b7"], False), ("b7", "b9", ["b7"], True)):
+                                              ("b7", "b1", ["b7"], False), ("b7", "b9", ["b7"], True),
+                                              (None, "b1-s3", [], True), (None, "b2-s1-s4", [], True)):
             with self.subTest(place=place_, includes=includes, open=open_):
                 b = gen.rc_batch([], gen.rc_query(place=place_, includes=includes), open_=open_)
                 self.assertEqual(("unknown_place",) in recall_facts_of(b), want)
@@ -821,12 +822,12 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(len(cases), 60)
         cases = files["recall.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 47)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 48)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 28)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 29)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
-        self.assertEqual(len(cases), 83)
+        self.assertEqual(len(cases), 84)
         cases = files["links.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 38)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 27)

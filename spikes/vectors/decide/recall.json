@@ -4558,6 +4558,112 @@
       }
     },
     {
+      "name": "L7-unknown-place-includes-kind",
+      "input": {
+        "batch": {
+          "read_seq": "1",
+          "now": "5197",
+          "open": [],
+          "query": {
+            "out_of_scope": false,
+            "unknown_terms": false,
+            "includes": "b1-s3"
+          },
+          "records": []
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "unknown_place"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "abstain",
+              "unknown-place"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "eligible"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "hit"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "abstain"
+              ],
+              "candidates": [
+                {
+                  "rule": "abstain-no-match",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "no-match"
+                  ],
+                  "body": [],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "abstain-unknown-place"
+                  ]
+                },
+                {
+                  "rule": "abstain-unknown-place",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "unknown-place"
+                  ],
+                  "body": [
+                    [
+                      "unknown_place"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "abstain",
+                  "unknown-place"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-recall/0",
+            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+          },
+          "records": [],
+          "abstain": "unknown-place",
+          "reasons": [
+            "unknown-place",
+            "no-match"
+          ]
+        }
+      }
+    },
+    {
       "name": "L7-place-open",
       "input": {
         "batch": {
@@ -10103,6 +10209,7 @@
               "L7-unknown-place-core",
               "L7-unknown-place-no-category",
               "L7-unknown-place-includes",
+              "L7-unknown-place-includes-kind",
               "L7-unknown-terms",
               "L7-none-verified",
               "L7-out-of-scope-every-skip",
@@ -10130,6 +10237,7 @@
               "L7-unknown-place-core",
               "L7-unknown-place-no-category",
               "L7-unknown-place-includes",
+              "L7-unknown-place-includes-kind",
               "L7-unknown-terms",
               "L7-none-verified",
               "L7-out-of-scope-every-skip",
@@ -10172,6 +10280,7 @@
               "L7-unknown-place-core",
               "L7-unknown-place-no-category",
               "L7-unknown-place-includes",
+              "L7-unknown-place-includes-kind",
               "L7-out-of-scope-every-skip",
               "L7-unknown-place-every-skip",
               "L8-out-of-scope-unknown-place",
@@ -10194,6 +10303,7 @@
               "L7-unknown-place-core",
               "L7-unknown-place-no-category",
               "L7-unknown-place-includes",
+              "L7-unknown-place-includes-kind",
               "L7-unknown-terms",
               "L7-out-of-scope-every-skip",
               "L7-unknown-place-every-skip",
@@ -10355,6 +10465,7 @@
               "L7-unknown-place-core",
               "L7-unknown-place-no-category",
               "L7-unknown-place-includes",
+              "L7-unknown-place-includes-kind",
               "L7-unknown-place-every-skip",
               "L8-unknown-place-unknown-terms",
               "L8-unknown-place-none-verified"

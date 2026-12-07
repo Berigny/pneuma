@@ -222,7 +222,7 @@ fn each_standing_case_runs_as_its_vector_says() {
 fn each_recall_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("recall");
     // Contract, "Cases": L1 to L8 and their variants.
-    assert_eq!(names.len(), 47);
+    assert_eq!(names.len(), 48);
     covers(&names, "L", 8);
 }
 
