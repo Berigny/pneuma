@@ -103,6 +103,25 @@ class CheckTest(unittest.TestCase):
         with self.assertRaises(profile.ProfileError):
             profile.check(self.obj, gen.TABLE, without="no-such-rule")
 
+    def test_without_skips_the_condition_and_hands_its_value_to_no_other_rule(self):
+        # A turn's prev out of order breaks prev-not-allowed and list-order
+        # alike, and leaving either out leaves the other.
+        self.obj["prev"] = sorted([gen.h("a"), gen.h("b")], reverse=True)
+        self.assertEqual(profile.check(self.obj, gen.TABLE),
+                         [("prev-not-allowed", "/prev"), ("list-order", "/prev")])
+        self.assertEqual(profile.check(self.obj, gen.TABLE, without="prev-not-allowed"), [("list-order", "/prev")])
+        self.assertEqual(profile.check(self.obj, gen.TABLE, without="list-order"), [("prev-not-allowed", "/prev")])
+        # "" is empty-value's alone, for an enum, a form and a decimal.
+        for t in ({"enum": ["a"]}, "key", "decimal"):
+            with self.subTest(t=t):
+                out = []
+                profile.check_value("", t, "/x", out, without="empty-value")
+                self.assertEqual(out, [])
+        # A decimal's form is bad-decimal's alone.
+        out = []
+        profile.check_value("07", "decimal", "/x", out, without="bad-decimal")
+        self.assertEqual(out, [])
+
     def test_unknown_kind_stops_early(self):
         self.obj["schema"]["ref"] = "pneuma/turn@2"
         self.obj["actor"] = dict(gen.AGT)
@@ -150,7 +169,7 @@ class GeneratorTest(unittest.TestCase):
         files = build()
         self.assertEqual(sorted(files), ["at.json", "bad.json", "idem.json", "lanes.json", "objects.json",
                                          "periods.json"])
-        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 178)
+        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 179)
 
     def test_contract_tables_match(self):
         markdown = CONTRACT.read_text(encoding="utf-8")

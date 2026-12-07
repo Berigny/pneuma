@@ -10,7 +10,7 @@ schema.hash names, so the reference and the schemas cannot part.
     check(obj)              every profile problem of an object that CER's
                             object check has already passed, as sorted
                             (code, where) pairs; check(obj, without=code)
-                            leaves out one rule's reports
+                            never runs that one rule's condition
     parse_at(text)          (secs, nanos) as CER's time::parse reads it
     format_millis(t)        CER's clock::format_millis
     deterministic_at(read, prev_ats)
@@ -289,46 +289,57 @@ def _type_code(value):
     return "wrong-type"
 
 
-def check_value(value, t, where, out):
-    """Each problem of one value against its table type, appended to out."""
+def check_value(value, t, where, out, without=None):
+    """Each problem of one value against its table type, appended to out,
+    with the condition of the rule without names never run. The conditions
+    on one string are disjoint: "" is only empty-value, and a decimal's form
+    only bad-decimal's, so leaving one rule out never hands its value to
+    another."""
+    def on(code):
+        return code != without
+
+    def wrong_type():
+        if on(_type_code(value)):
+            out.append((_type_code(value), where))
+
     if isinstance(t, dict) and "object" in t:
         if not isinstance(value, dict):
-            out.append((_type_code(value), where))
+            wrong_type()
             return
         fields = t["object"]
         for name in fields:
-            if name not in value:
+            if on("missing-field") and name not in value:
                 out.append(("missing-field", f"{where}{pointer(name)}"))
         for name in value:
-            if name not in fields:
+            if on("unknown-field") and name not in fields:
                 out.append(("unknown-field", f"{where}{pointer(name)}"))
         for name, sub in fields.items():
             if name in value:
-                check_value(value[name], sub, f"{where}{pointer(name)}", out)
+                check_value(value[name], sub, f"{where}{pointer(name)}", out, without)
     elif isinstance(t, dict) and "list" in t:
         if not isinstance(value, list):
-            out.append((_type_code(value), where))
+            wrong_type()
             return
         for i, item in enumerate(value):
-            check_value(item, t["list"], f"{where}{pointer(i)}", out)
-        if not t["min"] <= len(value) <= t["max"]:
+            check_value(item, t["list"], f"{where}{pointer(i)}", out, without)
+        if on("list-size") and not t["min"] <= len(value) <= t["max"]:
             out.append(("list-size", where))
-        if t.get("set"):
+        if on("list-order") and t.get("set"):
             keys = [_order_key(item) for item in value]
             if any(a >= b for a, b in zip(keys, keys[1:])):
                 out.append(("list-order", where))
+    elif not isinstance(value, str):
+        wrong_type()
     else:
-        if not isinstance(value, str):
-            out.append((_type_code(value), where))
-        elif value == "":
+        enum = isinstance(t, dict)
+        if on("empty-value") and value == "":
             out.append(("empty-value", where))
-        elif isinstance(t, dict):
-            if value not in t["enum"]:
-                out.append(("bad-token", where))
-        elif t == "decimal":
-            if not DECIMAL.fullmatch(value) or int(value) > SAFE_INT:
-                out.append(("bad-decimal", where))
-        elif not FORMS[t](value):
+        if on("bad-token") and value != "" and enum and value not in t["enum"]:
+            out.append(("bad-token", where))
+        if on("bad-decimal") and value != "" and t == "decimal" \
+                and (not DECIMAL.fullmatch(value) or int(value) > SAFE_INT):
+            out.append(("bad-decimal", where))
+        if on("bad-format") and value != "" and not enum and t != "decimal" and not FORMS[t](value):
             out.append(("bad-format", where))
 
 
@@ -343,61 +354,72 @@ def at_ok(text):
     return True
 
 
-def problems(obj, table=None):
+def problems(obj, table=None, without=None):
     """Every profile problem of an object CER's object check has passed, as
     (code, where) pairs sorted by the code's place in RULES, then by where's
-    bytes. Log rules (prev in one subject and lane, the deterministic at,
-    the read seq and its period) are not here: they need the log."""
+    bytes, with the condition of the rule without names never run: the
+    removal seam. Log rules (prev in one subject and lane, the deterministic
+    at, the read seq and its period) are not here: they need the log."""
     table = table or schemas()
     out = []
-    if obj.get("op") != "assert":
+
+    def on(code):
+        return code != without
+    if on("not-assert") and obj.get("op") != "assert":
         out.append(("not-assert", "/op"))
     subject = obj["subject"]
-    if subject["system"] != SYSTEM:
+    if on("subject-system") and subject["system"] != SYSTEM:
         out.append(("subject-system", "/subject/system"))
-    if not at_ok(obj["at"]):
+    if on("at-form") and not at_ok(obj["at"]):
         out.append(("at-form", "/at"))
     ext = obj.get("ext")
-    if not isinstance(ext, dict) or list(ext) != [PROFILE]:
+    if on("ext-keys") and (not isinstance(ext, dict) or list(ext) != [PROFILE]):
         out.append(("ext-keys", "/ext"))
     m = REF.fullmatch(obj["schema"]["ref"])
     kind = m.group(1) if m and m.group(1) in table else None
     if kind is None:
-        out.append(("unknown-kind", "/schema/ref"))
+        # No table to check the rest against, whether or not unknown-kind
+        # is left out.
+        if on("unknown-kind"):
+            out.append(("unknown-kind", "/schema/ref"))
         return _sorted(out)
     schema = table[kind]
     spec = schema.value
-    if obj["schema"]["hash"] != schema.hash:
+    if on("schema-hash") and obj["schema"]["hash"] != schema.hash:
         out.append(("schema-hash", "/schema/hash"))
     stype = subject["type"]
-    if stype not in spec["subject"]:
+    if on("subject-type") and stype not in spec["subject"]:
         out.append(("subject-type", "/subject/type"))
-    if stype in SUBJECTS and not SUBJECTS[stype](subject["key"]):
+    # A key has a form to check only under a subject type the profile knows.
+    if on("subject-key") and stype in SUBJECTS and not SUBJECTS[stype](subject["key"]):
         out.append(("subject-key", "/subject/key"))
     actor = obj["actor"]
     akind = actor["kind"]
-    if akind not in spec["actors"]:
+    if on("actor-kind") and akind not in spec["actors"]:
         out.append(("actor-kind", "/actor/kind"))
-    if not ACTOR_ID[akind].fullmatch(actor["id"]):
+    if on("actor-id") and not ACTOR_ID[akind].fullmatch(actor["id"]):
         out.append(("actor-id", "/actor/id"))
     sponsor = actor.get("on_behalf_of")
-    if (akind == "agent" and not HUMAN.fullmatch(sponsor)) or (akind != "agent" and sponsor is not None):
+    if on("on-behalf-of") and ((akind == "agent" and not HUMAN.fullmatch(sponsor))
+                               or (akind != "agent" and sponsor is not None)):
         out.append(("on-behalf-of", "/actor/on_behalf_of"))
     prev = obj["prev"]
-    if spec["prev"] == "none" and prev:
+    if on("prev-not-allowed") and spec["prev"] == "none" and prev:
         out.append(("prev-not-allowed", "/prev"))
-    elif any(a.encode() >= b.encode() for a, b in zip(prev, prev[1:])):
+    # prev's order whatever the kind's prev form.
+    if on("list-order") and any(a.encode() >= b.encode() for a, b in zip(prev, prev[1:])):
         out.append(("list-order", "/prev"))
     content = obj["content"]
     want = BLOB_MEDIA if spec["content"] == "blob" else JSON_MEDIA
-    if content["media_type"] != want or "uri" in content or (("inline" in content) != (want == JSON_MEDIA)):
+    if on("content-form") and (content["media_type"] != want or "uri" in content
+                               or (("inline" in content) != (want == JSON_MEDIA))):
         out.append(("content-form", "/content"))
     data = ext.get(PROFILE) if isinstance(ext, dict) else None
     if isinstance(ext, dict) and PROFILE in ext:
-        check_value(data, {"object": spec["ext"]}, pointer("ext", PROFILE), out)
+        check_value(data, {"object": spec["ext"]}, pointer("ext", PROFILE), out, without)
     if spec["content"] == "inline" and "inline" in content:
-        check_value(content["inline"], {"object": spec["inline"]}, "/content/inline", out)
-    if spec["content"] == "rule-set" and isinstance(data, dict):
+        check_value(content["inline"], {"object": spec["inline"]}, "/content/inline", out, without)
+    if on("rules-mismatch") and spec["content"] == "rule-set" and isinstance(data, dict):
         inline = content.get("inline")
         if not isinstance(inline, dict) or inline.get("id") != data.get("set") \
                 or inline.get("engine") != data.get("engine") or content["hash"] != data.get("hash") \
@@ -411,12 +433,14 @@ def _sorted(out):
 
 
 def check(obj, table=None, without=None):
-    """problems(obj), less the reports of one rule when without names it:
-    ProfileRule's *_without seam. The rules' conditions never depend on
-    each other, so leaving one out changes only its own reports."""
+    """problems(obj), with the condition of one rule never run when without
+    names it: ProfileRule's *_without seam, which skips the condition as
+    the walk checker's does. No condition reads another rule's verdict, so
+    the generator and the crate's tests find exactly the full list less
+    that rule's reports."""
     if without is not None and without not in RULES:
         raise ProfileError(f"unknown rule {without!r}")
-    return [p for p in problems(obj, table) if p[0] != without]
+    return problems(obj, table, without)
 
 
 # ---------------------------------------------------------------------------

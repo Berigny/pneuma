@@ -211,7 +211,7 @@ fn t18_t19_every_id_and_at_agree_in_python_rust_and_node() {
         [
             "45 objects",
             "22 schema hashes",
-            "64 refused objects",
+            "65 refused objects",
             "11 ats",
             "14 times",
             "25 lanes",

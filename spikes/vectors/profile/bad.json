@@ -918,6 +918,24 @@
           }
         ]
       }
+    },
+    {
+      "name": "B26-prev-turn",
+      "input": {
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/turn@1\",\"hash\":\"sha256:61c4e79f7689b8f3f6072212d357ab999b9d9638d55e15739097464ed25ba4e7\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"self\",\"key\":\"ac3aed823eac0321b1b569f8b7423d0e\"},\"content\":{\"media_type\":\"application/octet-stream\",\"hash\":\"sha256:6107476c00537cc42ea4793547de8cad84510f505384f6d894ab21392204f460\"},\"actor\":{\"kind\":\"service\",\"id\":\"service:pneuma-ingester\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[\"sha256:a108a21ff75c5da4999a8339ab206d52f5e3272fc2d9085fa59502be763ab31c\",\"sha256:975055517dc69b7c94ae1fb4492229a914cac1a8377d69c03924165e01d110f6\"],\"ext\":{\"pneuma/0\":{\"client\":\"claude-code\",\"scope\":\"ec96e1dd44569f4fbb23b53ccb28e035\",\"session\":\"85de00ed331e583eecc3cba5e02fa052\",\"turn\":\"ac3aed823eac0321b1b569f8b7423d0e\",\"path\":\"hook-stop\",\"prompt\":[\"sha256:38f90ade0f5febd4f40387da5e40225d6db6c48ca6c3477626e0f90bd0d54330\"],\"previous\":[],\"labels\":[\"client\"],\"screen\":{\"version\":\"1\",\"redacted\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"},\"leftovers\":{\"bearer\":\"0\",\"jwt\":\"0\",\"private-key\":\"0\",\"provider-key\":\"0\",\"secret-assign\":\"0\",\"url-userinfo\":\"0\"}},\"flags\":[]}}}"
+      },
+      "expect": {
+        "problems": [
+          {
+            "error": "prev-not-allowed",
+            "where": "/prev"
+          },
+          {
+            "error": "list-order",
+            "where": "/prev"
+          }
+        ]
+      }
     }
   ]
 }

@@ -8,7 +8,7 @@ This contract fixes the `pneuma/0` profile of foundation section 3.3 (`pneuma-pr
 
 | Path | What it holds |
 |---|---|
-| `tools/make_profile_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; that each kind's example is accepted, seals to its bytes and id, has its own lane and holds only non-empty printable strings; every refused case's full problem list, that the list is sorted, that leaving out any one rule drops only that rule's reports, and that each rule is the only code of some case; the four negative cases; that `"10"` stays a string; that a change to any one field changes the id; that an event derived twice is one object and a capture delivered twice is two; every deterministic `at`; and the idempotency key's layout and its equalities (section 9). `--check` fails if the committed vectors differ from a fresh run, a case id below has no vector case, or the tables of sections 2 and 5 differ from the schemas and the reference. `--cer DIR` builds CER's `evidence` command at the pinned commit into `target/cer` and asserts that it gives every object's id as Python does, verifies every object (the refused ones too, since the profile check runs after CER's), and hashes each schema file as Python does; then it runs CER's JavaScript reference under Node for the same ids, every `at` and every parsed time. |
+| `tools/make_profile_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; that each kind's example is accepted, seals to its bytes and id, has its own lane and holds only non-empty printable strings; every refused case's full problem list, that the list is sorted, that leaving out any one rule, whose condition then never runs, drops only that rule's reports, and that each rule is the only code of some case; the four negative cases; that `"10"` stays a string; that a change to any one field changes the id; that an event derived twice is one object and a capture delivered twice is two; every deterministic `at`; and the idempotency key's layout and its equalities (section 9). `--check` fails if the committed vectors differ from a fresh run, a case id below has no vector case, or the tables of sections 2 and 5 differ from the schemas and the reference. `--cer DIR` builds CER's `evidence` command at the pinned commit into `target/cer` and asserts that it gives every object's id as Python does, verifies every object (the refused ones too, since the profile check runs after CER's), and hashes each schema file as Python does; then it runs CER's JavaScript reference under Node for the same ids, every `at` and every parsed time. |
 | `schemas/pneuma/<kind>@1.json` | One file per kind: its subject types, actor kinds, content form, `at`, `prev`, and the field tables of its profile data and inline content (section 2). Each record's `schema.hash` is the SHA-256 of its kind's file bytes. |
 | `tools/ref/profile.py` | The reference: the kinds read from the schema files, `to_object` and `seal`, `check` with its `without` seam, CER's time functions, `deterministic_at`, `period_of`, `day_of`, `lane_of`, and the idempotency key. Standard library only. |
 | `spikes/vectors/profile/objects.json` | O1-O10: a record per kind and the variants below; the sealed object's canonical text, its id and its lane. O10 is the kinds and names table. |
@@ -198,9 +198,9 @@ A `rules` record carries `read`, `period`, `set`, `hash` and `engine` instead.
 
 ### 5.1 The rules
 
-`check_profile` runs on an object CER's `object::check` has accepted, and reports every problem, never only the first, as (code, JSON pointer). The pointer escapes `~` as `~0` and `/` as `~1`, so the profile data is at `/ext/pneuma~10`. Problems sort by the code's place in `ProfileRule::ALL`, then by the pointer's bytes. No condition depends on another rule, so `check_profile_without(v, rule)` gives exactly the problems of `check_profile(v)` less that rule's.
+`check_profile` runs on an object CER's `object::check` has accepted, and reports every problem, never only the first, as (code, JSON pointer). The pointer escapes `~` as `~0` and `/` as `~1`, so the profile data is at `/ext/pneuma~10`. Problems sort by the code's place in `ProfileRule::ALL`, then by the pointer's bytes. Each condition reads only the object, never another rule's verdict, and where two would meet on one value the table gives it to one of them: `""` is `empty-value` alone, a decimal not in its form `bad-decimal` alone, and `prev` out of order is `list-order` whatever the kind's `prev` form, beside `prev-not-allowed` when the kind's is `none`. `check_profile_without(v, rule)` never runs that rule's condition, as the walk checker's seam does (foundation 2.5), and so gives exactly the problems of `check_profile(v)` less that rule's; the generator and T10 check that for every rule and case, so a condition that came to wait on another rule's would fail them.
 
-`unknown-kind` ends the check after the rules that do not need a kind (`not-assert`, `subject-system`, `at-form`, `ext-keys`). A field is checked against its type only when it is present, and a list's items only when it is a list.
+`unknown-kind` ends the check after the rules that do not need a kind (`not-assert`, `subject-system`, `at-form`, `ext-keys`), and so does an unknown kind with `unknown-kind` left out, since no table is left to check against. A field is checked against its type only when it is present, a list's items only when it is a list, and a subject key only under a subject type the profile knows. These are conditions on the object, not on another rule's verdict.
 
 | Rule | Code | Condition | Where |
 |---|---|---|---|
@@ -223,11 +223,11 @@ A `rules` record carries `read`, `period`, `set`, `hash` and `engine` instead.
 | 17 | `json-boolean` | a JSON boolean where a string, list or object belongs | the value |
 | 18 | `wrong-type` | `null`, or a string, list or object where another of them belongs | the value |
 | 19 | `empty-value` | `""` | the value |
-| 20 | `bad-decimal` | a decimal not in its form, or above 2^53 - 1 | the value |
-| 21 | `bad-token` | a string not in its enum | the value |
-| 22 | `bad-format` | a string not in its type's form | the value |
+| 20 | `bad-decimal` | a decimal other than `""` not in its form, or above 2^53 - 1 | the value |
+| 21 | `bad-token` | a string other than `""` not in its enum | the value |
+| 22 | `bad-format` | a string other than `""`, of a type other than `decimal`, not in its type's form | the value |
 | 23 | `list-size` | a list shorter than its `min` or longer than its `max` | the list |
-| 24 | `list-order` | a set not strictly ascending, or `prev` not ascending | the list |
+| 24 | `list-order` | a set not strictly ascending, or `prev` not strictly ascending, whatever the kind's `prev` | the list |
 | 25 | `rules-mismatch` | a rule-set record whose `inline.id`, `inline.engine`, `content.hash` or `subject.key` disagree with its profile data | `/ext/pneuma~10` |
 
 The four negative cases of foundation 5.1 are B17-boolean-count (a count given as `true`), B16-number-seq (a seq given as a JSON number; the profile stores no code, section 3.1, so a seq stands where the plan says "code"), B18-wrong-type (a set of records given as one string) and B19-empty-value (`""` for a client). A JSON number above 2^53 - 1 never reaches this check: CER's parser refuses it first.
@@ -237,7 +237,7 @@ The four negative cases of foundation 5.1 are B17-boolean-count (a count given a
 ### 5.2 Tests
 
 - **T9.** Every B case gives exactly its problems, in order; every O case gives none.
-- **T10.** For each rule in `ProfileRule::ALL`, `check_profile_without` gives each B case's problems less that rule's, so the B case whose only code it is passes (removal, foundation 2.5).
+- **T10.** For each rule in `ProfileRule::ALL`, `check_profile_without`, which never runs that rule's condition, gives each B case's problems less that rule's, so the B case whose only code it is passes (removal, foundation 2.5).
 - **T11.** Property: a decimal field refuses leading zeros, signs and JSON numbers.
 
 ## 6. Deterministic `at`
@@ -318,7 +318,7 @@ Foundation 2.3 checks ids and canonical bytes against CER's JavaScript `objectId
 
 ### 12.2 Tests
 
-- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 64 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys.
+- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 65 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys.
 - **T19.** The crate's ids, canonical texts and `at` values equal CER's JavaScript's, in the script; and CER's, written back to `node.json`, equal the crate's, in the test.
 - **T20.** The script refuses the crate's file with an id, a canonical text or an `at` changed, or an O case left out, and then writes no `node.json`; and it refuses a CER checkout with a tracked file changed, or at another commit with the same files.
 
@@ -370,7 +370,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | B23 | two prompts; no reason for a link; a fold of one version | `list-size` |
 | B24 | hits out of order; a repeated hit; prev out of order | `list-order` |
 | B25 | a rule-set record whose hash, set, or subject differs | `rules-mismatch` |
-| B26 | six problems in one turn | all six, sorted by rule then pointer |
+| B26 | six problems in one turn; a turn whose `prev` is out of order | all of them, sorted by rule then pointer: `prev-not-allowed` and `list-order` for the second |
 
 ### Time and lanes
 
@@ -466,12 +466,12 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 
 ## How this was checked
 
-- `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 178 cases in under a second.
-- `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 64 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
+- `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 179 cases in under a second.
+- `--cer /home/user/cer_centr` (CER at the pinned commit): CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 65 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
 - `tools/ref/tests/test_profile.py` checks the reference's own pieces: the time functions at their edges, the pointer escapes, the rule order and the key layout.
 - `cargo test -p pneuma-profile` (F2.2): `tests/vectors.rs` compares the crate with every vector, and CER's `object::check` and `compute_id` accept every sealed object with the same id; `tests/props.rs` redraws fields of the 45 records, reading each field's form from the schema files apart from the crate, and checks that typed to bytes to `check_profile` is the identity, that a change to any one field changes the id (every redrawable field of every record, and drawn ones), that a decimal field refuses leading zeros, signs, values above 2^53 − 1 and a JSON number at its own pointer alone, and that `"10"` stays a string in the bytes, in CER's value and in the record; `tests/api.rs` checks each kind's table against its file, the run stamp both ways, the error codes and T17.
 - `cargo mutants -p pneuma-profile` (F2.2): the result is under "Mutants".
-- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at `/home/user/cer_centr` and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 64 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
+- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at `/home/user/cer_centr` and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 65 refused objects, 11 `at` values, 14 times, 25 lanes and 18 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
 - `cargo test -p pneuma-profile --test node` (F2.3), debug and release: T18 to T20.
 
 ## Readings
@@ -489,7 +489,7 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 11. **No record code in the log.** Design 3 says a record code is never stored. Reading: the profile has no code field, and the plan's "a JSON-number code" negative case is a seq written as a JSON number (B16-number-seq), the same refusal on a field that exists.
 12. **Lists have limits.** The design names none. Reading: a set of records and a stamp's conclusions hold at most 1,024 items; names, rule sets and "also" addresses at most 64; an atom 1 to 16 items. A record's size is then bounded. Raising one is a new schema version.
 13. **The order of a set.** Reading: strictly ascending by a string's bytes, and by an object's canonical bytes, so the stamp's `rules` sort by `hash` first, since `hash` sorts before `set`.
-14. **Problem reports.** Reading: (code, JSON pointer), all of them, sorted by rule then pointer; `unknown-kind` stops before the rules that need a kind.
+14. **Problem reports.** Reading: (code, JSON pointer), all of them, sorted by rule then pointer; `unknown-kind` stops before the rules that need a kind. Where two conditions would meet on one value, section 5.1 gives it to one, so no condition waits on another rule's verdict and the removal seam can skip a rule's condition, as the walk checker's does, rather than drop its reports afterwards.
 15. **Bad cases are CER-valid.** Reading: every refused object passes CER's own check, so the profile check is tested alone; what CER refuses first (a number above 2^53 − 1, a lone surrogate, a missing member) is not a profile case.
 16. **Periods have no sign in profile data.** Reading: `period_of` is floor division for every time, as D4-D6 show, but a stamped period is a decimal, so no event is stamped before 1970.
 17. **The idempotency key's layout.** Foundation 3.3 names its parts, not their bytes. Reading: the label, a zero byte, then length-prefixed fields with a `turn` or `prompt` field first and a delivery tag before the delivery value, so no two different inputs give one message. An empty client id is a value (K13). The keyed witness hash is an input here; F4.1 defines it.

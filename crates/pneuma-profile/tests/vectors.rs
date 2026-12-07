@@ -246,7 +246,7 @@ fn pairs(problems: &[pneuma_profile::Problem]) -> Vec<(String, String)> {
 #[test]
 fn t9_every_bad_case_gives_exactly_its_problems() {
     let bad = bad_cases();
-    assert_eq!(bad.len(), 64);
+    assert_eq!(bad.len(), 65);
     for (n, object, want) in &bad {
         // CER accepts the sealed object: the profile check alone refuses it.
         let sealed = object::seal(object);

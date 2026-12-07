@@ -494,6 +494,10 @@ def bad_specs():
          [("not-assert", "/op"), ("at-form", "/at"), ("missing-field", f"{data}/flags"),
           ("unknown-field", f"{data}/words"), ("empty-value", f"{data}/client"),
           ("list-order", f"{data}/labels")]),
+        # prev's order is list-order's whatever the kind's prev form, so a
+        # turn's prev out of order breaks both rules.
+        ("B26-prev-turn", TURN, put("prev", sorted([h("earlier turn a"), h("earlier turn b")], reverse=True)),
+         [("prev-not-allowed", "/prev"), ("list-order", "/prev")]),
     ]
 
 
@@ -505,6 +509,8 @@ def build_bad():
         found = profile.check(obj, TABLE)
         require(found == want, f"{name}: problems {found}, not {want}")
         require(found == sorted(found, key=lambda p: (profile.RULES.index(p[0]), p[1].encode())), f"{name}: order")
+        # The seam skips the rule's condition, so this fails if any
+        # condition waits on another rule's.
         for rule in profile.RULES:
             require(profile.check(obj, TABLE, without=rule) == [p for p in found if p[0] != rule],
                     f"{name}: leaving out {rule} drops only its reports")
