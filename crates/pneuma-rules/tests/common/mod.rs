@@ -3,7 +3,8 @@
 //! in any order, and the seeded orders a test tries (foundation 2.5;
 //! `docs/contracts/reason.md`, reading 32). `tests/runs.rs` takes the
 //! vector sets through them, and `tests/shipped.rs` the sets under
-//! `rules/`.
+//! `rules/`. A removal's repair (reading 62) is shared by `tests/shipped.rs`
+//! and `tests/decide.rs`.
 
 // Each test file uses the part it needs.
 #![allow(dead_code)]
@@ -11,9 +12,13 @@
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
 #![allow(clippy::unwrap_used)]
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
-use pneuma_rules::{Atom, ConflictForm, Param, RuleSet};
+use pneuma_rules::{
+    compile, parse_toml, Atom, Compiled, ConflictForm, Lint, Origin, Outranks, Param, PartId,
+    RuleSet, Subject,
+};
 
 /// A loaded set as plain lists, in the order a text writes them.
 #[derive(Clone)]
@@ -335,4 +340,94 @@ pub fn shuffle_every_list(stream: &mut Stream, s: &mut Spec, facts: &mut [Atom])
     stream.shuffle(&mut s.conflicts);
     stream.shuffle(&mut s.outranks);
     stream.shuffle(facts);
+}
+
+/// The pairs a list of outranking pairs completes to: a rule outranks
+/// every rule that one it outranks outranks (contract 4.2).
+pub fn completion(pairs: &[Outranks]) -> BTreeSet<(String, String)> {
+    let mut gt: BTreeSet<(String, String)> = pairs
+        .iter()
+        .map(|p| (p.higher.clone(), p.lower.clone()))
+        .collect();
+    loop {
+        let more: Vec<(String, String)> = gt
+            .iter()
+            .flat_map(|(x, y)| {
+                gt.iter()
+                    .filter(move |(y2, _)| y2 == y)
+                    .map(move |(_, z)| (x.clone(), z.clone()))
+            })
+            .filter(|p| !gt.contains(p))
+            .collect();
+        if more.is_empty() {
+            return gt;
+        }
+        gt.extend(more);
+    }
+}
+
+/// A set without one part, made well-formed with the least change when the
+/// checker refuses it, so that its cases can run (contract, reading 62). A
+/// rule's removal keeps the outranking the set completed to among the rules
+/// left; a conflict whose rivals no outranking then decides may stay
+/// undecided; a derived predicate that no rule now concludes is given by no
+/// fact; and a conflict naming such a predicate goes, since nothing it
+/// could block or outrank is left.
+pub fn repaired(rs: &RuleSet, part: &PartId) -> Compiled {
+    let less = rs.without(part);
+    let mut spec = Spec::of(&less, less.limits());
+    let mut made_given: BTreeSet<String> = BTreeSet::new();
+    if let PartId::Rule(_) = part {
+        let left: BTreeSet<&str> = spec.rules.iter().map(|(r, _)| r.id.as_str()).collect();
+        let declared: BTreeSet<(String, String)> = spec
+            .outranks
+            .iter()
+            .map(|p| (p.higher.clone(), p.lower.clone()))
+            .collect();
+        let kept: Vec<Outranks> = completion(rs.outranks())
+            .into_iter()
+            .filter(|(x, y)| left.contains(x.as_str()) && left.contains(y.as_str()))
+            .filter(|p| !declared.contains(p))
+            .map(|(higher, lower)| Outranks { higher, lower })
+            .collect();
+        spec.outranks.extend(kept);
+    }
+    for _ in 0..=rs.parts().len() {
+        let again = parse_toml(&render(&spec)).unwrap_or_else(|e| panic!("{part}: {e}"));
+        let findings = match compile(again) {
+            Ok(c) => return c,
+            Err(findings) => findings,
+        };
+        for f in findings {
+            match (f.lint, &f.part) {
+                (Lint::UnrankedConflict, Subject::Part(PartId::Conflict(id))) => {
+                    for c in &mut spec.conflicts {
+                        if &c.id == id {
+                            c.may_be_undecided = true;
+                        }
+                    }
+                }
+                (Lint::UnknownPredicate, _) => {
+                    let concluded: BTreeSet<&str> =
+                        spec.rules.iter().map(|(r, _)| r.head.predicate()).collect();
+                    for p in &mut spec.predicates {
+                        if p.origin == Origin::Derived && !concluded.contains(p.name.as_str()) {
+                            p.origin = Origin::Checked;
+                            p.counted = false;
+                            made_given.insert(p.name.clone());
+                        }
+                    }
+                }
+                (Lint::ConflictAcrossStages, Subject::Part(PartId::Conflict(id)))
+                    if spec.conflicts.iter().any(|c| {
+                        &c.id == id && c.predicates().iter().any(|p| made_given.contains(*p))
+                    }) =>
+                {
+                    spec.conflicts.retain(|c| &c.id != id);
+                }
+                _ => panic!("{part}: refused with {f}, which no repair answers"),
+            }
+        }
+    }
+    panic!("{part}: no repair is well-formed")
 }

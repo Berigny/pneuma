@@ -132,14 +132,15 @@ new = """{
         }"""
 test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
 
-# The shipped-set test's repair of a removal the checker refuses
+# The repair of a removal the checker refuses, shared by the shipped-set
+# and decide tests in crates/pneuma-rules/tests/common/mod.rs
 # (docs/contracts/reason.md, reading 62): a conflict left unranked may stay
 # undecided, the least change. Dropping it instead lets a pair that decides
 # nothing pass removal.
 
 [[mutant]]
 name = "a removal's repair drops an unranked conflict"
-file = "crates/pneuma-rules/tests/shipped.rs"
+file = "crates/pneuma-rules/tests/common/mod.rs"
 old = '''for c in &mut spec.conflicts {
                         if &c.id == id {
                             c.may_be_undecided = true;
@@ -333,6 +334,20 @@ file = "rules/place.toml"
 old = 'targets = ["by-model"]'
 new = 'targets = ["by-model", "by-person"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a model's claim from another session still replaces the model's earlier claim"
+file = "rules/place.toml"
+old = 'targets = ["by-model", "later-replaces"]'
+new = 'targets = ["by-model"]'
+test = { package = "pneuma-rules", target = "decide", name = "each_place_case_runs_as_its_vector_says" }
+
+[[mutant]]
+name = "any claim of another session refuses every model's claim"
+file = "rules/place.toml"
+old = 'body = [["other_session", "?c"]]'
+new = 'body = [["other_session", "?e"]]'
+test = { package = "pneuma-rules", target = "decide", name = "each_place_case_runs_as_its_vector_says" }
 
 [[mutant]]
 name = "a retraction also refuses the default place"

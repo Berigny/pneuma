@@ -3,9 +3,12 @@
 //!
 //! - Each set loads, passes the checker and carries the id
 //!   `pneuma-rules-<name>/0`.
-//! - Each hand-written case in `tests/cases/` (P, V, W, L and N of
-//!   foundation 5.4) holds exactly the atoms it lists and leaves nothing
-//!   undecided, and each why-not query gets its answer.
+//! - Each case of foundation 5.4 holds exactly the atoms it lists and leaves
+//!   nothing undecided, and each why-not query gets its answer: the place
+//!   set's from F3.3a's vectors, `spikes/vectors/decide/place.json`
+//!   (`docs/contracts/decide.md`, reading 1), and the V, W, L and N cases
+//!   from the hand-written fixtures in `tests/cases/` until F3.3b to F3.3e
+//!   make them vectors.
 //! - Each predicate's origin, model-writable and counted flags are of its
 //!   design 9 class, and each rule's kind is the one the design names.
 //! - Removing any one rule, overturn condition, conflict or outranking pair
@@ -35,19 +38,18 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use common::{orders, permuted, render, shuffle_every_list, Spec, Stream, AT_ONCE};
+use common::{orders, permuted, render, repaired, shuffle_every_list, Spec, Stream, AT_ONCE};
 use pneuma_rules::{
     check, compile, hash, parse_toml, run, Atom, Compiled, Conflict, ConflictForm, Kind, Limits,
-    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, Subject, WhyNot,
-    ENGINE_ID,
+    Lint, Origin, Outranks, Param, PartId, Predicate, Rule, RuleKind, RuleSet, WhyNot, ENGINE_ID,
 };
 use serde_json::{json, Value};
 
 /// The sets F1.5 drafts, by file name.
 const SETS: [&str; 6] = ["decay", "evidence", "links", "place", "recall", "standing"];
 
-/// The sets with hand-written cases: every set but the decay windows, which
-/// hold parameters only.
+/// The sets with cases: every set but the decay windows, which hold
+/// parameters only.
 const WITH_CASES: [&str; 5] = ["evidence", "links", "place", "recall", "standing"];
 
 fn repo() -> PathBuf {
@@ -76,8 +78,8 @@ struct Query {
     missing: Vec<Atom>,
 }
 
-/// One hand-written case: the facts, every atom the run must hold, and the
-/// why-not queries.
+/// One case: the facts, every atom the run must hold, and the why-not
+/// queries.
 #[derive(Clone)]
 struct Case {
     name: String,
@@ -103,8 +105,12 @@ fn keys_of(table: &toml::Table, allowed: &[&str], at: &str) {
     }
 }
 
-/// A set's cases, with each `@name` argument read as `ids.name`.
+/// A set's cases: the place set's from its vectors, the others from their
+/// fixtures, with each `@name` argument read as `ids.name`.
 fn cases(name: &str) -> Vec<Case> {
+    if name == "place" {
+        return vector_cases("place");
+    }
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/cases")
         .join(format!("{name}.toml"));
@@ -170,6 +176,95 @@ fn cases(name: &str) -> Vec<Case> {
             Case {
                 facts: atoms(c.get("facts")),
                 held: atoms(c.get("held")).into_iter().collect(),
+                why_not,
+                name: case_name,
+            }
+        })
+        .collect()
+}
+
+fn atom_of(v: &Value) -> Atom {
+    Atom::new(
+        v.as_array()
+            .expect("an atom")
+            .iter()
+            .map(|a| a.as_str().expect("a string").to_string()),
+    )
+}
+
+fn atoms_of(v: &Value) -> Vec<Atom> {
+    v.as_array().expect("atoms").iter().map(atom_of).collect()
+}
+
+/// A set's cases from `spikes/vectors/decide/<name>.json`
+/// (`docs/contracts/decide.md`): each case the builders gave facts, with
+/// every atom its run holds and its why-not queries and answers. Removal
+/// and refusal cases give no facts and are left out.
+fn vector_cases(name: &str) -> Vec<Case> {
+    let path = repo()
+        .join("spikes/vectors/decide")
+        .join(format!("{name}.json"));
+    let doc: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert_eq!(doc["contract"], "decide", "{name}");
+    doc["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["expect"].get("facts").is_some())
+        .map(|c| {
+            let case_name = c["name"].as_str().unwrap().to_string();
+            let expect = &c["expect"];
+            let queries = c["input"]
+                .get("why_not")
+                .map(|q| q.as_array().unwrap().clone())
+                .unwrap_or_default();
+            let answers = expect
+                .get("why_not")
+                .map(|a| a.as_array().unwrap().clone())
+                .unwrap_or_default();
+            assert_eq!(queries.len(), answers.len(), "{case_name}");
+            let why_not = queries
+                .iter()
+                .zip(&answers)
+                .map(|(q, a)| {
+                    let fates = a
+                        .get("candidates")
+                        .map(|cs| {
+                            cs.as_array()
+                                .unwrap()
+                                .iter()
+                                .map(|k| {
+                                    let by =
+                                        ["overturned_by", "outranked_by", "blocked_by", "against"]
+                                            .iter()
+                                            .find_map(|key| k.get(*key))
+                                            .map(|ids| {
+                                                ids.as_array()
+                                                    .unwrap()
+                                                    .iter()
+                                                    .map(|i| i.as_str().unwrap().to_string())
+                                                    .collect::<Vec<_>>()
+                                            })
+                                            .unwrap_or_default();
+                                    std::iter::once(k["fate"].as_str().unwrap().to_string())
+                                        .chain(by)
+                                        .collect()
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    Query {
+                        rule: q["rule"].as_str().unwrap().to_string(),
+                        head: atom_of(&q["head"]),
+                        reason: a["reason"].as_str().unwrap().to_string(),
+                        fates,
+                        missing: a.get("missing").map(atoms_of).unwrap_or_default(),
+                    }
+                })
+                .collect();
+            Case {
+                facts: atoms_of(&expect["facts"]),
+                held: atoms_of(&expect["run"]["held"]).into_iter().collect(),
                 why_not,
                 name: case_name,
             }
@@ -278,7 +373,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (140, 138));
+    assert_eq!((count, queries), (145, 141));
 }
 
 #[test]
@@ -306,96 +401,6 @@ fn the_cases_cover_foundation_5_4() {
             assert!(c.starts_with(letter), "{name}: {c}");
         }
     }
-}
-
-/// The pairs a list of outranking pairs completes to: a rule outranks
-/// every rule that one it outranks outranks (contract 4.2).
-fn completion(pairs: &[Outranks]) -> BTreeSet<(String, String)> {
-    let mut gt: BTreeSet<(String, String)> = pairs
-        .iter()
-        .map(|p| (p.higher.clone(), p.lower.clone()))
-        .collect();
-    loop {
-        let more: Vec<(String, String)> = gt
-            .iter()
-            .flat_map(|(x, y)| {
-                gt.iter()
-                    .filter(move |(y2, _)| y2 == y)
-                    .map(move |(_, z)| (x.clone(), z.clone()))
-            })
-            .filter(|p| !gt.contains(p))
-            .collect();
-        if more.is_empty() {
-            return gt;
-        }
-        gt.extend(more);
-    }
-}
-
-/// A set without one part, made well-formed with the least change when the
-/// checker refuses it, so that its cases can run (contract, reading 62). A
-/// rule's removal keeps the outranking the set completed to among the rules
-/// left; a conflict whose rivals no outranking then decides may stay
-/// undecided; a derived predicate that no rule now concludes is given by no
-/// fact; and a conflict naming such a predicate goes, since nothing it
-/// could block or outrank is left.
-fn repaired(rs: &RuleSet, part: &PartId) -> Compiled {
-    let less = rs.without(part);
-    let mut spec = Spec::of(&less, less.limits());
-    let mut made_given: BTreeSet<String> = BTreeSet::new();
-    if let PartId::Rule(_) = part {
-        let left: BTreeSet<&str> = spec.rules.iter().map(|(r, _)| r.id.as_str()).collect();
-        let declared: BTreeSet<(String, String)> = spec
-            .outranks
-            .iter()
-            .map(|p| (p.higher.clone(), p.lower.clone()))
-            .collect();
-        let kept: Vec<Outranks> = completion(rs.outranks())
-            .into_iter()
-            .filter(|(x, y)| left.contains(x.as_str()) && left.contains(y.as_str()))
-            .filter(|p| !declared.contains(p))
-            .map(|(higher, lower)| Outranks { higher, lower })
-            .collect();
-        spec.outranks.extend(kept);
-    }
-    for _ in 0..=rs.parts().len() {
-        let again = parse_toml(&render(&spec)).unwrap_or_else(|e| panic!("{part}: {e}"));
-        let findings = match compile(again) {
-            Ok(c) => return c,
-            Err(findings) => findings,
-        };
-        for f in findings {
-            match (f.lint, &f.part) {
-                (Lint::UnrankedConflict, Subject::Part(PartId::Conflict(id))) => {
-                    for c in &mut spec.conflicts {
-                        if &c.id == id {
-                            c.may_be_undecided = true;
-                        }
-                    }
-                }
-                (Lint::UnknownPredicate, _) => {
-                    let concluded: BTreeSet<&str> =
-                        spec.rules.iter().map(|(r, _)| r.head.predicate()).collect();
-                    for p in &mut spec.predicates {
-                        if p.origin == Origin::Derived && !concluded.contains(p.name.as_str()) {
-                            p.origin = Origin::Checked;
-                            p.counted = false;
-                            made_given.insert(p.name.clone());
-                        }
-                    }
-                }
-                (Lint::ConflictAcrossStages, Subject::Part(PartId::Conflict(id)))
-                    if spec.conflicts.iter().any(|c| {
-                        &c.id == id && c.predicates().iter().any(|p| made_given.contains(*p))
-                    }) =>
-                {
-                    spec.conflicts.retain(|c| &c.id != id);
-                }
-                _ => panic!("{part}: refused with {f}, which no repair answers"),
-            }
-        }
-    }
-    panic!("{part}: no repair is well-formed")
 }
 
 /// The parts of a set whose removal changes no case's held atoms,
