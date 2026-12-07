@@ -1,0 +1,404 @@
+# Grades: contract
+
+This contract fixes the grade of design 5 in plain code (foundation section 3.3, `pneuma-grade`): the items each factor counts, the bands that turn counts into levels, the exact product, the display values and the score, the counted grade and its recall tier, the model-written cap, the final grade after what the standing set concludes, periods and ages, the windows and the recall state, fade ticks from a grade history, and the comparison with DSS's 64-state truth table. It implements design 5 ("Levels and grades", "What each factor counts", "Example", "Change over time"), with design 7's recall tiers and design 9's split between what the rule engine decides and what plain code counts. Foundation step F2.4 writes it, with the Python reference and six vector files; F2.5 builds the crate against them. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+
+**Sources.** Design sections 2 (the plain aliases), 5, 7 ("The query", step 4) and 9 ("What it decides", "What stays plain code"); foundation sections 1.2 (integers), 2.2 (vectors), 2.4 (time and purity), 2.5 (removal), 3.3 (`pneuma-grade`), 5.1, 5.3 (T1-T22), 7.1 (F2.4, F2.5) and 12 (question 5's eight readings); `docs/decisions.md`, 2026-12-05 (D2, D3), "Defaults taken" of 2026-12-06 (question 5's first and sixth readings, and question 3: the windows in `pneuma-rules-decay/0`) and of 2026-12-07 (question 5's other six); [reason.md](reason.md) reading 47 (the standing set's `demoted` and `disputed`) and section 9; [profile.md](profile.md) section 7 (periods) and reading 10 (a grade event's `counted`, `capped` and `grade`). CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5` only through the profile: `received_at` is CER's `Timestamp`, and a period is the profile's `period_of` of it. DSS is a source of numbers and test shapes, never of code: `packages/evidence/dss_evidence/quaternary_gradient.py:23-44` (bands, exact values, display values), `soil_grade.py:55-64` and `:129-142` (the lowest level, tiers and the cap), `promotion_decay.py:28-38` (windows) and `:344-352` (one step), `packages/ledger/dss_symbolic_ledger/chain.py:28` (the period), the truth table `docs/schemas/dss-2.0/soil-grade-truth-table-v1.json`, and the tests named in section 8.
+
+**Files.**
+
+| Path | What it holds |
+|---|---|
+| `tools/make_grades_vectors.py` | The generator. Before it writes anything it asserts every number in "Claims"; the plan's T-case outcomes; the three properties of section 9 over small inputs; that removing any final step or window rule changes some case; that every error code is some case's; and, through `contract_checks`, that section 4.4's table lists exactly the cases a stricter reading of question 5's sixth would change, that each part in "Ablation" changes the case it names, and that "Conformance" lists the error codes in their order, each with a case that gives it. It runs `rules/standing.toml` through the reference engine for every case of `final.json`, and reads `rules/decay.toml`'s windows. `--check` fails if the committed vectors differ from a fresh run or a case id below has no vector case. It has no checks against CER. |
+| `tools/ref/grades.py` | The reference: bands, the truth-and-care count, the intact count, the product, display values and score, the counted grade, the tier, the one-step demotion, the final grade with its `without` seam, the recall state and the fade ticks with theirs, and the history. Standard library only, no floating point. |
+| `tools/ref/tests/test_grades.py` | Its unit tests, and the generator's contract checks against planted mistakes. |
+| `spikes/vectors/grades/levels.json` | T1-T4 and T6: counts to levels; levels to the lowest level, the counted grade and the product. |
+| `spikes/vectors/grades/scores.json` | T1, T7 and T8: levels to display values and the score; design 5's example as items; the score beside the tier. |
+| `spikes/vectors/grades/final.json` | T5 and T15-T19, T22: a record's levels, the cap and the standing set's conclusions for it, with the facts the set read; the counted grade, the grade after the cap, the final grade and its tier, or the error. |
+| `spikes/vectors/grades/windows.json` | T5, T9, T10, T20 and T22: a grade, an age and ticks to the recall state; times to periods, the age and the state. |
+| `spikes/vectors/grades/ladder.json` | T5, T10-T14, T20 and T22: a grade history and runs at given periods to fade ticks and states, and the state as each period starts. |
+| `spikes/vectors/grades/claims.json` | The numbers in "Claims", the checks of readings 7 and 8, the windows and the standing set's hash, the demotion order (T15) and the float scan (T21). |
+| `crates/pneuma-grade/` | The crate (F2.5), section 10's sketch. |
+
+Every count, age, tick, period and record id in these files is a JSON string. Levels, display values, scores and tiers are small JSON numbers.
+
+## 1. Items, counts and levels
+
+### 1.1 Item kinds
+
+A record's grade comes from four counts of logged items (design 5, "What each factor counts"). The rule engine's evidence set decides which uses, citations and witnesses count; plain code counts them with the record's own checks and the person's acts (design 9). `pneuma-grade` takes the four counts only; this table fixes what pneuma-state (F3.5) counts and the names the vectors give items in T7.
+
+| Factor | Item kind | One item per | Decided by |
+|---|---|---|---|
+| intact | `object` | a valid evidence/0 object | plain code (a byte check) |
+| intact | `hash` | bytes that match the content hash | plain code |
+| intact | `decrypts` | a sealed blob that decrypts | plain code |
+| intact | `provenance` | the client's own labels: client, turn id, prompt origin, model and its source, actor | plain code, from the client's data only |
+| intact | `capture-path` | a named capture path | plain code |
+| intact | `schema` | a profile data that passes its schema | plain code |
+| linked | `previous-turn` | the turn before, in the session | plain code |
+| linked | `prompt` | the prompt the turn answers | plain code |
+| linked | `turn-id` | a turn id no record outside its siblings shares | plain code |
+| linked | `citation` | each of the record's own verified citations | the evidence set's `citation` |
+| linked | `later-citation` | each later citation of it, by id or quote, once per citing session | the evidence set's `later_citation` |
+| linked | `link` | each confirmed link, once per pair | the links set's `confirmed` |
+| truth | `witness` | a matching copy by another capture path, one per path | the evidence set's `witness` |
+| truth | `quoted-citation` | each of its own verified citations that quotes a span | the evidence set's `citation` with `quote` |
+| truth | `quote-truth` | each later reply's verified use that quotes it, once per citing session | the evidence set's `quote_truth` |
+| care | `setting` | the project setting | plain code |
+| care | `next-prompt` | the next prompt, unless the client marks it automated | plain code |
+| care | `copy` | the person's copy, paste or import of it, once per record per day | plain code |
+| care | `reuse` | the person's opening or attaching of it, once per record per day | plain code |
+| care | `quoted-later-citation` | each later citation that quotes a span, once per citing session | the evidence set's `later_citation` with `quote` |
+
+A failed object, hash, decryption or schema check sets intact to 0 (reading 8). A missing provenance label leaves that item uncounted.
+
+### 1.2 Counts
+
+`Counts { intact, linked, truth, care }`, each 0 to 2^32 − 1. The truth-and-care count is truth + care when both are at least 1, and 0 otherwise (design 5), so it can reach 2^33 − 2 and is held in 64 bits. The linked count has no cap at 16 (reading 7).
+
+### 1.3 Bands
+
+A count's level is 0 for 0; 1 for 1 or 2; 2 for 3 to 5; 3 for 6 or more (design 5's table; DSS `quaternary_gradient.py:23-28`). Counts have no sign, so DSS's "0 or less" is 0. The three levels are intact's, linked's and truth-and-care's, in that order everywhere.
+
+### 1.4 Tests
+
+- **T2.** `levels.json`: the level of each count, at 0, 1, 2, 3, 4, 5, 6, 7, 10, 16, 17, 100, 2^32 − 1 and 2^33 − 2.
+- **T6.** `levels.json`: the truth-and-care count and the levels of truth and care (0, 5), (5, 0), (0, 0), (1, 1), (1, 2), (2, 1), (3, 3), (4, 5), (1, 2^32 − 1) and (2^32 − 1, 2^32 − 1).
+
+## 2. The exact product, display values and the score
+
+### 2.1 The rules
+
+- Level L has the exact value L/3. The stored product is l1·l2·l3/27 in lowest terms, written `"n/d"`: `"0/1"` when any level is 0, `"1/27"` at (1, 1, 1), `"1/1"` at (3, 3, 3). Over the 64 triples there are 11 distinct products. No float is ever formed (foundation 1.2).
+- Display values: intact (0, 2, 4, 6), linked (0, 2, 4, 7), truth-and-care (0, 2, 5, 8), by level.
+- The score is the three display values multiplied. It is shown only: no rule reads it and no order uses it (design 5). Over the 64 triples it takes 24 values, and is the full score, 6 × 7 × 8 = 336, only at (3, 3, 3).
+
+### 2.2 Tests
+
+- **T1.** `levels.json` and `scores.json`: every one of the 64 triples, its lowest level, counted grade, product, display values, score and whether it is the full score; `claims.json` holds the tallies.
+- **T3.** `levels.json`: the products `"1/27"`, `"1/1"` and `"0/1"`; counts (2, 4, 7), that is intact 2, linked 4 and truth 3 with care 4, give levels (1, 2, 3) and `"2/9"`; levels (1, 1, 2) give `"2/27"`.
+- **T7.** `scores.json`: design 5's example, each moment as its items, to counts, levels, display values, grade and score: Thin 48, Established 120, Durable 336; a session's first turn Thin 60 after the next prompt, then Established 192.
+- **T8.** `scores.json`: Thin (1, 3, 3) scores 112 and Established (2, 2, 2) scores 80, and recall, which orders by tier first (design 7), puts the Established record first.
+
+## 3. The counted grade and the recall tier
+
+### 3.1 The rules
+
+- The lowest level sets the counted grade: 0 Collapsed, 1 Thin, 2 Established, 3 Durable (design 5; DSS `soil_grade.py:129-142`). Over the 64 triples: 37 Collapsed, 19 Thin, 7 Established, 1 Durable. The counted grade is never Disputed.
+- Grades in DSS's order, lowest first: Collapsed, Thin, Disputed, Established, Durable. One step down that order: Durable to Established, Established to Disputed, Disputed to Thin, Thin to Collapsed; Collapsed stays.
+- The recall tier: Collapsed none, Thin 1, Disputed 1, Established 2, Durable 3 (design 5; DSS `soil_grade.py:58-64`).
+
+### 3.2 Tests
+
+- **T4.** `levels.json`: the lowest level sets the grade wherever it stands: (0, 3, 3), (3, 0, 3), (3, 3, 0), (0, 0, 0) and (1, 2, 0) are Collapsed; (1, 1, 1), (1, 2, 3), (3, 1, 2), (1, 3, 3), (3, 1, 3) and (3, 3, 1) Thin; (2, 2, 2), (2, 3, 2), (3, 2, 3), (2, 3, 3) and (3, 3, 2) Established; (3, 3, 3) Durable.
+
+## 4. The final grade
+
+### 4.1 What it takes
+
+The standing set (`rules/standing.toml`, [reason.md](reason.md) reading 47) decides whether a supersession or contradiction stands and what it does: it concludes `demoted(t)`, one atom however many supersessions of `t` stand, and `disputed(t)` for a target it reads as Thin, which its conflict `superseded` blocks while `demoted(t)` holds. `pneuma-grade` takes those two conclusions and applies them; it never counts supersessions or reads a contradiction itself, so the precedence of the step over the mark is written once, in the set.
+
+`Standing { cap, demoted, disputed }`:
+
+- `cap`: the record is model-written and no item has been counted for it since its write (design 5, "Model-written records"). Plain code decides it.
+- `demoted`, `disputed`: the standing set's conclusions for the record.
+
+### 4.2 The steps, in order (reading 1)
+
+1. **Counted.** The counted grade (section 3).
+2. **Cap** (`FinalStep::Cap`). With `cap`, the grade is at most Thin: Established and Durable become Thin, Thin and Collapsed stay. The result is the grade after the cap.
+3. **Demote** (`FinalStep::Demote`). With `demoted`, one step down from the grade after the cap.
+4. **Mark** (`FinalStep::Mark`). Otherwise, with `disputed`, Disputed.
+
+The result is `Graded { counted, capped, grade }`: the counted grade, the grade after the cap and the final grade, which are the `counted`, `capped` and `grade` of the profile's grade event ([profile.md](profile.md), reading 10). So the counted grade stays beside the capped one whatever the reading of section 4.4.
+
+### 4.3 What is refused
+
+`final_grade` refuses, with a `GradeError`, what the standing set and the count never give:
+
+- `not-counted`: a counted grade of Disputed.
+- `demoted-and-disputed`: both conclusions at once, which the set's conflict rules out.
+- `disputed-not-thin`: `disputed` for a record whose grade after the cap is not Thin. The set reads `thin(t)` from that grade, so it never concludes it otherwise, under any reading of section 4.4.
+
+So a step or a mark the set did not decide cannot be applied, and pneuma-grade decides no precedence of its own (reading 10).
+
+### 4.4 Question 5's sixth reading, in one place
+
+Question 5 is with the owner; its sixth reading is taken as the plan's default until the owner answers (foundation section 12; `docs/decisions.md`, 2026-12-06). **Reading 6 (the default): the cap applies before the mark**, so a capped Thin record can be marked Disputed: the standing set's `thin(t)` is the grade counted and capped (`rules/standing.toml`, `mark-disputed`).
+
+Design 5's words allow a stricter reading: a standing contradiction "marks only a record whose lowest level is 1", and model-written records are written "no higher than thin", where Disputed sits above Thin. Read strictly, it takes one of two forms:
+
+- **Lowest level before the cap**: the mark reads the lowest level before the cap, so `thin(t)` is the counted grade; a capped record counted Established or Durable is not marked, and one counted Thin still is.
+- **The cap wins**: as in DSS (`soil_grade.py:129-142`, `test_soil_grade.py:160-162`), the cap undoes the mark, so `thin(t)` holds only for an uncapped record counted Thin, and a record still capped is never Disputed.
+
+**The switch** is that one fact, `thin(t)`, which plain code writes for the standing set: pneuma-state's fact builder in F3.5, and `thin_fact` in `tools/make_grades_vectors.py` today, with the comment on `thin` in `rules/standing.toml` and the sentence of [reason.md](reason.md) reading 47 that says what `thin(t)` is. Nothing in `pneuma-grade` changes under either form: it applies `disputed` as the set gives it, its refusals hold under all three readings, and the counted grade it returns beside the capped one is what a stricter `thin(t)` would read as a checked fact.
+
+**The vector cases that change.** The generator reruns every case of `final.json` under each form and checks that this table lists exactly the cases whose final grade changes:
+
+| Vector case | Reading 6 (default) | Lowest level before the cap | The cap wins |
+|---|---|---|---|
+| `T22-capped-established-marked` | `disputed` | `thin` | `thin` |
+| `T22-capped-durable-marked` | `disputed` | `thin` | `thin` |
+| `T22-capped-thin-marked` | `disputed` | `disputed` | `thin` |
+
+Where its grade changes, a case also loses `thin(t)` from its `facts` and `disputed` from its `standing`. `T22-capped-both` loses `thin(t)` too, under both forms, but keeps its grade, since its supersession's step blocks the mark. No case of the other five files changes, since they take grades, not standing.
+
+`T22-capped-thin-marked` has the inputs of DSS's case at `test_soil_grade.py:160-162` (levels (1, 1, 1), the cap and a review posture), which foundation 3.3 leaves out because reading 6 marks a capped Thin record (section 8). Under "the cap wins" it takes DSS's answer, Thin, and that DSS case could be imported as it is; under "lowest level before the cap" it stays Disputed and the DSS case stays out.
+
+### 4.5 Tests
+
+- **T5.** `final.json`: the cap gives Thin for (1, 1, 1), (1, 2, 3), (2, 2, 2) and (3, 3, 3) and keeps (0, 3, 3) Collapsed (DSS `test_soil_grade.py:149-158`, as shapes); with the cap lifted, the count sets the grade. The lift at age 1 is in section 5.
+- **T15.** `final.json`: a standing supersession takes Durable to Established, Established to Disputed and Thin to Collapsed, and leaves Collapsed; a capped Durable record goes to Thin, then Collapsed; a counted grade of Disputed is refused. `claims.json` (`T15-order`): the step of each of the five grades.
+- **T16.** `final.json`: two standing supersessions give one step; with one retracted, still one; with both retracted, the counted grade, which pneuma-state writes as `restored`; a thin maker's or a tainted maker's supersession does not stand.
+- **T17.** `final.json`: B supersedes C and A supersedes B; before A's is retracted, B and C each sit one step lower; after, B is restored and C is not.
+- **T18.** `final.json`: Established demoted is Disputed; with a new item that makes it Durable by count, it is Established, not Durable.
+- **T19.** `final.json`: a contradiction marks Thin as Disputed; with a supersession too, Thin goes to Collapsed and Established to Disputed, the mark ignored; Established, Durable and Collapsed with a contradiction alone are unchanged, as is Thin under a thin maker's; `disputed` without `thin(t)`, or with `demoted`, is refused.
+- **T22** (the final grade's part). `final.json`: a contradiction marks Thin as Disputed at write; retracted, Thin again; a model-written record with a standing contradiction is Disputed, counted Established, Durable or Thin (reading 6, section 4.4), and stays Collapsed when counted Collapsed.
+
+## 5. Periods, ages and the recall state
+
+### 5.1 The rules
+
+- A period is 345,600 seconds of the store's `received_at`, floor-divided, in UTC (design 5; [profile.md](profile.md) section 7). `pneuma-grade` takes periods, never times (foundation 2.4); T9 gives the times too, so the profile's `period_of` meets these windows.
+- A record's age is the current period minus its write period, from the write even after a demotion or a lift out of Collapsed (design 5). A negative age is the error `negative-age`, never 0 (foundation 2.4).
+- `Windows { thin_rolloff, disputed_expiry, fade_every, fade_out }`, the parameters of `pneuma-rules-decay/0`: 1, 2, 7 and 3 (question 3's default).
+- `recall_state(grade, age, ticks, windows)`: Collapsed is `never` in recall; Thin is `rolled-off` at age `thin_rolloff` or more; Disputed is `expired` at age `disputed_expiry` or more; Established is `faded` with `fade_out` ticks or more; Durable holds; otherwise `in`. The state follows from the grade, the age and the ticks alone, so a record lifted back into a grade that is in recall at its age is in again (design 5: "opening it later is a reuse that lifts it back").
+
+### 5.2 Tests
+
+- **T9.** `windows.json`: `received_at` 345,599.999 s is period 0 and 345,600 s is period 1, so a Thin record written 1 ms before a boundary rolls off 1 ms after it; the same at a period boundary in December 2026, with a record written at the boundary in for 4 days less 1 ms and out at 4 days, and a Disputed one written 1 ms before a boundary in until 4 days later and out 1 ms after that.
+- **T10.** `windows.json`: Thin is in at age 0 and out at exactly 1; Disputed is in at 0 and 1 and out at 2 and 3; Established is in with 2 ticks and faded with 3 or 4; Durable holds with 5 ticks and at age 1,000; Collapsed is never in recall; other windows and zero windows move each edge. `ladder.json` shows the same edges over time.
+- **T20.** `windows.json`: a negative age is refused for every grade, far below zero too; a record demoted to Disputed at age 5 is expired at once, and one made Thin at age 3 is rolled off at once. `ladder.json`: a run before the write is refused.
+- **T22** (the windows' part). `windows.json`: Disputed is in at age 0 and 1 and expired at 2; a contradiction retracted at age 1 leaves Thin, already rolled off.
+- **T5** (the lift). `windows.json` and `ladder.json`: a record lifted out of Collapsed to Thin at age 1 is already rolled off.
+
+## 6. Fade ticks and the grade history
+
+### 6.1 The rules
+
+- An Established record gains a fade tick at each age that is a positive multiple of `fade_every`, if Established as that period starts (design 5), and is faded with `fade_out` ticks. "As that period starts" is the final grade from every event received before the period's first instant (reading 2).
+- `History` is a record's final grade as each period starts, written as spans: (age, grade) pairs with ages strictly ascending from 0, each grade holding from the start of period write + age until the next span; the last holds for every later period (reading 12). pneuma-state builds it from the log (F3.5).
+- `ticks(history, now, windows)` counts those ages up to now's age. It is a pure function of the history, whatever ran when, so a period in which no pass ran still yields its tick (design 5; foundation 9, against DSS `promotion_decay.py:213-230`). Ticks only grow; Durable ignores them; a Durable record demoted with 3 ticks already is faded at once (reading 3). A negative age is `negative-age`; a history that is empty, does not start at age 0, or repeats or reverses an age is `bad-history`.
+
+### 6.2 The ladder
+
+Each case of `ladder.json` gives a history, the windows, and runs: at each run's period, the record's grade as of that run, which may be the history's at that period or, after a change received in it, the history's at the next. For each run it gives the age, the ticks, the ticks new since the previous run (the first counts from 0), and the state. It also gives the series: the grade, ticks and state as each period starts, from age 0 to a given age.
+
+The age events themselves (`fade-tick`, `rolled-off`, `expired`, `faded`) are pneuma-state's due events (F3.5), keyed by record, period and the decay set's hash, so a second run at the same seq, period and hash writes nothing (F3.6). The new ticks of two runs in one period show the part of that which is the grade crate's.
+
+### 6.3 Tests
+
+- **T11.** `ladder.json`: an Established record ticks at ages 7, 14 and 21, and not at 6, 8, 13, 15 or 20; it is faded at 21, not 20. Lifted to Established during age 7, it has no tick at 7. Other windows (every 5, faded at 2), a window of 0 (no tick ever), a write period before 1970, and a run at period 2^53 − 1, whose ticks are counted exactly; and the three ways a history is refused.
+- **T12.** `ladder.json`: a record Durable from age 5 and demoted to Established during age 15 ticks at 21, 28 and 35 and fades at 35; demoted during age 13, it ticks at 14 and fades at 28; faded at 21, lifted to Durable, then demoted again during age 30, it is faded at once (reading 3) and ticks again at 35.
+- **T13.** `ladder.json`: runs at ages 6 and 8 and none at 7: the run at 8 finds the tick of age 7; runs at ages 0 and 100 find all 14.
+- **T14.** `ladder.json`: two runs in one period: the second finds no new tick and the same state, for an Established record at age 8 and a Thin one at age 1.
+
+## 7. What `pneuma-grade` does not decide
+
+- **Which items count**, and whether a supersession or contradiction stands: the rule engine's sets (design 9). The grade takes counts and the standing set's conclusions.
+- **Counting**: pneuma-state (F3.5), from logged items only, once per their rule (section 1.1; reading 4 for the day).
+- **Events**: the lineage events `written`, `promoted`, `demoted`, `restored`, `marked-disputed` and the age events, with their run stamps and keys, are pneuma-state's (F3.5, F3.6), in the profile's `grade` kind. A change that only a recount sees, such as a supersession retracted, is written by the next recount (design 5).
+- **The current period**: an argument (reading 5).
+
+## 8. The comparison with DSS's truth table
+
+Foundation 2.2 compares DSS's 64-state truth table with this reference once, by hand, and records the result here; DSS is not in this repository or its CI, so no committed test reads it.
+
+- **Run on 2026-12-07**, with `tools/ref/grades.py` over DSS `docs/schemas/dss-2.0/soil-grade-truth-table-v1.json` (its `states`, 64 rows, levels in the order intact, linked, truth-and-care, which design 2 maps DSS's three factors to). For every row, its grade code read through design 2's table, its lowest level, its three level values as `"n/d"`, its exact product, its flag for all three levels at 3 (the full score's condition) and its flag for the rows a review posture can carry agree with this reference: 64 of 64. Its tally is 37, 19, 7 and 1, with 11 products.
+- **Its missing Disputed rows.** No row is Disputed: DSS reaches it only through a review posture, outside the table (its `rule` field, line 13); 19 rows carry the flag, exactly the Thin ones. Pneuma reaches Disputed through a standing contradiction instead, and T10 and T22 add the rows the table lacks: Disputed at write, in at age 1 and expired at 2, a contradiction retracted at age 1 leaving Thin already rolled off, and a capped record marked under reading 6.
+- **Shapes imported from DSS's tests.** `test_soil_grade.py:70-106` as T4's triples; `:149-158` as T5's capped ones; `test_quaternary_gradient.py:38-56` as T2's counts, less its negative and missing ones, since counts have no sign; `:97-138` as T3's products; `:152-176` as T1; `:182-200` as T21's scan. Only inputs and expected values are taken, never code.
+- **The DSS case not imported.** `test_soil_grade.py:160-162`: with levels (1, 1, 1), the cap and a review posture, DSS gives Thin, since its cap wins over the posture. Reading 6 marks a capped Thin record, so the same inputs give Disputed here (`T22-capped-thin-marked`). Section 4.4 says what would import it.
+
+## 9. Properties
+
+The plan's three properties (foundation 5.3), which the generator asserts over small inputs and F2.5 checks with `proptest`:
+
+- Adding an item to any factor never lowers the counted grade (every count 0 to 7 of the four).
+- A standing supersession never lowers the grade less than leaving it out would, that is, never raises the final grade: for every triple, with and without the cap and a contradiction, through the standing set.
+- For a grade that does not change, the recall state is monotone in age: once out of recall, never in again (every grade, ages 0 to 59).
+
+## 10. The crate's shape
+
+A sketch for F2.5 (foundation 3.3, with readings 9 to 16), not final names:
+
+```rust
+pub enum Level { L0, L1, L2, L3 }      impl Level { pub fn from_count(v: u64) -> Level; }
+pub struct Counts { pub intact: u32, pub linked: u32, pub truth: u32, pub care: u32 }
+pub struct Levels { pub intact: Level, pub linked: Level, pub truth_and_care: Level }
+pub fn truth_and_care(c: &Counts) -> u64;
+pub fn levels(c: &Counts) -> Levels;
+pub fn product(l: &Levels) -> Product;                         // "n/d"
+pub mod display { pub fn values(l: &Levels) -> [u8; 3]; pub fn score(l: &Levels) -> u16; }
+pub enum Grade { Collapsed, Thin, Disputed, Established, Durable }   // DSS's order
+impl Grade { pub fn step_down(self) -> Grade; }
+pub fn counted_grade(l: &Levels) -> Grade;
+pub fn tier(g: Grade) -> Option<u8>;
+pub struct Standing { pub cap: bool, pub demoted: bool, pub disputed: bool }
+pub struct Graded { pub counted: Grade, pub capped: Grade, pub grade: Grade }
+pub enum FinalStep { Cap, Demote, Mark }                       // FinalStep::ALL
+pub fn final_grade(counted: Grade, s: &Standing) -> Result<Graded, GradeError>;
+pub fn final_grade_without(counted: Grade, s: &Standing, step: FinalStep) -> Result<Graded, GradeError>;
+pub struct Windows { pub thin_rolloff: u32, pub disputed_expiry: u32, pub fade_every: u32, pub fade_out: u32 }
+pub enum WindowRule { ThinRollOff, DisputedExpiry, FadeTick, EstablishedAtStart, FadeOut } // ::ALL
+pub struct History { /* write period and spans */ }
+impl History { pub fn new(write: i64, spans: Vec<(u64, Grade)>) -> Result<History, GradeError>; }
+pub fn ticks(h: &History, now: i64, w: &Windows) -> Result<u64, GradeError>;
+pub enum RecallState { In, RolledOff, Expired, Faded, Never }
+pub fn recall_state(g: Grade, age: i64, ticks: u64, w: &Windows) -> Result<RecallState, GradeError>;
+// ticks_without and recall_state_without take a WindowRule
+```
+
+## Cases
+
+Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`.
+
+### Levels, values and the counted grade
+
+| Case | What it checks | File |
+|---|---|---|
+| T1 | All 64 triples: grades 37, 19, 7 and 1, 11 products and the 24 scores (0, 8, 16, 20, 24, 28, 32, 40, 48, 56, 60, 64, 70, 80, 84, 96, 112, 120, 128, 140, 192, 210, 224, 336) | `levels.json`, `scores.json`, `claims.json` |
+| T2 | Bands at counts 0, 1, 2, 3, 5, 6, 7, 10 and 100, and at the edges of the count types | `levels.json` |
+| T3 | Products `"1/27"`, `"1/1"`, `"0/1"`; counts (2, 4, 7) give `"2/9"`; levels (1, 1, 2) give `"2/27"` | `levels.json` |
+| T4 | The lowest level sets the grade in every position | `levels.json` |
+| T6 | Truth-and-care: (0, 5) gives 0; (1, 1) level 1; (4, 5) level 3 | `levels.json` |
+| T7 | Design 5's example: Thin 48, Established 120, Durable 336; a first turn at 60, then 192 | `scores.json` |
+| T8 | Thin (1, 3, 3) scores 112 and Established (2, 2, 2) scores 80, yet recall puts the Established record first | `scores.json` |
+| T21 | No `f32` or `f64` in the crate's source | `claims.json` |
+
+### The final grade
+
+| Case | What it checks | File |
+|---|---|---|
+| T5 | The model-written cap and its lift; a record lifted out of Collapsed at age 1 is already rolled off | `final.json`, `windows.json`, `ladder.json` |
+| T15 | Each grade demoted one step, once; Collapsed stays | `final.json`, `claims.json` |
+| T16 | Two supersessions give one step; retracting one keeps it; retracting both restores the counted grade | `final.json` |
+| T17 | B supersedes C, A supersedes B; retracting A restores B only | `final.json` |
+| T18 | Demotion applies below the count | `final.json` |
+| T19 | Contradiction: marks Thin as Disputed; ignored while a supersession stands; Thin with both gives Collapsed; Established with both gives Disputed; Established with a contradiction alone is unchanged | `final.json` |
+| T22 | Disputed rows, which DSS's truth table lacks (section 8) | `final.json`, `windows.json`, `ladder.json` |
+
+### Time
+
+| Case | What it checks | File |
+|---|---|---|
+| T9 | 345,599.999 s is period 0 and 345,600 s period 1; a Thin record written 1 ms before a boundary rolls off 1 ms after it | `windows.json` |
+| T10 | Thin is in at age 0 and out at exactly 1; Disputed is in at 1 and out at 2 | `windows.json`, `ladder.json` |
+| T11 | Ticks at 7, 14 and 21; none at 6, 8, 13, 15 or 20; faded at 21, not 20 | `ladder.json` |
+| T12 | Durable from age 5 and demoted to Established at age 15: ticks at 21, 28 and 35, faded at 35 | `ladder.json` |
+| T13 | A period in which nothing ran still yields its tick | `ladder.json` |
+| T14 | A second run at the same period finds nothing new | `ladder.json` |
+| T20 | Age counts from the write period; a negative age is an error, never 0 | `windows.json`, `ladder.json` |
+
+## Claims
+
+Every number design 5 quotes for this part, recomputed by the generator. `claims.json` holds each.
+
+| Claim (design 5 unless named) | Recomputed | Verdict |
+|---|---|---|
+| Bands 0, 1-2, 3-5, 6 or more; exact values 0, 1/3, 2/3, 1 | `level` and `product`; the DSS comparison (section 8) | Confirmed |
+| The lowest level sets the grade; over 64 triples 37, 19, 7 and 1 (foundation 3.3) | 37, 19, 7, 1 | Confirmed |
+| 11 distinct products over 64 triples (foundation 3.3) | `"0/1"`, `"1/27"`, `"2/27"`, `"1/9"`, `"4/27"`, `"2/9"`, `"8/27"`, `"1/3"`, `"4/9"`, `"2/3"`, `"1/1"` | Confirmed |
+| The 24 possible scores (foundation 5.3, T1) | the same 24 | Confirmed |
+| The full score, 6 × 7 × 8 = 336, only when all three levels are 3 | only at (3, 3, 3) | Confirmed |
+| The example: Thin 48, Established 120, Durable at the full score; a first turn Thin 60, then Established 192 | 48, 120, 336, 60, 192 | Confirmed |
+| Recall tiers: none, 1, 1, 2, 3 | the same | Confirmed |
+| The order Durable, Established, Disputed, Thin, Collapsed, one step in all | `T15-order` | Confirmed |
+| A period is 345,600 s, four days; windows 1, 2, every 7 and 3 ticks | `rules/decay.toml`'s parameters, and the profile's period | Confirmed |
+| Thin rolls off "within 4 days of its write" | 1 ms to 4 days | Confirmed |
+| Disputed expires "4 to 8 days after its write" | 4 days and 1 ms to 8 days | Confirmed |
+| Established leaves recall "80 to 84 days after its write if established from it" | 80 days and 1 ms to 84 days (the third tick at age 21) | Confirmed |
+| Intact is 0, 4, 5 or 6 (reading 8) | those four, at levels 0, 2 and 3 | Confirmed, so intact is never level 1 |
+| The linked count is not capped at 16 (reading 7) | 16, 17 and 1,000 kept, each level 3 | Confirmed |
+
+## Conformance
+
+- **Files and envelope.** Each file under `spikes/vectors/grades/` follows the envelope in [README.md](README.md). Grades are named `collapsed`, `thin`, `disputed`, `established` and `durable`, as the profile's grade events name them; states `in`, `rolled-off`, `expired`, `faded` and `never`; a tier is a number, or `null` for Collapsed. Levels, display values, the first record's index, scores and window parameters are JSON numbers; counts, ages, ticks, periods and milliseconds are decimal strings, an age with a sign when negative.
+  - `levels.json`: `{levels}` to `{lowest, grade, product}`; `{count}` to `{level}`; `{counts: {intact, linked, truth, care}}` to `{truth_and_care_count, levels}`, with `grade` and `product` in T3.
+  - `scores.json`: `{levels}` to `{display, score, full}`; `{items: {intact, linked, truth, care}}`, each a list of item kinds (section 1.1), to `{counts, levels, display, grade, score, product}`; `{records: [{levels}]}` to `{records: [{grade, score, tier}], first}`.
+  - `final.json`: `{levels, standing: {cap, demoted, disputed}}`, with `target` and `facts` when the standing set gave `standing` (the facts it read, each an atom as a list of strings, and the record they name), and `counted` in place of the counted grade of `levels` in `T15-refused-disputed-counted`; to `{counted, capped, grade, tier}` or an error. A second implementation reads `levels`, `counted` and `standing`; `facts` and `target` let pneuma-decide's tests (F3.4) run the shipped standing set to the same `standing`.
+  - `windows.json`: `{grade, age, ticks, windows}` to `{state, tier}` or an error; `{written, now, grade, ticks, windows}`, two CER times, to `{write_period, now_period, age, state}`.
+  - `ladder.json`: `{write_period, spans: [{age, grade}], runs: [{period, grade}], series_to_age, windows}` to `{runs: [{age, ticks, new_ticks, state}], series: [{age, grade, ticks, state}]}` or an error.
+  - `claims.json`: one case per claim, each with its own small shape; `T21-no-floats` names the crate's source folder and the two types its scan must not find.
+- **Error codes.** `GradeError::ALL`, in this order. The generator passes the five, and no other code appears.
+
+| Code | Meaning | A case that gives it |
+|---|---|---|
+| `negative-age` | an age below 0, in `recall_state` or `ticks` | `T20-negative-age` |
+| `bad-history` | a history that is empty, does not start at age 0, or does not strictly ascend | `T11-bad-history-empty` |
+| `not-counted` | a counted grade of Disputed | `T15-refused-disputed-counted` |
+| `demoted-and-disputed` | both conclusions at once | `T19-refused-both` |
+| `disputed-not-thin` | `disputed` for a record whose grade after the cap is not Thin | `T19-refused-established-disputed` |
+
+- **Decimal members.** `age`, `ticks` and `millis`, with their plurals and the names that end in `_` or `-` and one of them (`series_to_age`, `new_ticks`, `earliest_millis`), besides the envelope's.
+- **Byte for byte.** Products as `"n/d"` strings; every other value is compared parsed.
+- **Carried as text or hex.** Nothing: every input is printable ASCII.
+
+## Ablation
+
+Every rule-like part: an enum with `ALL`, a `*_without(part)` seam, and a case that changes when the part is removed (foundation 2.5). The generator checks each row.
+
+| Part | `ALL` list | Seam | A case that fails without it |
+|---|---|---|---|
+| `cap` | `FinalStep::ALL` | `final_grade_without` | `T5-capped-2-2-2` |
+| `demote` | `FinalStep::ALL` | `final_grade_without` | `T15-demoted-durable` |
+| `mark` | `FinalStep::ALL` | `final_grade_without` | `T19-thin-marked` |
+| `thin-roll-off` | `WindowRule::ALL` | `recall_state_without` | `T10-thin-age-1` |
+| `disputed-expiry` | `WindowRule::ALL` | `recall_state_without` | `T10-disputed-age-2` |
+| `fade-tick` | `WindowRule::ALL` | `ticks_without` | `T11-established-from-write` |
+| `established-at-start` | `WindowRule::ALL` | `ticks_without` | `T12-durable-from-5-demoted-during-15` |
+| `fade-out` | `WindowRule::ALL` | `recall_state_without` | `T10-established-ticks-3` |
+
+## Mutants
+
+### Hand list
+
+None in F2.4: the grade has no rule text of its own. The windows are `rules/decay.toml`'s parameters, which `claim-windows` pins by value and by the set's hash, and the standing set's text is reason.md's, with its own hand mutants; `claim-standing-set` pins its hash, so a change to it fails `--check` here until `final.json` is rebuilt from it.
+
+### cargo-mutants
+
+`cargo mutants -p pneuma-grade` with `.cargo/mutants.toml`, before the crate lands, in F2.5, which records its row here.
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-grade` | F2.5 | F2.5 | F2.5 | F2.5 | F2.5 | F2.5 |
+
+## How this was checked
+
+- `python3 tools/make_grades_vectors.py` asserts everything the Files table lists and writes 314 cases in six files, in about a second.
+- `tools/ref/tests/test_grades.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
+- DSS's truth table was compared once, as section 8 records.
+- F2.5: the crate's tests read every case of the six files.
+
+## Readings
+
+Readings 1 to 8 are question 5's of foundation section 12, taken as defaults under the owner's approval of recommended defaults (2026-12-05): the first and sixth at F1.5, the other six on 2026-12-07 at F2.4, where this contract and its vectors rely on them (`docs/decisions.md`). The owner may change any of them before the first vault; question 5's sixth is still with the owner, and section 4.4 keeps its switch in one place. Readings 9 on are this contract's own.
+
+1. **The final grade, in order** (question 5, reading 1). Design 5 gives the cap, the demotion step and the mark but not their order. Reading: the counted grade; then the model-written cap; then one step down if any supersession stands, a contradiction then being ignored; otherwise a contradiction marks Thin as Disputed. The standing set decides the step and the mark (reading 9), so this order is applied here and decided there (`rules/standing.toml`'s conflict `superseded`). Default taken on 2026-12-06 at F1.5.
+2. **"Established as that period starts"** (reading 2). Reading: the final grade from every event received before the period's first instant; the tick event records the seq it read. A change received during a period counts from the next period's start (T11, T12).
+3. **Ticks only grow** (reading 3). Reading: ticks only grow; Durable ignores them; a Durable record demoted with 3 ticks already is faded at once (`T12-faded-then-durable-then-demoted`).
+4. **A day** (reading 4). Reading: `received_at` seconds divided by 86,400, in UTC, the profile's `day_of`; "once per record per day" counts with it (section 1.1). The grade takes counts, so no vector here reads a day; the profile's D cases pin it.
+5. **Which period** (reading 5). Reading: events use the period of their read seq; live recall uses the caller's clock; the verifier uses the period of the seq it checks. `pneuma-grade` takes the period as an argument in every function that reads one.
+6. **The cap before the mark** (reading 6). Reading: the cap applies before the mark, so a capped Thin record can be marked Disputed (T22). Default taken on 2026-12-06 at F1.5; the question is with the owner, and section 4.4 names the switch and the cases a stricter reading would change.
+7. **The linked count is not capped at 16** (reading 7). Reading: every confirmed link and citation counts; the count is a 32-bit count like the others (`claim-reading-7-linked-*`).
+8. **Intact is 0, 4, 5 or 6** (reading 8). Reading: a failed object, hash, decryption or schema check sets it to 0, and none of the four can be "missing", so the count is 0 or 4 plus the provenance and capture-path items present, and intact's level is 0, 2 or 3, never 1 (`claim-reading-8-intact-values`).
+9. **The standing set's conclusions, not counts.** Foundation 3.3 sketches `Standing { supersessions, contradiction, capped }`, from which the final grade would decide the precedence again. Reading: `Standing { cap, demoted, disputed }`, the last two the standing set's conclusions ([reason.md](reason.md) reading 47), so the precedence is written once and `pneuma-grade` never recomputes it. `final.json` carries the facts each case's standing came from, run through the shipped set by the generator.
+10. **Conclusions the set never gives are refused.** Reading: `not-counted`, `demoted-and-disputed` and `disputed-not-thin` (section 4.3). Ignoring one would decide a precedence the set did not, and applying it would let a fact builder's mistake become a grade.
+11. **The counted and capped grades beside the final one.** Reading: `final_grade` returns all three, as the profile's grade event carries them ([profile.md](profile.md) reading 10), so a stricter reading of question 5's sixth can read the counted grade as a checked fact without a change here.
+12. **The history as spans.** Foundation 3.3 sketches `at_period_start: Vec<Grade>`, one entry per period. Reading: spans of (age, grade), the first at age 0 holding the grade the record was written at, the last holding for every later period, so a history is as long as its changes, not its age, and a run far in the future is counted in arithmetic (`T11-far-future`). The plan's vector is the same history uncompressed.
+13. **A negative age is refused everywhere.** Foundation 3.3 gives the error to `recall_state`. Reading: `ticks` refuses it too, since 0 ticks for a negative age would be the clamp foundation 2.4 forbids.
+14. **The widths.** Reading: counts are 32 bits; the truth-and-care count and `Level::from_count` take 64; ages and periods are signed 64; ticks are 64 bits, since an age near the end of `i64` with a window of 1 gives more than 32 bits hold. The vectors keep every value within 2^53 − 1.
+15. **Windows are total.** The decay set holds integers, and nothing bars 0. Reading: `fade_every` 0 gives no tick, since no positive age is a multiple of it; 0 for the others takes effect at age 0 or with no tick (`T10-zero-windows-*`, `T11-no-fade-window`).
+16. **Ticks go on after fading.** Reading: every multiple of `fade_every` at which the record is Established as the period starts counts, before and after the third, so the count a grade event records is the history's whole count.
+17. **The recall state is not sticky.** Reading: it follows from the grade, the age and the ticks alone (section 5.1), so only ticks carry a record's past: a Thin record rolled off and later lifted to Established is in again, and a faded one stays faded while Established.
+18. **Item kinds.** Design 5 lists items in prose. Reading: section 1.1's names, those of the evidence set where it decides the item, so pneuma-state counts and the T7 vectors name one vocabulary.
+19. **Periods from times are the profile's.** Reading: `pneuma-grade` depends on `thiserror` alone (foundation 3.2) and takes periods; T9's vectors carry times and the periods `period_of` gives, so the crate's tests can check both.
+20. **Disputed demoted.** Design 5's order steps Disputed to Thin, but a final grade never reaches it, since a standing supersession blocks the mark (reading 1). Reading: the order is kept whole, `Grade::step_down` gives it, and `T15-order` pins it.
+21. **Age events and runs.** Foundation 5.3's T13 and T14 are about events. Reading: the age events are pneuma-state's due events, keyed by record, period and the decay set's hash (F3.5, F3.6); the grade crate's part is that ticks and states are pure functions of the history and the period, which the ladder's runs show: the new ticks of a run after a gap, and none from a second run in one period.
+22. **The order of recall.** T8 says recall puts the Established record first. Reading: design 7 orders by tier first, so the vector gives the tiers and the index recall puts first; the rest of the order is the recall contract's.
+
+## Done when
+
+- `python3 tools/make_grades_vectors.py --check` passes, so the vectors match this contract, every case id above has a vector case, and the tables of sections 4.4, "Ablation" and "Conformance" match the reference.
+- F2.5: the crate's tests pass against every case of the six files, T1-T22 and the claims, with no float in its source.
+- F2.5: every part in "Ablation" changes its case when removed, and `cargo mutants -p pneuma-grade` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
+- Every reading has a default, and question 5's eight are in `docs/decisions.md`.
