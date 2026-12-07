@@ -1,8 +1,11 @@
 # The decay windows (design 5, "Change over time"): parameters only. Plain
 # code writes the age events (roll-offs, expiry, fade ticks, fading) outside
 # rule runs, each keyed by its record, its period and this set's hash
-# (design 9, "How a decision is recorded and replayed"). A draft (foundation
-# step F1.5); its readings are in docs/contracts/reason.md, section 9.
+# (design 9, "How a decision is recorded and replayed"). Drafted at
+# foundation step F1.5 and final for the first slice at F3.3f: its readings
+# are in docs/contracts/decide.md, section 8, and docs/contracts/grades.md,
+# section 5, and spikes/vectors/decide/sets.json shows which recall cases
+# each window reaches.
 
 id = "pneuma-rules-decay/0"
 engine = "pneuma-reason/0"
@@ -10,7 +13,9 @@ engine = "pneuma-reason/0"
 # Thin rolls off at age 1 or more; Disputed expires at age 2 or more; an
 # Established record gains a fade tick at each age that is a multiple of 7
 # and fades at 3 ticks. A period is 345,600 seconds of the store's
-# received_at.
+# received_at. pneuma-grade reads the four windows for a record's recall
+# state and its fade ticks, and the recall set's facts take the state from
+# it; the period turns received_at into the period an age counts in.
 [params]
 thin_rolloff = 1
 disputed_expiry = 2

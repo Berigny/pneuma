@@ -1,5 +1,5 @@
-//! Foundation steps F3.3a to F3.3e against `spikes/vectors/decide/`
-//! (`docs/contracts/decide.md`, sections 1 and 3 to 7), through
+//! Foundation steps F3.3a to F3.3f against `spikes/vectors/decide/`
+//! (`docs/contracts/decide.md`, sections 1 and 3 to 8), through
 //! `pneuma-rules` until `pneuma-decide` (F3.4) brings the builders and the
 //! decision to Rust:
 //!
@@ -35,6 +35,14 @@
 //!   it, is the held `confirmed` or `retired` atom and its confirming
 //!   candidates' fates in the run's trace (section 7.4), and the pairs
 //!   decided are the `proposed` facts, each written lower id first.
+//! - D22: U1, the six sets under `rules/` and nothing else, each with the id,
+//!   hash, parts, stages and parameters its entry names; every part of
+//!   every set listed in its removal case, each changing some named case of
+//!   its file; the decay set parameters only; 71 parts in all.
+//! - D23: U2, each decay window the recall builder reads moved by one each
+//!   way, written into the decay set's text, gives the hash its case names,
+//!   and each recall case it names changes only `state` facts and so runs
+//!   otherwise, its trace included.
 //! - P11, V11, W10, L10 and N9: every refusal code is a code of the
 //!   contract's Code table, and each code of the table is some place case's;
 //!   the evidence builder's are its Evidence code table's, the standing
@@ -1083,4 +1091,181 @@ fn a_changed_taint_sources_list_changes_the_sets_hash() {
 
 fn text_of(v: &Value) -> String {
     text(v).to_string()
+}
+
+/// The integer in a decimal string member.
+fn count(v: &Value) -> usize {
+    text(v).parse().unwrap()
+}
+
+#[test]
+fn the_six_sets_are_the_ones_u1_names() {
+    let case = case_named("sets", "U1");
+    let entries = case["expect"]["sets"].as_array().unwrap();
+    let names: Vec<&str> = entries.iter().map(|e| text(&e["set"])).collect();
+    assert_eq!(
+        names,
+        ["place", "evidence", "standing", "recall", "links", "decay"]
+    );
+    assert_eq!(case["input"]["sets"], json!(names));
+    let mut on_disk: Vec<String> = std::fs::read_dir(repo().join("rules"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .collect();
+    on_disk.sort();
+    let mut want: Vec<String> = names.iter().map(|n| format!("{n}.toml")).collect();
+    want.sort();
+    assert_eq!(on_disk, want, "rules/ holds the six sets and nothing else");
+    let mut total = 0;
+    for e in entries {
+        let n = text(&e["set"]);
+        let rs = set(n);
+        assert!(check(&rs).is_empty(), "{n}: the checker refuses it");
+        let c = compile(rs.clone()).unwrap();
+        assert_eq!(rs.id(), format!("pneuma-rules-{n}/0"));
+        assert_eq!(rs.id(), text(&e["id"]));
+        assert_eq!(c.hash(), text(&e["hash"]), "{n}");
+        assert_eq!(c.stages() as usize, count(&e["stages"]), "{n}");
+        let params: Vec<&String> = rs.params().keys().collect();
+        assert_eq!(json!(params), e["params"], "{n}");
+        let parts = rs.parts();
+        let ids: Vec<String> = parts.iter().map(|p| p.to_string()).collect();
+        assert_eq!(json!(ids), e["parts"], "{n}");
+        let of = |prefix: &str| ids.iter().filter(|p| p.starts_with(prefix)).count();
+        assert_eq!(
+            [
+                of("rule:"),
+                of("overturn:"),
+                of("conflict:"),
+                of("outranks:")
+            ],
+            [
+                rs.rules().len(),
+                rs.overturns().len(),
+                rs.conflicts().len(),
+                rs.outranks().len()
+            ],
+            "{n}"
+        );
+        total += parts.len();
+        match e["removal"].as_str() {
+            // Every part of the set, each changing some named case of its
+            // own file; D2 recomputes which.
+            Some(removal) => {
+                let named: BTreeSet<String> = decision_cases(n)
+                    .iter()
+                    .map(|k| name(k).to_string())
+                    .collect();
+                let listed = case_named(n, removal)["expect"]["parts"].clone();
+                let listed = listed.as_array().unwrap();
+                let removed: Vec<String> = listed.iter().map(|p| text_of(&p["part"])).collect();
+                assert_eq!(removed, ids, "{removal} lists every part of {n}");
+                for p in listed {
+                    let changes = p["changes"].as_array().unwrap();
+                    assert!(!changes.is_empty(), "{n}: {} changes no case", p["part"]);
+                    for c in changes {
+                        assert!(named.contains(text(c)), "{n}: {c} is no case");
+                    }
+                }
+            }
+            // The decay set: parameters only, so no part to remove and no
+            // run that holds anything.
+            None => {
+                assert_eq!(n, "decay");
+                assert!(parts.is_empty() && rs.predicates().is_empty() && rs.enums().is_empty());
+                let l = rs.limits();
+                assert_eq!((l.max_facts, l.max_candidates, l.max_held), (0, 0, 0));
+            }
+        }
+    }
+    assert_eq!(total, 71);
+    assert_eq!(count(&case["expect"]["parts"]), total);
+}
+
+/// The decay set with one integer parameter set to `value`, as text the
+/// crate loads.
+fn decay_with(param: &str, value: i64) -> RuleSet {
+    let rs = set("decay");
+    let mut s = Spec::of(&rs, rs.limits());
+    let at = s.params.iter().position(|(n, _, _)| n == param).unwrap();
+    s.params[at].1 = Param::Integer(value);
+    parse_toml(&render(&s)).unwrap_or_else(|e| panic!("{param} = {value}: {e}"))
+}
+
+#[test]
+fn each_decay_window_moved_by_one_changes_the_recall_cases_u2_names() {
+    let decay = set("decay");
+    let shipped = compile(decay.clone()).unwrap().hash().to_string();
+    let recall = compile(set("recall")).unwrap();
+    let mut hashes = BTreeSet::new();
+    let mut moved = BTreeSet::new();
+    for case in vectors("sets") {
+        if !name(&case).starts_with("U2-") {
+            continue;
+        }
+        let n = name(&case).to_string();
+        let param = text(&case["input"]["param"]);
+        let value: i64 = text(&case["input"]["value"]).parse().unwrap();
+        let Some(Param::Integer(was)) = decay.params().get(param) else {
+            panic!("{n}: {param} is no integer of the decay set");
+        };
+        assert_eq!((value - was).abs(), 1, "{n}: a move by one");
+        assert_eq!(n, format!("U2-{}-{value}", param.replace('_', "-")));
+        let rs = decay_with(param, value);
+        assert!(check(&rs).is_empty(), "{n}");
+        let h = compile(rs).unwrap().hash().to_string();
+        assert_eq!(h, text(&case["expect"]["hash"]), "{n}");
+        hashes.insert(h);
+        moved.insert(param.to_string());
+        let changes = case["expect"]["changes"].as_array().unwrap();
+        assert!(!changes.is_empty(), "{n} changes no case");
+        for change in changes {
+            let k = case_named("recall", text(&change["case"]));
+            let before = facts(&k);
+            let removed: Vec<Atom> = change["removed"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(atom)
+                .collect();
+            let added: Vec<Atom> = change["added"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(atom)
+                .collect();
+            assert!(!(removed.is_empty() && added.is_empty()), "{n}");
+            for a in removed.iter().chain(&added) {
+                assert_eq!(a.predicate(), "state", "{n}: only a record's state moves");
+            }
+            assert!(removed.iter().all(|a| before.contains(a)), "{n}");
+            assert!(added.iter().all(|a| !before.contains(a)), "{n}");
+            let after: Vec<Atom> = before
+                .iter()
+                .filter(|a| !removed.contains(a))
+                .chain(&added)
+                .cloned()
+                .collect();
+            let mut f = recall.facts();
+            for a in after {
+                f.insert(a).unwrap();
+            }
+            let r = run(&f).unwrap_or_else(|e| panic!("{n}: {e}"));
+            assert_ne!(
+                json!(r),
+                k["expect"]["run"],
+                "{n}: {} runs as before",
+                change["case"]
+            );
+        }
+    }
+    // Each window the recall builder reads, each way; fade_every and
+    // period_secs reach no recall case (section 8.3), and the grades claims
+    // and their hand mutants hold them.
+    assert_eq!(hashes.len(), 6);
+    assert!(!hashes.contains(&shipped));
+    assert_eq!(
+        moved,
+        BTreeSet::from(["disputed_expiry", "fade_out", "thin_rolloff"].map(String::from))
+    );
 }

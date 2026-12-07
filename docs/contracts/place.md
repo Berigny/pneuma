@@ -443,6 +443,14 @@ Changes that removal cannot make, each with the test that must fail (foundation 
 
 `tools/hand_mutants.py placement` killed the first five on 2026-12-07 at F3.1, all eight on 2026-12-07 at F3.7, and the last two on 2026-12-07 in the review's fixes.
 
+Foundation step F3.3f adds three more on the place set's type list, so that each of its four lists has a change, each named `placement: ...` against the same pin ([decide.md](decide.md), section 8.4); `tools/hand_mutants.py placement` killed them on 2026-12-07:
+
+| File | Text | Replacement | Test that must fail |
+|---|---|---|---|
+| `rules/place.toml` | `text_parts` with `text` | with `tool-use` too | `vectors::the_draft_is_the_place_sets_list` |
+| `rules/place.toml` | `images_parts` with `image/*` | with `audio/*` too | `vectors::the_draft_is_the_place_sets_list` |
+| `rules/place.toml` | `sound_parts` with `audio/*` | with `image/*` too | `vectors::the_draft_is_the_place_sets_list` |
+
 ### cargo-mutants
 
 `cargo mutants -p pneuma-place` with `.cargo/mutants.toml`, before the crate lands. F3.1 ran it over the whole crate, as the mutants workflow runs every crate each night. The first run tested 105 mutants and missed one: `TypeList::mode_of` returning `None`, which no test then read directly. `vectors::the_draft_gives_each_entry_its_mode` now reads it for a part of each kind and for three parts no entry lists; a rerun over `types.rs` caught or found unviable all 21 of its mutants. The second run, on 2026-12-07, with cargo-mutants 27.1.0, in under two minutes, tested 105 mutants: 90 caught, 15 unviable, none missed. F3.7 ran it again over the whole crate, overlap bands included, on 2026-12-07 with cargo-mutants 27.1.0, in under three minutes; that run is the table's row. It missed none of the 47 mutants in `bands.rs`. `.cargo/mutants.toml` excludes none of this crate's mutants, and the 18 unviable ones do not compile; three of them are `bands.rs`'s, which return a default `Band`, a type with no default.

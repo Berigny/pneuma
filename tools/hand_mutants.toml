@@ -20,9 +20,11 @@
 # entries as their steps land (a default rule made fixed, an outranking pair
 # reversed, a conflict key widened, a parameter moved by one, an erasure
 # step dropped). The first entry is the runner's sample; the rule engine's
-# vector sets follow, then the draft rule sets under rules/
-# (docs/contracts/reason.md, "Mutants"), then the decay set's parameters
-# (docs/contracts/grades.md, "Mutants"), then placement's
+# vector sets follow, then the rule sets under rules/
+# (docs/contracts/reason.md, "Mutants"), then the changes that give each set
+# every one of those four its text allows (docs/contracts/decide.md, section
+# 8.4), then the decay set's parameters (docs/contracts/grades.md,
+# "Mutants"), then placement's
 # (docs/contracts/place.md, "Mutants"), then matching's
 # (docs/contracts/match.md, "Mutants").
 
@@ -149,11 +151,11 @@ old = '''for c in &mut spec.conflicts {
 new = "spec.conflicts.retain(|c| &c.id != id);"
 test = { package = "pneuma-rules", target = "shipped", name = "an_outranking_pair_that_decides_nothing_fails_removal" }
 
-# The draft rule sets (foundation step F1.5): each changes one line of a
-# file under rules/, and the shipped-set test that compares each case's held
-# atoms with the design's, or the one that pins the parameters, must fail.
-# The first four are foundation 2.5's kinds; the rest drop a body atom or a
-# target that removal cannot drop alone.
+# The rule sets (foundation steps F1.5 and F3.3a to F3.3e): each changes
+# one line of a file under rules/, and the shipped-set test that compares
+# each case's held atoms with the design's, or the one that pins the
+# parameters, must fail. The first four are foundation 2.5's kinds; the rest
+# drop a body atom or a target that removal cannot drop alone.
 
 [[mutant]]
 name = "a default rule made fixed: the default place stands against every claim"
@@ -814,6 +816,94 @@ key_b = [0, 1]'''
 new = '''key_a = [1]
 key_b = [1]'''
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+# The six sets together (foundation F3.3f; docs/contracts/decide.md, section
+# 8.4): each set gets each of foundation 2.5's four changes that its text
+# allows, which shipped::the_hand_list_changes_every_set_in_each_way_the_plan_names
+# checks. These fill what the entries above leave: a default rule made fixed
+# in the evidence, standing, recall and links sets, the evidence set's
+# citation key widened, and each parameter no other entry changes. The
+# place set's type lists are read by placement, so theirs name its test.
+
+[[mutant]]
+name = "a default rule made fixed: an id's citation blocks the quote's of the same record"
+file = "rules/evidence.toml"
+old = '''id = "cite-by-id"
+kind = "default"'''
+new = '''id = "cite-by-id"
+kind = "fixed"'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a conflict key widened: a quote and an id of one record both cite it"
+file = "rules/evidence.toml"
+old = '''predicate = "citation"
+key = [0, 1]'''
+new = '''predicate = "citation"
+key = [0, 1, 2]'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a parameter moved by one: a quote counts in up to 3 other records"
+file = "rules/evidence.toml"
+old = "max_other = 3"
+new = "max_other = 4"
+test = { package = "pneuma-rules", target = "shipped", name = "the_evidence_and_place_parameters_are_the_design_s" }
+
+[[mutant]]
+name = "a parameter moved by one: a day of 86,401 seconds"
+file = "rules/evidence.toml"
+old = "day_secs = 86400"
+new = "day_secs = 86401"
+test = { package = "pneuma-rules", target = "shipped", name = "the_evidence_and_place_parameters_are_the_design_s" }
+
+[[mutant]]
+name = "a default rule made fixed: a Disputed mark stands against a demotion"
+file = "rules/standing.toml"
+old = '''id = "mark-disputed"
+kind = "default"'''
+new = '''id = "mark-disputed"
+kind = "fixed"'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a default rule made fixed: a skipped record is still eligible"
+file = "rules/recall.toml"
+old = '''id = "eligible"
+kind = "default"'''
+new = '''id = "eligible"
+kind = "fixed"'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a default rule made fixed: a move retires a link a quote, joint use or shared kind still confirms"
+file = "rules/links.toml"
+old = '''id = "retire-after-move"
+kind = "default"'''
+new = '''id = "retire-after-move"
+kind = "fixed"'''
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "placement: the place set's type list gives a tool use Text too"
+file = "rules/place.toml"
+old = 'text_parts = { enum = "part", values = ["text"] }'
+new = 'text_parts = { enum = "part", values = ["text", "tool-use"] }'
+test = { package = "pneuma-place", target = "vectors", name = "the_draft_is_the_place_sets_list" }
+
+[[mutant]]
+name = "placement: the place set's type list gives audio Images too"
+file = "rules/place.toml"
+old = 'images_parts = { enum = "part", values = ["image/*"] }'
+new = 'images_parts = { enum = "part", values = ["image/*", "audio/*"] }'
+test = { package = "pneuma-place", target = "vectors", name = "the_draft_is_the_place_sets_list" }
+
+[[mutant]]
+name = "placement: the place set's type list gives an image Sound too"
+file = "rules/place.toml"
+old = 'sound_parts = { enum = "part", values = ["audio/*"] }'
+new = 'sound_parts = { enum = "part", values = ["audio/*", "image/*"] }'
+test = { package = "pneuma-place", target = "vectors", name = "the_draft_is_the_place_sets_list" }
 
 # The decay set's parameters (foundation 5.3, T9-T11; F2.5): each moved by
 # one, the grade crate's claims test must fail, since it reads the windows

@@ -1,5 +1,6 @@
-//! Foundation step F1.5: the six draft rule sets under `rules/`
-//! (`docs/contracts/reason.md`, section 9).
+//! Foundation step F1.5: the six rule sets under `rules/`, drafted there
+//! and final since F3.3a to F3.3f (`docs/contracts/reason.md`, section 9;
+//! `docs/contracts/decide.md`, section 8).
 //!
 //! - Each set loads, passes the checker and carries the id
 //!   `pneuma-rules-<name>/0`.
@@ -24,6 +25,10 @@
 //! - Each place in force names the claim whose address it is, and each
 //!   placed record one act whose "also" entries are in force; each claim
 //!   and act names one record.
+//! - D24: the hand list, `tools/hand_mutants.toml`, gives each set each
+//!   change of foundation 2.5 that its text allows: a default rule made
+//!   fixed, an outranking pair reversed, a conflict key widened and each
+//!   parameter changed (`docs/contracts/decide.md`, section 8.4).
 
 // Reads the shipped sets and their cases from disk, which the library never
 // does.
@@ -1095,4 +1100,171 @@ fn the_decay_windows_are_design_5_s() {
     let c = compile(rs).unwrap();
     let r = run(&c.facts()).unwrap();
     assert!(r.held().is_empty() && r.undecided().is_empty());
+}
+
+/// A hand-list entry's change to its file's text: `old` replaced at its one
+/// occurrence, or with `after`, at its first occurrence after the end of
+/// that text, as `tools/hand_mutants.py` makes it.
+fn mutated(text: &str, entry: &toml::Table) -> String {
+    let field = |k: &str| entry[k].as_str().unwrap();
+    let start = match entry.get("after") {
+        Some(a) => text.find(a.as_str().unwrap()).unwrap() + a.as_str().unwrap().len(),
+        None => 0,
+    };
+    let at = start + text[start..].find(field("old")).unwrap();
+    format!(
+        "{}{}{}",
+        &text[..at],
+        field("new"),
+        &text[at + field("old").len()..]
+    )
+}
+
+/// The key positions of each predicate a conflict joins.
+fn keys(form: &ConflictForm) -> Vec<(&str, BTreeSet<u64>)> {
+    match form {
+        ConflictForm::Functional { predicate, key } => {
+            vec![(predicate.as_str(), key.iter().copied().collect())]
+        }
+        ConflictForm::Pair { a, b, key_a, key_b } => vec![
+            (a.as_str(), key_a.iter().copied().collect()),
+            (b.as_str(), key_b.iter().copied().collect()),
+        ],
+    }
+}
+
+/// The ways a change to a set's text changes the set, of the four
+/// foundation 2.5 names: a default rule made fixed, an outranking pair
+/// reversed, a conflict key widened, and a parameter moved by one (an
+/// integer) or changed (a list), by name.
+fn ways(before: &RuleSet, after: &RuleSet) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for r in before.rules() {
+        if r.kind == RuleKind::Default
+            && after
+                .rules()
+                .iter()
+                .any(|a| a.id == r.id && a.kind == RuleKind::Fixed)
+        {
+            out.insert("fixed".to_string());
+        }
+    }
+    for o in before.outranks() {
+        let reversed = Outranks {
+            higher: o.lower.clone(),
+            lower: o.higher.clone(),
+        };
+        if after.outranks().contains(&reversed) {
+            out.insert("reversed".to_string());
+        }
+    }
+    for c in before.conflicts() {
+        let Some(a) = after.conflicts().iter().find(|a| a.id == c.id) else {
+            continue;
+        };
+        let (was, now) = (keys(&c.form), keys(&a.form));
+        let wider = was.len() == now.len()
+            && was
+                .iter()
+                .zip(&now)
+                .all(|((p, k), (q, l))| p == q && k.is_subset(l))
+            && was.iter().zip(&now).any(|((_, k), (_, l))| k != l);
+        if wider {
+            out.insert("widened".to_string());
+        }
+    }
+    for (name, p) in before.params() {
+        match (p, after.params().get(name)) {
+            (Param::Integer(x), Some(Param::Integer(y))) if (x - y).abs() == 1 => {
+                out.insert(format!("param:{name}"));
+            }
+            (Param::EnumList { .. }, Some(q)) if q != p => {
+                out.insert(format!("param:{name}"));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The ways a hand mutant must change a set: made fixed if it has a default
+/// rule, reversed if it has an outranking pair, widened if some conflict's
+/// key leaves out an argument, and each parameter.
+fn needs(rs: &RuleSet) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    if rs.rules().iter().any(|r| r.kind == RuleKind::Default) {
+        out.insert("fixed".to_string());
+    }
+    if !rs.outranks().is_empty() {
+        out.insert("reversed".to_string());
+    }
+    let arity = |p: &str| rs.predicates()[p].args.len();
+    if rs
+        .conflicts()
+        .iter()
+        .any(|c| keys(&c.form).iter().any(|(p, k)| k.len() < arity(p)))
+    {
+        out.insert("widened".to_string());
+    }
+    out.extend(rs.params().keys().map(|n| format!("param:{n}")));
+    out
+}
+
+#[test]
+fn the_hand_list_changes_every_set_in_each_way_the_plan_names() {
+    // Foundation 2.5: the hand list makes the changes removal cannot, a
+    // default rule made fixed, an outranking pair reversed, a conflict key
+    // widened and a parameter moved by one, and each set gets each that its
+    // text allows (contract decide.md, section 8.4). Which test each must
+    // fail is tools/hand_mutants.py's to check.
+    let list = std::fs::read_to_string(repo().join("tools/hand_mutants.toml")).unwrap();
+    let list: toml::Table = toml::from_str(&list).unwrap();
+    let mut made: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for entry in list["mutant"].as_array().unwrap() {
+        let entry = entry.as_table().unwrap();
+        let file = entry["file"].as_str().unwrap();
+        let Some(name) = file
+            .strip_prefix("rules/")
+            .and_then(|f| f.strip_suffix(".toml"))
+        else {
+            continue;
+        };
+        let text = std::fs::read_to_string(repo().join(file)).unwrap();
+        let before = parse_toml(&text).unwrap();
+        // A change the loader refuses is none of the four.
+        let Ok(after) = parse_toml(&mutated(&text, entry)) else {
+            continue;
+        };
+        made.entry(name.to_string())
+            .or_default()
+            .extend(ways(&before, &after));
+    }
+    let mut all_needs = BTreeMap::new();
+    for name in SETS {
+        let need = needs(&load(name));
+        let got = made.remove(name).unwrap_or_default();
+        let missing: Vec<&String> = need.difference(&got).collect();
+        assert!(missing.is_empty(), "{name}: no hand mutant for {missing:?}");
+        all_needs.insert(name, need);
+    }
+    // What the six sets allow: every set but the decay windows has a
+    // default rule; four have outranking pairs; three a conflict key that
+    // leaves out an argument, since the standing and links sets' keys name
+    // every argument already; and fifteen parameters in all.
+    let with = |way: &str| -> Vec<&str> {
+        SETS.into_iter()
+            .filter(|n| all_needs[n].contains(way))
+            .collect()
+    };
+    assert_eq!(
+        with("fixed"),
+        ["evidence", "links", "place", "recall", "standing"]
+    );
+    assert_eq!(with("reversed"), ["evidence", "links", "place", "recall"]);
+    assert_eq!(with("widened"), ["evidence", "place", "recall"]);
+    let params: usize = all_needs
+        .values()
+        .map(|n| n.iter().filter(|w| w.starts_with("param:")).count())
+        .sum();
+    assert_eq!(params, 15);
 }
