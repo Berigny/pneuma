@@ -26,7 +26,8 @@
 # 8.4), then the decay set's parameters (docs/contracts/grades.md,
 # "Mutants"), then placement's
 # (docs/contracts/place.md, "Mutants"), then matching's
-# (docs/contracts/match.md, "Mutants").
+# (docs/contracts/match.md, "Mutants"), then the decisions' in Rust
+# (docs/contracts/decide.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -1078,3 +1079,78 @@ file = "rules/evidence.toml"
 old = 'compare_norm = { enum = "norm", values = ["crlf-and-cr-to-lf", "collapse-u0020"] }'
 new = 'compare_norm = { enum = "norm", values = ["crlf-and-cr-to-lf"] }'
 test = { package = "pneuma-match", target = "vectors", name = "the_evidence_sets_lists_are_accepted" }
+
+# The decisions in Rust (docs/contracts/decide.md, section 9, "Mutants"):
+# each changes a bound, a reading or a stamp of pneuma-decide that
+# cargo-mutants does not change, against the crate's own tests.
+
+[[mutant]]
+name = "decide: a record takes one model claim fewer"
+file = "crates/pneuma-decide/src/place.rs"
+old = "pub const MODEL_CLAIMS: usize = 256;"
+new = "pub const MODEL_CLAIMS: usize = 255;"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_place_case_agrees" }
+
+[[mutant]]
+name = "decide: Actions is read as no mode"
+file = "crates/pneuma-decide/src/read.rs"
+old = "c.depth() == 1 && (1..=6).contains(&c.top_block())"
+new = "c.depth() == 1 && (1..=5).contains(&c.top_block())"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_place_case_agrees" }
+
+[[mutant]]
+name = "decide: a copy group lists one turn more"
+file = "crates/pneuma-decide/src/evidence.rs"
+old = "pub const COPY_GROUP: usize = 128;"
+new = "pub const COPY_GROUP: usize = 129;"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_evidence_case_agrees" }
+
+[[mutant]]
+name = "decide: a taint received in hits is no source"
+file = "crates/pneuma-decide/src/read.rs"
+old = "self.text(v, |k| k == RECEIVED || tools.contains(k), &w);"
+new = "self.text(v, |k| tools.contains(k), &w);"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_evidence_case_agrees" }
+
+[[mutant]]
+name = "decide: thin(t) read from the counted grade, the stricter reading"
+file = "crates/pneuma-decide/src/standing.rs"
+old = "g.capped == Grade::Thin"
+new = "g.counted == Grade::Thin"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_standing_case_agrees" }
+
+[[mutant]]
+name = "decide: a recall decision is stamped a period after its query"
+file = "crates/pneuma-decide/src/recall.rs"
+old = "Ok(decided(&r, f.read, f.now, value))"
+new = "Ok(decided(&r, f.read, Period(f.now.0 + 1), value))"
+after = "pub fn eligibility("
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_recall_case_agrees" }
+
+[[mutant]]
+name = "decide: two kinds of one block share a kind"
+file = "crates/pneuma-decide/src/links.rs"
+old = "pub const KIND_DEPTH: usize = 2;"
+new = "pub const KIND_DEPTH: usize = 1;"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_links_case_agrees" }
+
+[[mutant]]
+name = "decide: a decision's stamp names no engine"
+file = "crates/pneuma-decide/src/decision.rs"
+old = "engine: true,"
+new = "engine: false,"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_place_case_agrees" }
+
+[[mutant]]
+name = "decide: the place set's compiled-in hash is a digit off"
+file = "crates/pneuma-decide/src/shipped.rs"
+old = '"sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa",'
+new = '"sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aab",'
+test = { package = "pneuma-decide", target = "shipped", name = "d32_each_shipped_hash_is_cers_digest" }
+
+[[mutant]]
+name = "decide: a rule-set record names the seq after the one read"
+file = "crates/pneuma-decide/src/shipped.rs"
+old = '("read", Data::decimal(read.0)),'
+new = '("read", Data::decimal(read.0 + 1)),'
+test = { package = "pneuma-decide", target = "shipped", name = "d36_each_rule_set_record_seals_to_the_profiles_bytes" }
