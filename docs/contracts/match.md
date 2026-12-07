@@ -362,6 +362,7 @@ The first run, on 2026-12-07 with cargo-mutants 27.1.0, missed one mutant and ti
 - `tools/ref/tests/test_match.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 8 records.
 - The crate's tests read every case of the six files and check every `without` outcome; `tests/contract.rs` checks section 2.1's table and the Ablation and Code tables against the crate's `ALL` lists; `tests/props.rs` runs section 5's properties; `tests/lint.rs` runs section 6's guard. `tools/hand_mutants.py matching` and `cargo mutants -p pneuma-match` ran as "Mutants" records.
+- The review's fixes, on 2026-12-07: each of the five new U20 cases, `U9-repeated-problems` and `U13-cut-short-at-end` fails a change the review planted in the crate, and passes without it; `props::many_distinct_citations_each_once` ran for more than 45 seconds before `citations` kept an ordered set, and takes under a second after; `tools/hand_mutants.py matching` killed the new hand mutant, and cargo-mutants ran again ("Mutants").
 - The vector, contract and property tests also passed under Rust 1.89.0, whose std Unicode tables are 16.0.0's, with `cargo +1.89.0 test -p pneuma-match --test vectors --test props --test contract`; CI runs them under the pinned toolchain only.
 
 ## Readings
