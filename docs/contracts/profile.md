@@ -370,7 +370,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | B23 | two prompts; no reason for a link; a fold of one version | `list-size` |
 | B24 | hits out of order; a repeated hit; prev out of order | `list-order` |
 | B25 | a rule-set record whose hash, set, subject or stored set's engine differs | `rules-mismatch` |
-| B26 | six problems in one turn; a turn whose `prev` is out of order; a turn that breaks every rule but `unknown-kind` and `rules-mismatch`, one set holding every problem an item can have; two rule-set records that break `rules-mismatch` with every rule but those and `list-size`; an object of no kind that breaks the four rules that need none; a set holding `100` and `1e2` | all of them, sorted by rule then pointer: `prev-not-allowed` and `list-order` for the second, only the four with `unknown-kind` for the object of no kind, and `json-number` twice and `list-order` for the set |
+| B26 | six problems in one turn; a turn whose `prev` is out of order; a turn that breaks every rule but `unknown-kind` and `rules-mismatch`, one set holding every problem an item can have; two rule-set records that between them break `rules-mismatch` with every rule but `unknown-kind` and `list-size`; an object of no kind that breaks the four rules that need none; a set holding `100` and `1e2` | all of them, sorted by rule then pointer: `prev-not-allowed` and `list-order` for the second, only the four with `unknown-kind` for the object of no kind, and `json-number` twice and `list-order` for the set |
 
 ### Time and lanes
 
