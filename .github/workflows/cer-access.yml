@@ -1,0 +1,38 @@
+name: cer-access
+
+# What the token in the PAT1 secret can see of CER's repository
+# (docs/contracts/ci.md, section 11): its account, its kind, and whether
+# the API and git can read the repository. It prints no secret.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/cer-access.yml
+
+permissions:
+  contents: read
+
+jobs:
+  access:
+    name: what PAT1 can see of CER's repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: The token's account, kind and access
+        env:
+          TOKEN: ${{ secrets.PAT1 }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "PAT1 is empty here"; exit 1; fi
+          h=$(mktemp)
+          curl -sS -D "$h" -o user.json -H "Authorization: Bearer $TOKEN" https://api.github.com/user
+          python3 -c 'import json; print("account:", json.load(open("user.json")).get("login"))'
+          if grep -qi '^x-oauth-scopes:' "$h"; then
+            echo "kind: classic, scopes:$(grep -i '^x-oauth-scopes:' "$h" | cut -d: -f2- | tr -d '\r')"
+          else
+            echo "kind: fine-grained"
+          fi
+          grep -i '^github-authentication-token-expiration:' "$h" | tr -d '\r' || true
+          code=$(curl -sS -o repo.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/Berigny/CER_CENTR)
+          echo "API, repos/Berigny/CER_CENTR: HTTP $code"
+          if [ "$code" = 200 ]; then python3 -c 'import json; print("permissions:", json.load(open("repo.json")).get("permissions"))'; fi
+          echo "git ls-remote:"
+          git -c credential.helper= ls-remote "https://x-access-token:${TOKEN}@github.com/Berigny/CER_CENTR" HEAD 2>&1 | head -3 | sed 's/^/  /' || true
