@@ -200,7 +200,7 @@ class GeneratorTest(unittest.TestCase):
         files = build()
         self.assertEqual(sorted(files), ["at.json", "bad.json", "idem.json", "lanes.json", "objects.json",
                                          "periods.json"])
-        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 182)
+        self.assertEqual(sum(len(f["cases"]) for f in files.values()), 186)
 
     def test_contract_tables_match(self):
         markdown = CONTRACT.read_text(encoding="utf-8")
@@ -242,6 +242,21 @@ class GeneratorTest(unittest.TestCase):
             with self.subTest(what):
                 self.assertEqual(markdown.count(old), 1, old)
                 self.assertTrue(gen.contract_problems(markdown.replace(old, new), files))
+
+    def test_every_two_rules_that_can_meet_do(self):
+        # Without the turn that breaks nearly every rule at once, some pair
+        # of rules meets in no case, and the generator says which.
+        specs = gen.bad_specs
+        try:
+            gen.bad_specs = lambda: [s for s in specs() if s[0] != "B26-turn-all"]
+            with self.assertRaisesRegex(gen.Failed, "no case breaks both"):
+                gen.build_bad()
+        finally:
+            gen.bad_specs = specs
+        self.assertTrue(gen.apart("unknown-kind", "subject-type"))
+        self.assertFalse(gen.apart("unknown-kind", "ext-keys"))
+        self.assertTrue(gen.apart("rules-mismatch", "list-size"))
+        self.assertFalse(gen.apart("subject-type", "subject-key"))
 
     def test_four_negative_cases(self):
         bad = {c["name"]: [p["error"] for p in c["expect"]["problems"]] for c in build()["bad.json"]["cases"]}

@@ -6,13 +6,15 @@ Python, standard library only, and schemas/pneuma/<kind>@1.json hold the
 kinds' tables. Before anything is written this script asserts every
 profile rule: each kind's record is accepted and seals to the bytes and id
 it states; every rule of ProfileRule::ALL is the only code of some refused
-case, and leaving it out lets that case through; the four negative cases
-(a boolean count, a JSON-number seq, a field of the wrong type and an empty
-value) give their codes; "10" stays a string; a change to any one field
-changes the id; an event derived twice is the same object and a capture
-delivered twice is two; every event's at is the deterministic at of its
-read and its prevs; and the idempotency key's layout, with and without a
-client event id, for a prompt, and for two stops with different bytes.
+case, and leaving it out lets that case through; every two rules that one
+object can break together are broken together in some case; the four
+negative cases (a boolean count, a JSON-number seq, a field of the wrong
+type and an empty value) give their codes; "10" stays a string; a change
+to any one field changes the id; an event derived twice is the same object
+and a capture delivered twice is two; every event's at is the deterministic
+at of its read and its prevs; and the idempotency key's layout, with and
+without a client event id, for a prompt, and for two stops with different
+bytes.
 
     python3 tools/make_profile_vectors.py           write the files
     python3 tools/make_profile_vectors.py --check   fail if a fresh run differs
@@ -510,7 +512,78 @@ def bad_specs():
         # turn's prev out of order breaks both rules.
         ("B26-prev-turn", TURN, put("prev", sorted([h("earlier turn a"), h("earlier turn b")], reverse=True)),
          [("prev-not-allowed", "/prev"), ("list-order", "/prev")]),
+        # The next four break every two rules that one object can break
+        # together (build_bad checks that), so a condition that came to wait
+        # on another rule's verdict would drop a report these cases hold. A
+        # turn breaks all but unknown-kind and rules-mismatch: its subject
+        # type is the profile's but not a turn's, with a key out of that
+        # type's form, and its actor kind likewise; one set holds every
+        # problem an item can have, besides its size and order.
+        ("B26-turn-all", TURN, both(
+            put("op", "update"), put("schema", "hash", other_schema), put("subject", "system", "evidence-store"),
+            put("subject", "type", "record"),
+            put("actor", {"kind": "agent", "id": "agent:" + k("a")[:31], "on_behalf_of": profile.SERVICE}),
+            put("at", "2026-12-07T09:15:02.25Z"), put("prev", sorted([h("prev a"), h("prev b")], reverse=True)),
+            put("content", "uri", "blob:1"), put(E, "capture/0", {}), drop(E, P0, "flags"),
+            put(E, P0, "words", "1"), put(E, P0, "session", 5), put(E, P0, "turn", True),
+            put(E, P0, "prompt", PROMPT_ID), put(E, P0, "client", ""), put(E, P0, "screen", "version", "07"),
+            put(E, P0, "path", "stop"), put(E, P0, "scope", k("s").upper()),
+            put(E, P0, "labels", ["turn-id", "token", "", 1, False, None, "actor"])),
+         [("not-assert", "/op"), ("schema-hash", "/schema/hash"), ("subject-system", "/subject/system"),
+          ("subject-type", "/subject/type"), ("subject-key", "/subject/key"), ("actor-kind", "/actor/kind"),
+          ("actor-id", "/actor/id"), ("on-behalf-of", "/actor/on_behalf_of"), ("at-form", "/at"),
+          ("prev-not-allowed", "/prev"), ("content-form", "/content"), ("ext-keys", "/ext"),
+          ("missing-field", f"{data}/flags"), ("unknown-field", data), ("json-number", f"{data}/labels/3"),
+          ("json-number", f"{data}/session"), ("json-boolean", f"{data}/labels/4"),
+          ("json-boolean", f"{data}/turn"), ("wrong-type", f"{data}/labels/5"), ("wrong-type", f"{data}/prompt"),
+          ("empty-value", f"{data}/client"), ("empty-value", f"{data}/labels/2"),
+          ("bad-decimal", f"{data}/screen/version"), ("bad-token", f"{data}/labels/1"),
+          ("bad-token", f"{data}/path"), ("bad-format", f"{data}/scope"), ("list-size", f"{data}/labels"),
+          ("list-order", f"{data}/labels"), ("list-order", "/prev")]),
+        # Two rule-set records break rules-mismatch beside every other rule
+        # but unknown-kind and list-size: the kind's data holds no list.
+        ("B26-rules-all", RULES_REC, both(
+            put("op", "update"), put("schema", "hash", other_schema), put("subject", "system", "evidence-store"),
+            put("subject", "type", "self"),
+            put("actor", {"kind": "human", "id": "human:" + k("p")[:31], "on_behalf_of": HUM["id"]}),
+            put("at", "2026-12-07T09:15:02.25Z"), put("prev", sorted([h("prev a"), h("prev b")], reverse=True)),
+            put("content", "uri", "blob:1"), put(E, "capture/0", {}), drop(E, P0, "hash"),
+            put(E, P0, "words", "1"), put(E, P0, "read", 41), put(E, P0, "period", True),
+            put(E, P0, "set", None), put(E, P0, "engine", "")),
+         [("not-assert", "/op"), ("schema-hash", "/schema/hash"), ("subject-system", "/subject/system"),
+          ("subject-type", "/subject/type"), ("subject-key", "/subject/key"), ("actor-kind", "/actor/kind"),
+          ("actor-id", "/actor/id"), ("on-behalf-of", "/actor/on_behalf_of"), ("at-form", "/at"),
+          ("prev-not-allowed", "/prev"), ("content-form", "/content"), ("ext-keys", "/ext"),
+          ("missing-field", f"{data}/hash"), ("unknown-field", data), ("json-number", f"{data}/read"),
+          ("json-boolean", f"{data}/period"), ("wrong-type", f"{data}/set"), ("empty-value", f"{data}/engine"),
+          ("list-order", "/prev"), ("rules-mismatch", data)]),
+        ("B26-rules-forms", RULES_REC, both(put(E, P0, "read", "07"), put(E, P0, "set", "rules-decay/0"),
+                                            put(E, P0, "engine", "pneuma-reason/1")),
+         [("bad-decimal", f"{data}/read"), ("bad-token", f"{data}/engine"), ("bad-format", f"{data}/set"),
+          ("rules-mismatch", data)]),
+        # With no kind the check ends after the four rules that need none;
+        # the agent, which a turn may not have, is never looked at.
+        ("B26-no-kind", TURN, both(put("op", "update"), put("schema", "ref", "pneuma/memo@1"),
+                                   put("subject", "system", "evidence-store"), put("actor", dict(AGT)),
+                                   put("at", "2026-12-07T09:15:02.25Z"), put(E, "capture/0", {})),
+         [("not-assert", "/op"), ("unknown-kind", "/schema/ref"), ("subject-system", "/subject/system"),
+          ("at-form", "/at"), ("ext-keys", "/ext")]),
     ]
+
+
+# Every two rules one object can break together, but those where one is
+# unknown-kind and the other needs a kind (the check ends without one), and
+# list-size with rules-mismatch, since the rule-set kind's data holds no
+# list and its inline value no table.
+EARLY = ("not-assert", "subject-system", "at-form", "ext-keys")
+
+
+def apart(a, b):
+    """Whether no object can break rules a and b together."""
+    pair = {a, b}
+    if "unknown-kind" in pair:
+        return not pair - {"unknown-kind"} <= set(EARLY)
+    return pair == {"list-size", "rules-mismatch"}
 
 
 def build_bad():
@@ -521,8 +594,10 @@ def build_bad():
         found = profile.check(obj, TABLE)
         require(found == want, f"{name}: problems {found}, not {want}")
         require(found == sorted(found, key=lambda p: (profile.RULES.index(p[0]), p[1].encode())), f"{name}: order")
-        # The seam skips the rule's condition, so this fails if any
-        # condition waits on another rule's.
+        # The seam skips the rule's condition. Where a case breaks two
+        # rules, this fails if either's condition waits on the other's
+        # verdict, and the pair check below has every two rules that can
+        # meet in one object meet in some case.
         for rule in profile.RULES:
             require(profile.check(obj, TABLE, without=rule) == [p for p in found if p[0] != rule],
                     f"{name}: leaving out {rule} drops only its reports")
@@ -531,6 +606,13 @@ def build_bad():
         named[name] = obj
         cases.append({"name": name, "input": {"object": text},
                       "expect": {"problems": [{"error": c, "where": w} for c, w in found]}})
+    together = {frozenset(p["error"] for p in c["expect"]["problems"]) for c in cases}
+    for i, a in enumerate(profile.RULES):
+        for b in profile.RULES[i + 1:]:
+            met = any({a, b} <= codes for codes in together)
+            require(met != apart(a, b), f"{a} and {b}: {'no case breaks both' if not met else 'met, but apart'}")
+    require(not any(isinstance(t, dict) and "list" in t for t in TABLE["rules"].value["ext"].values())
+            and TABLE["rules"].value["inline"] is None, "the rule-set kind's tables hold no list")
     # Every rule is the only code of some case, so leaving it out lets that
     # case through.
     for n, rule in enumerate(profile.RULES, 1):
