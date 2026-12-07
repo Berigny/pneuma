@@ -53,7 +53,10 @@ pub(crate) fn pieces(text: &str, keep: Keep) -> Option<Vec<String>> {
     let mut stack: Vec<Container> = Vec::new();
     let mut out = Vec::new();
     let mut next = Next::Value;
-    loop {
+    // Every pass but the last moves past at least one byte, so a text of n
+    // bytes takes at most n + 1 passes: a walk that has not ended by then
+    // has stopped moving, and the text is read as not parsing.
+    for _ in 0..=b.len() {
         at = after_whitespace(b, at);
         match next {
             Next::Done => return (at == b.len()).then_some(out),
@@ -135,6 +138,7 @@ pub(crate) fn pieces(text: &str, keep: Keep) -> Option<Vec<String>> {
             Next::CommaOrEnd
         };
     }
+    None
 }
 
 /// The number of bytes from `at` on, in a run, that `keep` holds for.
