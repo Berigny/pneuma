@@ -408,6 +408,13 @@ new = 'body = [["later_claim", "?e", "?c"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
+name = "any retraction or closed claim stops every later act replacing an act's \"also\" entries"
+file = "rules/place.toml"
+old = 'body = [["later_also", "?e", "?c"]]'
+new = 'body = [["later_also", "?e", "?z"]]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
 name = "a session that counted for one record counts for no other"
 file = "rules/evidence.toml"
 old = 'body = [["already_counted", "?y", "?x"]]'

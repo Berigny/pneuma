@@ -657,6 +657,37 @@ reason = "refused"
 fates = [["overturned", "replaced"]]
 
 [[case]]
+name = "P3-also-claim-retracted"
+about = "the person sets \"also\" entries alone, claims Sound, then claims Images and retracts it: Sound replaced the act and stays with its own entries, and the retracted claim replaces nothing"
+facts = [
+  ["default_place", "@r", "b1"],
+  ["person_also", "@r", "@a1"],
+  ["person_claim", "@r", "@p1", "b3"],
+  ["person_claim", "@r", "@p2", "b2"],
+  ["later_claim", "@p1", "@p2"],
+  ["later_also", "@a1", "@p1"],
+  ["later_also", "@a1", "@p2"],
+  ["retracted", "@p2"],
+]
+held = [
+  ["replaced", "@a1"],
+  ["place", "@r", "b3", "person", "@p1"],
+  ["also", "@r", "@p1", "person"],
+]
+
+[[case.why_not]]
+rule = "also-by-person"
+head = ["also", "@r", "@a1", "person"]
+reason = "refused"
+fates = [["overturned", "replaced"]]
+
+[[case.why_not]]
+rule = "later-replaces"
+head = ["replaced", "@p1"]
+reason = "refused"
+fates = [["overturned", "retracted"]]
+
+[[case]]
 name = "P4-also"
 about = "a model claims Images; the person sets \"also\" entries alone and retracts the act: the model's claim and its entries are in force"
 facts = [
