@@ -1,0 +1,534 @@
+{
+  "about": "docs/contracts/place.md section 3",
+  "contract": "place",
+  "version": "1",
+  "cases": [
+    {
+      "name": "P13-text",
+      "input": {
+        "place": "b1",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text"
+        ]
+      }
+    },
+    {
+      "name": "P13-images",
+      "input": {
+        "place": "b2",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Images"
+        ]
+      }
+    },
+    {
+      "name": "P13-sound",
+      "input": {
+        "place": "b3",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Sound"
+        ]
+      }
+    },
+    {
+      "name": "P13-motion",
+      "input": {
+        "place": "b4",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Motion"
+        ]
+      }
+    },
+    {
+      "name": "P13-measurements",
+      "input": {
+        "place": "b5",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P13-actions",
+      "input": {
+        "place": "b6",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-7",
+      "input": {
+        "place": "b7",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Images",
+          "Sound"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-8",
+      "input": {
+        "place": "b8",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Images",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-9",
+      "input": {
+        "place": "b9",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Sound",
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-10",
+      "input": {
+        "place": "b10",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Measurements",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-11",
+      "input": {
+        "place": "b11",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Sound"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-12",
+      "input": {
+        "place": "b12",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-13",
+      "input": {
+        "place": "b13",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Sound",
+          "Motion"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-14",
+      "input": {
+        "place": "b14",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Motion",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-15",
+      "input": {
+        "place": "b15",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-16",
+      "input": {
+        "place": "b16",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-17",
+      "input": {
+        "place": "b17",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Images",
+          "Motion"
+        ]
+      }
+    },
+    {
+      "name": "P14-pair-18",
+      "input": {
+        "place": "b18",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Motion",
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-19",
+      "input": {
+        "place": "b19",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images",
+          "Sound"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-20",
+      "input": {
+        "place": "b20",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-21",
+      "input": {
+        "place": "b21",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Sound",
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-22",
+      "input": {
+        "place": "b22",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Measurements",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-23",
+      "input": {
+        "place": "b23",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Images",
+          "Sound",
+          "Motion"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-24",
+      "input": {
+        "place": "b24",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Images",
+          "Motion",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-25",
+      "input": {
+        "place": "b25",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Sound",
+          "Motion",
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P15-trio-26",
+      "input": {
+        "place": "b26",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Motion",
+          "Measurements",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P16-text-also-actions",
+      "input": {
+        "place": "b1",
+        "also": [
+          "b6"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P16-text-also-motion-opposite",
+      "input": {
+        "place": "b1",
+        "also": [
+          "b4"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Motion"
+        ]
+      }
+    },
+    {
+      "name": "P16-images-also-sound-actions",
+      "input": {
+        "place": "b2",
+        "also": [
+          "b3",
+          "b6"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Images",
+          "Sound",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P16-also-repeats-the-place",
+      "input": {
+        "place": "b1",
+        "also": [
+          "b1"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text"
+        ]
+      }
+    },
+    {
+      "name": "P17-kind-of-a-pair",
+      "input": {
+        "place": "b12-s3",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P17-kind-of-a-kind-of-a-trio",
+      "input": {
+        "place": "b19-s2-s7",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images",
+          "Sound"
+        ]
+      }
+    },
+    {
+      "name": "P17-kind-of-a-mode",
+      "input": {
+        "place": "b5-s26",
+        "also": []
+      },
+      "expect": {
+        "modes": [
+          "Measurements"
+        ]
+      }
+    },
+    {
+      "name": "P18-also-a-pair",
+      "input": {
+        "place": "b1",
+        "also": [
+          "b7"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images",
+          "Sound"
+        ]
+      }
+    },
+    {
+      "name": "P18-also-a-kind",
+      "input": {
+        "place": "b1",
+        "also": [
+          "b6-s4"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P18-also-a-kind-of-a-trio",
+      "input": {
+        "place": "b4",
+        "also": [
+          "b26-s1-s1"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Motion",
+          "Measurements",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P19-every-mode",
+      "input": {
+        "place": "b19",
+        "also": [
+          "b4",
+          "b5",
+          "b6"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images",
+          "Sound",
+          "Motion",
+          "Measurements",
+          "Actions"
+        ]
+      }
+    },
+    {
+      "name": "P19-every-mode-by-two-trios",
+      "input": {
+        "place": "b19",
+        "also": [
+          "b26"
+        ]
+      },
+      "expect": {
+        "modes": [
+          "Text",
+          "Images",
+          "Sound",
+          "Motion",
+          "Measurements",
+          "Actions"
+        ]
+      }
+    }
+  ]
+}

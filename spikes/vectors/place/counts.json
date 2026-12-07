@@ -1,0 +1,2667 @@
+{
+  "about": "docs/contracts/place.md section 4",
+  "contract": "place",
+  "version": "1",
+  "cases": [
+    {
+      "name": "P20-one-mode",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": []
+          },
+          {
+            "place": "b6",
+            "also": []
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          false,
+          false
+        ],
+        "uncovered": [
+          false,
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P20-one-mode-every-blend-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": []
+          },
+          {
+            "place": "b6",
+            "also": []
+          }
+        ],
+        "open": [
+          "b7",
+          "b8",
+          "b9",
+          "b10",
+          "b11",
+          "b12",
+          "b13",
+          "b14",
+          "b15",
+          "b16",
+          "b17",
+          "b18",
+          "b19",
+          "b20",
+          "b21",
+          "b22",
+          "b23",
+          "b24",
+          "b25",
+          "b26"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false,
+          false
+        ],
+        "uncovered": [
+          false,
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P21-text-also-actions-none-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P21-text-also-actions-open-12",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b12"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P21-text-also-actions-open-20",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b20"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P21-text-also-actions-open-22",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b22"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P21-text-also-actions-open-15",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b15"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P21-text-also-actions-open-11",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b11"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P22-every-opposite-none-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b2",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b3",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b4",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b5",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b6",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b7",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b7",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b8",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b8",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b9",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b9",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b10",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b10",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b11",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b11",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b13",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b13",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b14",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b14",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b15",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b15",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b16",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b16",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b17",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b17",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b18",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b18",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b19",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b19",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b19",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b20",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b20",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b20",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b21",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b21",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b21",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b22",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b22",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b22",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b23",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b23",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b23",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b24",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b24",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b24",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b25",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b25",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b25",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b26",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b26",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b26",
+            "also": [
+              "b3"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "uncovered": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P22-every-opposite-all-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b2",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b3",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b4",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b5",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b6",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b7",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b7",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b8",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b8",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b9",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b9",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b10",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b10",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b11",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b11",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b13",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b13",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b14",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b14",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b15",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b15",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b16",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b16",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b17",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b17",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b18",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b18",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b19",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b19",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b19",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b20",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b20",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b20",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b21",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b21",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b21",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b22",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b22",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b22",
+            "also": [
+              "b4"
+            ]
+          },
+          {
+            "place": "b23",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b23",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b23",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b24",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b24",
+            "also": [
+              "b3"
+            ]
+          },
+          {
+            "place": "b24",
+            "also": [
+              "b5"
+            ]
+          },
+          {
+            "place": "b25",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b25",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b25",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b26",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b26",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b26",
+            "also": [
+              "b3"
+            ]
+          }
+        ],
+        "open": [
+          "b7",
+          "b8",
+          "b9",
+          "b10",
+          "b11",
+          "b12",
+          "b13",
+          "b14",
+          "b15",
+          "b16",
+          "b17",
+          "b18",
+          "b19",
+          "b20",
+          "b21",
+          "b22",
+          "b23",
+          "b24",
+          "b25",
+          "b26"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "uncovered": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P22-opposite-kind-also",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b4-s2"
+            ]
+          },
+          {
+            "place": "b12-s1",
+            "also": [
+              "b3-s1-s1"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          false,
+          false
+        ],
+        "uncovered": [
+          false,
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P23-opposite-beside-another-none-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b4",
+              "b2"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "opposite-left-out": {
+            "unmet": [
+              false
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "0",
+            "uncovered_count": "0"
+          },
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P23-opposite-beside-another-pair-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b4",
+              "b2"
+            ]
+          }
+        ],
+        "open": [
+          "b15"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P23-opposite-beside-another-pair-with-the-opposite-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b4",
+              "b2"
+            ]
+          }
+        ],
+        "open": [
+          "b17",
+          "b13"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "opposite-left-out": {
+            "unmet": [
+              false
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "0",
+            "uncovered_count": "0"
+          },
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P24-two-also-none-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b2",
+              "b6"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P24-two-also-both-pairs-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b2",
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b15",
+          "b12"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P24-two-also-trio-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b2",
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b20"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P25-also-modes-opposite-each-other",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b2",
+              "b5"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "held-by-some-blend": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P25-also-modes-opposite-each-other-all-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b2",
+              "b5"
+            ]
+          }
+        ],
+        "open": [
+          "b7",
+          "b8",
+          "b9",
+          "b10",
+          "b11",
+          "b12",
+          "b13",
+          "b14",
+          "b15",
+          "b16",
+          "b17",
+          "b18",
+          "b19",
+          "b20",
+          "b21",
+          "b22",
+          "b23",
+          "b24",
+          "b25",
+          "b26"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "held-by-some-blend": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P26-pair-also-mode-none-open",
+      "input": {
+        "places": [
+          {
+            "place": "b12",
+            "also": [
+              "b2"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P26-pair-also-mode-trio-open",
+      "input": {
+        "places": [
+          {
+            "place": "b12",
+            "also": [
+              "b2"
+            ]
+          }
+        ],
+        "open": [
+          "b20"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P26-pair-also-kind",
+      "input": {
+        "places": [
+          {
+            "place": "b12",
+            "also": [
+              "b2-s1"
+            ]
+          }
+        ],
+        "open": [
+          "b15",
+          "b8"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P26-trio-also-every-other-mode",
+      "input": {
+        "places": [
+          {
+            "place": "b20",
+            "also": [
+              "b3",
+              "b4",
+              "b5"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P27-kind-place",
+      "input": {
+        "places": [
+          {
+            "place": "b1-s3",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P27-kind-place-pair-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1-s3",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b12"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P27-kind-of-kind-place",
+      "input": {
+        "places": [
+          {
+            "place": "b12-s3-s5",
+            "also": [
+              "b2"
+            ]
+          }
+        ],
+        "open": [
+          "b12",
+          "b12-s3"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P28-open-kind-of-the-place",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": []
+          }
+        ],
+        "open": [
+          "b1-s3"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "1",
+        "without": {
+          "unfit-kinds": {
+            "unmet": [
+              false
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "0",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P28-in-the-open-kind",
+      "input": {
+        "places": [
+          {
+            "place": "b1-s3",
+            "also": []
+          }
+        ],
+        "open": [
+          "b1-s3"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P28-open-kind-of-its-kind",
+      "input": {
+        "places": [
+          {
+            "place": "b1-s3",
+            "also": []
+          }
+        ],
+        "open": [
+          "b1-s3-s2"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "1",
+        "without": {
+          "unfit-kinds": {
+            "unmet": [
+              false
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "0",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P28-grandchild-only",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": []
+          }
+        ],
+        "open": [
+          "b1-s3-s2"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P28-kind-of-another-category",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": []
+          }
+        ],
+        "open": [
+          "b2-s1",
+          "b12-s1"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P28-pair-with-open-kind",
+      "input": {
+        "places": [
+          {
+            "place": "b12",
+            "also": []
+          }
+        ],
+        "open": [
+          "b12",
+          "b12-s26"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "1",
+        "without": {
+          "unfit-kinds": {
+            "unmet": [
+              false
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "0",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P28-deepest-kind",
+      "input": {
+        "places": [
+          {
+            "place": "b12-s3-s5",
+            "also": []
+          }
+        ],
+        "open": [
+          "b12-s3-s5"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P28-kind-of-an-also-entry",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b2"
+            ]
+          }
+        ],
+        "open": [
+          "b15",
+          "b2-s1"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P29-unmet-and-unfit",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b1-s1"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1"
+      }
+    },
+    {
+      "name": "P30-several",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b2",
+            "also": []
+          },
+          {
+            "place": "b3",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b1-s3",
+            "also": []
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b4",
+            "also": [
+              "b1"
+            ]
+          }
+        ],
+        "open": [
+          "b1-s3-s1",
+          "b15"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          true,
+          false,
+          false,
+          false,
+          true,
+          false
+        ],
+        "uncovered": [
+          true,
+          false,
+          false,
+          true,
+          true,
+          false
+        ],
+        "unmet_pair_count": "2",
+        "uncovered_count": "3",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "uncovered": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "unmet_pair_count": "2",
+            "uncovered_count": "1"
+          },
+          "unfit-kinds": {
+            "unmet": [
+              true,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "uncovered": [
+              true,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "unmet_pair_count": "2",
+            "uncovered_count": "2"
+          }
+        }
+      }
+    },
+    {
+      "name": "P30-several-reversed",
+      "input": {
+        "places": [
+          {
+            "place": "b4",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b1-s3",
+            "also": []
+          },
+          {
+            "place": "b3",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b2",
+            "also": []
+          },
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": [
+          "b1-s3-s1",
+          "b15"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false,
+          true,
+          false,
+          false,
+          false,
+          true
+        ],
+        "uncovered": [
+          false,
+          true,
+          true,
+          false,
+          false,
+          true
+        ],
+        "unmet_pair_count": "2",
+        "uncovered_count": "3",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true
+            ],
+            "uncovered": [
+              false,
+              false,
+              true,
+              false,
+              false,
+              false
+            ],
+            "unmet_pair_count": "2",
+            "uncovered_count": "1"
+          },
+          "unfit-kinds": {
+            "unmet": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true
+            ],
+            "uncovered": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true
+            ],
+            "unmet_pair_count": "2",
+            "uncovered_count": "2"
+          }
+        }
+      }
+    },
+    {
+      "name": "P31-no-records",
+      "input": {
+        "places": [],
+        "open": [
+          "b7",
+          "b8",
+          "b9",
+          "b10",
+          "b11",
+          "b12",
+          "b13",
+          "b14",
+          "b15",
+          "b16",
+          "b17",
+          "b18",
+          "b19",
+          "b20",
+          "b21",
+          "b22",
+          "b23",
+          "b24",
+          "b25",
+          "b26",
+          "b1-s1",
+          "b2-s1",
+          "b3-s1",
+          "b4-s1",
+          "b5-s1",
+          "b6-s1",
+          "b7-s1",
+          "b8-s1",
+          "b9-s1",
+          "b10-s1",
+          "b11-s1",
+          "b12-s1",
+          "b13-s1",
+          "b14-s1",
+          "b15-s1",
+          "b16-s1",
+          "b17-s1",
+          "b18-s1",
+          "b19-s1",
+          "b20-s1",
+          "b21-s1",
+          "b22-s1",
+          "b23-s1",
+          "b24-s1",
+          "b25-s1",
+          "b26-s1"
+        ]
+      },
+      "expect": {
+        "unmet": [],
+        "uncovered": [],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P32-also-inside-the-place",
+      "input": {
+        "places": [
+          {
+            "place": "b12",
+            "also": [
+              "b1"
+            ]
+          },
+          {
+            "place": "b12",
+            "also": [
+              "b6",
+              "b12"
+            ]
+          },
+          {
+            "place": "b1",
+            "also": [
+              "b1"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          false,
+          false,
+          false
+        ],
+        "uncovered": [
+          false,
+          false,
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0"
+      }
+    },
+    {
+      "name": "P33-also-a-pair-none-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b7"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P33-also-a-pair-trio-open",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b7"
+            ]
+          }
+        ],
+        "open": [
+          "b19"
+        ]
+      },
+      "expect": {
+        "unmet": [
+          false
+        ],
+        "uncovered": [
+          false
+        ],
+        "unmet_pair_count": "0",
+        "uncovered_count": "0",
+        "without": {
+          "open-blend-meets": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              true
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "1"
+          }
+        }
+      }
+    },
+    {
+      "name": "P33-also-a-trio",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b26"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true
+        ],
+        "uncovered": [
+          true
+        ],
+        "unmet_pair_count": "1",
+        "uncovered_count": "1",
+        "without": {
+          "opposite-left-out": {
+            "unmet": [
+              false
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "0",
+            "uncovered_count": "0"
+          },
+          "unmet-is-uncovered": {
+            "unmet": [
+              true
+            ],
+            "uncovered": [
+              false
+            ],
+            "unmet_pair_count": "1",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "P34-defaults-under-none",
+      "input": {
+        "places": [
+          {
+            "place": "b1",
+            "also": [
+              "b6"
+            ]
+          },
+          {
+            "place": "b1",
+            "also": [
+              "b2"
+            ]
+          },
+          {
+            "place": "b2",
+            "also": [
+              "b3",
+              "b6"
+            ]
+          },
+          {
+            "place": "b1",
+            "also": [
+              "b2",
+              "b3",
+              "b6"
+            ]
+          },
+          {
+            "place": "b1",
+            "also": []
+          },
+          {
+            "place": "b3",
+            "also": [
+              "b6"
+            ]
+          }
+        ],
+        "open": []
+      },
+      "expect": {
+        "unmet": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "uncovered": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "unmet_pair_count": "2",
+        "uncovered_count": "2",
+        "without": {
+          "held-by-some-blend": {
+            "unmet": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "uncovered": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "unmet_pair_count": "4",
+            "uncovered_count": "4"
+          },
+          "unmet-is-uncovered": {
+            "unmet": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "uncovered": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "unmet_pair_count": "2",
+            "uncovered_count": "0"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -20,6 +20,9 @@ One module per contract joins these as each contract lands:
     grades    bands, the exact product, display values, the counted and
               final grade, windows, the recall state and fade ticks
               (docs/contracts/grades.md)
+    place     declared media types, the type list, the default place,
+              evidencing a mode, and the unmet and uncovered counts
+              (docs/contracts/place.md)
 """
 
 from pathlib import Path
