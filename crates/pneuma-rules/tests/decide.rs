@@ -982,20 +982,20 @@ fn refusals_give_codes_of(set_name: &str, header: &str, prefix: &str) -> usize {
 
 #[test]
 fn each_refusal_gives_codes_of_the_contract() {
-    assert_eq!(refusals_give_codes_of("place", "| Code |", "P11-"), 20);
+    assert_eq!(refusals_give_codes_of("place", "| Code |", "P11-"), 21);
     assert_eq!(
         refusals_give_codes_of("evidence", "| Evidence code |", "V11-"),
-        26
+        27
     );
     assert_eq!(
         refusals_give_codes_of("standing", "| Standing code |", "W10-"),
-        33
+        35
     );
     assert_eq!(
         refusals_give_codes_of("recall", "| Recall code |", "L10-"),
-        29
+        31
     );
-    assert_eq!(refusals_give_codes_of("links", "| Links code |", "N9-"), 35);
+    assert_eq!(refusals_give_codes_of("links", "| Links code |", "N9-"), 36);
     // The evidence, standing, recall and links builders' codes are the
     // place builder's, in its order.
     let all = contract_codes("| Code |");

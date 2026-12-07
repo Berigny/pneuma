@@ -135,6 +135,47 @@ class RefusalTest(unittest.TestCase):
             decide.BuildError([])
 
 
+class SeqRangeTest(unittest.TestCase):
+    BUILDERS = [("place", gen.p2, decide.place_facts, ("claims", 0, "seq")),
+                ("evidence", gen.v11, decide.evidence_facts, ("records", 0, "seq")),
+                ("standing", gen.w10, decide.standing_facts, ("records", 1, "seq")),
+                ("recall", gen.l10, decide.recall_facts, ("records", 1, "seq")),
+                ("links", gen.n9, decide.links_facts, ("records", 4, "seq"))]
+
+    def problems(self, facts, b):
+        with self.assertRaises(decide.BuildError) as got:
+            facts(b)
+        return got.exception.problems
+
+    def test_a_seq_is_at_most_2_53_minus_1(self):
+        for name, base, facts, where in self.BUILDERS:
+            with self.subTest(name):
+                b = base()
+                b["read_seq"] = str(grades.SAFE_INT)
+                facts(b)
+                gen.at(b, where[:-1])[where[-1]] = str(grades.SAFE_INT + 1)
+                self.assertEqual(self.problems(facts, b), [("bad-input", decide.pointer(*where))])
+
+    def test_a_seq_too_long_to_read_is_refused_with_the_rest(self):
+        for name, base, facts, where in self.BUILDERS:
+            with self.subTest(name):
+                b = base()
+                b["read_seq"] = "9" * 5000
+                b["note"] = "x"
+                self.assertEqual(self.problems(facts, b), [("bad-input", "/note"), ("bad-input", "/read_seq")])
+
+    def test_counts_periods_and_ticks_too_long_to_read(self):
+        b = gen.w10()
+        b["records"][1]["counts"]["intact"] = "9" * 5000
+        self.assertEqual(self.problems(decide.standing_facts, b), [("bad-input", "/records/1/counts/intact")])
+        b = gen.l10()
+        b["now"] = "9" * 5000
+        b["records"][0].update(written="9" * 5000, ticks="9" * 5000)
+        self.assertEqual(self.problems(decide.recall_facts, b),
+                         [("bad-input", "/now"), ("bad-input", "/records/0/written"),
+                          ("bad-input", "/records/0/ticks")])
+
+
 class DecisionTest(unittest.TestCase):
     def test_states_by_fate(self):
         def cand(fate, by=()):
@@ -835,32 +876,32 @@ class GeneratorTest(unittest.TestCase):
                                        "sets.json"])
         cases = files["place.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 20)
-        self.assertEqual(len(cases), 63)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 21)
+        self.assertEqual(len(cases), 64)
         cases = files["evidence.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 26)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 27)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
-        self.assertEqual(len(cases), 81)
+        self.assertEqual(len(cases), 82)
         cases = files["standing.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 26)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 33)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
-        self.assertEqual(len(cases), 60)
+        self.assertEqual(len(cases), 62)
         cases = files["recall.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 48)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 28)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 29)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 31)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
-        self.assertEqual(len(cases), 84)
+        self.assertEqual(len(cases), 86)
         cases = files["links.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 40)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 30)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 36)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
-        self.assertEqual(len(cases), 76)
+        self.assertEqual(len(cases), 77)
         cases = files["sets.json"]["cases"]
         self.assertEqual([c["name"] for c in cases], ["U1", "U2-thin-rolloff-2", "U2-thin-rolloff-0",
                                                       "U2-disputed-expiry-3", "U2-disputed-expiry-1",

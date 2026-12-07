@@ -103,6 +103,10 @@ SOURCES = ("person", "model")
 RECORD = re.compile(r"sha256:[0-9a-f]{64}")
 SESSION = re.compile(r"[0-9a-f]{32}")
 DECIMAL = re.compile(r"0|[1-9][0-9]*")
+# The digits of 2^53 - 1, the largest seq, period or tick count (section
+# 2.1): a longer run of digits is out of range before int() reads it, as
+# Python refuses to read more than 4300 digits at all.
+SAFE_DIGITS = len(str(grades.SAFE_INT))
 
 
 class BuildError(ValueError):
@@ -254,11 +258,23 @@ def session_key(problems, value, at):
     return _text(problems, value, SESSION, at)
 
 
-def seq_of(problems, value, at):
-    """A seq, a decimal string without a leading zero, as an integer, or
-    None."""
+def decimal_of(problems, value, at, most=grades.SAFE_INT):
+    """A decimal string without a leading zero, of at most `most`, as an
+    integer, or None: a longer or larger one is bad-input at its member,
+    its digits counted before int() reads them."""
     text = _text(problems, value, DECIMAL, at)
-    return None if text is None else int(text)
+    if text is None:
+        return None
+    if len(text) > SAFE_DIGITS or int(text) > most:
+        problems.append(("bad-input", at))
+        return None
+    return int(text)
+
+
+def seq_of(problems, value, at):
+    """A seq, a decimal string without a leading zero, of at most 2^53 - 1
+    (section 2.1), as an integer, or None."""
+    return decimal_of(problems, value, at)
 
 
 def a_place(problems, value, at):
@@ -1018,11 +1034,7 @@ def _read_standing(batch):
         for name in COUNTS:
             if name not in value:
                 continue
-            n = seq_of(problems, value[name], at + pointer(name))
-            if n is not None and n > grades.MAX_COUNT:
-                problems.append(("bad-input", at + pointer(name)))
-                n = None
-            out[name] = n
+            out[name] = decimal_of(problems, value[name], at + pointer(name), grades.MAX_COUNT)
         if len(out) != len(COUNTS) or None in out.values():
             return None
         if sum(out[k] for k in CARE) > grades.MAX_COUNT:
@@ -1309,11 +1321,7 @@ def _read_recall(batch):
     def up_to_safe(value, at):
         """A period or a tick count: a decimal of at most 2^53 - 1, as
         pneuma-grade counts them (grades.md, section 5)."""
-        n = seq_of(problems, value, at)
-        if n is not None and n > grades.SAFE_INT:
-            problems.append(("bad-input", at))
-            return None
-        return n
+        return decimal_of(problems, value, at)
 
     def one_of(choices):
         def read_one(value, at):

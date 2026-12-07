@@ -448,6 +448,20 @@ CASES = [
 ]
 
 
+# Decimals out of range (section 2.1): 5,000 digits, more than Python reads
+# as a number by default, and 2^53, one past the largest seq.
+LONG = "9" * 5000
+TOO_LARGE = str(grades.SAFE_INT + 1)
+
+
+def out_of_range(*where):
+    """A batch's read_seq of 5,000 digits, and 2^53 as the seq at where."""
+    def edit(b):
+        b["read_seq"] = LONG
+        at(b, where[:-1])[where[-1]] = TOO_LARGE
+    return edit
+
+
 # The builders' refusals (P11): a batch built from P2's, changed, and every
 # problem each change gives, in reading order.
 def p2():
@@ -474,6 +488,8 @@ def every(b):
 REFUSALS = [
     ("P11-bad-input-member", lambda b: b["claims"][0].update(note="x"), [("bad-input", "/claims/0/note")]),
     ("P11-bad-input-seq", lambda b: b["claims"][0].update(seq="05"), [("bad-input", "/claims/0/seq")]),
+    ("P11-bad-input-seq-out-of-range", out_of_range("claims", 0, "seq"),
+     [("bad-input", "/read_seq"), ("bad-input", "/claims/0/seq")]),
     ("P11-bad-input-id", lambda b: b["claims"][0].update(id="sha256:AB"), [("bad-input", "/claims/0/id")]),
     ("P11-bad-input-source", lambda b: b["claims"][0].update(source="agent"), [("bad-input", "/claims/0/source")]),
     ("P11-bad-input-core", lambda b: b["claims"][0].update(address=["b0"]), [("bad-input", "/claims/0/address/0")]),
@@ -1099,6 +1115,8 @@ EVIDENCE_REFUSALS = [
     ("V11-bad-input-list", lambda b: b["uses"][0].update(list="inferred"), [("bad-input", "/uses/0/list")]),
     ("V11-bad-input-id", lambda b: b["earlier"][1].update(id="sha256:AB"), [("bad-input", "/earlier/1/id")]),
     ("V11-bad-input-seq", lambda b: b["records"][0].update(seq="010"), [("bad-input", "/records/0/seq")]),
+    ("V11-bad-input-seq-out-of-range", out_of_range("records", 0, "seq"),
+     [("bad-input", "/read_seq"), ("bad-input", "/records/0/seq")]),
     ("V11-bad-input-kind", lambda b: b["records"][0].update(kind="reply"), [("bad-input", "/records/0/kind")]),
     ("V11-bad-input-verifies", lambda b: b["earlier"][0].update(verifies="true"),
      [("bad-input", "/earlier/0/verifies")]),
@@ -1583,11 +1601,15 @@ STANDING_REFUSALS = [
     ("W10-bad-input-member", lambda b: b["records"][0].update(note="x"), [("bad-input", "/records/0/note")]),
     ("W10-bad-input-id", lambda b: b["records"][1].update(id="sha256:AB"), [("bad-input", "/records/1/id")]),
     ("W10-bad-input-seq", lambda b: b["records"][1].update(seq="05"), [("bad-input", "/records/1/seq")]),
+    ("W10-bad-input-seq-out-of-range", out_of_range("records", 1, "seq"),
+     [("bad-input", "/read_seq"), ("bad-input", "/records/1/seq")]),
     ("W10-bad-input-kind", lambda b: b["records"][1].update(kind="reply"), [("bad-input", "/records/1/kind")]),
     ("W10-bad-input-count", lambda b: b["records"][1]["counts"].update(intact="06"),
      [("bad-input", "/records/1/counts/intact")]),
     ("W10-bad-input-count-too-large", lambda b: b["records"][1]["counts"].update(linked="4294967296"),
      [("bad-input", "/records/1/counts/linked")]),
+    ("W10-bad-input-count-long", lambda b: b["records"][1]["counts"].update(intact=LONG),
+     [("bad-input", "/records/1/counts/intact")]),
     ("W10-bad-input-care-too-large", lambda b: b["records"][1]["counts"].update(setting=str(grades.MAX_COUNT)),
      [("bad-input", "/records/1/counts")]),
     ("W10-bad-input-count-reuse", lambda b: b["records"][1]["counts"].update(reuse="1"),
@@ -2034,6 +2056,8 @@ RECALL_REFUSALS = [
     ("L10-bad-input-no-now", lambda b: b.pop("now"), [("bad-input", "/now")]),
     ("L10-bad-input-now", lambda b: b.update(now="05"), [("bad-input", "/now")]),
     ("L10-bad-input-now-too-large", lambda b: b.update(now=str(grades.SAFE_INT + 1)), [("bad-input", "/now")]),
+    ("L10-bad-input-long-decimals", lambda b: (b.update(now=LONG), b["records"][0].update(written=LONG, ticks=LONG)),
+     [("bad-input", "/now"), ("bad-input", "/records/0/written"), ("bad-input", "/records/0/ticks")]),
     ("L10-bad-input-open-mode", lambda b: b["open"].append("b2"), [("bad-input", "/open/1")]),
     ("L10-bad-input-open-repeated", lambda b: b["open"].append("b7"), [("bad-input", "/open/1")]),
     ("L10-bad-input-query-member", lambda b: b["query"].update(near="b2"), [("bad-input", "/query/near")]),
@@ -2044,6 +2068,8 @@ RECALL_REFUSALS = [
      [("bad-input", "/query/unknown_terms")]),
     ("L10-bad-input-id", lambda b: b["records"][1].update(id="sha256:AB"), [("bad-input", "/records/1/id")]),
     ("L10-bad-input-seq", lambda b: b["records"][1].update(seq="05"), [("bad-input", "/records/1/seq")]),
+    ("L10-bad-input-seq-out-of-range", out_of_range("records", 1, "seq"),
+     [("bad-input", "/read_seq"), ("bad-input", "/records/1/seq")]),
     ("L10-bad-input-kind", lambda b: b["records"][1].update(kind="reply"), [("bad-input", "/records/1/kind")]),
     ("L10-bad-input-path", lambda b: b["records"][0].update(path="browser"), [("bad-input", "/records/0/path")]),
     ("L10-bad-input-paste-no-matched", lambda b: b["records"][1].pop("matched"),
@@ -2505,6 +2531,8 @@ LINKS_REFUSALS = [
     ("N9-bad-input-list", lambda b: b.update(links={}), [("bad-input", "/links")]),
     ("N9-bad-input-id", lambda b: b["records"][4].update(id="sha256:AB"), [("bad-input", "/records/4/id")]),
     ("N9-bad-input-seq", lambda b: b["records"][4].update(seq="014"), [("bad-input", "/records/4/seq")]),
+    ("N9-bad-input-seq-out-of-range", out_of_range("records", 4, "seq"),
+     [("bad-input", "/read_seq"), ("bad-input", "/records/4/seq")]),
     ("N9-bad-input-kind", lambda b: b["records"][4].update(kind="reply"), [("bad-input", "/records/4/kind")]),
     ("N9-bad-input-place-core", lambda b: b["records"][4].update(place="b0"), [("bad-input", "/records/4/place")]),
     ("N9-bad-input-place", lambda b: b["records"][4].update(place="b12-s27"),
