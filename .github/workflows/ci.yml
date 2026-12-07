@@ -19,11 +19,11 @@ env:
   CARGO_TERM_COLOR: always
   # CER is a private repository (docs/contracts/ci.md, section 11). Cargo
   # fetches it with the git command, which takes this URL rewrite from the
-  # environment and so reaches CER with the read-only token in the PAT
+  # environment and so reaches CER with the token in the PAT1
   # secret. The rewrite names CER's repository alone.
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   GIT_CONFIG_COUNT: "1"
-  GIT_CONFIG_KEY_0: "url.https://x-access-token:${{ secrets.PAT }}@github.com/Berigny/CER_CENTR.insteadOf"
+  GIT_CONFIG_KEY_0: "url.https://x-access-token:${{ secrets.PAT1 }}@github.com/Berigny/CER_CENTR.insteadOf"
   GIT_CONFIG_VALUE_0: "https://github.com/Berigny/CER_CENTR"
 
 jobs:
