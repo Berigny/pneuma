@@ -2,17 +2,7 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
-## 2026-12-07
-
-### Defaults taken
-
-Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault. Question 1, the licence, still waits for the owner.
-
-- **Record kinds and field names** (question 2, for F2.1; frozen at gate D): the 22 kinds of foundation 3.3, one `schema.ref` and lane per kind, `@1` versions, ASCII-only profile data, decimal strings for every number. The kinds' tables are in `schemas/pneuma/`, and the contract's readings in [contracts/profile.md](contracts/profile.md), "Readings".
-- **Grade readings, the other six** (question 5, for F2.5; taken at F2.4, where the grades contract and its vectors rely on them, a step before the 2026-12-06 entry said; the first and sixth were taken at F1.5): "Established as that period starts" is the final grade from every event received before the period's first instant, and the tick event records the seq it read; ticks only grow, Durable ignores them, and a Durable record demoted with 3 ticks already is out at once; a day is `received_at` seconds divided by 86,400, in UTC, and "once per record per day" uses it; events use the period of their read seq, live recall the caller's clock and the verifier the period of the seq it checks; the linked count is not capped at 16; intact is 0, 4, 5 or 6. The readings are in [contracts/grades.md](contracts/grades.md), "Readings", 2 to 5, 7 and 8.
-- **Default place for several modes** (question 21, for F3.1): the smallest open pair or trio covering every mode of the turn, then the lowest block; else the first mode in block order, with the rest in "also". Since block order puts the modes, then the pairs, then the trios, this is the lowest open block holding every mode. The reading is in [contracts/place.md](contracts/place.md), "Readings", 1.
-- **A cited record later erased** (question 4, for gate B; its fold part taken at F3.5a, where `pneuma-state`'s reference counts items): items counted while it verified stay counted, and a recount after erasure adds no new item from it; the fold reads "while it verified" as up to the erasure's seq. The verifier's listing of it as erased, and the tombstone's list of the events about it, are F5's. The reading is in [contracts/state.md](contracts/state.md), "Readings", 30.
-- **Clearing taint** (question 17, for F3.3b): not in the foundation. A record is tainted from its session's first taint event to the session's end, and nothing clears it; if clearing is allowed later, the person's act is an overturn condition on the taint, in a new version of the evidence set. The reading is in [contracts/decide.md](contracts/decide.md), "Readings", 17.
+## 2026-12-08
 
 ### A second list of due events
 
@@ -25,6 +15,18 @@ Found at F3.6; a check of the plan, not an owner's decision. Foundation 2.5 asks
 ### One time for two batches
 
 Found at F3.6; a check of the plan, not an owner's decision. `pneuma-state` reads a run of log items with one `received_at` as one write batch, and CER gives a batch the last one's time when its clock repeats or steps back (CER `crates/evidence-log/src/clock.rs:74`), so two batches could fold as one. The plan's steps for the writer did not ask for distinct times. Foundation 3.3's "One batch per capture" for `pneuma-vault`, 5.8's batch tests, and 7.1's F4.2a and F4.4 rows, with their entries in [foundation-steps.json](foundation-steps.json), now ask the vault to open each batch past the last batch's time, waiting for its clock or refusing the write, shown under a clock that repeats or steps back, and the capture's two captures under a clock that repeats to fold as two write batches ([contracts/state.md](contracts/state.md), reading 1). A batch marker in the profile, the other way, stays open until gate D.
+
+## 2026-12-07
+
+### Defaults taken
+
+Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault. Question 1, the licence, still waits for the owner.
+
+- **Record kinds and field names** (question 2, for F2.1; frozen at gate D): the 22 kinds of foundation 3.3, one `schema.ref` and lane per kind, `@1` versions, ASCII-only profile data, decimal strings for every number. The kinds' tables are in `schemas/pneuma/`, and the contract's readings in [contracts/profile.md](contracts/profile.md), "Readings".
+- **Grade readings, the other six** (question 5, for F2.5; taken at F2.4, where the grades contract and its vectors rely on them, a step before the 2026-12-06 entry said; the first and sixth were taken at F1.5): "Established as that period starts" is the final grade from every event received before the period's first instant, and the tick event records the seq it read; ticks only grow, Durable ignores them, and a Durable record demoted with 3 ticks already is out at once; a day is `received_at` seconds divided by 86,400, in UTC, and "once per record per day" uses it; events use the period of their read seq, live recall the caller's clock and the verifier the period of the seq it checks; the linked count is not capped at 16; intact is 0, 4, 5 or 6. The readings are in [contracts/grades.md](contracts/grades.md), "Readings", 2 to 5, 7 and 8.
+- **Default place for several modes** (question 21, for F3.1): the smallest open pair or trio covering every mode of the turn, then the lowest block; else the first mode in block order, with the rest in "also". Since block order puts the modes, then the pairs, then the trios, this is the lowest open block holding every mode. The reading is in [contracts/place.md](contracts/place.md), "Readings", 1.
+- **A cited record later erased** (question 4, for gate B; its fold part taken at F3.5a, where `pneuma-state`'s reference counts items): items counted while it verified stay counted, and a recount after erasure adds no new item from it; the fold reads "while it verified" as up to the erasure's seq. The verifier's listing of it as erased, and the tombstone's list of the events about it, are F5's. The reading is in [contracts/state.md](contracts/state.md), "Readings", 30.
+- **Clearing taint** (question 17, for F3.3b): not in the foundation. A record is tainted from its session's first taint event to the session's end, and nothing clears it; if clearing is allowed later, the person's act is an overturn condition on the taint, in a new version of the evidence set. The reading is in [contracts/decide.md](contracts/decide.md), "Readings", 17.
 
 ## 2026-12-06
 
