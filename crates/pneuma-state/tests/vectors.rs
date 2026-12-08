@@ -92,7 +92,7 @@ fn every_random_log_folds_to_its_steps() {
 #[test]
 fn each_refused_item_or_call_is_refused_and_changes_nothing() {
     let all = cases("refused.json");
-    assert_eq!(all.len(), 12);
+    assert_eq!(all.len(), 15);
     for case in &all {
         let name = name(case);
         let want = case["error"].as_str().unwrap();

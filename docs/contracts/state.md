@@ -44,7 +44,7 @@ A log item is `{seq, received_at, id, record}`: CER's seq and `received_at`, the
 
 ### 3.1 The checks
 
-Before it folds an item the fold checks, in this order: its members; its seq, one above the head; its `received_at`, a CER time no earlier than the item before; its record, which `to_object` builds and the profile check passes; its id, the record's `seal` and not already logged; every record its fields name (below), logged already and of the kinds the field takes; and the two events it reads only in their write batch. A refused item leaves the fold exactly as it was (reading 3).
+Before it folds an item the fold checks, in this order: its members; its seq, one above the head; its `received_at`, a CER time no earlier than the item before; its record, which `to_object` builds and the profile check passes; its id, the record's `seal` and not already logged; every record its fields name (below), logged already and of the kinds the field takes, and for a claim by the person or a model its record's stored default; and the two events it reads only in their write batch. A refused item leaves the fold exactly as it was (reading 3).
 
 | Kind | Fields that name logged records |
 |---|---|
@@ -52,7 +52,7 @@ Before it folds an item the fold checks, in this order: its members; its seq, on
 | `witness` | subject and `copy`, turns |
 | `check` | subject and `record`, graded records |
 | `act` | subject and `with`, graded records |
-| `place-claim` | subject, a graded record |
+| `place-claim` | subject, a graded record; for a claim by the person or a model, one whose stored default is logged |
 | `retraction` | subject, a place claim, supersession or contradiction |
 | `contradiction` | subject, a graded record; `note`, a note |
 | `supersession` | `target`, a graded record |
@@ -69,9 +69,9 @@ A turn's `prompt` and `previous` may name records the log does not hold: the ite
 |---|---|---|
 | `seq-order` | The seq is not one above the head, or `received_at` is before the item before's | `Q1-seq-gap`, `Q1-received-earlier` |
 | `bad-record` | The item is not `{seq, received_at, id, record}`, `received_at` is no CER time, the record fails `to_object` or the profile check, or the id is not its `seal` or is logged already | `Q2-id`, `Q2-profile`, `Q2-repeated` |
-| `unknown-record` | A field names no logged record of the kinds it takes (3.1), or a use names no used record | `Q3-unknown`, `Q3-kind` |
+| `unknown-record` | A field names no logged record of the kinds it takes (3.1), a use names no used record, or a claim by the person or a model names a record whose stored default is not logged | `Q3-unknown`, `Q3-kind`, `Q3-claim-before-default` |
 | `outside-batch` | A use (`quote-match` or `id-match` check) whose reply is not a record of the use's write batch, or a witness neither of whose two turns is | `Q4-use`, `Q4-witness` |
-| `refused-batch` | A decide builder refuses the batch the item makes: a model's claim without a place, a contradiction of a pair already contradicted, a stored default without one place, or any of [decide.md](decide.md)'s section 2.3 | `Q5-contradiction`, `Q5-model-claim` |
+| `refused-batch` | A decide builder refuses the batch the item makes: a model's claim without a place, a claim or a stored default whose "also" repeats its place, a contradiction of a pair already contradicted, a stored default without one place, or any of [decide.md](decide.md)'s section 2.3 | `Q5-contradiction`, `Q5-model-claim`, `Q5-claim-also`, `Q5-default-also` |
 | `run-failed` | A shipped set's run fails, at a limit or a fixed conflict; the shipped sets' limits are far above any vector log, so no case reaches it | none |
 | `bad-period` | `due_events(now)` with a `now` other than the head's period, or on an empty fold | `Q6-period` |
 
@@ -151,7 +151,7 @@ The fold keeps each record's final grade at each seq where it changed, with that
 
 ### 5.3 Place and moves
 
-Each graded record with a stored default has one place-set run ([decide.md](decide.md), 3.1): the default is the first `place-claim` by the service; a claim by an agent is a model's, with the agent's session (reading 6); a claim by the person is the person's, an "also" act when it names no place; a retraction of a claim is the person's retraction; the open set is empty in the first slice. A record with no default logged yet has no place. A record **moves** at a seq where its place in force differs from the seq before.
+Each graded record with a stored default has one place-set run ([decide.md](decide.md), 3.1): the default is the first `place-claim` by the service; a claim by an agent is a model's, with the agent's session (reading 6); a claim by the person is the person's, an "also" act when it names no place; a retraction of a claim is the person's retraction; the open set is empty in the first slice. A record with no default logged yet has no place, and a claim of it by the person or a model is refused (reading 19). A record **moves** at a seq where its place in force differs from the seq before.
 
 ### 5.4 Tests
 
@@ -374,9 +374,9 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | R10 | Seeded random log 10 | likewise |
 | Q1 | A seq skipped; a `received_at` before the item before's | `seq-order` |
 | Q2 | An id not the record's; a record the profile check refuses; a record logged twice | `bad-record` |
-| Q3 | A claim of an unlogged record; a next prompt naming a turn | `unknown-record` |
+| Q3 | A claim of an unlogged record; a next prompt naming a turn; the person's claim of a record whose stored default is not logged | `unknown-record` |
 | Q4 | A use in a batch after its reply's; a witness of two earlier turns | `outside-batch` |
-| Q5 | A second contradiction of one pair; a model's claim with no place | `refused-batch` |
+| Q5 | A second contradiction of one pair; a model's claim with no place; the person's claim whose "also" repeats its place; a stored default logged after its record whose "also" repeats its place, refused at its own seq | `refused-batch` |
 | Q6 | `due_events` one period past the head's | `bad-period` |
 
 ## Claims
@@ -472,7 +472,7 @@ F3.6 asks for zero unexplained mutants, over the code it adds. It ran `cargo mut
 16. **A unique turn id.** Siblings are versions of one reply: one client, session and turn, one prompt. Reading: a turn id is unique while no turn with its client, session and turn names another prompt; a later such turn takes the item from all of them.
 17. **Links in force.** Reading: a pair's latest link event, whatever wrote it, is its state; `confirmed` gives each record one link item.
 18. **The cap.** Reading: "an item counted after its write" is an item whose fact's seq is after the record's write batch: its own citations in that batch keep the cap.
-19. **Place batches.** Reading: one place-set run per record, the first service claim its stored default, every other claim passed as written; the open set is empty in the first slice. [decide.md](decide.md)'s question on the person's claims past those checked (reading 73) stays open: the fold passes them all.
+19. **Place batches.** Reading: one place-set run per record, the first service claim its stored default, every other claim passed as written; the open set is empty in the first slice. [decide.md](decide.md)'s question on the person's claims past those checked (reading 73) stays open: the fold passes them all. The place set checks a claim beside its record's stored default, and a record with no default logged has no run, so a claim by the person or a model before the default would be folded unchecked; the fold refuses it `unknown-record` instead (Q3-claim-before-default), and a default logged after its record is checked when it comes. The default is an item of its record's batch, so a refusal it causes names its seq (Q5-default-also).
 20. **Moves.** Reading: a record moves at a seq where its place in force differs from the seq before; "also" changes are no move.
 21. **One standing run per seq**, over every supersession and contradiction with counts as of that seq, before any demotion (design 5: "as of the previous seq" for an event read at it).
 22. **History from the fold.** Reading: the grade as a period starts is the last grade folded in the period before it, so the fold keeps each change with its period and never reads a clock.

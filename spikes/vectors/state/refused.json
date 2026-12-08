@@ -3905,6 +3905,766 @@
       "error": "unknown-record"
     },
     {
+      "name": "Q3-claim-before-default",
+      "input": {
+        "log": [
+          {
+            "seq": "1",
+            "received_at": "2026-12-05T09:00:01.000Z",
+            "id": "sha256:d307368e72adbe5137dadfd5de2afb2b7e9c1bee23a8fb84a7bc1043b1e40bcd",
+            "record": {
+              "kind": "setting",
+              "subject": {
+                "type": "scope",
+                "key": "8ebb9bd21204537454be8e2ba392a788"
+              },
+              "content": {
+                "inline": {
+                  "client": "claude-code",
+                  "applies-to": "project",
+                  "capture": "on",
+                  "session": []
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:00.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "2",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:5518ac2d258fe90770319f78c46e330d6bb6ef4e90f7cac77a0241830829b240",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "f0dabd3285ffb0229c75a9042634ba24"
+              },
+              "content": {
+                "hash": "sha256:0b999f53352db71fbe50a8cdfa7c1f1a636047261ee9394d867000d0bce1bfa6"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "8ebb9bd21204537454be8e2ba392a788",
+                "session": "85426c743db153b48ff4abba7351ccd9",
+                "turn": "b1c5bdcc4e9038d3bec4989dbe1f42a8",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "3",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "75c6d65f9f31d98d60c695be6542caeb"
+              },
+              "content": {
+                "hash": "sha256:3e860e255b0abe18b78ac2bd9f63729b2e951ad2ad8475f8cd9b6f2d18444bfd"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "8ebb9bd21204537454be8e2ba392a788",
+                "session": "85426c743db153b48ff4abba7351ccd9",
+                "turn": "b945127926540392430373f748c14840",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:5518ac2d258fe90770319f78c46e330d6bb6ef4e90f7cac77a0241830829b240"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "4",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:3c19ff546e36c3d265300c392d9edb27b403c0de9d33c440d8e03a1d8eccab7a",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:01.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571"
+                }
+              },
+              "data": {
+                "read": "1",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "5",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:270a6ac8e1baf45f251ff491905f44d45a44913f85f5f10a592a47c3785543f9",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "6",
+            "received_at": "2026-12-05T09:00:03.000Z",
+            "id": "sha256:4f23802911263bbf699e4427546feb298961a826fc5f5970c2298ce6f1c17dd7",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "truth": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "5",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "7",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:b88266437eef57ee0199d67ee7796e92b1dfd0f8399e17a35882721abd7daa32",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "41992bdcc31bb62062b14587a9ba98d3"
+              },
+              "content": {
+                "hash": "sha256:b9d852c053e75405cc214c6691c9bb038fe08da7029687ad78138b910529afed"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "8ebb9bd21204537454be8e2ba392a788",
+                "session": "85426c743db153b48ff4abba7351ccd9",
+                "turn": "96883d89039bae3aea36ce2363374984",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "8",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:e0de124197e77f9399f9f863dfd30ef042c080ed722dbc1962da454f657da386",
+            "record": {
+              "kind": "next-prompt",
+              "subject": {
+                "type": "record",
+                "key": "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571"
+              },
+              "content": {
+                "inline": {
+                  "prompt": "sha256:b88266437eef57ee0199d67ee7796e92b1dfd0f8399e17a35882721abd7daa32"
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:d0f1ef9de6f0ae34ac875dee037b00acbdc348f5595c2cde1a955f3d91272721",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "4e1c23b0d50cd922fa7c5aa9ebd54b53"
+              },
+              "content": {
+                "hash": "sha256:24e11893adb54f08ae01200deab194f209594de911811f34ff3c418aba0493e0"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "8ebb9bd21204537454be8e2ba392a788",
+                "session": "85426c743db153b48ff4abba7351ccd9",
+                "turn": "c57809db07df24b3f78e699a351938ab",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:b88266437eef57ee0199d67ee7796e92b1dfd0f8399e17a35882721abd7daa32"
+                ],
+                "previous": [
+                  "sha256:bc387987dcc887985053468424f4807d2b55c60494d436a29b6047daee9b7571"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "10",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:69cce4140b9e911fee8adc8b896804bc79acd375f4c84cb009b8b339ac37959e",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d0f1ef9de6f0ae34ac875dee037b00acbdc348f5595c2cde1a955f3d91272721"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:03.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:d0f1ef9de6f0ae34ac875dee037b00acbdc348f5595c2cde1a955f3d91272721"
+                }
+              },
+              "data": {
+                "read": "6",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "11",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:6f9a2999cbe9c501f4218ae763dc1e7a127ec4cdd789af1196ce6bc147a7e026",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d0f1ef9de6f0ae34ac875dee037b00acbdc348f5595c2cde1a955f3d91272721"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "12",
+            "received_at": "2026-12-05T09:00:05.000Z",
+            "id": "sha256:46635ea4c85dd93b0e125eaf517b0dd087dd1258756e6c34c7123a640bec0b24",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d0f1ef9de6f0ae34ac875dee037b00acbdc348f5595c2cde1a955f3d91272721"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "truth": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "11",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "13",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:cde41f5b700f6877ef9af334b05b387022f8389fe7b8155f35e791229e7d7508",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "0da2564920e03a93b33873a6c38aab3d"
+              },
+              "content": {
+                "hash": "sha256:156cfbad76d99debedbdeb7a06e5864c8a216c2e5041964fb023ebb9bb8ea500"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "8ebb9bd21204537454be8e2ba392a788",
+                "session": "85426c743db153b48ff4abba7351ccd9",
+                "turn": "9f179a09facba59a11700fecd935775f",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "14",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:4678ef471ce26fa193966f21f37c1d6bbbf1b44e96e79af8faf3bd590dd4382d",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "d739b9396bffec853fd66f6d6a355d6f"
+              },
+              "content": {
+                "hash": "sha256:1e7450ea8575b32677c3443002b4ef0661975ec843b981ba3bfe041a60fd66cf"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "8ebb9bd21204537454be8e2ba392a788",
+                "session": "85426c743db153b48ff4abba7351ccd9",
+                "turn": "1fa85560b6dee8eb88231228717ad17c",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:cde41f5b700f6877ef9af334b05b387022f8389fe7b8155f35e791229e7d7508"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "15",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:7bcce03c17f77f619147e1a353cb0727df726f7553123e28c6a2241d0be4fa28",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4678ef471ce26fa193966f21f37c1d6bbbf1b44e96e79af8faf3bd590dd4382d"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:05.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:4678ef471ce26fa193966f21f37c1d6bbbf1b44e96e79af8faf3bd590dd4382d"
+                }
+              },
+              "data": {
+                "read": "12",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "16",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:1c5942fa831b1d318caacc971b6048d999c8a11d1769083bbaaca94f55fb0810",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4678ef471ce26fa193966f21f37c1d6bbbf1b44e96e79af8faf3bd590dd4382d"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "truth": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "15",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "17",
+            "received_at": "2026-12-05T09:00:17.000Z",
+            "id": "sha256:bbdf0dc3f6f5b4c91766e92a6a266117d7a2aa7adde91831b39b1f2aac98f647",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4678ef471ce26fa193966f21f37c1d6bbbf1b44e96e79af8faf3bd590dd4382d"
+              },
+              "actor": {
+                "kind": "human",
+                "id": "human:14e7fa2371f53231d0320f18d0a6bc56"
+              },
+              "at": "2026-12-05T09:00:17.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b2"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          }
+        ]
+      },
+      "error": "unknown-record"
+    },
+    {
       "name": "Q4-use",
       "input": {
         "log": [
@@ -7125,6 +7885,1324 @@
                 "inline": {
                   "address": [],
                   "also": []
+                }
+              },
+              "data": {}
+            }
+          }
+        ]
+      },
+      "error": "refused-batch"
+    },
+    {
+      "name": "Q5-claim-also",
+      "input": {
+        "log": [
+          {
+            "seq": "1",
+            "received_at": "2026-12-05T09:00:01.000Z",
+            "id": "sha256:6fa86fd1be06cc4aa72335c1b19dbb0f8ee82fd919af7c30388e81a37a8f571b",
+            "record": {
+              "kind": "setting",
+              "subject": {
+                "type": "scope",
+                "key": "e6b7bcddb8c777828d3b68d0377d74d4"
+              },
+              "content": {
+                "inline": {
+                  "client": "claude-code",
+                  "applies-to": "project",
+                  "capture": "on",
+                  "session": []
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:00.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "2",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:15399f0da2afeeb26a0912e000014cd3f1cb88d5bf646a5a0e822a5fdbe7e948",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "1f7e1ad9e826221d8541a6f7c8365946"
+              },
+              "content": {
+                "hash": "sha256:7ba8d1a1f5003dc16270b347728b7939eaedd2d28854e6abb76ae257c801deaf"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "e6b7bcddb8c777828d3b68d0377d74d4",
+                "session": "4d07032dc428763eef4992d0473017ec",
+                "turn": "5281835c23a551d332483e78125fa4bf",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "3",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "33a85972376f6d5f93b88ecc0bb68320"
+              },
+              "content": {
+                "hash": "sha256:68ee07dffa24cf5d0158a77fc0aa0b6258fc54da9f3cc2c6d4fc39bcca7b435c"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "e6b7bcddb8c777828d3b68d0377d74d4",
+                "session": "4d07032dc428763eef4992d0473017ec",
+                "turn": "5458b846b049316ab1809e70b1f69036",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:15399f0da2afeeb26a0912e000014cd3f1cb88d5bf646a5a0e822a5fdbe7e948"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "4",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:25311b008788c6c75cb9a9a9b1557e9deecf1812097eb067478dcf722a58eb0c",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:01.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+                }
+              },
+              "data": {
+                "read": "1",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "5",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:541e478786182bae6dab6b57c0db3b7c1aeb110ea39f5c1552e19164e8d946d2",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "6",
+            "received_at": "2026-12-05T09:00:03.000Z",
+            "id": "sha256:793f08d59602659d1035d01f8fab04a053b984755f77589416cdb7daf86c01f9",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "truth": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "5",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "7",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:b80791f3a2375f17680b1ebeba50460d2dc52dbb5cb9710b6eeff9116ebf0f85",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "b47ad1e19ab5ac096e173bf182a38891"
+              },
+              "content": {
+                "hash": "sha256:69835e4845c804c0fa7b7f6b9acc2f68dc56180911374a121829a177b03593d0"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "e6b7bcddb8c777828d3b68d0377d74d4",
+                "session": "4d07032dc428763eef4992d0473017ec",
+                "turn": "c7b30d17391a0ab7e85a53b829fef125",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "8",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:96ea0d7955cb762df2dcfd3802f609b0726bf58d80ed1a32a336b60b6eaa09f3",
+            "record": {
+              "kind": "next-prompt",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+              },
+              "content": {
+                "inline": {
+                  "prompt": "sha256:b80791f3a2375f17680b1ebeba50460d2dc52dbb5cb9710b6eeff9116ebf0f85"
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:2863949156ba40377e9d6fd5c924a4e89c72181e8988b998ea2023359a275d4b",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "312663d6c0e468f6821c09eaf3351a71"
+              },
+              "content": {
+                "hash": "sha256:3d87ca30273d32ecca0145de912821629a9e7f667a76f728321045f499d73a53"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "e6b7bcddb8c777828d3b68d0377d74d4",
+                "session": "4d07032dc428763eef4992d0473017ec",
+                "turn": "0aa947a66a95f8191c25ec0f1be1878c",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:b80791f3a2375f17680b1ebeba50460d2dc52dbb5cb9710b6eeff9116ebf0f85"
+                ],
+                "previous": [
+                  "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "10",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:e7963e7f9a279601674c0c144a73c891134add6317b3c1c2b6fdc8ee19a3ba72",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:2863949156ba40377e9d6fd5c924a4e89c72181e8988b998ea2023359a275d4b"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:03.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:2863949156ba40377e9d6fd5c924a4e89c72181e8988b998ea2023359a275d4b"
+                }
+              },
+              "data": {
+                "read": "6",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "11",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:7e7d0e771ca1202bccc867d3f5d1e096993d326210e95c268a697d2da9087ca1",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:2863949156ba40377e9d6fd5c924a4e89c72181e8988b998ea2023359a275d4b"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "12",
+            "received_at": "2026-12-05T09:00:05.000Z",
+            "id": "sha256:ea3ed57e624d2b943c26f8126607411a6a9705e2691918d7f551e489ab0d6840",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:2863949156ba40377e9d6fd5c924a4e89c72181e8988b998ea2023359a275d4b"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "truth": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "11",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "13",
+            "received_at": "2026-12-05T09:00:10.000Z",
+            "id": "sha256:a851fd307eb43bb89df13072f730695ba96293fc2b6063e8fcecf78c63176316",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d34dd5af8dfe42c5433b091092e8f33bc425870b554f15df3eb50adab5c380b3"
+              },
+              "actor": {
+                "kind": "human",
+                "id": "human:14e7fa2371f53231d0320f18d0a6bc56"
+              },
+              "at": "2026-12-05T09:00:10.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b2"
+                  ],
+                  "also": [
+                    "b2"
+                  ]
+                }
+              },
+              "data": {}
+            }
+          }
+        ]
+      },
+      "error": "refused-batch"
+    },
+    {
+      "name": "Q5-default-also",
+      "input": {
+        "log": [
+          {
+            "seq": "1",
+            "received_at": "2026-12-05T09:00:01.000Z",
+            "id": "sha256:ac38633ecca80d376de298970b11c7e73684679be419101750256bb45ee8159a",
+            "record": {
+              "kind": "setting",
+              "subject": {
+                "type": "scope",
+                "key": "386d77fc5d06be513ee81ef577fe391f"
+              },
+              "content": {
+                "inline": {
+                  "client": "claude-code",
+                  "applies-to": "project",
+                  "capture": "on",
+                  "session": []
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:00.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "2",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:ceb908a6d6199178031dbe2d168757900364cfbd1d9ed49c075ba5b086684cde",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "0dac659dd4d1fdb7bfc282097cd79062"
+              },
+              "content": {
+                "hash": "sha256:a27be7dbd05aa90072c7331447dd47569dc46efc6bbad95cd72dde625b068819"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "386d77fc5d06be513ee81ef577fe391f",
+                "session": "32636b9930a334f2c3df81a180344c65",
+                "turn": "b4a2e69feb9fa5122934a69dbc998abb",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "3",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "e1a86e9ceca1598b91f913e60231ba5d"
+              },
+              "content": {
+                "hash": "sha256:f7e6735f66df1aa015a021989d9f549b7fe13c93c68361c7c147f7d02846d3cd"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "386d77fc5d06be513ee81ef577fe391f",
+                "session": "32636b9930a334f2c3df81a180344c65",
+                "turn": "d5ef0150b6d3fd662a0ec54d030e652c",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:ceb908a6d6199178031dbe2d168757900364cfbd1d9ed49c075ba5b086684cde"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "4",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:91fee309c074a559c26a7ca6fb0dc06af9bcb073a0929c64204188cb5c315d29",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:01.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098"
+                }
+              },
+              "data": {
+                "read": "1",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "5",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:34857be2dc4e26f863bddb100cd15c0c97341fd01ecddccc26360d45d1f0de4c",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "6",
+            "received_at": "2026-12-05T09:00:03.000Z",
+            "id": "sha256:580125d790d69c288decc36b3e0cfb25a16aae1abf03abbcc33469affe7e6db9",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "truth": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "5",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "7",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:2c569810691860ef15a934b7103951b319b21d6deab5c5bbeaf20f2d3ff74aa9",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "f2c242191fc9b14dd531816a64f297cc"
+              },
+              "content": {
+                "hash": "sha256:8d165359b4fe8518e6b798b9e19d0e950d5afff2cadd380d680f3250ff17034d"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "386d77fc5d06be513ee81ef577fe391f",
+                "session": "32636b9930a334f2c3df81a180344c65",
+                "turn": "87672ec1d96f88c1813ec3582a3acf10",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "8",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:193c6802d55537417d8ccbea146be0e75b29fb75ad47c07a25293c430e72180c",
+            "record": {
+              "kind": "next-prompt",
+              "subject": {
+                "type": "record",
+                "key": "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098"
+              },
+              "content": {
+                "inline": {
+                  "prompt": "sha256:2c569810691860ef15a934b7103951b319b21d6deab5c5bbeaf20f2d3ff74aa9"
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:f8400d262bd35281974c69ef610cca1c42e35b71813f86b9aa6d42eb9d3c2e2f",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "4b0cd1b55d58864d3fe67163c7c085ce"
+              },
+              "content": {
+                "hash": "sha256:9985b0195bae0e58b33aac340dc1ef75b6b6968475d77737f76d1925f2077048"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "386d77fc5d06be513ee81ef577fe391f",
+                "session": "32636b9930a334f2c3df81a180344c65",
+                "turn": "ba6a8b974a6c37b8e994ac06debee51c",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:2c569810691860ef15a934b7103951b319b21d6deab5c5bbeaf20f2d3ff74aa9"
+                ],
+                "previous": [
+                  "sha256:ee2e6aeeb295d0d4b6d352eed5e37670d9282e0debb47058e8100e79aabaa098"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "10",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:ec1b6c600dc7c8d1a05642872ad2b976f51b34dd14e6f607d9aa7f67a0169bd7",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:f8400d262bd35281974c69ef610cca1c42e35b71813f86b9aa6d42eb9d3c2e2f"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:03.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:f8400d262bd35281974c69ef610cca1c42e35b71813f86b9aa6d42eb9d3c2e2f"
+                }
+              },
+              "data": {
+                "read": "6",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "11",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:5397689d298a0d2da157a8f54d01807127fb7caef5d5e7438995b24e80792621",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:f8400d262bd35281974c69ef610cca1c42e35b71813f86b9aa6d42eb9d3c2e2f"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "12",
+            "received_at": "2026-12-05T09:00:05.000Z",
+            "id": "sha256:5617c9919210f03de59fa5f1510483d8a590185d8fdb91e434e8b3d109afb659",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:f8400d262bd35281974c69ef610cca1c42e35b71813f86b9aa6d42eb9d3c2e2f"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "truth": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "11",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "13",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:d7cf5ff497c672b2a1672302253519495a4646a4f1ed8a079ed9d484498fea10",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "17b43b5006cdb4f0baba4f4006e76921"
+              },
+              "content": {
+                "hash": "sha256:9eaf5a4fd792080c1172492da6308aad8f336af96ef04591f6eb8cf450bd157e"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "386d77fc5d06be513ee81ef577fe391f",
+                "session": "32636b9930a334f2c3df81a180344c65",
+                "turn": "08bcc131ecff263446e3c60d95c600f3",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "14",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:498603930f638d33272a8f3b878e55f310731563d2e5bf859c75947f1f45450f",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "df1888c9aa8fcde7c2b43e22860090af"
+              },
+              "content": {
+                "hash": "sha256:18dcbbfcc027ea47415b130a1f6a685bda050eff1dee94e9cb055a06e6fb3e63"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "386d77fc5d06be513ee81ef577fe391f",
+                "session": "32636b9930a334f2c3df81a180344c65",
+                "turn": "75bcedac4f72e07ab1774771ad4e1b3b",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:d7cf5ff497c672b2a1672302253519495a4646a4f1ed8a079ed9d484498fea10"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "15",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:8654fb04cb9ba6d556070aa679fef33db2d548aa473152fb1748cd9f031ec151",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:498603930f638d33272a8f3b878e55f310731563d2e5bf859c75947f1f45450f"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:05.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:498603930f638d33272a8f3b878e55f310731563d2e5bf859c75947f1f45450f"
+                }
+              },
+              "data": {
+                "read": "12",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "16",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:d0cceb7e4cf8ca873f264fbc0281a6528bf69e06a4b7fb87b07ef5c5d24f0d2e",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:498603930f638d33272a8f3b878e55f310731563d2e5bf859c75947f1f45450f"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "care": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "truth": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "15",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "17",
+            "received_at": "2026-12-05T09:00:17.000Z",
+            "id": "sha256:d612a4aacf6178b1dc70a92e24c40c583c77fd7066149e060639bee0116adf32",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:498603930f638d33272a8f3b878e55f310731563d2e5bf859c75947f1f45450f"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:17.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": [
+                    "b1"
+                  ]
                 }
               },
               "data": {}

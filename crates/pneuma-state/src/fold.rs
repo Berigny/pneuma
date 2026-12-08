@@ -884,7 +884,9 @@ impl Fold<'_> {
         if let Some(session) = &r.session {
             rec = with(rec, "session", s(session.as_str()));
         }
-        let mut seqs = vec![r.seq];
+        // The stored default is an item of the batch, so a refusal of it
+        // names its seq.
+        let mut seqs = vec![r.seq, default.seq];
         let mut batch_claims = Vec::new();
         let mut ids = BTreeSet::new();
         for e in &claims {

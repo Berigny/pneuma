@@ -257,6 +257,11 @@ class State:
                 got = self.by_id.get(named)
                 if got is None or got.record["kind"] not in kinds:
                     raise StateError("unknown-record", seq, f"{path} names {named}, no logged {'/'.join(kinds)}")
+        if rec["kind"] == "place-claim" and rec["actor"]["kind"] != "service" and not any(
+                i.record["actor"]["kind"] == "service" and i.record["subject"]["key"] == rec["subject"]["key"]
+                for i in self._of("place-claim")):
+            raise StateError("unknown-record", seq,
+                             f"subject names {rec['subject']['key']}, whose stored default is not logged")
         joins = bool(self.batches) and self.batches[-1][2] == item["received_at"]
         batch = len(self.batches) - 1 if joins else len(self.batches)
         if rec["kind"] == "check" and rec["content"]["inline"]["check"] in USES:
@@ -597,7 +602,7 @@ class State:
         rec = {"id": rid, "default": {"place": inline["address"][0], "also": inline["also"]}}
         if r["session"] is not None:
             rec["session"] = r["session"]
-        batch_claims, seqs = [], [r["seq"]]
+        batch_claims, seqs = [], [r["seq"], default.seq]
         for i in claims:
             kind = i.record["actor"]["kind"]
             if kind == "service":

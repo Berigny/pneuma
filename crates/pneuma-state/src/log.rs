@@ -253,6 +253,23 @@ impl Log {
                 }
             }
         }
+        // A claim by the person or a model is checked by the place set
+        // beside its record's stored default, so it follows the default.
+        if rec.kind == Kind::PlaceClaim
+            && !matches!(rec.actor, Actor::Service)
+            && !self
+                .of(Kind::PlaceClaim)
+                .any(|e| matches!(e.record.actor, Actor::Service) && e.subject() == rec.subject.key)
+        {
+            return Err(Refusal::at(
+                StateError::UnknownRecord,
+                seq,
+                format!(
+                    "subject names {}, whose stored default is not logged",
+                    rec.subject.key
+                ),
+            ));
+        }
         let joins = self
             .batches
             .last()

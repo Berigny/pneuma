@@ -637,10 +637,13 @@ fn t23_verify_written_refuses_a_log_the_fold_refuses() {
             "Q1-seq-gap",
             "Q3-unknown",
             "Q3-kind",
+            "Q3-claim-before-default",
             "Q4-use",
             "Q4-witness",
             "Q5-contradiction",
-            "Q5-model-claim"
+            "Q5-model-claim",
+            "Q5-claim-also",
+            "Q5-default-also",
         ]
     );
 }

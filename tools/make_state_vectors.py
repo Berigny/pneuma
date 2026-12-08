@@ -1282,6 +1282,20 @@ def refused_cases():
     rec = queued(L, lambda: L.next_prompt("T", "Up"))
     rec["content"]["inline"]["prompt"] = L.ids["U"]
     refuse("Q3-kind", L, item(L, rec), "unknown-record")
+
+    def bare(L):
+        """A capture batch with no stored default: W, logged with no place."""
+        L.later(secs=5)
+        with L.batch():
+            L.prompt("Wp", "s1")
+            L.turn("W", "s1", prompt="Wp")
+            L.witness("W")
+        L.later(secs=5)
+
+    L = base("Q3-claim-before-default")
+    bare(L)
+    rec = queued(L, lambda: L.place("W", "b2", by="person"))
+    refuse("Q3-claim-before-default", L, item(L, rec), "unknown-record")
     L = base("Q4-use")
     L.later(secs=5)
     L.secs += 1
@@ -1306,6 +1320,14 @@ def refused_cases():
     L.later(secs=5)
     rec = queued(L, lambda: L.place("T", None, by="model", session="s1"))
     refuse("Q5-model-claim", L, item(L, rec), "refused-batch")
+    L = base("Q5-claim-also")
+    L.later(secs=5)
+    rec = queued(L, lambda: L.place("T", "b2", also=("b2",), by="person"))
+    refuse("Q5-claim-also", L, item(L, rec), "refused-batch")
+    L = base("Q5-default-also")
+    bare(L)
+    rec = queued(L, lambda: L.place("W", "b1", also=("b1",)))
+    refuse("Q5-default-also", L, item(L, rec), "refused-batch")
     L = base("Q6-period")
     now = L.state.head_period() + 1
     try:
