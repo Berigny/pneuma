@@ -1,0 +1,191 @@
+; PNEUMA-EPIC-01
+; Guards and plumbing, milestone F0. Done and pushed on 2026-12-06.
+; Root task: workspace-manifest, so no-deps-workspace-manifest is given below.
+; Work already done is recorded with hence task complete on the owner's Mac.
+; See development/backfill.md. Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-01-01-reviewed, claim-01-02-reviewed, claim-01-03-reviewed and
+; claim-01-04-reviewed when the checks support them.
+; Assert guard-fixture-unproven, vector-manifest-unproven, network-canary-unproven
+; or toolchain-pin-unproven only if that overturn condition is shown.
+; Record claim-01-01-remediation-verified to claim-01-04-remediation-verified
+; only after the reviewer checks the fix.
+; Successor plans (epics 02, 03, 04 and 07) assert epic-01-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-01")
+  (title "Guards and plumbing")
+  (description "Build the workspace guards, CI jobs and vector layout on the codes-and-walks spike, with no library code. Done and pushed on 2026-12-06, and awaiting the Hence backfill.")
+  (version "0.1.0")
+  (status "done")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-01-guards-and-plumbing/epic-01.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-workspace-manifest)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-01-01-reviewed agent-reviewer-available (not claim-01-01-reviewed))
+(normally r-pending-guard-fixture-unproven agent-reviewer-available (not guard-fixture-unproven))
+(normally r-pending-claim-01-01-remediation-verified agent-reviewer-available (not claim-01-01-remediation-verified))
+(normally r-pending-claim-01-02-reviewed agent-reviewer-available (not claim-01-02-reviewed))
+(normally r-pending-vector-manifest-unproven agent-reviewer-available (not vector-manifest-unproven))
+(normally r-pending-claim-01-02-remediation-verified agent-reviewer-available (not claim-01-02-remediation-verified))
+(normally r-pending-claim-01-03-reviewed agent-reviewer-available (not claim-01-03-reviewed))
+(normally r-pending-network-canary-unproven agent-reviewer-available (not network-canary-unproven))
+(normally r-pending-claim-01-03-remediation-verified agent-reviewer-available (not claim-01-03-remediation-verified))
+(normally r-pending-claim-01-04-reviewed agent-reviewer-available (not claim-01-04-reviewed))
+(normally r-pending-toolchain-pin-unproven agent-reviewer-available (not toolchain-pin-unproven))
+(normally r-pending-claim-01-04-remediation-verified agent-reviewer-available (not claim-01-04-remediation-verified))
+
+(given task-workspace-manifest)
+(meta task-workspace-manifest
+  (description "E01-T01 F0.1 Workspace manifest, lint floor, supply chain and mutants baseline")
+  (acceptance "MSRV check passes. cargo deny reports advisories, bans, licences and sources ok, with one syn duplicate warning allowed. The 55 release tests pass and the spike generator still reports 11 vector files matching. The three pneuma-walks survivors (Open::none, Display for Rule and Reason) are killed or excluded with a reason. Any HashMap in spike crates is replaced by BTreeMap."))
+(normally r-ready-workspace-manifest
+  (and task-workspace-manifest no-deps-workspace-manifest)
+  ready-workspace-manifest)
+(normally r-assign-workspace-manifest-engineer
+  (and ready-workspace-manifest agent-engineer-available)
+  assign-to-workspace-manifest-engineer)
+
+(given task-vector-layout)
+(meta task-vector-layout
+  (description "E01-T02 F0.2 Vector layout, Python reference base, case-id coverage and contract template")
+  (acceptance "The spike's --check passes and ignores spikes/vectors/<other>/. A folder no generator claims fails the vectors job. The envelope checker refuses a case with both expect and error, duplicate names, a JSON number for a code, and non-ASCII text outside utf8_hex. A case id in a contract table with no vector fails --check."))
+(normally r-ready-vector-layout
+  (and task-vector-layout completed-workspace-manifest)
+  ready-vector-layout)
+(normally r-assign-vector-layout-engineer
+  (and ready-vector-layout agent-engineer-available)
+  assign-to-vector-layout-engineer)
+
+(given task-leak-scan)
+(meta task-leak-scan
+  (description "E01-T03 F0.3 pneuma-scan: leak scan with ordinary words, model-name scan and commit scan")
+  (acceptance "The repository passes. Every lexicon term's fixture fails. Each ordinary word passes in prose and fails as a declared identifier. Empty lexicon and non-UTF-8 files fail. An allow or ordinary entry without a reason fails. Findings never contain line text. Zero unexplained mutants."))
+(normally r-ready-leak-scan
+  (and task-leak-scan completed-workspace-manifest)
+  ready-leak-scan)
+(normally r-assign-leak-scan-engineer
+  (and ready-leak-scan agent-engineer-available)
+  assign-to-leak-scan-engineer)
+
+(given task-scan-guards)
+(meta task-scan-guards
+  (description "E01-T04 F0.4 pneuma-scan: dependency, purity, word-to-prime and delete guards")
+  (acceptance "All guards pass on the repository and each planted fixture fails with its finding. The purity job runs on every push and PR."))
+(normally r-ready-scan-guards
+  (and task-scan-guards completed-leak-scan)
+  ready-scan-guards)
+(normally r-assign-scan-guards-engineer
+  (and ready-scan-guards agent-engineer-available)
+  assign-to-scan-guards-engineer)
+
+(given task-no-network-and-mutants)
+(meta task-no-network-and-mutants
+  (description "E01-T05 F0.5 No-network job with its canary step, mutants job and hand-mutant runner")
+  (acceptance "The release tests pass with no network. On every run the canary step fails to connect before the tests run, and the job fails if it connects or unshare is missing. The workflow test fails when the step is removed or moved after the tests. The runner reports the sample mutant killed and fails if a listed test survives."))
+(normally r-ready-no-network-and-mutants
+  (and task-no-network-and-mutants completed-workspace-manifest)
+  ready-no-network-and-mutants)
+(normally r-assign-no-network-and-mutants-engineer
+  (and ready-no-network-and-mutants agent-engineer-available)
+  assign-to-no-network-and-mutants-engineer)
+
+(given task-toolchain-pin)
+(meta task-toolchain-pin
+  (description "E01-T06 F0.6 Toolchain pin, stable early-warning job and macos job")
+  (acceptance "The pinned jobs report the pinned rustc. stable runs and cannot block a merge. macos checks the workspace and runs the spike's tests on macos-latest."))
+(normally r-ready-toolchain-pin
+  (and task-toolchain-pin completed-workspace-manifest)
+  ready-toolchain-pin)
+(normally r-assign-toolchain-pin-engineer
+  (and ready-toolchain-pin agent-engineer-available)
+  assign-to-toolchain-pin-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E01-T99 Finalise and hand off")
+  (acceptance "Every F0 guard fails its planted fixture while the repository passes, and CI runs its ten jobs green at the pinned toolchain. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise completed-vector-layout completed-scan-guards completed-no-network-and-mutants completed-toolchain-pin)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-workspace-manifest completed-vector-layout completed-leak-scan completed-scan-guards completed-no-network-and-mutants completed-toolchain-pin completed-finalise contract-rules-hold review-evidence-recorded claim-01-01-cleared claim-01-02-cleared claim-01-03-cleared claim-01-04-cleared)
+  epic-01-closure-ready)
+(meta r-closure
+  (description "Epic 01 closes when every F0 task, the review facts and the four claims hold")
+  (justification "docs/foundation.md 7.1 milestone F0 and the epic contract exit check"))
+
+(normally r-claim-01-01-reviewed
+  (and claim-01-01-reviewed)
+  claim-01-01-cleared)
+(normally d-guard-fixture-unproven
+  (and guard-fixture-unproven)
+  (not claim-01-01-cleared))
+(meta d-guard-fixture-unproven
+  (description "A guard passes a planted fixture, or the repository fails a guard.")
+  (justification "Restates F0.3 and F0.4 acceptance. The scan crate contract records each planted fixture"))
+(normally r-claim-01-01-remediated
+  (and claim-01-01-reviewed claim-01-01-remediation-verified)
+  claim-01-01-cleared)
+(prefer d-guard-fixture-unproven r-claim-01-01-reviewed)
+(prefer r-claim-01-01-remediated d-guard-fixture-unproven)
+
+(normally r-claim-01-02-reviewed
+  (and claim-01-02-reviewed)
+  claim-01-02-cleared)
+(normally d-vector-manifest-unproven
+  (and vector-manifest-unproven)
+  (not claim-01-02-cleared))
+(meta d-vector-manifest-unproven
+  (description "An unclaimed folder or a case id with no vector passes the vectors job.")
+  (justification "Risk 10 of docs/foundation.md 7.3, vectors and CI drift, retired at F0.2"))
+(normally r-claim-01-02-remediated
+  (and claim-01-02-reviewed claim-01-02-remediation-verified)
+  claim-01-02-cleared)
+(prefer d-vector-manifest-unproven r-claim-01-02-reviewed)
+(prefer r-claim-01-02-remediated d-vector-manifest-unproven)
+
+(normally r-claim-01-03-reviewed
+  (and claim-01-03-reviewed)
+  claim-01-03-cleared)
+(normally d-network-canary-unproven
+  (and network-canary-unproven)
+  (not claim-01-03-cleared))
+(meta d-network-canary-unproven
+  (description "The canary connects, or the job passes with the canary removed or moved after the tests.")
+  (justification "Restates F0.5 acceptance. docs/contracts/ci.md sections 1 to 3 hold the job, canary and workflow test"))
+(normally r-claim-01-03-remediated
+  (and claim-01-03-reviewed claim-01-03-remediation-verified)
+  claim-01-03-cleared)
+(prefer d-network-canary-unproven r-claim-01-03-reviewed)
+(prefer r-claim-01-03-remediated d-network-canary-unproven)
+
+(normally r-claim-01-04-reviewed
+  (and claim-01-04-reviewed)
+  claim-01-04-cleared)
+(normally d-toolchain-pin-unproven
+  (and toolchain-pin-unproven)
+  (not claim-01-04-cleared))
+(meta d-toolchain-pin-unproven
+  (description "A pinned job runs another rustc or Unicode version without failing.")
+  (justification "Risk 6 of docs/foundation.md 7.3, hidden nondeterminism, held by the pin from F0.6"))
+(normally r-claim-01-04-remediated
+  (and claim-01-04-reviewed claim-01-04-remediation-verified)
+  claim-01-04-cleared)
+(prefer d-toolchain-pin-unproven r-claim-01-04-reviewed)
+(prefer r-claim-01-04-remediated d-toolchain-pin-unproven)

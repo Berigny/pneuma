@@ -1,0 +1,94 @@
+; PNEUMA-EPIC-39
+; Checkpoint signing and key rotation. Outline: scope to refine before starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. external-checkpoint-signing and key-rotation are root tasks inside
+; this plan, each with its no-deps fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-39-01-reviewed when the checks support
+; them. Assert key-rotation-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; No later plan asserts epic-39-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-39")
+  (title "Checkpoint signing and key rotation")
+  (description "Add external checkpoint signing and key rotation, with every earlier event still verifying. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-39-checkpoint-signing-and-key-rotation/epic-39.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-external-checkpoint-signing)
+(given no-deps-key-rotation)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-29-handoff-accepted agent-reviewer-available (not epic-29-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-39-01-reviewed agent-reviewer-available (not claim-39-01-reviewed))
+(normally r-pending-key-rotation-unproven agent-reviewer-available (not key-rotation-unproven))
+(normally r-pending-claim-39-01-remediation-verified agent-reviewer-available (not claim-39-01-remediation-verified))
+
+(given task-external-checkpoint-signing)
+(meta task-external-checkpoint-signing
+  (description "E39-T01 Sign checkpoints externally")
+  (acceptance "Checkpoints carry a signature from outside the machine, and a rebuilt store is detected without relying on the anchor file alone."))
+(normally r-ready-external-checkpoint-signing
+  (and task-external-checkpoint-signing epic-29-handoff-accepted no-deps-external-checkpoint-signing)
+  ready-external-checkpoint-signing)
+(normally r-assign-external-checkpoint-signing-engineer
+  (and ready-external-checkpoint-signing agent-engineer-available)
+  assign-to-external-checkpoint-signing-engineer)
+
+(given task-key-rotation)
+(meta task-key-rotation
+  (description "E39-T02 Rotate keys")
+  (acceptance "Keys rotate, and every event written before the rotation still verifies."))
+(normally r-ready-key-rotation
+  (and task-key-rotation epic-29-handoff-accepted no-deps-key-rotation)
+  ready-key-rotation)
+(normally r-assign-key-rotation-engineer
+  (and ready-key-rotation agent-engineer-available)
+  assign-to-key-rotation-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E39-T99 Finalise and hand off")
+  (acceptance "Checkpoints carry an external signature, and keys rotate with every earlier event still verifying. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-external-checkpoint-signing completed-key-rotation)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-external-checkpoint-signing completed-key-rotation completed-finalise contract-rules-hold review-evidence-recorded claim-39-01-cleared)
+  epic-39-closure-ready)
+(meta r-closure
+  (description "Epic 39 closes when checkpoints carry an external signature, every event verifies across a rotation, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 5 Checks and limits, section 10 Later phases and section 11, and docs/foundation.md section 3.3 pneuma-vault"))
+
+(normally r-claim-39-01-reviewed
+  (and claim-39-01-reviewed)
+  claim-39-01-cleared)
+(normally d-key-rotation-unproven
+  (and key-rotation-unproven)
+  (not claim-39-01-cleared))
+(meta d-key-rotation-unproven
+  (description "An event written before a rotation fails to verify after it.")
+  (justification "Design 5 has the verifier recompute every event, so a rotation must leave earlier signatures checkable"))
+(normally r-claim-39-01-remediated
+  (and claim-39-01-reviewed claim-39-01-remediation-verified)
+  claim-39-01-cleared)
+(prefer d-key-rotation-unproven r-claim-39-01-reviewed)
+(prefer r-claim-39-01-remediated d-key-rotation-unproven)

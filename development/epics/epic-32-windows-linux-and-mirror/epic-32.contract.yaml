@@ -1,0 +1,29 @@
+contract_id: epic-32-windows-linux-and-mirror
+version: 0.1.0
+epic: PNEUMA-EPIC-32
+name: "Windows, Linux and a Markdown mirror"
+scope: "Build the app for Windows and Linux, and write a Markdown mirror of the vault. Scope to refine before starting."
+goals:
+  - "Windows and Linux builds pass the workspace's checks, and the Markdown mirror is erased with its records."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+entry_requirements:
+  - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E32-T01 and E32-T02 are root tasks inside this plan, each with its no-deps fact."
+  - "The owner refines the scope before either ticket starts: the key stores on Windows and Linux, and the mirror's layout."
+  - "Tests use synthetic records only."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-32-01: "Keep codes as decimal strings and every guard on each platform."
+  - RULE-32-02: "Measure durable writes and the key store on each platform before relying on them."
+  - RULE-32-03: "Erase a record's mirror copy with the record, and run the erasure canary over the mirror."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting: key stores on Windows and Linux, and the mirror's layout."
+    ticket: E32-T01
+handoff: "Provide the Windows and Linux builds with their measured key stores and durable writes, the Markdown mirror with its erasure and canary, and the ticket Results at the checked revision."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

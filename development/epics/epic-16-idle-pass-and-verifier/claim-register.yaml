@@ -1,0 +1,29 @@
+claims:
+  - id: CLAIM-16-01
+    epic: PNEUMA-EPIC-16
+    kind: default
+    status: open
+    confidence: medium
+    text: "An idle-pass re-run on the same log, rules and model writes nothing new."
+    evidence_refs:
+      - findings/01-mvp-coverage.md
+      - findings/02-regrading-risk.md
+    overturn_conditions:
+      - text: "A second run appends an event, or a resumed run differs from one run."
+        mitigating_ticket: E16-T01
+    spl_overturn_rule: d-idle-rerun-unproven
+    tickets: [E16-T01, E16-T99]
+  - id: CLAIM-16-02
+    epic: PNEUMA-EPIC-16
+    kind: default
+    status: open
+    confidence: medium
+    text: "The verifier recomputes every code and grade and finds every planted edit."
+    evidence_refs:
+      - findings/01-mvp-coverage.md
+      - findings/03-handed-on-questions.md
+    overturn_conditions:
+      - text: "A planted edit passes, or removing a check loses no edit."
+        mitigating_ticket: E16-T03
+    spl_overturn_rule: d-verifier-coverage-unproven
+    tickets: [E16-T03, E16-T99]

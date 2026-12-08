@@ -1,0 +1,41 @@
+claims:
+  - id: CLAIM-07-01
+    epic: PNEUMA-EPIC-07
+    kind: default
+    status: open
+    confidence: medium
+    text: "The three-turns spine passes checks 1-12 on both log kinds."
+    evidence_refs:
+      - findings/01-startable-steps.md
+      - findings/02-open-questions.md
+    overturn_conditions:
+      - text: "A spine check fails on MemLog or SqliteLog."
+        mitigating_ticket: E07-T08
+    spl_overturn_rule: d-spine-unproven
+    tickets: [E07-T08, E07-T99]
+  - id: CLAIM-07-02
+    epic: PNEUMA-EPIC-07
+    kind: default
+    status: open
+    confidence: medium
+    text: "The single writer never loses a committed batch or writes a turn twice."
+    evidence_refs:
+      - findings/03-single-writer.md
+    overturn_conditions:
+      - text: "A fault point loses a batch, or a re-delivery writes a second record."
+        mitigating_ticket: E07-T03
+    spl_overturn_rule: d-single-writer-unproven
+    tickets: [E07-T03, E07-T99]
+  - id: CLAIM-07-03
+    epic: PNEUMA-EPIC-07
+    kind: default
+    status: open
+    confidence: medium
+    text: "No secret of the six classes is kept in any sealed stream."
+    evidence_refs:
+      - findings/02-open-questions.md
+    overturn_conditions:
+      - text: "A planted secret survives screening, or a leftover goes uncounted."
+        mitigating_ticket: E07-T04
+    spl_overturn_rule: d-secret-screen-unproven
+    tickets: [E07-T04, E07-T99]

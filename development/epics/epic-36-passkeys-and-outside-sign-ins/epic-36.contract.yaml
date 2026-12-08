@@ -1,0 +1,32 @@
+contract_id: epic-36-passkeys-and-outside-sign-ins
+version: 0.1.0
+epic: PNEUMA-EPIC-36
+name: "Passkeys and outside sign-ins"
+scope: "Add passkeys as release 2, then Google and Microsoft sign-in, and ChatGPT sign-in only if its conditions hold. Scope to refine before starting."
+goals:
+  - "Passkeys and the Google and Microsoft sign-ins pass the account rules' tests and the kept OIDC checks."
+governed_by:
+  - "../../../docs/auth.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "A reviewer accepts E35-T99 and records epic-35-handoff-accepted. E36-T01 is the root task inside this plan, with its no-deps fact."
+  - "The owner refines the scope before E36-T02 starts, with the order of outside sign-ins (auth.md section 6 item 4)."
+  - "E36-T04 is a stretch task. It runs after E36-T99 only once the owner selects it and its conditions hold, and it is not part of the closure."
+  - "Every test uses synthetic or provider test accounts. No real token or personal detail is committed."
+rules:
+  - RULE-36-01: "Hold every account rule and its test for each new sign-in method."
+  - RULE-36-02: "Keep the OIDC checks of auth.md section 3, each with a test that fails when the check is removed."
+  - RULE-36-03: "Offer no sign-in that a provider's terms forbid (auth.md section 4)."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting, and auth.md 6 item 4: the order of outside sign-ins."
+    ticket: E36-T02
+  - owner: "owner"
+    decision: "Whether ChatGPT sign-in is possible: it needs pneuma to be open source or admitted to the trial."
+    ticket: E36-T04
+handoff: "Provide passkeys, Google sign-in and Microsoft sign-in, each with the account rules' tests and the kept OIDC checks, and the ticket Results at the checked revision."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

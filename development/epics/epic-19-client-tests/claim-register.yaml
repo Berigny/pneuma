@@ -1,0 +1,28 @@
+claims:
+  - id: CLAIM-19-01
+    epic: PNEUMA-EPIC-19
+    kind: default
+    status: open
+    confidence: medium
+    text: "The first slice's capture paths rest on recorded passing tests."
+    evidence_refs:
+      - findings/01-client-tests.md
+      - findings/02-capture-card-risk.md
+    overturn_conditions:
+      - text: "A path is chosen for the first slice without a recorded pass."
+        mitigating_ticket: E19-T05
+    spl_overturn_rule: d-capture-path-unproven
+    tickets: [E19-T05, E19-T99]
+  - id: CLAIM-19-02
+    epic: PNEUMA-EPIC-19
+    kind: default
+    status: open
+    confidence: low
+    text: "Displayed text equals Stop's message after the witness normalisation."
+    evidence_refs:
+      - findings/01-client-tests.md
+    overturn_conditions:
+      - text: "The texts differ beyond the normalisation and no new evidence-set version is recorded."
+        mitigating_ticket: E19-T01
+    spl_overturn_rule: d-display-witness-unproven
+    tickets: [E19-T01, E19-T99]

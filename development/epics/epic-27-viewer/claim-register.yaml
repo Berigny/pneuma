@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-27-01
+    epic: PNEUMA-EPIC-27
+    kind: default
+    status: open
+    confidence: medium
+    text: "The viewer writes only place claims, retractions and erasure."
+    evidence_refs:
+      - findings/01-viewer-scope.md
+    overturn_conditions:
+      - text: "A viewer action writes any other event or edits a record."
+        mitigating_ticket: E27-T03
+    spl_overturn_rule: d-viewer-write-unproven
+    tickets: [E27-T03, E27-T99]

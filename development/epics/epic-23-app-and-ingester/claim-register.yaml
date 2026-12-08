@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-23-01
+    epic: PNEUMA-EPIC-23
+    kind: default
+    status: open
+    confidence: medium
+    text: "The app binary makes no network connection."
+    evidence_refs:
+      - findings/01-deferred-app.md
+    overturn_conditions:
+      - text: "A connection is seen from the app, its ingester or a dependency."
+        mitigating_ticket: E23-T01
+    spl_overturn_rule: d-app-network-unproven
+    tickets: [E23-T01, E23-T99]
+  - id: CLAIM-23-02
+    epic: PNEUMA-EPIC-23
+    kind: default
+    status: open
+    confidence: medium
+    text: "A hook delivery made while the ingester is down is written once."
+    evidence_refs:
+      - findings/01-deferred-app.md
+    overturn_conditions:
+      - text: "A spooled delivery is lost or written twice."
+        mitigating_ticket: E23-T02
+    spl_overturn_rule: d-hook-spool-unproven
+    tickets: [E23-T02, E23-T99]

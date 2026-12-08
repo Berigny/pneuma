@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-28-01
+    epic: PNEUMA-EPIC-28
+    kind: default
+    status: open
+    confidence: medium
+    text: "The real model returns the same inferred list for the same query, index and model on one machine."
+    evidence_refs:
+      - findings/01-model-size.md
+    overturn_conditions:
+      - text: "Two runs on one Mac return different inferred lists."
+        mitigating_ticket: E28-T03
+    spl_overturn_rule: d-real-model-unproven
+    tickets: [E28-T03, E28-T99]

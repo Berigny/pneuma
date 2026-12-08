@@ -1,0 +1,35 @@
+contract_id: epic-02-rule-engine
+version: 0.1.0
+epic: PNEUMA-EPIC-02
+name: "Rule engine and gate A"
+scope: "Build pneuma-rules and pneuma-reason/0 from the reason contract and its Python reference, then draft the six rule sets. Record gate A before any final set is written."
+goals:
+  - "The rule engine passes X1-X22, the 2,000 random cases and its properties in Rust and Python, and gate A is recorded in docs/decisions.md."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/reason.md"
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewer accepts E01-T99 and records epic-01-handoff-accepted with the source evidence (development/backfill.md)."
+  - "E02-T01 is a root task inside this plan: no-deps-reason-contract is given beside the handoff."
+rules:
+  - RULE-02-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-02-02: "Write the reason contract and its vectors from the independent Python reference before the Rust. Each X case and lint has a vector, and --check fails without one."
+  - RULE-02-03: "Keep conclusions independent of rule and fact order. X1-X22 hold under every permutation, or 2,000 seeded ones, and the 2,000 random cases agree with Python byte for byte."
+  - RULE-02-04: "Refuse a rule set whose counted conclusion rests on inferred facts alone, with the lint's code."
+  - RULE-02-05: "Hash rule sets canonically. TOML formatting and order never change the hash, and any parameter does."
+  - RULE-02-06: "End a run that passes a limit with an error and no conclusions. Why-not is only a view of the trace."
+  - RULE-02-07: "Keep pneuma-rules free of evidence-* crates, as pneuma-scan deps shows."
+  - RULE-02-08: "Record gate A in docs/decisions.md: each first-slice decision is a rule set that passes the checker, removal and shuffle, with no recursion inside a run and no status set by plain code beside it. Otherwise write the amendment to design 9 for the owner before F3.3a."
+open_items: []
+handoff: "Provide `pneuma-rules`, `tools/ref/reason.py`, the reason vectors, the six draft rule sets under `rules/`, the reason crate contract, the `docs/decisions.md` entries of 2026-12-06 and 2026-12-07 with gate A, and the ticket Results at the checked revision to Epic 05."
+implementation_status:
+  scope: draft
+  ticket_acceptance: complete
+  gate_a: complete
+  ci_on_github: complete
+  milestone_review: complete
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
+  hence_backfill: pending

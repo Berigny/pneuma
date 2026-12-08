@@ -1,0 +1,38 @@
+contract_id: epic-21-model-and-quote-limits
+version: 0.1.0
+epic: PNEUMA-EPIC-21
+name: "Similarity model and quote limits"
+scope: "Choose the similarity model on the Mac, label at least 300 reply and record pairs, and set the inferred floor, the similarity step and the quote limits. Real text needs the owner's approval first."
+goals:
+  - "The similarity model, the inferred floor and step, and the quote limits are chosen from recorded comparisons and at least 300 labelled pairs."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E21-T01 also needs epic-09-handoff-accepted and E21-T02 epic-13-handoff-accepted."
+  - "The owner approves the test text in docs/decisions.md, and the reviewer records test-text-approved, before E21-T01 or E21-T02 starts."
+  - "No test text is committed. Only counts, timings and labels with no content are."
+  - "The owner's choice of model and limits is in docs/decisions.md before the reviewer asserts model-choice-approved."
+rules:
+  - RULE-21-01: "Use only text the owner approves for these tests. Never commit it; commit only counts, timings and labels with no content."
+  - RULE-21-02: "Compare the candidate models on build and query time, added size and identical lists across two runs on one machine, and say whether an 8-bit form will do."
+  - RULE-21-03: "Label at least 300 reply and record pairs with the F7.2 harness. Zero false uses bound the rate below 1% at 95% confidence."
+  - RULE-21-04: "Ship a changed limit, floor or step only as a new rule version or setting with its record."
+open_items:
+  - owner: "owner"
+    decision: "Which text the model comparison and labelling use, given AGENTS.md's rule that tests use synthetic data only."
+    ticket: E21-T01
+  - owner: "owner"
+    decision: "Design 12 item 3: the similarity model, the inferred floor and whether an 8-bit form will do."
+    ticket: E21-T04
+  - owner: "owner"
+    decision: "Design 12 item 8: the 12-word limit, the three-record skip and the 0.01 similarity step."
+    ticket: E21-T04
+handoff: "Provide the recorded comparison of the candidate models on the Mac, at least 300 labelled pairs with the false-use count and its bound, the owner's choice of model, form, inferred floor, similarity step and quote limits in `docs/decisions.md` as a setting or a new rule version, and the ticket Results at the checked revision to Epic 28."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

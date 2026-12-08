@@ -1,0 +1,161 @@
+; PNEUMA-EPIC-15
+; Recall in full, milestone F9. Planned: no task has started.
+; Assert epic-07-handoff-accepted, epic-09-handoff-accepted and epic-14-handoff-accepted
+; after accepting E07-T99, E09-T99 and E14-T99 and linking their Results.
+; exact-half is the root task, with no-deps-exact-half.
+; Handoffs are whole-epic: F9.1b needs only F6.1 of epic 09.
+; Gate C: after exact-half, the reviewer asserts gate-c-recorded once the recall
+; re-check is in docs/decisions.md. If recall is outside its limit, assert
+; recall-timing-unproven, and record claim-15-01-remediation-verified only after the
+; amendment is recorded and rechecked. Beyond 3 times, wider work stops until the
+; owner picks the amendment.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-15-01-reviewed, claim-15-02-reviewed and claim-15-03-reviewed when the checks
+; support them. Assert inferred-label-unproven or two-clients-unproven only if that
+; overturn condition is shown. Record a remediation-verified fact only after the
+; reviewer checks the fix.
+; Successor plans (epics 16 and 17) assert epic-15-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-15")
+  (title "Recall in full")
+  (description "Widen recall to the full exact half, add the similarity half with the test model, then get, the brief, why and the views, and re-check gate C for recall. Planned: milestone F9 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-15-recall-in-full/epic-15.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-exact-half)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-epic-14-handoff-accepted agent-reviewer-available (not epic-14-handoff-accepted))
+(normally r-pending-epic-09-handoff-accepted agent-reviewer-available (not epic-09-handoff-accepted))
+(normally r-pending-gate-c-recorded agent-reviewer-available (not gate-c-recorded))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-15-01-reviewed agent-reviewer-available (not claim-15-01-reviewed))
+(normally r-pending-recall-timing-unproven agent-reviewer-available (not recall-timing-unproven))
+(normally r-pending-claim-15-01-remediation-verified agent-reviewer-available (not claim-15-01-remediation-verified))
+(normally r-pending-claim-15-02-reviewed agent-reviewer-available (not claim-15-02-reviewed))
+(normally r-pending-inferred-label-unproven agent-reviewer-available (not inferred-label-unproven))
+(normally r-pending-claim-15-02-remediation-verified agent-reviewer-available (not claim-15-02-remediation-verified))
+(normally r-pending-claim-15-03-reviewed agent-reviewer-available (not claim-15-03-reviewed))
+(normally r-pending-two-clients-unproven agent-reviewer-available (not two-clients-unproven))
+(normally r-pending-claim-15-03-remediation-verified agent-reviewer-available (not claim-15-03-remediation-verified))
+
+(given task-exact-half)
+(meta task-exact-half
+  (description "E15-T01 F9.1a Recall's exact half in full")
+  (acceptance "MVP (d), (i), (m), (n). The recall measure re-timed in the scale job within gate C's limit. Zero unexplained mutants."))
+(normally r-ready-exact-half
+  (and task-exact-half epic-07-handoff-accepted epic-14-handoff-accepted epic-09-handoff-accepted no-deps-exact-half)
+  ready-exact-half)
+(normally r-assign-exact-half-engineer
+  (and ready-exact-half agent-engineer-available)
+  assign-to-exact-half-engineer)
+
+(given task-similarity-half)
+(meta task-similarity-half
+  (description "E15-T02 F9.1b Recall's similarity half: inferred[], labels, notice and taint kept out")
+  (acceptance "MVP (o), (r) with the test model, (v). A planted token reaches no similarity entry."))
+(normally r-ready-similarity-half
+  (and task-similarity-half epic-07-handoff-accepted epic-09-handoff-accepted completed-exact-half)
+  ready-similarity-half)
+(normally r-assign-similarity-half-engineer
+  (and ready-similarity-half agent-engineer-available)
+  assign-to-similarity-half-engineer)
+
+(given task-get-brief-and-two-clients)
+(meta task-get-brief-and-two-clients
+  (description "E15-T03 F9.2 get, brief, why, the known-and-unknown harness and two clients")
+  (acceptance "MVP (a) with synthetic clients. The read side of (w). The harness's counts per class as foundation section 5.10 states."))
+(normally r-ready-get-brief-and-two-clients
+  (and task-get-brief-and-two-clients epic-07-handoff-accepted completed-similarity-half)
+  ready-get-brief-and-two-clients)
+(normally r-assign-get-brief-and-two-clients-engineer
+  (and ready-get-brief-and-two-clients agent-engineer-available)
+  assign-to-get-brief-and-two-clients-engineer)
+
+(given task-views)
+(meta task-views
+  (description "E15-T04 F9.3 Views: lineage, history, places and session")
+  (acceptance "The view vectors pass. lineage shows supersede-chain's supersessions beside their targets (MVP (b)). Codes are decimal strings. No view writes a use fact."))
+(normally r-ready-views
+  (and task-views epic-07-handoff-accepted epic-14-handoff-accepted completed-exact-half)
+  ready-views)
+(normally r-assign-views-engineer
+  (and ready-views agent-engineer-available)
+  assign-to-views-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E15-T99 Finalise and hand off")
+  (acceptance "Recall in full delivers MVP (a), (d), (i), (m), (n), (o), (r) with the test model and (v), and the recall measure stays within gate C's limit. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate C's recall re-check at F9.1a is recorded in docs/decisions.md."))
+(normally r-ready-finalise
+  (and task-finalise epic-07-handoff-accepted epic-09-handoff-accepted epic-14-handoff-accepted completed-get-brief-and-two-clients completed-views)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-07-handoff-accepted epic-09-handoff-accepted epic-14-handoff-accepted completed-exact-half completed-similarity-half completed-get-brief-and-two-clients completed-views gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-15-01-cleared claim-15-02-cleared claim-15-03-cleared)
+  epic-15-closure-ready)
+(meta r-closure
+  (description "Epic 15 closes when every F9 task, the gate C re-check, the review facts and the three claims hold")
+  (justification "docs/foundation.md 7.1 milestone F9, gate C in 7.2 and the epic contract exit check"))
+
+(normally r-claim-15-01-reviewed
+  (and claim-15-01-reviewed)
+  claim-15-01-cleared)
+(normally d-recall-timing-unproven
+  (and recall-timing-unproven)
+  (not claim-15-01-cleared))
+(meta d-recall-timing-unproven
+  (description "Re-timed recall exceeds its gate C limit, or a hit cannot be re-derived.")
+  (justification "Gate C of docs/foundation.md 7.2 with recall re-timed at F9.1a, and MVP (d) and (i) of 8.2"))
+(normally r-claim-15-01-remediated
+  (and claim-15-01-reviewed claim-15-01-remediation-verified)
+  claim-15-01-cleared)
+(prefer d-recall-timing-unproven r-claim-15-01-reviewed)
+(prefer r-claim-15-01-remediated d-recall-timing-unproven)
+
+(normally r-claim-15-02-reviewed
+  (and claim-15-02-reviewed)
+  claim-15-02-cleared)
+(normally d-inferred-label-unproven
+  (and inferred-label-unproven)
+  (not claim-15-02-cleared))
+(meta d-inferred-label-unproven
+  (description "An inferred entry changes a record, place or grade, or a planted token reaches it.")
+  (justification "MVP (o), (r) and (v) of docs/foundation.md 8.2, and design 7 where the similarity half is never evidence"))
+(normally r-claim-15-02-remediated
+  (and claim-15-02-reviewed claim-15-02-remediation-verified)
+  claim-15-02-cleared)
+(prefer d-inferred-label-unproven r-claim-15-02-reviewed)
+(prefer r-claim-15-02-remediated d-inferred-label-unproven)
+
+(normally r-claim-15-03-reviewed
+  (and claim-15-03-reviewed)
+  claim-15-03-cleared)
+(normally d-two-clients-unproven
+  (and two-clients-unproven)
+  (not claim-15-03-cleared))
+(meta d-two-clients-unproven
+  (description "two-clients fails, or a tainted turn reaches the brief.")
+  (justification "MVP (a), (m) and (w) of docs/foundation.md 8.2, and question 16 of section 12 on the brief"))
+(normally r-claim-15-03-remediated
+  (and claim-15-03-reviewed claim-15-03-remediation-verified)
+  claim-15-03-cleared)
+(prefer d-two-clients-unproven r-claim-15-03-reviewed)
+(prefer r-claim-15-03-remediated d-two-clients-unproven)

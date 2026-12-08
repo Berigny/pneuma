@@ -1,0 +1,37 @@
+contract_id: epic-35-accounts-release-one
+version: 0.1.0
+epic: PNEUMA-EPIC-35
+name: "Accounts, release 1"
+scope: "Build release 1 of the account service: passwords, one-time codes and recovery codes, a random DID, the desktop link and AGENTS.md's account rules as tests. Scope to refine before starting."
+goals:
+  - "Release 1 of the account service passes every account rule's test, and a vault links to its DID by signed challenge."
+governed_by:
+  - "../../../docs/auth.md"
+  - "../../../AGENTS.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "The owner chooses the first hosted part. A reviewer then accepts E29-T99 and records epic-29-handoff-accepted. E35-T01 is the root task inside this plan, with its no-deps fact."
+  - "A reviewer asserts account-service-approved only after the owner's choice of build or buy, and of first sign-in, is recorded in docs/decisions.md."
+  - "Every test uses synthetic accounts on a test deployment. No real email, password or token is committed."
+  - "AGENTS.md's account rules hold from the first line of code, each with its test."
+rules:
+  - RULE-35-01: "Hold AGENTS.md's account rules from the first line of code, each with its test (auth.md section 5)."
+  - RULE-35-02: "Mint the DID at random in the account service, never from an email or a hash of a name."
+  - RULE-35-03: "Sign in through the system browser with OAuth PKCE and a loopback redirect. The desktop app holds no client secret."
+  - RULE-35-04: "Refuse with 503 and Retry-After when a check cannot run. A configured admin still gets in."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting: which hosted part comes first, and where sharing and remote MCP (decisions 2026-12-06) go."
+    ticket: E35-T01
+  - owner: "owner"
+    decision: "auth.md 6 items 2 and 3: first sign-in, and build or buy (compare a managed identity service's price and hosted pages first)."
+    ticket: E35-T01
+  - owner: "owner"
+    decision: "auth.md 6 item 5: where the DID is born (default: the account service)."
+    ticket: E35-T02
+handoff: "Provide release 1 of the account service with a test for each of auth.md section 5's rules, the desktop link and vault linking by signed challenge, and the ticket Results at the checked revision to Epics 36 and 38."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

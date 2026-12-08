@@ -1,0 +1,32 @@
+contract_id: epic-04-place-and-match
+version: 0.1.0
+epic: PNEUMA-EPIC-04
+name: "Placement and text matching"
+scope: "Build pneuma-place with its overlap bands, and part 1 of pneuma-match, from their contracts and Python references. These three steps need only F0, so they were built and reviewed first in F3."
+goals:
+  - "pneuma-place gives every type a default place and its overlap bands pass in Python and Rust whatever the sibling order, and pneuma-match part 1 passes every WordBreakTest case at the pinned Unicode version."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/place.md"
+  - "../../../docs/contracts/match.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewer accepts E01-T99 and records epic-01-handoff-accepted with the source evidence (development/backfill.md)."
+  - "E04-T01 and E04-T03 are root tasks inside this plan: no-deps-place-crate and no-deps-match-part-one are given beside the handoff."
+  - "F3 has been in main since the merge 7af4f68, and CI run 48001745889 on GitHub is green there. Its work is completed in Hence only after the F3 milestone review is recorded."
+rules:
+  - RULE-04-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-04-02: "Pass Open::none() on every shipped call. Every type has a default place, 'also' modes opposite the place never count as unmet, and sibling order never changes an overlap band."
+  - RULE-04-03: "Assert the Unicode version and refuse std's Unicode predicates by lint. Every WordBreakTest case passes."
+open_items: []
+handoff: "Provide `pneuma-place` with its overlap bands, part 1 of `pneuma-match`, the place and match references and vectors, `WordBreakTest.txt` at 17.0.0, the place and match crate contracts, the `docs/decisions.md` entry for question 21 and the ticket Results at the checked revision to Epics 05, 07, 09 and 13."
+implementation_status:
+  scope: draft
+  local_build: verified locally
+  review_fixes: verified locally
+  ci_on_github: "passed at 7af4f68, run 48001745889, 10 of 10 jobs"
+  milestone_review: pending
+  ticket_acceptance: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
+  hence_backfill: pending

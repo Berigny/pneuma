@@ -1,0 +1,35 @@
+contract_id: epic-30-categories
+version: 0.1.0
+epic: PNEUMA-EPIC-30
+name: "Categories and reasoned rules"
+scope: "Add model-proposed pairs and trios as category claims with budgets, and the eligibility, distinctness suggestion and reasoned-rule sets. Scope to refine before starting."
+goals:
+  - "Category claims, budgets and the eligibility, distinctness and reasoned-rule sets pass their cases, and calibrated distinctness bands are recorded."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+entry_requirements:
+  - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E30-T01 is the root task inside this plan, with its no-deps fact."
+  - "The owner refines the scope before E30-T01 starts: which of design 8's steps ship first."
+  - "Tests use synthetic records only. E30-T04 reads real overlaps only as the owner agrees, and commits counts and the new rule version, never records or text."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-30-01: "Let models propose, the app check and the person pick every outcome, never by name (design 8)."
+  - RULE-30-02: "Write category decisions as rule sets that pass the checker, removal and shuffle, like the first five."
+  - RULE-30-03: "Keep the budgets of design 8 until design 12 item 10 is decided: one proposal a day, three pending, two renames in 30 days, a 30-day cooldown and twelve categories beyond the modes."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting: which of design 8's steps ship first."
+    ticket: E30-T01
+  - owner: "owner"
+    decision: "Design 12 item 10, category budgets."
+    ticket: E30-T01
+  - owner: "owner"
+    decision: "Design 12 item 4, distinctness bands on real overlaps, and item 11, Motion and Measurements formats."
+    ticket: E30-T04
+handoff: "Provide the category claims and their tools, the eligibility, distinctness suggestion and reasoned-rule sets with their cases, `Open` built from logged decisions, rule sets loaded from the vault, the calibrated bands as a new rule version, and the ticket Results at the checked revision to Epic 34."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

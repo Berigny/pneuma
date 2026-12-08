@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-24-01
+    epic: PNEUMA-EPIC-24
+    kind: default
+    status: open
+    confidence: medium
+    text: "MCP stdout carries only the protocol, and codes stay strings in every revision."
+    evidence_refs:
+      - findings/01-mcp-ready.md
+    overturn_conditions:
+      - text: "The canary finds non-protocol bytes on stdout, or a code arrives as a number."
+        mitigating_ticket: E24-T04
+    spl_overturn_rule: d-mcp-stdout-unproven
+    tickets: [E24-T04, E24-T99]

@@ -25,8 +25,8 @@
 //! The fold builds the batches the decide builders read and runs the
 //! shipped sets through `pneuma-decide`; it writes no fact of its own
 //! beside them. The standing run's `thin(t)` is the standing builder's,
-//! read under question 5's sixth reading as the plan takes it by default
-//! (grades contract, section 4.4).
+//! read under question 5's sixth reading, reading 6, as the owner chose
+//! it (grades contract, section 4.4).
 
 // A pure crate (foundation 1.2): integers only, and none of the file
 // system, network, process, thread, clock, environment, standard-stream or

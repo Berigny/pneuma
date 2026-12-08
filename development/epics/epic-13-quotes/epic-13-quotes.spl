@@ -1,0 +1,117 @@
+; PNEUMA-EPIC-13
+; Quotes, milestone F7. Planned: no task has started.
+; Assert epic-04-handoff-accepted and epic-09-handoff-accepted after accepting
+; E04-T99 and E09-T99. quote-check is the root task, with no-deps-quote-check.
+; Handoffs are whole-epic: F7.1 needs only F3.2 of epic 04 and F6.3 of epic 09.
+; Gate C re-check: after quote-check, the reviewer asserts gate-c-recorded once the
+; quote-check timing is recorded in docs/decisions.md. If its p95 is above 100 ms,
+; assert quote-timing-unproven, and record claim-13-01-remediation-verified only
+; after the amendment is recorded and rechecked.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-13-01-reviewed and claim-13-02-reviewed when the checks support them.
+; Assert labelling-bound-unproven only if that overturn condition is shown, and
+; record claim-13-02-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 14 and 21) assert epic-13-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-13")
+  (title "Quotes")
+  (description "Build the quote check in pneuma-match and time it inside gate C, then build the quote-pair labelling harness. Planned: milestone F7 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-13-quotes/epic-13.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-quote-check)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-04-handoff-accepted agent-reviewer-available (not epic-04-handoff-accepted))
+(normally r-pending-epic-09-handoff-accepted agent-reviewer-available (not epic-09-handoff-accepted))
+(normally r-pending-gate-c-recorded agent-reviewer-available (not gate-c-recorded))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-13-01-reviewed agent-reviewer-available (not claim-13-01-reviewed))
+(normally r-pending-quote-timing-unproven agent-reviewer-available (not quote-timing-unproven))
+(normally r-pending-claim-13-01-remediation-verified agent-reviewer-available (not claim-13-01-remediation-verified))
+(normally r-pending-claim-13-02-reviewed agent-reviewer-available (not claim-13-02-reviewed))
+(normally r-pending-labelling-bound-unproven agent-reviewer-available (not labelling-bound-unproven))
+(normally r-pending-claim-13-02-remediation-verified agent-reviewer-available (not claim-13-02-remediation-verified))
+
+(given task-quote-check)
+(meta task-quote-check
+  (description "E13-T01 F7.1 pneuma-match quotes and the quote-check timing")
+  (acceptance "The quote vectors pass in Rust and Python. QuoteCheck removal passes. The scale job times the quote check at turn close inside its gate C limit. Zero unexplained mutants."))
+(normally r-ready-quote-check
+  (and task-quote-check epic-04-handoff-accepted epic-09-handoff-accepted no-deps-quote-check)
+  ready-quote-check)
+(normally r-assign-quote-check-engineer
+  (and ready-quote-check agent-engineer-available)
+  assign-to-quote-check-engineer)
+
+(given task-labelling-harness)
+(meta task-labelling-harness
+  (description "E13-T02 F7.2 Quote-pair labelling harness")
+  (acceptance "On a synthetic vault it writes pairs near both limits with the rule's verdict and reads labels back. A fixture of 300 labelled pairs with no false use reports a bound below 1% at 95% confidence, and one with a false use reports it."))
+(normally r-ready-labelling-harness
+  (and task-labelling-harness epic-04-handoff-accepted epic-09-handoff-accepted completed-quote-check)
+  ready-labelling-harness)
+(normally r-assign-labelling-harness-engineer
+  (and ready-labelling-harness agent-engineer-available)
+  assign-to-labelling-harness-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E13-T99 Finalise and hand off")
+  (acceptance "The quote check passes its vectors in Rust and Python and is timed within gate C's limit, and the labelling harness reports its bound. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate C's quote-check re-check at F7.1 is recorded in docs/decisions.md."))
+(normally r-ready-finalise
+  (and task-finalise epic-04-handoff-accepted epic-09-handoff-accepted completed-labelling-harness)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-04-handoff-accepted epic-09-handoff-accepted completed-quote-check completed-labelling-harness gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-13-01-cleared claim-13-02-cleared)
+  epic-13-closure-ready)
+(meta r-closure
+  (description "Epic 13 closes when both F7 tasks, the gate C re-check, the review facts and the two claims hold")
+  (justification "docs/foundation.md 7.1 milestone F7, gate C in 7.2 with its F7.1 re-check, and the epic contract exit check"))
+
+(normally r-claim-13-01-reviewed
+  (and claim-13-01-reviewed)
+  claim-13-01-cleared)
+(normally d-quote-timing-unproven
+  (and quote-timing-unproven)
+  (not claim-13-01-cleared))
+(meta d-quote-timing-unproven
+  (description "The scale job times the quote check above its gate C limit.")
+  (justification "Gate C of docs/foundation.md 7.2, re-checked at F7.1 for the quote check, and risk 5 of 7.3, the quote check's scope count"))
+(normally r-claim-13-01-remediated
+  (and claim-13-01-reviewed claim-13-01-remediation-verified)
+  claim-13-01-cleared)
+(prefer d-quote-timing-unproven r-claim-13-01-reviewed)
+(prefer r-claim-13-01-remediated d-quote-timing-unproven)
+
+(normally r-claim-13-02-reviewed
+  (and claim-13-02-reviewed)
+  claim-13-02-cleared)
+(normally d-labelling-bound-unproven
+  (and labelling-bound-unproven)
+  (not claim-13-02-cleared))
+(meta d-labelling-bound-unproven
+  (description "The harness reports a bound for a fixture with a false use, or none for a clean one.")
+  (justification "Design 12 item 8 and the quote limits row of docs/foundation.md 8.1, restated in F7.2 acceptance"))
+(normally r-claim-13-02-remediated
+  (and claim-13-02-reviewed claim-13-02-remediation-verified)
+  claim-13-02-cleared)
+(prefer d-labelling-bound-unproven r-claim-13-02-reviewed)
+(prefer r-claim-13-02-remediated d-labelling-bound-unproven)

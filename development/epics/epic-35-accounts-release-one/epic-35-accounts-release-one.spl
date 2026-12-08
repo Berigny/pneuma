@@ -1,0 +1,118 @@
+; PNEUMA-EPIC-35
+; Accounts, release 1. Outline: scope to refine before starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. build-or-buy is the root task inside this plan, with its no-deps fact.
+; Assert account-service-approved only after the owner's choice from
+; build-or-buy is recorded in docs/decisions.md. account-service waits for it,
+; and so does the closure.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-35-01-reviewed when the checks support
+; them. Assert account-rule-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; The successor plans (epics 36 and 38) assert epic-35-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-35")
+  (title "Accounts, release 1")
+  (description "Build release 1 of the account service: passwords, one-time codes and recovery codes, a random DID, the desktop link and AGENTS.md's account rules as tests. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-35-accounts-release-one/epic-35.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-build-or-buy)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-29-handoff-accepted agent-reviewer-available (not epic-29-handoff-accepted))
+(normally r-pending-account-service-approved agent-reviewer-available (not account-service-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-35-01-reviewed agent-reviewer-available (not claim-35-01-reviewed))
+(normally r-pending-account-rule-unproven agent-reviewer-available (not account-rule-unproven))
+(normally r-pending-claim-35-01-remediation-verified agent-reviewer-available (not claim-35-01-remediation-verified))
+
+(given task-build-or-buy)
+(meta task-build-or-buy
+  (description "E35-T01 Compare building and buying the account service")
+  (acceptance "An own Rust service is compared with a managed identity service on price, limits and hosted pages, and the comparison is put to the owner."))
+(normally r-ready-build-or-buy
+  (and task-build-or-buy epic-29-handoff-accepted no-deps-build-or-buy)
+  ready-build-or-buy)
+(normally r-assign-build-or-buy-engineer
+  (and ready-build-or-buy agent-engineer-available)
+  assign-to-build-or-buy-engineer)
+
+(given task-account-service)
+(meta task-account-service
+  (description "E35-T02 Build release 1 of the account service")
+  (acceptance "Passwords, one-time codes, recovery codes and throttling follow auth.md section 3, and a DID is minted at random with one table mapping each method's stable subject to it."))
+(normally r-ready-account-service
+  (and task-account-service epic-29-handoff-accepted completed-build-or-buy account-service-approved)
+  ready-account-service)
+(normally r-assign-account-service-engineer
+  (and ready-account-service agent-engineer-available)
+  assign-to-account-service-engineer)
+
+(given task-desktop-link-and-sessions)
+(meta task-desktop-link-and-sessions
+  (description "E35-T03 Link the desktop app and its vault")
+  (acceptance "Sign-in runs in the system browser with OAuth PKCE and a loopback redirect, sessions follow auth.md section 3, and a vault links to its DID by signing a server challenge."))
+(normally r-ready-desktop-link-and-sessions
+  (and task-desktop-link-and-sessions epic-29-handoff-accepted completed-account-service)
+  ready-desktop-link-and-sessions)
+(normally r-assign-desktop-link-and-sessions-engineer
+  (and ready-desktop-link-and-sessions agent-engineer-available)
+  assign-to-desktop-link-and-sessions-engineer)
+
+(given task-account-rule-tests)
+(meta task-account-rule-tests
+  (description "E35-T04 Test every account rule")
+  (acceptance "Each of auth.md section 5's ten tests fails when its rule is broken and passes on the service."))
+(normally r-ready-account-rule-tests
+  (and task-account-rule-tests epic-29-handoff-accepted completed-desktop-link-and-sessions)
+  ready-account-rule-tests)
+(normally r-assign-account-rule-tests-engineer
+  (and ready-account-rule-tests agent-engineer-available)
+  assign-to-account-rule-tests-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E35-T99 Finalise and hand off")
+  (acceptance "Release 1 of the account service passes every account rule's test, and a vault links to its DID by signed challenge. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-account-rule-tests)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-build-or-buy completed-account-service completed-desktop-link-and-sessions completed-account-rule-tests account-service-approved completed-finalise contract-rules-hold review-evidence-recorded claim-35-01-cleared)
+  epic-35-closure-ready)
+(meta r-closure
+  (description "Epic 35 closes when release 1 passes every account rule's test, a vault links by signed challenge, the owner approved the service, the review facts hold and the claim is cleared")
+  (justification "docs/auth.md sections 1, 3 and 5, AGENTS.md Accounts when they arrive, and docs/decisions.md 2026-12-06"))
+
+(normally r-claim-35-01-reviewed
+  (and claim-35-01-reviewed)
+  claim-35-01-cleared)
+(normally d-account-rule-unproven
+  (and account-rule-unproven)
+  (not claim-35-01-cleared))
+(meta d-account-rule-unproven
+  (description "A rule's test passes with the rule broken, or a rule has no test.")
+  (justification "auth.md section 5 gives each of AGENTS.md's account rules a test, written when the account service starts"))
+(normally r-claim-35-01-remediated
+  (and claim-35-01-reviewed claim-35-01-remediation-verified)
+  claim-35-01-cleared)
+(prefer d-account-rule-unproven r-claim-35-01-reviewed)
+(prefer r-claim-35-01-remediated d-account-rule-unproven)

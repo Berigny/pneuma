@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-32-01
+    epic: PNEUMA-EPIC-32
+    kind: default
+    status: open
+    confidence: low
+    text: "Each platform keeps the foundation's guards, and the mirror is erased with its record."
+    evidence_refs:
+      - findings/01-platforms.md
+    overturn_conditions:
+      - text: "A platform build skips a guard, or a mirror copy survives erasure."
+        mitigating_ticket: E32-T02
+    spl_overturn_rule: d-platform-parity-unproven
+    tickets: [E32-T02, E32-T99]

@@ -1,0 +1,40 @@
+claims:
+  - id: CLAIM-17-01
+    epic: PNEUMA-EPIC-17
+    kind: default
+    status: open
+    confidence: medium
+    text: "Gate D holds: kinds, fields and schema hashes are frozen and every vector passes in Rust, Python and Node."
+    evidence_refs:
+      - findings/01-gate-d.md
+    overturn_conditions:
+      - text: "A schema hash differs from its file, or a vector fails in one implementation."
+        mitigating_ticket: E17-T01
+    spl_overturn_rule: d-profile-freeze-unproven
+    tickets: [E17-T01, E17-T99]
+  - id: CLAIM-17-02
+    epic: PNEUMA-EPIC-17
+    kind: default
+    status: open
+    confidence: medium
+    text: "No content reaches what cannot be erased."
+    evidence_refs:
+      - findings/03-content-canary.md
+    overturn_conditions:
+      - text: "The content canary finds a hit in the log, events, reasons, run reports, errors or exports."
+        mitigating_ticket: E17-T02
+    spl_overturn_rule: d-content-canary-unproven
+    tickets: [E17-T02, E17-T99]
+  - id: CLAIM-17-03
+    epic: PNEUMA-EPIC-17
+    kind: default
+    status: open
+    confidence: medium
+    text: "Every CI-runnable MVP check passes on both log kinds."
+    evidence_refs:
+      - findings/02-mvp-suite-scope.md
+    overturn_conditions:
+      - text: "An MVP check fails on MemLog or SqliteLog, or the nightly run leaves gate C's limits."
+        mitigating_ticket: E17-T04
+    spl_overturn_rule: d-mvp-suite-unproven
+    tickets: [E17-T04, E17-T99]

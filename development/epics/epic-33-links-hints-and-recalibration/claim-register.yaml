@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-33-01
+    epic: PNEUMA-EPIC-33
+    kind: default
+    status: open
+    confidence: medium
+    text: "Similarity proposes links and never confirms them."
+    evidence_refs:
+      - findings/01-proposed-links.md
+    overturn_conditions:
+      - text: "A link stands on similarity alone."
+        mitigating_ticket: E33-T01
+    spl_overturn_rule: d-similarity-link-unproven
+    tickets: [E33-T01, E33-T99]

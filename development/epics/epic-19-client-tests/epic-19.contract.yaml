@@ -1,0 +1,34 @@
+contract_id: epic-19-client-tests
+version: 0.1.0
+epic: PNEUMA-EPIC-19
+name: "Client and capture-card tests"
+scope: "Run design 10's client and capture-card tests against real clients on scripted synthetic chats. Their results decide which capture paths the first slice ships."
+goals:
+  - "Each phase 0 client and capture-card test has a recorded result, and the first slice's capture paths are the owner's recorded decision."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E19-T01 to E19-T04 are root tasks inside this plan, each with its no-deps fact."
+  - "Every test uses scripted synthetic chats in throwaway projects, and nothing captured is committed."
+  - "The owner's choice of capture paths is in docs/decisions.md before the reviewer asserts capture-paths-approved."
+rules:
+  - RULE-19-01: "Use scripted synthetic chats in throwaway projects only. Never capture or commit a real conversation."
+  - RULE-19-02: "Record each test's outcome as pass, fail or not run, with the client version and date."
+  - RULE-19-03: "Ship a capture path in the first slice only if its test passed. A capture card ships only if the restatement eval reaches 95% single-write; otherwise paste."
+  - RULE-19-04: "Change witness or quote normalisation only by a new version of the evidence set (question 8)."
+open_items:
+  - owner: "owner"
+    decision: "Which capture paths the first slice ships: the Claude Code plugin, Desktop sessions, Desktop chat capture cards and paste."
+    ticket: E19-T05
+  - owner: "owner"
+    decision: "Question 8: whether client tests change the quote or witness normalisation, as a new evidence-set version."
+    ticket: E19-T05
+handoff: "Provide a recorded pass, fail or not run for each phase 0 client and capture-card test, with its client version and date, the probe and compare scripts in `spikes/clients/`, the owner's choice of first-slice capture paths and any normalisation change in `docs/decisions.md`, and the ticket Results at the checked revision to Epic 26."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

@@ -1,0 +1,31 @@
+contract_id: epic-16-idle-pass-and-verifier
+version: 0.1.0
+epic: PNEUMA-EPIC-16
+name: "Idle pass, relinking and the full verifier"
+scope: "Build the idle pass with resume and one checkpoint per run, links and relinking end to end with a new rule version, and the verifier in full."
+goals:
+  - "An idle-pass re-run writes nothing new, every regrade and relink is an event, and the full verifier finds every planted edit, delivering MVP (t), (b), (u), (g) and (x)."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/decide.md"
+  - "../../../docs/contracts/state.md"
+  - "../../../docs/contracts/reason.md"
+entry_requirements:
+  - "A reviewer accepts E08-T99 and E15-T99 and records both handoff facts. E16-T01 is the root task inside this plan, so it gives no-deps-idle-pass."
+  - "Question 19's default, taken on 2026-12-06, stands unless the owner chooses a new version of the links set."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-16-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-16-02: "Write nothing new on an idle-pass re-run over the same log, rules and model. Resume after k writes equals one run, for every k."
+  - RULE-16-03: "Write every regrade and relink as an event that names its rule set and version. After set n + 1 ships, old events verify under n."
+  - RULE-16-04: "Write one checkpoint per finished idle-pass run."
+  - RULE-16-05: "Recompute every code and grade in the verifier. Removing any check loses a planted edit, a log without set n's record gives rule-set-unknown, and the unsigned tail is counted."
+open_items: []
+handoff: "Provide `pneuma-idle` with resume and one checkpoint per finished run, links and relinking end to end, the `idle-rerun` scenario, `pneuma-verify` in full with every finding, the idle and verify vectors, the `docs/decisions.md` entries for the readings F10 takes and the ticket Results at the checked revision to Epics 17 and 20."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

@@ -216,13 +216,13 @@ R1-R10: from the seed `pneuma-state-<n>`, 18 to 26 random steps over three sessi
 
 ## 9. Question 5's sixth reading
 
-The fold's standing run takes `thin(t)` from `decide.standing_facts` under the reading `Shipped` holds, the default unless a test names another, so the fold writes no `thin(t)` of its own ([grades.md](grades.md), 4.4). The generator folds every scripted session's log again under the two stricter readings and checks that this table lists exactly the records whose final grade changes:
+The fold's standing run takes `thin(t)` from `decide.standing_facts` under the reading `Shipped` holds, reading 6 unless a test names another, so the fold writes no `thin(t)` of its own ([grades.md](grades.md), 4.4). The generator folds every scripted session's log again under the two stricter readings and checks that this table lists exactly the records whose final grade changes:
 
-| Vector case | Record | Reading 6 (default) | Lowest level before the cap | The cap wins |
+| Vector case | Record | Reading 6 (chosen) | Lowest level before the cap | The cap wins |
 |---|---|---|---|---|
 | `H21-capped-marked` | `N2` | `disputed` | `thin` | `thin` |
 
-No random log is folded again; their grades are under the default. The crate folds under reading 6 alone: its standing run reads the batch through `pneuma-decide`'s builder, whose `thin_fact` is the switch, so this table is the generator's to check (reading 37).
+No random log is folded again; their grades are under reading 6. The crate folds under reading 6 alone: its standing run reads the batch through `pneuma-decide`'s builder, whose `thin_fact` is the switch, so this table is the generator's to check (reading 37).
 
 ## 10. Removal
 

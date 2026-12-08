@@ -1,0 +1,41 @@
+claims:
+  - id: CLAIM-08-01
+    epic: PNEUMA-EPIC-08
+    kind: default
+    status: open
+    confidence: medium
+    text: "Gate B holds: replay after erasure gives the written grades, and byte re-checks name erased records."
+    evidence_refs:
+      - findings/01-erasure-risk.md
+      - findings/02-open-questions.md
+    overturn_conditions:
+      - text: "Replay needs erased bytes, or a re-check reports other than erased for a tombstoned record."
+        mitigating_ticket: E08-T05
+    spl_overturn_rule: d-erasure-replay-unproven
+    tickets: [E08-T05, E08-T99]
+  - id: CLAIM-08-02
+    epic: PNEUMA-EPIC-08
+    kind: default
+    status: open
+    confidence: medium
+    text: "Erasure leaves only the traces the tombstone lists."
+    evidence_refs:
+      - findings/01-erasure-risk.md
+    overturn_conditions:
+      - text: "A file holds the canary text, salt or a key, or a hit lies outside the listed classes."
+        mitigating_ticket: E08-T03
+    spl_overturn_rule: d-erasure-trace-unproven
+    tickets: [E08-T03, E08-T99]
+  - id: CLAIM-08-03
+    epic: PNEUMA-EPIC-08
+    kind: default
+    status: open
+    confidence: medium
+    text: "A restore from the recovery secret alone opens every surviving blob and no erased one."
+    evidence_refs:
+      - findings/02-open-questions.md
+    overturn_conditions:
+      - text: "A restore fails for a surviving blob or opens an erased one, or a rotation reads the secret."
+        mitigating_ticket: E08-T06
+    spl_overturn_rule: d-recovery-restore-unproven
+    tickets: [E08-T06, E08-T99]

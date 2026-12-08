@@ -1,0 +1,57 @@
+claims:
+  - id: CLAIM-01-01
+    epic: PNEUMA-EPIC-01
+    kind: default
+    status: supported
+    confidence: high
+    text: "Each F0 guard fails its planted fixture while the repository passes."
+    evidence_refs:
+      - findings/02-guards-on-fixtures.md
+      - findings/04-f0-review.md
+    overturn_conditions:
+      - text: "A guard passes a planted fixture, or the repository fails a guard."
+        mitigating_ticket: E01-T04
+    spl_overturn_rule: d-guard-fixture-unproven
+    tickets: [E01-T04, E01-T99]
+  - id: CLAIM-01-02
+    epic: PNEUMA-EPIC-01
+    kind: default
+    status: supported
+    confidence: high
+    text: "Vectors and CI cannot drift: every vector folder has one generator and every contract case id has a vector."
+    evidence_refs:
+      - findings/02-guards-on-fixtures.md
+      - findings/03-ci-runs.md
+    overturn_conditions:
+      - text: "An unclaimed folder or a case id with no vector passes the vectors job."
+        mitigating_ticket: E01-T02
+    spl_overturn_rule: d-vector-manifest-unproven
+    tickets: [E01-T02, E01-T99]
+  - id: CLAIM-01-03
+    epic: PNEUMA-EPIC-01
+    kind: default
+    status: supported
+    confidence: high
+    text: "The release tests run with no network, after a canary shows nothing can connect."
+    evidence_refs:
+      - findings/02-guards-on-fixtures.md
+      - findings/03-ci-runs.md
+    overturn_conditions:
+      - text: "The canary connects, or the job passes with the canary removed or moved after the tests."
+        mitigating_ticket: E01-T05
+    spl_overturn_rule: d-network-canary-unproven
+    tickets: [E01-T05, E01-T99]
+  - id: CLAIM-01-04
+    epic: PNEUMA-EPIC-01
+    kind: default
+    status: supported
+    confidence: high
+    text: "The pinned toolchain fixes rustc and its Unicode tables, so neither changes without a commit."
+    evidence_refs:
+      - findings/03-ci-runs.md
+      - findings/04-f0-review.md
+    overturn_conditions:
+      - text: "A pinned job runs another rustc or Unicode version without failing."
+        mitigating_ticket: E01-T06
+    spl_overturn_rule: d-toolchain-pin-unproven
+    tickets: [E01-T06, E01-T99]

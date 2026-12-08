@@ -1,0 +1,38 @@
+contract_id: epic-17-freeze-and-hardening
+version: 0.1.0
+epic: PNEUMA-EPIC-17
+name: "Freeze and hardening"
+scope: "Freeze the profile at gate D as a checklist CI runs, then run the content canary, workspace mutants and the MVP suite. This ends the foundation."
+goals:
+  - "Gate D holds as a checklist CI runs, the content canary finds nothing, no mutant is unexplained, and every CI-runnable MVP check passes on both log kinds."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/README.md"
+  - "../../../docs/contracts/TEMPLATE.md"
+  - "../../../docs/contracts/profile.md"
+  - "../../../docs/contracts/scan.md"
+  - "../../../docs/contracts/ci.md"
+entry_requirements:
+  - "A reviewer accepts E08-T99, E09-T99, E15-T99 and E16-T99 and records each handoff fact. E17-T01 is the root task inside this plan, so it gives no-deps-contract-freeze-gate-d."
+  - "The owner's review of question 2 and question 5 is recorded in docs/decisions.md before gate D freezes the profile, outside F11.1's acceptance."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-17-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-17-02: "Freeze the profile's kinds, fields and schema hashes at gate D. After it, a shape change is a new profile version."
+  - RULE-17-03: "Run the freeze as a checklist in CI: template sections and a default for every reading in every contract, a vector for every case id, the leak scan and a link check over docs/, and every vector in Rust, Python and Node."
+  - RULE-17-04: "Find zero content canary hits in the log, events, reasons, run reports, errors and exports."
+  - RULE-17-05: "Leave zero unexplained mutants across the workspace, and kill every hand mutant."
+  - RULE-17-06: "Pass every CI-runnable MVP check on both log kinds, with the nightly 50,000-record run within gate C's limits and no reading open without a default."
+  - RULE-17-07: "Record the owner's review of kinds and readings in docs/decisions.md, outside F11.1's acceptance."
+open_items:
+  - owner: "owner"
+    decision: "Review the profile's kinds and field names (question 2) and the grade readings (question 5) before gate D freezes them."
+    ticket: E17-T01
+handoff: "Provide the frozen profile and gate D's record, the checklist job in CI, the content canary, the workspace mutants run, the MVP suite on both log kinds, the owner's review of questions 2 and 5 in `docs/decisions.md` and the ticket Results at the checked revision to Epic 23. This ends the foundation."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

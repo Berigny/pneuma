@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-39-01
+    epic: PNEUMA-EPIC-39
+    kind: default
+    status: open
+    confidence: low
+    text: "Every event written before a key rotation still verifies after it."
+    evidence_refs:
+      - findings/01-checkpoint-signing.md
+    overturn_conditions:
+      - text: "An event written before a rotation fails to verify after it."
+        mitigating_ticket: E39-T02
+    spl_overturn_rule: d-key-rotation-unproven
+    tickets: [E39-T02, E39-T99]

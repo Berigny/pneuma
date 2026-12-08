@@ -1,0 +1,123 @@
+; PNEUMA-EPIC-04
+; Placement and text matching, milestone F3, steps F3.1, F3.7 and F3.2.
+; In progress: in main since the merge 7af4f68, where CI run 48001745889 is green.
+; Complete nothing here until the F3 milestone review is recorded.
+; Assert epic-01-handoff-accepted after accepting E01-T99 and linking its Result.
+; Root tasks: place-crate and match-part-one, with their no-deps facts given below.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-04-01-reviewed and claim-04-02-reviewed when the checks support them.
+; Assert unicode-pin-unproven or placement-order-unproven only if that overturn
+; condition is shown. Record claim-04-01-remediation-verified or
+; claim-04-02-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 05, 07, 09 and 13) assert epic-04-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-04")
+  (title "Placement and text matching")
+  (description "Build pneuma-place with its overlap bands and part 1 of pneuma-match from their contracts and Python references. In main since 7af4f68 with CI green, and the F3 milestone review pending.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-04-place-and-match/epic-04.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-place-crate)
+(given no-deps-match-part-one)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-01-handoff-accepted agent-reviewer-available (not epic-01-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-04-01-reviewed agent-reviewer-available (not claim-04-01-reviewed))
+(normally r-pending-unicode-pin-unproven agent-reviewer-available (not unicode-pin-unproven))
+(normally r-pending-claim-04-01-remediation-verified agent-reviewer-available (not claim-04-01-remediation-verified))
+(normally r-pending-claim-04-02-reviewed agent-reviewer-available (not claim-04-02-reviewed))
+(normally r-pending-placement-order-unproven agent-reviewer-available (not placement-order-unproven))
+(normally r-pending-claim-04-02-remediation-verified agent-reviewer-available (not claim-04-02-remediation-verified))
+
+(given task-place-crate)
+(meta task-place-crate
+  (description "E04-T01 F3.1 pneuma-place with contract and vectors")
+  (acceptance "Defaults for every type. Any open blend covering all modes is chosen, smallest first. Also modes opposite the place never count as unmet. Shipped calls pass Open::none(). TypeRule removal passes. Zero unexplained mutants."))
+(normally r-ready-place-crate
+  (and task-place-crate epic-01-handoff-accepted no-deps-place-crate)
+  ready-place-crate)
+(normally r-assign-place-crate-engineer
+  (and ready-place-crate agent-engineer-available)
+  assign-to-place-crate-engineer)
+
+(given task-overlap-bands)
+(meta task-overlap-bands
+  (description "E04-T02 F3.7 pneuma-place overlap bands")
+  (acceptance "The band vectors pass in Python and Rust, the same-as pair included. Sibling order never changes the result. Zero unexplained mutants."))
+(normally r-ready-overlap-bands
+  (and task-overlap-bands epic-01-handoff-accepted completed-place-crate)
+  ready-overlap-bands)
+(normally r-assign-overlap-bands-engineer
+  (and ready-overlap-bands agent-engineer-available)
+  assign-to-overlap-bands-engineer)
+
+(given task-match-part-one)
+(meta task-match-part-one
+  (description "E04-T03 F3.2 pneuma-match part 1: normalisation, witness, citations, words and text view")
+  (acceptance "Every WordBreakTest case passes. The golden counts and text-view vectors hold. The Unicode version is asserted. std's Unicode predicates are refused by lint. Zero unexplained mutants."))
+(normally r-ready-match-part-one
+  (and task-match-part-one epic-01-handoff-accepted no-deps-match-part-one)
+  ready-match-part-one)
+(normally r-assign-match-part-one-engineer
+  (and ready-match-part-one agent-engineer-available)
+  assign-to-match-part-one-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E04-T99 Finalise and hand off")
+  (acceptance "pneuma-place gives every type a default place and its overlap bands pass in Python and Rust whatever the sibling order, and pneuma-match part 1 passes every WordBreakTest case at the pinned Unicode version. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-01-handoff-accepted completed-overlap-bands completed-match-part-one)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-01-handoff-accepted completed-place-crate completed-overlap-bands completed-match-part-one completed-finalise contract-rules-hold review-evidence-recorded claim-04-01-cleared claim-04-02-cleared)
+  epic-04-closure-ready)
+(meta r-closure
+  (description "Epic 04 closes when F3.1, F3.7 and F3.2, the review facts and the two claims hold")
+  (justification "docs/foundation.md 7.1 milestone F3, the steps that need only F0"))
+
+(normally r-claim-04-01-reviewed
+  (and claim-04-01-reviewed)
+  claim-04-01-cleared)
+(normally d-unicode-pin-unproven
+  (and unicode-pin-unproven)
+  (not claim-04-01-cleared))
+(meta d-unicode-pin-unproven
+  (description "A WordBreakTest case fails, or a std Unicode predicate passes the lint.")
+  (justification "Risk 6 of docs/foundation.md 7.3, hidden nondeterminism in Unicode tables, held at F3.2"))
+(normally r-claim-04-01-remediated
+  (and claim-04-01-reviewed claim-04-01-remediation-verified)
+  claim-04-01-cleared)
+(prefer d-unicode-pin-unproven r-claim-04-01-reviewed)
+(prefer r-claim-04-01-remediated d-unicode-pin-unproven)
+
+(normally r-claim-04-02-reviewed
+  (and claim-04-02-reviewed)
+  claim-04-02-cleared)
+(normally d-placement-order-unproven
+  (and placement-order-unproven)
+  (not claim-04-02-cleared))
+(meta d-placement-order-unproven
+  (description "A type has no default place, a shipped call passes another Open, or a shuffle of siblings changes a band.")
+  (justification "Restates F3.1 and F3.7 acceptance in docs/foundation-steps.json"))
+(normally r-claim-04-02-remediated
+  (and claim-04-02-reviewed claim-04-02-remediation-verified)
+  claim-04-02-cleared)
+(prefer d-placement-order-unproven r-claim-04-02-reviewed)
+(prefer r-claim-04-02-remediated d-placement-order-unproven)

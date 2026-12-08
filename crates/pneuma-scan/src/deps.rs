@@ -48,6 +48,10 @@ pub struct DepPolicy {
     /// Crates whose roots need not deny the float lint: every other
     /// crate's do (foundation 3.2).
     pub floats: &'static [&'static str],
+    /// The licence every workspace crate declares, compared as written:
+    /// the owner's choice (foundation 4.1; `docs/decisions.md`,
+    /// 2026-12-07). Empty, no crate's licence is checked.
+    pub licence: &'static str,
 }
 
 impl DepPolicy {
@@ -100,6 +104,7 @@ impl DepPolicy {
             "security-framework",
         ],
         floats: &["pneuma-synth"],
+        licence: "Apache-2.0",
     };
 }
 
@@ -139,12 +144,17 @@ struct Declared<'m> {
     features: Vec<&'m str>,
 }
 
+/// A workspace crate: id, name, manifest path, licence expression (none
+/// without a licence field) and declared dependencies.
+type Member<'m> = (&'m str, &'m str, String, Option<&'m str>, Vec<Declared<'m>>);
+
 /// The parts of `cargo metadata` the rules read.
 struct Graph<'m> {
     /// Package names by id.
     names: BTreeMap<&'m str, &'m str>,
-    /// Workspace crates: id, name, manifest path and declared dependencies.
-    members: Vec<(&'m str, &'m str, String, Vec<Declared<'m>>)>,
+    /// Workspace crates: id, name, manifest path, licence expression and
+    /// declared dependencies.
+    members: Vec<Member<'m>>,
     /// The resolved dependencies by id: each dependency's id and kinds.
     resolved: BTreeMap<&'m str, Vec<(&'m str, BTreeSet<Kind>)>>,
 }
@@ -185,6 +195,10 @@ impl<'m> Graph<'m> {
                 .and_then(|m| m.strip_prefix('/'))
                 .unwrap_or(manifest)
                 .to_owned();
+            let licence = match &package["license"] {
+                Value::Null => None,
+                other => Some(text(other)?),
+            };
             let mut declared = Vec::new();
             for dep in list(&package["dependencies"])? {
                 declared.push(Declared {
@@ -197,7 +211,7 @@ impl<'m> Graph<'m> {
                         .collect::<Result<_, _>>()?,
                 });
             }
-            workspace.push((id, name, manifest, declared));
+            workspace.push((id, name, manifest, licence, declared));
         }
         let mut resolved = BTreeMap::new();
         for node in list(&metadata["resolve"]["nodes"])? {
@@ -248,8 +262,14 @@ const NORMAL: [Kind; 1] = [Kind::Normal];
 pub fn deps(metadata: &Value, policy: &DepPolicy) -> Result<Vec<Finding>, ScanError> {
     let graph = Graph::read(metadata)?;
     let mut out = Vec::new();
-    for (id, name, manifest, declared) in &graph.members {
+    for (id, name, manifest, licence, declared) in &graph.members {
         let at = |what: String| finding(manifest, 0, &what);
+        if !policy.licence.is_empty() && *licence != Some(policy.licence) {
+            out.push(at(match licence {
+                Some(other) => format!("licence {other}, not {}", policy.licence),
+                None => format!("no licence, not {}", policy.licence),
+            }));
+        }
         // A crate's tree: its own dependencies of every kind, then theirs
         // that are built with them.
         let tree = graph.reach(id, &ALL, &BUILT);

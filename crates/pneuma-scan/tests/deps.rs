@@ -43,6 +43,19 @@ fn sqlite(version: &'static str) -> (&'static str, &'static str, &'static str) {
     )
 }
 
+/// Rewrites member `name`'s manifest with `licence`, a licence key or
+/// nothing, in place of the fixture's; the crate then names no
+/// dependencies.
+fn licensed(f: &Fixture, name: &str, licence: &str) {
+    f.write(
+        &format!("crates/{name}/Cargo.toml"),
+        format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\npublish = false\n{licence}\n"
+        )
+        .as_bytes(),
+    );
+}
+
 #[test]
 fn s33_a_workspace_that_keeps_the_rules_passes() {
     let f = Fixture::empty();
@@ -422,6 +435,7 @@ fn s40_metadata_the_rules_cannot_read_is_an_error() {
         "/packages/0/id",
         "/packages/0/name",
         "/packages/0/manifest_path",
+        "/packages/0/license",
         "/packages/0/dependencies",
         "/resolve/nodes",
         "/resolve/nodes/0/id",
@@ -580,6 +594,8 @@ fn s41_the_repository_keeps_the_rules() {
         ]
     );
     assert_eq!(p.floats, ["pneuma-synth"]);
+    // The owner's choice of licence (foundation 4.1).
+    assert_eq!(p.licence, "Apache-2.0");
 }
 
 #[test]
@@ -599,6 +615,7 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
             ("pneuma-idle", &deps_on(&[stand_in("tokio", "")])),
             ("pneuma-vault", &deps_on(&[stand_in("rusqlite", "")])),
             ("pneuma-lattice", &deps_on(&[stand_in("getrandom", "")])),
+            ("pneuma-walks", ""),
         ],
         &[
             ("evidence-core", "0.1.0", ""),
@@ -607,6 +624,7 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
             ("getrandom", "0.4.3", ""),
         ],
     );
+    licensed(&f, "pneuma-walks", "license = \"MIT\"");
     let metadata = CargoCommand::new(&f.root, &["--offline"])
         .metadata()
         .expect("metadata");
@@ -628,6 +646,7 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
             at("pneuma-recall", "pneuma-synth as a dev-dependency"),
             at("pneuma-rules", "evidence-core in its tree"),
             at("pneuma-vault", "rusqlite as a dependency"),
+            at("pneuma-walks", "licence MIT, not Apache-2.0"),
         ]
     );
     let r = DepPolicy::REPOSITORY;
@@ -644,9 +663,105 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
         ("sqlite", DepPolicy { sqlite: none, ..r }, 5),
         ("pure", DepPolicy { pure: &[], ..r }, 2),
         ("impure", DepPolicy { impure: &[], ..r }, 2),
+        ("licence", DepPolicy { licence: "", ..r }, 6),
     ] {
         let mut want = all.clone();
         want.remove(gone);
         assert_eq!(run(&policy), want, "without {removed}");
     }
+}
+
+#[test]
+fn s59_every_crate_declares_the_repository_s_licence() {
+    let f = Fixture::empty();
+    let names = [
+        "pneuma-codes",
+        "pneuma-depth",
+        "pneuma-grade",
+        "pneuma-lattice",
+        "pneuma-profile",
+        "pneuma-walks",
+    ];
+    let members: Vec<(&str, String)> = names
+        .iter()
+        .map(|n| {
+            let sections = if *n == "pneuma-codes" {
+                section("dependencies", &[stand_in("evidence-core", "")])
+            } else {
+                String::new()
+            };
+            (*n, sections)
+        })
+        .collect();
+    let members: Vec<(&str, &str)> = members.iter().map(|(n, s)| (*n, s.as_str())).collect();
+    f.workspace(&members, &[("evidence-core", "0.1.0", "")]);
+    // The licence inherited from the workspace, as the repository's
+    // crates take it, passes; so does the key written out, as the fixture
+    // writes it for pneuma-codes.
+    let list: Vec<String> = names.iter().map(|n| format!("\"crates/{n}\"")).collect();
+    f.write(
+        "Cargo.toml",
+        format!(
+            "[workspace]\nresolver = \"3\"\nmembers = [{}]\nexclude = [\"vendor\"]\n\n[workspace.package]\nlicense = \"Apache-2.0\"\n",
+            list.join(", ")
+        )
+        .as_bytes(),
+    );
+    licensed(&f, "pneuma-depth", "license.workspace = true");
+    // No licence key; another licence; Apache-2.0 offered beside another,
+    // compared as written; a licence file in place of an expression.
+    licensed(&f, "pneuma-grade", "");
+    licensed(&f, "pneuma-lattice", "license = \"MIT\"");
+    licensed(&f, "pneuma-profile", "license = \"MIT OR Apache-2.0\"");
+    licensed(&f, "pneuma-walks", "license-file = \"LICENSE\"");
+    f.write("crates/pneuma-walks/LICENSE", b"Terms.\n");
+    // A crate outside the workspace is not checked.
+    f.write(
+        "vendor/evidence-core/Cargo.toml",
+        b"[package]\nname = \"evidence-core\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    );
+    let metadata = CargoCommand::new(&f.root, &["--offline"])
+        .metadata()
+        .expect("metadata");
+    let run = |policy: &DepPolicy| -> Vec<String> {
+        deps(&metadata, policy)
+            .expect("the rules read the metadata")
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    };
+    let at = |c: &str, what: &str| format!("crates/{c}/Cargo.toml:0: {what}");
+    assert_eq!(
+        run(&DepPolicy::REPOSITORY),
+        [
+            at("pneuma-grade", "no licence, not Apache-2.0"),
+            at("pneuma-lattice", "licence MIT, not Apache-2.0"),
+            at(
+                "pneuma-profile",
+                "licence MIT OR Apache-2.0, not Apache-2.0"
+            ),
+            at("pneuma-walks", "no licence, not Apache-2.0"),
+        ]
+    );
+    // Another policy's licence is the one compared.
+    let mit = DepPolicy {
+        licence: "MIT",
+        ..DepPolicy::REPOSITORY
+    };
+    assert_eq!(
+        run(&mit),
+        [
+            at("pneuma-codes", "licence Apache-2.0, not MIT"),
+            at("pneuma-depth", "licence Apache-2.0, not MIT"),
+            at("pneuma-grade", "no licence, not MIT"),
+            at("pneuma-profile", "licence MIT OR Apache-2.0, not MIT"),
+            at("pneuma-walks", "no licence, not MIT"),
+        ]
+    );
+    // With no licence in the policy, no crate's is checked.
+    let none = DepPolicy {
+        licence: "",
+        ..DepPolicy::REPOSITORY
+    };
+    assert_eq!(run(&none), Vec::<String>::new());
 }

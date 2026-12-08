@@ -1,0 +1,33 @@
+contract_id: epic-13-quotes
+version: 0.1.0
+epic: PNEUMA-EPIC-13
+name: "Quotes"
+scope: "Build the quote check in pneuma-match and time it inside gate C, then build the quote-pair labelling harness. The labelling itself needs a person and belongs to Epic 21."
+goals:
+  - "The quote check passes its vectors in Rust and Python and is timed within gate C's limit, and the labelling harness reports its bound."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/match.md"
+  - "../../../docs/contracts/decide.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "Reviewers accept E04-T99 and E09-T99 and record epic-04-handoff-accepted and epic-09-handoff-accepted. E13-T01 is the root task inside this plan, so it gives no-deps-quote-check."
+  - "Gate C's result at F6.3 is in docs/decisions.md before E13-T01 adds the quote check to it."
+  - "The harness runs on synthetic vaults only. Labelling at least 300 pairs needs a person and the owner's approval of the test text, and belongs to Epic 21."
+rules:
+  - RULE-13-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-13-02: "Count one use per reply and record pair. The quote vectors pass in Rust and Python, and QuoteCheck removal passes."
+  - RULE-13-03: "Time the quote check at turn close in the scale job, inside gate C's limit of 100 ms at p95, and record the re-check."
+  - RULE-13-04: "Write pairs near both limits on a synthetic vault with the rule's verdict. Report a bound below 1% at 95% confidence only for 300 labelled pairs with no false use."
+open_items:
+  - owner: "owner"
+    decision: "Question 9, whose scope 'fewer than three other records' counts. Default: the replying session's default read scope at the reply batch's read seq, siblings as one record."
+    ticket: E13-T01
+handoff: "Provide `pneuma-match` part 2 (quotes, `ScopeCounter`, the mirror rule and `QuoteCheck`), the match crate contract's part 2 and the quote vectors, the quote-check timing binary in the `scale` job, the labelling harness, gate C's quote-check re-check, the `docs/decisions.md` entry for question 9 and the ticket Results at the checked revision to Epics 14 and 21."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
