@@ -613,8 +613,7 @@ def h10_tainted_reply(L):
     L.exchange("U", "s1")
     L.taint("s2", "web-fetch")
     L.exchange("X", "s2", uses=uses(("U", Q)))
-    L.expect("X", tainted=True, linked=("prompt", "turn-id", "citation"),
-             truth=("display-witness", "quoted-citation"))
+    L.expect("X", tainted=True, linked=("prompt", "turn-id"), truth=("display-witness",))
     L.expect("U", linked=("prompt", "turn-id"), truth=("display-witness",), care=("setting",))
 
 
@@ -736,6 +735,11 @@ def h18_tainted_maker(L):
     turns(L, "U1", "U2", "U3", "T", "V")
     L.taint("m1", "web-search")
     maker(L, "S", "m1", "supersession", "T")
+    L.expect("S", tainted=True, linked=())
+    L.expect("U1", linked=("prompt", "turn-id"))
+    for label, session in (("Q1", "s2"), ("Q2", "s3"), ("Q3", "s4")):
+        L.exchange(label, session, uses=uses(("S", Q)))
+    L.expect("S", linked=("later-citation", "later-citation", "later-citation"))
     L.later(days=1)
     L.act("copy", "S")
     L.expect_made("S", "refused")

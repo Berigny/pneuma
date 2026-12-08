@@ -198,7 +198,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -538,7 +538,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -1007,7 +1007,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -1266,7 +1266,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -1571,7 +1571,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -1726,7 +1726,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -1968,7 +1968,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -2128,7 +2128,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -2198,6 +2198,15 @@
         },
         "why_not": [
           {
+            "rule": "cite-by-quote",
+            "head": [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "quote"
+            ]
+          },
+          {
             "rule": "used-by-quote",
             "head": [
               "later_citation",
@@ -2233,14 +2242,7 @@
           ]
         ],
         "run": {
-          "held": [
-            [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ]
-          ],
+          "held": [],
           "undecided": [],
           "trace": [
             {
@@ -2272,7 +2274,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "quote-adds-truth",
@@ -2324,14 +2329,7 @@
                   ]
                 }
               ],
-              "held": [
-                [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ]
-              ],
+              "held": [],
               "undecided": []
             }
           ]
@@ -2380,12 +2378,34 @@
                 ]
               }
             ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "quote_match",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "tainted"
+                ]
+              }
+            ]
           }
         ],
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -2393,8 +2413,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -2411,15 +2433,7 @@
             }
           ],
           "copies": [],
-          "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            }
-          ]
+          "items": []
         }
       }
     },
@@ -2467,6 +2481,15 @@
         },
         "why_not": [
           {
+            "rule": "cite-by-id",
+            "head": [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "id"
+            ]
+          },
+          {
             "rule": "used-by-id",
             "head": [
               "later_citation",
@@ -2494,14 +2517,7 @@
           ]
         ],
         "run": {
-          "held": [
-            [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "id"
-            ]
-          ],
+          "held": [],
           "undecided": [],
           "trace": [
             {
@@ -2533,7 +2549,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "used-by-id",
@@ -2561,14 +2580,7 @@
                   ]
                 }
               ],
-              "held": [
-                [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "id"
-                ]
-              ],
+              "held": [],
               "undecided": []
             }
           ]
@@ -2595,12 +2607,34 @@
                 ]
               }
             ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "id_match",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "tainted"
+                ]
+              }
+            ]
           }
         ],
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -2608,8 +2642,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "id",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -2620,14 +2656,7 @@
             }
           ],
           "copies": [],
-          "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link"
-              ]
-            }
-          ]
+          "items": []
         }
       }
     },
@@ -2809,7 +2838,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -2911,14 +2940,7 @@
           ]
         ],
         "run": {
-          "held": [
-            [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ]
-          ],
+          "held": [],
           "undecided": [],
           "trace": [
             {
@@ -2950,7 +2972,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "quote-adds-truth",
@@ -3002,14 +3027,7 @@
                   ]
                 }
               ],
-              "held": [
-                [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ]
-              ],
+              "held": [],
               "undecided": []
             }
           ]
@@ -3017,7 +3035,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -3025,8 +3043,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -3043,15 +3063,7 @@
             }
           ],
           "copies": [],
-          "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            }
-          ]
+          "items": []
         }
       }
     },
@@ -3233,7 +3245,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -3489,24 +3501,6 @@
           "held": [
             [
               "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ],
-            [
-              "citation",
-              "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ],
-            [
-              "citation",
-              "sha256:d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ],
-            [
-              "citation",
               "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
               "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "quote"
@@ -3588,7 +3582,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "cite-by-quote",
@@ -3610,7 +3607,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "cite-by-quote",
@@ -3632,7 +3632,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "cite-by-quote",
@@ -3980,24 +3983,6 @@
               "held": [
                 [
                   "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ],
-                [
-                  "citation",
-                  "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ],
-                [
-                  "citation",
-                  "sha256:d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ],
-                [
-                  "citation",
                   "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
                   "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
                   "quote"
@@ -4079,7 +4064,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -4087,8 +4072,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -4108,8 +4095,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -4129,8 +4118,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -4199,27 +4190,6 @@
           ],
           "copies": [],
           "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            },
-            {
-              "record": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            },
-            {
-              "record": "sha256:d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            },
             {
               "record": "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
               "gains": [
@@ -4297,6 +4267,15 @@
         },
         "why_not": [
           {
+            "rule": "cite-by-quote",
+            "head": [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "quote"
+            ]
+          },
+          {
             "rule": "used-by-quote",
             "head": [
               "later_citation",
@@ -4336,14 +4315,7 @@
           ]
         ],
         "run": {
-          "held": [
-            [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ]
-          ],
+          "held": [],
           "undecided": [],
           "trace": [
             {
@@ -4375,7 +4347,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "not-captured"
+                  ]
                 },
                 {
                   "rule": "quote-adds-truth",
@@ -4427,14 +4402,7 @@
                   ]
                 }
               ],
-              "held": [
-                [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ]
-              ],
+              "held": [],
               "undecided": []
             }
           ]
@@ -4483,12 +4451,34 @@
                 ]
               }
             ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "quote_match",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "not-captured"
+                ]
+              }
+            ]
           }
         ],
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -4496,8 +4486,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "not-captured"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -4514,15 +4506,7 @@
             }
           ],
           "copies": [],
-          "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            }
-          ]
+          "items": []
         }
       }
     },
@@ -4564,6 +4548,15 @@
         },
         "why_not": [
           {
+            "rule": "cite-by-id",
+            "head": [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "id"
+            ]
+          },
+          {
             "rule": "used-by-id",
             "head": [
               "later_citation",
@@ -4595,14 +4588,7 @@
           ]
         ],
         "run": {
-          "held": [
-            [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "id"
-            ]
-          ],
+          "held": [],
           "undecided": [],
           "trace": [
             {
@@ -4634,7 +4620,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "not-captured"
+                  ]
                 },
                 {
                   "rule": "used-by-id",
@@ -4662,14 +4651,7 @@
                   ]
                 }
               ],
-              "held": [
-                [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "id"
-                ]
-              ],
+              "held": [],
               "undecided": []
             }
           ]
@@ -4696,12 +4678,34 @@
                 ]
               }
             ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "id_match",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "not-captured"
+                ]
+              }
+            ]
           }
         ],
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -4709,8 +4713,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "id",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "not-captured"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -4721,14 +4727,7 @@
             }
           ],
           "copies": [],
-          "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link"
-              ]
-            }
-          ]
+          "items": []
         }
       }
     },
@@ -4790,14 +4789,7 @@
           ]
         ],
         "run": {
-          "held": [
-            [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ]
-          ],
+          "held": [],
           "undecided": [],
           "trace": [
             {
@@ -4829,7 +4821,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "not-captured"
+                  ]
                 },
                 {
                   "rule": "quote-adds-truth",
@@ -4881,14 +4876,7 @@
                   ]
                 }
               ],
-              "held": [
-                [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ]
-              ],
+              "held": [],
               "undecided": []
             }
           ]
@@ -4896,7 +4884,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -4904,8 +4892,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "not-captured"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -4922,15 +4912,7 @@
             }
           ],
           "copies": [],
-          "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            }
-          ]
+          "items": []
         }
       }
     },
@@ -5106,7 +5088,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -5227,12 +5209,6 @@
         "run": {
           "held": [
             [
-              "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ],
-            [
               "witness",
               "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
               "sha256:f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"
@@ -5274,7 +5250,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "not-captured"
+                  ]
                 },
                 {
                   "rule": "copy-witnesses",
@@ -5362,12 +5341,6 @@
               ],
               "held": [
                 [
-                  "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ],
-                [
                   "witness",
                   "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
                   "sha256:f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"
@@ -5385,7 +5358,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -5393,8 +5366,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "not-captured"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -5432,8 +5407,6 @@
             {
               "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
               "gains": [
-                "link",
-                "truth",
                 "truth"
               ]
             },
@@ -5616,7 +5589,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -5870,7 +5843,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -6169,7 +6142,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -6511,7 +6484,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -6812,7 +6785,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -7027,7 +7000,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -7380,7 +7353,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -7788,7 +7761,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -8116,7 +8089,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -8354,7 +8327,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -8475,12 +8448,6 @@
           "held": [
             [
               "citation",
-              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-              "quote"
-            ],
-            [
-              "citation",
               "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
               "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "quote"
@@ -8528,7 +8495,10 @@
                       "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "not-captured"
+                  ]
                 },
                 {
                   "rule": "cite-by-quote",
@@ -8648,12 +8618,6 @@
               "held": [
                 [
                   "citation",
-                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
-                  "quote"
-                ],
-                [
-                  "citation",
                   "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
                   "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
                   "quote"
@@ -8677,7 +8641,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -8685,8 +8649,10 @@
               "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "not-captured"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -8721,13 +8687,6 @@
           ],
           "copies": [],
           "items": [
-            {
-              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            },
             {
               "record": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
               "gains": [
@@ -9035,7 +8994,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [],
           "copies": [
@@ -9465,7 +9424,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [],
           "copies": [
@@ -9779,7 +9738,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [],
           "copies": [
@@ -10204,18 +10163,6 @@
               "id"
             ],
             [
-              "citation",
-              "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
-              "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
-              "quote"
-            ],
-            [
-              "citation",
-              "sha256:d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
-              "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
-              "quote"
-            ],
-            [
               "later_citation",
               "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
               "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
@@ -10328,7 +10275,11 @@
                       "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "not-captured",
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "cite-by-quote",
@@ -10350,7 +10301,10 @@
                       "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3"
                     ]
                   ],
-                  "fate": "held"
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "tainted"
+                  ]
                 },
                 {
                   "rule": "copy-witnesses",
@@ -10768,18 +10722,6 @@
                   "id"
                 ],
                 [
-                  "citation",
-                  "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
-                  "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
-                  "quote"
-                ],
-                [
-                  "citation",
-                  "sha256:d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
-                  "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
-                  "quote"
-                ],
-                [
                   "later_citation",
                   "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
                   "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
@@ -10912,7 +10854,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -10950,8 +10892,11 @@
               "record": "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "not-captured",
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -10976,8 +10921,10 @@
               "record": "sha256:e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
               "how": "quote",
               "citation": {
-                "state": "admitted",
-                "by": []
+                "state": "refused",
+                "by": [
+                  "tainted"
+                ]
               },
               "later_citation": {
                 "state": "refused",
@@ -11124,20 +11071,6 @@
               "record": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
               "gains": [
                 "link"
-              ]
-            },
-            {
-              "record": "sha256:d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
-              "gains": [
-                "link",
-                "truth"
-              ]
-            },
-            {
-              "record": "sha256:d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
-              "gains": [
-                "link",
-                "truth"
               ]
             },
             {
@@ -11389,7 +11322,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -11581,7 +11514,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -11789,7 +11722,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -12021,7 +11954,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -12316,7 +12249,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -12576,7 +12509,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -12813,7 +12746,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -13051,7 +12984,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+            "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
           },
           "uses": [
             {
@@ -13190,7 +13123,8 @@
               "V3",
               "V3-id",
               "V3-received",
-              "V3-tool-kinds"
+              "V3-tool-kinds",
+              "V7-beside-uses"
             ]
           },
           {
@@ -13209,8 +13143,6 @@
             "changes": [
               "V2",
               "V2-two",
-              "V3-id",
-              "V4-id",
               "V5",
               "V6-id",
               "V7-beside-uses",
@@ -13226,15 +13158,10 @@
               "V1-several",
               "V2-two",
               "V2-unverified-beside",
-              "V3",
               "V3-after",
-              "V3-received",
               "V3-other-session",
               "V3-tool-kinds",
-              "V4",
-              "V4-import",
               "V4-card",
-              "V4-paste-of-capture",
               "V5-quote",
               "V5-kinds",
               "V5-session",
@@ -16670,7 +16597,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+        "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
       }
     },
     {
@@ -16684,7 +16611,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:e34c32c7245de08b8c22f16d39df3013197aa0e0baf9fbbdfe1a9ece7aa67520"
+        "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
       }
     },
     {
@@ -16699,7 +16626,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:ca9f5f6adb17674f9af315b4c3bda04eead27ed18714d5275b141586d500dad6"
+        "hash": "sha256:769842dd883cbac945d9a741d33b6bbb52894894f9f191296838a3a696b1a02d"
       }
     },
     {
@@ -16714,7 +16641,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:927199df63edcade2cab98353ebdd066d3723a6df9df09084bcfa01c632a2d04"
+        "hash": "sha256:89787b28974bedadf6a1640c1d6181e98107bb3c7a4aea62f9f95f6ccf6d99ab"
       }
     },
     {
@@ -16729,7 +16656,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:e70f903ffcd6c0e94a33f54536ba6e2d64ddcc898dfeadeb827c96170791d586"
+        "hash": "sha256:b769dd7afbcdcdca0a52725392fcc66b2fd91a0b3d5d9d7a508d8a43268a9e0b"
       }
     },
     {
@@ -16742,7 +16669,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:4bf29ec83c38d5f4c4320c2666744f73ab4c11cca7c3d74df01e08ef5d256e44"
+        "hash": "sha256:f759fe30f0d2d57bcad90b0dbb0acc3c51a7fec81d7da1f21007a0d40a8da23d"
       }
     },
     {
@@ -16755,7 +16682,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:b165475acfe822ac2aca89fe61733df1a5eceb876b8b142b86d9235ab25a605a"
+        "hash": "sha256:96f1ee4483b528a166766fd5df9e4ebfc8289f632c3d43d6b5d80ceead0e747c"
       }
     },
     {
@@ -16768,7 +16695,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:504b956294a16acb28e17a4eef69ad67757b5ba23c2cbc99618a840df60b14fa"
+        "hash": "sha256:8e300902974cae456071d2923454a31b90596b5ab25176c7fede4b32b53daaec"
       }
     },
     {
@@ -16785,7 +16712,7 @@
         ]
       },
       "expect": {
-        "hash": "sha256:2eac6f30fa0aee829fb22547911d963d65a5feba6ea5bcc4aa1adfc6eca72013"
+        "hash": "sha256:e92b3c682130c7b162798edce761711d6f303bccd34efa8ed45af45208d11b5e"
       }
     },
     {

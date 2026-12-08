@@ -175,8 +175,8 @@ fn t17_incremental_equals_scratch_with_write_batches_back_to_back() {
             .collect();
         back_to_back += holds.windows(2).filter(|w| w[0] && w[1]).count();
     }
-    // 106 write batches with a graded record follow another such batch.
-    assert_eq!(back_to_back, 106);
+    // 109 write batches with a graded record follow another such batch.
+    assert_eq!(back_to_back, 109);
 }
 
 #[test]
@@ -354,7 +354,7 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
             assert!(due(&pass).is_empty(), "{here}: due after the list");
         }
     }
-    assert_eq!(seqs, 1349);
+    assert_eq!(seqs, 1365);
     let want: Vec<(String, u64)> = RECOUNTS
         .iter()
         .map(|(n, s)| ((*n).to_string(), *s))

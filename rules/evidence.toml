@@ -200,17 +200,23 @@ kind = "default"
 head = ["witness", "?r", "?w"]
 body = [["copy_match", "?r", "?w"]]
 
-# What the used record gains counts only from a captured, untainted reply
-# that no model wrote, once per citing session.
+# A use counts only from a captured, untainted reply (design 5): a tainted
+# reply or the person's copy gains nothing from its own quote or id, and
+# the record it uses gains nothing either.
 [[overturn]]
 id = "tainted"
-targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]
+targets = ["cite-by-quote", "cite-by-id", "used-by-quote", "used-by-id", "quote-adds-truth"]
 body = [["tainted", "?x"]]
 
 [[overturn]]
 id = "not-captured"
-targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]
+targets = ["cite-by-quote", "cite-by-id", "used-by-quote", "used-by-id", "quote-adds-truth"]
 body = [["not_captured", "?x"]]
+
+# What the used record gains also counts only from a reply no model wrote,
+# once per citing session; a model-written note keeps its own citation
+# (design 6), and so does a later reply of a session that already counted
+# the use, which is its own record.
 
 [[overturn]]
 id = "model-written"

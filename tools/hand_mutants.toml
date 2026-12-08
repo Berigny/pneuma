@@ -819,6 +819,42 @@ new = '''key_a = [1]
 key_b = [1]'''
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
+# F3's milestone review (docs/contracts/decide.md, "Mutants"): each target
+# the review added to an overturn condition cut again, and each the review
+# found a case for added where it must not be. Each fails a case of
+# spikes/vectors/decide/.
+[[mutant]]
+name = "a tainted reply's quote still gives it its own citation"
+file = "rules/evidence.toml"
+after = 'id = "tainted"'
+old = 'targets = ["cite-by-quote", "cite-by-id", '
+new = 'targets = ["cite-by-id", '
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted reply's id still gives it its own citation"
+file = "rules/evidence.toml"
+after = 'id = "tainted"'
+old = 'targets = ["cite-by-quote", "cite-by-id", '
+new = 'targets = ["cite-by-quote", '
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a pasted reply's quote still gives it its own citation"
+file = "rules/evidence.toml"
+after = 'id = "not-captured"'
+old = 'targets = ["cite-by-quote", "cite-by-id", '
+new = 'targets = ["cite-by-id", '
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a pasted reply's id still gives it its own citation"
+file = "rules/evidence.toml"
+after = 'id = "not-captured"'
+old = 'targets = ["cite-by-quote", "cite-by-id", '
+new = 'targets = ["cite-by-quote", '
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
 # The six sets together (foundation F3.3f; docs/contracts/decide.md, section
 # 8.4): each set gets each of foundation 2.5's four changes that its text
 # allows, which shipped::the_hand_list_changes_every_set_in_each_way_the_plan_names
