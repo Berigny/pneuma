@@ -1242,6 +1242,30 @@ mod tests {
     }
 
     #[test]
+    fn only_the_every_order_seam_tries_each_list_in_other_orders() {
+        let batch = Value::Object(vec![(
+            "records".to_string(),
+            Value::Array(vec![Value::String("a".into()), Value::String("b".into())]),
+        )]);
+        // A run that decides by its list's order.
+        let run = |v: &Value| -> Result<String, Failure> { Ok(canon::canonicalize(v)) };
+        let as_built = Ok(r#"{"records":["a","b"]}"#.to_string());
+        assert_eq!(every_order(None, &batch, run), as_built);
+        assert_eq!(every_order(Some(Order::Reversed), &batch, run), as_built);
+        assert_eq!(every_order(Some(Order::Seeded(1)), &batch, run), as_built);
+        assert_eq!(
+            every_order(Some(Order::Every), &batch, run),
+            Err((
+                StateError::RunFailed,
+                "the batch decides otherwise with `records` in another order".to_string()
+            ))
+        );
+        // A run that does not is taken under every seam.
+        let count = |v: &Value| -> Result<usize, Failure> { Ok(canon::canonicalize(v).len()) };
+        assert_eq!(every_order(Some(Order::Every), &batch, count), Ok(21));
+    }
+
+    #[test]
     fn own_turns_and_firsts_past_the_bound_are_refused() {
         let older = || {
             let mut o = turns("paste", [1, 2, 3]);

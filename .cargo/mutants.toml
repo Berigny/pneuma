@@ -59,6 +59,9 @@ exclude_re = [
     # names, which is never the turn, whose id is its own hash.
     'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::derive$',
     'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::items$',
+    # Equivalent: an order the every-order seam steps through holds each
+    # index once, so next_order never compares two equal indexes.
+    'pneuma-state/src/order\.rs:\d+:\d+: replace < with <= in next_order$',
     # Equivalent: with the standing flags as they were, which the branches
     # before it leave, the capped and final grades rise together; the test
     # against the reference's table covers every pair final_grade gives.

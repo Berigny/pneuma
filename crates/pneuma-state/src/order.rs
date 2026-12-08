@@ -59,15 +59,13 @@ pub(crate) fn first_differing(
             !same(&v)
         };
         let found = if n <= EVERY_UP_TO {
+            // The n! - 1 orders after the batch's own, in lexicographic
+            // order: a count, so the loop ends whatever the steps give.
             let mut order: Vec<usize> = (0..n).collect();
-            let mut found = false;
-            while next_order(&mut order) {
-                if differs(&order) {
-                    found = true;
-                    break;
-                }
-            }
-            found
+            (1..(1..=n).product::<usize>()).any(|_| {
+                next_order(&mut order);
+                differs(&order)
+            })
         } else {
             (0..SEEDED_BEYOND).any(|seed| differs(&Mix(seed).permutation(n)))
         };
@@ -123,10 +121,10 @@ fn permute(v: &mut Value, path: &[usize], order: &[usize]) {
 }
 
 /// The next order of `order` after it in lexicographic order, in place;
-/// false after the last.
-fn next_order(order: &mut [usize]) -> bool {
+/// the last stays as it is.
+fn next_order(order: &mut [usize]) {
     let Some(i) = (1..order.len()).rev().find(|&i| order[i - 1] < order[i]) else {
-        return false;
+        return;
     };
     let j = (i..order.len())
         .rev()
@@ -134,7 +132,6 @@ fn next_order(order: &mut [usize]) -> bool {
         .unwrap_or(i);
     order.swap(i - 1, j);
     order[i..].reverse();
-    true
 }
 
 /// A path as member names and item positions, `records[0].claims`.
@@ -284,8 +281,13 @@ mod tests {
                 )])]),
             ),
         ]);
+        // The lists of two items or more, by position: `a` and `b[0].y`,
+        // not `b`, which has one item.
+        let mut lists = Vec::new();
+        paths(&batch, &mut Vec::new(), &mut lists);
+        assert_eq!(lists, [(vec![0], 3), (vec![1, 0, 0], 2)]);
         // Every order but the batch's own, each list alone: 5 of `a`, 1 of
-        // `b[0].y`; `b` has one item.
+        // `b[0].y`.
         let mut seen = BTreeSet::new();
         assert_eq!(
             first_differing(&batch, |v| {
