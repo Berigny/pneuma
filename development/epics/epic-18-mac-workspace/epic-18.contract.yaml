@@ -4,7 +4,7 @@ epic: PNEUMA-EPIC-18
 name: "Mac workspace and Hence"
 scope: "Set up the owner's Mac to build and check pneuma, install Hence, validate every plan and backfill the work already done. Every Mac-bound epic starts from it."
 goals:
-  - "The workspace's checks pass on the owner's Mac, every plan is validated with hence plan validate --strict, each warning recorded and explained in E18-T02, and the backfill reproduces the recorded state of the work already done."
+  - "The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done."
 governed_by:
   - "../../../AGENTS.md"
   - "../../../README.md"
@@ -33,4 +33,4 @@ implementation_status:
   ticket_acceptance: not run
   ci_on_github: not run
   milestone_review: pending
-  hence_validation: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

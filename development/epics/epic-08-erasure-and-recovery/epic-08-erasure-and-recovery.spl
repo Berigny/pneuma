@@ -32,6 +32,24 @@
 (given no-deps-key-file-rotation)
 (given no-deps-checkpoint-and-export)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-gate-b-recorded agent-reviewer-available (not gate-b-recorded))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-08-01-reviewed agent-reviewer-available (not claim-08-01-reviewed))
+(normally r-pending-erasure-replay-unproven agent-reviewer-available (not erasure-replay-unproven))
+(normally r-pending-claim-08-01-remediation-verified agent-reviewer-available (not claim-08-01-remediation-verified))
+(normally r-pending-claim-08-02-reviewed agent-reviewer-available (not claim-08-02-reviewed))
+(normally r-pending-erasure-trace-unproven agent-reviewer-available (not erasure-trace-unproven))
+(normally r-pending-claim-08-02-remediation-verified agent-reviewer-available (not claim-08-02-remediation-verified))
+(normally r-pending-claim-08-03-reviewed agent-reviewer-available (not claim-08-03-reviewed))
+(normally r-pending-recovery-restore-unproven agent-reviewer-available (not recovery-restore-unproven))
+(normally r-pending-claim-08-03-remediation-verified agent-reviewer-available (not claim-08-03-remediation-verified))
+
 (given task-key-file-rotation)
 (meta task-key-file-rotation
   (description "E08-T01 F5.1a Key-file rotation")

@@ -3,7 +3,7 @@
 | Finding | Status | Consequence |
 |---|---|---|
 | [01 · What a Mac needs to build and check pneuma](01-mac-requirements.md) | Open: the Mac is not set up | E18-T01 records the versions and the local checks on the Mac. |
-| [02 · Hence has not been run on these plans yet; only the structural lint has](02-hence-not-run.md) | Open: Hence not run | E18-T02 validates every plan, and E18-T03 runs the backfill. |
+| [02 · Hence 0.7.0 validates every plan on Linux; the Mac run is still to do](02-hence-linux-run.md) | Open: passes on Linux, Mac run to do | E18-T02 validates every plan on the Mac, and E18-T03 runs the backfill there. |
 
 ## Resolution order
 

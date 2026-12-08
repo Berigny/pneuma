@@ -33,6 +33,26 @@
 (given agent-reviewer-available)
 (given no-deps-exact-half)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-epic-14-handoff-accepted agent-reviewer-available (not epic-14-handoff-accepted))
+(normally r-pending-epic-09-handoff-accepted agent-reviewer-available (not epic-09-handoff-accepted))
+(normally r-pending-gate-c-recorded agent-reviewer-available (not gate-c-recorded))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-15-01-reviewed agent-reviewer-available (not claim-15-01-reviewed))
+(normally r-pending-recall-timing-unproven agent-reviewer-available (not recall-timing-unproven))
+(normally r-pending-claim-15-01-remediation-verified agent-reviewer-available (not claim-15-01-remediation-verified))
+(normally r-pending-claim-15-02-reviewed agent-reviewer-available (not claim-15-02-reviewed))
+(normally r-pending-inferred-label-unproven agent-reviewer-available (not inferred-label-unproven))
+(normally r-pending-claim-15-02-remediation-verified agent-reviewer-available (not claim-15-02-remediation-verified))
+(normally r-pending-claim-15-03-reviewed agent-reviewer-available (not claim-15-03-reviewed))
+(normally r-pending-two-clients-unproven agent-reviewer-available (not two-clients-unproven))
+(normally r-pending-claim-15-03-remediation-verified agent-reviewer-available (not claim-15-03-remediation-verified))
+
 (given task-exact-half)
 (meta task-exact-half
   (description "E15-T01 F9.1a Recall's exact half in full")

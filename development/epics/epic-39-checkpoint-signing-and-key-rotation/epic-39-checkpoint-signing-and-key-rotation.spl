@@ -27,6 +27,17 @@
 (given no-deps-external-checkpoint-signing)
 (given no-deps-key-rotation)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-29-handoff-accepted agent-reviewer-available (not epic-29-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-39-01-reviewed agent-reviewer-available (not claim-39-01-reviewed))
+(normally r-pending-key-rotation-unproven agent-reviewer-available (not key-rotation-unproven))
+(normally r-pending-claim-39-01-remediation-verified agent-reviewer-available (not claim-39-01-remediation-verified))
+
 (given task-external-checkpoint-signing)
 (meta task-external-checkpoint-signing
   (description "E39-T01 Sign checkpoints externally")

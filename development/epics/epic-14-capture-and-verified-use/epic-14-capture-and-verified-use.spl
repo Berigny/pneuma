@@ -28,6 +28,24 @@
 (given agent-reviewer-available)
 (given no-deps-turn-close)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-epic-13-handoff-accepted agent-reviewer-available (not epic-13-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-14-01-reviewed agent-reviewer-available (not claim-14-01-reviewed))
+(normally r-pending-capture-care-unproven agent-reviewer-available (not capture-care-unproven))
+(normally r-pending-claim-14-01-remediation-verified agent-reviewer-available (not claim-14-01-remediation-verified))
+(normally r-pending-claim-14-02-reviewed agent-reviewer-available (not claim-14-02-reviewed))
+(normally r-pending-verified-use-unproven agent-reviewer-available (not verified-use-unproven))
+(normally r-pending-claim-14-02-remediation-verified agent-reviewer-available (not claim-14-02-remediation-verified))
+(normally r-pending-claim-14-03-reviewed agent-reviewer-available (not claim-14-03-reviewed))
+(normally r-pending-taint-write-unproven agent-reviewer-available (not taint-write-unproven))
+(normally r-pending-claim-14-03-remediation-verified agent-reviewer-available (not claim-14-03-remediation-verified))
+
 (given task-turn-close)
 (meta task-turn-close
   (description "E14-T01 F8.1a Turn close in full: siblings, display copies, idle timeout and lateness")

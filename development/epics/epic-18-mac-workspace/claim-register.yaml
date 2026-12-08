@@ -16,10 +16,10 @@ claims:
     epic: PNEUMA-EPIC-18
     kind: default
     status: open
-    confidence: low
+    confidence: medium
     text: "Every plan validates in Hence, and the backfill matches the ticket Results."
     evidence_refs:
-      - findings/02-hence-not-run.md
+      - findings/02-hence-linux-run.md
     overturn_conditions:
       - text: "Hence refuses a plan, or a backfilled closure query disagrees with a Result."
         mitigating_ticket: E18-T03

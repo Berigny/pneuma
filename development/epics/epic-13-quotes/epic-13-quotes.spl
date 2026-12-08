@@ -30,6 +30,22 @@
 (given agent-reviewer-available)
 (given no-deps-quote-check)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-04-handoff-accepted agent-reviewer-available (not epic-04-handoff-accepted))
+(normally r-pending-epic-09-handoff-accepted agent-reviewer-available (not epic-09-handoff-accepted))
+(normally r-pending-gate-c-recorded agent-reviewer-available (not gate-c-recorded))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-13-01-reviewed agent-reviewer-available (not claim-13-01-reviewed))
+(normally r-pending-quote-timing-unproven agent-reviewer-available (not quote-timing-unproven))
+(normally r-pending-claim-13-01-remediation-verified agent-reviewer-available (not claim-13-01-remediation-verified))
+(normally r-pending-claim-13-02-reviewed agent-reviewer-available (not claim-13-02-reviewed))
+(normally r-pending-labelling-bound-unproven agent-reviewer-available (not labelling-bound-unproven))
+(normally r-pending-claim-13-02-remediation-verified agent-reviewer-available (not claim-13-02-remediation-verified))
+
 (given task-quote-check)
 (meta task-quote-check
   (description "E13-T01 F7.1 pneuma-match quotes and the quote-check timing")

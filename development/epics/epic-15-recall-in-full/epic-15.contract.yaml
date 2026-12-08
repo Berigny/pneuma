@@ -35,4 +35,4 @@ implementation_status:
   ticket_acceptance: not run
   ci_on_github: not run
   milestone_review: pending
-  hence_validation: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

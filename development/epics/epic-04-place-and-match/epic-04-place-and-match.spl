@@ -27,6 +27,20 @@
 (given no-deps-place-crate)
 (given no-deps-match-part-one)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-01-handoff-accepted agent-reviewer-available (not epic-01-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-04-01-reviewed agent-reviewer-available (not claim-04-01-reviewed))
+(normally r-pending-unicode-pin-unproven agent-reviewer-available (not unicode-pin-unproven))
+(normally r-pending-claim-04-01-remediation-verified agent-reviewer-available (not claim-04-01-remediation-verified))
+(normally r-pending-claim-04-02-reviewed agent-reviewer-available (not claim-04-02-reviewed))
+(normally r-pending-placement-order-unproven agent-reviewer-available (not placement-order-unproven))
+(normally r-pending-claim-04-02-remediation-verified agent-reviewer-available (not claim-04-02-remediation-verified))
+
 (given task-place-crate)
 (meta task-place-crate
   (description "E04-T01 F3.1 pneuma-place with contract and vectors")

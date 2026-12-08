@@ -29,4 +29,5 @@ implementation_status:
   ticket_acceptance: complete
   ci_on_github: complete
   milestone_review: complete
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
   hence_backfill: pending

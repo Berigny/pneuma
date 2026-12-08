@@ -24,4 +24,4 @@ implementation_status:
   scope: draft
   ticket_acceptance: not run
   mvp_results: not run
-  hence_validation: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

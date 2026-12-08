@@ -33,6 +33,25 @@
 (given no-deps-app-no-network)
 (given no-deps-real-model-check)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-23-handoff-accepted agent-reviewer-available (not epic-23-handoff-accepted))
+(normally r-pending-epic-24-handoff-accepted agent-reviewer-available (not epic-24-handoff-accepted))
+(normally r-pending-epic-25-handoff-accepted agent-reviewer-available (not epic-25-handoff-accepted))
+(normally r-pending-epic-26-handoff-accepted agent-reviewer-available (not epic-26-handoff-accepted))
+(normally r-pending-epic-27-handoff-accepted agent-reviewer-available (not epic-27-handoff-accepted))
+(normally r-pending-epic-28-handoff-accepted agent-reviewer-available (not epic-28-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-29-01-reviewed agent-reviewer-available (not claim-29-01-reviewed))
+(normally r-pending-mvp-app-unproven agent-reviewer-available (not mvp-app-unproven))
+(normally r-pending-claim-29-01-remediation-verified agent-reviewer-available (not claim-29-01-remediation-verified))
+(normally r-pending-claim-29-02-reviewed agent-reviewer-available (not claim-29-02-reviewed))
+(normally r-pending-cross-client-unproven agent-reviewer-available (not cross-client-unproven))
+(normally r-pending-claim-29-02-remediation-verified agent-reviewer-available (not claim-29-02-remediation-verified))
+
 (given task-mvp-suite-on-app)
 (meta task-mvp-suite-on-app
   (description "E29-T01 Run the MVP suite on the app's build")

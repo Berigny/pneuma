@@ -14,7 +14,7 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-18-01 to RULE-18-04. The workspace's checks pass on the owner's Mac, every plan is validated with hence plan validate --strict, each warning recorded and explained in E18-T02, and the backfill reproduces the recorded state of the work already done.
+- [ ] RULE-18-01 to RULE-18-04. The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done.
 - [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
 - [ ] The handoff is reproducible from pinned revisions and retained evidence.
 

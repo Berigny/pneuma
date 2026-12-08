@@ -25,6 +25,18 @@
 (given agent-reviewer-available)
 (given no-deps-mcp-crate-setup)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-23-handoff-accepted agent-reviewer-available (not epic-23-handoff-accepted))
+(normally r-pending-epic-22-handoff-accepted agent-reviewer-available (not epic-22-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-24-01-reviewed agent-reviewer-available (not claim-24-01-reviewed))
+(normally r-pending-mcp-stdout-unproven agent-reviewer-available (not mcp-stdout-unproven))
+(normally r-pending-claim-24-01-remediation-verified agent-reviewer-available (not claim-24-01-remediation-verified))
+
 (given task-mcp-crate-setup)
 (meta task-mcp-crate-setup
   (description "E24-T01 Add the MCP server crate")

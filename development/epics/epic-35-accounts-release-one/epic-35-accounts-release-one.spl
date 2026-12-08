@@ -28,6 +28,18 @@
 (given agent-reviewer-available)
 (given no-deps-build-or-buy)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-29-handoff-accepted agent-reviewer-available (not epic-29-handoff-accepted))
+(normally r-pending-account-service-approved agent-reviewer-available (not account-service-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-35-01-reviewed agent-reviewer-available (not claim-35-01-reviewed))
+(normally r-pending-account-rule-unproven agent-reviewer-available (not account-rule-unproven))
+(normally r-pending-claim-35-01-remediation-verified agent-reviewer-available (not claim-35-01-remediation-verified))
+
 (given task-build-or-buy)
 (meta task-build-or-buy
   (description "E35-T01 Compare building and buying the account service")

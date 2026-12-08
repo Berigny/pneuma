@@ -32,6 +32,21 @@
 (given no-deps-copy-and-export-match)
 (given no-deps-capture-card-tests)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-18-handoff-accepted agent-reviewer-available (not epic-18-handoff-accepted))
+(normally r-pending-capture-paths-approved agent-reviewer-available (not capture-paths-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-19-01-reviewed agent-reviewer-available (not claim-19-01-reviewed))
+(normally r-pending-capture-path-unproven agent-reviewer-available (not capture-path-unproven))
+(normally r-pending-claim-19-01-remediation-verified agent-reviewer-available (not claim-19-01-remediation-verified))
+(normally r-pending-claim-19-02-reviewed agent-reviewer-available (not claim-19-02-reviewed))
+(normally r-pending-display-witness-unproven agent-reviewer-available (not display-witness-unproven))
+(normally r-pending-claim-19-02-remediation-verified agent-reviewer-available (not claim-19-02-remediation-verified))
+
 (given task-claude-code-hooks)
 (meta task-claude-code-hooks
   (description "E19-T01 Test Claude Code hooks against Stop's message")

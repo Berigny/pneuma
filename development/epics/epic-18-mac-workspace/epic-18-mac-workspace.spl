@@ -25,6 +25,19 @@
 (given agent-reviewer-available)
 (given no-deps-mac-checkout)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-18-01-reviewed agent-reviewer-available (not claim-18-01-reviewed))
+(normally r-pending-mac-checks-unproven agent-reviewer-available (not mac-checks-unproven))
+(normally r-pending-claim-18-01-remediation-verified agent-reviewer-available (not claim-18-01-remediation-verified))
+(normally r-pending-claim-18-02-reviewed agent-reviewer-available (not claim-18-02-reviewed))
+(normally r-pending-hence-plans-unproven agent-reviewer-available (not hence-plans-unproven))
+(normally r-pending-claim-18-02-remediation-verified agent-reviewer-available (not claim-18-02-remediation-verified))
+
 (given task-mac-checkout)
 (meta task-mac-checkout
   (description "E18-T01 Set up the Mac checkout and run the local checks")
@@ -39,7 +52,7 @@
 (given task-hence-validation)
 (meta task-hence-validation
   (description "E18-T02 Install Hence and validate every plan")
-  (acceptance "Hence is installed with curl -fsSL https://hence.run/install | bash into ~/.local/bin, and hence --version is recorded, since Hence is in beta. hence plan validate <plan> --strict runs on every plan under development/epics/, and each warning or refusal is recorded. A plan Hence refuses is fixed as a recorded scope change, and development/tools/spl_lint.py still reports 0 errors."))
+  (acceptance "Hence is installed with curl -fsSL https://hence.run/install | bash into ~/.local/bin, and hence --version is recorded, since Hence is in beta. hence plan validate <plan> --strict exits 0 on every plan under development/epics/, and its warnings are recorded. A plan Hence refuses is fixed as a recorded scope change, and development/tools/spl_lint.py still reports 0 errors."))
 (normally r-ready-hence-validation
   (and task-hence-validation completed-mac-checkout)
   ready-hence-validation)
@@ -50,7 +63,7 @@
 (given task-backfill-done-work)
 (meta task-backfill-done-work
   (description "E18-T03 Backfill the work already done")
-  (acceptance "Every command in development/backfill.md runs in order. hence query explain epic-NN-closure-ready shows epics 01 to 03 closure-ready, and hence query why-not shows epics 04 to 06 waiting only on their open tasks. The Result names the ticket Results each command rests on."))
+  (acceptance "Every command in development/backfill.md runs in order. hence query explain epic-NN-closure-ready shows epics 01 to 03 closure-ready, and each task's ready literal is concluded before it is completed. Until the last block runs, hence query why-not shows epics 04 to 06 waiting only on their open tasks, the epic-04 and epic-05 handoffs and their closure facts. The Result names the ticket Results each command rests on."))
 (normally r-ready-backfill-done-work
   (and task-backfill-done-work completed-hence-validation)
   ready-backfill-done-work)
@@ -61,7 +74,7 @@
 (given task-finalise)
 (meta task-finalise
   (description "E18-T99 Finalise and hand off")
-  (acceptance "The workspace's checks pass on the owner's Mac, every plan is validated with hence plan validate --strict, each warning recorded and explained in E18-T02, and the backfill reproduces the recorded state of the work already done. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+  (acceptance "The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
   (and task-finalise completed-backfill-done-work)
   ready-finalise)
@@ -99,7 +112,7 @@
   (not claim-18-02-cleared))
 (meta d-hence-plans-unproven
   (description "Hence refuses a plan, or a backfilled closure query disagrees with a Result.")
-  (justification "development/INITIATION.md and backfill.md. Only the structural lint has checked the plans, and Hence is in beta"))
+  (justification "development/INITIATION.md and backfill.md. Hence 0.7.0 validated every plan on Linux (finding 02); the Mac run is still to come, and Hence is in beta"))
 (normally r-claim-18-02-remediated
   (and claim-18-02-reviewed claim-18-02-remediation-verified)
   claim-18-02-cleared)

@@ -30,6 +30,26 @@
 (given no-deps-vault-core)
 (given no-deps-secret-screen)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-01-handoff-accepted agent-reviewer-available (not epic-01-handoff-accepted))
+(normally r-pending-epic-03-handoff-accepted agent-reviewer-available (not epic-03-handoff-accepted))
+(normally r-pending-epic-06-handoff-accepted agent-reviewer-available (not epic-06-handoff-accepted))
+(normally r-pending-epic-04-handoff-accepted agent-reviewer-available (not epic-04-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-07-01-reviewed agent-reviewer-available (not claim-07-01-reviewed))
+(normally r-pending-spine-unproven agent-reviewer-available (not spine-unproven))
+(normally r-pending-claim-07-01-remediation-verified agent-reviewer-available (not claim-07-01-remediation-verified))
+(normally r-pending-claim-07-02-reviewed agent-reviewer-available (not claim-07-02-reviewed))
+(normally r-pending-single-writer-unproven agent-reviewer-available (not single-writer-unproven))
+(normally r-pending-claim-07-02-remediation-verified agent-reviewer-available (not claim-07-02-remediation-verified))
+(normally r-pending-claim-07-03-reviewed agent-reviewer-available (not claim-07-03-reviewed))
+(normally r-pending-secret-screen-unproven agent-reviewer-available (not secret-screen-unproven))
+(normally r-pending-claim-07-03-remediation-verified agent-reviewer-available (not claim-07-03-remediation-verified))
+
 (given task-vault-core)
 (meta task-vault-core
   (description "E07-T01 F4.1 pneuma-vault core: formats, seams and custody")

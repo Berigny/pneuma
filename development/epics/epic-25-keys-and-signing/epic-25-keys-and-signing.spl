@@ -25,6 +25,18 @@
 (given agent-reviewer-available)
 (given no-deps-keychain-store)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-23-handoff-accepted agent-reviewer-available (not epic-23-handoff-accepted))
+(normally r-pending-epic-22-handoff-accepted agent-reviewer-available (not epic-22-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-25-01-reviewed agent-reviewer-available (not claim-25-01-reviewed))
+(normally r-pending-recovery-key-unproven agent-reviewer-available (not recovery-key-unproven))
+(normally r-pending-claim-25-01-remediation-verified agent-reviewer-available (not claim-25-01-remediation-verified))
+
 (given task-keychain-store)
 (meta task-keychain-store
   (description "E25-T01 Keep the vault key in the keychain")

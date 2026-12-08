@@ -6,7 +6,10 @@ is the authoritative check and runs on the owner's Mac (development/INITIATION.m
 A plan that passes this lint has not thereby passed Hence's validation.
 
 It checks each plan's forms, its ticket files and that every task reaches the
-epic's closure rule. Profile "hence" (the default) follows Hence's
+epic's closure rule. In the "hence" profile it also checks that every fact a
+reviewer records later (a body literal the plan does not define) has its pending
+default, (normally r-pending-FACT agent-reviewer-available (not FACT)): without
+it, `hence plan validate --strict` refuses the plan. Profile "hence" (the default) follows Hence's
 plan-authoring guide: the plan meta has id, title and description; root tasks
 have a no-deps fact; assignment rules are r-assign-TASK-ROLE over ready-TASK and
 agent-ROLE-available. Profile "basic" skips those three conventions.
@@ -77,7 +80,7 @@ def lint(path, root=None, profile='hence'):
     src = open(path, encoding='utf-8').read()
     try: forms = parse(tokenize(src, path), path)
     except SyntaxError as e: return [str(e)], []
-    given, metas, rules, prefers, completed_claims = {}, {}, {}, [], []
+    given, metas, rules, prefers, completed_claims, kinds = {}, {}, {}, [], [], {}
     plan = None
     for node, line in forms:
         if not isinstance(node, list) or not node: errs.append(f'{path}:{line}: stray atom'); continue
@@ -101,6 +104,7 @@ def lint(path, root=None, profile='hence'):
             body = literals(node[2]); hd = literals(node[3])
             if len(hd) != 1: errs.append(f'{path}:{line}: rule {rid} head must be one literal')
             rules[rid] = (body, hd[0] if hd else '', line)
+            kinds[rid] = h
         elif h == 'prefer':
             if len(node) < 3: errs.append(f'{path}:{line}: prefer takes two or more rule labels'); continue
             for k in range(1, len(node) - 1): prefers.append((node[k][0], node[k + 1][0], line))
@@ -166,6 +170,38 @@ def lint(path, root=None, profile='hence'):
                 trig = [r for r in rules.values() if l in r[0] and r[1].startswith('~')]
                 if trig: pass  # overturn condition's trigger fact, asserted when a defect is demonstrated
                 else: warns.append(f'{path}:{line}: {rid} uses {l}, which nothing derives (recorded fact?)')
+    if profile == 'hence':
+        # Hence's --strict refuses a body literal that nothing defines. A fact a
+        # reviewer records later gets a pending default that keeps it false until
+        # the asserted (given ...) beats it.
+        tasks_set = set(tasks)
+        used = []
+        for rid, (body, hd, line) in rules.items():
+            if rid.startswith('r-pending-'): continue
+            for lit in body:
+                l = lit.lstrip('~')
+                if l.startswith('?') or l in given or l in heads or l in used: continue
+                if l.startswith('completed-') and 'task-' + l[len('completed-'):] in tasks_set: continue
+                used.append(l)
+                p = rules.get('r-pending-' + l)
+                if not p:
+                    errs.append(f'{path}:{line}: {rid} uses {l}, which nothing defines; add '
+                                f'(normally r-pending-{l} agent-reviewer-available (not {l}))')
+        for rid, (body, hd, line) in rules.items():
+            if not rid.startswith('r-pending-'): continue
+            l = rid[len('r-pending-'):]
+            if kinds[rid] != 'normally' or body != ['agent-reviewer-available'] or hd != '~' + l:
+                errs.append(f'{path}:{line}: {rid} must be (normally {rid} agent-reviewer-available (not {l})); '
+                            'an always or except default would never yield to the asserted fact')
+            elif l not in used:
+                errs.append(f'{path}:{line}: {rid} is a pending default for {l}, which no rule waits on or which the plan defines')
+            elif not any(re.match(x, l) for x in EXTERNAL) and 'd-' + l not in rules:
+                errs.append(f'{path}:{line}: {rid}: {l} is neither a recorded-fact name nor the trigger of a d-{l} rule (misspelt?)')
+        # An overturn rule d-X is triggered by exactly the fact X, the name the header,
+        # claim register and reviewer use.
+        for rid, (body, hd, line) in rules.items():
+            if rid.startswith('d-') and hd.startswith('~') and body != [rid[2:]]:
+                errs.append(f'{path}:{line}: {rid} must have exactly {rid[2:]} as its body')
     for a, b, line in prefers:
         for r in (a, b):
             if r not in rules: errs.append(f'{path}:{line}: prefer names unknown rule {r}')

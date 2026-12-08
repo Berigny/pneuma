@@ -4,7 +4,7 @@
 
 Set up the owner's Mac to build and check pneuma, install Hence, validate every plan and backfill the work already done. Every Mac-bound epic starts from it.
 
-**Exit check** The workspace's checks pass on the owner's Mac, every plan is validated with hence plan validate --strict, each warning recorded and explained in E18-T02, and the backfill reproduces the recorded state of the work already done.
+**Exit check** The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done.
 
 **Entry** Start when the owner's Mac is ready, with read access to the private CER repository ([INITIATION.md, Set up a Mac](../../INITIATION.md#set-up-a-mac)). No handoff comes in. E18-T01 is the root task inside this plan.
 
@@ -16,7 +16,7 @@ On the Mac, run the leak scan, then `hence query explain epic-01-closure-ready` 
 
 1. `rustc -V && python3 -B tools/toolchain.py check` reports 1.100.1 and Unicode 18.0.0.
 2. `cargo run --locked -p pneuma-scan -- leak` passes.
-3. `hence plan validate <plan> --strict` runs on every plan under `development/epics/`, and each warning is recorded.
+3. `hence plan validate <plan> --strict` exits 0 on every plan under `development/epics/`, and its warnings are recorded.
 4. After the backfill, `hence query explain epic-01-closure-ready` on Epic 01's plan shows the closure and the facts it rests on.
 
 ## Reuse from earlier work

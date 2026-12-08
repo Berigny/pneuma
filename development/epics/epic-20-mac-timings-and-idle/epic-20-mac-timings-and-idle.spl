@@ -31,6 +31,24 @@
 (given no-deps-mac-timings)
 (given no-deps-idle-pass-spike)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-18-handoff-accepted agent-reviewer-available (not epic-18-handoff-accepted))
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-epic-09-handoff-accepted agent-reviewer-available (not epic-09-handoff-accepted))
+(normally r-pending-epic-16-handoff-accepted agent-reviewer-available (not epic-16-handoff-accepted))
+(normally r-pending-idle-settings-approved agent-reviewer-available (not idle-settings-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-20-01-reviewed agent-reviewer-available (not claim-20-01-reviewed))
+(normally r-pending-mac-timing-unproven agent-reviewer-available (not mac-timing-unproven))
+(normally r-pending-claim-20-01-remediation-verified agent-reviewer-available (not claim-20-01-remediation-verified))
+(normally r-pending-claim-20-02-reviewed agent-reviewer-available (not claim-20-02-reviewed))
+(normally r-pending-idle-starvation-unproven agent-reviewer-available (not idle-starvation-unproven))
+(normally r-pending-claim-20-02-remediation-verified agent-reviewer-available (not claim-20-02-remediation-verified))
+
 (given task-flush-cost)
 (meta task-flush-cost
   (description "E20-T01 Measure the full-flush cost on a Mac")

@@ -27,6 +27,25 @@
 (given agent-reviewer-available)
 (given no-deps-workspace-manifest)
 
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-01-01-reviewed agent-reviewer-available (not claim-01-01-reviewed))
+(normally r-pending-guard-fixture-unproven agent-reviewer-available (not guard-fixture-unproven))
+(normally r-pending-claim-01-01-remediation-verified agent-reviewer-available (not claim-01-01-remediation-verified))
+(normally r-pending-claim-01-02-reviewed agent-reviewer-available (not claim-01-02-reviewed))
+(normally r-pending-vector-manifest-unproven agent-reviewer-available (not vector-manifest-unproven))
+(normally r-pending-claim-01-02-remediation-verified agent-reviewer-available (not claim-01-02-remediation-verified))
+(normally r-pending-claim-01-03-reviewed agent-reviewer-available (not claim-01-03-reviewed))
+(normally r-pending-network-canary-unproven agent-reviewer-available (not network-canary-unproven))
+(normally r-pending-claim-01-03-remediation-verified agent-reviewer-available (not claim-01-03-remediation-verified))
+(normally r-pending-claim-01-04-reviewed agent-reviewer-available (not claim-01-04-reviewed))
+(normally r-pending-toolchain-pin-unproven agent-reviewer-available (not toolchain-pin-unproven))
+(normally r-pending-claim-01-04-remediation-verified agent-reviewer-available (not claim-01-04-remediation-verified))
+
 (given task-workspace-manifest)
 (meta task-workspace-manifest
   (description "E01-T01 F0.1 Workspace manifest, lint floor, supply chain and mutants baseline")
