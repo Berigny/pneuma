@@ -21,5 +21,12 @@ thiserror.workspace = true
 [dev-dependencies]
 serde_json.workspace = true
 
+# T24: a test binary with no harness, which runs itself in two more
+# processes to compare the due events they encode (contract, section 12.4).
+[[test]]
+name = "due_bytes"
+path = "tests/due_bytes.rs"
+harness = false
+
 [lints]
 workspace = true

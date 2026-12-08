@@ -1,0 +1,283 @@
+//! F3.6's properties of the fold over every vector log (contract,
+//! section 12.4): the fold one item at a time equals the fold from scratch
+//! at every seq (T17); the events due at a seq, once written, are not due
+//! again (T18); and a fold that hands the shipped sets every batch's items
+//! in another order, each at its fixed seq, gives the same views, states
+//! and due events (T19).
+
+// Helpers outside #[test] functions unwrap as the tests do.
+#![allow(clippy::unwrap_used)]
+
+mod common;
+
+use std::collections::BTreeSet;
+
+use common::{cases, fact_log, log, name, shipped};
+use pneuma_profile::{seal, Content, Kind, LogItem, Period, Record, Seq, Timestamp};
+use pneuma_state::{Order, State, StateError};
+
+/// Every vector log: the scripted sessions, then the random logs.
+fn every_log() -> Vec<(String, Vec<LogItem>)> {
+    let mut all = cases("sessions.json");
+    all.extend(cases("random.json"));
+    all.iter().map(|c| (name(c).to_string(), log(c))).collect()
+}
+
+/// The events as sealed, byte for byte.
+fn bytes(events: &[Record]) -> Vec<Vec<u8>> {
+    events.iter().map(|e| seal(e).unwrap().1).collect()
+}
+
+/// The events due at the head, read in its period.
+fn due(state: &State) -> Vec<Record> {
+    state.due_events(state.head_period().unwrap()).unwrap()
+}
+
+/// A second after `t`, as the vectors' writer writes each batch of due
+/// events.
+fn later(t: Timestamp) -> Timestamp {
+    Timestamp {
+        secs: t.secs + 1,
+        nanos: t.nanos,
+    }
+}
+
+/// Writes the events as one write batch received at `at`, each at the next
+/// seq, as the writer does, and gives the items.
+fn write(state: &mut State, events: &[Record], at: Timestamp) -> Vec<LogItem> {
+    let mut out = Vec::new();
+    for e in events {
+        let (id, _) = seal(e).unwrap();
+        let item = LogItem {
+            seq: Seq(state.head().0 + 1),
+            received_at: at,
+            id,
+            record: e.clone(),
+        };
+        state.apply(&item).unwrap();
+        out.push(item);
+    }
+    out
+}
+
+fn inline(r: &Record) -> Option<&pneuma_profile::Data> {
+    match &r.content {
+        Content::Inline(d) => Some(d),
+        _ => None,
+    }
+}
+
+// --- T17: incremental equals scratch
+
+/// One vector log's T17: at every seq, the fold one item at a time, which
+/// was asked for its due events at each seq and refused the item again,
+/// equals `as_of` that seq, and both list the same due events, byte for
+/// byte.
+fn incremental_equals_scratch(name: &str, items: &[LogItem]) {
+    let sh = shipped();
+    let log = fact_log(items);
+    let mut fold = State::new(sh);
+    for item in items {
+        fold.apply(item).unwrap();
+        let due_here = bytes(&due(&fold));
+        // The same item again is refused and changes nothing.
+        assert_eq!(
+            fold.apply(item).unwrap_err().error,
+            StateError::SeqOrder,
+            "{name} seq {}",
+            item.seq.0
+        );
+        let scratch = State::as_of(&log, item.seq, sh).unwrap();
+        assert!(fold == scratch, "{name} seq {}", item.seq.0);
+        assert_eq!(due_here, bytes(&due(&scratch)), "{name} seq {}", item.seq.0);
+    }
+}
+
+#[test]
+fn t17_incremental_equals_scratch_at_every_seq_of_every_session() {
+    let all = cases("sessions.json");
+    assert!(all.len() >= 25);
+    for case in &all {
+        incremental_equals_scratch(name(case), &log(case));
+    }
+}
+
+#[test]
+fn t17_incremental_equals_scratch_at_every_seq_of_every_random_log() {
+    let all = cases("random.json");
+    assert_eq!(all.len(), 10);
+    for case in &all {
+        incremental_equals_scratch(name(case), &log(case));
+    }
+}
+
+#[test]
+fn t17_a_refused_item_leaves_the_fold_of_the_log_without_it() {
+    let sh = shipped();
+    for case in &cases("refused.json") {
+        let name = name(case);
+        if case["input"].get("now").is_some() {
+            continue;
+        }
+        let items = log(case);
+        let (last, before) = items.split_last().unwrap();
+        let mut fold = State::new(sh);
+        for item in before {
+            fold.apply(item).unwrap();
+        }
+        assert!(fold.apply(last).is_err(), "{name}");
+        let without = State::as_of(&fact_log(before), fold.head(), sh).unwrap();
+        assert!(fold == without, "{name}");
+    }
+}
+
+#[test]
+fn t17_folds_differ_by_their_items_and_seams() {
+    let sh = shipped();
+    let items = log(&common::session("H1-spine"));
+    let at = |n: usize| State::as_of(&fact_log(&items), items[n].seq, sh).unwrap();
+    assert!(at(3) == at(3));
+    assert!(at(3) != at(4));
+    assert!(State::new(sh) == State::new(sh));
+    assert!(State::new(sh) != State::arranged(sh, Order::Reversed));
+    assert!(State::arranged(sh, Order::Seeded(1)) != State::arranged(sh, Order::Seeded(2)));
+    assert!(State::new(sh) != State::without(sh, pneuma_state::Counted::ALL[0]));
+    // The same items in a fold under another seam: equal views, unequal
+    // folds.
+    let mut arranged = State::arranged(sh, Order::Reversed);
+    for item in &items[..4] {
+        arranged.apply(item).unwrap();
+    }
+    assert_eq!(arranged.records(), at(3).records());
+    assert!(arranged != at(3));
+}
+
+// --- T18: a second due_events is empty
+
+/// The seqs, by log, where the events written at a seq leave more due:
+/// a link event of the first batch that regrades its pair.
+const SECOND_BATCH: [(&str, u64); 2] = [("H26-link-retired", 20), ("H27-joint-use", 13)];
+
+#[test]
+fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
+    let sh = shipped();
+    let mut seqs = 0;
+    let mut second_batches = Vec::new();
+    for (name, items) in every_log() {
+        let mut fold = State::new(sh);
+        for item in &items {
+            fold.apply(item).unwrap();
+            let now = fold.head_period().unwrap();
+            let first = due(&fold);
+            // The same seq, period and sets: the same events, byte for byte.
+            assert_eq!(bytes(&first), bytes(&due(&fold)), "{name}");
+            if first.is_empty() {
+                continue;
+            }
+            seqs += 1;
+            let here = format!("{name} seq {}", item.seq.0);
+            let mut pass = fold.clone();
+            let at = later(item.received_at);
+            let written = write(&mut pass, &first, at);
+            assert_eq!(pass.head_period(), Some(now), "{here}: one period");
+            // Written again, each is the log's already: a pass at the same
+            // seq, period and sets writes nothing new.
+            for w in &written {
+                let again = LogItem {
+                    seq: Seq(pass.head().0 + 1),
+                    ..w.clone()
+                };
+                let refusal = pass.clone().apply(&again).unwrap_err();
+                assert_eq!(refusal.error, StateError::BadRecord, "{here}");
+            }
+            let second = due(&pass);
+            if second.is_empty() {
+                continue;
+            }
+            // None of the first is due again; what is due is the lineage
+            // event of a record of a pair the first batch's link events
+            // named, which the link regraded.
+            let linked: BTreeSet<&str> = first
+                .iter()
+                .filter(|e| e.kind == Kind::Link)
+                .flat_map(|e| e.subject.key.split(','))
+                .collect();
+            for e in &second {
+                assert!(
+                    !first.iter().any(|f| f.kind == e.kind
+                        && f.subject == e.subject
+                        && inline(f) == inline(e)),
+                    "{here}: due again"
+                );
+                assert_eq!(e.kind, Kind::Grade, "{here}");
+                assert!(linked.contains(e.subject.key.as_str()), "{here}");
+            }
+            write(&mut pass, &second, later(at));
+            assert_eq!(pass.head_period(), Some(now), "{here}: one period");
+            assert!(due(&pass).is_empty(), "{here}: due after two batches");
+            second_batches.push((name.clone(), item.seq.0));
+        }
+    }
+    assert_eq!(seqs, 1237);
+    let want: Vec<(String, u64)> = SECOND_BATCH
+        .iter()
+        .map(|(n, s)| ((*n).to_string(), *s))
+        .collect();
+    assert_eq!(second_batches, want);
+}
+
+#[test]
+fn t18_due_events_at_another_period_are_refused() {
+    let sh = shipped();
+    let items = log(&common::session("H1-spine"));
+    let fold = State::as_of(&fact_log(&items), items[5].seq, sh).unwrap();
+    let now = fold.head_period().unwrap();
+    for other in [Period(now.0 - 1), Period(now.0 + 1)] {
+        assert_eq!(
+            fold.due_events(other).unwrap_err().error,
+            StateError::BadPeriod
+        );
+    }
+}
+
+// --- T19: shuffle of batch items at fixed seqs
+
+/// One vector log folded in log order and under `order`, which hands the
+/// shipped sets every batch's lists and members in another order: at every
+/// seq, the same views, states and due events, byte for byte.
+fn arranged_equals(name: &str, items: &[LogItem], order: Order) {
+    let sh = shipped();
+    let mut plain = State::new(sh);
+    let mut arranged = State::arranged(sh, order);
+    for item in items {
+        plain.apply(item).unwrap();
+        arranged.apply(item).unwrap();
+        let here = format!("{name} seq {} under {order:?}", item.seq.0);
+        assert_eq!(arranged.records(), plain.records(), "{here}");
+        assert_eq!(arranged.made(), plain.made(), "{here}");
+        assert_eq!(bytes(&due(&arranged)), bytes(&due(&plain)), "{here}");
+    }
+}
+
+fn shuffle(orders: &[Order]) {
+    for (name, items) in every_log() {
+        for order in orders {
+            arranged_equals(&name, &items, *order);
+        }
+    }
+}
+
+#[test]
+fn t19_every_batch_reversed_gives_the_same_fold() {
+    shuffle(&[Order::Reversed]);
+}
+
+#[test]
+fn t19_every_batch_in_seeded_orders_gives_the_same_fold() {
+    shuffle(&[Order::Seeded(1), Order::Seeded(2), Order::Seeded(3)]);
+}
+
+#[test]
+fn t19_more_seeded_orders_give_the_same_fold() {
+    shuffle(&[Order::Seeded(4), Order::Seeded(5), Order::Seeded(6)]);
+}
