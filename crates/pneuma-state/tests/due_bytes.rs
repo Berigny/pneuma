@@ -211,8 +211,10 @@ fn main() {
     let (a, b) = (a.join().unwrap(), b.join().unwrap());
     assert!(a == here, "first process: {}", first_difference(&here, &a));
     assert!(b == here, "second process: {}", first_difference(&here, &b));
+    // Every event the vectors list as due, each once: the contract's count
+    // (section 12.4, T24).
     let events = check_ids(&here);
-    assert!(events > 1000, "{events}");
+    assert_eq!(events, 1455);
     writeln!(
         stdout,
         "test {NAME} ... ok ({events} events, {} bytes, alike in three processes)\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n",
