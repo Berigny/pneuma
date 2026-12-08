@@ -480,6 +480,7 @@ dependencies = [
  "pneuma-decide",
  "pneuma-grade",
  "pneuma-profile",
+ "proptest",
  "serde_json",
  "thiserror",
 ]
