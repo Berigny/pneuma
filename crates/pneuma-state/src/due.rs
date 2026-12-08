@@ -330,10 +330,14 @@ impl State {
         let mut joint = Vec::new();
         for e in self.log.of(Kind::Act) {
             let i = e.inline();
-            let group: Vec<&str> = std::iter::once(e.subject())
-                .chain(texts(i, "with"))
-                .filter(|r| inside(r))
-                .collect();
+            // Each record once: an act whose `with` names its own subject
+            // names it once (reading 14).
+            let mut group: Vec<&str> = Vec::new();
+            for r in std::iter::once(e.subject()).chain(texts(i, "with")) {
+                if inside(r) && !group.contains(&r) {
+                    group.push(r);
+                }
+            }
             if text(i, "act") == Some("attach") && group.len() >= 2 {
                 joint.push(obj([("seq", n(e.seq)), ("records", strings(group))]));
             }

@@ -315,7 +315,7 @@ fn t20_each_event_the_fold_writes_replays_to_itself() {
             assert_eq!(got.finding, None, "{here}");
         }
     }
-    assert_eq!((grades, links, skipped), (226, 4, 4));
+    assert_eq!((grades, links, skipped), (230, 5, 5));
 }
 
 #[test]

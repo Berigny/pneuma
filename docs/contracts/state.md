@@ -183,7 +183,7 @@ Each carries `{event, counts, product, counted, capped, grade, ticks}`, the coun
 
 ### 7.3 Link events
 
-A pair is decided when its latest link event is `proposed`, or `confirmed` with a move of one of its records after it; both records must have a place. One links run decides them all ([decide.md](decide.md), 7.1): its records, the latest events of the pairs decided, the records' moves, the proposals, the verified uses between the records from every evidence batch, the person's attaches that name two of them or more as joint uses, and every taint event. A link event is due for each pair the run confirms, `because` the rules that confirmed it by reading 62's names, and for each moved pair it retires, `because` `moved`; a proposal the run leaves proposed or refuses has none (reading 26). Its stamp names the links set, the engine, and the held atom with its rules.
+A pair is decided when its latest link event is `proposed`, or `confirmed` with a move of one of its records after it; both records must have a place. One links run decides them all ([decide.md](decide.md), 7.1): its records, the latest events of the pairs decided, the records' moves, the proposals, the verified uses between the records from every evidence batch, the person's attaches that name two of them or more as joint uses, each record once (reading 14), and every taint event. A link event is due for each pair the run confirms, `because` the rules that confirmed it by reading 62's names, and for each moved pair it retires, `because` `moved`; a proposal the run leaves proposed or refuses has none (reading 26). Its stamp names the links set, the engine, and the held atom with its rules.
 
 ### 7.4 Tests
 
@@ -360,6 +360,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | H43 | A card, its chat's setting with capture off, then on | the card's session resolves only at the setting with capture on |
 | H44 | A turn whose `prompt` names a turn and `previous` a prompt, with every label but `turn-id` | no `prompt`, `previous-turn` or `turn-id`; intact 5 |
 | H45 | Another project's settings with capture off, before and after a turn | the turn's own project's setting counts |
+| H46 | The person attaches A with A itself, then a proposal of A and B, then attaches A with B | attach care to A; the first attach is no joint use, so the proposal stays proposed and nothing is due; then confirmed `joint-use` |
 | R1 | Seeded random log 1 (8.4) | the invariants of 8.2 at every seq |
 | R2 | Seeded random log 2 | likewise |
 | R3 | Seeded random log 3 | likewise |
@@ -465,7 +466,7 @@ F3.6 asks for zero unexplained mutants, over the code it adds. It ran `cargo mut
 11. **A copy's care.** [reason.md](reason.md), reading 58 leaves the care half of a paste to plain code. Reading: each paste or import in a record's copy group is the person's copy of it, on the paste's UTC day, so a capture gains care from its pastes and each paste from the others; the app's own captures are not copies.
 12. **The setting.** Reading: the scope's latest project setting before the record, if capture is on, is care for a capture or a model's record; a card's is the chat setting naming its session; a paste or import, the person's own copy, has none.
 13. **The next prompt.** Reading: one item at most, from a next-prompt event whose prompt's `origin` is `person`.
-14. **Opening and attaching.** [decide.md](decide.md), reading 30 splits reuse into opening and attaching. Reading: a reuse act counts as `open` on a day with no attach of the record, so one day's open and attach are one reuse; an act's `with` names records acted on together, each gaining the care, and an attach naming two records or more is a joint use.
+14. **Opening and attaching.** [decide.md](decide.md), reading 30 splits reuse into opening and attaching. Reading: a reuse act counts as `open` on a day with no attach of the record, so one day's open and attach are one reuse; an act's `with` names records acted on together, each gaining the care, and an attach naming two records or more is a joint use. An act names each record once, its subject and `with` together: an attach whose `with` names its own subject, which the profile allows, attaches that record alone and is no joint use, since the links set's builder refuses a joint use that names a record twice ([decide.md](decide.md), reading 59), and every links run of the log would refuse with it (H46).
 15. **A card's session resolves** when the log holds a chat setting with capture on naming it, at any seq up to the head; its previous turn, turn id and setting count from the later of the card's seq and that setting's.
 16. **A unique turn id.** Siblings are versions of one reply: one client, session and turn, one prompt. Reading: a turn id is unique while no turn with its client, session and turn names another prompt; a later such turn takes the item from all of them.
 17. **Links in force.** Reading: a pair's latest link event, whatever wrote it, is its state; `confirmed` gives each record one link item.

@@ -853,7 +853,12 @@ class State:
         joint = []
         for i in self._of("act"):
             inline = i.record["content"]["inline"]
-            group = [r for r in [i.record["subject"]["key"]] + inline["with"] if r in inside]
+            # Each record once: an act whose `with` names its own subject
+            # names it once (reading 14).
+            group = []
+            for r in [i.record["subject"]["key"]] + inline["with"]:
+                if r in inside and r not in group:
+                    group.append(r)
             if inline["act"] == "attach" and len(group) >= 2:
                 joint.append({"seq": _str(i.seq), "records": group})
         batch = {"read_seq": _str(self.head),

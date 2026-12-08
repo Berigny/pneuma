@@ -156,7 +156,11 @@ fn t17_folds_differ_by_their_items_and_seams() {
 
 /// The seqs, by log, where the events written at a seq leave more due:
 /// a link event of the first batch that regrades its pair.
-const SECOND_BATCH: [(&str, u64); 2] = [("H26-link-retired", 20), ("H27-joint-use", 13)];
+const SECOND_BATCH: [(&str, u64); 3] = [
+    ("H26-link-retired", 20),
+    ("H27-joint-use", 13),
+    ("H46-self-attach", 14),
+];
 
 #[test]
 fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
@@ -218,7 +222,7 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
             second_batches.push((name.clone(), item.seq.0));
         }
     }
-    assert_eq!(seqs, 1237);
+    assert_eq!(seqs, 1246);
     let want: Vec<(String, u64)> = SECOND_BATCH
         .iter()
         .map(|(n, s)| ((*n).to_string(), *s))

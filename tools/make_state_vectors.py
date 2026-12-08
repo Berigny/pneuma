@@ -1072,6 +1072,20 @@ def h45_other_scope(L):
     L.expect("T", care=("setting",))
 
 
+def h46_self_attach(L):
+    L.setting()
+    L.exchange("A", "s1")
+    L.exchange("B", "s2")
+    L.act("attach", "A", "A")
+    L.expect("A", care=("setting", "attach"))
+    L.propose("A", "B")
+    L.expect("A", links=())
+    L.expect_written()
+    L.act("attach", "A", "B")
+    L.expect("A", links=("B",), care=("setting", "attach"))
+    L.expect("B", links=("A",), care=("setting", "attach"))
+
+
 SCRIPTED = sorted(((name, fn) for name, fn in globals().items() if name[0] == "h" and name[1:].split("_")[0].isdigit()),
                   key=lambda x: int(x[0][1:].split("_")[0]))
 
