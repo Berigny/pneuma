@@ -74,7 +74,7 @@ fn check(case: &Value) {
 #[test]
 fn every_scripted_session_folds_to_its_steps() {
     let all = cases("sessions.json");
-    assert_eq!(all.len(), 47);
+    assert_eq!(all.len(), 48);
     for case in &all {
         check(case);
     }

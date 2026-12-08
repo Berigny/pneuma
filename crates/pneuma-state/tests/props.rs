@@ -224,7 +224,7 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
             second_batches.push((name.clone(), item.seq.0));
         }
     }
-    assert_eq!(seqs, 1292);
+    assert_eq!(seqs, 1325);
     let want: Vec<(String, u64)> = SECOND_BATCH
         .iter()
         .map(|(n, s)| ((*n).to_string(), *s))

@@ -1112,6 +1112,23 @@ def h47_demoted_twice(L):
     L.expect_wrote("E", "expired")
 
 
+def h48_disputed_then_quoted(L):
+    L.setting()
+    turns(L, "U1", "U2", "U3")
+    L.exchange("T", "s2")
+    L.exchange("T2", "s2", previous="T", closes="T")
+    maker(L, "N", "m1")
+    L.contradiction("X", "N", "T", "m1")
+    L.later(days=1)
+    L.act("copy", "N")
+    L.expect_made("X", "stands")
+    L.expect("T", counted="thin", grade="disputed", disputed=True)
+    L.exchange("Tq", "q1", uses=uses(("T", Q)))
+    L.expect_made("X", "stands")
+    L.expect("T", counted="established", grade="established", disputed=False)
+    L.expect_wrote("T", "restored")
+
+
 SCRIPTED = sorted(((name, fn) for name, fn in globals().items() if name[0] == "h" and name[1:].split("_")[0].isdigit()),
                   key=lambda x: int(x[0][1:].split("_")[0]))
 
