@@ -623,6 +623,78 @@ fn next_order(order: &mut [usize]) -> bool {
     true
 }
 
+/// `v` with every list and every object's members, at every depth, in
+/// the order the stream of `seed` gives.
+pub fn seeded(v: &Cer, seed: u64) -> Cer {
+    let mut v = v.clone();
+    all_mixed(&mut v, &mut Mix(seed));
+    v
+}
+
+fn all_mixed(v: &mut Cer, mix: &mut Mix) {
+    match v {
+        Cer::Array(items) => {
+            let order = mix.permutation(items.len());
+            let old = std::mem::take(items);
+            *items = order.iter().map(|&i| old[i].clone()).collect();
+            items.iter_mut().for_each(|i| all_mixed(i, mix));
+        }
+        Cer::Object(members) => {
+            let order = mix.permutation(members.len());
+            let old = std::mem::take(members);
+            *members = order.iter().map(|&i| old[i].clone()).collect();
+            members.iter_mut().for_each(|(_, m)| all_mixed(m, mix));
+        }
+        _ => {}
+    }
+}
+
+/// `v` with one list item or object member taken out, at any depth: the
+/// one at `at`, counted over every item and member in reading order and
+/// round again past the last; `v` as it is when it holds none.
+pub fn cut(v: &Cer, at: usize) -> Cer {
+    let mut places = Vec::new();
+    places_in(v, &mut Vec::new(), &mut places);
+    let mut v = v.clone();
+    let Some((path, i)) = places.get(at % places.len().max(1)) else {
+        return v;
+    };
+    let mut here = &mut v;
+    for &k in path {
+        here = match here {
+            Cer::Array(items) => &mut items[k],
+            Cer::Object(members) => &mut members[k].1,
+            _ => unreachable!(),
+        };
+    }
+    match here {
+        Cer::Array(items) => {
+            items.remove(*i);
+        }
+        Cer::Object(members) => {
+            members.remove(*i);
+        }
+        _ => unreachable!(),
+    }
+    v
+}
+
+/// Each list item and object member within `v`: the path of the list or
+/// object that holds it, and its index there, in reading order.
+fn places_in(v: &Cer, at: &mut Path, out: &mut Vec<(Path, usize)>) {
+    let inner: Vec<&Cer> = match v {
+        Cer::Array(items) => items.iter().collect(),
+        Cer::Object(members) => members.iter().map(|(_, m)| m).collect(),
+        _ => return,
+    };
+    for (i, m) in inner.into_iter().enumerate() {
+        out.push((at.clone(), i));
+        at.push(i);
+        places_in(m, at, out);
+        at.pop();
+    }
+}
+
 /// The splitmix64 stream, integers only.
 struct Mix(u64);
 

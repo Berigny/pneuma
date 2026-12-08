@@ -375,6 +375,7 @@ dependencies = [
  "pneuma-place",
  "pneuma-profile",
  "pneuma-rules",
+ "proptest",
  "serde_json",
  "thiserror",
 ]

@@ -17,9 +17,11 @@ pneuma-profile.workspace = true
 pneuma-rules.workspace = true
 thiserror.workspace = true
 
-# The tests read the vectors and compare each run and decision with them.
-# Not a normal dependency (foundation 3.2).
+# The tests read the vectors and compare each run and decision with them,
+# and generate inputs from them (foundation 2.5). Not normal dependencies
+# (foundation 3.2).
 [dev-dependencies]
+proptest.workspace = true
 serde_json.workspace = true
 
 [lints]
