@@ -1,6 +1,7 @@
 """The decide reference and generator (docs/contracts/decide.md)."""
 
 import copy
+import dataclasses
 import random
 import unittest
 from unittest import mock
@@ -1153,6 +1154,93 @@ class NearMissTest(unittest.TestCase):
             with self.subTest(edit):
                 self.assertEqual(self.refused_with("recall", self.changed("recall", "L1", edit)),
                                  [{"code": "bad-input", "where": "/records/0/path"}])
+
+
+def set_lists(rs):
+    """Each list the generator's set orders change, by a label no order
+    moves: the set's lists, and each list inside one of their items."""
+    out = {"enums": [n for n, _ in rs.enums], "params": [n for n, _ in rs.params],
+           "predicates": [p.name for p in rs.predicates], "rules": [r.id for r in rs.rules],
+           "overturns": [o.id for o in rs.overturns], "conflicts": [c.id for c in rs.conflicts],
+           "outranks": list(rs.outranks)}
+    out.update((f"enum {n}", list(v)) for n, v in rs.enums)
+    out.update((f"param {n}", list(v[2])) for n, v in rs.params if v[0] == "enum")
+    out.update((f"rule {r.id}", list(r.body)) for r in rs.rules)
+    out.update((f"overturn {o.id} targets", list(o.targets)) for o in rs.overturns)
+    out.update((f"overturn {o.id} body", list(o.body)) for o in rs.overturns)
+    return out
+
+
+def with_two_atoms(rs):
+    """No shipped overturn condition's body has two atoms; the set with its
+    first given a second, to be ordered only."""
+    if not rs.overturns:
+        return rs
+    first, *rest = rs.overturns
+    first = reason.Overturn(first.id, first.targets, first.body + (("shuffled", "?z"),))
+    return dataclasses.replace(rs, overturns=(first, *rest))
+
+
+class OrderHelpersTest(unittest.TestCase):
+    """The generator's orders are orders: each keeps every list's items and
+    moves each list of two or more out of its order."""
+
+    def test_the_at_once_orders_of_a_batch_move_every_list(self):
+        b = gen.batch([gen.person(P1, 5, R, "b3", "b2", "b4"), gen.person(P2, 9, R, "b2"),
+                       gen.model(MODEL1, 6, R2, "b4")], [gen.retract(10, P1), gen.retract(11, MODEL1)],
+                      records=[gen.record(R), gen.record(R2)], open_=["b7", "b2-s3"])
+        seen = []
+
+        def spy(again, cs, why_not):
+            seen.append(copy.deepcopy(again))
+            return "decided"
+
+        def kept(x):
+            # The batch with every list in one order: its items.
+            if isinstance(x, list):
+                return sorted((kept(y) for y in x), key=repr)
+            if isinstance(x, dict):
+                return {k: kept(v) for k, v in x.items()}
+            return x
+
+        def orders(x):
+            # Each list's order, by a label no order moves.
+            out = {"open": x["open"], "records": [r["id"] for r in x["records"]],
+                   "claims": [c["id"] for c in x["claims"]], "retractions": [r["seq"] for r in x["retractions"]]}
+            out.update((f"also of {c['id']}", c["also"]) for c in x["claims"])
+            return out
+
+        gen.batch_orders("orders", b, None, [], "decided", decide_fn=spy)
+        at_once = seen[-gen.AT_ONCE:]
+        for again in at_once:
+            self.assertEqual(kept(again), kept(b))
+        moved = [label for label, items in orders(b).items() if len(set(items)) > 1]
+        self.assertEqual(len(moved), 5)
+        for label in moved:
+            self.assertTrue(any(orders(again)[label] != orders(b)[label] for again in at_once), label)
+
+    def test_a_set_reversed_and_shuffled(self):
+        rng = random.Random("orders")
+        kinds = set()
+        for name in decide.SETS:
+            rs = with_two_atoms(decide.load(name))
+            before = set_lists(rs)
+            again = gen.reversed_set(rs)
+            self.assertEqual(reason.digest(again), reason.digest(rs), name)
+            self.assertEqual(set_lists(again), {k: v[::-1] for k, v in before.items()}, name)
+            shuffled = [gen.shuffled_set(rs, rng) for _ in range(8)]
+            for again in shuffled:
+                self.assertEqual(reason.digest(again), reason.digest(rs), name)
+                got = set_lists(again)
+                self.assertEqual(got.keys(), before.keys(), name)
+                for label, items in before.items():
+                    self.assertEqual(sorted(map(repr, got[label])), sorted(map(repr, items)), (name, label))
+            for label, items in before.items():
+                if len(set(map(repr, items))) > 1:
+                    kinds.add(label.split(" ")[0] + (" " + label.split(" ")[-1] if " " in label else ""))
+                    self.assertTrue(any(set_lists(x)[label] != items for x in shuffled), (name, label))
+        self.assertTrue({"enums", "params", "predicates", "rules", "overturns", "conflicts", "outranks",
+                         "overturn targets", "overturn body"} <= kinds, kinds)
 
 
 class GeneratorTest(unittest.TestCase):

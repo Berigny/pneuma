@@ -651,8 +651,9 @@ def reversed_set(rs):
     def rv(items):
         return tuple(reversed(tuple(items)))
 
+    params = [(n, v if v[0] != "enum" else ("enum", v[1], rv(v[2]))) for n, v in rs.params]
     return reason.RuleSet(
-        rs.id, rs.engine, rv((n, rv(v)) for n, v in rs.enums), rv(rs.params), rv(rs.predicates),
+        rs.id, rs.engine, rv((n, rv(v)) for n, v in rs.enums), rv(params), rv(rs.predicates),
         rv(reason.Rule(r.id, r.kind, r.head, rv(r.body)) for r in rs.rules),
         rv(reason.Overturn(o.id, rv(o.targets), rv(o.body)) for o in rs.overturns),
         rv(rs.conflicts), rv(rs.outranks), rs.limits)

@@ -669,6 +669,126 @@ fn every_list_shuffled_at_once() {
     }
 }
 
+/// Each list `shuffle_every_list` orders, by a label that no order moves,
+/// with its items as text: the set's lists, each list inside one of their
+/// items, and the facts.
+fn lists_of(s: &Spec, facts: &[Atom]) -> BTreeMap<String, Vec<String>> {
+    fn texts<T: std::fmt::Debug>(items: impl IntoIterator<Item = T>) -> Vec<String> {
+        items.into_iter().map(|x| format!("{x:?}")).collect()
+    }
+    let mut out = BTreeMap::new();
+    out.insert("enums".to_string(), texts(s.enums.iter().map(|(n, _)| n)));
+    for (n, values) in &s.enums {
+        out.insert(format!("enum {n}"), texts(values));
+    }
+    out.insert(
+        "params".to_string(),
+        texts(s.params.iter().map(|(n, _, _)| n)),
+    );
+    for (n, _, values) in &s.params {
+        out.insert(format!("param {n}"), texts(values));
+    }
+    out.insert(
+        "predicates".to_string(),
+        texts(s.predicates.iter().map(|p| &p.name)),
+    );
+    out.insert(
+        "rules".to_string(),
+        texts(s.rules.iter().map(|(r, _)| &r.id)),
+    );
+    for (r, body) in &s.rules {
+        out.insert(format!("rule {}", r.id), texts(body));
+    }
+    out.insert(
+        "overturns".to_string(),
+        texts(s.overturns.iter().map(|(o, _, _)| &o.id)),
+    );
+    for (o, targets, body) in &s.overturns {
+        out.insert(format!("overturn {} targets", o.id), texts(targets));
+        out.insert(format!("overturn {} body", o.id), texts(body));
+    }
+    out.insert(
+        "conflicts".to_string(),
+        texts(s.conflicts.iter().map(|c| &c.id)),
+    );
+    out.insert("outranks".to_string(), texts(&s.outranks));
+    out.insert("facts".to_string(), texts(facts));
+    out
+}
+
+/// The at-once orders above are orders: over its `AT_ONCE` seeds,
+/// `shuffle_every_list` keeps each list's items and moves each list of two
+/// or more of some shipped set, or of a case's facts, out of its order.
+#[test]
+fn the_at_once_shuffle_moves_every_list_and_keeps_its_items() {
+    let mut moved: BTreeMap<String, bool> = BTreeMap::new();
+    for name in SETS {
+        let rs = load(name);
+        let mut spec = Spec::of(&rs, rs.limits());
+        // No shipped overturn condition's body has two atoms, so each set's
+        // first is given a second; the spec is only shuffled, never compiled.
+        if let Some((_, _, body)) = spec.overturns.first_mut() {
+            body.push(Atom::new(["shuffled", "?z"]));
+        }
+        let facts = if name == "decay" {
+            Vec::new()
+        } else {
+            cases(name)
+                .into_iter()
+                .map(|c| c.facts)
+                .max_by_key(Vec::len)
+                .unwrap()
+        };
+        let before = lists_of(&spec, &facts);
+        let mut stream = Stream::new(&format!("{name}-moved"));
+        for _ in 0..AT_ONCE {
+            let mut s = spec.clone();
+            let mut f = facts.clone();
+            shuffle_every_list(&mut stream, &mut s, &mut f);
+            let after = lists_of(&s, &f);
+            assert_eq!(
+                after.keys().collect::<Vec<_>>(),
+                before.keys().collect::<Vec<_>>(),
+                "{name}"
+            );
+            for (label, items) in &before {
+                let mut want = items.clone();
+                let mut got = after[label].clone();
+                want.sort();
+                got.sort();
+                assert_eq!(got, want, "{name} {label} keeps its items");
+                if want.windows(2).any(|w| w[0] != w[1]) {
+                    *moved.entry(format!("{name} {label}")).or_default() |= after[label] != *items;
+                }
+            }
+        }
+    }
+    let kept: Vec<_> = moved.iter().filter(|(_, m)| !**m).map(|(l, _)| l).collect();
+    assert!(kept.is_empty(), "never moved: {kept:?}");
+    // Each kind of list has two or more items in some set, so none goes
+    // unchecked.
+    for kind in [
+        " enums",
+        " enum ",
+        " params",
+        " param ",
+        " predicates",
+        " rules",
+        " rule ",
+        " overturns",
+        " targets",
+        " body",
+        " conflicts",
+        " outranks",
+        " facts",
+    ] {
+        assert!(
+            moved.keys().any(|l| l.contains(kind)),
+            "no list{kind} of two or more"
+        );
+    }
+}
+
 /// A set's predicates as (name, argument kinds, origin, model-writable,
 /// counted).
 type Row = (String, Vec<String>, &'static str, bool, bool);
