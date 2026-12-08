@@ -330,6 +330,12 @@ fn s11_unclosed_runs_and_fences_are_scanned() {
     assert_eq!(scan("a.md", &format!("A `x/\n{t} y`.\n")), [t.as_str()]);
     assert_eq!(scan("a.md", &format!("`x/a` {t} `y/b`\n")), [t.as_str()]);
     assert_eq!(scan("a.md", &format!("``` {t} ``\n")), [t.as_str()]);
+    // A run of two backticks is one run of length two: text between two
+    // such spans is text, whatever names a file beside it.
+    assert_eq!(
+        scan("a.md", &format!("``x`` {t} a/b ``y``\n")),
+        [t.as_str()]
+    );
     // A blanked span keeps its bytes, so a later line is still its own.
     let wide = format!("See `\u{e9}/\u{e9}\u{e9}`.\n{t} here.\n");
     let found = leak(config(), "a.md", wide.as_bytes()).findings;
