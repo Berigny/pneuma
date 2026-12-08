@@ -24,4 +24,4 @@ The codes-and-walks spike ([docs/spikes/codes-and-walks.md](docs/spikes/codes-an
 
 ## Licence
 
-Not chosen yet.
+Apache-2.0: see [LICENSE](LICENSE). The owner chose it on 2026-12-07 ([docs/decisions.md](docs/decisions.md)). CER, which pneuma builds on, is Apache-2.0 as well. Any binary pneuma ships carries CER's `LICENSE` and `NOTICE` and the licence notices of every other dependency ([docs/foundation.md](docs/foundation.md), sections 4.3 and 11).

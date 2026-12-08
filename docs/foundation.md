@@ -810,7 +810,7 @@ Changes to the root `Cargo.toml`:
 - `resolver = "3"` (now `"2"`, `Cargo.toml:2`). Resolver 2 ignores `rust-version` when it picks versions: in a scratch test it locked `proptest` 1.12.0, which needs Rust 1.88, under `rust-version = "1.75"`. Resolver 3 respects it, and works with edition 2021.
 - `rust-version = "1.89"` stays (`Cargo.toml:13`). It is forced by `rusqlite` 0.43, which CER's `evidence-store` uses. The whole dependency set below passes `cargo +1.89.0 check --workspace --all-targets --locked`.
 - `edition = "2021"` and `publish = false` stay (`Cargo.toml:12`, `:14`).
-- `license` waits for the owner (README: "Not chosen yet", `README.md:23-25`); section 12, question 1.
+- `license = "Apache-2.0"` in `[workspace.package]`, and `license.workspace = true` in every crate: the owner's answer to section 12, question 1, on 2026-12-07. The repository's `LICENSE` holds the text, and `pneuma-scan deps` fails a crate whose licence is anything else (`docs/contracts/scan.md`, section 9.2).
 - The dev-profile `opt-level = 3` for CER's arithmetic and SHA-256 stays (`Cargo.toml:35-42`); `chacha20poly1305` joins it if vault tests are slow in debug.
 - `Cargo.lock` stays committed, and every cargo step in CI uses `--locked`.
 
@@ -873,7 +873,7 @@ All resolve together with CER at the pinned commit and compile on 1.89. `x25519-
 - `rusqlite` directly, outside one test: pneuma owns no SQLite file. The one dev-dependency, and any later use, must be exactly CER's `0.43` with `bundled`, because `libsqlite3-sys` declares `links = "sqlite3"` and two versions cannot coexist.
 - A logging crate: run reports and error events are the record. Logging arrives with the app binary, with its content canary.
 
-CER's `LICENSE` and `NOTICE` ship with any binary pneuma builds.
+CER's `LICENSE` and `NOTICE` ship with any binary pneuma builds, with every other dependency's licence notice (section 11).
 
 ### 4.4 Supply chain: `deny.toml`
 
@@ -889,7 +889,7 @@ yanked = "deny"
 allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "Unicode-3.0"]
 confidence-threshold = 0.93
 [licenses.private]
-ignore = true
+ignore = false
 
 [bans]
 multiple-versions = "warn"
@@ -909,7 +909,7 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = ["https://github.com/Berigny/CER_CENTR"]
 ```
 
-On a copy of the repository with these dependencies, `cargo deny check` reports advisories, bans, licences and sources all ok, with one duplicate-version warning (`syn` 2 and 3).
+On a copy of the repository with these dependencies, `cargo deny check` reports advisories, bans, licences and sources all ok, with one duplicate-version warning (`syn` 2 and 3). Since the owner chose Apache-2.0 (section 12, question 1), `[licenses.private]` no longer skips the workspace's own crates, so a crate without a licence field fails the licence check; one with another allowed licence passes it, and `pneuma-scan deps` catches that (section 4.1).
 
 ### 4.5 CI
 
@@ -1531,9 +1531,9 @@ Lines include doc comments, as the spike's 2,264 source lines do. The spike came
 
 ## 12. Open questions for the owner
 
-Each has a recommended default, taken unless the owner says otherwise before the step named. Readings taken by this plan are among them.
+Each has a recommended default, taken unless the owner says otherwise before the step named. Readings taken by this plan are among them. The owner has answered question 1 and question 5's sixth reading, both with the default (`docs/decisions.md`, 2026-12-07).
 
-1. **Licence** (before F0.1). The README says "Not chosen yet" (`README.md:23-25`). *Default: Apache-2.0*, as CER uses; it fits every dependency's licence and grants patents. Ship CER's `LICENSE` and `NOTICE`.
+1. **Licence** (before F0.1). *Default: Apache-2.0*, as CER uses; it fits every dependency's licence and grants patents. Ship CER's `LICENSE` and `NOTICE`. *The owner's decision, 2026-12-07: Apache-2.0.*
 2. **Record kinds and field names** (frozen at gate D). *Default:* the 22 kinds of section 3.3, one `schema.ref` and lane per kind, `@1` versions, ASCII-only profile data, decimal strings for every number.
 3. **Rule-set versions** (F1.5). *Default:* start at `/0`, as `pneuma/0` and `pneuma-reason/0` do. The decay windows live in a parameters-only `pneuma-rules-decay/0`, whose hash keys every age event.
 4. **A cited record later erased** (gate B). *Default:* items counted while it verified stay counted; the verifier lists it as erased; a recount after erasure adds no new item from it. Events about it stay, with ids only, and the tombstone lists them.
@@ -1543,7 +1543,7 @@ Each has a recommended default, taken unless the owner says otherwise before the
    3. Ticks only grow; Durable ignores them; a Durable record demoted with 3 ticks already is out at once.
    4. A day is `received_at` seconds divided by 86,400, in UTC; "once per record per day" uses it.
    5. Events use the period of their read seq; live recall uses the caller's clock; the verifier uses the period of the seq it checks.
-   6. The cap applies before the mark, so a capped Thin record can be marked Disputed.
+   6. The cap applies before the mark, so a capped Thin record can be marked Disputed. *The owner's decision, 2026-12-07: this reading.*
    7. The linked count is not capped at 16.
    8. Intact is 0, 4, 5 or 6: a failed object, hash, decryption or schema check sets it to 0, and none of the four can be "missing".
 6. **Rule-engine semantics** (F1.1a). *Default:* team outranking; ambiguity blocking with a readable `undecided`; outranking completed transitively by the engine; no negation and no recursion; no arithmetic beyond comparing a count with a parameter.

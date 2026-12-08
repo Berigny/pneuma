@@ -139,10 +139,11 @@ impl Fixture {
     }
 }
 
-/// A crate's manifest.
+/// A crate's manifest, under the repository's licence (scan contract,
+/// section 9.2).
 fn package(name: &str, version: &str, sections: &str) -> String {
     format!(
-        "[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2021\"\npublish = false\n\n{sections}\n"
+        "[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2021\"\npublish = false\nlicense = \"Apache-2.0\"\n\n{sections}\n"
     )
 }
 

@@ -1,6 +1,8 @@
 # Supply-chain policy (foundation 4.4), checked by `cargo deny check` in CI's
-# deny job. The workspace's own crates are unpublished and have no licence
-# field yet, so [licenses.private] skips them.
+# deny job. The workspace's own crates are unpublished but each declares
+# Apache-2.0 (the owner's choice, docs/decisions.md 2026-12-07), so the licence
+# check covers them too: [licenses.private] does not skip them, and a crate
+# without a licence field fails.
 
 [graph]
 targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu"]
@@ -14,7 +16,7 @@ allow = ["Apache-2.0", "MIT", "BSD-3-Clause", "Unicode-3.0"]
 confidence-threshold = 0.93
 
 [licenses.private]
-ignore = true
+ignore = false
 
 [bans]
 multiple-versions = "warn"

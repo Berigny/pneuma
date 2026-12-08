@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 
 # evidence-core is in this crate's tree through the profile already; it is
 # named for the batches' JSON values and the rule-set record's content

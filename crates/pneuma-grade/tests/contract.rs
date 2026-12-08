@@ -372,8 +372,8 @@ fn section_4_4_lists_exactly_the_cases_a_stricter_reading_changes() {
     assert_eq!(listed, changed);
     // DSS's case at test_soil_grade.py:160-162, levels (1, 1, 1) capped and
     // contradicted, is Thin when the cap wins, as in DSS, and Disputed when
-    // the mark reads the lowest level; under the default it is the vectors'
-    // grade, checked above, whichever form the default takes.
+    // the mark reads the lowest level; under reading 6, the owner's choice,
+    // it is the vectors' grade, checked above.
     let dss = case_named("final.json", "T22-capped-thin-marked");
     assert_eq!(under(&dss, Reading::CapWins), "thin");
     assert_eq!(under(&dss, Reading::LowestLevel), "disputed");
