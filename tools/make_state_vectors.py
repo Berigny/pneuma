@@ -4,8 +4,9 @@
 The contract is the source; tools/ref/state.py is its reference in Python,
 standard library only. Each vector is a log, written here as the app's one
 writer would write it: capture batches, the person's and a model's acts,
-and after each batch the events the fold lists as due, in batches of their
-own, until none is due. Before anything is written this script asserts, for
+and after each batch the events the fold lists as due, in a write batch of
+their own with any that their own link events make due, until none is
+due. Before anything is written this script asserts, for
 every scripted session, the counts, grades, places, standing and due events
 the contract's table names at the seqs it names; for every log, scripted or
 seeded at random, at every seq: that each view's grades follow from its
@@ -162,14 +163,19 @@ class Log:
                            "due": state.seal_all(due)})
 
     def settle(self):
-        """Write the due events, a batch at a time, until none is due."""
+        """Write the due events in one write batch of their own: those due
+        after the batch, then those due once they are folded, which only a
+        link event of the batch's own makes, each read at the item before
+        it, until none is due. A relink and its recount are one batch
+        (question 19's default; reading 40)."""
         names = []
-        for _ in range(4):
+        for n in range(4):
             due = self.state.due_events(self.state.head_period())
             if not due:
                 self.written.append(names)
                 return
-            self.secs += 1
+            if n == 0:
+                self.secs += 1
             for e in due:
                 inline = e["content"]["inline"]
                 names.append((self.label(e["subject"]["key"]), inline.get("event") or inline["state"]))

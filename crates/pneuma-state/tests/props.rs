@@ -216,9 +216,11 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
                 assert_eq!(e.kind, Kind::Grade, "{here}");
                 assert!(linked.contains(e.subject.key.as_str()), "{here}");
             }
-            write(&mut pass, &second, later(at));
+            // Written in the same write batch, as the writer writes a relink
+            // and its recount, they leave none due.
+            write(&mut pass, &second, at);
             assert_eq!(pass.head_period(), Some(now), "{here}: one period");
-            assert!(due(&pass).is_empty(), "{here}: due after two batches");
+            assert!(due(&pass).is_empty(), "{here}: due after the recount");
             second_batches.push((name.clone(), item.seq.0));
         }
     }
