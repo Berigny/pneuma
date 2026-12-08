@@ -538,7 +538,8 @@ fn refused_with(set: &str, batch: &Value) -> Value {
 /// a pair or trio under a mode may be listed open, and a mode or the core
 /// may not; in W1, care counts of 2^32 - 1 in all are one count, and one
 /// more is not; in L1, a turn must name its path, and one on no known path
-/// may still say whether it was matched.
+/// may still say whether it was matched; and in P1, V1, W1, N1 and
+/// L4-durable, a seq, period or tick count of 2^53 - 1 is read.
 #[test]
 fn d28_near_misses_are_decided_as_the_reference_decides_them() {
     let no_record = json!([
@@ -615,6 +616,40 @@ fn d28_near_misses_are_decided_as_the_reference_decides_them() {
             json!([{"code": "bad-input", "where": "/records/0/path"}]),
             "{batch}"
         );
+    }
+    // A seq, period or tick count of 2^53 - 1 is read, as the cases of
+    // 2^53 are refused (reading 72): each builder's batch with its read seq
+    // and its last seq there, and L4-durable's `now`, write period and
+    // ticks there too, decides as the case does, read at that seq.
+    let most = json!("9007199254740991");
+    for (set, name, at) in [
+        ("place", "P1", &["/claims/0/seq"][..]),
+        ("evidence", "V1", &["/records/0/seq"]),
+        ("standing", "W1", &["/records/1/seq"]),
+        ("links", "N1", &["/records/1/seq"]),
+        (
+            "recall",
+            "L4-durable",
+            &[
+                "/records/0/seq",
+                "/now",
+                "/records/0/written",
+                "/records/0/ticks",
+            ],
+        ),
+    ] {
+        let want = through(set, &changed(set, name, |_| {})).unwrap();
+        let batch = changed(set, name, |b| {
+            b["read_seq"] = most.clone();
+            for p in at {
+                *b.pointer_mut(p).unwrap() = most.clone();
+            }
+        });
+        let Ok(got) = through(set, &batch) else {
+            panic!("{name}: 2^53 - 1 is refused");
+        };
+        assert_eq!(got.decision, want.decision, "{name}");
+        assert_eq!(got.read, Seq(9_007_199_254_740_991), "{name}");
     }
 }
 

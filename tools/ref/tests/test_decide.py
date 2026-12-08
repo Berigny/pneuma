@@ -1092,8 +1092,10 @@ class NearMissTest(unittest.TestCase):
     them in tests/vectors.rs: each changes one case's batch a step past, or
     a step short of, a bound its reader checks."""
 
-    TABLES = {"place": gen.CASES, "standing": gen.STANDING_CASES, "recall": gen.RECALL_CASES}
-    DECIDE = {"place": decide.decide_place, "standing": decide.decide_standing, "recall": decide.decide_recall}
+    TABLES = {"place": gen.CASES, "evidence": gen.EVIDENCE_CASES, "standing": gen.STANDING_CASES,
+              "recall": gen.RECALL_CASES, "links": gen.LINKS_CASES}
+    DECIDE = {"place": decide.decide_place, "evidence": decide.decide_evidence, "standing": decide.decide_standing,
+              "recall": decide.decide_recall, "links": decide.decide_links}
 
     def changed(self, kind, name, edit):
         [batch] = [c[2] for c in self.TABLES[kind] if c[0] == name]
@@ -1146,6 +1148,26 @@ class NearMissTest(unittest.TestCase):
         decide.decide_standing(care("4294967295", "0"))
         self.assertEqual(self.refused_with("standing", care("4294967294", "2")),
                          [{"code": "bad-input", "where": "/records/0/counts"}])
+
+    def test_a_seq_period_or_tick_count_of_two_to_the_53_less_one(self):
+        most = str(2 ** 53 - 1)
+        for kind, name, at in (("place", "P1", (("claims", 0, "seq"),)),
+                               ("evidence", "V1", (("records", 0, "seq"),)),
+                               ("standing", "W1", (("records", 1, "seq"),)),
+                               ("links", "N1", (("records", 1, "seq"),)),
+                               ("recall", "L4-durable", (("records", 0, "seq"), ("now",), ("records", 0, "written"),
+                                                         ("records", 0, "ticks")))):
+            def edit(b):
+                b["read_seq"] = most
+                for path in at:
+                    *inside, last = path
+                    target = b
+                    for step in inside:
+                        target = target[step]
+                    target[last] = most
+            with self.subTest(name):
+                want = self.DECIDE[kind](self.changed(kind, name, lambda b: None))["decision"]
+                self.assertEqual(self.DECIDE[kind](self.changed(kind, name, edit))["decision"], want)
 
     def test_a_turn_names_a_known_path(self):
         def other_path(b):

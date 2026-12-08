@@ -1293,6 +1293,13 @@ old = '("read", Data::decimal(read.0)),'
 new = '("read", Data::decimal(read.0 + 1)),'
 test = { package = "pneuma-decide", target = "shipped", name = "d36_each_rule_set_record_seals_to_the_profiles_bytes" }
 
+[[mutant]]
+name = "decide: a decimal of 16 digits is out of range before it is read"
+file = "crates/pneuma-decide/src/read.rs"
+old = "const SAFE_DIGITS: usize = 16;"
+new = "const SAFE_DIGITS: usize = 15;"
+test = { package = "pneuma-decide", target = "vectors", name = "d28_near_misses_are_decided_as_the_reference_decides_them" }
+
 # The fold in Rust (docs/contracts/state.md, "Mutants"): each changes a
 # table, a reading or a stamp of pneuma-state that cargo-mutants does not
 # change, against the crate's vector tests.
