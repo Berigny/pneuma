@@ -1,0 +1,137 @@
+; PNEUMA-EPIC-06
+; Decisions, the state fold and replay, milestone F3, steps F3.4, F3.5a, F3.5b and F3.6.
+; In progress: F3.4 to F3.5b are committed in this worktree and F3.6 on the local main,
+; none pushed. Complete nothing here until F3 is pushed, CI on GitHub is green
+; and the milestone review is recorded.
+; Assert epic-03-handoff-accepted and epic-05-handoff-accepted after accepting
+; E03-T99 and E05-T99 and linking their Results.
+; Root tasks: decide-crate and state-reference-fold, with their no-deps facts given below.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-06-01-reviewed and claim-06-02-reviewed when the checks support them.
+; Assert grade-replay-unproven or shipped-hash-unproven only if that overturn
+; condition is shown. Record claim-06-01-remediation-verified or
+; claim-06-02-remediation-verified only after the reviewer checks the fix.
+; The successor plan (epic 07) asserts epic-06-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-06")
+  (title "Decisions, the state fold and replay")
+  (description "Build pneuma-decide over the six shipped sets, then the pneuma-state fold and its replay. F3.4 to F3.5b are committed locally and F3.6 is on the local main, none pushed, with CI and the F3 milestone review pending.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-06-decide-and-state/epic-06.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-decide-crate)
+(given no-deps-state-reference-fold)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-03-handoff-accepted agent-reviewer-available (not epic-03-handoff-accepted))
+(normally r-pending-epic-05-handoff-accepted agent-reviewer-available (not epic-05-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-06-01-reviewed agent-reviewer-available (not claim-06-01-reviewed))
+(normally r-pending-grade-replay-unproven agent-reviewer-available (not grade-replay-unproven))
+(normally r-pending-claim-06-01-remediation-verified agent-reviewer-available (not claim-06-01-remediation-verified))
+(normally r-pending-claim-06-02-reviewed agent-reviewer-available (not claim-06-02-reviewed))
+(normally r-pending-shipped-hash-unproven agent-reviewer-available (not shipped-hash-unproven))
+(normally r-pending-claim-06-02-remediation-verified agent-reviewer-available (not claim-06-02-remediation-verified))
+
+(given task-decide-crate)
+(meta task-decide-crate
+  (description "E06-T01 F3.4 pneuma-decide crate: fact inputs, Decision API and shipped sets")
+  (acceptance "Rust agrees on every named case. Each shipped hash equals CER's canon::digest. A changed rule file refuses to load. pneuma-scan rules runs in CI. Hand mutants fail. Zero unexplained mutants."))
+(normally r-ready-decide-crate
+  (and task-decide-crate epic-03-handoff-accepted epic-05-handoff-accepted no-deps-decide-crate)
+  ready-decide-crate)
+(normally r-assign-decide-crate-engineer
+  (and ready-decide-crate agent-engineer-available)
+  assign-to-decide-crate-engineer)
+
+(given task-state-reference-fold)
+(meta task-state-reference-fold
+  (description "E06-T02 F3.5a State reference fold and vectors")
+  (acceptance "The generator asserts per-seq counts, grades, places, standing and due events over 25 or more scripted sessions and seeded random logs before writing. --check passes."))
+(normally r-ready-state-reference-fold
+  (and task-state-reference-fold epic-03-handoff-accepted epic-05-handoff-accepted no-deps-state-reference-fold)
+  ready-state-reference-fold)
+(normally r-assign-state-reference-fold-engineer
+  (and ready-state-reference-fold agent-engineer-available)
+  assign-to-state-reference-fold-engineer)
+
+(given task-state-fold)
+(meta task-state-fold
+  (description "E06-T03 F3.5b pneuma-state fold")
+  (acceptance "Per-seq counts, grades, places, standing and due events equal Python's for every vector log."))
+(normally r-ready-state-fold
+  (and task-state-fold epic-03-handoff-accepted completed-state-reference-fold completed-decide-crate)
+  ready-state-fold)
+(normally r-assign-state-fold-engineer
+  (and ready-state-fold agent-engineer-available)
+  assign-to-state-fold-engineer)
+
+(given task-state-replay)
+(meta task-state-replay
+  (description "E06-T04 F3.6 pneuma-state replay and properties")
+  (acceptance "Incremental equals scratch at every seq. A second due_events is empty. Events are byte-identical across processes. Shuffle passes. verify_written finds exactly the planted errors. Zero unexplained mutants."))
+(normally r-ready-state-replay
+  (and task-state-replay epic-03-handoff-accepted completed-state-fold)
+  ready-state-replay)
+(normally r-assign-state-replay-engineer
+  (and ready-state-replay agent-engineer-available)
+  assign-to-state-replay-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E06-T99 Finalise and hand off")
+  (acceptance "pneuma-decide loads only shipped sets whose hashes equal CER's canon::digest, and the state fold replays: incremental equals scratch at every seq and a re-run writes nothing new. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-03-handoff-accepted epic-05-handoff-accepted completed-state-replay)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-03-handoff-accepted epic-05-handoff-accepted completed-decide-crate completed-state-reference-fold completed-state-fold completed-state-replay completed-finalise contract-rules-hold review-evidence-recorded claim-06-01-cleared claim-06-02-cleared)
+  epic-06-closure-ready)
+(meta r-closure
+  (description "Epic 06 closes when F3.4 to F3.6, the review facts and the two claims hold")
+  (justification "docs/foundation.md 7.1 milestone F3 and 7.3 risk 2, retired in F3.5a, F3.5b and F3.6"))
+
+(normally r-claim-06-01-reviewed
+  (and claim-06-01-reviewed)
+  claim-06-01-cleared)
+(normally d-grade-replay-unproven
+  (and grade-replay-unproven)
+  (not claim-06-01-cleared))
+(meta d-grade-replay-unproven
+  (description "A written grade differs from a recomputed one, or a second due_events is not empty.")
+  (justification "Risk 2 of docs/foundation.md 7.3, retired in F3.5a, F3.5b and F3.6. Restates F3.6 acceptance"))
+(normally r-claim-06-01-remediated
+  (and claim-06-01-reviewed claim-06-01-remediation-verified)
+  claim-06-01-cleared)
+(prefer d-grade-replay-unproven r-claim-06-01-reviewed)
+(prefer r-claim-06-01-remediated d-grade-replay-unproven)
+
+(normally r-claim-06-02-reviewed
+  (and claim-06-02-reviewed)
+  claim-06-02-cleared)
+(normally d-shipped-hash-unproven
+  (and shipped-hash-unproven)
+  (not claim-06-02-cleared))
+(meta d-shipped-hash-unproven
+  (description "A changed rule file loads, or a shipped hash differs from CER's canon::digest.")
+  (justification "Foundation 3.3 and step F3.4 acceptance. Each shipped hash is compared with the digest of the pinned CER"))
+(normally r-claim-06-02-remediated
+  (and claim-06-02-reviewed claim-06-02-remediation-verified)
+  claim-06-02-cleared)
+(prefer d-shipped-hash-unproven r-claim-06-02-reviewed)
+(prefer r-claim-06-02-remediated d-shipped-hash-unproven)

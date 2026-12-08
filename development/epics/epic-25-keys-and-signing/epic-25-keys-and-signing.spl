@@ -1,0 +1,115 @@
+; PNEUMA-EPIC-25
+; Keys, lock and signing, first slice. Planned: no task has started.
+; Assert epic-23-handoff-accepted after accepting E23-T99, and epic-22-handoff-accepted
+; after accepting E22-T99. keychain-store is the root task, with no-deps-keychain-store.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded
+; and claim-25-01-reviewed when the checks support them.
+; Assert recovery-key-unproven only if that overturn condition is shown, and record
+; claim-25-01-remediation-verified only after the reviewer checks the fix.
+; The successor plan (epic 29) asserts epic-25-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-25")
+  (title "Keys, lock and signing")
+  (description "Keep the vault key and signer in the macOS Keychain, add the optional Touch ID or device-password lock, place the recovery key with its screens, and sign the binary. Planned: the first slice has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-25-keys-and-signing/epic-25.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-keychain-store)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-23-handoff-accepted agent-reviewer-available (not epic-23-handoff-accepted))
+(normally r-pending-epic-22-handoff-accepted agent-reviewer-available (not epic-22-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-25-01-reviewed agent-reviewer-available (not claim-25-01-reviewed))
+(normally r-pending-recovery-key-unproven agent-reviewer-available (not recovery-key-unproven))
+(normally r-pending-claim-25-01-remediation-verified agent-reviewer-available (not claim-25-01-remediation-verified))
+
+(given task-keychain-store)
+(meta task-keychain-store
+  (description "E25-T01 Keep the vault key in the keychain")
+  (acceptance "The vault key and signer live in the macOS Keychain (security-framework 3.7) behind the KeyStore and Signer seams, and checkpoints are signed with it."))
+(normally r-ready-keychain-store
+  (and task-keychain-store epic-23-handoff-accepted no-deps-keychain-store)
+  ready-keychain-store)
+(normally r-assign-keychain-store-engineer
+  (and ready-keychain-store agent-engineer-available)
+  assign-to-keychain-store-engineer)
+
+(given task-device-lock)
+(meta task-device-lock
+  (description "E25-T02 Add the optional Touch ID or device-password lock")
+  (acceptance "When the person turns the lock on, the keychain's access flags ask for Touch ID or the device password before the vault key is used."))
+(normally r-ready-device-lock
+  (and task-device-lock epic-23-handoff-accepted completed-keychain-store)
+  ready-device-lock)
+(normally r-assign-device-lock-engineer
+  (and ready-device-lock agent-engineer-available)
+  assign-to-device-lock-engineer)
+
+(given task-recovery-screens)
+(meta task-recovery-screens
+  (description "E25-T03 Place the recovery key and add its screens")
+  (acceptance "The recovery key is shown once and restores the vault alone, each new key-file key is sealed to the recovery public key, and the lock and recovery screens work."))
+(normally r-ready-recovery-screens
+  (and task-recovery-screens epic-23-handoff-accepted epic-22-handoff-accepted completed-keychain-store)
+  ready-recovery-screens)
+(normally r-assign-recovery-screens-engineer
+  (and ready-recovery-screens agent-engineer-available)
+  assign-to-recovery-screens-engineer)
+
+(given task-signed-binary)
+(meta task-signed-binary
+  (description "E25-T04 Sign the app binary")
+  (acceptance "The shipped binary is signed as the signing check settled, and the signature verifies on a fresh Mac."))
+(normally r-ready-signed-binary
+  (and task-signed-binary epic-23-handoff-accepted epic-22-handoff-accepted completed-keychain-store)
+  ready-signed-binary)
+(normally r-assign-signed-binary-engineer
+  (and ready-signed-binary agent-engineer-available)
+  assign-to-signed-binary-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E25-T99 Finalise and hand off")
+  (acceptance "The vault key lives in the keychain behind the signer, the optional lock works, the recovery key is shown once and restores the vault, and the binary is signed. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-23-handoff-accepted epic-22-handoff-accepted completed-device-lock completed-recovery-screens completed-signed-binary)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-23-handoff-accepted epic-22-handoff-accepted completed-keychain-store completed-device-lock completed-recovery-screens completed-signed-binary completed-finalise contract-rules-hold review-evidence-recorded claim-25-01-cleared)
+  epic-25-closure-ready)
+(meta r-closure
+  (description "Epic 25 closes when the four key tasks, the review facts and the claim hold")
+  (justification "docs/auth.md section 2, docs/foundation.md 11 and question 7, and the epic contract exit check"))
+
+(normally r-claim-25-01-reviewed
+  (and claim-25-01-reviewed)
+  claim-25-01-cleared)
+(normally d-recovery-key-unproven
+  (and recovery-key-unproven)
+  (not claim-25-01-cleared))
+(meta d-recovery-key-unproven
+  (description "A restore fails, or the key appears in a log, a file or a second screen.")
+  (justification "auth.md section 2 shows the recovery key once, and question 7's default seals each new key-file key to the recovery public key, as F5.5 builds"))
+(normally r-claim-25-01-remediated
+  (and claim-25-01-reviewed claim-25-01-remediation-verified)
+  claim-25-01-cleared)
+(prefer d-recovery-key-unproven r-claim-25-01-reviewed)
+(prefer r-claim-25-01-remediated d-recovery-key-unproven)

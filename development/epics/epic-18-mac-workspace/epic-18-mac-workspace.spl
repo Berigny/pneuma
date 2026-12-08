@@ -1,0 +1,120 @@
+; PNEUMA-EPIC-18
+; Mac workspace and Hence, phase 0. Planned: waits until the owner's Mac is set up.
+; No handoff comes in. mac-checkout is the root task, with no-deps-mac-checkout.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-18-01-reviewed and claim-18-02-reviewed when the checks support them.
+; Assert mac-checks-unproven or hence-plans-unproven only if that overturn
+; condition is shown. Record a remediation-verified fact only after the reviewer
+; checks the fix.
+; Successor plans (epics 19 to 23) assert epic-18-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-18")
+  (title "Mac workspace and Hence")
+  (description "Set up the owner's Mac to build and check pneuma, install Hence, validate every plan and backfill the work already done. Planned: waits until the owner's Mac is set up.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-18-mac-workspace/epic-18.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-mac-checkout)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-18-01-reviewed agent-reviewer-available (not claim-18-01-reviewed))
+(normally r-pending-mac-checks-unproven agent-reviewer-available (not mac-checks-unproven))
+(normally r-pending-claim-18-01-remediation-verified agent-reviewer-available (not claim-18-01-remediation-verified))
+(normally r-pending-claim-18-02-reviewed agent-reviewer-available (not claim-18-02-reviewed))
+(normally r-pending-hence-plans-unproven agent-reviewer-available (not hence-plans-unproven))
+(normally r-pending-claim-18-02-remediation-verified agent-reviewer-available (not claim-18-02-remediation-verified))
+
+(given task-mac-checkout)
+(meta task-mac-checkout
+  (description "E18-T01 Set up the Mac checkout and run the local checks")
+  (acceptance "The pinned toolchain from rust-toolchain.toml builds the workspace with CER fetched at the pinned commit. cargo test, the release tests, the leak scan, the reference tests and the vectors check pass, each recorded with the macOS version."))
+(normally r-ready-mac-checkout
+  (and task-mac-checkout no-deps-mac-checkout)
+  ready-mac-checkout)
+(normally r-assign-mac-checkout-engineer
+  (and ready-mac-checkout agent-engineer-available)
+  assign-to-mac-checkout-engineer)
+
+(given task-hence-validation)
+(meta task-hence-validation
+  (description "E18-T02 Install Hence and validate every plan")
+  (acceptance "Hence is installed with curl -fsSL https://hence.run/install | bash into ~/.local/bin, and hence --version is recorded, since Hence is in beta. hence plan validate <plan> --strict exits 0 on every plan under development/epics/, and its warnings are recorded. A plan Hence refuses is fixed as a recorded scope change, and development/tools/spl_lint.py still reports 0 errors."))
+(normally r-ready-hence-validation
+  (and task-hence-validation completed-mac-checkout)
+  ready-hence-validation)
+(normally r-assign-hence-validation-engineer
+  (and ready-hence-validation agent-engineer-available)
+  assign-to-hence-validation-engineer)
+
+(given task-backfill-done-work)
+(meta task-backfill-done-work
+  (description "E18-T03 Backfill the work already done")
+  (acceptance "Every command in development/backfill.md runs in order. hence query explain epic-NN-closure-ready shows epics 01 to 03 closure-ready, and each task's ready literal is concluded before it is completed. Until the last block runs, hence query why-not shows epics 04 to 06 waiting only on their open tasks, the epic-04 and epic-05 handoffs and their closure facts. The Result names the ticket Results each command rests on."))
+(normally r-ready-backfill-done-work
+  (and task-backfill-done-work completed-hence-validation)
+  ready-backfill-done-work)
+(normally r-assign-backfill-done-work-reviewer
+  (and ready-backfill-done-work agent-reviewer-available)
+  assign-to-backfill-done-work-reviewer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E18-T99 Finalise and hand off")
+  (acceptance "The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise completed-backfill-done-work)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-mac-checkout completed-hence-validation completed-backfill-done-work completed-finalise contract-rules-hold review-evidence-recorded claim-18-01-cleared claim-18-02-cleared)
+  epic-18-closure-ready)
+(meta r-closure
+  (description "Epic 18 closes when the three Mac tasks, the review facts and the two claims hold")
+  (justification "development/INITIATION.md, Set up a Mac and Record work already done, and the epic contract exit check"))
+
+(normally r-claim-18-01-reviewed
+  (and claim-18-01-reviewed)
+  claim-18-01-cleared)
+(normally d-mac-checks-unproven
+  (and mac-checks-unproven)
+  (not claim-18-01-cleared))
+(meta d-mac-checks-unproven
+  (description "A check that passes in CI fails on the Mac, or CER cannot be fetched at the pin.")
+  (justification "docs/contracts/ci.md sections 6, 9 and 11. CI runs the full checks on Linux, and on macos-latest it checks only the build and the spike tests"))
+(normally r-claim-18-01-remediated
+  (and claim-18-01-reviewed claim-18-01-remediation-verified)
+  claim-18-01-cleared)
+(prefer d-mac-checks-unproven r-claim-18-01-reviewed)
+(prefer r-claim-18-01-remediated d-mac-checks-unproven)
+
+(normally r-claim-18-02-reviewed
+  (and claim-18-02-reviewed)
+  claim-18-02-cleared)
+(normally d-hence-plans-unproven
+  (and hence-plans-unproven)
+  (not claim-18-02-cleared))
+(meta d-hence-plans-unproven
+  (description "Hence refuses a plan, or a backfilled closure query disagrees with a Result.")
+  (justification "development/INITIATION.md and backfill.md. Hence 0.7.0 validated every plan on Linux (finding 02); the Mac run is still to come, and Hence is in beta"))
+(normally r-claim-18-02-remediated
+  (and claim-18-02-reviewed claim-18-02-remediation-verified)
+  claim-18-02-cleared)
+(prefer d-hence-plans-unproven r-claim-18-02-reviewed)
+(prefer r-claim-18-02-remediated d-hence-plans-unproven)

@@ -1,0 +1,15 @@
+claims:
+  - id: CLAIM-38-01
+    epic: PNEUMA-EPIC-38
+    kind: default
+    status: open
+    confidence: low
+    text: "Claims made offline on two machines merge by the stated rule with no silent fork."
+    evidence_refs:
+      - findings/01-sync-fork-risk.md
+      - findings/02-hosted-parts.md
+    overturn_conditions:
+      - text: "A sync leaves two machines with different claims in force and no event saying why."
+        mitigating_ticket: E38-T01
+    spl_overturn_rule: d-sync-fork-unproven
+    tickets: [E38-T01, E38-T99]

@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-25-01
+    epic: PNEUMA-EPIC-25
+    kind: default
+    status: open
+    confidence: medium
+    text: "The recovery key restores the vault and is never shown twice or stored outside the keychain."
+    evidence_refs:
+      - findings/01-first-build-keys.md
+    overturn_conditions:
+      - text: "A restore fails, or the key appears in a log, a file or a second screen."
+        mitigating_ticket: E25-T03
+    spl_overturn_rule: d-recovery-key-unproven
+    tickets: [E25-T03, E25-T99]

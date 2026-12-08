@@ -1,0 +1,151 @@
+; PNEUMA-EPIC-19
+; Client and capture-card tests, phase 0. Planned: waits until the owner's Mac is set up.
+; Assert epic-18-handoff-accepted after accepting E18-T99 and linking its Result.
+; claude-code-hooks, desktop-sessions-and-files, copy-and-export-match and
+; capture-card-tests are root tasks, each with its no-deps fact.
+; After capture-paths-record, the reviewer asserts capture-paths-approved once the
+; owner's choice of paths is recorded in docs/decisions.md.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-19-01-reviewed and claim-19-02-reviewed when the checks support them.
+; Assert capture-path-unproven or display-witness-unproven only if that overturn
+; condition is shown. Record a remediation-verified fact only after the reviewer
+; checks the fix.
+; The successor plan (epic 26) asserts epic-19-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-19")
+  (title "Client and capture-card tests")
+  (description "Run design 10's client and capture-card tests against real clients on scripted synthetic chats, then record the capture paths the first slice ships. Planned: waits until the owner's Mac is set up.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-19-client-tests/epic-19.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-claude-code-hooks)
+(given no-deps-desktop-sessions-and-files)
+(given no-deps-copy-and-export-match)
+(given no-deps-capture-card-tests)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-18-handoff-accepted agent-reviewer-available (not epic-18-handoff-accepted))
+(normally r-pending-capture-paths-approved agent-reviewer-available (not capture-paths-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-19-01-reviewed agent-reviewer-available (not claim-19-01-reviewed))
+(normally r-pending-capture-path-unproven agent-reviewer-available (not capture-path-unproven))
+(normally r-pending-claim-19-01-remediation-verified agent-reviewer-available (not claim-19-01-remediation-verified))
+(normally r-pending-claim-19-02-reviewed agent-reviewer-available (not claim-19-02-reviewed))
+(normally r-pending-display-witness-unproven agent-reviewer-available (not display-witness-unproven))
+(normally r-pending-claim-19-02-remediation-verified agent-reviewer-available (not claim-19-02-remediation-verified))
+
+(given task-claude-code-hooks)
+(meta task-claude-code-hooks
+  (description "E19-T01 Test Claude Code hooks against Stop's message")
+  (acceptance "On scripted synthetic chats, displayed text and Stop's message are compared byte for byte, and hook latency, automated prompts, repeated Stops and rewinds are each recorded as pass, fail or not run with the client version."))
+(normally r-ready-claude-code-hooks
+  (and task-claude-code-hooks epic-18-handoff-accepted no-deps-claude-code-hooks)
+  ready-claude-code-hooks)
+(normally r-assign-claude-code-hooks-engineer
+  (and ready-claude-code-hooks agent-engineer-available)
+  assign-to-claude-code-hooks-engineer)
+
+(given task-desktop-sessions-and-files)
+(meta task-desktop-sessions-and-files
+  (description "E19-T02 Test Desktop sessions and attached files")
+  (acceptance "The same checks run on Claude Desktop sessions, and which clients keep attached files, with their declared types, is recorded."))
+(normally r-ready-desktop-sessions-and-files
+  (and task-desktop-sessions-and-files epic-18-handoff-accepted no-deps-desktop-sessions-and-files)
+  ready-desktop-sessions-and-files)
+(normally r-assign-desktop-sessions-and-files-engineer
+  (and ready-desktop-sessions-and-files agent-engineer-available)
+  assign-to-desktop-sessions-and-files-engineer)
+
+(given task-copy-and-export-match)
+(meta task-copy-and-export-match
+  (description "E19-T03 Test copy buttons against exports and the hotkey")
+  (acceptance "A reply from the claude.ai and ChatGPT copy buttons is compared with the same reply in that client's export, and what the hotkey reads is recorded."))
+(normally r-ready-copy-and-export-match
+  (and task-copy-and-export-match epic-18-handoff-accepted no-deps-copy-and-export-match)
+  ready-copy-and-export-match)
+(normally r-assign-copy-and-export-match-engineer
+  (and ready-copy-and-export-match agent-engineer-available)
+  assign-to-copy-and-export-match-engineer)
+
+(given task-capture-card-tests)
+(meta task-capture-card-tests
+  (description "E19-T04 Test capture cards in MCP Apps hosts")
+  (acceptance "A local view calls the server. The restatement eval's single-write rate is recorded against 95%. What a tool call carries in each host, and whether hosts pass chat and message ids, is recorded."))
+(normally r-ready-capture-card-tests
+  (and task-capture-card-tests epic-18-handoff-accepted no-deps-capture-card-tests)
+  ready-capture-card-tests)
+(normally r-assign-capture-card-tests-engineer
+  (and ready-capture-card-tests agent-engineer-available)
+  assign-to-capture-card-tests-engineer)
+
+(given task-capture-paths-record)
+(meta task-capture-paths-record
+  (description "E19-T05 Record the capture paths the first slice ships")
+  (acceptance "Each capture path has a pass or fail from E19-T01 to E19-T04. The owner's choice of paths, and any normalisation change as a new evidence-set version, is recorded in docs/decisions.md."))
+(normally r-ready-capture-paths-record
+  (and task-capture-paths-record epic-18-handoff-accepted completed-claude-code-hooks completed-desktop-sessions-and-files completed-copy-and-export-match completed-capture-card-tests)
+  ready-capture-paths-record)
+(normally r-assign-capture-paths-record-reviewer
+  (and ready-capture-paths-record agent-reviewer-available)
+  assign-to-capture-paths-record-reviewer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E19-T99 Finalise and hand off")
+  (acceptance "Each phase 0 client and capture-card test has a recorded result, and the first slice's capture paths are the owner's recorded decision. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-18-handoff-accepted completed-capture-paths-record capture-paths-approved)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-18-handoff-accepted completed-claude-code-hooks completed-desktop-sessions-and-files completed-copy-and-export-match completed-capture-card-tests completed-capture-paths-record capture-paths-approved completed-finalise contract-rules-hold review-evidence-recorded claim-19-01-cleared claim-19-02-cleared)
+  epic-19-closure-ready)
+(meta r-closure
+  (description "Epic 19 closes when the five client tasks, the owner's approval of the capture paths, the review facts and the two claims hold")
+  (justification "docs/design.md 10, phase 0 Clients and Capture cards and the first slice, and the epic contract exit check"))
+
+(normally r-claim-19-01-reviewed
+  (and claim-19-01-reviewed)
+  claim-19-01-cleared)
+(normally d-capture-path-unproven
+  (and capture-path-unproven)
+  (not claim-19-01-cleared))
+(meta d-capture-path-unproven
+  (description "A path is chosen for the first slice without a recorded pass.")
+  (justification "Design 10 ships a capture path in the first slice only if its phase 0 test passes, and design 11 names the restatement eval as a risk"))
+(normally r-claim-19-01-remediated
+  (and claim-19-01-reviewed claim-19-01-remediation-verified)
+  claim-19-01-cleared)
+(prefer d-capture-path-unproven r-claim-19-01-reviewed)
+(prefer r-claim-19-01-remediated d-capture-path-unproven)
+
+(normally r-claim-19-02-reviewed
+  (and claim-19-02-reviewed)
+  claim-19-02-cleared)
+(normally d-display-witness-unproven
+  (and display-witness-unproven)
+  (not claim-19-02-cleared))
+(meta d-display-witness-unproven
+  (description "The texts differ beyond the normalisation and no new evidence-set version is recorded.")
+  (justification "Design 11 calls the display-hook witness untested, and question 8 lets client tests change the witness normalisation by a new evidence-set version"))
+(normally r-claim-19-02-remediated
+  (and claim-19-02-reviewed claim-19-02-remediation-verified)
+  claim-19-02-cleared)
+(prefer d-display-witness-unproven r-claim-19-02-reviewed)
+(prefer r-claim-19-02-remediated d-display-witness-unproven)

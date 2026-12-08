@@ -1,0 +1,33 @@
+contract_id: epic-03-profile-and-grades
+version: 0.1.0
+epic: PNEUMA-EPIC-03
+name: "Profile and grades"
+scope: "Build the pneuma/0 profile and the grade in plain code from their contracts and Python references, beside Epic 02. The profile stays a draft until gate D."
+goals:
+  - "Profile ids and event times agree in Python, Rust and Node, and pneuma-grade passes T1-T22 with readings 1 to 8 recorded."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/profile.md"
+  - "../../../docs/contracts/grades.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewer accepts E01-T99 and records epic-01-handoff-accepted with the source evidence (development/backfill.md)."
+  - "E03-T01 and E03-T04 are root tasks inside this plan: no-deps-profile-contract and no-deps-grades-contract are given beside the handoff."
+rules:
+  - RULE-03-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-03-02: "Write the profile and grades contracts and their vectors from the independent Python reference before the Rust."
+  - RULE-03-03: "Write every number in profile data as a decimal string. Refuse a JSON-number code, a boolean count and a field of the wrong type, each with its code."
+  - RULE-03-04: "Compute ids equal to CER's compute_id. Ids and event times agree in Python, Rust and Node, and the node job asserts the pinned CER commit."
+  - RULE-03-05: "Use integers and exact fractions written as n/d. Keep floats out of pneuma-grade."
+  - RULE-03-06: "Match the grades contract: 37/19/7/1, 11 products, 24 scores and T1-T22, with readings 1 to 8 recorded in docs/decisions.md."
+  - RULE-03-07: "Keep the profile a draft until gate D. Its ProfileRule removal seam and properties hold."
+open_items: []
+handoff: "Provide `pneuma-profile` and `pneuma-grade`, the 22 schema files, the profile and grades references and vectors, the Node cross-check, the profile and grades crate contracts, the `docs/decisions.md` entries of 2026-12-07 and the ticket Results at the checked revision to Epics 05, 06 and 07."
+implementation_status:
+  scope: draft
+  ticket_acceptance: complete
+  ci_on_github: complete
+  milestone_review: complete
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
+  hence_backfill: pending

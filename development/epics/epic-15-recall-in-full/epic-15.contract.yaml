@@ -1,0 +1,38 @@
+contract_id: epic-15-recall-in-full
+version: 0.1.0
+epic: PNEUMA-EPIC-15
+name: "Recall in full"
+scope: "Widen recall to the full exact half, add the similarity half with the test model, then get, the brief, why and the views. Recall is re-timed inside gate C."
+goals:
+  - "Recall in full delivers MVP (a), (d), (i), (m), (n), (o), (r) with the test model and (v), and the recall measure stays within gate C's limit."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/decide.md"
+  - "../../../docs/contracts/match.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E07-T99, E09-T99 and E14-T99 and records each handoff fact. E15-T01 is the root task inside this plan, so it gives no-deps-exact-half."
+  - "Gate C's recall re-check at F9.1a is recorded in docs/decisions.md. Within 3 times of the limit an amendment is recorded. Beyond 3 times, wider work stops until the owner picks the amendment."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-15-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-15-02: "Let only the exact half decide hits and abstention. Re-time recall in the scale job within gate C's limit of 50 ms at p95."
+  - RULE-15-03: "Put the normaliser version and the Unicode version in the index identity."
+  - RULE-15-04: "Label similarity results inferred. They change no record, place or grade, and no tainted record or planted token reaches a similarity entry."
+  - RULE-15-05: "Keep tainted turns out of the brief."
+  - RULE-15-06: "Return codes as decimal strings in every view, and write no use fact from a view."
+open_items:
+  - owner: "owner"
+    decision: "Question 16, brief contents. Default: the session's last turns plus the top hits of an implied recall, untainted, fixed size, writing a use fact."
+    ticket: E15-T03
+  - owner: "owner"
+    decision: "Question 27, what history returns. Default: grade, place and links at each changing seq with the changing event; ids, codes and why tokens only."
+    ticket: E15-T04
+handoff: "Provide `pneuma-recall` in full (the exact half, the similarity half, `get`, the brief, `why` and the views), the recall vectors, the known-and-unknown harness, the `two-clients` scenario, gate C's recall re-check, the `docs/decisions.md` entries for questions 16 and 27 and the ticket Results at the checked revision to Epics 16 and 17."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

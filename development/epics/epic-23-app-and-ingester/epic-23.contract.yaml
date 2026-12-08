@@ -1,0 +1,31 @@
+contract_id: epic-23-app-and-ingester
+version: 0.1.0
+epic: PNEUMA-EPIC-23
+name: "App binary and ingester"
+scope: "Build the macOS app binary with its ingester process over the foundation's crates, spool hook deliveries, schedule the idle pass and ship licence notices. No account and no network."
+goals:
+  - "One macOS binary runs the ingester as the vault's only writer, spools hook deliveries, schedules the idle pass and ships every licence notice, with no network connection."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/auth.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewers accept E17-T99 and E18-T99 and record both handoff facts. E23-T01 is the root task inside this plan, so it gives no-deps-app-binary."
+  - "E23-T03 also needs epic-20-handoff-accepted, so the owner's idle-pass settings are recorded first."
+  - "The binary holds no account and opens no network connection (auth.md section 2)."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-23-01: "Ship one macOS binary with one ingester process as the vault's only writer."
+  - RULE-23-02: "Make no network connection and hold no account (auth.md section 2)."
+  - RULE-23-03: "Spool hook deliveries while the ingester is down. A re-delivery returns the original receipt, and late and out-of-order deliveries are written."
+  - RULE-23-04: "Schedule the idle pass by OS idle time with the daily fallback, using the recorded settings as budgets."
+  - RULE-23-05: "Ship every dependency's notices, collected with cargo-about 0.9.3, and CER's LICENSE and NOTICE with every binary."
+open_items: []
+handoff: "Provide the macOS app binary with its ingester as the vault's only writer, the hook spool, idle scheduling by OS idle time with the daily fallback, licence notices shipped with every binary, and the ticket Results at the checked revision to Epics 24 to 29."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

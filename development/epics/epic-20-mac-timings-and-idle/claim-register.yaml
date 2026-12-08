@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-20-01
+    epic: PNEUMA-EPIC-20
+    kind: default
+    status: open
+    confidence: medium
+    text: "Gate C's measures hold on a Mac, or the difference is recorded with an amendment."
+    evidence_refs:
+      - findings/01-mac-timings.md
+    overturn_conditions:
+      - text: "A measure is beyond its limit on the Mac with no recorded amendment."
+        mitigating_ticket: E20-T02
+    spl_overturn_rule: d-mac-timing-unproven
+    tickets: [E20-T02, E20-T99]
+  - id: CLAIM-20-02
+    epic: PNEUMA-EPIC-20
+    kind: default
+    status: open
+    confidence: low
+    text: "Steady capture does not starve the idle pass, and a capture waits at most 250 ms at p95 during a batch on a Mac."
+    evidence_refs:
+      - findings/02-idle-settings.md
+    overturn_conditions:
+      - text: "The day's run leaves the pass unfinished, or the capture wait exceeds 250 ms at p95."
+        mitigating_ticket: E20-T03
+    spl_overturn_rule: d-idle-starvation-unproven
+    tickets: [E20-T03, E20-T99]

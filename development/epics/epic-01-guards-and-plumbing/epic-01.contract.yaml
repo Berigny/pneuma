@@ -1,0 +1,36 @@
+contract_id: epic-01-guards-and-plumbing
+version: 0.1.0
+epic: PNEUMA-EPIC-01
+name: "Guards and plumbing"
+scope: "Build the workspace guards, CI jobs and vector layout on top of the codes-and-walks spike. Add no library code; prove every guard on a planted fixture."
+goals:
+  - "Every F0 guard fails its planted fixture while the repository passes, and CI runs its ten jobs green at the pinned toolchain."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/ci.md"
+  - "../../../docs/contracts/scan.md"
+  - "../../../docs/contracts/README.md"
+  - "../../../docs/contracts/TEMPLATE.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "Start from the codes-and-walks spike at 8882a2d. E01-T01 is the root task, so the plan gives no-deps-workspace-manifest."
+  - "Successor plans assert epic-01-handoff-accepted only after a reviewer accepts E01-T99 and links its Result (development/backfill.md)."
+rules:
+  - RULE-01-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-01-02: "Add no library code in F0. Prove every guard on a planted fixture that fails, while the repository passes."
+  - RULE-01-03: "Keep the spike's 55 release tests and 11 vector files as they were, with BTreeMap in place of any HashMap."
+  - RULE-01-04: "Give every folder under spikes/vectors/ one generator in tools/vectors.toml. An unclaimed folder, or a contract case id with no vector, fails the vectors job."
+  - RULE-01-05: "Refuse internal terms and model names in every tracked file and in commit messages. Findings never hold line text, and an allow or ordinary entry needs a reason."
+  - RULE-01-06: "Refuse a word-to-prime map, an unmarked file removal, and a pure crate that touches files, clocks, threads, processes, the network or floats."
+  - RULE-01-07: "Run the release tests with no network, after a canary step that fails to connect. Removing the canary or moving it after the tests fails the workflow test."
+  - RULE-01-08: "Pin the toolchain and its Unicode version in rust-toolchain.toml. Pinned jobs check both first, and the stable job warns without blocking a merge."
+open_items: []
+handoff: "Provide the workspace and its lint floor, the guards and CI jobs, `tools/ref` and the vector manifest, the CI contract and the scan crate contract, the `docs/decisions.md` entries of 2026-12-06 and the ticket Results at the checked revision to Epics 02, 03, 04 and 07."
+implementation_status:
+  scope: draft
+  ticket_acceptance: complete
+  ci_on_github: complete
+  milestone_review: complete
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
+  hence_backfill: pending

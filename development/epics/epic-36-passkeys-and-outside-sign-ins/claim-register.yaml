@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-36-01
+    epic: PNEUMA-EPIC-36
+    kind: default
+    status: open
+    confidence: low
+    text: "Each kept OIDC check has a test that fails when the check is removed."
+    evidence_refs:
+      - findings/01-outside-sign-ins.md
+    overturn_conditions:
+      - text: "Removing an OIDC check leaves every test passing."
+        mitigating_ticket: E36-T03
+    spl_overturn_rule: d-oidc-check-unproven
+    tickets: [E36-T03, E36-T99]

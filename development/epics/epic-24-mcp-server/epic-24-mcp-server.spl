@@ -1,0 +1,115 @@
+; PNEUMA-EPIC-24
+; MCP server, first slice. Planned: no task has started.
+; Assert epic-23-handoff-accepted and epic-22-handoff-accepted after accepting E23-T99
+; and E22-T99. mcp-crate-setup is the root task, with no-deps-mcp-crate-setup.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded
+; and claim-24-01-reviewed when the checks support them.
+; Assert mcp-stdout-unproven only if that overturn condition is shown, and record
+; claim-24-01-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 26 and 29) assert epic-24-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-24")
+  (title "MCP server")
+  (description "Serve the foundation's read and write calls as MCP tools over stdio, with no login and no decision logic in the server. Planned: the first slice has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-24-mcp-server/epic-24.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-mcp-crate-setup)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-23-handoff-accepted agent-reviewer-available (not epic-23-handoff-accepted))
+(normally r-pending-epic-22-handoff-accepted agent-reviewer-available (not epic-22-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-24-01-reviewed agent-reviewer-available (not claim-24-01-reviewed))
+(normally r-pending-mcp-stdout-unproven agent-reviewer-available (not mcp-stdout-unproven))
+(normally r-pending-claim-24-01-remediation-verified agent-reviewer-available (not claim-24-01-remediation-verified))
+
+(given task-mcp-crate-setup)
+(meta task-mcp-crate-setup
+  (description "E24-T01 Add the MCP server crate")
+  (acceptance "rmcp 3.12.1 with default features off and server, macros and transport-io, tokio 1.54.1 or later and schemars 1.2.3 pass the deny and msrv jobs. The server runs over stdio with no login."))
+(normally r-ready-mcp-crate-setup
+  (and task-mcp-crate-setup epic-23-handoff-accepted epic-22-handoff-accepted no-deps-mcp-crate-setup)
+  ready-mcp-crate-setup)
+(normally r-assign-mcp-crate-setup-engineer
+  (and ready-mcp-crate-setup agent-engineer-available)
+  assign-to-mcp-crate-setup-engineer)
+
+(given task-read-tools)
+(meta task-read-tools
+  (description "E24-T02 Serve the read tools")
+  (acceptance "recall, get, the brief, lineage, history, places, session and verify call the foundation's library calls, and codes are decimal strings in every result."))
+(normally r-ready-read-tools
+  (and task-read-tools epic-23-handoff-accepted completed-mcp-crate-setup)
+  ready-read-tools)
+(normally r-assign-read-tools-engineer
+  (and ready-read-tools agent-engineer-available)
+  assign-to-read-tools-engineer)
+
+(given task-write-tools)
+(meta task-write-tools
+  (description "E24-T03 Serve the write tools")
+  (acceptance "/capture-mode, capture_answer, card_shown, place, record_note, record_decision and record_supersession write at once, each result with its why and why_not codes."))
+(normally r-ready-write-tools
+  (and task-write-tools epic-23-handoff-accepted completed-mcp-crate-setup)
+  ready-write-tools)
+(normally r-assign-write-tools-engineer
+  (and ready-write-tools agent-engineer-available)
+  assign-to-write-tools-engineer)
+
+(given task-stdout-and-protocol-checks)
+(meta task-stdout-and-protocol-checks
+  (description "E24-T04 Check stdout, refusals and protocol revisions")
+  (acceptance "A canary at the most verbose log level shows stdout holds only the protocol. A refusal is a tool result. Codes stay strings in every protocol revision from 2024-11-05 to 2026-07-28."))
+(normally r-ready-stdout-and-protocol-checks
+  (and task-stdout-and-protocol-checks epic-23-handoff-accepted completed-read-tools completed-write-tools)
+  ready-stdout-and-protocol-checks)
+(normally r-assign-stdout-and-protocol-checks-engineer
+  (and ready-stdout-and-protocol-checks agent-engineer-available)
+  assign-to-stdout-and-protocol-checks-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E24-T99 Finalise and hand off")
+  (acceptance "The MCP server serves every read and write tool over stdio, with stdout for the protocol only, refusals as tool results and codes as strings in every protocol revision. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-23-handoff-accepted epic-22-handoff-accepted completed-stdout-and-protocol-checks)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-23-handoff-accepted epic-22-handoff-accepted completed-mcp-crate-setup completed-read-tools completed-write-tools completed-stdout-and-protocol-checks completed-finalise contract-rules-hold review-evidence-recorded claim-24-01-cleared)
+  epic-24-closure-ready)
+(meta r-closure
+  (description "Epic 24 closes when the four server tasks, the review facts and the claim hold")
+  (justification "docs/foundation.md 11 MCP server, docs/design.md 6 and 7, docs/auth.md section 2, and the epic contract exit check"))
+
+(normally r-claim-24-01-reviewed
+  (and claim-24-01-reviewed)
+  claim-24-01-cleared)
+(normally d-mcp-stdout-unproven
+  (and mcp-stdout-unproven)
+  (not claim-24-01-cleared))
+(meta d-mcp-stdout-unproven
+  (description "The canary finds non-protocol bytes on stdout, or a code arrives as a number.")
+  (justification "Foundation 11 sets the server checks: stdout for the protocol only, refusals as tool results, and codes as strings in every revision from 2024-11-05 to 2026-07-28"))
+(normally r-claim-24-01-remediated
+  (and claim-24-01-reviewed claim-24-01-remediation-verified)
+  claim-24-01-cleared)
+(prefer d-mcp-stdout-unproven r-claim-24-01-reviewed)
+(prefer r-claim-24-01-remediated d-mcp-stdout-unproven)

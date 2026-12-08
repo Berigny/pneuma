@@ -1,0 +1,30 @@
+contract_id: epic-25-keys-and-signing
+version: 0.1.0
+epic: PNEUMA-EPIC-25
+name: "Keys, lock and signing"
+scope: "Keep the vault key and signer in the macOS Keychain, add the optional Touch ID or device-password lock through the keychain's access flags, place the recovery key with its screens, and sign the binary."
+goals:
+  - "The vault key lives in the keychain behind the signer, the optional lock works, the recovery key is shown once and restores the vault, and the binary is signed."
+governed_by:
+  - "../../../docs/auth.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E23-T99 and records epic-23-handoff-accepted. E25-T03 and E25-T04 also need epic-22-handoff-accepted. E25-T01 is the root task inside this plan."
+  - "The signing identity is the owner's, recorded at E22-T02."
+  - "No key, certificate or recovery key enters the repository, a log or a Result."
+rules:
+  - RULE-25-01: "Keep the vault key and signer in the macOS Keychain behind the KeyStore and Signer seams."
+  - RULE-25-02: "Seal each new key-file key to the recovery public key, so a rotation never needs the recovery secret (question 7's default)."
+  - RULE-25-03: "Show the recovery key once, and never log it or write it outside the keychain."
+open_items:
+  - owner: "owner"
+    decision: "Whether to offer a recovery passphrase, which adds argon2 (auth.md section 2)."
+    ticket: E25-T03
+handoff: "Provide the keychain key store and signer behind the `KeyStore` and `Signer` seams, the optional Touch ID or device-password lock, the recovery key in the keychain with its screens, the signed binary, the owner's passphrase decision and the ticket Results at the checked revision to Epic 29."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

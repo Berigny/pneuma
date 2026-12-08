@@ -1,0 +1,32 @@
+contract_id: epic-22-security-and-platform
+version: 0.1.0
+epic: PNEUMA-EPIC-22
+name: "Security and platform checks"
+scope: "Run the security and platform checks foundation 8.1 leaves outside: the Rust MCP library and protocol revisions, signing, key restore with the keychain, and hostile markdown."
+goals:
+  - "The MCP library, signing, keychain restore and hostile markdown checks each have a recorded result on the Mac."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/auth.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E22-T03 also needs epic-08-handoff-accepted. E22-T01 to E22-T04 are root tasks inside this plan."
+  - "Probes use synthetic records and test keys made for the check, deleted afterwards."
+  - "A dependency a probe adds passes the deny and msrv commands before Epic 24 or 25 takes it."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-22-01: "Use rmcp 3.12.1 with default features off and only server, macros and transport-io, tokio 1.54.1 at least and schemars 1.2.3. The deny and msrv jobs pass."
+  - RULE-22-02: "Keep stdout for the protocol only, refusals as tool results and codes as decimal strings in every protocol revision from 2024-11-05 to 2026-07-28."
+  - RULE-22-03: "Render record text so hostile markdown runs no script and loads no remote resource."
+  - RULE-22-04: "Restore from a recovery key held in the keychain alone, and show it once."
+open_items:
+  - owner: "owner"
+    decision: "Which signing identity the shipped binary uses."
+    ticket: E22-T02
+handoff: "Provide a recorded result on the Mac for the MCP library and protocol probe, signing, keychain restore and hostile markdown, the probes in `spikes/`, the owner's choice of signing identity, and the ticket Results at the checked revision to Epics 24, 25 and 27."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

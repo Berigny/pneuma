@@ -1,0 +1,27 @@
+contract_id: epic-27-viewer
+version: 0.1.0
+epic: PNEUMA-EPIC-27
+name: "Viewer"
+scope: "Build the viewer: timeline, record view with its why and overturn conditions, siblings, map, place changes, retraction, erasure, export and the last idle-pass run report."
+goals:
+  - "The viewer shows the timeline, each record's why and what would overturn it, siblings and the map, and makes only place claims, retractions, erasure and export."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+entry_requirements:
+  - "Reviewers accept E23-T99 and E22-T99 and record both handoff facts. E27-T01 is the root task inside this plan."
+  - "The viewer writes only place claims, retractions and erasure, plus export."
+  - "Record text renders with E22-T04's settings, so hostile markdown is inert."
+rules:
+  - RULE-27-01: "Limit the viewer's changes to place claims (one or several records, and also entries), retractions and erasure, plus export."
+  - RULE-27-02: "Show each record's why and what would overturn it from why tokens, with no content in reasons."
+  - RULE-27-03: "Keep codes as decimal strings in the viewer's JavaScript."
+  - RULE-27-04: "Render record text with hostile markdown made inert."
+open_items: []
+handoff: "Provide the viewer: the timeline, the record view with its why and what would overturn it, siblings, the map with place changes, retraction, erasure, export and the last idle-pass run report, and the ticket Results at the checked revision to Epic 29."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

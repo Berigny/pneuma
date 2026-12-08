@@ -1,0 +1,142 @@
+; PNEUMA-EPIC-20
+; Mac timings and idle-pass settings, phase 0. Planned: waits until the owner's Mac is set up.
+; Assert epic-18-handoff-accepted after accepting E18-T99, and epic-07, epic-09 and
+; epic-16-handoff-accepted after accepting E07-T99, E09-T99 and E16-T99.
+; flush-cost, mac-timings and idle-pass-spike are root tasks, each with its no-deps fact.
+; After idle-settings, the reviewer asserts idle-settings-approved once the owner's
+; settings are recorded in docs/decisions.md.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-20-01-reviewed and claim-20-02-reviewed when the checks support them.
+; Assert mac-timing-unproven or idle-starvation-unproven only if that overturn
+; condition is shown. Record a remediation-verified fact only after the reviewer
+; checks the fix.
+; The successor plan (epic 23) asserts epic-20-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-20")
+  (title "Mac timings and idle-pass settings")
+  (description "Time the full flushes, gate C's measures and the idle pass on the owner's Mac, then propose the idle-pass settings for the owner's decision. Planned: waits until the owner's Mac is set up and the foundation epics are accepted.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-20-mac-timings-and-idle/epic-20.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-flush-cost)
+(given no-deps-mac-timings)
+(given no-deps-idle-pass-spike)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-18-handoff-accepted agent-reviewer-available (not epic-18-handoff-accepted))
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-epic-09-handoff-accepted agent-reviewer-available (not epic-09-handoff-accepted))
+(normally r-pending-epic-16-handoff-accepted agent-reviewer-available (not epic-16-handoff-accepted))
+(normally r-pending-idle-settings-approved agent-reviewer-available (not idle-settings-approved))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-20-01-reviewed agent-reviewer-available (not claim-20-01-reviewed))
+(normally r-pending-mac-timing-unproven agent-reviewer-available (not mac-timing-unproven))
+(normally r-pending-claim-20-01-remediation-verified agent-reviewer-available (not claim-20-01-remediation-verified))
+(normally r-pending-claim-20-02-reviewed agent-reviewer-available (not claim-20-02-reviewed))
+(normally r-pending-idle-starvation-unproven agent-reviewer-available (not idle-starvation-unproven))
+(normally r-pending-claim-20-02-remediation-verified agent-reviewer-available (not claim-20-02-remediation-verified))
+
+(given task-flush-cost)
+(meta task-flush-cost
+  (description "E20-T01 Measure the full-flush cost on a Mac")
+  (acceptance "The cost per batch of sync_durable on store/log.db-wal after each commit, and on pneuma's own files, is measured on the Mac and recorded with CER unchanged."))
+(normally r-ready-flush-cost
+  (and task-flush-cost epic-18-handoff-accepted epic-07-handoff-accepted no-deps-flush-cost)
+  ready-flush-cost)
+(normally r-assign-flush-cost-engineer
+  (and ready-flush-cost agent-engineer-available)
+  assign-to-flush-cost-engineer)
+
+(given task-mac-timings)
+(meta task-mac-timings
+  (description "E20-T02 Run the timing binaries on a Mac")
+  (acceptance "Every measure the scale job times runs in release builds on the Mac, with median and p95 recorded beside the Linux runner's and each limit marked met or not."))
+(normally r-ready-mac-timings
+  (and task-mac-timings epic-18-handoff-accepted epic-09-handoff-accepted no-deps-mac-timings)
+  ready-mac-timings)
+(normally r-assign-mac-timings-engineer
+  (and ready-mac-timings agent-engineer-available)
+  assign-to-mac-timings-engineer)
+
+(given task-idle-pass-spike)
+(meta task-idle-pass-spike
+  (description "E20-T03 Measure the idle pass on a Mac")
+  (acceptance "On a synthetic 50,000-record vault the Mac run records a batch, a checkpoint, the index rebuild rate, a full recount after a rule-version change, and a day's run with a capture every second, with the capture wait at p95."))
+(normally r-ready-idle-pass-spike
+  (and task-idle-pass-spike epic-18-handoff-accepted epic-16-handoff-accepted no-deps-idle-pass-spike)
+  ready-idle-pass-spike)
+(normally r-assign-idle-pass-spike-engineer
+  (and ready-idle-pass-spike agent-engineer-available)
+  assign-to-idle-pass-spike-engineer)
+
+(given task-idle-settings)
+(meta task-idle-settings
+  (description "E20-T04 Propose the idle-pass settings")
+  (acceptance "Proposed idle time, daily run, batch size, time budget, write cap, daily fallback and turn-close idle timeout rest on the recorded Mac measures and are put to the owner."))
+(normally r-ready-idle-settings
+  (and task-idle-settings epic-18-handoff-accepted completed-flush-cost completed-mac-timings completed-idle-pass-spike)
+  ready-idle-settings)
+(normally r-assign-idle-settings-engineer
+  (and ready-idle-settings agent-engineer-available)
+  assign-to-idle-settings-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E20-T99 Finalise and hand off")
+  (acceptance "The full-flush cost, gate C's measures and the idle pass are timed on a Mac, and the idle-pass settings are the owner's recorded decision. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-18-handoff-accepted epic-07-handoff-accepted epic-09-handoff-accepted epic-16-handoff-accepted completed-idle-settings idle-settings-approved)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-18-handoff-accepted epic-07-handoff-accepted epic-09-handoff-accepted epic-16-handoff-accepted completed-flush-cost completed-mac-timings completed-idle-pass-spike completed-idle-settings idle-settings-approved completed-finalise contract-rules-hold review-evidence-recorded claim-20-01-cleared claim-20-02-cleared)
+  epic-20-closure-ready)
+(meta r-closure
+  (description "Epic 20 closes when the four timing tasks, the owner's approval of the idle-pass settings, the review facts and the two claims hold")
+  (justification "docs/design.md 10 Spikes and 12 item 9, docs/foundation.md 5.11, 11 and question 25, and the epic contract exit check"))
+
+(normally r-claim-20-01-reviewed
+  (and claim-20-01-reviewed)
+  claim-20-01-cleared)
+(normally d-mac-timing-unproven
+  (and mac-timing-unproven)
+  (not claim-20-01-cleared))
+(meta d-mac-timing-unproven
+  (description "A measure is beyond its limit on the Mac with no recorded amendment.")
+  (justification "Foundation 5.11 sets gate C's limits on the Linux runner, and CER's numbers there are from Linux, not macOS"))
+(normally r-claim-20-01-remediated
+  (and claim-20-01-reviewed claim-20-01-remediation-verified)
+  claim-20-01-cleared)
+(prefer d-mac-timing-unproven r-claim-20-01-reviewed)
+(prefer r-claim-20-01-remediated d-mac-timing-unproven)
+
+(normally r-claim-20-02-reviewed
+  (and claim-20-02-reviewed)
+  claim-20-02-cleared)
+(normally d-idle-starvation-unproven
+  (and idle-starvation-unproven)
+  (not claim-20-02-cleared))
+(meta d-idle-starvation-unproven
+  (description "The day's run leaves the pass unfinished, or the capture wait exceeds 250 ms at p95.")
+  (justification "Design 11 says steady capture could starve the idle pass, and foundation 5.11 limits the capture wait during a batch to 250 ms at p95"))
+(normally r-claim-20-02-remediated
+  (and claim-20-02-reviewed claim-20-02-remediation-verified)
+  claim-20-02-cleared)
+(prefer d-idle-starvation-unproven r-claim-20-02-reviewed)
+(prefer r-claim-20-02-remediated d-idle-starvation-unproven)

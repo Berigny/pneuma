@@ -1,0 +1,42 @@
+claims:
+  - id: CLAIM-02-01
+    epic: PNEUMA-EPIC-02
+    kind: default
+    status: supported
+    confidence: high
+    text: "Gate A holds: each first-slice decision is a rule set that passes removal and shuffle, with no recursion inside a run and no status set by plain code beside it."
+    evidence_refs:
+      - findings/01-gate-a-holds.md
+    overturn_conditions:
+      - text: "A first-slice decision needs recursion inside a run or a status set by plain code beside its set."
+        mitigating_ticket: E02-T06
+    spl_overturn_rule: d-gate-a-decision-unproven
+    tickets: [E02-T06, E02-T99]
+  - id: CLAIM-02-02
+    epic: PNEUMA-EPIC-02
+    kind: default
+    status: supported
+    confidence: high
+    text: "The engine's conclusions never depend on rule or fact order."
+    evidence_refs:
+      - findings/02-outranking-property.md
+      - findings/03-f1-review.md
+    overturn_conditions:
+      - text: "A permutation or a random case gives a conclusion that differs from Python's or from another order."
+        mitigating_ticket: E02-T05
+    spl_overturn_rule: d-rule-order-unproven
+    tickets: [E02-T05, E02-T99]
+  - id: CLAIM-02-03
+    epic: PNEUMA-EPIC-02
+    kind: default
+    status: supported
+    confidence: high
+    text: "Inferred facts never reach a counted conclusion."
+    evidence_refs:
+      - findings/01-gate-a-holds.md
+      - findings/03-f1-review.md
+    overturn_conditions:
+      - text: "A rule set whose counted conclusion rests on inferred facts alone passes the checker."
+        mitigating_ticket: E02-T03
+    spl_overturn_rule: d-inferred-count-unproven
+    tickets: [E02-T03, E02-T99]

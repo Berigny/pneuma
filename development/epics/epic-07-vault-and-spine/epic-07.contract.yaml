@@ -1,0 +1,54 @@
+contract_id: epic-07-vault-and-spine
+version: 0.1.0
+epic: PNEUMA-EPIC-07
+name: "Vault and spine"
+scope: "Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. F4.1 and F4.3 can start before F3 lands; the rest waits for it."
+goals:
+  - "The three-turns spine passes checks 1-12 on MemLog and SqliteLog."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/README.md"
+  - "../../../docs/contracts/profile.md"
+  - "../../../docs/contracts/state.md"
+  - "../../../docs/contracts/match.md"
+  - "../../../docs/contracts/decide.md"
+entry_requirements:
+  - "Reviewers accept E01-T99 and E03-T99 and record epic-01-handoff-accepted and epic-03-handoff-accepted (development/backfill.md asserts both). E07-T01 and E07-T04 are root tasks inside this plan, so it gives no-deps-vault-core and no-deps-secret-screen."
+  - "Reviewers accept E04-T99 and E06-T99 once F3 is pushed and its milestone reviews are recorded, and record epic-04-handoff-accepted and epic-06-handoff-accepted before E07-T02 and E07-T05 to E07-T07 start."
+  - "CER stays at the pinned commit 015d60cd31265d56bf155ece4e653e0afcad8ed5 and is not changed."
+rules:
+  - RULE-07-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-07-02: "Seal blobs and key files so their vectors pass and round-trip. Refuse short keys, and keep custody."
+  - RULE-07-03: "Call sync_durable after each commit and before every receipt, behind a counting seam. Retry only on identical bytes."
+  - RULE-07-04: "Return the original receipts on re-ingest, with no new blob file and an unchanged log head."
+  - RULE-07-05: "Screen every sealed stream for the six secret classes. Keep hashes and citations, keep nothing secret, and leave zero leftovers."
+  - RULE-07-06: "Verify each hit on read. An edited object row fails only its own hit, and an edited entry fails the open-time check."
+  - RULE-07-07: "Keep query words out of use facts. Unknown terms leave the index byte-identical."
+  - RULE-07-08: "Run the three-turns spine, checks 1-12, on MemLog and SqliteLog, and keep it green from F4.7 on."
+open_items:
+  - owner: "owner"
+    decision: "Question 25, durable writes on macOS. Default: sync_durable on store/log.db-wal after each commit and before the receipt, CER unchanged; cost measured on a Mac in E20-T01."
+    ticket: E07-T02
+  - owner: "owner"
+    decision: "Question 14, secret-screen scope. Default: keys, tokens and passwords in six classes on every sealed stream; personal-data classes later."
+    ticket: E07-T04
+  - owner: "owner"
+    decision: "Question 10, term normaliser v1. Default: text view, UAX #29 words, std lowercase, no NFC; normaliser and Unicode version in the index identity."
+    ticket: E07-T06
+  - owner: "owner"
+    decision: "Question 18, a cites parameter. Default: add cites?, a decimal string, refused above 16 with cites-above-16."
+    ticket: E07-T06
+  - owner: "owner"
+    decision: "Question 24, signing between checkpoints. Default: accept the unsigned tail, report its length, checkpoint per finished idle-pass run."
+    ticket: E07-T07
+  - owner: "owner"
+    decision: "Reading 42 of the decide crate contract, a place at the core. No default: the decide set abstains with unknown-place, as spine check 7 expects, and foundation 5.10 lists it among recall's refusals. F4.5 settles it and records the choice in decide.md and the spine test; the owner confirms any change to spine check 7."
+    ticket: E07-T06
+handoff: "Provide `pneuma-vault` (formats, writes and reads), `pneuma-screen`, thin `pneuma-capture`, `pneuma-recall` and `pneuma-verify`, `pneuma-synth`'s scenario format and the three-turns spine, the vault and screen crate contracts, the vault, screen, capture and recall vectors, the `docs/decisions.md` entries for questions 10, 14, 18, 24 and 25 and the ticket Results at the checked revision to Epics 08, 09, 14, 15 and 20."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

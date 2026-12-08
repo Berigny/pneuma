@@ -1,0 +1,94 @@
+; PNEUMA-EPIC-31
+; More clients and imports. Outline: scope to refine before starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. more-client-hooks and imports are root tasks inside this plan, each
+; with its no-deps fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-31-01-reviewed when the checks support
+; them. Assert client-path-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; No later plan asserts epic-31-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-31")
+  (title "More clients and imports")
+  (description "Add Codex, Cursor and Gemini CLI capture, and claude.ai, ChatGPT and third-party audit-log imports. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-31-more-clients-and-imports/epic-31.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-more-client-hooks)
+(given no-deps-imports)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-29-handoff-accepted agent-reviewer-available (not epic-29-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-31-01-reviewed agent-reviewer-available (not claim-31-01-reviewed))
+(normally r-pending-client-path-unproven agent-reviewer-available (not client-path-unproven))
+(normally r-pending-claim-31-01-remediation-verified agent-reviewer-available (not claim-31-01-remediation-verified))
+
+(given task-more-client-hooks)
+(meta task-more-client-hooks
+  (description "E31-T01 Add Codex, Cursor and Gemini CLI capture")
+  (acceptance "Each client's hooks deliver captures through the ingester, with its own tests on scripted synthetic chats."))
+(normally r-ready-more-client-hooks
+  (and task-more-client-hooks epic-29-handoff-accepted no-deps-more-client-hooks)
+  ready-more-client-hooks)
+(normally r-assign-more-client-hooks-engineer
+  (and ready-more-client-hooks agent-engineer-available)
+  assign-to-more-client-hooks-engineer)
+
+(given task-imports)
+(meta task-imports
+  (description "E31-T02 Add claude.ai, ChatGPT and audit-log imports")
+  (acceptance "Each import is labelled by source, matched only by another capture path, and tested on synthetic exports."))
+(normally r-ready-imports
+  (and task-imports epic-29-handoff-accepted no-deps-imports)
+  ready-imports)
+(normally r-assign-imports-engineer
+  (and ready-imports agent-engineer-available)
+  assign-to-imports-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E31-T99 Finalise and hand off")
+  (acceptance "Codex, Cursor and Gemini CLI capture, and claude.ai, ChatGPT and audit-log imports load, each with its own tests. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-more-client-hooks completed-imports)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-more-client-hooks completed-imports completed-finalise contract-rules-hold review-evidence-recorded claim-31-01-cleared)
+  epic-31-closure-ready)
+(meta r-closure
+  (description "Epic 31 closes when each new client and import has its own passing tests, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 6 Copy per client and section 10 Later phases, and AGENTS.md Data"))
+
+(normally r-claim-31-01-reviewed
+  (and claim-31-01-reviewed)
+  claim-31-01-cleared)
+(normally d-client-path-unproven
+  (and client-path-unproven)
+  (not claim-31-01-cleared))
+(meta d-client-path-unproven
+  (description "A client or import ships without its own passing tests.")
+  (justification "Design 6 gives each client its own copy path, and foundation 11 leaves per-client taint signals to tests on real clients"))
+(normally r-claim-31-01-remediated
+  (and claim-31-01-reviewed claim-31-01-remediation-verified)
+  claim-31-01-cleared)
+(prefer d-client-path-unproven r-claim-31-01-reviewed)
+(prefer r-claim-31-01-remediated d-client-path-unproven)

@@ -1,0 +1,39 @@
+contract_id: epic-09-scale-and-gate-c
+version: 0.1.0
+epic: PNEUMA-EPIC-09
+name: "Scale and gate C"
+scope: "Build pneuma-similar with the integer test model, the 50,000-record generator and the timing binaries, record gate C, and run the model comparison spike. F6.1 can start beside F5."
+goals:
+  - "Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/match.md"
+  - "../../../docs/contracts/state.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E04-T99 and records epic-04-handoff-accepted. E09-T01 is the root task inside this plan, so it gives no-deps-similar-test-model."
+  - "Reviewers accept E07-T99 before E09-T02 and E08-T99 before E09-T03, and record epic-07-handoff-accepted and epic-08-handoff-accepted. Gate B's result is then in docs/decisions.md."
+  - "The model comparison spike runs outside CI and the workspace, on synthetic text only."
+rules:
+  - RULE-09-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-09-02: "Keep similarity out of every crate that decides, counts or places, as pneuma-scan deps confirms. Break ties by id."
+  - RULE-09-03: "Return an empty list and a notice when similarity fails. Build a new index beside the old one and swap."
+  - RULE-09-04: "Generate the 50,000-record vault with the stated shape, identical across two runs in two processes. Each push runs only the 2,000-record determinism check."
+  - RULE-09-05: "Time foundation 5.11's measures in release builds on the Linux runner, with median and p95 in timings.json."
+  - RULE-09-06: "Record gate C: every measure within its limit. Within 3 times, record an amendment. Beyond 3 times, stop wider work until the owner picks the amendment."
+  - RULE-09-07: "Keep the model comparison spike outside CI and the workspace. Record it in a spike note and docs/decisions.md, leaving the floor and the 0.01 step open."
+open_items:
+  - owner: "owner"
+    decision: "Question 11, index storage. Default: in memory, rebuilt from the log, sealed to a snapshot; a SQLite file with CER's exact rusqlite only if gate C fails."
+    ticket: E09-T03
+  - owner: "owner"
+    decision: "Question 23, the 50,000-record run. Default: nightly and on demand; each push runs only the 2,000-record determinism check."
+    ticket: E09-T03
+handoff: "Provide `pneuma-similar` with the integer test model, the similar crate contract and its vectors, the 50,000-record generator, the timing binaries and the `scale` job, gate C's record, the model comparison spike note, the `docs/decisions.md` entries for questions 11 and 23 and the ticket Results at the checked revision to Epics 13, 15, 17, 20 and 21."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

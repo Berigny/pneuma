@@ -1,0 +1,118 @@
+; PNEUMA-EPIC-36
+; Passkeys and outside sign-ins. Outline: scope to refine before starting.
+; Assert epic-35-handoff-accepted after accepting E35-T99 and linking its
+; Result. passkeys is the root task inside this plan, with its no-deps fact.
+; chatgpt-sign-in is a stretch task. It runs after finalise once the owner
+; selects it and a reviewer asserts stretch-chatgpt-sign-in-selected, and the
+; closure does not wait for it.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-36-01-reviewed when the checks support
+; them. Assert oidc-check-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; No later plan asserts epic-36-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-36")
+  (title "Passkeys and outside sign-ins")
+  (description "Add passkeys as release 2, then Google and Microsoft sign-in, and ChatGPT sign-in only if its conditions hold. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-36-passkeys-and-outside-sign-ins/epic-36.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-passkeys)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-35-handoff-accepted agent-reviewer-available (not epic-35-handoff-accepted))
+(normally r-pending-stretch-chatgpt-sign-in-selected agent-reviewer-available (not stretch-chatgpt-sign-in-selected))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-36-01-reviewed agent-reviewer-available (not claim-36-01-reviewed))
+(normally r-pending-oidc-check-unproven agent-reviewer-available (not oidc-check-unproven))
+(normally r-pending-claim-36-01-remediation-verified agent-reviewer-available (not claim-36-01-remediation-verified))
+
+(given task-passkeys)
+(meta task-passkeys
+  (description "E36-T01 Add passkeys")
+  (acceptance "webauthn-rs passkeys work first as a second factor, then for signing in without a password."))
+(normally r-ready-passkeys
+  (and task-passkeys epic-35-handoff-accepted no-deps-passkeys)
+  ready-passkeys)
+(normally r-assign-passkeys-engineer
+  (and ready-passkeys agent-engineer-available)
+  assign-to-passkeys-engineer)
+
+(given task-google-sign-in)
+(meta task-google-sign-in
+  (description "E36-T02 Add Google sign-in")
+  (acceptance "Google sign-in maps issuer and sub to the DID, with every kept OIDC check tested."))
+(normally r-ready-google-sign-in
+  (and task-google-sign-in epic-35-handoff-accepted completed-passkeys)
+  ready-google-sign-in)
+(normally r-assign-google-sign-in-engineer
+  (and ready-google-sign-in agent-engineer-available)
+  assign-to-google-sign-in-engineer)
+
+(given task-microsoft-sign-in)
+(meta task-microsoft-sign-in
+  (description "E36-T03 Add Microsoft sign-in")
+  (acceptance "Microsoft sign-in through /common checks each token's issuer against its own tenant and maps tid and oid to the DID."))
+(normally r-ready-microsoft-sign-in
+  (and task-microsoft-sign-in epic-35-handoff-accepted completed-google-sign-in)
+  ready-microsoft-sign-in)
+(normally r-assign-microsoft-sign-in-engineer
+  (and ready-microsoft-sign-in agent-engineer-available)
+  assign-to-microsoft-sign-in-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E36-T99 Finalise and hand off")
+  (acceptance "Passkeys and the Google and Microsoft sign-ins pass the account rules' tests and the kept OIDC checks. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-35-handoff-accepted completed-microsoft-sign-in)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(given task-chatgpt-sign-in)
+(meta task-chatgpt-sign-in
+  (description "E36-T04 Add ChatGPT sign-in")
+  (acceptance "If pneuma is open source or admitted to the trial, ChatGPT sign-in maps a sub shown to be stable across installs."))
+(normally r-ready-chatgpt-sign-in
+  (and task-chatgpt-sign-in completed-finalise stretch-chatgpt-sign-in-selected)
+  ready-chatgpt-sign-in)
+(normally r-assign-chatgpt-sign-in-engineer
+  (and ready-chatgpt-sign-in agent-engineer-available)
+  assign-to-chatgpt-sign-in-engineer)
+
+(normally r-closure
+  (and epic-35-handoff-accepted completed-passkeys completed-google-sign-in completed-microsoft-sign-in completed-finalise contract-rules-hold review-evidence-recorded claim-36-01-cleared)
+  epic-36-closure-ready)
+(meta r-closure
+  (description "Epic 36 closes when passkeys and the Google and Microsoft sign-ins pass the rule tests and the kept OIDC checks, the review facts hold and the claim is cleared")
+  (justification "docs/auth.md section 3 Release 2 and Then outside sign-ins, section 4 and section 5"))
+
+(normally r-claim-36-01-reviewed
+  (and claim-36-01-reviewed)
+  claim-36-01-cleared)
+(normally d-oidc-check-unproven
+  (and oidc-check-unproven)
+  (not claim-36-01-cleared))
+(meta d-oidc-check-unproven
+  (description "Removing an OIDC check leaves every test passing.")
+  (justification "auth.md section 3 keeps each OIDC check with one test that fails when the check is removed"))
+(normally r-claim-36-01-remediated
+  (and claim-36-01-reviewed claim-36-01-remediation-verified)
+  claim-36-01-cleared)
+(prefer d-oidc-check-unproven r-claim-36-01-reviewed)
+(prefer r-claim-36-01-remediated d-oidc-check-unproven)

@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-34-01
+    epic: PNEUMA-EPIC-34
+    kind: default
+    status: open
+    confidence: medium
+    text: "Links confirmed by a shared kind change nothing without an event naming the new links set."
+    evidence_refs:
+      - findings/01-kinds.md
+    overturn_conditions:
+      - text: "A shared-kind link appears without an event naming its set version."
+        mitigating_ticket: E34-T02
+    spl_overturn_rule: d-shared-kind-unproven
+    tickets: [E34-T02, E34-T99]

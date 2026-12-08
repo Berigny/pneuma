@@ -1,0 +1,125 @@
+; PNEUMA-EPIC-16
+; Idle pass, relinking and the full verifier, milestone F10. Planned: no task has started.
+; Assert epic-08-handoff-accepted and epic-15-handoff-accepted after accepting E08-T99
+; and E15-T99 and linking their Results.
+; idle-pass is the root task, with no-deps-idle-pass.
+; Handoffs are whole-epic: F10.1 needs only F9.1b of epic 15 and F5.3 of epic 08.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-16-01-reviewed and claim-16-02-reviewed when the checks support them.
+; Assert idle-rerun-unproven or verifier-coverage-unproven only if that overturn
+; condition is shown. Record a remediation-verified fact only after the reviewer
+; checks the fix.
+; Successor plans (epics 17 and 20) assert epic-16-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-16")
+  (title "Idle pass, relinking and the full verifier")
+  (description "Build the idle pass with resume and one checkpoint per run, links and relinking end to end with a new rule version, and the verifier in full. Planned: milestone F10 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-16-idle-pass-and-verifier/epic-16.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-idle-pass)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-08-handoff-accepted agent-reviewer-available (not epic-08-handoff-accepted))
+(normally r-pending-epic-15-handoff-accepted agent-reviewer-available (not epic-15-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-16-01-reviewed agent-reviewer-available (not claim-16-01-reviewed))
+(normally r-pending-idle-rerun-unproven agent-reviewer-available (not idle-rerun-unproven))
+(normally r-pending-claim-16-01-remediation-verified agent-reviewer-available (not claim-16-01-remediation-verified))
+(normally r-pending-claim-16-02-reviewed agent-reviewer-available (not claim-16-02-reviewed))
+(normally r-pending-verifier-coverage-unproven agent-reviewer-available (not verifier-coverage-unproven))
+(normally r-pending-claim-16-02-remediation-verified agent-reviewer-available (not claim-16-02-remediation-verified))
+
+(given task-idle-pass)
+(meta task-idle-pass
+  (description "E16-T01 F10.1 pneuma-idle pass")
+  (acceptance "MVP (t). Resume after k writes equals one run, for every k. Zero unexplained mutants."))
+(normally r-ready-idle-pass
+  (and task-idle-pass epic-08-handoff-accepted epic-15-handoff-accepted no-deps-idle-pass)
+  ready-idle-pass)
+(normally r-assign-idle-pass-engineer
+  (and ready-idle-pass agent-engineer-available)
+  assign-to-idle-pass-engineer)
+
+(given task-links-and-relinking)
+(meta task-links-and-relinking
+  (description "E16-T02 F10.2 Links end to end, relinking, a new rule version and idle-rerun")
+  (acceptance "MVP (b) and (u). N5 and N6 end to end. After set n + 1 ships, old events verify under n and new ones name n + 1."))
+(normally r-ready-links-and-relinking
+  (and task-links-and-relinking epic-08-handoff-accepted completed-idle-pass)
+  ready-links-and-relinking)
+(normally r-assign-links-and-relinking-engineer
+  (and ready-links-and-relinking agent-engineer-available)
+  assign-to-links-and-relinking-engineer)
+
+(given task-full-verifier)
+(meta task-full-verifier
+  (description "E16-T03 F10.3 pneuma-verify in full")
+  (acceptance "MVP (g) and (x). Every planted edit found. Removing any check loses one. A log without set n's record gives rule-set-unknown. The unsigned tail is counted."))
+(normally r-ready-full-verifier
+  (and task-full-verifier epic-08-handoff-accepted completed-links-and-relinking)
+  ready-full-verifier)
+(normally r-assign-full-verifier-engineer
+  (and ready-full-verifier agent-engineer-available)
+  assign-to-full-verifier-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E16-T99 Finalise and hand off")
+  (acceptance "An idle-pass re-run writes nothing new, every regrade and relink is an event, and the full verifier finds every planted edit, delivering MVP (t), (b), (u), (g) and (x). The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-08-handoff-accepted epic-15-handoff-accepted completed-full-verifier)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-08-handoff-accepted epic-15-handoff-accepted completed-idle-pass completed-links-and-relinking completed-full-verifier completed-finalise contract-rules-hold review-evidence-recorded claim-16-01-cleared claim-16-02-cleared)
+  epic-16-closure-ready)
+(meta r-closure
+  (description "Epic 16 closes when every F10 task, the review facts and the two claims hold")
+  (justification "docs/foundation.md 7.1 milestone F10, the MVP checks of 8.2 and the epic contract exit check"))
+
+(normally r-claim-16-01-reviewed
+  (and claim-16-01-reviewed)
+  claim-16-01-cleared)
+(normally d-idle-rerun-unproven
+  (and idle-rerun-unproven)
+  (not claim-16-01-cleared))
+(meta d-idle-rerun-unproven
+  (description "A second run appends an event, or a resumed run differs from one run.")
+  (justification "MVP (t) of docs/foundation.md 8.2, and risk 2 of 7.3, a re-run that writes new events"))
+(normally r-claim-16-01-remediated
+  (and claim-16-01-reviewed claim-16-01-remediation-verified)
+  claim-16-01-cleared)
+(prefer d-idle-rerun-unproven r-claim-16-01-reviewed)
+(prefer r-claim-16-01-remediated d-idle-rerun-unproven)
+
+(normally r-claim-16-02-reviewed
+  (and claim-16-02-reviewed)
+  claim-16-02-cleared)
+(normally d-verifier-coverage-unproven
+  (and verifier-coverage-unproven)
+  (not claim-16-02-cleared))
+(meta d-verifier-coverage-unproven
+  (description "A planted edit passes, or removing a check loses no edit.")
+  (justification "MVP (g) and (x) of docs/foundation.md 8.2, and design 5 where a verifier recomputes every grade"))
+(normally r-claim-16-02-remediated
+  (and claim-16-02-reviewed claim-16-02-remediation-verified)
+  claim-16-02-cleared)
+(prefer d-verifier-coverage-unproven r-claim-16-02-reviewed)
+(prefer r-claim-16-02-remediated d-verifier-coverage-unproven)

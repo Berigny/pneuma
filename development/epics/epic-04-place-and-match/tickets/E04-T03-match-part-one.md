@@ -1,0 +1,45 @@
+# E04-T03 · F3.2 pneuma-match part 1: normalisation, witness, citations, words and text view
+
+## Summary
+
+**Role** engineer. **Target** `docs/contracts/match.md` part 1, `tools/ref/match.py`, `tools/ref/unicode/WordBreakTest.txt`, `spikes/vectors/match/` and `crates/pneuma-match`. **Depends on** [E01-T99](../../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md); inside this plan it is a root task (`no-deps-match-part-one`).
+
+## Tasks
+
+1. Keep Unicode's `WordBreakTest.txt` for 17.0.0 byte for byte, and convert it to `word-break.json`.
+2. Write the normalisation, witness, citation and text-view references and vectors: `words.json`, `normalise.json`, `witness.json`, `citations.json` and `text-view.json`.
+3. Write `pneuma-match` with `unicode-segmentation` at `=1.13.3`, `enum Form { Text, Json }` and `text_view`, which takes JSON string values only, unescaped, in document order.
+4. Assert `UNICODE_VERSION`, and refuse std's Unicode predicates through `clippy.toml`.
+5. Add the golden counts (9, 4, 5, 8, 9, 1, 2 for the seven phrases of foundation 5.6) and the properties: normalise is idempotent, and word counts add across a boundary split.
+
+## Acceptance criteria
+
+- [ ] RULE-04-03. Every WordBreakTest case passes. The golden counts and text-view vectors hold.
+- [ ] RULE-04-03. The Unicode version is asserted. std's Unicode predicates are refused by lint.
+- [ ] RULE-04-01. Zero unexplained mutants, and CI is green.
+
+## Verification
+
+From the repository root, at the revision under check:
+
+```sh
+python3 -B tools/make_match_vectors.py --check
+python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_match.py
+cargo test --locked -p pneuma-match
+python3 -B tools/hand_mutants.py matching
+cargo mutants -p pneuma-match
+```
+
+## Notes
+
+Step F3.2 in [foundation-steps.json](../../../../docs/foundation-steps.json) and foundation [5.6](../../../../docs/foundation.md#56-pneuma-match). The [match crate contract](../../../../docs/contracts/match.md), sections 1 to 6, gives part 1.
+
+The crate's Unicode version is 17.0.0, the segmenter's; std's tables on the pinned toolchain are 18.0.0's and play no part ([match.md 1.1](../../../../docs/contracts/match.md#11-the-unicode-version)).
+
+Question 8's quote and witness normalisation is the default taken at F1.5 ([decisions](../../../../docs/decisions.md#defaults-taken-1)).
+
+## Result
+
+Open. Committed in this worktree at `30043cb`, `eec7b3a` and `cc5c358`; not pushed. CI on GitHub and the F3 milestone review pending.
+
+The review's fixes, `3475f75`, `7b5c110`, `e88eb98` and `1ae8ad4`, are recorded in the match crate contract by `0e13e02`, and the recheck's fix, `1d8d4d5` and `d22dffe`, by `8069dc8`. match.md records the local checks: the generator writes 2,144 cases in six files and the crate reads them all; `tools/hand_mutants.py matching` killed all eight entries; cargo-mutants over `pneuma-match` found 180 mutants, 176 caught, 4 unviable and none missed; the vector, contract and property tests also passed under Rust 1.89.0.

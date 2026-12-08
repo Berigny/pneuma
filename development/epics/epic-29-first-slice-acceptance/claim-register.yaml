@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-29-01
+    epic: PNEUMA-EPIC-29
+    kind: default
+    status: open
+    confidence: medium
+    text: "Every MVP check passes on the real app."
+    evidence_refs:
+      - findings/01-mvp-map.md
+    overturn_conditions:
+      - text: "A check fails on the app with no recorded owner decision."
+        mitigating_ticket: E29-T05
+    spl_overturn_rule: d-mvp-app-unproven
+    tickets: [E29-T05, E29-T99]
+  - id: CLAIM-29-02
+    epic: PNEUMA-EPIC-29
+    kind: default
+    status: open
+    confidence: medium
+    text: "A decision captured in Claude Code is recalled verified in Claude Desktop."
+    evidence_refs:
+      - findings/01-mvp-map.md
+    overturn_conditions:
+      - text: "The Desktop recall misses the decision or does not verify it."
+        mitigating_ticket: E29-T02
+    spl_overturn_rule: d-cross-client-unproven
+    tickets: [E29-T02, E29-T99]

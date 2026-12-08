@@ -1,0 +1,180 @@
+; PNEUMA-EPIC-08
+; Erasure, recovery and the anchor file, milestone F5. Planned: no task has started.
+; Assert epic-07-handoff-accepted after accepting E07-T99 and linking its Result.
+; key-file-rotation and checkpoint-and-export are root tasks, with their no-deps facts.
+; Handoffs are whole-epic: F5.3 needs only F4.2b of epic 07.
+; Gate B: after erase-one-and-gate-b, the reviewer asserts gate-b-recorded once the
+; result is in docs/decisions.md. If gate B does not hold, assert erasure-replay-unproven,
+; and record claim-08-01-remediation-verified only after the owner amendment to
+; design 5 and 6 is recorded and rechecked.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-08-01-reviewed, claim-08-02-reviewed and claim-08-03-reviewed when the checks
+; support them. Assert erasure-trace-unproven or recovery-restore-unproven only if
+; that overturn condition is shown. Record claim-08-02-remediation-verified or
+; claim-08-03-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 09, 16, 17 and 22) assert epic-08-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-08")
+  (title "Erasure, recovery and the anchor file")
+  (description "Build key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints with the anchor file and offline export, and recovery, then record gate B. Planned: milestone F5 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-08-erasure-and-recovery/epic-08.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-key-file-rotation)
+(given no-deps-checkpoint-and-export)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
+(normally r-pending-gate-b-recorded agent-reviewer-available (not gate-b-recorded))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-08-01-reviewed agent-reviewer-available (not claim-08-01-reviewed))
+(normally r-pending-erasure-replay-unproven agent-reviewer-available (not erasure-replay-unproven))
+(normally r-pending-claim-08-01-remediation-verified agent-reviewer-available (not claim-08-01-remediation-verified))
+(normally r-pending-claim-08-02-reviewed agent-reviewer-available (not claim-08-02-reviewed))
+(normally r-pending-erasure-trace-unproven agent-reviewer-available (not erasure-trace-unproven))
+(normally r-pending-claim-08-02-remediation-verified agent-reviewer-available (not claim-08-02-remediation-verified))
+(normally r-pending-claim-08-03-reviewed agent-reviewer-available (not claim-08-03-reviewed))
+(normally r-pending-recovery-restore-unproven agent-reviewer-available (not recovery-restore-unproven))
+(normally r-pending-claim-08-03-remediation-verified agent-reviewer-available (not claim-08-03-remediation-verified))
+
+(given task-key-file-rotation)
+(meta task-key-file-rotation
+  (description "E08-T01 F5.1a Key-file rotation")
+  (acceptance "A crash at each rotation step leaves a vault that opens. At most two generations exist during a change and the previous one opens its file until it ends."))
+(normally r-ready-key-file-rotation
+  (and task-key-file-rotation epic-07-handoff-accepted no-deps-key-file-rotation)
+  ready-key-file-rotation)
+(normally r-assign-key-file-rotation-engineer
+  (and ready-key-file-rotation agent-engineer-available)
+  assign-to-key-file-rotation-engineer)
+
+(given task-erasure-steps)
+(meta task-erasure-steps
+  (description "E08-T02 F5.1b Erasure steps and matching copies")
+  (acceptance "A crash at every erasure step leaves a vault that opens and verifies. ErasureStep removal fails a test. The hand mutant that drops a step fails. The result lists sibling, witness and same-hash copies."))
+(normally r-ready-erasure-steps
+  (and task-erasure-steps epic-07-handoff-accepted completed-key-file-rotation)
+  ready-erasure-steps)
+(normally r-assign-erasure-steps-engineer
+  (and ready-erasure-steps agent-engineer-available)
+  assign-to-erasure-steps-engineer)
+
+(given task-erasure-canary)
+(meta task-erasure-canary
+  (description "E08-T03 F5.2 Erasure canary, remains check and matching copies")
+  (acceptance "MVP (e) and (k) on Linux: no file holds the canary text, salt, data key or wrapped key. Every hit of the record id, content hash or blob id lies in a class the tombstone lists. The paste copy is named, and recall finds it and never the erased record. The old generation no longer opens. verify_store passes."))
+(normally r-ready-erasure-canary
+  (and task-erasure-canary epic-07-handoff-accepted completed-erasure-steps)
+  ready-erasure-canary)
+(normally r-assign-erasure-canary-engineer
+  (and ready-erasure-canary agent-engineer-available)
+  assign-to-erasure-canary-engineer)
+
+(given task-checkpoint-and-export)
+(meta task-checkpoint-and-export
+  (description "E08-T04 F5.3 Checkpoint, anchor file and offline export")
+  (acceptance "The anchor file is checked after growth and at equal size. Exports verify offline in a fresh process (MVP (c))."))
+(normally r-ready-checkpoint-and-export
+  (and task-checkpoint-and-export epic-07-handoff-accepted no-deps-checkpoint-and-export)
+  ready-checkpoint-and-export)
+(normally r-assign-checkpoint-and-export-engineer
+  (and ready-checkpoint-and-export agent-engineer-available)
+  assign-to-checkpoint-and-export-engineer)
+
+(given task-erase-one-and-gate-b)
+(meta task-erase-one-and-gate-b
+  (description "E08-T05 F5.4 erase-one scenario, seeded erasures and gate B")
+  (acceptance "Replay gives the written grades, with erased the only report. Gate B recorded, or the amendment to design 5 and 6 written for the owner (question 4)."))
+(normally r-ready-erase-one-and-gate-b
+  (and task-erase-one-and-gate-b epic-07-handoff-accepted completed-erasure-canary completed-checkpoint-and-export)
+  ready-erase-one-and-gate-b)
+(normally r-assign-erase-one-and-gate-b-engineer
+  (and ready-erase-one-and-gate-b agent-engineer-available)
+  assign-to-erase-one-and-gate-b-engineer)
+
+(given task-recovery-key)
+(meta task-recovery-key
+  (description "E08-T06 F5.5 Recovery key format and restore")
+  (acceptance "After two erasures and rotations, a restore from the recovery secret alone opens every surviving blob and neither erased one. No rotation reads the secret. The layout vector matches. The msrv and deny jobs pass with the new crates."))
+(normally r-ready-recovery-key
+  (and task-recovery-key epic-07-handoff-accepted completed-erasure-steps)
+  ready-recovery-key)
+(normally r-assign-recovery-key-engineer
+  (and ready-recovery-key agent-engineer-available)
+  assign-to-recovery-key-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E08-T99 Finalise and hand off")
+  (acceptance "Erasure leaves only listed traces, exports verify offline, a restore works from the recovery secret alone, and gate B is recorded in docs/decisions.md. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate B's result is recorded in docs/decisions.md."))
+(normally r-ready-finalise
+  (and task-finalise epic-07-handoff-accepted completed-erase-one-and-gate-b completed-recovery-key)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-07-handoff-accepted completed-key-file-rotation completed-erasure-steps completed-erasure-canary completed-checkpoint-and-export completed-erase-one-and-gate-b completed-recovery-key gate-b-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-08-01-cleared claim-08-02-cleared claim-08-03-cleared)
+  epic-08-closure-ready)
+(meta r-closure
+  (description "Epic 08 closes when every F5 task, gate B, the review facts and the three claims hold")
+  (justification "docs/foundation.md 7.1 milestone F5, gate B in 7.2 and the epic contract exit check"))
+
+(normally r-claim-08-01-reviewed
+  (and claim-08-01-reviewed)
+  claim-08-01-cleared)
+(normally d-erasure-replay-unproven
+  (and erasure-replay-unproven)
+  (not claim-08-01-cleared))
+(meta d-erasure-replay-unproven
+  (description "Replay needs erased bytes, or a re-check reports other than erased for a tombstoned record.")
+  (justification "Gate B of docs/foundation.md 7.2 and its Otherwise column, and risk 3 of 7.3, erasure breaks verifiability"))
+(normally r-claim-08-01-remediated
+  (and claim-08-01-reviewed claim-08-01-remediation-verified)
+  claim-08-01-cleared)
+(prefer d-erasure-replay-unproven r-claim-08-01-reviewed)
+(prefer r-claim-08-01-remediated d-erasure-replay-unproven)
+
+(normally r-claim-08-02-reviewed
+  (and claim-08-02-reviewed)
+  claim-08-02-cleared)
+(normally d-erasure-trace-unproven
+  (and erasure-trace-unproven)
+  (not claim-08-02-cleared))
+(meta d-erasure-trace-unproven
+  (description "A file holds the canary text, salt or a key, or a hit lies outside the listed classes.")
+  (justification "MVP (e) and (k) of docs/foundation.md 8.2, and risk 7 of 7.3, a copy that survives erasure"))
+(normally r-claim-08-02-remediated
+  (and claim-08-02-reviewed claim-08-02-remediation-verified)
+  claim-08-02-cleared)
+(prefer d-erasure-trace-unproven r-claim-08-02-reviewed)
+(prefer r-claim-08-02-remediated d-erasure-trace-unproven)
+
+(normally r-claim-08-03-reviewed
+  (and claim-08-03-reviewed)
+  claim-08-03-cleared)
+(normally d-recovery-restore-unproven
+  (and recovery-restore-unproven)
+  (not claim-08-03-cleared))
+(meta d-recovery-restore-unproven
+  (description "A restore fails for a surviving blob or opens an erased one, or a rotation reads the secret.")
+  (justification "Restates F5.5 acceptance and the default of question 7 in docs/foundation.md 12"))
+(normally r-claim-08-03-remediated
+  (and claim-08-03-reviewed claim-08-03-remediation-verified)
+  claim-08-03-cleared)
+(prefer d-recovery-restore-unproven r-claim-08-03-reviewed)
+(prefer r-claim-08-03-remediated d-recovery-restore-unproven)

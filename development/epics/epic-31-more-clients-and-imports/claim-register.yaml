@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-31-01
+    epic: PNEUMA-EPIC-31
+    kind: default
+    status: open
+    confidence: low
+    text: "Each new client or import is a capture path with its own tests and synthetic fixtures."
+    evidence_refs:
+      - findings/01-later-clients.md
+    overturn_conditions:
+      - text: "A client or import ships without its own passing tests."
+        mitigating_ticket: E31-T01
+    spl_overturn_rule: d-client-path-unproven
+    tickets: [E31-T01, E31-T99]

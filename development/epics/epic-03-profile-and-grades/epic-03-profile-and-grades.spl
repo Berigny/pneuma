@@ -1,0 +1,145 @@
+; PNEUMA-EPIC-03
+; Profile and grades, milestone F2. Done and pushed on 2026-12-07.
+; Assert epic-01-handoff-accepted after accepting E01-T99 and linking its Result.
+; Root tasks: profile-contract and grades-contract, with their no-deps facts given below.
+; Work already done is recorded with hence task complete on the owner's Mac.
+; See development/backfill.md. Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-03-01-reviewed and claim-03-02-reviewed when the checks support them.
+; Assert profile-id-unproven or grade-table-unproven only if that overturn
+; condition is shown. Record claim-03-01-remediation-verified or
+; claim-03-02-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 05, 06 and 07) assert epic-03-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-03")
+  (title "Profile and grades")
+  (description "Build the pneuma/0 profile and pneuma-grade in plain code from their contracts and Python references, with a Node cross-check at the CER pin. Done and pushed, and awaiting the Hence backfill.")
+  (version "0.1.0")
+  (status "done")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-03-profile-and-grades/epic-03.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-profile-contract)
+(given no-deps-grades-contract)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-01-handoff-accepted agent-reviewer-available (not epic-01-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-03-01-reviewed agent-reviewer-available (not claim-03-01-reviewed))
+(normally r-pending-profile-id-unproven agent-reviewer-available (not profile-id-unproven))
+(normally r-pending-claim-03-01-remediation-verified agent-reviewer-available (not claim-03-01-remediation-verified))
+(normally r-pending-claim-03-02-reviewed agent-reviewer-available (not claim-03-02-reviewed))
+(normally r-pending-grade-table-unproven agent-reviewer-available (not grade-table-unproven))
+(normally r-pending-claim-03-02-remediation-verified agent-reviewer-available (not claim-03-02-remediation-verified))
+
+(given task-profile-contract)
+(meta task-profile-contract
+  (description "E03-T01 F2.1 Profile contract, schemas, Python reference and vectors")
+  (acceptance "The generator asserts every profile rule, the idempotency key's layout and the four negative cases. --check passes. Ids from Python equal CER's compute_id when run with --cer."))
+(normally r-ready-profile-contract
+  (and task-profile-contract epic-01-handoff-accepted no-deps-profile-contract)
+  ready-profile-contract)
+(normally r-assign-profile-contract-engineer
+  (and ready-profile-contract agent-engineer-available)
+  assign-to-profile-contract-engineer)
+
+(given task-profile-crate)
+(meta task-profile-crate
+  (description "E03-T02 F2.2 pneuma-profile crate")
+  (acceptance "Every vector's bytes and id match. Every bad case gives its code, a boolean count, a JSON-number code and a field of the wrong type included. '10' stays a string. ProfileRule removal passes. The properties hold. Zero unexplained mutants."))
+(normally r-ready-profile-crate
+  (and task-profile-crate epic-01-handoff-accepted completed-profile-contract)
+  ready-profile-crate)
+(normally r-assign-profile-crate-engineer
+  (and ready-profile-crate agent-engineer-available)
+  assign-to-profile-crate-engineer)
+
+(given task-node-cross-check)
+(meta task-node-cross-check
+  (description "E03-T03 F2.3 Node cross-check of profile ids and event times")
+  (acceptance "Every id and at agree in Python, Rust and Node. The job asserts the pinned commit."))
+(normally r-ready-node-cross-check
+  (and task-node-cross-check epic-01-handoff-accepted completed-profile-crate)
+  ready-node-cross-check)
+(normally r-assign-node-cross-check-engineer
+  (and ready-node-cross-check agent-engineer-available)
+  assign-to-node-cross-check-engineer)
+
+(given task-grades-contract)
+(meta task-grades-contract
+  (description "E03-T04 F2.4 Grades contract, Python reference and vectors")
+  (acceptance "The generator asserts 37/19/7/1, 11 products and 24 scores. --check passes. The spec records the comparison with DSS's truth table, its missing Disputed rows and the DSS case not imported."))
+(normally r-ready-grades-contract
+  (and task-grades-contract epic-01-handoff-accepted no-deps-grades-contract)
+  ready-grades-contract)
+(normally r-assign-grades-contract-engineer
+  (and ready-grades-contract agent-engineer-available)
+  assign-to-grades-contract-engineer)
+
+(given task-grade-crate)
+(meta task-grade-crate
+  (description "E03-T05 F2.5 pneuma-grade crate")
+  (acceptance "T1-T22 and the claims pass. Readings 1 to 8 recorded in docs/decisions.md. No floats. Zero unexplained mutants."))
+(normally r-ready-grade-crate
+  (and task-grade-crate epic-01-handoff-accepted completed-grades-contract)
+  ready-grade-crate)
+(normally r-assign-grade-crate-engineer
+  (and ready-grade-crate agent-engineer-available)
+  assign-to-grade-crate-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E03-T99 Finalise and hand off")
+  (acceptance "Profile ids and event times agree in Python, Rust and Node, and pneuma-grade passes T1-T22 with readings 1 to 8 recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-01-handoff-accepted completed-node-cross-check completed-grade-crate)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-01-handoff-accepted completed-profile-contract completed-profile-crate completed-node-cross-check completed-grades-contract completed-grade-crate completed-finalise contract-rules-hold review-evidence-recorded claim-03-01-cleared claim-03-02-cleared)
+  epic-03-closure-ready)
+(meta r-closure
+  (description "Epic 03 closes when every F2 task, the review facts and the two claims hold")
+  (justification "docs/foundation.md 7.1 milestone F2, which retires the first half of risk 8"))
+
+(normally r-claim-03-01-reviewed
+  (and claim-03-01-reviewed)
+  claim-03-01-cleared)
+(normally d-profile-id-unproven
+  (and profile-id-unproven)
+  (not claim-03-01-cleared))
+(meta d-profile-id-unproven
+  (description "An id or event time differs between implementations, or from CER's at the pin.")
+  (justification "Risk 8 of docs/foundation.md 7.3, the profile freezes wrong, and F2.3 acceptance"))
+(normally r-claim-03-01-remediated
+  (and claim-03-01-reviewed claim-03-01-remediation-verified)
+  claim-03-01-cleared)
+(prefer d-profile-id-unproven r-claim-03-01-reviewed)
+(prefer r-claim-03-01-remediated d-profile-id-unproven)
+
+(normally r-claim-03-02-reviewed
+  (and claim-03-02-reviewed)
+  claim-03-02-cleared)
+(normally d-grade-table-unproven
+  (and grade-table-unproven)
+  (not claim-03-02-cleared))
+(meta d-grade-table-unproven
+  (description "A grade, product or score differs from the reference, or a float reaches pneuma-grade.")
+  (justification "Restates F2.4 and F2.5 acceptance in docs/foundation-steps.json"))
+(normally r-claim-03-02-remediated
+  (and claim-03-02-reviewed claim-03-02-remediation-verified)
+  claim-03-02-cleared)
+(prefer d-grade-table-unproven r-claim-03-02-reviewed)
+(prefer r-claim-03-02-remediated d-grade-table-unproven)

@@ -1,0 +1,136 @@
+; PNEUMA-EPIC-23
+; App binary and ingester, first slice. Planned: no task has started.
+; Assert epic-17-handoff-accepted and epic-18-handoff-accepted after accepting E17-T99
+; and E18-T99. Assert epic-20-handoff-accepted after accepting E20-T99.
+; app-binary is the root task, with no-deps-app-binary.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-23-01-reviewed and claim-23-02-reviewed when the checks support them.
+; Assert app-network-unproven or hook-spool-unproven only if that overturn
+; condition is shown. Record a remediation-verified fact only after the reviewer
+; checks the fix.
+; Successor plans (epics 24 to 29) assert epic-23-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-23")
+  (title "App binary and ingester")
+  (description "Build the macOS app binary with its ingester over the foundation's crates, spool hook deliveries, schedule the idle pass and ship licence notices, with no account and no network. Planned: the first slice has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-23-app-and-ingester/epic-23.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-app-binary)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-17-handoff-accepted agent-reviewer-available (not epic-17-handoff-accepted))
+(normally r-pending-epic-18-handoff-accepted agent-reviewer-available (not epic-18-handoff-accepted))
+(normally r-pending-epic-20-handoff-accepted agent-reviewer-available (not epic-20-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-23-01-reviewed agent-reviewer-available (not claim-23-01-reviewed))
+(normally r-pending-app-network-unproven agent-reviewer-available (not app-network-unproven))
+(normally r-pending-claim-23-01-remediation-verified agent-reviewer-available (not claim-23-01-remediation-verified))
+(normally r-pending-claim-23-02-reviewed agent-reviewer-available (not claim-23-02-reviewed))
+(normally r-pending-hook-spool-unproven agent-reviewer-available (not hook-spool-unproven))
+(normally r-pending-claim-23-02-remediation-verified agent-reviewer-available (not claim-23-02-remediation-verified))
+
+(given task-app-binary)
+(meta task-app-binary
+  (description "E23-T01 Build the app binary and its ingester")
+  (acceptance "One macOS binary starts the ingester as the vault's only writer over the foundation's crates, makes no network connection and holds no account."))
+(normally r-ready-app-binary
+  (and task-app-binary epic-17-handoff-accepted epic-18-handoff-accepted no-deps-app-binary)
+  ready-app-binary)
+(normally r-assign-app-binary-engineer
+  (and ready-app-binary agent-engineer-available)
+  assign-to-app-binary-engineer)
+
+(given task-hook-spool)
+(meta task-hook-spool
+  (description "E23-T02 Spool hook deliveries while the ingester is down")
+  (acceptance "A delivery made while the ingester is down is written once after restart. A re-delivery returns the original receipt, and late and out-of-order deliveries are written."))
+(normally r-ready-hook-spool
+  (and task-hook-spool epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
+  ready-hook-spool)
+(normally r-assign-hook-spool-engineer
+  (and ready-hook-spool agent-engineer-available)
+  assign-to-hook-spool-engineer)
+
+(given task-idle-scheduling)
+(meta task-idle-scheduling
+  (description "E23-T03 Schedule the idle pass by OS idle time")
+  (acceptance "The idle pass runs after the recorded idle time and daily as the person picks, within the recorded budgets, with the daily fallback writing between captures."))
+(normally r-ready-idle-scheduling
+  (and task-idle-scheduling epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-app-binary)
+  ready-idle-scheduling)
+(normally r-assign-idle-scheduling-engineer
+  (and ready-idle-scheduling agent-engineer-available)
+  assign-to-idle-scheduling-engineer)
+
+(given task-licence-notices)
+(meta task-licence-notices
+  (description "E23-T04 Ship licence notices with the binary")
+  (acceptance "The binary carries every dependency's notices, collected by cargo-about 0.9.3, and CER's LICENSE and NOTICE."))
+(normally r-ready-licence-notices
+  (and task-licence-notices epic-17-handoff-accepted epic-18-handoff-accepted completed-app-binary)
+  ready-licence-notices)
+(normally r-assign-licence-notices-engineer
+  (and ready-licence-notices agent-engineer-available)
+  assign-to-licence-notices-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E23-T99 Finalise and hand off")
+  (acceptance "One macOS binary runs the ingester as the vault's only writer, spools hook deliveries, schedules the idle pass and ships every licence notice, with no network connection. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-hook-spool completed-idle-scheduling completed-licence-notices)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-17-handoff-accepted epic-18-handoff-accepted epic-20-handoff-accepted completed-app-binary completed-hook-spool completed-idle-scheduling completed-licence-notices completed-finalise contract-rules-hold review-evidence-recorded claim-23-01-cleared claim-23-02-cleared)
+  epic-23-closure-ready)
+(meta r-closure
+  (description "Epic 23 closes when the four app tasks, the review facts and the two claims hold")
+  (justification "docs/design.md 10 first slice, docs/foundation.md 11, docs/auth.md section 2, and the epic contract exit check"))
+
+(normally r-claim-23-01-reviewed
+  (and claim-23-01-reviewed)
+  claim-23-01-cleared)
+(normally d-app-network-unproven
+  (and app-network-unproven)
+  (not claim-23-01-cleared))
+(meta d-app-network-unproven
+  (description "A connection is seen from the app, its ingester or a dependency.")
+  (justification "MVP check f asks for no network connections, and the no-network job covers the libraries, not the app binary"))
+(normally r-claim-23-01-remediated
+  (and claim-23-01-reviewed claim-23-01-remediation-verified)
+  claim-23-01-cleared)
+(prefer d-app-network-unproven r-claim-23-01-reviewed)
+(prefer r-claim-23-01-remediated d-app-network-unproven)
+
+(normally r-claim-23-02-reviewed
+  (and claim-23-02-reviewed)
+  claim-23-02-cleared)
+(normally d-hook-spool-unproven
+  (and hook-spool-unproven)
+  (not claim-23-02-cleared))
+(meta d-hook-spool-unproven
+  (description "A spooled delivery is lost or written twice.")
+  (justification "Foundation 11 defers spooling to the ingester, and F4.2b and F8.1a already return the original receipt on a re-delivery"))
+(normally r-claim-23-02-remediated
+  (and claim-23-02-reviewed claim-23-02-remediation-verified)
+  claim-23-02-cleared)
+(prefer d-hook-spool-unproven r-claim-23-02-reviewed)
+(prefer r-claim-23-02-remediated d-hook-spool-unproven)

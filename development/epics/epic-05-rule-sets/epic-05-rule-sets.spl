@@ -1,0 +1,140 @@
+; PNEUMA-EPIC-05
+; The six final rule sets, milestone F3, steps F3.3a to F3.3f.
+; In progress: committed in this worktree and not pushed. Complete nothing here
+; until F3 is pushed, CI on GitHub is green and the milestone review is recorded.
+; Assert epic-02-handoff-accepted, epic-03-handoff-accepted and epic-04-handoff-accepted
+; after accepting E02-T99, E03-T99 and E04-T99 and linking their Results.
+; Handoffs are whole-epic: F3.3a needs only F3.1 of epic 04.
+; Root task: decide-reference-and-place-set, with its no-deps fact given below.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded
+; and claim-05-01-reviewed when the checks support them.
+; Assert rule-set-case-unproven only if that overturn condition is shown.
+; Record claim-05-01-remediation-verified only after the reviewer checks the fix.
+; The successor plan (epic 06) asserts epic-05-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-05")
+  (title "The six final rule sets")
+  (description "Write the Python decide reference and its fact builders, then finalise the six rule sets against their named cases. Committed locally and not pushed, with CI and the F3 milestone review pending.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-05-rule-sets/epic-05.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-decide-reference-and-place-set)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-02-handoff-accepted agent-reviewer-available (not epic-02-handoff-accepted))
+(normally r-pending-epic-03-handoff-accepted agent-reviewer-available (not epic-03-handoff-accepted))
+(normally r-pending-epic-04-handoff-accepted agent-reviewer-available (not epic-04-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-05-01-reviewed agent-reviewer-available (not claim-05-01-reviewed))
+(normally r-pending-rule-set-case-unproven agent-reviewer-available (not rule-set-case-unproven))
+(normally r-pending-claim-05-01-remediation-verified agent-reviewer-available (not claim-05-01-remediation-verified))
+
+(given task-decide-reference-and-place-set)
+(meta task-decide-reference-and-place-set
+  (description "E05-T01 F3.3a Python decide reference, shared fact builders and the place set")
+  (acceptance "P1-P9 hold in Python and through pneuma-rules. Removal and shuffle pass on the set."))
+(normally r-ready-decide-reference-and-place-set
+  (and task-decide-reference-and-place-set epic-02-handoff-accepted epic-03-handoff-accepted epic-04-handoff-accepted no-deps-decide-reference-and-place-set)
+  ready-decide-reference-and-place-set)
+(normally r-assign-decide-reference-and-place-set-engineer
+  (and ready-decide-reference-and-place-set agent-engineer-available)
+  assign-to-decide-reference-and-place-set-engineer)
+
+(given task-evidence-set)
+(meta task-evidence-set
+  (description "E05-T02 F3.3b The evidence set with taint sources")
+  (acceptance "V1-V9 hold in Python and Rust. Removal and shuffle pass."))
+(normally r-ready-evidence-set
+  (and task-evidence-set epic-02-handoff-accepted completed-decide-reference-and-place-set)
+  ready-evidence-set)
+(normally r-assign-evidence-set-engineer
+  (and ready-evidence-set agent-engineer-available)
+  assign-to-evidence-set-engineer)
+
+(given task-standing-set)
+(meta task-standing-set
+  (description "E05-T03 F3.3c The standing set")
+  (acceptance "W1-W8 hold in Python and Rust. Removal and shuffle pass."))
+(normally r-ready-standing-set
+  (and task-standing-set epic-02-handoff-accepted epic-03-handoff-accepted completed-decide-reference-and-place-set)
+  ready-standing-set)
+(normally r-assign-standing-set-engineer
+  (and ready-standing-set agent-engineer-available)
+  assign-to-standing-set-engineer)
+
+(given task-recall-set)
+(meta task-recall-set
+  (description "E05-T04 F3.3d The recall set with the abstain order")
+  (acceptance "L1-L8 hold in Python and Rust. Removal and shuffle pass."))
+(normally r-ready-recall-set
+  (and task-recall-set epic-02-handoff-accepted completed-decide-reference-and-place-set)
+  ready-recall-set)
+(normally r-assign-recall-set-engineer
+  (and ready-recall-set agent-engineer-available)
+  assign-to-recall-set-engineer)
+
+(given task-links-set)
+(meta task-links-set
+  (description "E05-T05 F3.3e The links set")
+  (acceptance "N1-N7 hold in Python and Rust. Removal and shuffle pass."))
+(normally r-ready-links-set
+  (and task-links-set epic-02-handoff-accepted completed-decide-reference-and-place-set)
+  ready-links-set)
+(normally r-assign-links-set-engineer
+  (and ready-links-set agent-engineer-available)
+  assign-to-links-set-engineer)
+
+(given task-decay-and-six-sets)
+(meta task-decay-and-six-sets
+  (description "E05-T06 F3.3f The decay parameters and the six sets together")
+  (acceptance "Every part of every set changes some case. pneuma-scan rules passes. The hand mutants for rule text fail their cases."))
+(normally r-ready-decay-and-six-sets
+  (and task-decay-and-six-sets epic-02-handoff-accepted completed-evidence-set completed-standing-set completed-recall-set completed-links-set)
+  ready-decay-and-six-sets)
+(normally r-assign-decay-and-six-sets-engineer
+  (and ready-decay-and-six-sets agent-engineer-available)
+  assign-to-decay-and-six-sets-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E05-T99 Finalise and hand off")
+  (acceptance "The six final rule sets decide every named case (P1-P9, V1-V9, W1-W8, L1-L8, N1-N7) the same in Python and Rust, removal and shuffle pass on each set, and every part of every set changes some case. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-02-handoff-accepted epic-03-handoff-accepted epic-04-handoff-accepted completed-decay-and-six-sets)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-02-handoff-accepted epic-03-handoff-accepted epic-04-handoff-accepted completed-decide-reference-and-place-set completed-evidence-set completed-standing-set completed-recall-set completed-links-set completed-decay-and-six-sets completed-finalise contract-rules-hold review-evidence-recorded claim-05-01-cleared)
+  epic-05-closure-ready)
+(meta r-closure
+  (description "Epic 05 closes when F3.3a to F3.3f, the review facts and the claim hold")
+  (justification "docs/foundation.md 7.1 milestone F3 and gate A, which held, so no set moves to plain code"))
+
+(normally r-claim-05-01-reviewed
+  (and claim-05-01-reviewed)
+  claim-05-01-cleared)
+(normally d-rule-set-case-unproven
+  (and rule-set-case-unproven)
+  (not claim-05-01-cleared))
+(meta d-rule-set-case-unproven
+  (description "A named case differs between Python and Rust, or removing a part of a set changes no case.")
+  (justification "Risk 1 of docs/foundation.md 7.3 and gate A. Restates F3.3a to F3.3f acceptance"))
+(normally r-claim-05-01-remediated
+  (and claim-05-01-reviewed claim-05-01-remediation-verified)
+  claim-05-01-cleared)
+(prefer d-rule-set-case-unproven r-claim-05-01-reviewed)
+(prefer r-claim-05-01-remediated d-rule-set-case-unproven)
