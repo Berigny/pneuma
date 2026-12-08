@@ -178,6 +178,10 @@ class Log:
                 f"{self.name}: events still due after the batch of due events")
         self.written.append(names)
 
+    def seq(self, rid):
+        """The seq a record was logged at."""
+        return next(int(i["seq"]) for i in self.items if i["id"] == rid)
+
     def label(self, rid):
         for k, v in self.ids.items():
             if v == rid:
@@ -1157,6 +1161,70 @@ def h49_note_linked_in_its_batch(L):
              cap=False, links=("U1",), care=("setting", "attach"))
     L.expect("U1", links=("N",), grade="established")
     own_batch_recount(L, "N", "U1", pair)
+
+
+def h50_card_erased_before_chat(L):
+    # A card erased before the chat setting that resolves its session: its
+    # previous turn, turn id and setting would count from the setting's
+    # seq, after its erasure, so none counts and nothing is due for it,
+    # while the card left unerased gains them (readings 15 and 30).
+    L.setting()
+    with L.batch():
+        L.turn("K1", "c1", path="card", labels=[], turn="1")
+        L.witness("K1")
+        L.place("K1", "b1")
+    with L.batch():
+        L.turn("K2", "c1", path="card", labels=[], previous="K1", turn="2")
+        L.witness("K2")
+        L.place("K2", "b1")
+    L.erase("K2")
+    L.expect_written()
+    L.setting(applies="chat", session="c1")
+    L.expect("K2", erased=True, grade="collapsed", counts=(5, 0, 1, 0), linked=(), care=())
+    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), care=("setting",))
+    L.expect_written(("K1", "promoted"))
+
+
+def h51_copied_both_sides_of_erasure(L):
+    # The person copies a record, it is erased, and they copy it again the
+    # same UTC day: the day's copy counts from its first seq, before the
+    # erasure, so it stays (design 5; reading 30).
+    L.setting()
+    turns(L, "T", "U")
+    first = L.seq(L.act("copy", "T"))
+    L.erase("T")
+    L.act("copy", "T")
+    L.expect("T", erased=True, care=("setting", "next-prompt", "copy"))
+    require(L.view("T")["items"]["care"][-1] == ["copy", str(first)], f"{L.name}: the copy counts from {first}")
+
+
+def h52_also_of_a_linked_record(L):
+    # A record whose link is confirmed gains only an "also" entry: its place
+    # in force is the same, so it is no move and no link event is due
+    # (reading 20).
+    L.setting()
+    L.exchange("U", "s1")
+    L.exchange("X", "s2", uses=uses(("U", Q)))
+    L.propose("U", "X")
+    pair = ",".join(L.label(x) for x in sorted((L.ids["U"], L.ids["X"])))
+    L.expect_wrote(pair, "confirmed")
+    L.place("U", None, also=("b2",), by="person")
+    L.expect("U", links=("X",), place="b1", also=("b2",))
+    L.expect_written()
+
+
+def h53_erased_twice(L):
+    # A record erased, copied a day later and erased again: erasure counts
+    # from its first seq, so the copy between the two never counts
+    # (reading 30).
+    L.setting()
+    turns(L, "T", "U")
+    L.erase("T")
+    L.later(days=1)
+    L.act("copy", "T")
+    L.erase("T")
+    L.expect("T", erased=True, care=("setting", "next-prompt"))
+    L.expect_written()
 
 
 def own_batch_recount(L, label, other, pair):

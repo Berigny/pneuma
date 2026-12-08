@@ -1537,6 +1537,13 @@ new = "t.add(rid, Counted::Setting, r.seq);"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
 
 [[mutant]]
+name = "state: a card's previous turn counts from the card's seq"
+file = "crates/pneuma-state/src/fold.rs"
+old = "t.add(rid, Counted::PreviousTurn, from);"
+new = "t.add(rid, Counted::PreviousTurn, r.seq);"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
 name = "state: a card's turn id counts from the card's seq"
 file = "crates/pneuma-state/src/fold.rs"
 old = "t.add(rid, Counted::TurnId, from);"
@@ -1550,4 +1557,18 @@ old = """
 .entry(day)
                     .or_insert(e.seq);"""
 new = ".insert(day, e.seq);"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: an also change is a move"
+file = "crates/pneuma-state/src/state.rs"
+old = "if old.place != new.place {"
+new = "if old.place != new.place || old.also != new.also {"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a record's erasure counts from its last erasure"
+file = "crates/pneuma-state/src/fold.rs"
+old = "out.entry(e.subject().to_string()).or_insert(e.seq);"
+new = "out.insert(e.subject().to_string(), e.seq);"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
