@@ -1237,3 +1237,24 @@ file = "crates/pneuma-state/src/order.rs"
 old = ".map(|i| arranged(&items[i], mix))"
 new = ".skip(1).map(|i| arranged(&items[i], mix))"
 test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }
+
+[[mutant]]
+name = "state: a rule set is known by its hash alone"
+file = "crates/pneuma-state/src/replay.rs"
+old = ".filter(|r| !sets.iter().any(|c| c.id() == r.set && c.hash() == r.hash))"
+new = ".filter(|r| !sets.iter().any(|c| c.hash() == r.hash))"
+test = { package = "pneuma-state", target = "written", name = "t21_a_set_is_known_by_its_id_and_hash_together" }
+
+[[mutant]]
+name = "state: a rule set's id and hash are known apart"
+file = "crates/pneuma-state/src/replay.rs"
+old = ".filter(|r| !sets.iter().any(|c| c.id() == r.set && c.hash() == r.hash))"
+new = ".filter(|r| !(sets.iter().any(|c| c.id() == r.set) && sets.iter().any(|c| c.hash() == r.hash)))"
+test = { package = "pneuma-state", target = "written", name = "t21_a_set_is_known_by_its_id_and_hash_together" }
+
+[[mutant]]
+name = "state: a link is replayed only when its stamp names the links set"
+file = "crates/pneuma-state/src/replay.rs"
+old = "Kind::Link if stamp.as_ref().is_some_and(|s| !s.rules.is_empty()) => Some(stamp),"
+new = 'Kind::Link if stamp.as_ref().is_some_and(|s| s.rules.iter().any(|r| r.set == "pneuma-rules-links/0")) => Some(stamp),'
+test = { package = "pneuma-state", target = "written", name = "t21_a_link_stamped_with_another_set_is_found" }

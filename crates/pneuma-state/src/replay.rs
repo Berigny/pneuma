@@ -41,7 +41,10 @@ pub enum Mismatch {
     /// pair otherwise, or not at all.
     RuleReplay,
     /// The event names a rule set by an id and hash that no shipped set
-    /// has.
+    /// has, the id and hash as one pair. The check is against the sets the
+    /// fold ships with, not the log's rule-set records: `pneuma-verify`
+    /// keeps foundation 3.3's meaning, a set the log does not hold, which
+    /// it reads from those records (contract, reading 45).
     RuleSet,
 }
 
@@ -128,8 +131,8 @@ pub struct Replayed {
 /// seq its stamp reads at, lists the events due there at that seq's
 /// period, and compares the event with the one of its kind and subject in
 /// its place among them. None for an event the fold does not write: the
-/// fold writes grade events, and link events whose stamps name the links
-/// set (contract, reading 41). Refused when the event does not seal to its
+/// fold writes grade events, and link events whose stamps name a rule set
+/// (contract, reading 41). Refused when the event does not seal to its
 /// id, or the fold refuses an item of the log up to the read seq.
 pub fn replay(
     log: &dyn FactLog,
@@ -137,7 +140,7 @@ pub fn replay(
     shipped: &'static Shipped,
 ) -> Result<Option<Replayed>, Refusal> {
     let seq = event.seq.0;
-    let Some(stamp) = run_event(shipped, &event.record) else {
+    let Some(stamp) = run_event(&event.record) else {
         return Ok(None);
     };
     if !seal(&event.record).is_ok_and(|(id, _)| id == event.id) {
@@ -155,10 +158,7 @@ pub fn replay(
             match state.head_period() {
                 Some(now) if state.head().0 == read => {
                     due = state.due_events(now)?;
-                    let earlier = log
-                        .upto(Seq(seq - 1))
-                        .iter()
-                        .map(|i| (i, stamp_read(shipped, i)));
+                    let earlier = log.upto(Seq(seq - 1)).iter().map(|i| (i, stamp_read(i)));
                     let k = place(earlier, &event.record, read);
                     Ok(counterpart(&due, &event.record, k))
                 }
@@ -225,10 +225,7 @@ pub fn verify_written_without(
 
 fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFinding>, Refusal> {
     let items = log.upto(at);
-    let runs: Vec<Option<Option<RunStamp>>> = items
-        .iter()
-        .map(|i| run_event(judge.shipped, &i.record))
-        .collect();
+    let runs: Vec<Option<Option<RunStamp>>> = items.iter().map(|i| run_event(&i.record)).collect();
     let reads: BTreeSet<u64> = runs.iter().flatten().flatten().map(|s| s.read.0).collect();
     // The ids of the items after the one being folded.
     let mut later: BTreeSet<&RecordId> = items.iter().map(|i| &i.id).collect();
@@ -321,29 +318,24 @@ fn sealed(rec: &Record, seq: u64) -> Result<RecordId, Refusal> {
 }
 
 /// The stamp of an event the fold writes, if it reads as one: every grade
-/// event is the fold's, and a link event whose stamp names the links set.
-/// None for any other record: a link proposal, which the idle pass writes,
-/// or a link a stamp names no set for (contract, reading 41).
-fn run_event(shipped: &Shipped, rec: &Record) -> Option<Option<RunStamp>> {
+/// event is the fold's, and a link event whose stamp names any rule set,
+/// whichever set, id or hash it names, so a link stamped with a set the
+/// fold does not ship is checked, not passed over. None for any other
+/// record: a link proposal, which the idle pass writes, or a link whose
+/// stamp names no set (contract, reading 41).
+fn run_event(rec: &Record) -> Option<Option<RunStamp>> {
     let stamp = RunStamp::from_data(&rec.data);
-    let links = shipped.links.id();
     match rec.kind {
         Kind::Grade => Some(stamp),
-        Kind::Link
-            if stamp
-                .as_ref()
-                .is_some_and(|s| s.rules.iter().any(|r| r.set == links)) =>
-        {
-            Some(stamp)
-        }
+        Kind::Link if stamp.as_ref().is_some_and(|s| !s.rules.is_empty()) => Some(stamp),
         _ => None,
     }
 }
 
 /// The seq an item's stamp reads at, when the fold writes it and its stamp
 /// reads.
-fn stamp_read(shipped: &Shipped, item: &LogItem) -> Option<u64> {
-    run_event(shipped, &item.record).flatten().map(|s| s.read.0)
+fn stamp_read(item: &LogItem) -> Option<u64> {
+    run_event(&item.record).flatten().map(|s| s.read.0)
 }
 
 /// The seq an event at `seq` is replayed at: its stamp's, which must be

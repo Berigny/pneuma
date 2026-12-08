@@ -366,6 +366,103 @@ fn t21_a_planted_error_the_writer_chained_to_is_found_once() {
     assert_eq!(got.finding.unwrap().field, "inline.event");
 }
 
+/// H25's confirmed link at seq 16 with its stamp's one set changed, the
+/// link written again after the move chained to it.
+fn link_set_plant(set: &str, hash: &str) -> Vec<LogItem> {
+    plant(
+        &session_log("H25-link-moved"),
+        16,
+        |r| {
+            let mut s = stamp(r);
+            assert_eq!(s.rules.len(), 1);
+            s.rules[0].set = set.to_string();
+            s.rules[0].hash = hash.to_string();
+            r.data = s.to_data();
+        },
+        true,
+    )
+}
+
+#[test]
+fn t21_a_link_stamped_with_another_set_is_found() {
+    let sh = shipped();
+    // The links set's hash under another version's id: no shipped set.
+    let renamed = link_set_plant("pneuma-rules-links/1", sh.links.hash());
+    assert_eq!(
+        findings(&renamed),
+        [found(
+            Mismatch::RuleSet,
+            &renamed,
+            16,
+            "data.rules",
+            &["pneuma-rules-links/1"]
+        )]
+    );
+    // Another shipped set's own pair: known, but not the set that decides
+    // a link, so the replay differs at the stamp's sets.
+    let other = link_set_plant(sh.evidence.id(), sh.evidence.hash());
+    assert_eq!(
+        findings(&other),
+        [found(
+            Mismatch::RuleReplay,
+            &other,
+            16,
+            "data.rules",
+            &["confirm-by-quote"]
+        )]
+    );
+}
+
+/// H1's promotion at seq 18 with the standing set's pair in its stamp
+/// changed.
+fn standing_pair_plant(set: &str, hash: &str) -> Vec<LogItem> {
+    plant(
+        &session_log("H1-spine"),
+        18,
+        |r| {
+            let mut s = stamp(r);
+            let standing = s
+                .rules
+                .iter_mut()
+                .find(|x| x.set == "pneuma-rules-standing/0")
+                .unwrap();
+            standing.set = set.to_string();
+            standing.hash = hash.to_string();
+            r.data = s.to_data();
+        },
+        false,
+    )
+}
+
+#[test]
+fn t21_a_set_is_known_by_its_id_and_hash_together() {
+    let sh = shipped();
+    // A renamed id with the shipped hash.
+    let renamed = standing_pair_plant("pneuma-rules-standing/1", sh.standing.hash());
+    assert_eq!(
+        findings(&renamed),
+        [found(
+            Mismatch::RuleSet,
+            &renamed,
+            18,
+            "data.rules",
+            &["pneuma-rules-standing/1"]
+        )]
+    );
+    // A shipped id with another shipped set's hash.
+    let swapped = standing_pair_plant(sh.standing.id(), sh.evidence.hash());
+    assert_eq!(
+        findings(&swapped),
+        [found(
+            Mismatch::RuleSet,
+            &swapped,
+            18,
+            "data.rules",
+            &["pneuma-rules-standing/0"]
+        )]
+    );
+}
+
 /// A log, the seq of the record to change, the change, and the code and
 /// field it is found by.
 type Edit<'a> = (
