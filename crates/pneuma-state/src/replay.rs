@@ -184,8 +184,9 @@ pub fn replay(
 /// replaced by it, and every `prev` that names a replaced event names its
 /// replay; so a wrong event is one finding, and the events written after
 /// it, from the right state and chained to it, are none. Where the log
-/// holds the replay itself later, the event is folded as written, since a
-/// fold holds a record once. Refused when the fold refuses an item.
+/// holds later the record an event would be folded as, the event is
+/// folded as written, by its own id, since a fold holds a record once.
+/// Refused when the fold refuses an item.
 pub fn verify_written(
     log: &dyn FactLog,
     at: Seq,
@@ -268,14 +269,14 @@ fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFindi
             sealed(&folded, seq)?
         };
         if later.contains(&id) {
-            // The log holds the replay itself later, and a fold holds a
-            // record once: the event is folded as written, and a `prev`
-            // that names the replay before it is logged names the event
+            // The log holds the record folded instead later, and a fold
+            // holds a record once: the event is folded as written, by its
+            // own id, which no item before it was folded as, and a `prev`
+            // that names that record before it is logged names the event
             // (reading 44).
-            let replay = id;
-            folded = logged;
-            id = sealed(&folded, seq)?;
-            renamed.insert(replay, id.clone());
+            renamed.insert(id, item.id.clone());
+            folded = item.record.clone();
+            id = item.id.clone();
         }
         if id != item.id {
             renamed.insert(item.id.clone(), id.clone());

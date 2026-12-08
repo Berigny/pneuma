@@ -15,7 +15,7 @@ use pneuma_profile::{
     seal, Content, Data, FactLog, Kind, LogItem, Record, RecordId, RunStamp, Seq, Timestamp,
 };
 use pneuma_state::{
-    replay, verify_written, verify_written_without, Mismatch, StateError, WrittenFinding,
+    replay, verify_written, verify_written_without, Mismatch, State, StateError, WrittenFinding,
     NOTHING_DUE,
 };
 
@@ -703,6 +703,39 @@ fn t21_a_planted_error_whose_replay_is_logged_later_is_found() {
             want,
             found(Mismatch::Grade, &items, 18, "inline.event", &[]),
             again
+        ]
+    );
+    // The promotion after the plant, chained to the planted write as a
+    // writer that chains to what it logged would, and logged again at the
+    // end as the writer wrote it. Chained to the replay at seq 12, it is
+    // the promotion logged again, so it is folded as written, by its own
+    // id: one finding at seq 12, and the promotion logged again nothing
+    // due, in a log the fold takes.
+    let items = plant(
+        &h1,
+        12,
+        |r| put(&mut r.data, &["period"], Data::decimal(5197)),
+        true,
+    );
+    let items = relogged(&items, &h1, 18);
+    assert_eq!(items[17].record.prev, [items[11].id.clone()]);
+    assert_eq!(items.last().unwrap().id, h1[17].id);
+    let mut fold = State::new(shipped());
+    for item in &items {
+        fold.apply(item).unwrap();
+    }
+    let end = items.last().unwrap();
+    assert_eq!(
+        findings(&items),
+        [
+            found(Mismatch::Grade, &items, 12, "data.period", &[]),
+            WrittenFinding {
+                finding: Mismatch::Grade,
+                seq: end.seq,
+                subject: end.record.subject.key.clone(),
+                field: NOTHING_DUE.to_string(),
+                rules: Vec::new(),
+            }
         ]
     );
 }
