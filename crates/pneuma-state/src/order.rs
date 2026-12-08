@@ -35,7 +35,9 @@ pub enum Order {
     /// every order up to [`EVERY_UP_TO`] items and [`SEEDED_BEYOND`] seeded
     /// orders beyond, then [`SEEDED_BEYOND`] seeded combinations; in each,
     /// every object's members in a seeded order. The set must decide each
-    /// as it decides the batch, or the run fails (foundation 2.5).
+    /// as it decides the batch, or refuse each with the code it refuses
+    /// the batch with, or the run fails (foundation 2.5); a refusal is the
+    /// batch's as built, detail and all.
     Every,
 }
 

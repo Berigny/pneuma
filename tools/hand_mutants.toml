@@ -1304,8 +1304,8 @@ test = { package = "pneuma-state", target = "props", name = "t19_every_batch_rev
 [[mutant]]
 name = "state: the every-order seam takes no batch in another order"
 file = "crates/pneuma-state/src/fold.rs"
-old = "first_differing(batch, |v| run(v) == got)"
-new = "first_differing(batch, |v| run(v) == got && v == batch)"
+old = "first_differing(batch, alike)"
+new = "first_differing(batch, |v| alike(v) && v == batch)"
 test = { package = "pneuma-state", target = "props", name = "t19_every_batch_in_every_order_of_its_lists_gives_the_same_fold" }
 
 [[mutant]]

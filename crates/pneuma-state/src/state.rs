@@ -164,7 +164,8 @@ impl State {
 
     /// An empty fold that hands the shipped sets every batch it builds in
     /// `order`, each item at its fixed seq: the order seam
-    /// (section 12.3). It gives what [`State::new`] gives.
+    /// (section 12.3). It gives what [`State::new`] gives; under
+    /// [`Order::Every`], a refusal included, detail and all.
     pub fn arranged(shipped: &'static Shipped, order: Order) -> State {
         State {
             order: Some(order),

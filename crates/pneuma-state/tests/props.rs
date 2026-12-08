@@ -477,3 +477,42 @@ fn t19_every_batch_in_every_order_of_its_lists_gives_the_same_fold() {
 fn t19_more_seeded_orders_give_the_same_fold() {
     shuffle(&[Order::Seeded(4), Order::Seeded(5), Order::Seeded(6)]);
 }
+
+#[test]
+fn t19_a_refused_item_or_call_is_refused_alike_in_every_order() {
+    // Each Q case's last item, or its call, under the every-order seam is
+    // refused as in log order, detail and all: a builder's refusal names
+    // what it found in the batch as built, and the other orders refuse
+    // with its code; under the reversed and seeded orders, with its code
+    // at its seq.
+    let sh = shipped();
+    for case in &cases("refused.json") {
+        let name = name(case);
+        let items = log(case);
+        let refusal = |mut state: State| {
+            if let Some(now) = case["input"].get("now") {
+                for item in &items {
+                    state.apply(item).unwrap();
+                }
+                let now = Period(now.as_str().unwrap().parse().unwrap());
+                return state.due_events(now).unwrap_err();
+            }
+            let (last, before) = items.split_last().unwrap();
+            for item in before {
+                state.apply(item).unwrap();
+            }
+            state.apply(last).unwrap_err()
+        };
+        let want = refusal(State::new(sh));
+        assert_eq!(want.error.code(), case["error"].as_str().unwrap(), "{name}");
+        assert_eq!(refusal(State::arranged(sh, Order::Every)), want, "{name}");
+        for order in [Order::Reversed, Order::Seeded(1), Order::Seeded(2)] {
+            let got = refusal(State::arranged(sh, order));
+            assert_eq!(
+                (got.error, got.seq),
+                (want.error, want.seq),
+                "{name} {order:?}"
+            );
+        }
+    }
+}

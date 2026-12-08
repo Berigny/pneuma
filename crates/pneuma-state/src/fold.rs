@@ -281,7 +281,10 @@ fn memo<T: Clone + PartialEq>(
 
 /// A set's run over a batch; under [`Order::Every`], `run-failed` unless
 /// the batch in every other order the seam tries, its lists' orders
-/// combined, decides as the batch does.
+/// combined, decides as the batch does, or, where the batch is refused,
+/// is refused with the same code. A refusal's detail may name where in
+/// the batch it found what it refuses, which moves with the order, so the
+/// refusal given is the batch's as built.
 pub(crate) fn every_order<T: PartialEq>(
     order: Option<Order>,
     batch: &Value,
@@ -289,7 +292,12 @@ pub(crate) fn every_order<T: PartialEq>(
 ) -> Result<T, Failure> {
     let got = run(batch);
     if order == Some(Order::Every) {
-        if let Some(path) = first_differing(batch, |v| run(v) == got) {
+        let alike = |v: &Value| match (run(v), &got) {
+            (Ok(a), Ok(b)) => a == *b,
+            (Err((e, _)), Err((f, _))) => e == *f,
+            _ => false,
+        };
+        if let Some(path) = first_differing(batch, alike) {
             return Err((
                 StateError::RunFailed,
                 format!("the batch decides otherwise with `{path}` in another order"),
@@ -1378,6 +1386,49 @@ mod tests {
         // A run that does not is taken under every seam.
         let count = |v: &Value| -> Result<usize, Failure> { Ok(canon::canonicalize(v).len()) };
         assert_eq!(every_order(Some(Order::Every), &batch, count), Ok(21));
+        // A refusal whose detail names the batch's order is the batch's as
+        // built, since every other order is refused with its code.
+        let refuse = |v: &Value| -> Result<usize, Failure> {
+            Err((StateError::RefusedBatch, canon::canonicalize(v)))
+        };
+        assert_eq!(
+            every_order(Some(Order::Every), &batch, refuse),
+            Err((
+                StateError::RefusedBatch,
+                r#"{"records":["a","b"]}"#.to_string()
+            ))
+        );
+        // One whose code, or whether it decides at all, depends on the
+        // order fails the run.
+        let first = |v: &Value| canon::canonicalize(v).starts_with(r#"{"records":["a""#);
+        let code = |v: &Value| -> Result<usize, Failure> {
+            let error = if first(v) {
+                StateError::RefusedBatch
+            } else {
+                StateError::RunFailed
+            };
+            Err((error, String::new()))
+        };
+        let decides = |v: &Value| -> Result<usize, Failure> {
+            if first(v) {
+                Ok(1)
+            } else {
+                Err((StateError::RefusedBatch, String::new()))
+            }
+        };
+        for got in [
+            every_order(Some(Order::Every), &batch, code),
+            every_order(Some(Order::Every), &batch, decides),
+        ] {
+            assert_eq!(
+                got,
+                Err((
+                    StateError::RunFailed,
+                    "the batch decides otherwise with `records` in another order".to_string()
+                ))
+            );
+        }
+        assert_eq!(every_order(None, &batch, decides), Ok(1));
     }
 
     #[test]
