@@ -80,6 +80,9 @@ pub struct State {
     pub(crate) shipped: &'static Shipped,
     pub(crate) without: Option<Counted>,
     pub(crate) order: Option<Order>,
+    /// Whether every seq is derived from the log alone, with no run kept
+    /// between seqs: the scratch side of T17.
+    pub(crate) scratch: bool,
     pub(crate) log: Log,
     /// Each record's final grade at each seq where it changed, with that
     /// seq's period.
@@ -107,7 +110,8 @@ impl fmt::Debug for State {
 /// Two folds are equal when they hold the same items under the same sets
 /// and seams, and keep the same grades and moves of earlier seqs and the
 /// same views and states as of the head. The runs each keeps by its batch
-/// are not compared: they change no answer (reading 35).
+/// are not compared, nor whether it keeps any: they change no answer
+/// (readings 35 and 39).
 impl PartialEq for State {
     fn eq(&self, other: &State) -> bool {
         std::ptr::eq(self.shipped, other.shipped)
@@ -138,6 +142,7 @@ impl State {
             shipped,
             without: None,
             order: None,
+            scratch: false,
             log: Log::default(),
             timeline: BTreeMap::new(),
             moves: Vec::new(),
@@ -163,6 +168,17 @@ impl State {
     pub fn arranged(shipped: &'static Shipped, order: Order) -> State {
         State {
             order: Some(order),
+            ..State::new(shipped)
+        }
+    }
+
+    /// An empty fold that derives each seq from the log alone and keeps no
+    /// run between seqs or within one, so it shares no memo with any fold:
+    /// what T17 compares the fold that keeps them with. It gives what
+    /// [`State::new`] gives, more slowly.
+    pub fn scratch(shipped: &'static Shipped) -> State {
+        State {
+            scratch: true,
             ..State::new(shipped)
         }
     }
@@ -225,6 +241,7 @@ impl State {
             shipped: self.shipped,
             without: self.without,
             order: self.order,
+            scratch: self.scratch,
         };
         let d = fold.derive(&mut self.runs)?;
         let head = self.log.head();

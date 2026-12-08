@@ -70,26 +70,31 @@ fn inline(r: &Record) -> Option<&pneuma_profile::Data> {
 // --- T17: incremental equals scratch
 
 /// One vector log's T17: at every seq, the fold one item at a time, which
-/// was asked for its due events at each seq and refused the item again,
-/// equals `as_of` that seq, and both list the same due events, byte for
-/// byte.
+/// keeps its runs, was asked for its due events at each seq and refused
+/// the item again, equals the scratch fold, which derives each seq from
+/// the log alone and keeps no run, and both list the same due events,
+/// byte for byte; at the halfway seq and the last, it equals `as_of` too.
 fn incremental_equals_scratch(name: &str, items: &[LogItem]) {
     let sh = shipped();
     let log = fact_log(items);
     let mut fold = State::new(sh);
-    for item in items {
+    let mut scratch = State::scratch(sh);
+    for (i, item) in items.iter().enumerate() {
+        let here = format!("{name} seq {}", item.seq.0);
         fold.apply(item).unwrap();
         let due_here = bytes(&due(&fold));
         // The same item again is refused and changes nothing.
         assert_eq!(
             fold.apply(item).unwrap_err().error,
             StateError::SeqOrder,
-            "{name} seq {}",
-            item.seq.0
+            "{here}"
         );
-        let scratch = State::as_of(&log, item.seq, sh).unwrap();
-        assert!(fold == scratch, "{name} seq {}", item.seq.0);
-        assert_eq!(due_here, bytes(&due(&scratch)), "{name} seq {}", item.seq.0);
+        scratch.apply(item).unwrap();
+        assert!(fold == scratch, "{here}");
+        assert_eq!(due_here, bytes(&due(&scratch)), "{here}");
+        if i + 1 == items.len() / 2 || i + 1 == items.len() {
+            assert!(fold == State::as_of(&log, item.seq, sh).unwrap(), "{here}");
+        }
     }
 }
 

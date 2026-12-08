@@ -18,6 +18,7 @@ use crate::error::{Refusal, StateError};
 use crate::fold::{Derived, Fold, Linked};
 use crate::json::{list, n, obj, s, strings, with};
 use crate::log::{text, texts, Entry};
+use crate::order::in_order;
 use crate::state::{RecordView, State};
 
 /// The grade events that follow a change of grade (section 7.2).
@@ -360,6 +361,7 @@ impl State {
             shipped: self.shipped,
             without: self.without,
             order: self.order,
+            scratch: self.scratch,
         };
         let batch = obj([
             ("read_seq", n(head)),
@@ -417,15 +419,7 @@ impl State {
     ) -> Result<(), Refusal> {
         let head = self.log.head();
         let sh = self.shipped;
-        let arranged;
-        let batch = match self.order {
-            Some(o) => {
-                arranged = o.arrange(batch);
-                &arranged
-            }
-            None => batch,
-        };
-        let facts = sh.link_facts(batch).map_err(|e| {
+        let facts = sh.link_facts(&in_order(self.order, batch)).map_err(|e| {
             Refusal::at(
                 StateError::RefusedBatch,
                 head,

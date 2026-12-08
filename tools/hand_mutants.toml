@@ -1258,3 +1258,45 @@ file = "crates/pneuma-state/src/replay.rs"
 old = "Kind::Link if stamp.as_ref().is_some_and(|s| !s.rules.is_empty()) => Some(stamp),"
 new = 'Kind::Link if stamp.as_ref().is_some_and(|s| s.rules.iter().any(|r| r.set == "pneuma-rules-links/0")) => Some(stamp),'
 test = { package = "pneuma-state", target = "written", name = "t21_a_link_stamped_with_another_set_is_found" }
+
+[[mutant]]
+name = "state: every run is kept under one key"
+file = "crates/pneuma-state/src/fold.rs"
+old = "memo.entry(canon::canonicalize(batch))"
+new = "memo.entry(String::new())"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: a run is kept by its batch without the records' counts"
+file = "crates/pneuma-state/src/fold.rs"
+old = "memo.entry(canon::canonicalize(batch))"
+new = 'memo.entry({ let mut k = batch.clone(); if let Value::Object(m) = &mut k { for (name, v) in m.iter_mut() { if let (true, Value::Array(rs)) = (name == "records", v) { for r in rs { if let Value::Object(o) = r { o.retain(|(f, _)| f != "counts"); } } } } } canon::canonicalize(&k) })'
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: the order seam hands the evidence set no batch"
+file = "crates/pneuma-state/src/fold.rs"
+old = ".evidence_facts(&in_order(order, v))"
+new = ".evidence_facts(&in_order(order, &order.map_or_else(|| v.clone(), |_| Value::Null)))"
+test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }
+
+[[mutant]]
+name = "state: the order seam hands the place set no batch"
+file = "crates/pneuma-state/src/fold.rs"
+old = ".place_facts(&in_order(order, v))"
+new = ".place_facts(&in_order(order, &order.map_or_else(|| v.clone(), |_| Value::Null)))"
+test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }
+
+[[mutant]]
+name = "state: the order seam hands the standing set no batch"
+file = "crates/pneuma-state/src/fold.rs"
+old = ".standing_facts(&in_order(order, v))"
+new = ".standing_facts(&in_order(order, &order.map_or_else(|| v.clone(), |_| Value::Null)))"
+test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }
+
+[[mutant]]
+name = "state: the order seam hands the links set no batch"
+file = "crates/pneuma-state/src/due.rs"
+old = "sh.link_facts(&in_order(self.order, batch))"
+new = "sh.link_facts(&in_order(self.order, &self.order.map_or_else(|| batch.clone(), |_| Value::Null)))"
+test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }

@@ -5,7 +5,19 @@
 //! views, states and due events as the fold in log order; the tests fold
 //! every vector log so.
 
+use std::borrow::Cow;
+
 use evidence_core::json::Value;
+
+/// A batch as the order seam hands it to a set: in `order`, or as the fold
+/// built it when the seam is off. Each set's call site arranges its own
+/// batch, so each can be checked to reach the set (contract, "Mutants").
+pub(crate) fn in_order(order: Option<Order>, batch: &Value) -> Cow<'_, Value> {
+    match order {
+        Some(o) => Cow::Owned(o.arrange(batch)),
+        None => Cow::Borrowed(batch),
+    }
+}
 
 /// An order the seam gives every batch: every list and every object's
 /// members, at every depth, reversed or in a seeded order.

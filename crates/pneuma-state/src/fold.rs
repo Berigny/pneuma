@@ -23,7 +23,7 @@ use crate::counted::Counted;
 use crate::error::{Refusal, StateError};
 use crate::json::{list, n, obj, s, strings, with};
 use crate::log::{agent_session, text, texts, Entry, Log, AGENT, GRADED, MODEL, USES};
-use crate::order::Order;
+use crate::order::{in_order, Order};
 
 /// A turn's provenance: all five labels give its one intact item
 /// (section 4.1).
@@ -205,24 +205,25 @@ pub(crate) struct Runs {
     standing: BTreeMap<String, Result<Decision<Standings>, Failure>>,
 }
 
-/// One set's run over one batch, from the memo or run now, the batch in
-/// the order seam's order when it has one: a batch the builder refuses is
-/// `refused-batch`, a run that fails `run-failed`, both at `seq`.
+/// One set's run over one batch, kept by the batch's text in log order:
+/// from the memo or run now, or, with `keep` off, run now and kept for no
+/// one, as the scratch fold runs every batch. A batch the builder refuses
+/// is `refused-batch`, a run that fails `run-failed`, both at `seq`.
 fn memo<T: Clone>(
     memo: &mut BTreeMap<String, Result<T, Failure>>,
     batch: &Value,
     seq: u64,
-    order: Option<Order>,
+    keep: bool,
     run: impl FnOnce(&Value) -> Result<T, Failure>,
 ) -> Result<T, Refusal> {
-    let got = memo
-        .entry(canon::canonicalize(batch))
-        .or_insert_with(|| match order {
-            Some(o) => run(&o.arrange(batch)),
-            None => run(batch),
-        });
-    got.clone()
-        .map_err(|(error, detail)| Refusal::at(error, seq, detail))
+    let got = if keep {
+        memo.entry(canon::canonicalize(batch))
+            .or_insert_with(|| run(batch))
+            .clone()
+    } else {
+        run(batch)
+    };
+    got.map_err(|(error, detail)| Refusal::at(error, seq, detail))
 }
 
 fn refused(set: &str, e: impl std::fmt::Display) -> Failure {
@@ -242,13 +243,14 @@ fn count(len: usize) -> u32 {
 }
 
 /// The fold's inputs as of the head: its items, the shipped sets, the
-/// item the removal seam leaves out, if any, and the order the order seam
-/// gives each batch, if any.
+/// item the removal seam leaves out, if any, the order the order seam
+/// gives each batch, if any, and whether runs are kept between seqs.
 pub(crate) struct Fold<'a> {
     pub log: &'a Log,
     pub shipped: &'static Shipped,
     pub without: Option<Counted>,
     pub order: Option<Order>,
+    pub scratch: bool,
 }
 
 impl Fold<'_> {
@@ -459,9 +461,10 @@ impl Fold<'_> {
             };
             let period = self.period_at(batch.last);
             let shipped = self.shipped;
-            let got = memo(memo_of, &value, batch.last, self.order, |v| {
+            let order = self.order;
+            let got = memo(memo_of, &value, batch.last, !self.scratch, |v| {
                 let facts = shipped
-                    .evidence_facts(v)
+                    .evidence_facts(&in_order(order, v))
                     .map_err(|e| refused("evidence", e))?;
                 shipped
                     .admit(&facts, period)
@@ -928,8 +931,11 @@ impl Fold<'_> {
         ]);
         let period = self.period_at(read);
         let shipped = self.shipped;
-        let got = memo(memo_of, &batch, read, self.order, |v| {
-            let facts = shipped.place_facts(v).map_err(|e| refused("place", e))?;
+        let order = self.order;
+        let got = memo(memo_of, &batch, read, !self.scratch, |v| {
+            let facts = shipped
+                .place_facts(&in_order(order, v))
+                .map_err(|e| refused("place", e))?;
             shipped
                 .place_in_force(&facts, period)
                 .map(|d| d.value)
@@ -1056,9 +1062,10 @@ impl Fold<'_> {
         ]);
         let period = self.period_at(read);
         let shipped = self.shipped;
-        let got = memo(memo_of, &batch, self.log.head(), self.order, |v| {
+        let order = self.order;
+        let got = memo(memo_of, &batch, self.log.head(), !self.scratch, |v| {
             let facts = shipped
-                .standing_facts(v)
+                .standing_facts(&in_order(order, v))
                 .map_err(|e| refused("standing", e))?;
             shipped
                 .standing(&facts, period)
