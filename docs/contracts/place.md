@@ -461,7 +461,7 @@ Foundation step F3.3f adds three more on the place set's type list, so that each
 
 ## How this was checked
 
-- `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 426 cases in four files, in about a second.
+- `python3 tools/make_place_vectors.py` asserts everything the Files table lists and writes 426 cases in four files, in a few seconds, most of them in section 6's order checks, which follow foundation 2.5's shuffle rule.
 - `tools/ref/tests/test_place.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 9 records.
 - F3.7: the crate's tests read every one of the 69 band cases, recount the "same as" pair from its record sets, and check every `without` outcome and every refusal; `tests/contract.rs` checks section 5.3's table, the Band error table and the band rules' Ablation rows; `tests/props.rs` runs the bands' properties. `tools/hand_mutants.py placement` and `cargo mutants -p pneuma-place` ran again as "Mutants" records.
