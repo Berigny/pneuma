@@ -10,7 +10,7 @@
 2. Build `replay(event)`, `verify_written` and the order seam.
 3. Test that the incremental fold equals the fold from scratch at every seq, that a second `due_events` at the same seq, period and rule hash is empty, that encoded events are byte-identical across two processes, the shuffle of batch items at fixed seqs, and `verify_written` with planted errors.
 4. Add hand-list entries, and run cargo-mutants over the step's diff.
-5. Bring the commits to this branch, push them and see CI green.
+5. Push the commits and see CI green.
 
 ## Acceptance criteria
 
@@ -32,12 +32,12 @@ cargo mutants -p pneuma-state --in-diff "${TMPDIR:-/tmp}/f3.6.diff"
 
 ## Notes
 
-Step F3.6 in [foundation-steps.json](../../../../docs/foundation-steps.json) and foundation [5.5](../../../../docs/foundation.md#55-pneuma-state). Section 12 of the state crate contract is on the local main, not in this worktree.
+Step F3.6 in [foundation-steps.json](../../../../docs/foundation-steps.json) and foundation [5.5](../../../../docs/foundation.md#55-pneuma-state). The [state crate contract](../../../../docs/contracts/state.md#12-replay-and-properties), section 12, gives replay and its properties.
 
-Reading 40, on the local main, finds a second `due_events` that lists more at 2 of 1,237 seqs, where a batch's own link event regraded its pair's records. The reviewer checks it against the acceptance ([finding 02](../findings/02-replay-risk.md)).
+Reading 40 finds a second `due_events` that lists more at 3 of the vectors' 1,325 seqs with events due, where a link event of the first list regraded its pair's records. The writer writes those events in the same write batch. `docs/decisions.md` records the departure from foundation 5.5's wording ("A second list of due events", written on 2026-12-08 in `67fb234` under the 2026-12-07 heading). At `cce1f56` it named 2 of 1,237 seqs. The reviewer checks it against the acceptance ([finding 02](../findings/02-replay-risk.md)).
 
 ## Result
 
-Open. F3.6 is committed on the local main past `665f331` (`42a5e35` to `490c97a`, with `a5f2d75` and `cce1f56` after them when checked on 2026-12-08), not in this worktree and not pushed; its review is pending.
+Open. Committed past `665f331` at `42a5e35` to `490c97a`, with `a5f2d75` and `cce1f56` after them, and the state review's fixes at `024c855` to `c98010e`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The recheck of the state review's fixes and the F3 milestone review are pending.
 
-The local main's state crate contract records an F3.6 run of 2026-12-08: T17 to T25 pass, debug and release; the eleven hand entries each fail their test; cargo-mutants over F3.6's diff gave 119 mutants, 100 caught, 19 unviable, none missed or timed out. None of these records is on this branch.
+The state crate contract records an F3.6 run of 2026-12-08: T17 to T25 pass, debug and release; the eleven hand entries each fail their test; cargo-mutants over F3.6's diff gave 119 mutants, 100 caught, 19 unviable, none missed or timed out.

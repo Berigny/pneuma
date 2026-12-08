@@ -35,6 +35,6 @@ Question 17, clearing taint, took its default here ([decisions](../../../../docs
 
 ## Result
 
-Open. Committed in this worktree at `fca478e`, `2b0047c`, `a5ab234` and `a6b0e8a`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `fca478e`, `2b0047c`, `a5ab234` and `a6b0e8a`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 28 evidence cases F1.5 and gate A wrote by hand were rebuilt from batches through the builder, each under its name, and fifteen cases were added.

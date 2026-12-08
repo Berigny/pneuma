@@ -33,7 +33,7 @@ Record where the notices sit beside the binary. Then `HENCE_AGENT=engineer hence
 
 "Third-party licence notices (`cargo-about` 0.9.3)" in [foundation 11](../../../../docs/foundation.md#11-deferred).
 
-On origin/main at `7da99aa` (2026-12-07), the README and `docs/decisions.md` say any binary pneuma ships carries CER's `LICENSE` and `NOTICE` and the licence notices of every other dependency. This checkout predates that commit.
+The README and `docs/decisions.md` say any binary pneuma ships carries CER's `LICENSE` and `NOTICE` and the licence notices of every other dependency (`7da99aa`, in main since 2026-12-07).
 
 The similarity model's licence notice is added with the model in [E28-T01](../../epic-28-similarity-runtime/tickets/E28-T01-model-runtime.md).
 

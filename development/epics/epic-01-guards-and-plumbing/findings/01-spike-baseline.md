@@ -8,7 +8,7 @@
 
 - [docs/spikes/codes-and-walks.md](../../../../docs/spikes/codes-and-walks.md), sections 8 and 9.
 - The **Status** paragraph and section 2.5 of [docs/foundation.md](../../../../docs/foundation.md#25-removal-shuffle-properties-and-mutants).
-- `git log 334d092^..8882a2d` in this worktree.
+- `git log 334d092^..8882a2d`.
 
 ## What was found
 

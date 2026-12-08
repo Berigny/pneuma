@@ -36,6 +36,6 @@ Step F3.3f in [foundation-steps.json](../../../../docs/foundation-steps.json). T
 
 ## Result
 
-Open. Committed in this worktree at `8e52404` and `ffed0d8`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `8e52404` and `ffed0d8`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records the local checks: the generator asserts U1 and U2 before writing `sets.json`; `pneuma-scan rules` passed on the six sets; `tools/hand_mutants.py`, run over the list's 102 `rules/` entries, killed each.

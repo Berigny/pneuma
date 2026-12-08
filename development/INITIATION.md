@@ -51,7 +51,7 @@ Epics 18 to 22 wait for this Mac: they hold the phase 0 work that needs it, real
 
 ## Record work already done
 
-F0 to F2 are done, and parts of F3 are committed. Their tickets hold the evidence in their Results. Once every plan validates, run the commands in [backfill.md](backfill.md) once, in order, as [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) asks. Hence writes the time of recording as `:at`; the Result keeps the real dates and commits.
+F0 to F2 are done, and every F3 step has been in main since the merge `7af4f68`, with the F3 milestone reviews pending. Their tickets hold the evidence in their Results. Once every plan validates, run the commands in [backfill.md](backfill.md) once, in order, as [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) asks. Hence writes the time of recording as `:at`; the Result keeps the real dates and commits.
 
 ## The structural lint
 

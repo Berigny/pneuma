@@ -39,6 +39,6 @@ Handoffs are whole-epic: this step needs F3.3f ([E05-T06](../../epic-05-rule-set
 
 ## Result
 
-Open. Committed in this worktree at `943d46c` to `b8635ee`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `943d46c` to `b8635ee`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 decide.md records the F3.4 run of 2026-12-07: D26 to D38 and X19 agree with every case of the five files, 198 decided and 152 refused; every hash, 2,158 of the engine's vectors and the 21 changed sets of V12, L11 and U2 beside the six shipped, equals CER's `canon::digest`; `tools/hand_mutants.py` killed the ten entries. cargo-mutants over `pneuma-decide`: 634 mutants, 7 excluded, 484 caught, 143 unviable, none missed or timed out. The first run missed 20: thirteen are killed by new tests, and seven are excluded as equivalent, each with its reason. The scan crate contract records the `--in-diff` run over F3.4's lines in `pneuma-scan`: 6 mutants, none missed.

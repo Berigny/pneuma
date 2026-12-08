@@ -8,7 +8,7 @@
 
 - [docs/contracts/profile.md](../../../../docs/contracts/profile.md#12-the-node-cross-check), section 12 and "How this was checked".
 - [docs/contracts/ci.md](../../../../docs/contracts/ci.md#11-cer-a-private-repository), section 11, CER as a private repository.
-- `git log d967605^..b7572d9` in this worktree, and the fetch commits `b341da9`, `f977b41`, `ecf2d11` (merged in `68fabab`), `1728c75` and `56ac577`.
+- `git log d967605^..b7572d9`, and the fetch commits `b341da9`, `f977b41`, `ecf2d11` (merged in `68fabab`), `1728c75` and `56ac577`.
 
 ## What was found
 

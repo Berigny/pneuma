@@ -15,7 +15,7 @@ governed_by:
 entry_requirements:
   - "Reviewers accept E03-T99 and E05-T99 and record epic-03-handoff-accepted and epic-05-handoff-accepted (development/backfill.md asserts the first today)."
   - "E06-T01 and E06-T02 are root tasks inside this plan: no-deps-decide-crate and no-deps-state-reference-fold are given beside the handoffs."
-  - "Work committed in this worktree is completed in Hence only after F3 is pushed, CI on GitHub is green and the F3 milestone review is recorded. F3.6 must first reach this branch."
+  - "F3, F3.6 included, has been in main since the merge 7af4f68, and CI run 48001745889 on GitHub is green there. Its work is completed in Hence only after the recheck of the state review's fixes and the F3 milestone review are recorded."
 rules:
   - RULE-06-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
   - RULE-06-02: "Load only shipped sets whose hash equals CER's canon::digest. A changed rule file refuses to load, and pneuma-scan rules runs in CI."
@@ -25,8 +25,9 @@ handoff: "Provide `pneuma-decide` with the six shipped sets and their hashes, `p
 implementation_status:
   scope: draft
   local_build: verified locally
-  replay_step: committed on the local main only
-  ci_on_github: pending
+  replay_step: "in main since 7af4f68"
+  review_fixes: "024c855 to c98010e, in main since 7af4f68; recheck pending"
+  ci_on_github: "passed at 7af4f68, run 48001745889, 10 of 10 jobs"
   milestone_review: pending
   ticket_acceptance: pending
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

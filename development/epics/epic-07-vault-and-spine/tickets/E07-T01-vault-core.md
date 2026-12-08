@@ -36,7 +36,7 @@ The generator's name follows foundation 2.2's `tools/make_<name>_vectors.py`. Th
 
 Step F4.1 in [foundation-steps.json](../../../../docs/foundation-steps.json). [Foundation 3.3, `pneuma-vault`](../../../../docs/foundation.md#pneuma-vault-f4-erasure-f5) gives the formats and seams, [5.8](../../../../docs/foundation.md#58-pneuma-vault) the tests and [4.3](../../../../docs/foundation.md#43-dependencies) the pinned crates. The shared rules for crate contracts are in [docs/contracts/README.md](../../../../docs/contracts/README.md).
 
-F4.1 needs only F2.2 ([E03-T02](../../epic-03-profile-and-grades/tickets/E03-T02-profile-crate.md)) and F0.5 ([E01-T05](../../epic-01-guards-and-plumbing/tickets/E01-T05-no-network-and-mutants.md)), so it can start before F3 lands. The plan waits for the whole of Epics 01 and 03, which are done ([finding 01](../findings/01-startable-steps.md)).
+F4.1 needs only F2.2 ([E03-T02](../../epic-03-profile-and-grades/tickets/E03-T02-profile-crate.md)) and F0.5 ([E01-T05](../../epic-01-guards-and-plumbing/tickets/E01-T05-no-network-and-mutants.md)), so it can start before F3 is accepted. The plan waits for the whole of Epics 01 and 03, which are done ([finding 01](../findings/01-startable-steps.md)).
 
 CER is used at its pinned commit and is not changed.
 

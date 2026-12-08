@@ -38,6 +38,6 @@ Question 21 took its default here ([decisions](../../../../docs/decisions.md#def
 
 ## Result
 
-Open. Committed in this worktree at `596bbad`, `adb9dd0`, `174802e` and `a0e8d4c`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `596bbad`, `adb9dd0`, `174802e` and `a0e8d4c`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `69f6201`, `6ddd521`, `20dcb2c`, `56a3180` and `af88422`, are recorded in the place crate contract by `963d13e` ([finding 02](../findings/02-review-fixes.md)). place.md records the local checks: the crate reads every case of the three files and checks every `without` outcome, and `tools/hand_mutants.py placement` killed the step's five entries.

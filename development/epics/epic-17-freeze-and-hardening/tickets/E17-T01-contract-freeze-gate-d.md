@@ -42,9 +42,9 @@ Step F11.1 in [foundation-steps.json](../../../../docs/foundation-steps.json). G
 
 F11.1 needs F10.3 ([E16-T03](../../epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md)), F9.2 ([E15-T03](../../epic-15-recall-in-full/tickets/E15-T03-get-brief-and-two-clients.md)), F9.3 ([E15-T04](../../epic-15-recall-in-full/tickets/E15-T04-views.md)), F6.3 ([E09-T03](../../epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)) and F5.5 ([E08-T06](../../epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)). Handoffs are whole-epic, so the plan waits for E08-T99, E09-T99, E15-T99 and E16-T99.
 
-The owner's review of question 2 and question 5 is this epic's open item. On origin/main (`7da99aa`), not yet in `665f331` or local main, `71efc6f` records question 5's sixth reading as the owner's decision. Question 2 and the other readings are the plan's defaults ([finding 01](../findings/01-gate-d.md)).
+The owner's review of question 2 and question 5 is this epic's open item. `71efc6f` records question 5's sixth reading as the owner's decision, in main since 2026-12-07. Question 2 and the other readings are the plan's defaults ([finding 01](../findings/01-gate-d.md)).
 
-Before the freeze, settle the session of model-written records ([E14-T05](../../epic-14-capture-and-verified-use/tickets/E14-T05-model-written-records.md)) and the name of a fall with no standing change ([E16-T03](../../epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md)). After gate D, either is a new profile version.
+Before the freeze, settle the session of model-written records ([E14-T05](../../epic-14-capture-and-verified-use/tickets/E14-T05-model-written-records.md)) the name of a fall with no standing change ([E16-T03](../../epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md)), and the state crate contract's batch marker (reading 1) and place-decision kind (reading 29) ([state.md](../../../../docs/contracts/state.md)). After gate D, either is a new profile version.
 
 ## Result
 

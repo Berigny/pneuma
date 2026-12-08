@@ -2,7 +2,7 @@
 
 **Status** Planned. Milestone F4 has not started. [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) and [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) can start once the epic-01 and epic-03 handoffs are asserted in this plan, as [backfill.md](../../backfill.md) does. The other steps wait for the F3 epics, 04 and 06.
 
-Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. F4.1 and F4.3 can start before F3 lands; the rest waits for it.
+Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. F4.1 and F4.3 can start before F3 is accepted; the rest waits for it.
 
 **Exit check** The three-turns spine passes checks 1-12 on MemLog and SqliteLog.
 

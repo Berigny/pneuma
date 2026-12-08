@@ -9,7 +9,7 @@
 - The app, spooling and licence-notice rows of [foundation 11](../../../../docs/foundation.md#11-deferred).
 - [First slice](../../../../docs/design.md#first-slice) in design 10, and [Writing](../../../../docs/design.md#writing) in design 6.
 - [auth.md, section 2](../../../../docs/auth.md#2-the-first-build-no-account).
-- The README's Licence section and `docs/decisions.md` on origin/main at `7da99aa` (2026-12-07), not yet in this checkout.
+- The README's Licence section and `docs/decisions.md` on origin/main at `7da99aa` (2026-12-07), not in `665f331`.
 
 ## What was found
 
@@ -24,3 +24,7 @@
 ## Consequence
 
 The foundation leaves each piece ready but unassembled. [E23-T01](../tickets/E23-T01-app-binary.md) assembles the binary over the foundation's crates, [E23-T02](../tickets/E23-T02-hook-spool.md) adds the spool, [E23-T03](../tickets/E23-T03-idle-scheduling.md) schedules the idle pass with the settings Epic 20 records, and [E23-T04](../tickets/E23-T04-licence-notices.md) ships the notices with every binary.
+
+## Since then
+
+The merge `7af4f68` brought `7da99aa` into the F3 work and was pushed to main on 2026-12-08; CI run 48001745889 at `7af4f68` passed 10 of 10 jobs. The README and `docs/decisions.md` in main say any binary pneuma ships carries CER's `LICENSE` and `NOTICE` and the licence notices of every other dependency.

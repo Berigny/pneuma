@@ -6,7 +6,7 @@
 
 ## What was checked
 
-- `git log 53f424a^..f29dd14` in this worktree (`53f424acf96c768054d20df1e7f30bd1c14372e9` to `f29dd14756fb38d9f1f2ccfcdc5c71d8dbc3638c`).
+- `git log 53f424a^..f29dd14` (`53f424acf96c768054d20df1e7f30bd1c14372e9` to `f29dd14756fb38d9f1f2ccfcdc5c71d8dbc3638c`).
 - [docs/contracts/reason.md](../../../../docs/contracts/reason.md#cargo-mutants), "cargo-mutants".
 - [docs/contracts/scan.md](../../../../docs/contracts/scan.md#cargo-mutants), F1.5's row.
 

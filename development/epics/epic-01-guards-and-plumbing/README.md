@@ -1,6 +1,6 @@
 # Epic 01 · Guards and plumbing
 
-**Status** Done. Milestone F0 was built, reviewed and pushed on 2026-12-06, and CI ran its ten jobs green on GitHub Actions at `09fab93` and again at `7da99aa`. Hence has not recorded the work yet: [backfill.md](../../backfill.md) holds the commands.
+**Status** Done. Milestone F0 was built, reviewed and pushed on 2026-12-06, and CI ran its ten jobs green on GitHub Actions at `09fab93`, again at `7da99aa` and at `7af4f68` (run 48001745889). The licence, Apache-2.0, has been in main since 2026-12-07 (`493f83c`), and the merge `7af4f68` brought it into the F3 work. Hence has not recorded the work yet: [backfill.md](../../backfill.md) holds the commands.
 
 Build the workspace guards, CI jobs and vector layout on top of the codes-and-walks spike. Add no library code; prove every guard on a planted fixture.
 

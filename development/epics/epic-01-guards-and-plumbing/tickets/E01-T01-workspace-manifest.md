@@ -40,7 +40,7 @@ Step F0.1 in [foundation-steps.json](../../../../docs/foundation-steps.json). Fo
 
 Question 22, the mutation policy, took its per-crate default here ([decisions](../../../../docs/decisions.md#defaults-taken-1), 2026-12-06).
 
-The licence field waits for question 1. The owner chose Apache-2.0 on 2026-12-07 in `493f83c`, which is on origin/main and not in this worktree ([finding 05](../findings/05-defaults-and-licence.md)).
+The licence field waited for question 1. The owner chose Apache-2.0 on 2026-12-07 in `493f83c`, which has been in main since that day. The merge `7af4f68` brought it into the F3 work and gave the four F3 crates `license.workspace = true` ([finding 05](../findings/05-defaults-and-licence.md)).
 
 ## Result
 

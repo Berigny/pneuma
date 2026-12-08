@@ -20,7 +20,7 @@
 
 ## Verification
 
-On the owner's Mac, from the repository root, once F3 is pushed:
+On the owner's Mac, from the repository root, once the F3 milestone review of place and match is recorded:
 
 ```sh
 P=development/epics/epic-04-place-and-match/epic-04-place-and-match.spl
@@ -42,4 +42,4 @@ Handoffs are whole-epic: Epics 05, 07, 09 and 13 assert `epic-04-handoff-accepte
 
 Pending. Ticket verification not run.
 
-The review's fixes for F3.1, F3.7 and F3.2 are recorded in place.md and match.md (`69f6201` to `8069dc8`). The push, CI on GitHub and the F3 milestone review are pending.
+The review's fixes for F3.1, F3.7 and F3.2 are recorded in place.md and match.md (`69f6201` to `8069dc8`). F3 was pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.

@@ -34,6 +34,6 @@ Question 19's relinking default, taken on 2026-12-06 ([decisions](../../../../do
 
 ## Result
 
-Open. Committed in this worktree at `6f809f1` and `44308da`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `6f809f1` and `44308da`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 25 links cases were rebuilt from batches through the builder, and thirteen cases were added.

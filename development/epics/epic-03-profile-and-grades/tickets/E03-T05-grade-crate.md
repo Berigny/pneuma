@@ -32,7 +32,7 @@ cargo mutants -p pneuma-grade
 
 Step F2.5 in [foundation-steps.json](../../../../docs/foundation-steps.json). The [grades crate contract](../../../../docs/contracts/grades.md), sections 1 to 10, gives the crate; its "Readings" hold 1 to 8.
 
-Reading 6 is the owner's decision on origin/main (`71efc6f`), not yet in this worktree ([finding 02](../findings/02-grade-readings.md)).
+Reading 6 is the owner's decision (`71efc6f`), in main since 2026-12-07; the merge `7af4f68` carried it into the F3 contracts ([finding 02](../findings/02-grade-readings.md)).
 
 ## Result
 

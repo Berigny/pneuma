@@ -6,7 +6,7 @@
 
 ## Tasks
 
-1. Check that F3.6 is on this branch, F3 is pushed and CI is green on GitHub Actions at a revision that holds `943d46c` to `665f331` and F3.6.
+1. Check that F3 is pushed and CI is green on GitHub Actions at a revision that holds `943d46c` to `665f331`, F3.6 (`42a5e35` to `cce1f56`) and the state review's fixes (`024c855` to `c98010e`).
 2. Check each RULE-06 condition against the decide and state crate contracts and the ticket Results.
 3. Check the F3 milestone review of `pneuma-decide` and `pneuma-state`, and that its findings are fixed or recorded.
 4. Review CLAIM-06-01 and CLAIM-06-02 against the findings, reading 40 included, and record their dispositions.
@@ -20,7 +20,7 @@
 
 ## Verification
 
-On the owner's Mac, from the repository root, once F3 is pushed and E05-T99 is accepted:
+On the owner's Mac, from the repository root, once the recheck of the state review's fixes is recorded and E05-T99 is accepted:
 
 ```sh
 P=development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl
@@ -42,4 +42,4 @@ Handoffs are whole-epic: Epic 07 asserts `epic-06-handoff-accepted` once this ti
 
 Pending. Ticket verification not run.
 
-F3.6 is not yet in this worktree. The push, CI on GitHub and the F3 milestone review are pending.
+F3.4 to F3.6 were pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The recheck of the state review's fixes (`024c855` to `c98010e`) and the F3 milestone review are pending.

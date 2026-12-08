@@ -35,6 +35,6 @@ Question 4's fold part took its default here ([decisions](../../../../docs/decis
 
 ## Result
 
-Open. Committed in this worktree at `3f03077`, `1fade8f`, `8c4deee` and `3367fac`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `3f03077`, `1fade8f`, `8c4deee` and `3367fac`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The recheck of the state review's fixes (`024c855` to `c98010e`) and the F3 milestone review are pending.
 
-state.md records the run of 2026-12-07: the generator writes the three files after every assertion, `--check` then matches, and the reference's unit tests pass. The vectors now hold 45 scripted sessions and 10 random logs; H37 to H45 were added at F3.5b, through the generator's writer.
+state.md records the run of 2026-12-07: the generator writes the three files after every assertion, `--check` then matches, and the reference's unit tests pass. The vectors now hold 48 scripted sessions and 10 random logs; H37 to H45 were added at F3.5b, and H46 to H48 by the state review's fixes, through the generator's writer.

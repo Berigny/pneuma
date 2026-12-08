@@ -1,6 +1,6 @@
 # Epic 04 · Placement and text matching
 
-**Status** In progress. F3.1, F3.7 and F3.2 are committed in this worktree with their review's fixes, and not pushed. CI on GitHub, the F3 milestone review and E04-T99 are pending.
+**Status** In progress. F3.1, F3.7, F3.2 and their review's fixes reached main on 2026-12-08 in the merge `7af4f68`, and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review and E04-T99 are pending.
 
 Build pneuma-place with its overlap bands, and part 1 of pneuma-match, from their contracts and Python references. These three steps need only F0, so they were built and reviewed first in F3.
 

@@ -1,6 +1,6 @@
 # Epic 06 · Decisions, the state fold and replay
 
-**Status** In progress. F3.4, F3.5a and F3.5b are committed in this worktree, and not pushed. F3.6 is committed on the local main past this worktree's head, and not pushed. CI on GitHub, the F3 milestone review and E06-T99 are pending.
+**Status** In progress. F3.4 to F3.6 reached main on 2026-12-08 in the merge `7af4f68`, with the fixes from the review of F3.5a to F3.6 (`024c855` to `c98010e`), and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The recheck of those fixes, the F3 milestone review and E06-T99 are pending.
 
 Build pneuma-decide over the six shipped sets, then the pneuma-state fold and its replay from the state contract and its Python reference. Risk 2 retires here.
 
@@ -14,9 +14,9 @@ Build pneuma-decide over the six shipped sets, then the pneuma-state fold and it
 
 Replay a vector log from scratch and incrementally: grades agree at every seq and a second `due_events` is empty.
 
-1. `python3 -B tools/make_state_vectors.py --check` rebuilds the 45 scripted sessions and 10 random logs from the Python fold, asserting every seq's values before it writes.
+1. `python3 -B tools/make_state_vectors.py --check` rebuilds the 48 scripted sessions and 10 random logs from the Python fold, asserting every seq's values before it writes.
 2. `cargo test --locked -p pneuma-state --test vectors` folds every vector log and compares each seq's counts, grades, places, standing and due events with Python's.
-3. At a revision that holds F3.6, `cargo test --locked -p pneuma-state` also folds each log one item at a time and checks it against `as_of` at every seq, and checks that events once written are not due again.
+3. `cargo test --locked -p pneuma-state` also folds each log one item at a time and checks it against a scratch fold at every seq, and checks that events once written are not due again.
 
 ## Reuse from earlier work
 
@@ -44,4 +44,4 @@ Replay a vector log from scratch and incrementally: grades agree at every seq an
 | [E06-T04 · F3.6 pneuma-state replay and properties](tickets/E06-T04-state-replay.md) | engineer | [E06-T03](tickets/E06-T03-state-fold.md) | In progress |
 | [E06-T99 · Finalise and hand off](tickets/E06-T99-finalise.md) | reviewer | [E06-T04](tickets/E06-T04-state-replay.md) | Planned |
 
-Handoffs are whole-epic. F3.4 needs only F3.3f, F2.2 and F2.5, and F3.5a only F3.3f and F2.1, but the plan waits for E03-T99 and E05-T99. F3.6, the work of E06-T04, is committed on the local main, past this worktree's head; Hence records it only once it is on this branch.
+Handoffs are whole-epic. F3.4 needs only F3.3f, F2.2 and F2.5, and F3.5a only F3.3f and F2.1, but the plan waits for E03-T99 and E05-T99. F3.6, the work of E06-T04, was committed past `665f331` and has been in main since `7af4f68`; Hence records it with the rest, in [backfill.md](../../backfill.md)'s last block, once the recheck of the state review's fixes and the F3 milestone review are recorded.

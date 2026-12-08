@@ -40,6 +40,6 @@ Question 8's quote and witness normalisation is the default taken at F1.5 ([deci
 
 ## Result
 
-Open. Committed in this worktree at `30043cb`, `eec7b3a` and `cc5c358`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `30043cb`, `eec7b3a` and `cc5c358`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `3475f75`, `7b5c110`, `e88eb98` and `1ae8ad4`, are recorded in the match crate contract by `0e13e02`, and the recheck's fix, `1d8d4d5` and `d22dffe`, by `8069dc8`. match.md records the local checks: the generator writes 2,144 cases in six files and the crate reads them all; `tools/hand_mutants.py matching` killed all eight entries; cargo-mutants over `pneuma-match` found 180 mutants, 176 caught, 4 unviable and none missed; the vector, contract and property tests also passed under Rust 1.89.0.

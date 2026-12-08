@@ -34,6 +34,6 @@ Question 15's default was taken on 2026-12-06 ([decisions](../../../../docs/deci
 
 ## Result
 
-Open. Committed in this worktree at `f854a58` and `4e58f58`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `f854a58` and `4e58f58`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 34 recall cases were rebuilt from batches through the builder, and thirteen cases were added.

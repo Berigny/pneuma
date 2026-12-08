@@ -9,7 +9,7 @@
 - [docs/contracts/scan.md](../../../../docs/contracts/scan.md), "Cases" and "How this was checked".
 - [docs/contracts/ci.md](../../../../docs/contracts/ci.md), "Cases" and "How this was checked".
 - [docs/contracts/README.md](../../../../docs/contracts/README.md), "The vectors job".
-- `git log 7d21d4b^..0154387` in this worktree.
+- `git log 7d21d4b^..0154387`.
 
 ## What was found
 

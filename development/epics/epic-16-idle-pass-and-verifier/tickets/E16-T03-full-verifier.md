@@ -45,7 +45,7 @@ F5.3 first reports `anchor-mismatch` ([E08-T04](../../epic-08-erasure-and-recove
 
 [state.md](../../../../docs/contracts/state.md#readings), reading 24, names a fall with no standing change `demoted`. If the verifier must tell it from a demotion, a new event name is a profile change before gate D ([finding 03](../findings/03-handed-on-questions.md)).
 
-The state crate contract on the local main at `cce1f56` leaves an event due that the log lacks to F10 (reading 45, "Open questions"; not yet in this worktree). None of foundation 3.3's codes names one, so `verify_written` checks only what was written. This ticket decides whether the verifier reports it ([finding 03](../findings/03-handed-on-questions.md)).
+The [state crate contract](../../../../docs/contracts/state.md#open-questions) leaves an event due that the log lacks to F10 (reading 45, "Open questions"). None of foundation 3.3's codes names one, so `verify_written` checks only what was written. This ticket decides whether the verifier reports it ([finding 03](../findings/03-handed-on-questions.md)).
 
 ## Result
 

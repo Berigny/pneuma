@@ -20,7 +20,7 @@
 
 ## Verification
 
-On the owner's Mac, from the repository root, once F3 is pushed and E04-T99 is accepted:
+On the owner's Mac, from the repository root, once E04-T99 is accepted:
 
 ```sh
 P=development/epics/epic-05-rule-sets/epic-05-rule-sets.spl
@@ -42,4 +42,4 @@ Handoffs are whole-epic: Epic 06 asserts `epic-05-handoff-accepted` once this ti
 
 Pending. Ticket verification not run.
 
-The review of F3.3a to F3.3f is recorded in decide.md (`a1369a6` to `6efd922`, with `f8e8d4c`). The push, CI on GitHub and the F3 milestone review are pending.
+The review of F3.3a to F3.3f is recorded in decide.md (`a1369a6` to `6efd922`, with `f8e8d4c`). F3 was pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.

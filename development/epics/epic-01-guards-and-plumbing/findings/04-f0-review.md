@@ -6,7 +6,7 @@
 
 ## What was checked
 
-- `git log 5ab41ff^..09fab93` in this worktree.
+- `git log 5ab41ff^..09fab93`.
 - [docs/contracts/ci.md](../../../../docs/contracts/ci.md), "For the F0 review's fixes, on 2026-12-06".
 - [docs/contracts/scan.md](../../../../docs/contracts/scan.md), "cargo-mutants".
 

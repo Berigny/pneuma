@@ -1,6 +1,6 @@
 # Epic 05 · The six final rule sets
 
-**Status** In progress. F3.3a to F3.3f are committed in this worktree with their review's fixes, and not pushed. CI on GitHub, the F3 milestone review and E05-T99 are pending.
+**Status** In progress. F3.3a to F3.3f and their review's fixes reached main on 2026-12-08 in the merge `7af4f68`, and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review and E05-T99 are pending.
 
 Write the Python decide reference and its shared fact builders, then finalise the place, evidence, standing, recall and links sets and the decay parameters against their named cases. Gate A held, so no set moves to plain code.
 

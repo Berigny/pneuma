@@ -8,7 +8,7 @@
 
 1. Read the ticket Results each block of backfill.md rests on. Stop if one no longer holds at the checked revision.
 2. Run the blocks for Epics 01, 02 and 03 in order, then the block for the handoffs of Epics 04 to 07. Each `task complete` there runs behind backfill.md's `ready` check, because Hence 0.7.0 does not refuse a task that is not ready ([finding 02](../findings/02-hence-linux-run.md)). Keep the check's output.
-3. Run the last block, for Epics 04 to 06, only once F3 is pushed, CI is green on GitHub and their milestone reviews are recorded. Otherwise record it as not run.
+3. Run the last block, for Epics 04 to 06, only once their milestone reviews are recorded; otherwise record it as not run. F3 is pushed, and CI run 48001745889 at `7af4f68` passed 10 of 10 jobs.
 4. Check `hence query explain` for Epics 01 to 03 and `hence query why-not` for Epics 04 to 06.
 5. Record in the Result the commands run, the Hence version, the revision and the ticket Results each command rests on.
 
@@ -41,7 +41,7 @@ Then `HENCE_AGENT=reviewer hence task complete backfill-done-work development/ep
 
 Hence writes the time of recording as `:at` ([finding 02](../findings/02-hence-linux-run.md)). The ticket Results keep the real dates and commits.
 
-The backfill completes nothing in F3 until F3 is pushed and reviewed. The tasks `hence task next` offers in Epic 07 are new work, not backfill.
+The backfill completes nothing in F3 until its milestone reviews are recorded; F3 has been in main since the merge `7af4f68`. The tasks `hence task next` offers in Epic 07 are new work, not backfill.
 
 ## Result
 

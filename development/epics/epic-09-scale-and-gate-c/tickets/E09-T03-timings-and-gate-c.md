@@ -37,6 +37,8 @@ Step F6.3 in [foundation-steps.json](../../../../docs/foundation-steps.json). Th
 
 F6.3 needs F6.2 and F5.4 ([E08-T05](../../epic-08-erasure-and-recovery/tickets/E08-T05-erase-one-and-gate-b.md)), so gate B comes first. Handoffs are whole-epic, so the plan waits for E08-T99.
 
+The [state crate contract](../../../../docs/contracts/state.md), reading 52: each fold item still derives the state from the whole log. The timing of the full recount here decides whether an incremental fold or gate C's amendment follows.
+
 Gate A's third recheck left reading 54's case to F6.3's scale job ([decisions](../../../../docs/decisions.md#gate-a)). The job becomes a pinned job when it lands ([ci.md](../../../../docs/contracts/ci.md#7-the-pinned-jobs)).
 
 The same binaries run on a Mac in [E20-T02](../../epic-20-mac-timings-and-idle/tickets/E20-T02-mac-timings.md).

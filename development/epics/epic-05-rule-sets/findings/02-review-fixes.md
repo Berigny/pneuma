@@ -6,7 +6,7 @@
 
 ## What was checked
 
-- `git log a1369a6^..6efd922` in this worktree, with `f8e8d4c`, which records the fixes as checked.
+- `git log a1369a6^..6efd922`, with `f8e8d4c`, which records the fixes as checked.
 - [docs/contracts/decide.md](../../../../docs/contracts/decide.md), "How this was checked": the review of F3.3a to F3.3f (2026-12-07) and the recheck of those fixes.
 
 ## What was found

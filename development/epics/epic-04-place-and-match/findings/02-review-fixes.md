@@ -6,7 +6,7 @@
 
 ## What was checked
 
-- `git log 69f6201^..8069dc8` in this worktree. The place and match commits interleave there: the place fixes are `69f6201`, `6ddd521`, `20dcb2c`, `56a3180` and `af88422`; the match fixes are `3475f75`, `7b5c110`, `e88eb98` and `1ae8ad4`, and the recheck's `1d8d4d5` and `d22dffe`.
+- `git log 69f6201^..8069dc8`. The place and match commits interleave there: the place fixes are `69f6201`, `6ddd521`, `20dcb2c`, `56a3180` and `af88422`; the match fixes are `3475f75`, `7b5c110`, `e88eb98` and `1ae8ad4`, and the recheck's `1d8d4d5` and `d22dffe`.
 - [docs/contracts/place.md](../../../../docs/contracts/place.md), "How this was checked", the review's fixes on 2026-12-07 (recorded in `963d13e`).
 - [docs/contracts/match.md](../../../../docs/contracts/match.md), "How this was checked", the review's fixes and the recheck (recorded in `0e13e02` and `8069dc8`).
 

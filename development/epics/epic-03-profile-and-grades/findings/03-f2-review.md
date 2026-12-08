@@ -6,7 +6,7 @@
 
 ## What was checked
 
-- `git log fb8c6cd^..fb6806b` in this worktree (`fb8c6cd67f42ad1f2b53bb36cdfbb27004dd25cd` to `fb6806b636bb1aeb1a78630da6fb69488a901fa8`).
+- `git log fb8c6cd^..fb6806b` (`fb8c6cd67f42ad1f2b53bb36cdfbb27004dd25cd` to `fb6806b636bb1aeb1a78630da6fb69488a901fa8`).
 - Commit `40f663d` (`40f663db8113bda6157f4c0bcb92069728548ed1`).
 - [docs/contracts/profile.md](../../../../docs/contracts/profile.md) and [grades.md](../../../../docs/contracts/grades.md), which hold no review record.
 - GitHub Actions run 47816222469 at `7da99aa`.

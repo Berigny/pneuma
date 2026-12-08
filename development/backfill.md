@@ -2,7 +2,7 @@
 
 2026-12-08
 
-F0 to F2 were built before these plans existed, and parts of F3 are committed. Hence knows a task is done only when it is completed in its plan, so the work already done is recorded once, on the owner's Mac, with the commands below. [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) holds the run and its Result.
+F0 to F2 were built before these plans existed, and every F3 step has been in main since the merge `7af4f68`, with the F3 milestone reviews pending. Hence knows a task is done only when it is completed in its plan, so the work already done is recorded once, on the owner's Mac, with the commands below. [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) holds the run and its Result.
 
 Rules for the run:
 
@@ -13,7 +13,7 @@ Rules for the run:
 - Define `ready` once in the shell before the first block, as below. Each `task complete` runs only after `ready <task>` finds `ready-<task>` concluded. Hence 0.7.0 does not refuse a task that is not ready, and `hence query explain` exits 0 either way, so `ready` prints its output, looks for "is NOT concluded" and stops that line. Keep the output for the Result. If a task is not ready, complete its prerequisites first; `hence query why-not ready-<task> "$P"` names what is missing. A replay of these blocks in a scratch copy with Hence 0.7.0 on 2026-12-08 found every task ready in this order ([Epic 18, finding 02](epics/epic-18-mac-workspace/findings/02-hence-linux-run.md)).
 - Do not edit a `(claims ...)` block by hand, and never delete a plan's `r-pending-` default to record a fact: assert the fact.
 - Hence's CLI reference says `hence task complete` reads its agent from `HENCE_AGENT`; in Hence 0.7.0, `--agent` sets it too. Each command below sets both. After each, check that the `(claims ...)` block it appended names `agent:engineer` or `agent:reviewer`, as the command intended.
-- Complete nothing in F3 until it is pushed, CI is green on GitHub and its milestone reviews ([E04-T99](epics/epic-04-place-and-match/tickets/E04-T99-finalise.md), [E05-T99](epics/epic-05-rule-sets/tickets/E05-T99-finalise.md) and [E06-T99](epics/epic-06-decide-and-state/tickets/E06-T99-finalise.md)) are recorded.
+- F3 is pushed, and CI run 48001745889 at `7af4f68` passed 10 of 10 jobs. Complete nothing in F3 until its milestone reviews ([E04-T99](epics/epic-04-place-and-match/tickets/E04-T99-finalise.md), [E05-T99](epics/epic-05-rule-sets/tickets/E05-T99-finalise.md) and [E06-T99](epics/epic-06-decide-and-state/tickets/E06-T99-finalise.md)) are recorded.
 
 Define the readiness check once, in the shell that runs the blocks:
 
@@ -113,9 +113,9 @@ hence query why-not epic-07-closure-ready "$P"
 
 `hence task next` should offer `vault-core` ([E07-T01](epics/epic-07-vault-and-spine/tickets/E07-T01-vault-core.md), F4.1) and `secret-screen` ([E07-T04](epics/epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md), F4.3). Those are new work, not backfill.
 
-## Epics 04 to 06, once F3 lands
+## Epics 04 to 06, once F3 is reviewed
 
-Run these only when F3 is pushed, CI is green on GitHub and the milestone review of each epic is recorded in its T99 ticket. The engineer tasks rest on the Results of [E04-T01](epics/epic-04-place-and-match/tickets/E04-T01-place-crate.md) to [E04-T03](epics/epic-04-place-and-match/tickets/E04-T03-match-part-one.md), [E05-T01](epics/epic-05-rule-sets/tickets/E05-T01-decide-reference-and-place-set.md) to [E05-T06](epics/epic-05-rule-sets/tickets/E05-T06-decay-and-six-sets.md) and [E06-T01](epics/epic-06-decide-and-state/tickets/E06-T01-decide-crate.md) to [E06-T04](epics/epic-06-decide-and-state/tickets/E06-T04-state-replay.md); F3.6's review ([E06-T04](epics/epic-06-decide-and-state/tickets/E06-T04-state-replay.md)) comes first. This block is the only run of these commands: the Verification of E04-T99, E05-T99 and E06-T99 points here and runs only `why-not` before it, then `plan validate` and `explain` after it. `:at` is the backfill time; the Results keep the real dates. If a task is not ready, complete its prerequisites first.
+F3 is in main at `7af4f68`, and CI run 48001745889 there passed 10 of 10 jobs. Run these only when the milestone review of each epic is recorded in its T99 ticket. The engineer tasks rest on the Results of [E04-T01](epics/epic-04-place-and-match/tickets/E04-T01-place-crate.md) to [E04-T03](epics/epic-04-place-and-match/tickets/E04-T03-match-part-one.md), [E05-T01](epics/epic-05-rule-sets/tickets/E05-T01-decide-reference-and-place-set.md) to [E05-T06](epics/epic-05-rule-sets/tickets/E05-T06-decay-and-six-sets.md) and [E06-T01](epics/epic-06-decide-and-state/tickets/E06-T01-decide-crate.md) to [E06-T04](epics/epic-06-decide-and-state/tickets/E06-T04-state-replay.md); the recheck of the state review's fixes ([E06-T04](epics/epic-06-decide-and-state/tickets/E06-T04-state-replay.md)) comes first. This block is the only run of these commands: the Verification of E04-T99, E05-T99 and E06-T99 points here and runs only `why-not` before it, then `plan validate` and `explain` after it. `:at` is the backfill time; the Results keep the real dates. If a task is not ready, complete its prerequisites first.
 
 ```sh
 P=development/epics/epic-04-place-and-match/epic-04-place-and-match.spl

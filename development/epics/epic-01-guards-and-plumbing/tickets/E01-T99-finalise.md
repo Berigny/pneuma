@@ -48,7 +48,7 @@ Handoffs are whole-epic: Epics 02, 03, 04 and 07 each assert `epic-01-handoff-ac
 
 - CI on GitHub Actions: run 47652809240 at `09fab93` passed all ten jobs; run 47653169088 showed that a failing `stable` job leaves the run passing; run 47816222469 at `7da99aa`, on origin/main, passed 10 of 10.
 - Claims: CLAIM-01-01 to CLAIM-01-04 are supported by findings 02 to 04, and no overturn condition is recorded.
-- Checked revisions: `09fab93e12e4b15717346e1f998b75ff4717f042` for F0, and `7da99aa15c57859246785294f5f32b70bf6aadee` on origin/main for the latest CI run.
-- Open beside F0: the licence, decided on origin/main and not yet in this worktree ([finding 05](../findings/05-defaults-and-licence.md)).
+- Checked revisions: `09fab93e12e4b15717346e1f998b75ff4717f042` for F0, and `7da99aa15c57859246785294f5f32b70bf6aadee` on origin/main for run 47816222469.
+- Beside F0: the licence, decided on 2026-12-07 in `493f83c`, has been in main since that day, with CI green at `7da99aa` (run 47816222469). The merge `7af4f68` brought it into the F3 work, and CI run 48001745889 there passed 10 of 10 jobs ([finding 05](../findings/05-defaults-and-licence.md)).
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).

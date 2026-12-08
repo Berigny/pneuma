@@ -35,6 +35,6 @@ Handoffs are whole-epic: this step needs F1.5, F2.4 and only F3.1 of Epic 04 ([E
 
 ## Result
 
-Open. Committed in this worktree at `73b4978`, `f85ee48` and `8f3fd4c`; not pushed. CI on GitHub and the F3 milestone review pending.
+Open. Committed at `73b4978`, `f85ee48` and `8f3fd4c`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records the local checks: the 37 place cases F1.5 wrote by hand were rebuilt from batches through the builders and gave the same facts, held atoms and why-not queries, and five cases were added.
