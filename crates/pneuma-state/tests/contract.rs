@@ -1,6 +1,7 @@
 //! The contract's tables against the crate: section 3.2's refusals against
-//! `StateError::ALL`, section 4.2's items against `Counted::ALL`, and
-//! section 10's removal table through `State::without`.
+//! `StateError::ALL`, section 4.2's items against `Counted::ALL`, section
+//! 10's removal table through `State::without`, and section 12.2's codes
+//! against `Mismatch::ALL` (T25).
 
 // Reads the contract from disk, which the library never does.
 #![allow(clippy::disallowed_methods)]
@@ -10,7 +11,7 @@
 mod common;
 
 use common::{final_json, log, session};
-use pneuma_state::{Counted, State, StateError};
+use pneuma_state::{Counted, Mismatch, State, StateError};
 
 /// The rows of the first table after a heading of
 /// `docs/contracts/state.md`, each as its cells, the header and the rule
@@ -100,4 +101,13 @@ fn removing_each_item_changes_the_case_section_10_names() {
             .any(|v| v.items.iter().any(|(c, _)| *c == item));
         assert!(!counted, "{name} is counted without it");
     }
+}
+
+#[test]
+fn t25_the_written_events_table_lists_the_codes_in_order() {
+    let rows = table("### 12.2 Written events");
+    let codes: Vec<&str> = rows.iter().map(|r| code(&r[0])).collect();
+    let ours: Vec<&str> = Mismatch::ALL.iter().map(|m| m.code()).collect();
+    assert_eq!(codes, ours);
+    assert_eq!(pneuma_state::NOTHING_DUE, "nothing-due");
 }

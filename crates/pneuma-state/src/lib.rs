@@ -16,6 +16,11 @@
 //!   (section 6).
 //! - [`State::due_events`] lists the grade and link events due as of the
 //!   head, each a record read at the head (section 7).
+//! - [`replay`] reads one written event again as of the seq its stamp
+//!   names, and [`verify_written`] every event the fold writes in a log,
+//!   each against the event the fold lists in its place (section 12).
+//!   [`State::arranged`] folds with every batch the decide builders read in
+//!   another [`Order`], which changes nothing (section 12.3).
 //!
 //! The fold builds the batches the decide builders read and runs the
 //! shipped sets through `pneuma-decide`; it writes no fact of its own
@@ -40,9 +45,15 @@ mod error;
 mod fold;
 mod json;
 mod log;
+mod order;
+mod replay;
 mod state;
 
 pub use counted::Counted;
 pub use error::{Refusal, StateError};
 pub use fold::MadeState;
+pub use order::Order;
+pub use replay::{
+    replay, verify_written, verify_written_without, Mismatch, Replayed, WrittenFinding, NOTHING_DUE,
+};
 pub use state::{PlaceView, RecordView, State};

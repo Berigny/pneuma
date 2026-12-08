@@ -16,6 +16,7 @@ use crate::counted::Counted;
 use crate::error::{Refusal, StateError};
 use crate::fold::{Derived, Fold, MadeState, Runs};
 use crate::log::Log;
+use crate::order::Order;
 
 /// A record's place in force (section 5.3).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -78,6 +79,7 @@ pub struct RecordView {
 pub struct State {
     pub(crate) shipped: &'static Shipped,
     pub(crate) without: Option<Counted>,
+    pub(crate) order: Option<Order>,
     pub(crate) log: Log,
     /// Each record's final grade at each seq where it changed, with that
     /// seq's period.
@@ -102,12 +104,40 @@ impl fmt::Debug for State {
     }
 }
 
+/// Two folds are equal when they hold the same items under the same sets
+/// and seams, and keep the same grades and moves of earlier seqs and the
+/// same views and states as of the head. The runs each keeps by its batch
+/// are not compared: they change no answer (reading 35).
+impl PartialEq for State {
+    fn eq(&self, other: &State) -> bool {
+        std::ptr::eq(self.shipped, other.shipped)
+            && (
+                self.without,
+                self.order,
+                &self.log,
+                &self.timeline,
+                &self.moves,
+                &self.views,
+                self.made(),
+            ) == (
+                other.without,
+                other.order,
+                &other.log,
+                &other.timeline,
+                &other.moves,
+                &other.views,
+                other.made(),
+            )
+    }
+}
+
 impl State {
     /// An empty fold under the shipped sets.
     pub fn new(shipped: &'static Shipped) -> State {
         State {
             shipped,
             without: None,
+            order: None,
             log: Log::default(),
             timeline: BTreeMap::new(),
             moves: Vec::new(),
@@ -123,6 +153,16 @@ impl State {
     pub fn without(shipped: &'static Shipped, item: Counted) -> State {
         State {
             without: Some(item),
+            ..State::new(shipped)
+        }
+    }
+
+    /// An empty fold that hands the shipped sets every batch it builds in
+    /// `order`, each item at its fixed seq: the order seam
+    /// (section 12.3). It gives what [`State::new`] gives.
+    pub fn arranged(shipped: &'static Shipped, order: Order) -> State {
+        State {
+            order: Some(order),
             ..State::new(shipped)
         }
     }
@@ -184,6 +224,7 @@ impl State {
             log: &self.log,
             shipped: self.shipped,
             without: self.without,
+            order: self.order,
         };
         let d = fold.derive(&mut self.runs)?;
         let head = self.log.head();

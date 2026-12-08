@@ -21,7 +21,7 @@ use crate::log::{text, texts, Entry};
 use crate::state::{RecordView, State};
 
 /// The grade events that follow a change of grade (section 7.2).
-const LINEAGE: [&str; 5] = [
+pub(crate) const LINEAGE: [&str; 5] = [
     "written",
     "promoted",
     "demoted",
@@ -342,6 +342,7 @@ impl State {
             log: &self.log,
             shipped: self.shipped,
             without: self.without,
+            order: self.order,
         };
         let batch = obj([
             ("read_seq", n(head)),
@@ -399,6 +400,14 @@ impl State {
     ) -> Result<(), Refusal> {
         let head = self.log.head();
         let sh = self.shipped;
+        let arranged;
+        let batch = match self.order {
+            Some(o) => {
+                arranged = o.arrange(batch);
+                &arranged
+            }
+            None => batch,
+        };
         let facts = sh.link_facts(batch).map_err(|e| {
             Refusal::at(
                 StateError::RefusedBatch,

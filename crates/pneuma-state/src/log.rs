@@ -138,7 +138,7 @@ pub(crate) fn instant(t: Timestamp) -> (i64, u32) {
 
 /// A folded item: its seq, its `received_at`, its id, its record and the
 /// index of its write batch.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Entry {
     pub seq: u64,
     pub time: Timestamp,
@@ -163,7 +163,7 @@ impl Entry {
 
 /// A write batch: a run of consecutive items with one `received_at`
 /// (reading 1).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Batch {
     pub first: u64,
     pub last: u64,
@@ -171,7 +171,7 @@ pub(crate) struct Batch {
 }
 
 /// The items folded so far, in seq order, with their write batches.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Log {
     pub entries: Vec<Entry>,
     pub by_id: BTreeMap<String, usize>,
