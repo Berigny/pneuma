@@ -1335,3 +1335,45 @@ file = "crates/pneuma-state/src/due.rs"
 old = ".link_facts(&in_order(order, v))"
 new = '.link_facts(&in_order(order, v)).ok().filter(|_| evidence_core::canon::canonicalize(v) == evidence_core::canon::canonicalize(batch)).ok_or("a list in another order")'
 test = { package = "pneuma-state", target = "props", name = "t19_every_batch_in_every_order_of_its_lists_gives_the_same_fold" }
+
+[[mutant]]
+name = "state: a refused item leaves what the fold kept whole from it"
+file = "crates/pneuma-state/src/state.rs"
+old = "self.runs.forget_from(seq);"
+new = "let _ = seq;"
+test = { package = "pneuma-state", target = "props", name = "t17_a_refused_item_s_batch_is_not_kept_for_the_item_logged_at_its_seq" }
+
+[[mutant]]
+name = "state: a refused item's seq leaves the kept batches that end at it"
+file = "crates/pneuma-state/src/fold.rs"
+old = "self.batches.truncate(held);"
+new = "let _ = held;"
+test = { package = "pneuma-state", target = "lib", name = "fold::tests::a_refused_item_s_seq_takes_what_was_kept_whole_from_it" }
+
+[[mutant]]
+name = "state: a refused item's seq leaves the kept places that read it"
+file = "crates/pneuma-state/src/fold.rs"
+old = ".retain(|_, (read, _)| read.iter().all(|(at, _)| *at < seq));"
+new = ".retain(|_, (read, _)| read.iter().any(|(at, _)| *at < seq));"
+test = { package = "pneuma-state", target = "lib", name = "fold::tests::a_refused_item_s_seq_takes_what_was_kept_whole_from_it" }
+
+[[mutant]]
+name = "state: a kept batch's evidence is taken after more items join the batch"
+file = "crates/pneuma-state/src/fold.rs"
+old = ".is_some_and(|b| (b.first, b.last) == (k.first, k.last));"
+new = ".is_some_and(|b| b.first == k.first);"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: a kept place is taken after its record's claims change"
+file = "crates/pneuma-state/src/fold.rs"
+old = "if *was == read_items {"
+new = "if was.first() == read_items.first() {"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: the fold one item at a time keeps no batch's evidence whole"
+file = "crates/pneuma-state/src/fold.rs"
+old = "runs.batches.truncate(same);"
+new = "runs.batches.truncate(same); from = 0; out.clear(); counted.clear(); runs.batches.clear();"
+test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
