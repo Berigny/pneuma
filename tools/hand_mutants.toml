@@ -1528,3 +1528,26 @@ file = "crates/pneuma-state/src/due.rs"
 old = "fold.fold_item(&item, opens && i == 0)"
 new = "fold.fold_item(&item, false)"
 test = { package = "pneuma-state", target = "props", name = "t18_events_due_at_a_seq_once_written_are_not_due_again" }
+
+[[mutant]]
+name = "state: a card's setting counts from the card's seq"
+file = "crates/pneuma-state/src/fold.rs"
+old = "t.add(rid, Counted::Setting, r.seq.max(w));"
+new = "t.add(rid, Counted::Setting, r.seq);"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a card's turn id counts from the card's seq"
+file = "crates/pneuma-state/src/fold.rs"
+old = "t.add(rid, Counted::TurnId, from);"
+new = "t.add(rid, Counted::TurnId, r.seq);"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: an act counts from the last seq of its day"
+file = "crates/pneuma-state/src/fold.rs"
+old = """
+.entry(day)
+                    .or_insert(e.seq);"""
+new = ".insert(day, e.seq);"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }

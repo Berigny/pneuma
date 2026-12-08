@@ -144,7 +144,7 @@ A model's record is capped while no item of it comes from a fact after its write
 
 ### 5.1 The view
 
-`record(id)` gives `{record, kind, seq, written, counts, items, levels, score, counted, capped, grade, standing, history, ticks, state, place, claims, links, tainted, matched, erased}`: the counts (intact, linked, truth, care) and items of section 4; the levels, score and the three grades of [grades.md](grades.md) (`final_grade` of the counted grade with `{cap, demoted, disputed}`); `standing`, those three flags; `history`, the grade history's spans as `[age, grade]`; `ticks` and `state`, the fade ticks and recall state as of the head's period under the decay set's windows; `place`, `{place, also, source}` or null, and `claims`, each place claim's state (5.3); `links`, the other record of each pair in force; `tainted`, its session has a taint event before it; `matched`, for a paste or import, whether its copy group holds a turn the app captured, else null; `erased`.
+`record(id)` gives `{record, kind, seq, written, counts, items, levels, score, counted, capped, grade, standing, history, ticks, state, place, claims, links, tainted, matched, erased}`: the counts (intact, linked, truth, care) and items of section 4, each item `[name, seq]`, the seq of the fact it counts from, which decides whether it stays once its record is erased (reading 30); the levels, score and the three grades of [grades.md](grades.md) (`final_grade` of the counted grade with `{cap, demoted, disputed}`); `standing`, those three flags; `history`, the grade history's spans as `[age, grade]`; `ticks` and `state`, the fade ticks and recall state as of the head's period under the decay set's windows; `place`, `{place, also, source}` or null, and `claims`, each place claim's state (5.3); `links`, the other record of each pair in force; `tainted`, its session has a taint event before it; `matched`, for a paste or import, whether its copy group holds a turn the app captured, else null; `erased`.
 
 ### 5.2 History, ticks and recall state
 
@@ -478,6 +478,14 @@ The fixes after F3's second recheck add one, for the write batch `due_events` fo
 | File | Change | Test that fails |
 |---|---|---|
 | `src/due.rs` | `due_events` folds its list in the head's write batch | `props::t18_events_due_at_a_seq_once_written_are_not_due_again` |
+
+F3's milestone review (2026-12-08) adds three, each changing the seq an item counts from, which no vector told apart while the views carried items by name alone: they now carry each item's seq (5.1). Each fails `vectors::every_scripted_session_folds_to_its_steps`:
+
+| File | Change | Case that fails first |
+|---|---|---|
+| `src/fold.rs` | a card's setting counts from the card's seq | H8-card |
+| `src/fold.rs` | a card's turn id counts from the card's seq | H8-card |
+| `src/fold.rs` | an act counts from the last seq of its day | H46-self-attach |
 
 ### cargo-mutants
 

@@ -149,11 +149,13 @@ fn decimal(n: impl ToString) -> Value {
 
 /// A view as the vectors write it (contract, section 5.1).
 pub fn view_json(v: &RecordView) -> Value {
-    let names = |f: Factor| -> Vec<&str> {
+    // Each item as its name and the seq it counts from, which decides
+    // whether it still counts once its record is erased (reading 30).
+    let names = |f: Factor| -> Vec<Value> {
         v.items
             .iter()
             .filter(|(c, _)| c.factor() == f)
-            .map(|(c, _)| c.name())
+            .map(|(c, seq)| json!([c.name(), decimal(seq.0)]))
             .collect()
     };
     let l = &v.levels;

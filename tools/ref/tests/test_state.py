@@ -122,7 +122,7 @@ class ReadingTest(unittest.TestCase):
     def test_removing_an_item_never_counts_it(self):
         L = logged(gen.h1_spine)
         st = state.State.as_of(L.items, len(L.items), state.Shipped(without="next-prompt"))
-        self.assertEqual(st.record(L.ids["A"])["items"]["care"], ["setting"])
+        self.assertEqual([n for n, _ in st.record(L.ids["A"])["items"]["care"]], ["setting"])
         with self.assertRaises(ValueError):
             state.Shipped(without="no-such-item")
 

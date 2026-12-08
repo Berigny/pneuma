@@ -396,7 +396,7 @@ class Log:
             elif k in ("cap", "demoted", "disputed"):
                 have = got["standing"][k]
             elif k in ("linked", "truth", "care"):
-                have = tuple(got["items"][k])
+                have = tuple(n for n, _ in got["items"][k])
             elif k == "links":
                 have = tuple(self.label(x) for x in got["links"])
             else:
@@ -1465,8 +1465,8 @@ def ablation(sessions):
     rows = []
     for factor, names in state.FACTORS.items():
         for n in names:
-            case = next((c for c in sessions if any(n in v["items"][factor] for v in c["expect"]["final"]["records"])),
-                        None)
+            case = next((c for c in sessions if any(x == n for v in c["expect"]["final"]["records"]
+                                                     for x, _ in v["items"][factor])), None)
             require(case is not None, f"no scripted session counts the {factor} item {n}")
             log = case["input"]["log"]
             st = state.State.as_of(log, len(log), state.Shipped(without=n))

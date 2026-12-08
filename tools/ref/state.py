@@ -721,7 +721,7 @@ class State:
         return {
             "record": rid, "kind": r["kind"], "seq": _str(r["seq"]), "written": _str(r["written"]),
             "counts": {k: _str(c[k]) for k in ("intact", "linked", "truth", "care")},
-            "items": {factor: [n for n, _ in d["items"][rid][factor]] for factor in FACTORS},
+            "items": {factor: [[n, _str(s)] for n, s in d["items"][rid][factor]] for factor in FACTORS},
             "levels": [_str(x) for x in f["levels"]], "score": _str(grades.score(f["levels"])),
             "counted": f["counted"], "capped": f["capped"], "grade": f["grade"],
             "standing": {"cap": d["caps"][rid], "demoted": f["demoted"], "disputed": f["disputed"]},
