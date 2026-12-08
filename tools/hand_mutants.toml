@@ -1572,3 +1572,17 @@ file = "crates/pneuma-state/src/fold.rs"
 old = "out.entry(e.subject().to_string()).or_insert(e.seq);"
 new = "out.insert(e.subject().to_string(), e.seq);"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: the fold takes a time a second before 1970"
+file = "crates/pneuma-state/src/log.rs"
+old = "const FIRST: (i64, u32) = (0, 0);"
+new = "const FIRST: (i64, u32) = (-1, 0);"
+test = { package = "pneuma-state", target = "vectors", name = "each_refused_item_or_call_is_refused_and_changes_nothing" }
+
+[[mutant]]
+name = "state: the fold takes a time a nanosecond past 9999"
+file = "crates/pneuma-state/src/log.rs"
+old = "const LAST: (i64, u32) = (253_402_300_799, 999_999_999);"
+new = "const LAST: (i64, u32) = (253_402_300_800, 0);"
+test = { package = "pneuma-state", target = "lib", name = "log::tests::a_time_before_1970_or_past_9999_is_refused" }

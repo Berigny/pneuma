@@ -494,6 +494,13 @@ F3's milestone review (2026-12-08) adds six, each changing a seq the fold counts
 | `src/state.rs` | an "also" change is a move | H52-also-of-a-linked-record |
 | `src/fold.rs` | a record's erasure counts from its last erasure | H53-erased-twice |
 
+And two for the bounds of reading 53, which cargo-mutants does not change:
+
+| File | Change | Test that fails |
+|---|---|---|
+| `src/log.rs` | the fold takes a time a second before 1970 | `vectors::each_refused_item_or_call_is_refused_and_changes_nothing` (Q2-before-1970) |
+| `src/log.rs` | the fold takes a time a nanosecond past 9999 | `log::tests::a_time_before_1970_or_past_9999_is_refused` |
+
 ### cargo-mutants
 
 F3.5b ran `cargo mutants -p pneuma-state` with `.cargo/mutants.toml` over the whole crate, as the mutants workflow runs every crate each night. The first run tested 394 mutants: 283 caught, 49 unviable, 61 missed and one timed out. The timeout was the copy groups' root search, which a mutant made endless; the groups are now joined by relabelling, with no loop to make endless. The missed ones the vectors never reached are killed now: by the scripted sessions H37-H45, each logging a shape no earlier session did (a later witness, a turn closed and witnessed twice, a capture and its paste in one batch, a paste of an erased capture, erasures first and last in a batch, a link before an erasure, a chat setting with capture off, a turn's `prompt` and `previous` of the wrong kinds with four labels, another project's settings); by T16's unit tests (section 3.1's table, instants, an item taken out again, the copy group's cut, the lineage names against the reference's table, the pairs a links run decides); and by `vectors.rs`'s checks of a refusal's text, a view by its id and the fold's debug text. Four are equivalent and excluded, each with its reason: three compare the seqs of two distinct items, which are never equal (a taint and the record it taints, a setting and the record after it, a turn and the record its `prompt` or `previous` names, never the turn, whose id is its own hash); and, with the standing flags as they were, a lineage event's capped and final grades rise together, which the second run, 393 mutants with one missed, found. The third run, over the crate as it lands, is the table's row; its unviable mutants do not compile.
