@@ -1,6 +1,6 @@
 # Epic 06 · Decisions, the state fold and replay
 
-**Status** In progress. F3.4 to F3.6 reached main on 2026-12-08 in the merge `7af4f68`, with the fixes from the review of F3.5a to F3.6 (`024c855` to `c98010e`), and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The recheck of those fixes, the F3 milestone review and E06-T99 are pending.
+**Status** In progress. F3.4 to F3.6 reached main on 2026-12-08 in the merge `7af4f68`, with the first eleven fixes from the review of F3.5a to F3.6 (`024c855` to `c98010e`), and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The review's fixes came in three rounds that day, `024c855` to `6c87ed4`, each rechecked, and the last recheck found nothing; round 1 (`024c855` to `0e0f2bc`) includes those eleven. The later ones, `8272ec4` to `6c87ed4`, reached main at `64bdc67`, where CI run 48066842546 passed 10 of 10 jobs. The F3 milestone review and E06-T99 are pending.
 
 Build pneuma-decide over the six shipped sets, then the pneuma-state fold and its replay from the state contract and its Python reference. Risk 2 retires here.
 
@@ -8,13 +8,13 @@ Build pneuma-decide over the six shipped sets, then the pneuma-state fold and it
 
 **Entry** Accept [E03-T99](../epic-03-profile-and-grades/tickets/E03-T99-finalise.md) and [E05-T99](../epic-05-rule-sets/tickets/E05-T99-finalise.md), then assert their handoffs.
 
-**Handoff** Provide `pneuma-decide` with the six shipped sets and their hashes, `pneuma-state` with its fold, replay and `verify_written`, the state reference and vectors, section 9 of the decide crate contract, the state crate contract, the `docs/decisions.md` entry for question 4's fold part and the ticket Results at the checked revision to Epic 07. Continue with [Epic 07](../epic-07-vault-and-spine/README.md) after review.
+**Handoff** Provide `pneuma-decide` with the six shipped sets and their hashes, `pneuma-state` with its fold, replay and `verify_written`, the state reference and vectors, section 9 of the decide crate contract, the state crate contract, the `docs/decisions.md` entries for question 4's fold part and for question 28's default (2026-12-08) and the ticket Results at the checked revision to Epic 07. Continue with [Epic 07](../epic-07-vault-and-spine/README.md) after review.
 
 ## Demo
 
 Replay a vector log from scratch and incrementally: grades agree at every seq and a second `due_events` is empty.
 
-1. `python3 -B tools/make_state_vectors.py --check` rebuilds the 48 scripted sessions and 10 random logs from the Python fold, asserting every seq's values before it writes.
+1. `python3 -B tools/make_state_vectors.py --check` rebuilds the 49 scripted sessions and 10 random logs from the Python fold, asserting every seq's values before it writes.
 2. `cargo test --locked -p pneuma-state --test vectors` folds every vector log and compares each seq's counts, grades, places, standing and due events with Python's.
 3. `cargo test --locked -p pneuma-state` also folds each log one item at a time and checks it against a scratch fold at every seq, and checks that events once written are not due again.
 
@@ -44,4 +44,4 @@ Replay a vector log from scratch and incrementally: grades agree at every seq an
 | [E06-T04 · F3.6 pneuma-state replay and properties](tickets/E06-T04-state-replay.md) | engineer | [E06-T03](tickets/E06-T03-state-fold.md) | In progress |
 | [E06-T99 · Finalise and hand off](tickets/E06-T99-finalise.md) | reviewer | [E06-T04](tickets/E06-T04-state-replay.md) | Planned |
 
-Handoffs are whole-epic. F3.4 needs only F3.3f, F2.2 and F2.5, and F3.5a only F3.3f and F2.1, but the plan waits for E03-T99 and E05-T99. F3.6, the work of E06-T04, was committed past `665f331` and has been in main since `7af4f68`; Hence records it with the rest, in [backfill.md](../../backfill.md)'s last block, once the recheck of the state review's fixes and the F3 milestone review are recorded.
+Handoffs are whole-epic. F3.4 needs only F3.3f, F2.2 and F2.5, and F3.5a only F3.3f and F2.1, but the plan waits for E03-T99 and E05-T99. F3.6, the work of E06-T04, was committed past `665f331` and has been in main since `7af4f68`; Hence records it with the rest, in [backfill.md](../../backfill.md)'s last block, once the F3 milestone review is recorded.

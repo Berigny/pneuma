@@ -26,6 +26,7 @@ rules:
   - RULE-07-06: "Verify each hit on read. An edited object row fails only its own hit, and an edited entry fails the open-time check."
   - RULE-07-07: "Keep query words out of use facts. Unknown terms leave the index byte-identical."
   - RULE-07-08: "Run the three-turns spine, checks 1-12, on MemLog and SqliteLog, and keep it green from F4.7 on."
+  - RULE-07-09: "Open each write batch at a received_at past the last batch's, waiting for the clock or refusing the write, so pneuma-state folds two batches as two (question 28's default)."
 open_items:
   - owner: "owner"
     decision: "Question 25, durable writes on macOS. Default: sync_durable on store/log.db-wal after each commit and before the receipt, CER unchanged; cost measured on a Mac in E20-T01."
@@ -42,6 +43,9 @@ open_items:
   - owner: "owner"
     decision: "Question 24, signing between checkpoints. Default: accept the unsigned tail, report its length, checkpoint per finished idle-pass run."
     ticket: E07-T07
+  - owner: "owner"
+    decision: "Question 28, distinct batch times. Default: the vault opens each batch past the last batch's received_at, waiting for its clock or refusing the write, tested under a ScriptClock in F4.2a and F4.4. The alternative, a batch marker in the profile fixed at gate D (F11.1), is the owner's until the profile freezes and would remove those criteria. E07-T02 carries the F4.2a criterion, and E07-T05 the F4.4 one."
+    ticket: E07-T02
   - owner: "owner"
     decision: "Reading 42 of the decide crate contract, a place at the core. No default: the decide set abstains with unknown-place, as spine check 7 expects, and foundation 5.10 lists it among recall's refusals. F4.5 settles it and records the choice in decide.md and the spine test; the owner confirms any change to spine check 7."
     ticket: E07-T06

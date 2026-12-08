@@ -40,7 +40,7 @@ Step F10.1 in [foundation-steps.json](../../../../docs/foundation-steps.json). [
 
 F10.1 needs F9.1b ([E15-T02](../../epic-15-recall-in-full/tickets/E15-T02-similarity-half.md)) and F5.3 ([E08-T04](../../epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)). Handoffs are whole-epic, so the plan waits for E08-T99 and E15-T99.
 
-The [state crate contract](../../../../docs/contracts/state.md), reading 40, an open question for the owner: a second `due_events` lists more where a link event of the first list regrades its pair, so until the owner settles foundation 5.5's wording, the idle pass writes the two lists in one write batch.
+The [state crate contract](../../../../docs/contracts/state.md), reading 40: `due_events` lists a relink's recount itself, in the same list, so a relink and its recount are read at one seq and written in one write batch. Once a pass's list is written, a second `due_events` at the new head, in the same period under the same sets, lists nothing, as foundation 5.5 says. So the pass writes one list per pass; a pass that stops after a link event leaves the recount due at the new head, where the next pass lists it.
 
 [profile.md](../../../../docs/contracts/profile.md#readings), reading 19: an `idle-run` event's subject is a 32-hex run key that F10.1 derives. Question 24's default has each finished run write a checkpoint, which bounds the unsigned tail the verifier counts ([E16-T03](E16-T03-full-verifier.md)).
 

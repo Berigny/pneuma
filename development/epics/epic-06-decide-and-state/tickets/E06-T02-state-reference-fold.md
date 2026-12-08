@@ -35,6 +35,6 @@ Question 4's fold part took its default here ([decisions](../../../../docs/decis
 
 ## Result
 
-Open. Committed at `3f03077`, `1fade8f`, `8c4deee` and `3367fac`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The recheck of the state review's fixes (`024c855` to `c98010e`) and the F3 milestone review are pending.
+Open. Committed at `3f03077`, `1fade8f`, `8c4deee` and `3367fac`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The state review's fixes, `024c855` to `6c87ed4` in three rounds, changed the reference and the vectors too; each round was rechecked, and the last recheck found nothing. The first eleven, to `c98010e`, came in with `7af4f68`, and the rest, `8272ec4` to `6c87ed4`, were pushed to main at `64bdc67`, where CI run 48066842546 passed 10 of 10 jobs. The F3 milestone review is pending.
 
-state.md records the run of 2026-12-07: the generator writes the three files after every assertion, `--check` then matches, and the reference's unit tests pass. The vectors now hold 48 scripted sessions and 10 random logs; H37 to H45 were added at F3.5b, and H46 to H48 by the state review's fixes, through the generator's writer.
+state.md records the run of 2026-12-07: the generator writes the three files after every assertion, `--check` then matches, and the reference's unit tests pass. The vectors now hold 49 scripted sessions and 10 random logs, with 1,349 seqs with events due and 1,602 events; H37 to H45 were added at F3.5b, H46 to H48 by the state review's first fixes and H49 by its third round (`569af93`), through the generator's writer.

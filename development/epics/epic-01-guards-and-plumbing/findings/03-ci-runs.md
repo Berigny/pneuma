@@ -24,4 +24,4 @@ The ten jobs, rust, stable, macos, node, vectors, msrv, deny, purity, no-network
 
 ## Since then
 
-The merge `7af4f68` brought `7da99aa` into the F3 work and was pushed to main on 2026-12-08. CI run 48001745889 at `7af4f68` passed 10 of 10 jobs.
+The merge `7af4f68` brought `7da99aa` into the F3 work and was pushed to main on 2026-12-08. CI run 48001745889 at `7af4f68` passed 10 of 10 jobs. `64bdc67`, which brought the state review's later fixes, was pushed to main on 2026-12-08, and CI run 48066842546 there passed 10 of 10 jobs.

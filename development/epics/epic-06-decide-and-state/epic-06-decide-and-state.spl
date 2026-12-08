@@ -1,8 +1,9 @@
 ; PNEUMA-EPIC-06
 ; Decisions, the state fold and replay, milestone F3, steps F3.4, F3.5a, F3.5b and F3.6.
 ; In progress: F3.4 to F3.6 have been in main since the merge 7af4f68, where CI run
-; 48001745889 is green. Complete nothing here until the recheck of the state review's
-; fixes and the milestone review are recorded.
+; 48001745889 is green, and the state review's later fixes, to 6c87ed4, rechecked,
+; since 64bdc67, where CI run 48066842546 is green. Complete nothing here until the
+; milestone review is recorded.
 ; Assert epic-03-handoff-accepted and epic-05-handoff-accepted after accepting
 ; E03-T99 and E05-T99 and linking their Results.
 ; Root tasks: decide-crate and state-reference-fold, with their no-deps facts given below.
@@ -16,7 +17,7 @@
 (meta plan
   (id "PNEUMA-EPIC-06")
   (title "Decisions, the state fold and replay")
-  (description "Build pneuma-decide over the six shipped sets, then the pneuma-state fold and its replay. In main since 7af4f68 with CI green, and the recheck of the state review's fixes and the F3 milestone review pending.")
+  (description "Build pneuma-decide over the six shipped sets, then the pneuma-state fold and its replay. In main since 7af4f68 with CI green, the state review's later fixes, to 6c87ed4, rechecked and in main since 64bdc67 with CI green, and the F3 milestone review pending.")
   (version "0.1.0")
   (status "active")
   (created "2026-12-08")

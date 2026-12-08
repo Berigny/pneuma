@@ -12,14 +12,14 @@
 4. Call `sync_durable` on `store/log.db-wal`, opened read-only, after each `commit` and before any receipt.
 5. Add the `FaultPoint` seam, the orphan sweep at start-up and identical-bytes retries.
 6. Record question 25's default in `docs/decisions.md`.
-7. Open each write batch at a `received_at` past the last batch's ([state crate contract](../../../../docs/contracts/state.md), reading 1, an open question for the owner; a batch marker in the profile at gate D would replace this).
+7. Open each write batch at a `received_at` past the last batch's, waiting for the clock or refusing to write ([state crate contract](../../../../docs/contracts/state.md), reading 1; [foundation 12](../../../../docs/foundation.md#12-open-questions-for-the-owner), question 28, whose default the plan takes). The question's alternative, a batch marker in the profile fixed at gate D, would remove this task and its criterion; the owner may still choose it before the profile freezes.
 
 ## Acceptance criteria
 
 - [ ] RULE-07-03. Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog.
 - [ ] RULE-07-03. The counting seam shows sync_durable before every receipt.
 - [ ] RULE-07-03. Retries succeed only on identical bytes.
-- [ ] RULE-07-03. With a clock that repeats, each write batch opens at a `received_at` past the last batch's.
+- [ ] RULE-07-09. Under a clock that repeats, steps back or moves less than a millisecond, no two batches share a `received_at`.
 - [ ] RULE-07-01. Zero unexplained mutants, CI is green, and question 25's default is recorded in `docs/decisions.md`.
 
 ## Verification

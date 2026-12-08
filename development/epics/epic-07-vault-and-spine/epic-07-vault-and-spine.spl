@@ -64,7 +64,7 @@
 (given task-vault-writes)
 (meta task-vault-writes
   (description "E07-T02 F4.2a pneuma-vault writes: init, rule-set records, batches and durable commits")
-  (acceptance "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog. The counting seam shows sync_durable before every receipt. Retries succeed only on identical bytes."))
+  (acceptance "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog. The counting seam shows sync_durable before every receipt. Retries succeed only on identical bytes. Under a clock that repeats, steps back or moves less than a millisecond, no two batches share a received_at."))
 (normally r-ready-vault-writes
   (and task-vault-writes epic-01-handoff-accepted epic-06-handoff-accepted completed-vault-core)
   ready-vault-writes)
@@ -97,7 +97,7 @@
 (given task-thin-capture)
 (meta task-thin-capture
   (description "E07-T05 F4.4 pneuma-capture thin: hook events to one batch")
-  (acceptance "The spine's capture checks (1-6) pass, check 5 as restated: re-ingesting returns the original receipts, creates no blob file and leaves the log head unchanged."))
+  (acceptance "The spine's capture checks (1-6) pass, check 5 as restated: re-ingesting returns the original receipts, creates no blob file and leaves the log head unchanged. Two captures under a ScriptClock that repeats a reading (and one within the same millisecond) are two write batches to pneuma-state."))
 (normally r-ready-thin-capture
   (and task-thin-capture epic-01-handoff-accepted epic-06-handoff-accepted epic-04-handoff-accepted completed-vault-reads completed-secret-screen)
   ready-thin-capture)

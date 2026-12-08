@@ -6,10 +6,10 @@
 
 ## Tasks
 
-1. Check that F3 is pushed and CI is green on GitHub Actions at a revision that holds `943d46c` to `665f331`, F3.6 (`42a5e35` to `cce1f56`) and the state review's fixes (`024c855` to `c98010e`).
+1. Check that F3 is pushed and CI is green on GitHub Actions at a revision that holds `943d46c` to `665f331`, F3.6 (`42a5e35` to `cce1f56`) and the state review's fixes (`024c855` to `6c87ed4`).
 2. Check each RULE-06 condition against the decide and state crate contracts and the ticket Results.
 3. Check the F3 milestone review of `pneuma-decide` and `pneuma-state`, and that its findings are fixed or recorded.
-4. Review CLAIM-06-01 and CLAIM-06-02 against the findings, reading 40 included, and record their dispositions.
+4. Review CLAIM-06-01 and CLAIM-06-02 against the findings, and record their dispositions. Reading 40 is settled: a second `due_events` lists nothing ([finding 02](../findings/02-replay-risk.md)); CLAIM-06-01 still needs its disposition.
 5. On the owner's Mac, run this epic's part of [backfill.md](../../../backfill.md) once, then validate the plan.
 
 ## Acceptance criteria
@@ -20,7 +20,7 @@
 
 ## Verification
 
-On the owner's Mac, from the repository root, once the recheck of the state review's fixes is recorded and E05-T99 is accepted:
+On the owner's Mac, from the repository root, once E05-T99 is accepted:
 
 ```sh
 P=development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl
@@ -42,4 +42,4 @@ Handoffs are whole-epic: Epic 07 asserts `epic-06-handoff-accepted` once this ti
 
 Pending. Ticket verification not run.
 
-F3.4 to F3.6 were pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The recheck of the state review's fixes (`024c855` to `c98010e`) and the F3 milestone review are pending.
+F3.4 to F3.6 were pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The state review's fixes, `024c855` to `6c87ed4` in three rounds, were each rechecked, and the last recheck found nothing. The first eleven, to `c98010e`, came in with `7af4f68`, and the rest, `8272ec4` to `6c87ed4`, were pushed to main at `64bdc67`, where CI run 48066842546 passed 10 of 10 jobs. The F3 milestone review is pending.

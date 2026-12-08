@@ -26,4 +26,6 @@ Question 19's default was taken on 2026-12-06. A move that retires a link a quot
 
 ## Since then
 
-Reading 45's open question has been in main since the merge `7af4f68`, unchanged, and still leaves an event due that the log lacks to F10. The fixes after the state review add reading 40's open question: a second `due_events` lists more where a link event of the first list regrades its pair. Until the owner settles foundation 5.5's wording, F10's idle pass writes the two lists in one write batch.
+Reading 45's open question has been in main since the merge `7af4f68`, unchanged, and still leaves an event due that the log lacks to F10. The first fixes after the state review, in main at `7af4f68`, added reading 40's open question: a second `due_events` listed more where a link event of the first list regraded its pair, so F10's idle pass would have written the two lists in one write batch.
+
+Fix round 2 of the state review resolved it (`2f31c02`, `c76f124`): `due_events` lists a relink's recount itself, in the same list, folded over a copy of the fold in a write batch of its own. Once its events are written, a second `due_events` at the new head, in the same period under the same sets, lists nothing, as foundation 5.5 says. So the idle pass writes one list per pass, needs no batch of two lists, and foundation 5.5's wording stands as written. These fixes were pushed to main at `64bdc67` on 2026-12-08, and CI run 48066842546 there passed 10 of 10 jobs.

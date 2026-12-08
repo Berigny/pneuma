@@ -35,6 +35,6 @@ Step F3.5b in [foundation-steps.json](../../../../docs/foundation-steps.json). T
 
 ## Result
 
-Open. Committed at `e296117`, `5c8630b`, `db8dbc1` and `665f331`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The recheck of the state review's fixes (`024c855` to `c98010e`) and the F3 milestone review are pending.
+Open. Committed at `e296117`, `5c8630b`, `db8dbc1` and `665f331`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The state review's fixes, `024c855` to `6c87ed4` in three rounds, changed the fold; each round was rechecked, and the last recheck found nothing. The first eleven, to `c98010e`, came in with `7af4f68`, and the rest, `8272ec4` to `6c87ed4`, were pushed to main at `64bdc67`, where CI run 48066842546 passed 10 of 10 jobs. The F3 milestone review is pending.
 
 state.md records the F3.5b run of 2026-12-08: `cargo test -p pneuma-state`, debug and release, passes T13 to T16 and the vectors' 45 sessions and 10 random logs at every seq; the ten hand entries each fail their case; the scans find nothing in the crate. cargo-mutants over `pneuma-state`: 394 mutants, 4 excluded, 338 caught, 52 unviable, none missed or timed out. The first run missed 61; H37 to H45 were added for it.

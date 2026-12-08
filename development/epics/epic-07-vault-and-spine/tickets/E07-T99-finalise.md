@@ -8,13 +8,13 @@
 
 1. Check each RULE-07 condition against the vault and screen crate contracts, the spine and the ticket Results.
 2. Run the spine on a fresh checkout at the checked revision, on MemLog and SqliteLog.
-3. Check that questions 10, 14, 18, 24 and 25 each have an entry in `docs/decisions.md`.
+3. Check that questions 10, 14, 18, 24 and 25 each have an entry in `docs/decisions.md`, and that question 28 still stands at its default (`docs/decisions.md`, 2026-12-08), or that the owner's choice of the batch marker is recorded and RULE-07-09 dropped.
 4. Review CLAIM-07-01 to CLAIM-07-03 against the findings and the Results, and record each disposition.
 5. On the owner's Mac, record the facts with Hence and validate the plan.
 
 ## Acceptance criteria
 
-- [ ] RULE-07-01 to RULE-07-08. The three-turns spine passes checks 1-12 on MemLog and SqliteLog.
+- [ ] RULE-07-01 to RULE-07-09. The three-turns spine passes checks 1-12 on MemLog and SqliteLog.
 - [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
 - [ ] The handoff is reproducible from pinned revisions and retained evidence.
 
