@@ -27,7 +27,8 @@
 # "Mutants"), then placement's
 # (docs/contracts/place.md, "Mutants"), then matching's
 # (docs/contracts/match.md, "Mutants"), then the decisions' in Rust
-# (docs/contracts/decide.md, "Mutants").
+# (docs/contracts/decide.md, "Mutants"), then the fold's
+# (docs/contracts/state.md, "Mutants").
 
 [[mutant]]
 name = "an inward hop needs no full round"
@@ -1154,3 +1155,78 @@ file = "crates/pneuma-decide/src/shipped.rs"
 old = '("read", Data::decimal(read.0)),'
 new = '("read", Data::decimal(read.0 + 1)),'
 test = { package = "pneuma-decide", target = "shipped", name = "d36_each_rule_set_record_seals_to_the_profiles_bytes" }
+
+# The fold in Rust (docs/contracts/state.md, "Mutants"): each changes a
+# table, a reading or a stamp of pneuma-state that cargo-mutants does not
+# change, against the crate's vector tests.
+
+[[mutant]]
+name = "state: every turn has its provenance item, labels or none"
+file = "crates/pneuma-state/src/fold.rs"
+old = "let provenance = turn && PROVENANCE.iter().all(|l| r.labels.iter().any(|x| x == l));"
+new = "let provenance = turn;"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: the provenance item needs four of the five labels"
+file = "crates/pneuma-state/src/fold.rs"
+old = "PROVENANCE.iter().all(|l| r.labels.iter().any(|x| x == l))"
+new = "PROVENANCE.iter().filter(|l| r.labels.iter().any(|x| x == *l)).count() >= 4"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: an id-match is read as a quote"
+file = "crates/pneuma-state/src/log.rs"
+old = '[("quote-match", "quote"), ("id-match", "id")]'
+new = '[("quote-match", "quote"), ("id-match", "quote")]'
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: the cap ends at its write batch's first seq"
+file = "crates/pneuma-state/src/fold.rs"
+old = "self.log.batches.get(r.batch).map_or(0, |b| b.last)"
+new = "self.log.batches.get(r.batch).map_or(0, |b| b.first)"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a card's session resolves on a project setting"
+file = "crates/pneuma-state/src/fold.rs"
+old = 'if text(i, "applies-to") == Some("chat") && text(i, "capture") == Some("on") {'
+new = 'if text(i, "applies-to") == Some("project") && text(i, "capture") == Some("on") {'
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a next prompt counts whatever its origin"
+file = "crates/pneuma-state/src/fold.rs"
+old = '.is_some_and(|p| text(&p.record.data, "origin") == Some("person"));'
+new = '.is_some_and(|p| text(&p.record.data, "origin").is_some());'
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a joint use is written as a shared kind"
+file = "crates/pneuma-state/src/due.rs"
+old = '("confirm-by-joint-use", "joint-use"),'
+new = '("confirm-by-joint-use", "shared-kind"),'
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a lineage event's stamp names no engine"
+file = "crates/pneuma-state/src/due.rs"
+old = "true,"
+new = "false,"
+after = "&[Set::Evidence, Set::Links, Set::Standing, Set::Decay],"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: an age event's stamp names the engine"
+file = "crates/pneuma-state/src/due.rs"
+old = "self.stamp(&[Set::Decay], false, Vec::new())"
+new = "self.stamp(&[Set::Decay], true, Vec::new())"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: a link event's conclusion names no rule"
+file = "crates/pneuma-state/src/due.rs"
+old = "rules: change.by.clone(),"
+new = "rules: Vec::new(),"
+test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
