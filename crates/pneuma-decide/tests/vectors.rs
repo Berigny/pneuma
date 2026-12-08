@@ -180,10 +180,15 @@ fn reversed(v: &Cer) -> Cer {
 }
 
 /// D27: no order of a batch changes what it decides (section 1.4): every
-/// list and every object of each decided batch reversed gives the same
-/// facts, run, why-not answers and decision.
+/// list and every object of each decided batch reversed, and the batch in
+/// every combination of its lists' orders up to 8! of them (past that,
+/// each list alone in every order up to 8 items and 2,000 seeded beyond,
+/// then 2,000 seeded combinations), every object's members in a seeded
+/// order in each, give the same facts, run, why-not answers, decision and
+/// stamp.
 #[test]
-fn d27_a_reversed_batch_decides_alike() {
+fn d27_a_batch_in_any_order_decides_alike() {
+    let mut tried = 0;
     for set in ["place", "evidence", "standing", "recall", "links"] {
         for case in cases(set) {
             if case.json["expect"].get("decision").is_none() {
@@ -199,16 +204,27 @@ fn d27_a_reversed_batch_decides_alike() {
                 )
                 .unwrap()
             };
-            let (a, b) = (run(case.batch()), run(&reversed(case.batch())));
+            let a = run(case.batch());
             let at = case.name();
-            assert_eq!(a.facts, b.facts, "{at}");
-            assert_eq!(a.run, b.run, "{at}");
-            assert_eq!(a.why_not, b.why_not, "{at}");
-            assert_eq!(a.decision, b.decision, "{at}");
-            assert_eq!(a.stamp, b.stamp, "{at}");
+            let alike = |b: &Decided| {
+                (&a.facts, &a.run, &a.why_not, &a.decision, &a.stamp)
+                    == (&b.facts, &b.run, &b.why_not, &b.decision, &b.stamp)
+            };
+            assert!(alike(&run(&reversed(case.batch()))), "{at} reversed");
+            let (differs, n) = common::first_differing(case.batch(), |v| alike(&run(v)));
+            assert_eq!(
+                differs, None,
+                "{at}: the lists at these paths in another order"
+            );
+            tried += n;
         }
     }
+    // Every decided batch's orders, the count section 1.4 names.
+    assert_eq!(tried, D27_ORDERS);
 }
+
+/// The orders D27 tries over the decided cases of the five sets.
+const D27_ORDERS: u64 = 55_197;
 
 /// D28: `BuildError::ALL` is the Code table, in its order; each builder
 /// refuses with the codes of its own section and with each of them in some

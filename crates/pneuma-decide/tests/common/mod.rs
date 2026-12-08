@@ -11,7 +11,9 @@
 #![allow(dead_code)]
 
 use std::collections::BTreeSet;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use evidence_core::json::Value as Cer;
 use pneuma_decide::{
@@ -438,4 +440,208 @@ pub fn profile_case(file: &str, name: &str) -> Value {
         .find(|c| c["name"] == name)
         .unwrap_or_else(|| panic!("no case {name}"))
         .clone()
+}
+
+// --- Every order of a batch's lists (D27; foundation 2.5)
+
+/// The most items run in every order, and so the most combinations of a
+/// batch's lists' orders run (8!, 40,320).
+pub const EVERY_UP_TO: usize = 8;
+
+/// The seeded orders of a longer list, and the seeded combinations past
+/// 8! of them.
+pub const SEEDED_BEYOND: u64 = 2_000;
+
+/// A position within a value: a list's item or an object's member.
+type Path = Vec<usize>;
+
+/// The paths of the lists of `batch`'s other orders that `same` does not
+/// take, joined by commas: every combination of its lists' orders up to 8!
+/// of them; past that, each list alone in every order up to 8 items and
+/// 2,000 seeded orders beyond, then 2,000 seeded combinations. In each,
+/// every object's members are in an order seeded by the run's number.
+/// None when it takes them all. Gives too the number of orders tried, up
+/// to the first `same` does not take. The orders are shared among threads,
+/// the first in the sequence that differs the one named.
+pub fn first_differing(batch: &Cer, same: impl Fn(&Cer) -> bool + Sync) -> (Option<String>, u64) {
+    let mut lists = Vec::new();
+    paths(batch, &mut Vec::new(), &mut lists);
+    let runs = orders_tried(&lists);
+    let first = AtomicUsize::new(usize::MAX);
+    let threads = std::thread::available_parallelism().map_or(1, NonZeroUsize::get);
+    std::thread::scope(|s| {
+        for t in 0..threads {
+            let (runs, lists, first, same) = (&runs, &lists, &first, &same);
+            s.spawn(move || {
+                for (i, orders) in runs.iter().enumerate().skip(t).step_by(threads) {
+                    if i > first.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let mut v = batch.clone();
+                    for ((path, _), order) in lists.iter().zip(orders).rev() {
+                        permute(&mut v, path, order);
+                    }
+                    members_mixed(&mut v, &mut Mix(u64::try_from(i).unwrap() + 1));
+                    if !same(&v) {
+                        first.fetch_min(i, Ordering::Relaxed);
+                        break;
+                    }
+                }
+            });
+        }
+    });
+    let count = |n: usize| u64::try_from(n).unwrap();
+    match first.into_inner() {
+        usize::MAX => (None, count(runs.len())),
+        i => {
+            let moved = lists
+                .iter()
+                .zip(&runs[i])
+                .filter(|(_, o)| o.iter().enumerate().any(|(k, &j)| k != j))
+                .map(|((p, _), _)| format!("{p:?}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            (Some(moved), count(i + 1))
+        }
+    }
+}
+
+/// The orders of `lists` `first_differing` tries, in its sequence: one
+/// order per list in each.
+fn orders_tried(lists: &[(Path, usize)]) -> Vec<Vec<Vec<usize>>> {
+    let own: Vec<Vec<usize>> = lists.iter().map(|(_, n)| (0..*n).collect()).collect();
+    let combinations = lists
+        .iter()
+        .try_fold(1usize, |acc, (_, n)| acc.checked_mul(factorial(*n)?));
+    let mut runs = Vec::new();
+    if let Some(total) = combinations.filter(|t| Some(*t) <= factorial(EVERY_UP_TO)) {
+        let mut orders = own;
+        for _ in 1..total {
+            for order in orders.iter_mut().rev() {
+                if next_order(order) {
+                    break;
+                }
+            }
+            runs.push(orders.clone());
+        }
+        return runs;
+    }
+    for (k, (_, n)) in lists.iter().enumerate() {
+        let mut orders = own.clone();
+        if *n <= EVERY_UP_TO {
+            for _ in 1..factorial(*n).unwrap() {
+                next_order(&mut orders[k]);
+                runs.push(orders.clone());
+            }
+        } else {
+            for seed in 0..SEEDED_BEYOND {
+                orders[k] = Mix(seed).permutation(*n);
+                runs.push(orders.clone());
+            }
+        }
+    }
+    for seed in 0..SEEDED_BEYOND {
+        let mut mix = Mix(seed);
+        runs.push(lists.iter().map(|(_, n)| mix.permutation(*n)).collect());
+    }
+    runs
+}
+
+fn factorial(n: usize) -> Option<usize> {
+    (1..=n).try_fold(1usize, |acc, k| acc.checked_mul(k))
+}
+
+/// Each list of two items or more within `v`, at every depth, with its
+/// length, parents before their children.
+fn paths(v: &Cer, at: &mut Path, out: &mut Vec<(Path, usize)>) {
+    match v {
+        Cer::Array(items) => {
+            if items.len() > 1 {
+                out.push((at.clone(), items.len()));
+            }
+            for (i, item) in items.iter().enumerate() {
+                at.push(i);
+                paths(item, at, out);
+                at.pop();
+            }
+        }
+        Cer::Object(members) => {
+            for (i, (_, m)) in members.iter().enumerate() {
+                at.push(i);
+                paths(m, at, out);
+                at.pop();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The list at `path` within `v` put in `order`.
+fn permute(v: &mut Cer, path: &[usize], order: &[usize]) {
+    let mut here = v;
+    for &i in path {
+        here = match here {
+            Cer::Array(items) => &mut items[i],
+            Cer::Object(members) => &mut members[i].1,
+            _ => return,
+        };
+    }
+    if let Cer::Array(items) = here {
+        let old = std::mem::take(items);
+        *items = order.iter().map(|&i| old[i].clone()).collect();
+    }
+}
+
+/// Every object's members within `v`, at every depth, in an order `mix`
+/// gives.
+fn members_mixed(v: &mut Cer, mix: &mut Mix) {
+    match v {
+        Cer::Array(items) => items.iter_mut().for_each(|i| members_mixed(i, mix)),
+        Cer::Object(members) => {
+            let order = mix.permutation(members.len());
+            let old = std::mem::take(members);
+            *members = order.iter().map(|&i| old[i].clone()).collect();
+            members.iter_mut().for_each(|(_, m)| members_mixed(m, mix));
+        }
+        _ => {}
+    }
+}
+
+/// The next order after `order` in lexicographic order, in place, and
+/// true; after the last, the first again, and false.
+fn next_order(order: &mut [usize]) -> bool {
+    let Some(i) = (1..order.len()).rev().find(|&i| order[i - 1] < order[i]) else {
+        order.reverse();
+        return false;
+    };
+    let j = (i..order.len())
+        .rev()
+        .find(|&j| order[i - 1] < order[j])
+        .unwrap();
+    order.swap(i - 1, j);
+    order[i..].reverse();
+    true
+}
+
+/// The splitmix64 stream, integers only.
+struct Mix(u64);
+
+impl Mix {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// The indexes `0..n` shuffled (Fisher and Yates).
+    fn permutation(&mut self, n: usize) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..n).collect();
+        for i in (1..n).rev() {
+            let j = usize::try_from(self.next() % u64::try_from(i + 1).unwrap()).unwrap();
+            order.swap(i, j);
+        }
+        order
+    }
 }
