@@ -415,7 +415,12 @@ pub fn recall_with_order(order: &[String]) -> String {
 
 /// The decay set with one parameter set to `value`.
 pub fn decay_with(param: &str, value: &str) -> String {
-    let text = rules_text("decay");
+    set_with("decay", param, value)
+}
+
+/// A shipped set's text with one parameter set to `value`.
+pub fn set_with(set: &str, param: &str, value: &str) -> String {
+    let text = rules_text(set);
     let line = text
         .lines()
         .find(|l| l.starts_with(&format!("{param} = ")))

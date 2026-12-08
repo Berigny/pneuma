@@ -51,9 +51,9 @@ mod standing;
 pub use decision::Decision;
 pub use error::{BuildError, DecideError, Problem, Refused};
 pub use evidence::{
-    admit, evidence_decision, evidence_run, taint_events, taint_sources, tool_kinds, Admission,
-    Admissions, EvidenceFacts, Gains, How, Judged, Outcome, Taint, ToolUse, Witnessed, COPY_GROUP,
-    COPY_PATHS, KINDS, MODEL_KINDS, PATHS,
+    admit, day_secs, evidence_decision, evidence_run, taint_events, taint_sources, tool_kinds,
+    Admission, Admissions, EvidenceFacts, Gains, How, Judged, Outcome, Taint, ToolUse, Witnessed,
+    COPY_GROUP, COPY_PATHS, KINDS, MODEL_KINDS, PATHS,
 };
 pub use links::{
     links, links_decision, links_run, shared_depth, LinkChange, LinkFacts, LinkState, KIND_DEPTH,

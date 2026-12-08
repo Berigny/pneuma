@@ -19,8 +19,8 @@ use common::{case_named, cases, root, rules_text, shipped, text};
 use evidence_core::canon;
 use evidence_core::json::Value as Cer;
 use pneuma_decide::{
-    load, place_decision, place_run, recall_decision, recall_run, rule_set_record, BuildError,
-    DecayParams, DecideError, PlaceFacts, RecallFacts, Refused, SHIPPED, TEXTS,
+    day_secs, load, place_decision, place_run, recall_decision, recall_run, rule_set_record,
+    BuildError, DecayParams, DecideError, PlaceFacts, RecallFacts, Refused, SHIPPED, TEXTS,
 };
 use pneuma_place::{Open, Part, PartKind};
 use pneuma_profile::{seal, RecordId, Seq, Timestamp};
@@ -265,6 +265,35 @@ fn d34_the_decay_windows_are_the_sets_parameters() {
             })
         ));
     }
+}
+
+/// D34: the evidence set's day is the profile's. Its `day_secs` of 86,400
+/// is read as it is; a day a second either side of it, or of 0, or a value
+/// that is no integer, or none, is `bad-param` naming it, so the set and
+/// the state fold's `day_of` cannot count "once per record per day" two
+/// ways (reading 69).
+#[test]
+fn d34_the_evidence_sets_day_is_the_profiles() {
+    assert_eq!(day_secs(shipped().evidence.rule_set()), Ok(86_400));
+    let read = |value: &str| {
+        let text = common::set_with("evidence", "day_secs", value);
+        day_secs(compile(parse_toml(&text).unwrap()).unwrap().rule_set())
+    };
+    assert_eq!(read("86400"), Ok(86_400));
+    let bad = Err(DecideError::BadParam {
+        set: "pneuma-rules-evidence/0".to_string(),
+        param: "day_secs",
+    });
+    for value in ["86399", "86401", "0", "-86400", "\"86400\""] {
+        assert_eq!(read(value), bad, "day_secs = {value}");
+    }
+    let without = rules_text("evidence")
+        .lines()
+        .filter(|l| !l.starts_with("day_secs = "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let rs = compile(parse_toml(&without).unwrap()).unwrap();
+    assert_eq!(day_secs(rs.rule_set()), bad);
 }
 
 /// D35: the default place a capture stores comes from the place set's

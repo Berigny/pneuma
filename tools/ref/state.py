@@ -115,6 +115,13 @@ class Shipped:
         self.without = without
         self.sets = {name: decide.compiled(name, root) for name in decide.SETS}
         self.windows = decide.decay_windows(self.sets["decay"].rs)
+        # The evidence set's day_secs is the day of "once per record per
+        # day", which the fold counts by the profile's day_of: a set whose
+        # day is another is refused, never read two ways (decide.md,
+        # reading 69).
+        day = dict(self.sets["evidence"].rs.params).get("day_secs")
+        if day != ("integer", profile.DAY_SECS):
+            raise ValueError(f"the evidence set's day_secs is {day!r}, not the profile's {profile.DAY_SECS}")
         self.reading = reading
         self._runs = {}
 

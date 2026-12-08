@@ -111,7 +111,7 @@ Each item has a name, a factor, and the seq of the fact that gives it. A view li
 | `attach` | care | record per UTC day | an `attach` act names it |
 | `quoted-later-citation` | care | citing session | a held `later_citation` by quote |
 
-The four counts are intact and the number of items of each factor; `care` is the sum of the six care items, and the standing batch reads them one by one as [decide.md](decide.md)'s `COUNTS` (section 6). Levels, the counted grade and the score are [grades.md](grades.md)'s.
+A UTC day is the profile's `day_of`, 86,400 seconds, the evidence set's `day_secs`, which `pneuma-decide`'s `load` and the reference's `Shipped` refuse to read as any other ([decide.md](decide.md), reading 69). The four counts are intact and the number of items of each factor; `care` is the sum of the six care items, and the standing batch reads them one by one as [decide.md](decide.md)'s `COUNTS` (section 6). Levels, the counted grade and the score are [grades.md](grades.md)'s.
 
 **An erased record** (question 4's default, reading 30): items counted while it was logged stay counted; after its erasure's seq, no item of its own is counted, no use of it and no copy of it enters an evidence batch, and a link event naming it counts for neither record.
 

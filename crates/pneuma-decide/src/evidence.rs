@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use evidence_core::json::Value;
-use pneuma_profile::{Period, Seq};
+use pneuma_profile::{Period, Seq, DAY_SECS};
 use pneuma_rules::{Atom, Compiled, Fate, Param, RuleSet, Run};
 
 use crate::decision::{decided, not_read, one, run_over, Decision};
@@ -83,6 +83,20 @@ pub fn taint_sources(rs: &RuleSet) -> Result<BTreeSet<String>, DecideError> {
         _ => Err(DecideError::BadParam {
             set: rs.id().to_string(),
             param: "taint_sources",
+        }),
+    }
+}
+
+/// The evidence set's day, `day_secs`: the day of "once per record per
+/// day", which the state fold counts by the profile's `day_of`, so a set
+/// whose day is not the profile's 86,400 seconds, or that names none, is
+/// refused rather than read two ways (contract, reading 69).
+pub fn day_secs(rs: &RuleSet) -> Result<i64, DecideError> {
+    match rs.params().get("day_secs") {
+        Some(Param::Integer(n)) if *n == DAY_SECS => Ok(*n),
+        _ => Err(DecideError::BadParam {
+            set: rs.id().to_string(),
+            param: "day_secs",
         }),
     }
 }

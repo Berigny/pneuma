@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 
 import make_state_vectors as gen
-from ref import ROOT, decide, profile, state
+from ref import ROOT, decide, profile, reason, state
 
 CONTRACT = ROOT / "docs" / "contracts" / "state.md"
 
@@ -125,6 +125,27 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(st.record(L.ids["A"])["items"]["care"], ["setting"])
         with self.assertRaises(ValueError):
             state.Shipped(without="no-such-item")
+
+
+class DayTest(unittest.TestCase):
+    """The fold counts "once per record per day" by the profile's day_of,
+    so a shipped evidence set whose day_secs is another day, or none, is
+    refused (decide.md, reading 69)."""
+
+    def shipped_with(self, line):
+        text = (ROOT / "rules" / "evidence.toml").read_text(encoding="utf-8")
+        self.assertEqual(text.count("day_secs = 86400\n"), 1)
+        planted = reason.parse_toml(text.replace("day_secs = 86400\n", line))
+        load = decide.load
+        with mock.patch.object(decide, "load", lambda name, *a: planted if name == "evidence" else load(name, *a)):
+            return state.Shipped()
+
+    def test_the_evidence_set_s_day_is_the_profile_s(self):
+        self.assertEqual(dict(self.shipped_with("day_secs = 86400\n").sets["evidence"].rs.params)["day_secs"],
+                         ("integer", profile.DAY_SECS))
+        for line in ("day_secs = 86401\n", "day_secs = 86399\n", "day_secs = 0\n", 'day_secs = "86400"\n', ""):
+            with self.subTest(line), self.assertRaises(ValueError):
+                self.shipped_with(line)
 
 
 class ContractTest(unittest.TestCase):

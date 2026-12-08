@@ -191,6 +191,7 @@ pub fn load(texts: [&str; 6]) -> Result<Shipped, DecideError> {
     let decay = DecayParams::read(compiled(5, decay)?)?;
     let tools = tool_kinds(evidence.rule_set())?;
     crate::evidence::taint_sources(evidence.rule_set())?;
+    crate::evidence::day_secs(evidence.rule_set())?;
     let types = type_list(&place)?;
     Ok(Shipped {
         place,
