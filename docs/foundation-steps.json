@@ -425,9 +425,9 @@
       "F4.1",
       "F3.4"
     ],
-    "deliverables": "Vault init and open over CER (store/ holds CER files only; init needs it empty); each shipped rule set written as a rule-set record at init and at the next open after its hash changes; write_capture as one commit; append_events with append_if_heads (duplicate is success for deterministic events); sync_durable on store/log.db-wal, opened read-only, after each commit and before any receipt; FaultPoint seam; orphan sweep at start-up; identical-bytes retries.",
-    "tests": "On MemLog and SqliteLog: batch all-or-nothing with a fault at each item; a re-run of deterministic events gives duplicate; stale heads give S_STALE_HEADS; rule-set records written once and again only for a new hash; the counting seam; crash at each FaultPoint leaves an openable vault; orphan sweep; retries succeed only on identical bytes.",
-    "acceptance": "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog; the counting seam shows sync_durable before every receipt; retries succeed only on identical bytes."
+    "deliverables": "Vault init and open over CER (store/ holds CER files only; init needs it empty); each shipped rule set written as a rule-set record at init and at the next open after its hash changes; write_capture as one commit; append_events with append_if_heads (duplicate is success for deterministic events); sync_durable on store/log.db-wal, opened read-only, after each commit and before any receipt; FaultPoint seam; orphan sweep at start-up; identical-bytes retries; each batch opened at a received_at past the last batch's, waiting for the clock or refusing to write, since pneuma-state reads write batches from equal received_at (docs/contracts/state.md, reading 1).",
+    "tests": "On MemLog and SqliteLog: batch all-or-nothing with a fault at each item; a re-run of deterministic events gives duplicate; stale heads give S_STALE_HEADS; rule-set records written once and again only for a new hash; the counting seam; crash at each FaultPoint leaves an openable vault; orphan sweep; retries succeed only on identical bytes; under a ScriptClock that repeats a reading and one that steps back, consecutive batches get distinct received_at, each past the last batch's.",
+    "acceptance": "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog; the counting seam shows sync_durable before every receipt; retries succeed only on identical bytes; under a clock that repeats or steps back, no two batches share a received_at."
   },
   {
     "id": "F4.2b",
@@ -469,8 +469,8 @@
       "F3.2"
     ],
     "deliverables": "HookEvent model, Capturer::on_event returning Written, turn close by next prompt and session end, display-hook witness, the screen on every stream it seals (prompt, reply, each tool input and output, pastes, display copies, card text) before sealing, default place, grade inputs, build_batch (pure), idempotency keys through the vault's lookup.",
-    "tests": "spikes/vectors/capture/turns.json for the spine's turns; spine checks 1-6 in pneuma-synth once F4.7 lands.",
-    "acceptance": "The spine's capture checks (1-6) pass, check 5 as restated: re-ingesting returns the original receipts, creates no blob file and leaves the log head unchanged."
+    "tests": "spikes/vectors/capture/turns.json for the spine's turns; spine checks 1-6 in pneuma-synth once F4.7 lands; two hook events captured under a clock that repeats a reading, folded by pneuma-state as two write batches.",
+    "acceptance": "The spine's capture checks (1-6) pass, check 5 as restated: re-ingesting returns the original receipts, creates no blob file and leaves the log head unchanged; two captures under a clock that repeats a reading are two write batches to pneuma-state."
   },
   {
     "id": "F4.5",
