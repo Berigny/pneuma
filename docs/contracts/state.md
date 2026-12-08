@@ -387,7 +387,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Design 5: "When the next prompt closes the turn, both share one batch, so the record is written established" | H4: `written`, Established | Confirmed |
 | Design 6: a card reaches Thin once its witness arrives and its session resolves | H8 | Confirmed |
 | Design 5: a Thin record rolls off at age 1, a Disputed one expires at age 2, an Established one gains a tick at each multiple of 7 and leaves recall after three | H28-H30 | Confirmed |
-| Foundation 5.5: 25 or more scripted sessions | 36 | Confirmed |
+| Foundation 5.5: 25 or more scripted sessions | 45 | Confirmed |
 
 ## Conformance
 
@@ -436,13 +436,19 @@ F3.5b ran `cargo mutants -p pneuma-state` with `.cargo/mutants.toml` over the wh
 |---|---|---|---|---|---|---|
 | `pneuma-state` | 394 | 4 | 338 | 52 | 0 | 0 |
 
-F3.6 asks for zero unexplained mutants, over the code it adds.
+F3.6 asks for zero unexplained mutants, over the code it adds. It ran `cargo mutants -p pneuma-state --in-diff` over its diff of `src/`, as the mutants workflow runs a pull request's changed lines: `src/replay.rs` and `src/order.rs`, and the order seam's and `PartialEq`'s lines in `src/fold.rs`, `src/due.rs` and `src/state.rs`. The first run, before the last two changes to `verify_written`'s fold, tested 125 mutants: 104 caught, 19 unviable and two missed, both in its fold of an event whose replay the log holds later. One widened a check that the replay is logged after the event to one at or after it, and only the event itself is at its seq, which the check beside it ruled out. The other reached a path no test did, an event chained to a replay that is itself the record logged later, and the code there refused a log the fold takes. The fold now asks whether the record it would fold is among the ids logged after the event, and folds such an event as written, by its own id (reading 44), which T21 plants on H1's promotion; neither line is left. A second and a third run over `written`, after each change, tested its four mutants: three caught and one unviable. The table's row is the diff as it lands: the first run's 115 mutants outside `written`, whose lines the two changes left alone, and the third run's four. None is excluded; the unviable ones do not compile.
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| F3.6's diff | 119 | 0 | 100 | 19 | 0 | 0 |
 
 ## How this was checked
 
 - **Run on 2026-12-07**: `python3 tools/make_state_vectors.py` writes the three files after every assertion above; `--check` then matches; the reference's unit tests (`tools/ref/tests/test_state.py`) pass. The scripted sessions' numbers were worked by hand from design 5's tables before the fold ran, and each disagreement was settled against the design and the sets, not by copying the fold's answer: the tainted reply keeps its own citation (H10), since the evidence set's `tainted` overturns only the used record's items; a sibling Stop keeps the turn id (H7).
 
 - **F3.5b, run on 2026-12-08**: `cargo test -p pneuma-state`, debug and release, passes T13-T16, the vectors' 45 sessions and 10 random logs at every seq included; the ten hand entries each fail the case the Hand list names (`python3 tools/hand_mutants.py state:`); cargo-mutants as above; the scans (leak, primes, deps, purity, deletes, rules) find nothing in the crate. H37-H45 were added for the first mutants run, through the generator's writer, so the reference asserts them before it writes them, and the crate then matched them with no change to its fold.
+
+- **F3.6, run on 2026-12-08**: `cargo test -p pneuma-state`, debug and release, passes T17-T25: the fold one item at a time equals `as_of` at every seq of the 45 scripted sessions and 10 random logs; at the 1,237 seqs with events due, the events once written are not due again but at the two seqs reading 40 names; the reversed order and six seeded ones give every seq's views, states and due events; three processes encode the same 1,455 events; and `verify_written` finds exactly the planted errors. The eleven hand entries each fail the test the Hand list names (`python3 tools/hand_mutants.py state:`); cargo-mutants over F3.6's diff as above; the scans (leak, primes, deps, purity, deletes, rules) find nothing in the crate.
 
 ## Readings
 
