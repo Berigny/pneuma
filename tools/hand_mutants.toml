@@ -1230,3 +1230,10 @@ file = "crates/pneuma-state/src/due.rs"
 old = "rules: change.by.clone(),"
 new = "rules: Vec::new(),"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
+
+[[mutant]]
+name = "state: the order seam drops each list's first item"
+file = "crates/pneuma-state/src/order.rs"
+old = ".map(|i| arranged(&items[i], mix))"
+new = ".skip(1).map(|i| arranged(&items[i], mix))"
+test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }
