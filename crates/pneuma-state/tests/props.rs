@@ -141,6 +141,44 @@ fn t17_incremental_equals_scratch_at_every_seq_of_every_random_log() {
     }
 }
 
+/// A log's items without its grade events, each at the next seq: so a
+/// write batch with graded records can follow another with no batch of
+/// grade events between them.
+fn without_grades(items: &[LogItem]) -> Vec<LogItem> {
+    items
+        .iter()
+        .filter(|i| i.record.kind != Kind::Grade)
+        .zip(1..)
+        .map(|(i, seq)| LogItem {
+            seq: Seq(seq),
+            ..i.clone()
+        })
+        .collect()
+}
+
+#[test]
+fn t17_incremental_equals_scratch_with_write_batches_back_to_back() {
+    // The vectors' writer writes the events due after each write batch, so
+    // in its logs a batch of grade events lies between any two with graded
+    // records. Without them, each session's batches follow each other.
+    let mut back_to_back = 0;
+    for case in &cases("sessions.json") {
+        let items = without_grades(&log(case));
+        incremental_equals_scratch(name(case), &items);
+        // The write batches with a graded record, each one that follows
+        // another counted.
+        let state = State::as_of(&fact_log(&items), Seq(items.len() as u64), shipped()).unwrap();
+        let graded: BTreeSet<&str> = state.records().iter().map(|v| v.record.as_str()).collect();
+        let batches = items.chunk_by(|a, b| a.received_at == b.received_at);
+        let holds: Vec<bool> = batches
+            .map(|b| b.iter().any(|i| graded.contains(i.id.as_str())))
+            .collect();
+        back_to_back += holds.windows(2).filter(|w| w[0] && w[1]).count();
+    }
+    // 103 write batches with a graded record follow another such batch.
+    assert_eq!(back_to_back, 103);
+}
+
 #[test]
 fn t17_a_refused_item_leaves_the_fold_of_the_log_without_it() {
     let sh = shipped();
