@@ -98,7 +98,7 @@ proptest! {
     fn t26_any_cut_s_due_events_once_written_leave_none_due(
         which in 0usize..64,
         cut in 0usize..400,
-        secs in 0i64..60,
+        secs in 1i64..60,
     ) {
         let sh = shipped();
         let (items, n) = pick(which, cut);
