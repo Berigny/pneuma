@@ -1085,6 +1085,76 @@ class LinksDecisionTest(unittest.TestCase):
         self.assertEqual(decide.decide_links(b)["decision"]["links"], [])
 
 
+class NearMissTest(unittest.TestCase):
+    """D28's near misses (docs/contracts/decide.md, section 9.6) through the
+    reference, with the inputs and answers of pneuma-decide's D28 test of
+    them in tests/vectors.rs: each changes one case's batch a step past, or
+    a step short of, a bound its reader checks."""
+
+    TABLES = {"place": gen.CASES, "standing": gen.STANDING_CASES, "recall": gen.RECALL_CASES}
+    DECIDE = {"place": decide.decide_place, "standing": decide.decide_standing, "recall": decide.decide_recall}
+
+    def changed(self, kind, name, edit):
+        [batch] = [c[2] for c in self.TABLES[kind] if c[0] == name]
+        batch = copy.deepcopy(batch)
+        edit(batch)
+        return batch
+
+    def refused_with(self, kind, batch):
+        with self.assertRaises(decide.BuildError) as got:
+            self.DECIDE[kind](batch)
+        return got.exception.json()
+
+    def test_an_id_a_digit_short_or_in_capitals(self):
+        no_record = [{"code": "bad-input", "where": "/records/0/id"}] + [
+            {"code": "unknown-record", "where": f"/claims/{i}/record"} for i in range(3)]
+        for rid in ("sha256:" + ("0a" * 32)[:63], "sha256:" + "0A" * 32):
+            with self.subTest(rid):
+                b = self.changed("place", "P3-three", lambda b: b["records"][0].update(id=rid))
+                self.assertEqual(self.refused_with("place", b), no_record)
+
+    def test_a_retraction_at_the_seq_of_what_it_retracts(self):
+        for kind, name, made in (("place", "P3-three", "claims"), ("standing", "W3", "records")):
+            def edit(b):
+                of = b["retractions"][0]["of"]
+                b["retractions"][0]["seq"] = next(c["seq"] for c in b[made] if c["id"] == of)
+            with self.subTest(name):
+                self.assertEqual(self.refused_with(kind, self.changed(kind, name, edit)),
+                                 [{"code": "repeated-seq", "where": "/retractions/0/seq"}])
+
+    def test_a_pair_or_trio_may_be_open_and_a_mode_may_not(self):
+        want = decide.decide_place(self.changed("place", "P5-open", lambda b: None))["decision"]
+        for under in ("b2-s3", "b6-s1-s2"):
+            with self.subTest(under):
+                b = self.changed("place", "P5-open", lambda b: b.update(open=["b7", under]))
+                self.assertEqual(decide.decide_place(b)["decision"], want)
+        for mode in ("b6", "b0"):
+            with self.subTest(mode):
+                b = self.changed("place", "P5-open", lambda b: b.update(open=["b7", mode]))
+                self.assertEqual(self.refused_with("place", b), [{"code": "bad-input", "where": "/open/1"}])
+
+    def test_care_counts_of_two_to_the_32_less_one_and_one_more(self):
+        def care(setting, nxt):
+            def edit(b):
+                counts = b["records"][0]["counts"]
+                for name in ("copy", "open", "attach", "quoted-later-citation"):
+                    counts[name] = "0"
+                counts["setting"] = setting
+                counts["next-prompt"] = nxt
+            return self.changed("standing", "W1", edit)
+        decide.decide_standing(care("4294967295", "0"))
+        self.assertEqual(self.refused_with("standing", care("4294967294", "2")),
+                         [{"code": "bad-input", "where": "/records/0/counts"}])
+
+    def test_a_turn_names_a_known_path(self):
+        def other_path(b):
+            b["records"][0].update(path="nowhere", matched=False)
+        for edit in (lambda b: b["records"][0].pop("path"), other_path):
+            with self.subTest(edit):
+                self.assertEqual(self.refused_with("recall", self.changed("recall", "L1", edit)),
+                                 [{"code": "bad-input", "where": "/records/0/path"}])
+
+
 class GeneratorTest(unittest.TestCase):
     def test_files_and_case_counts(self):
         files = build()

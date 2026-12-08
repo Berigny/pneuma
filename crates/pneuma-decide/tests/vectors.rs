@@ -530,8 +530,9 @@ fn refused_with(set: &str, batch: &Value) -> Value {
     problems
 }
 
-/// D28: near misses decided, or refused, as the reference decides them.
-/// In P3-three, a record id one digit short, or in capitals, is no record
+/// D28: near misses decided, or refused, as the reference decides them;
+/// `NearMissTest` in `tools/ref/tests/test_decide.py` gives the reference
+/// these inputs and answers, which no vector file holds. In P3-three, a record id one digit short, or in capitals, is no record
 /// id, and a retraction at its claim's seq repeats a seq but comes no
 /// earlier than the claim, as does W3's at its supersession's; in P5-open,
 /// a pair or trio under a mode may be listed open, and a mode or the core
