@@ -238,7 +238,7 @@ fn each_place_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("place");
     // Contract, "Cases": P1 to P9 and their variants, every case with a
     // batch the builders accept.
-    assert_eq!(names.len(), 42);
+    assert_eq!(names.len(), 45);
     covers(&names, "P", 9);
 }
 
@@ -254,7 +254,7 @@ fn each_evidence_case_runs_as_its_vector_says() {
 fn each_standing_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("standing");
     // Contract, "Cases": W1 to W8 and their variants.
-    assert_eq!(names.len(), 26);
+    assert_eq!(names.len(), 27);
     covers(&names, "W", 8);
 }
 
@@ -270,7 +270,7 @@ fn each_recall_case_runs_as_its_vector_says() {
 fn each_links_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("links");
     // Contract, "Cases": N1 to N7 and their variants.
-    assert_eq!(names.len(), 40);
+    assert_eq!(names.len(), 42);
     covers(&names, "N", 7);
 }
 

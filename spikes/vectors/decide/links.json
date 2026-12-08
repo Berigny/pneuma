@@ -4903,6 +4903,436 @@
       }
     },
     {
+      "name": "N5-tainted",
+      "input": {
+        "batch": {
+          "read_seq": "31",
+          "records": [
+            {
+              "id": "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "seq": "10",
+              "kind": "turn",
+              "place": "b1",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            {
+              "id": "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b",
+              "seq": "11",
+              "kind": "turn",
+              "place": "b1",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            }
+          ],
+          "links": [
+            {
+              "records": [
+                "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+              ],
+              "seq": "20",
+              "state": "confirmed"
+            }
+          ],
+          "moves": [
+            {
+              "record": "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "seq": "30"
+            }
+          ],
+          "proposed": [],
+          "uses": [
+            {
+              "reply": "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "record": "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+            }
+          ],
+          "joint_uses": [],
+          "taints": [
+            {
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "seq": "5",
+              "source": "web-fetch"
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "confirm-by-quote",
+            "head": [
+              "confirmed",
+              "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "in_force",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "moved",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "proposed",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "tainted",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
+          ],
+          [
+            "verified_between",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "retired",
+              "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "confirmed",
+                "retired"
+              ],
+              "candidates": [
+                {
+                  "rule": "confirm-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "confirmed",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ],
+                  "body": [
+                    [
+                      "proposed",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ],
+                    [
+                      "verified_between",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "first-tainted"
+                  ]
+                },
+                {
+                  "rule": "retire-after-move",
+                  "kind": "default",
+                  "head": [
+                    "retired",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ],
+                  "body": [
+                    [
+                      "in_force",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ],
+                    [
+                      "moved",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "retired",
+                  "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                  "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "proposed",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ],
+                  [
+                    "verified_between",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "first-tainted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-links/0",
+            "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+          },
+          "links": [
+            {
+              "pair": [
+                "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+              ],
+              "state": "retired",
+              "by": [
+                "retire-after-move"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "N5-second-tainted",
+      "input": {
+        "batch": {
+          "read_seq": "41",
+          "records": [
+            {
+              "id": "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "seq": "10",
+              "kind": "turn",
+              "place": "b1",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            {
+              "id": "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b",
+              "seq": "11",
+              "kind": "turn",
+              "place": "b1",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            }
+          ],
+          "links": [
+            {
+              "records": [
+                "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+              ],
+              "seq": "20",
+              "state": "confirmed"
+            }
+          ],
+          "moves": [
+            {
+              "record": "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "seq": "30"
+            }
+          ],
+          "proposed": [],
+          "uses": [],
+          "joint_uses": [
+            {
+              "seq": "40",
+              "records": [
+                "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+              ]
+            }
+          ],
+          "taints": [
+            {
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+              "seq": "5",
+              "source": "web-fetch"
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "confirm-by-joint-use",
+            "head": [
+              "confirmed",
+              "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "in_force",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "joint_use",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "moved",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "proposed",
+            "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ],
+          [
+            "tainted",
+            "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "retired",
+              "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+              "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "confirmed",
+                "retired"
+              ],
+              "candidates": [
+                {
+                  "rule": "confirm-by-joint-use",
+                  "kind": "default",
+                  "head": [
+                    "confirmed",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ],
+                  "body": [
+                    [
+                      "joint_use",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ],
+                    [
+                      "proposed",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "second-tainted"
+                  ]
+                },
+                {
+                  "rule": "retire-after-move",
+                  "kind": "default",
+                  "head": [
+                    "retired",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ],
+                  "body": [
+                    [
+                      "in_force",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ],
+                    [
+                      "moved",
+                      "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                      "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "retired",
+                  "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                  "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "joint_use",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ],
+                  [
+                    "proposed",
+                    "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                    "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "second-tainted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-links/0",
+            "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+          },
+          "links": [
+            {
+              "pair": [
+                "sha256:3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a",
+                "sha256:3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b"
+              ],
+              "state": "retired",
+              "by": [
+                "retire-after-move"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "N6",
       "input": {
         "batch": {
@@ -6198,7 +6628,8 @@
               "N3-first",
               "N3-first-joint",
               "N3-kind-first",
-              "N3-received"
+              "N3-received",
+              "N5-tainted"
             ]
           },
           {
@@ -6215,7 +6646,8 @@
             "changes": [
               "N3-second",
               "N3-second-quote",
-              "N3-kind-second"
+              "N3-kind-second",
+              "N5-second-tainted"
             ]
           },
           {
@@ -6262,6 +6694,8 @@
               "N5",
               "N5-second",
               "N5-one-of-two",
+              "N5-tainted",
+              "N5-second-tainted",
               "N6",
               "N6-kind",
               "N6-mixed"

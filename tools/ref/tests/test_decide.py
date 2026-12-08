@@ -1091,9 +1091,9 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(list(files), ["place.json", "evidence.json", "standing.json", "recall.json", "links.json",
                                        "sets.json"])
         cases = files["place.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 45)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 22)
-        self.assertEqual(len(cases), 65)
+        self.assertEqual(len(cases), 68)
         cases = files["evidence.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 28)
@@ -1101,10 +1101,10 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
         self.assertEqual(len(cases), 83)
         cases = files["standing.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 26)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 27)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
-        self.assertEqual(len(cases), 62)
+        self.assertEqual(len(cases), 63)
         cases = files["recall.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 48)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 28)
@@ -1113,11 +1113,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
         self.assertEqual(len(cases), 86)
         cases = files["links.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 40)
-        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 30)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
+        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 32)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 36)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
-        self.assertEqual(len(cases), 77)
+        self.assertEqual(len(cases), 79)
         cases = files["sets.json"]["cases"]
         self.assertEqual([c["name"] for c in cases], ["U1", "U2-thin-rolloff-2", "U2-thin-rolloff-0",
                                                       "U2-disputed-expiry-3", "U2-disputed-expiry-1",

@@ -5349,6 +5349,207 @@
       }
     },
     {
+      "name": "W8-retracted",
+      "input": {
+        "batch": {
+          "read_seq": "10",
+          "records": [
+            {
+              "id": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "seq": "5",
+              "kind": "turn",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "truth": "1",
+                "setting": "1",
+                "next-prompt": "1",
+                "copy": "0",
+                "open": "0",
+                "attach": "0",
+                "quoted-later-citation": "0"
+              }
+            },
+            {
+              "id": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "seq": "8",
+              "kind": "supersession",
+              "target": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "cap": false,
+              "counts": {
+                "intact": "4",
+                "linked": "3",
+                "truth": "1",
+                "setting": "0",
+                "next-prompt": "0",
+                "copy": "1",
+                "open": "0",
+                "attach": "1",
+                "quoted-later-citation": "0"
+              }
+            }
+          ],
+          "contradictions": [],
+          "retractions": [
+            {
+              "seq": "9",
+              "of": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+            }
+          ],
+          "taints": [
+            {
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "seq": "6",
+              "source": "web-fetch"
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "supersession-stands",
+            "head": [
+              "supersession_stands",
+              "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "maker_established",
+            "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+          ],
+          [
+            "retracted",
+            "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+            "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+          ],
+          [
+            "supersedes",
+            "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+            "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+          ],
+          [
+            "tainted",
+            "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+          ]
+        ],
+        "run": {
+          "held": [],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "contradiction_stands",
+                "supersession_stands"
+              ],
+              "candidates": [
+                {
+                  "rule": "supersession-stands",
+                  "kind": "default",
+                  "head": [
+                    "supersession_stands",
+                    "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                    "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                  ],
+                  "body": [
+                    [
+                      "maker_established",
+                      "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+                    ],
+                    [
+                      "supersedes",
+                      "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                      "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "retracted",
+                    "tainted"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "demoted",
+                "disputed"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "maker_established",
+                    "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+                  ],
+                  [
+                    "supersedes",
+                    "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                    "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "retracted",
+                  "tainted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-standing/0",
+            "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+          },
+          "supersessions": [
+            {
+              "supersession": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "target": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "state": "refused",
+              "by": [
+                "retracted",
+                "tainted"
+              ]
+            }
+          ],
+          "contradictions": [],
+          "records": [
+            {
+              "record": "sha256:5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+              "cap": false,
+              "demoted": false,
+              "disputed": false
+            },
+            {
+              "record": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+              "cap": false,
+              "demoted": false,
+              "disputed": false
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "W8-other-session",
       "input": {
         "batch": {

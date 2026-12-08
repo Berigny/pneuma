@@ -3318,6 +3318,325 @@
       }
     },
     {
+      "name": "P4-replaced-and-retracted",
+      "input": {
+        "batch": {
+          "read_seq": "11",
+          "open": [],
+          "records": [
+            {
+              "id": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "default": {
+                "place": "b1",
+                "also": []
+              }
+            }
+          ],
+          "claims": [
+            {
+              "id": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "seq": "5",
+              "source": "person",
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "address": [
+                "b3"
+              ],
+              "also": []
+            },
+            {
+              "id": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+              "seq": "9",
+              "source": "person",
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "address": [
+                "b2"
+              ],
+              "also": []
+            }
+          ],
+          "retractions": [
+            {
+              "seq": "10",
+              "of": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "by-person",
+            "head": [
+              "place",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "b3",
+              "person",
+              "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "default_place",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "b1"
+          ],
+          [
+            "later_claim",
+            "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+          ],
+          [
+            "person_claim",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "b3"
+          ],
+          [
+            "person_claim",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+            "b2"
+          ],
+          [
+            "retracted",
+            "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "also",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+              "person"
+            ],
+            [
+              "place",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "b2",
+              "person",
+              "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+            ],
+            [
+              "replaced",
+              "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "replaced"
+              ],
+              "candidates": [
+                {
+                  "rule": "later-replaces",
+                  "kind": "default",
+                  "head": [
+                    "replaced",
+                    "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                  ],
+                  "body": [
+                    [
+                      "later_claim",
+                      "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                      "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "replaced",
+                  "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "place"
+              ],
+              "candidates": [
+                {
+                  "rule": "by-default",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b1",
+                    "default",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+                  ],
+                  "body": [
+                    [
+                      "default_place",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "b1"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "by-person"
+                  ]
+                },
+                {
+                  "rule": "by-person",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b3",
+                    "person",
+                    "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+                  ],
+                  "body": [
+                    [
+                      "person_claim",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                      "b3"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "replaced",
+                    "retracted"
+                  ]
+                },
+                {
+                  "rule": "by-person",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b2",
+                    "person",
+                    "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+                  ],
+                  "body": [
+                    [
+                      "person_claim",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+                      "b2"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "place",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "b2",
+                  "person",
+                  "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "also"
+              ],
+              "candidates": [
+                {
+                  "rule": "also-of-place",
+                  "kind": "default",
+                  "head": [
+                    "also",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+                    "person"
+                  ],
+                  "body": [
+                    [
+                      "place",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "b2",
+                      "person",
+                      "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "also",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+                  "person"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "person_claim",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                    "b3"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "replaced",
+                  "retracted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-place/0",
+            "hash": "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa"
+          },
+          "records": [
+            {
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "place": "b2",
+              "source": "person",
+              "claim": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+              "also": [],
+              "also_source": "person",
+              "also_act": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2"
+            }
+          ],
+          "claims": [
+            {
+              "claim": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "state": "retracted",
+              "by": [
+                "replaced",
+                "retracted"
+              ]
+            },
+            {
+              "claim": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+              "state": "in_force",
+              "by": []
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "P5",
       "input": {
         "batch": {
@@ -4410,6 +4729,255 @@
               "state": "refused",
               "by": [
                 "closed"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "P5-retracted-closed",
+      "input": {
+        "batch": {
+          "read_seq": "7",
+          "open": [],
+          "records": [
+            {
+              "id": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "default": {
+                "place": "b1",
+                "also": []
+              }
+            }
+          ],
+          "claims": [
+            {
+              "id": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+              "seq": "5",
+              "source": "model",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "address": [
+                "b7"
+              ],
+              "also": []
+            }
+          ],
+          "retractions": [
+            {
+              "seq": "6",
+              "of": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "by-model",
+            "head": [
+              "place",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "b7",
+              "model",
+              "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "closed",
+            "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+          ],
+          [
+            "default_place",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "b1"
+          ],
+          [
+            "model_claim",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+            "b7"
+          ],
+          [
+            "retracted",
+            "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "also",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "default"
+            ],
+            [
+              "place",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "b1",
+              "default",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "replaced"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "place"
+              ],
+              "candidates": [
+                {
+                  "rule": "by-default",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b1",
+                    "default",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+                  ],
+                  "body": [
+                    [
+                      "default_place",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "b1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "by-model",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b7",
+                    "model",
+                    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+                  ],
+                  "body": [
+                    [
+                      "model_claim",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+                      "b7"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "closed",
+                    "retracted"
+                  ]
+                }
+              ],
+              "held": [
+                [
+                  "place",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "b1",
+                  "default",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "also"
+              ],
+              "candidates": [
+                {
+                  "rule": "also-of-place",
+                  "kind": "default",
+                  "head": [
+                    "also",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "default"
+                  ],
+                  "body": [
+                    [
+                      "place",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "b1",
+                      "default",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "also",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "default"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "model_claim",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+                    "b7"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "closed",
+                  "retracted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-place/0",
+            "hash": "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa"
+          },
+          "records": [
+            {
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "place": "b1",
+              "source": "default",
+              "claim": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "also": [],
+              "also_source": "default",
+              "also_act": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+            }
+          ],
+          "claims": [
+            {
+              "claim": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+              "state": "refused",
+              "by": [
+                "closed",
+                "retracted"
               ]
             }
           ]
@@ -6852,6 +7420,318 @@
               "by": [
                 "same-as-default"
               ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "P8-replaced",
+      "input": {
+        "batch": {
+          "read_seq": "7",
+          "open": [],
+          "records": [
+            {
+              "id": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "default": {
+                "place": "b1",
+                "also": []
+              }
+            }
+          ],
+          "claims": [
+            {
+              "id": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+              "seq": "5",
+              "source": "model",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "address": [
+                "b1"
+              ],
+              "also": []
+            },
+            {
+              "id": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+              "seq": "6",
+              "source": "model",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "address": [
+                "b3"
+              ],
+              "also": []
+            }
+          ],
+          "retractions": []
+        },
+        "why_not": [
+          {
+            "rule": "by-model",
+            "head": [
+              "place",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "b1",
+              "model",
+              "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "default_place",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "b1"
+          ],
+          [
+            "later_claim",
+            "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+            "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+          ],
+          [
+            "model_claim",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+            "b1"
+          ],
+          [
+            "model_claim",
+            "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+            "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+            "b3"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "also",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+              "model"
+            ],
+            [
+              "place",
+              "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "b3",
+              "model",
+              "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+            ],
+            [
+              "replaced",
+              "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "replaced"
+              ],
+              "candidates": [
+                {
+                  "rule": "later-replaces",
+                  "kind": "default",
+                  "head": [
+                    "replaced",
+                    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+                  ],
+                  "body": [
+                    [
+                      "later_claim",
+                      "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+                      "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "replaced",
+                  "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "place"
+              ],
+              "candidates": [
+                {
+                  "rule": "by-default",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b1",
+                    "default",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+                  ],
+                  "body": [
+                    [
+                      "default_place",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "b1"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "by-model"
+                  ]
+                },
+                {
+                  "rule": "by-model",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b1",
+                    "model",
+                    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
+                  ],
+                  "body": [
+                    [
+                      "model_claim",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+                      "b1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "replaced",
+                    "same-as-default"
+                  ]
+                },
+                {
+                  "rule": "by-model",
+                  "kind": "default",
+                  "head": [
+                    "place",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "b3",
+                    "model",
+                    "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+                  ],
+                  "body": [
+                    [
+                      "model_claim",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+                      "b3"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "place",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "b3",
+                  "model",
+                  "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "also"
+              ],
+              "candidates": [
+                {
+                  "rule": "also-of-place",
+                  "kind": "default",
+                  "head": [
+                    "also",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+                    "model"
+                  ],
+                  "body": [
+                    [
+                      "place",
+                      "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                      "b3",
+                      "model",
+                      "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "also",
+                  "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                  "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+                  "model"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "model_claim",
+                    "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+                    "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+                    "b1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "replaced",
+                  "same-as-default"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-place/0",
+            "hash": "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa"
+          },
+          "records": [
+            {
+              "record": "sha256:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "place": "b3",
+              "source": "model",
+              "claim": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+              "also": [],
+              "also_source": "model",
+              "also_act": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
+            }
+          ],
+          "claims": [
+            {
+              "claim": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+              "state": "replaced",
+              "by": [
+                "replaced",
+                "same-as-default"
+              ]
+            },
+            {
+              "claim": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+              "state": "in_force",
+              "by": []
             }
           ]
         }
@@ -12498,6 +13378,7 @@
               "P3-retracted",
               "P4",
               "P4-model-later",
+              "P4-replaced-and-retracted",
               "P5-open",
               "P5-after-claim",
               "P5-person",
@@ -12506,6 +13387,7 @@
               "P7-person",
               "P8-person",
               "P8-person-alone",
+              "P8-replaced",
               "P9",
               "P9-default",
               "P2-also",
@@ -12552,6 +13434,7 @@
               "P3-retracted",
               "P4",
               "P4-model-later",
+              "P4-replaced-and-retracted",
               "P5-open",
               "P5-after-claim",
               "P5-person",
@@ -12560,6 +13443,7 @@
               "P7-person",
               "P8-person",
               "P8-person-alone",
+              "P8-replaced",
               "P9",
               "P9-default",
               "P2-also",
@@ -12583,6 +13467,7 @@
               "P3",
               "P3-three",
               "P3-retracted",
+              "P4-replaced-and-retracted",
               "P5-person",
               "P6",
               "P7-person",
@@ -12691,10 +13576,12 @@
               "P4-alone",
               "P4-model",
               "P4-model-later",
+              "P4-replaced-and-retracted",
               "P5",
               "P5-open",
               "P5-after-claim",
               "P5-person",
+              "P5-retracted-closed",
               "P6",
               "P7",
               "P7-after-claim",
@@ -12704,6 +13591,7 @@
               "P8-person",
               "P8-person-alone",
               "P8-after-claim",
+              "P8-replaced",
               "P9",
               "P9-default",
               "P3-also-then-claim",
@@ -12723,6 +13611,7 @@
               "P4-alone",
               "P4-model",
               "P5",
+              "P5-retracted-closed",
               "P7",
               "P7-no-session",
               "P8",
@@ -12751,6 +13640,7 @@
               "P5-open",
               "P5-after-claim",
               "P7-after-claim",
+              "P8-replaced",
               "P2-also",
               "P9-also-default",
               "P9-also-same-address",
@@ -12765,6 +13655,7 @@
               "P3",
               "P3-three",
               "P3-retracted",
+              "P4-replaced-and-retracted",
               "P5-person",
               "P6",
               "P7-person",
@@ -12797,8 +13688,10 @@
               "P3",
               "P3-three",
               "P3-model",
+              "P4-replaced-and-retracted",
               "P6",
               "P8-after-claim",
+              "P8-replaced",
               "P2-also"
             ]
           }

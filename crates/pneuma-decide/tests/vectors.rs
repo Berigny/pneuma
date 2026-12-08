@@ -137,7 +137,7 @@ fn agrees(set: &str) -> (usize, usize) {
 #[test]
 fn d26_each_place_case_agrees() {
     let (decided, refused) = agrees("place");
-    assert_eq!((decided, refused), (42, 22));
+    assert_eq!((decided, refused), (45, 22));
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn d26_each_evidence_case_agrees() {
 #[test]
 fn d26_each_standing_case_agrees() {
     let (decided, refused) = agrees("standing");
-    assert_eq!((decided, refused), (26, 35));
+    assert_eq!((decided, refused), (27, 35));
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn d26_each_recall_case_agrees() {
 #[test]
 fn d26_each_links_case_agrees() {
     let (decided, refused) = agrees("links");
-    assert_eq!((decided, refused), (40, 36));
+    assert_eq!((decided, refused), (42, 36));
 }
 
 /// Every array of a value reversed and every object's members too.
@@ -224,7 +224,7 @@ fn d27_a_batch_in_any_order_decides_alike() {
 }
 
 /// The orders D27 tries over the decided cases of the five sets.
-const D27_ORDERS: u64 = 55_197;
+const D27_ORDERS: u64 = 55_210;
 
 /// D28: `BuildError::ALL` is the Code table, in its order; each builder
 /// refuses with the codes of its own section and with each of them in some

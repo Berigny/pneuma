@@ -820,9 +820,9 @@ key_b = [1]'''
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 # F3's milestone review (docs/contracts/decide.md, "Mutants"): each target
-# the review added to an overturn condition cut again, and each the review
-# found a case for added where it must not be. Each fails a case of
-# spikes/vectors/decide/.
+# the review added to an overturn condition cut again, each the review found
+# a case for added where it must not be, and each pair of the place state's
+# arms swapped. Each fails a case of spikes/vectors/decide/.
 [[mutant]]
 name = "a tainted reply's quote still gives it its own citation"
 file = "rules/evidence.toml"
@@ -854,6 +854,60 @@ after = 'id = "not-captured"'
 old = 'targets = ["cite-by-quote", "cite-by-id", '
 new = 'targets = ["cite-by-quote", '
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted first record keeps every moved link"
+file = "rules/links.toml"
+after = 'id = "first-tainted"'
+old = 'targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]'
+new = 'targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind", "retire-after-move"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a tainted second record keeps every moved link"
+file = "rules/links.toml"
+after = 'id = "second-tainted"'
+old = 'targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind"]'
+new = 'targets = ["confirm-by-quote", "confirm-by-joint-use", "confirm-by-shared-kind", "retire-after-move"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+# A claim overturned by two conditions takes the state of the first in
+# section 3.4's order (reading 8): the arms of the place state's match swapped.
+[[mutant]]
+name = "decide: a claim replaced and retracted reads replaced"
+file = "crates/pneuma-decide/src/place.rs"
+old = '''            Fate::Overturned if named("retracted") => State::Retracted,
+            Fate::Overturned if named("replaced") => State::Replaced,'''
+new = '''            Fate::Overturned if named("replaced") => State::Replaced,
+            Fate::Overturned if named("retracted") => State::Retracted,'''
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_place_case_agrees" }
+
+[[mutant]]
+name = "decide: a closed claim the person retracts reads retracted"
+file = "crates/pneuma-decide/src/place.rs"
+old = '''            Fate::Overturned if named("closed") || named("other-session") => State::Refused,
+            Fate::Overturned if named("retracted") => State::Retracted,'''
+new = '''            Fate::Overturned if named("retracted") => State::Retracted,
+            Fate::Overturned if named("closed") || named("other-session") => State::Refused,'''
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_place_case_agrees" }
+
+[[mutant]]
+name = "decide: a claim of the default place, then replaced, reads same as default"
+file = "crates/pneuma-decide/src/place.rs"
+old = '''            Fate::Overturned if named("replaced") => State::Replaced,
+            Fate::Overturned if named("same-as-default") => State::SameAsDefault,'''
+new = '''            Fate::Overturned if named("same-as-default") => State::SameAsDefault,
+            Fate::Overturned if named("replaced") => State::Replaced,'''
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_place_case_agrees" }
+
+[[mutant]]
+name = "the place test reads a claim replaced and retracted as replaced"
+file = "crates/pneuma-rules/tests/decide.rs"
+old = '''        Fate::Overturned if named("retracted") => "retracted",
+        Fate::Overturned if named("replaced") => "replaced",'''
+new = '''        Fate::Overturned if named("replaced") => "replaced",
+        Fate::Overturned if named("retracted") => "retracted",'''
+test = { package = "pneuma-rules", target = "decide", name = "each_decision_is_read_from_the_run" }
 
 # The six sets together (foundation F3.3f; docs/contracts/decide.md, section
 # 8.4): each set gets each of foundation 2.5's four changes that its text
