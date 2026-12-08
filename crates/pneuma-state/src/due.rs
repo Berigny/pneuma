@@ -15,7 +15,7 @@ use pneuma_profile::{
 };
 
 use crate::error::{Refusal, StateError};
-use crate::fold::{Derived, Fold, Linked};
+use crate::fold::{every_order, Derived, Fold, Linked};
 use crate::json::{list, n, obj, s, strings, with};
 use crate::log::{text, texts, Entry};
 use crate::order::in_order;
@@ -419,17 +419,19 @@ impl State {
     ) -> Result<(), Refusal> {
         let head = self.log.head();
         let sh = self.shipped;
-        let facts = sh.link_facts(&in_order(self.order, batch)).map_err(|e| {
-            Refusal::at(
-                StateError::RefusedBatch,
-                head,
-                format!("the links set's builder: {e}"),
-            )
-        })?;
         let period = self.head_period().unwrap_or(Period(0));
-        let got = sh
-            .links(&facts, period)
-            .map_err(|e| failed(head, format!("the links set: {e}")))?;
+        let order = self.order;
+        let got = every_order(order, batch, |v| {
+            let facts = sh.link_facts(&in_order(order, v)).map_err(|e| {
+                (
+                    StateError::RefusedBatch,
+                    format!("the links set's builder: {e}"),
+                )
+            })?;
+            sh.links(&facts, period)
+                .map_err(|e| (StateError::RunFailed, format!("the links set: {e}")))
+        })
+        .map_err(|(error, detail)| Refusal::at(error, head, detail))?;
         for change in &got.value {
             let [a, b] = &change.pair;
             let pair = (a.clone(), b.clone());

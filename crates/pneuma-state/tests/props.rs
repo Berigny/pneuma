@@ -289,6 +289,14 @@ fn t19_every_batch_in_seeded_orders_gives_the_same_fold() {
 }
 
 #[test]
+fn t19_each_list_alone_in_every_order_gives_the_same_fold() {
+    // Each run the fold asks for is run again with each list of its batch
+    // alone in every order up to 8 items and 2,000 seeded orders beyond;
+    // one that decides otherwise fails the run, and the fold refuses.
+    shuffle(&[Order::Every]);
+}
+
+#[test]
 fn t19_more_seeded_orders_give_the_same_fold() {
     shuffle(&[Order::Seeded(4), Order::Seeded(5), Order::Seeded(6)]);
 }

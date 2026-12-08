@@ -14,13 +14,14 @@ use evidence_core::json::Value;
 /// batch, so each can be checked to reach the set (contract, "Mutants").
 pub(crate) fn in_order(order: Option<Order>, batch: &Value) -> Cow<'_, Value> {
     match order {
-        Some(o) => Cow::Owned(o.arrange(batch)),
-        None => Cow::Borrowed(batch),
+        Some(o @ (Order::Reversed | Order::Seeded(_))) => Cow::Owned(o.arrange(batch)),
+        Some(Order::Every) | None => Cow::Borrowed(batch),
     }
 }
 
 /// An order the seam gives every batch: every list and every object's
-/// members, at every depth, reversed or in a seeded order.
+/// members, at every depth, reversed or in a seeded order; or each list
+/// alone in every order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Order {
     /// Every list and every object's members reversed.
@@ -28,6 +29,135 @@ pub enum Order {
     /// Every list and every object's members in the order a seeded
     /// shuffle gives, the same for one seed and one batch every time.
     Seeded(u64),
+    /// Each list of each batch alone, at every depth, in every order up to
+    /// [`EVERY_UP_TO`] items and in [`SEEDED_BEYOND`] seeded orders beyond,
+    /// the rest of the batch as built: the set must decide each as it
+    /// decides the batch, or the run fails (foundation 2.5).
+    Every,
+}
+
+/// The longest list the every-order seam runs in every order.
+pub const EVERY_UP_TO: usize = 8;
+
+/// The seeded orders the every-order seam runs a longer list in.
+pub const SEEDED_BEYOND: u64 = 2_000;
+
+/// The path of the first list of `batch` that, alone in another order,
+/// `same` does not take: every order of a list up to [`EVERY_UP_TO`]
+/// items, [`SEEDED_BEYOND`] seeded orders of a longer one; none when it
+/// takes them all.
+pub(crate) fn first_differing(
+    batch: &Value,
+    mut same: impl FnMut(&Value) -> bool,
+) -> Option<String> {
+    let mut lists = Vec::new();
+    paths(batch, &mut Vec::new(), &mut lists);
+    for (path, n) in lists {
+        let mut differs = |order: &[usize]| {
+            let mut v = batch.clone();
+            permute(&mut v, &path, order);
+            !same(&v)
+        };
+        let found = if n <= EVERY_UP_TO {
+            let mut order: Vec<usize> = (0..n).collect();
+            let mut found = false;
+            while next_order(&mut order) {
+                if differs(&order) {
+                    found = true;
+                    break;
+                }
+            }
+            found
+        } else {
+            (0..SEEDED_BEYOND).any(|seed| differs(&Mix(seed).permutation(n)))
+        };
+        if found {
+            return Some(shown(batch, &path));
+        }
+    }
+    None
+}
+
+/// A step into a value: a list's item or an object's member, by position.
+type Path = Vec<usize>;
+
+/// Each list of two items or more within `v`, at every depth, with its
+/// length.
+fn paths(v: &Value, at: &mut Path, out: &mut Vec<(Path, usize)>) {
+    match v {
+        Value::Array(items) => {
+            if items.len() > 1 {
+                out.push((at.clone(), items.len()));
+            }
+            for (i, item) in items.iter().enumerate() {
+                at.push(i);
+                paths(item, at, out);
+                at.pop();
+            }
+        }
+        Value::Object(members) => {
+            for (i, (_, m)) in members.iter().enumerate() {
+                at.push(i);
+                paths(m, at, out);
+                at.pop();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The list at `path` within `v` put in `order`.
+fn permute(v: &mut Value, path: &[usize], order: &[usize]) {
+    let mut here = v;
+    for &i in path {
+        here = match here {
+            Value::Array(items) => &mut items[i],
+            Value::Object(members) => &mut members[i].1,
+            _ => return,
+        };
+    }
+    if let Value::Array(items) = here {
+        let old = std::mem::take(items);
+        *items = order.iter().map(|&i| old[i].clone()).collect();
+    }
+}
+
+/// The next order of `order` after it in lexicographic order, in place;
+/// false after the last.
+fn next_order(order: &mut [usize]) -> bool {
+    let Some(i) = (1..order.len()).rev().find(|&i| order[i - 1] < order[i]) else {
+        return false;
+    };
+    let j = (i..order.len())
+        .rev()
+        .find(|&j| order[i - 1] < order[j])
+        .unwrap_or(i);
+    order.swap(i - 1, j);
+    order[i..].reverse();
+    true
+}
+
+/// A path as member names and item positions, `records[0].claims`.
+fn shown(v: &Value, path: &[usize]) -> String {
+    let mut out = String::new();
+    let mut here = v;
+    for &i in path {
+        match here {
+            Value::Array(items) => {
+                out.push_str(&format!("[{i}]"));
+                here = &items[i];
+            }
+            Value::Object(members) => {
+                if !out.is_empty() {
+                    out.push('.');
+                }
+                out.push_str(&members[i].0);
+                here = &members[i].1;
+            }
+            _ => break,
+        }
+    }
+    out
 }
 
 impl Order {
@@ -37,6 +167,7 @@ impl Order {
         let mut mix = match self {
             Order::Reversed => None,
             Order::Seeded(seed) => Some(Mix(seed)),
+            Order::Every => return batch.clone(),
         };
         arranged(batch, &mut mix)
     }
@@ -139,6 +270,53 @@ mod tests {
         // the same mixer and shuffle).
         assert_eq!(Mix(5).permutation(10), Mix(5).permutation(10));
         assert_eq!(Mix(5).permutation(10), [3, 6, 0, 4, 5, 1, 2, 9, 7, 8]);
+    }
+
+    #[test]
+    fn every_order_of_each_list_alone_is_tried() {
+        let batch = Value::Object(vec![
+            ("a".to_string(), Value::Array(vec![s("1"), s("2"), s("3")])),
+            (
+                "b".to_string(),
+                Value::Array(vec![Value::Object(vec![(
+                    "y".to_string(),
+                    Value::Array(vec![s("p"), s("q")]),
+                )])]),
+            ),
+        ]);
+        // Every order but the batch's own, each list alone: 5 of `a`, 1 of
+        // `b[0].y`; `b` has one item.
+        let mut seen = BTreeSet::new();
+        assert_eq!(
+            first_differing(&batch, |v| {
+                seen.insert(evidence_core::canon::canonicalize(v));
+                true
+            }),
+            None
+        );
+        assert_eq!(seen.len(), 6);
+        assert!(!seen.contains(&evidence_core::canon::canonicalize(&batch)));
+        // A set that reads `y`'s first item is found at its path.
+        let reads_first = |v: &Value| evidence_core::canon::canonicalize(v).contains(r#""y":["p""#);
+        assert_eq!(
+            first_differing(&batch, reads_first),
+            Some("b[0].y".to_string())
+        );
+        // Every order of 8 items, seeded ones beyond.
+        let long = |n: usize| Value::Array((0..n).map(|i| s(&i.to_string())).collect());
+        let mut count = 0;
+        first_differing(&long(EVERY_UP_TO), |_| {
+            count += 1;
+            true
+        });
+        assert_eq!(count, 40_319);
+        count = 0;
+        first_differing(&long(EVERY_UP_TO + 1), |_| {
+            count += 1;
+            true
+        });
+        assert_eq!(count, SEEDED_BEYOND);
+        assert_eq!(Order::Every.arrange(&batch), batch);
     }
 
     #[test]

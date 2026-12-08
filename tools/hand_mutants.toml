@@ -1297,6 +1297,13 @@ test = { package = "pneuma-state", target = "props", name = "t19_every_batch_rev
 [[mutant]]
 name = "state: the order seam hands the links set no batch"
 file = "crates/pneuma-state/src/due.rs"
-old = "sh.link_facts(&in_order(self.order, batch))"
-new = "sh.link_facts(&in_order(self.order, &self.order.map_or_else(|| batch.clone(), |_| Value::Null)))"
+old = ".link_facts(&in_order(order, v))"
+new = ".link_facts(&in_order(order, &order.map_or_else(|| v.clone(), |_| Value::Null)))"
 test = { package = "pneuma-state", target = "props", name = "t19_every_batch_reversed_gives_the_same_fold" }
+
+[[mutant]]
+name = "state: the every-order seam takes no batch in another order"
+file = "crates/pneuma-state/src/fold.rs"
+old = "first_differing(batch, |v| run(v) == got)"
+new = "first_differing(batch, |v| run(v) == got && v == batch)"
+test = { package = "pneuma-state", target = "props", name = "t19_each_list_alone_in_every_order_gives_the_same_fold" }

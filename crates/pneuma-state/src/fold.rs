@@ -23,7 +23,7 @@ use crate::counted::Counted;
 use crate::error::{Refusal, StateError};
 use crate::json::{list, n, obj, s, strings, with};
 use crate::log::{agent_session, text, texts, Entry, Log, AGENT, GRADED, MODEL, USES};
-use crate::order::{in_order, Order};
+use crate::order::{first_differing, in_order, Order};
 
 /// A turn's provenance: all five labels give its one intact item
 /// (section 4.1).
@@ -194,7 +194,7 @@ pub(crate) struct Derived {
 }
 
 /// A run's refusal, kept with its batch so a second ask refuses alike.
-type Failure = (StateError, String);
+pub(crate) type Failure = (StateError, String);
 
 /// The runs the fold has asked for, by their batch's canonical text: a
 /// fold that asks the same of a set twice runs it once.
@@ -209,21 +209,41 @@ pub(crate) struct Runs {
 /// from the memo or run now, or, with `keep` off, run now and kept for no
 /// one, as the scratch fold runs every batch. A batch the builder refuses
 /// is `refused-batch`, a run that fails `run-failed`, both at `seq`.
-fn memo<T: Clone>(
+fn memo<T: Clone + PartialEq>(
     memo: &mut BTreeMap<String, Result<T, Failure>>,
     batch: &Value,
     seq: u64,
-    keep: bool,
-    run: impl FnOnce(&Value) -> Result<T, Failure>,
+    (keep, order): (bool, Option<Order>),
+    run: impl Fn(&Value) -> Result<T, Failure>,
 ) -> Result<T, Refusal> {
     let got = if keep {
         memo.entry(canon::canonicalize(batch))
-            .or_insert_with(|| run(batch))
+            .or_insert_with(|| every_order(order, batch, &run))
             .clone()
     } else {
-        run(batch)
+        every_order(order, batch, &run)
     };
     got.map_err(|(error, detail)| Refusal::at(error, seq, detail))
+}
+
+/// A set's run over a batch; under [`Order::Every`], `run-failed` unless
+/// each list of the batch alone, in every order the seam tries, decides
+/// as the batch does.
+pub(crate) fn every_order<T: PartialEq>(
+    order: Option<Order>,
+    batch: &Value,
+    run: impl Fn(&Value) -> Result<T, Failure>,
+) -> Result<T, Failure> {
+    let got = run(batch);
+    if order == Some(Order::Every) {
+        if let Some(path) = first_differing(batch, |v| run(v) == got) {
+            return Err((
+                StateError::RunFailed,
+                format!("the batch decides otherwise with `{path}` in another order"),
+            ));
+        }
+    }
+    got
 }
 
 fn refused(set: &str, e: impl std::fmt::Display) -> Failure {
@@ -462,7 +482,7 @@ impl Fold<'_> {
             let period = self.period_at(batch.last);
             let shipped = self.shipped;
             let order = self.order;
-            let got = memo(memo_of, &value, batch.last, !self.scratch, |v| {
+            let got = memo(memo_of, &value, batch.last, (!self.scratch, order), |v| {
                 let facts = shipped
                     .evidence_facts(&in_order(order, v))
                     .map_err(|e| refused("evidence", e))?;
@@ -932,7 +952,7 @@ impl Fold<'_> {
         let period = self.period_at(read);
         let shipped = self.shipped;
         let order = self.order;
-        let got = memo(memo_of, &batch, read, !self.scratch, |v| {
+        let got = memo(memo_of, &batch, read, (!self.scratch, order), |v| {
             let facts = shipped
                 .place_facts(&in_order(order, v))
                 .map_err(|e| refused("place", e))?;
@@ -1063,14 +1083,20 @@ impl Fold<'_> {
         let period = self.period_at(read);
         let shipped = self.shipped;
         let order = self.order;
-        let got = memo(memo_of, &batch, self.log.head(), !self.scratch, |v| {
-            let facts = shipped
-                .standing_facts(&in_order(order, v))
-                .map_err(|e| refused("standing", e))?;
-            shipped
-                .standing(&facts, period)
-                .map_err(|e| failed("standing", e))
-        })?;
+        let got = memo(
+            memo_of,
+            &batch,
+            self.log.head(),
+            (!self.scratch, order),
+            |v| {
+                let facts = shipped
+                    .standing_facts(&in_order(order, v))
+                    .map_err(|e| refused("standing", e))?;
+                shipped
+                    .standing(&facts, period)
+                    .map_err(|e| failed("standing", e))
+            },
+        )?;
         let flags = got
             .value
             .records
