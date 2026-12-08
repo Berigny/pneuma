@@ -166,11 +166,7 @@ impl State {
         let head = self.log.head();
         let rid = v.record.as_str();
         let f = &d.finals[rid];
-        let logged: Vec<&Entry> = self
-            .log
-            .of(Kind::Grade)
-            .filter(|e| e.subject() == rid)
-            .collect();
+        let logged: Vec<&Entry> = self.log.of_subject(Kind::Grade, rid).collect();
         let last = logged.last().copied();
         let mut prev = last.map(|e| Prev {
             id: e.id.clone(),

@@ -170,12 +170,16 @@ pub(crate) struct Batch {
     pub received: Timestamp,
 }
 
-/// The items folded so far, in seq order, with their write batches.
+/// The items folded so far, in seq order, with their write batches, and
+/// each kind's items, and each kind's items of one subject, by position,
+/// so that a run over one record or one batch reads only its own items.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Log {
     pub entries: Vec<Entry>,
     pub by_id: BTreeMap<String, usize>,
     pub batches: Vec<Batch>,
+    by_kind: BTreeMap<Kind, Vec<usize>>,
+    by_subject: BTreeMap<(Kind, String), Vec<usize>>,
 }
 
 impl Log {
@@ -191,7 +195,29 @@ impl Log {
 
     /// The items of one kind, in log order.
     pub fn of(&self, kind: Kind) -> impl Iterator<Item = &Entry> + '_ {
-        self.entries.iter().filter(move |e| e.kind() == kind)
+        self.by_kind
+            .get(&kind)
+            .into_iter()
+            .flatten()
+            .map(|&i| &self.entries[i])
+    }
+
+    /// The items of one kind whose subject is `key`, in log order.
+    pub fn of_subject<'a>(&'a self, kind: Kind, key: &str) -> impl Iterator<Item = &'a Entry> + 'a {
+        self.by_subject
+            .get(&(kind, key.to_string()))
+            .into_iter()
+            .flatten()
+            .map(|&i| &self.entries[i])
+    }
+
+    /// The items of write batch `b`, in log order.
+    pub fn batch(&self, b: usize) -> &[Entry] {
+        self.batches.get(b).map_or(&[], |w| {
+            let first = usize::try_from(w.first - 1).unwrap_or(usize::MAX);
+            let last = usize::try_from(w.last).unwrap_or(usize::MAX);
+            self.entries.get(first..last).unwrap_or_default()
+        })
     }
 
     /// The item at a seq.
@@ -258,8 +284,8 @@ impl Log {
         if rec.kind == Kind::PlaceClaim
             && !matches!(rec.actor, Actor::Service)
             && !self
-                .of(Kind::PlaceClaim)
-                .any(|e| matches!(e.record.actor, Actor::Service) && e.subject() == rec.subject.key)
+                .of_subject(Kind::PlaceClaim, &rec.subject.key)
+                .any(|e| matches!(e.record.actor, Actor::Service))
         {
             return Err(Refusal::at(
                 StateError::UnknownRecord,
@@ -333,7 +359,13 @@ impl Log {
                 received: e.time,
             }),
         }
-        self.by_id.insert(e.id.clone(), self.entries.len());
+        let at = self.entries.len();
+        self.by_id.insert(e.id.clone(), at);
+        self.by_kind.entry(e.kind()).or_default().push(at);
+        self.by_subject
+            .entry((e.kind(), e.subject().to_string()))
+            .or_default()
+            .push(at);
         self.entries.push(e);
     }
 
@@ -343,6 +375,20 @@ impl Log {
             return;
         };
         self.by_id.remove(&e.id);
+        // An index left empty goes too, so the log is the one before.
+        if let Some(list) = self.by_kind.get_mut(&e.kind()) {
+            list.pop();
+            if list.is_empty() {
+                self.by_kind.remove(&e.kind());
+            }
+        }
+        let key = (e.kind(), e.subject().to_string());
+        if let Some(list) = self.by_subject.get_mut(&key) {
+            list.pop();
+            if list.is_empty() {
+                self.by_subject.remove(&key);
+            }
+        }
         match self.batches.last_mut() {
             Some(b) if joins => b.last = e.seq - 1,
             _ => {
@@ -518,5 +564,33 @@ mod tests {
         assert_eq!(log.at(1).map(|e| e.seq), Some(1));
         assert_eq!(log.at(2).map(|e| e.seq), Some(2));
         assert!(log.at(0).is_none() && log.at(3).is_none());
+    }
+
+    #[test]
+    fn the_indexes_follow_push_and_pop() {
+        let seqs = |it: &mut dyn Iterator<Item = &Entry>| it.map(|e| e.seq).collect::<Vec<_>>();
+        let mut log = Log::default();
+        log.push(entry(1, 0), false);
+        log.push(entry(2, 0), true);
+        let before = log.clone();
+        let mut grade = entry(3, 1);
+        grade.record.kind = Kind::Grade;
+        grade.record.subject.key = "k1".to_string();
+        log.push(grade, false);
+        assert_eq!(seqs(&mut log.of(Kind::Turn)), [1, 2]);
+        assert_eq!(seqs(&mut log.of(Kind::Grade)), [3]);
+        assert_eq!(seqs(&mut log.of_subject(Kind::Grade, "k1")), [3]);
+        assert_eq!(seqs(&mut log.of_subject(Kind::Turn, "k1")), [1]);
+        assert_eq!(
+            seqs(&mut log.of_subject(Kind::Grade, "k2")),
+            Vec::<u64>::new()
+        );
+        assert_eq!(seqs(&mut log.batch(0).iter()), [1, 2]);
+        assert_eq!(seqs(&mut log.batch(1).iter()), [3]);
+        assert!(log.batch(2).is_empty());
+        // Taken out again, the log is the one before, its indexes too.
+        log.pop(false);
+        assert_eq!(log, before);
+        assert_eq!(seqs(&mut log.of(Kind::Grade)), Vec::<u64>::new());
     }
 }

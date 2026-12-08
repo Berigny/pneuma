@@ -448,11 +448,12 @@ impl Fold<'_> {
         let erased = self.erased();
         let mut out = Vec::new();
         let mut counted: Vec<(String, String)> = Vec::new();
-        for (b, batch) in self.log.batches.iter().enumerate() {
-            let own: Vec<&String> = order.iter().filter(|rid| recs[*rid].batch == b).collect();
-            if own.is_empty() {
-                continue;
-            }
+        let mut owned: BTreeMap<usize, Vec<&String>> = BTreeMap::new();
+        for rid in order {
+            owned.entry(recs[rid].batch).or_default().push(rid);
+        }
+        for (b, own) in owned {
+            let batch = &self.log.batches[b];
             let Some(value) = self.evidence_batch(b, &own, recs, &counted, &erased)? else {
                 continue;
             };
@@ -496,7 +497,7 @@ impl Fold<'_> {
     ) -> Result<Option<Value>, Refusal> {
         let batch = &self.log.batches[b];
         let (first, last) = (batch.first, batch.last);
-        let here: Vec<&Entry> = self.log.entries.iter().filter(|e| e.batch == b).collect();
+        let here: Vec<&Entry> = self.log.batch(b).iter().collect();
         let gone = |rid: &str| erased.get(rid).is_some_and(|seq| *seq < first);
         let mut uses: Vec<(String, String, &str)> = Vec::new();
         let mut verifies = BTreeSet::new();
@@ -852,11 +853,7 @@ impl Fold<'_> {
         r: &Rec,
         memo_of: &mut BTreeMap<String, Result<Places, Failure>>,
     ) -> Result<Option<Placed>, Refusal> {
-        let claims: Vec<&Entry> = self
-            .log
-            .of(Kind::PlaceClaim)
-            .filter(|e| e.subject() == rid)
-            .collect();
+        let claims: Vec<&Entry> = self.log.of_subject(Kind::PlaceClaim, rid).collect();
         let Some(default) = claims
             .iter()
             .find(|e| matches!(e.record.actor, Actor::Service))
@@ -911,12 +908,15 @@ impl Fold<'_> {
             seqs.push(e.seq);
             ids.insert(e.id.as_str());
         }
+        let mut retracting: Vec<&Entry> = ids
+            .iter()
+            .flat_map(|id| self.log.of_subject(Kind::Retraction, id))
+            .collect();
+        retracting.sort_by_key(|e| e.seq);
         let mut retractions = Vec::new();
-        for e in self.log.of(Kind::Retraction) {
-            if ids.contains(e.subject()) {
-                retractions.push(obj([("seq", n(e.seq)), ("of", s(e.subject()))]));
-                seqs.push(e.seq);
-            }
+        for e in retracting {
+            retractions.push(obj([("seq", n(e.seq)), ("of", s(e.subject()))]));
+            seqs.push(e.seq);
         }
         let read = seqs.into_iter().max().unwrap_or_default();
         let batch = obj([
