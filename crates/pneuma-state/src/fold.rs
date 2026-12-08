@@ -197,18 +197,64 @@ pub(crate) struct Derived {
 pub(crate) type Failure = (StateError, String);
 
 /// The runs the fold has asked for, by their batch's canonical text: a
-/// fold that asks the same of a set twice runs it once.
+/// fold that asks the same of a set twice runs it once. Beside them, what
+/// a fold one item at a time keeps whole between seqs (reading 52): each
+/// write batch's evidence, and each record's place by the items it read.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Runs {
     place: BTreeMap<String, Result<Places, Failure>>,
     evidence: BTreeMap<String, Result<Admissions, Failure>>,
     standing: BTreeMap<String, Result<Decision<Standings>, Failure>>,
+    /// Each write batch with graded records, in batch order, with its
+    /// evidence as last derived.
+    batches: Vec<KeptBatch>,
+    /// Each record's place, with the items its place batch read: the
+    /// record, its claims and their retractions, each by seq and id.
+    placed: BTreeMap<String, (Vec<(u64, String)>, Placed)>,
+    /// The evidence and place batches the last derive built.
+    built: [usize; 2],
+}
+
+/// A write batch's evidence kept whole: the batch, its first and last
+/// seq, its decision if it had a use or copy to decide, and the counted
+/// uses it added. The log only grows, and a refused item's seq is
+/// forgotten as it comes off ([`Runs::forget_from`]), so a batch whose
+/// seqs are as they were holds the same items; its evidence reads only
+/// items up to its last seq, so it is the same evidence.
+#[derive(Clone, Debug)]
+struct KeptBatch {
+    batch: usize,
+    first: u64,
+    last: u64,
+    decided: Option<Admissions>,
+    added: Vec<(String, String)>,
 }
 
 impl Runs {
-    /// The batches whose runs are kept, by set: place, evidence, standing.
+    /// The batches whose runs are kept, by set: place, evidence, standing,
+    /// each with what is kept whole beside its runs.
     pub(crate) fn kept(&self) -> [usize; 3] {
-        [self.place.len(), self.evidence.len(), self.standing.len()]
+        [
+            self.place.len() + self.placed.len(),
+            self.evidence.len() + self.batches.len(),
+            self.standing.len(),
+        ]
+    }
+
+    /// The evidence and place batches the last derive built: a fold one
+    /// item at a time builds at most one of each (T17).
+    pub(crate) fn built(&self) -> [usize; 2] {
+        self.built
+    }
+
+    /// Forgets what is kept whole from items at `seq` or later: a refused
+    /// item's fold may keep its write batch's evidence, or a place that
+    /// read it, before the refusal, and the item comes off the log.
+    pub(crate) fn forget_from(&mut self, seq: u64) {
+        let held = self.batches.partition_point(|k| k.last < seq);
+        self.batches.truncate(held);
+        self.placed
+            .retain(|_, (read, _)| read.iter().all(|(at, _)| *at < seq));
     }
 }
 
@@ -285,6 +331,7 @@ impl Fold<'_> {
     /// or builder that refuses: the evidence runs in batch order, then
     /// each record's place run, then the standing run.
     pub fn derive(&self, runs: &mut Runs) -> Result<Derived, Refusal> {
+        runs.built = [0, 0];
         let head = self.log.head();
         let graded: Vec<&Entry> = self
             .log
@@ -296,12 +343,12 @@ impl Fold<'_> {
         let recs: BTreeMap<String, Rec> =
             graded.iter().map(|e| (e.id.clone(), Rec::of(e))).collect();
         let groups = self.groups(&recs, None);
-        let evidence = self.evidence(&order, &recs, &mut runs.evidence)?;
+        let evidence = self.evidence(&order, &recs, runs)?;
         let links = self.links_in_force();
         let (items, matched) = self.items(&order, &recs, &groups, &evidence, &links);
         let mut places = BTreeMap::new();
         for rid in &order {
-            places.insert(rid.clone(), self.place(rid, &recs[rid], &mut runs.place)?);
+            places.insert(rid.clone(), self.place(rid, &recs[rid], runs)?);
         }
         let mut tallies = BTreeMap::new();
         let mut caps = BTreeMap::new();
@@ -472,45 +519,84 @@ impl Fold<'_> {
         &self,
         order: &[String],
         recs: &BTreeMap<String, Rec>,
-        memo_of: &mut BTreeMap<String, Result<Admissions, Failure>>,
+        runs: &mut Runs,
     ) -> Result<Vec<(usize, u64, Admissions)>, Refusal> {
-        let erased = self.erased();
+        let keep = !self.scratch;
         let mut out = Vec::new();
         let mut counted: Vec<(String, String)> = Vec::new();
+        // The batches kept whole, while each holds the items it held.
+        let mut from = 0;
+        if keep {
+            let mut same = 0;
+            for k in &runs.batches {
+                let held = self
+                    .log
+                    .batches
+                    .get(k.batch)
+                    .is_some_and(|b| (b.first, b.last) == (k.first, k.last));
+                if !held {
+                    break;
+                }
+                if let Some(got) = &k.decided {
+                    out.push((k.batch, k.last, got.clone()));
+                }
+                counted.extend(k.added.iter().cloned());
+                from = k.batch + 1;
+                same += 1;
+            }
+            runs.batches.truncate(same);
+        }
+        let erased = self.erased();
+        let start = order.partition_point(|rid| recs[rid].batch < from);
         let mut owned: BTreeMap<usize, Vec<&String>> = BTreeMap::new();
-        for rid in order {
+        for rid in &order[start..] {
             owned.entry(recs[rid].batch).or_default().push(rid);
         }
         for (b, own) in owned {
+            runs.built[1] += 1;
             let batch = &self.log.batches[b];
-            let Some(value) = self.evidence_batch(b, &own, recs, &counted, &erased)? else {
-                continue;
+            let before = counted.len();
+            let decided = match self.evidence_batch(b, &own, recs, &counted, &erased)? {
+                None => None,
+                Some(value) => {
+                    let period = self.period_at(batch.last);
+                    let shipped = self.shipped;
+                    let order = self.order;
+                    let got = memo(&mut runs.evidence, &value, batch.last, (keep, order), |v| {
+                        let facts = shipped
+                            .evidence_facts(&in_order(order, v))
+                            .map_err(|e| refused("evidence", e))?;
+                        shipped
+                            .admit(&facts, period)
+                            .map(|d| d.value)
+                            .map_err(|e| failed("evidence", e))
+                    })?;
+                    for u in &got.uses {
+                        if u.later_citation.state != Outcome::Admitted {
+                            continue;
+                        }
+                        let Some(session) = recs.get(&u.reply).and_then(|r| r.session.clone())
+                        else {
+                            continue;
+                        };
+                        let entry = (u.record.clone(), session);
+                        if !counted.contains(&entry) {
+                            counted.push(entry);
+                        }
+                    }
+                    out.push((b, batch.last, got.clone()));
+                    Some(got)
+                }
             };
-            let period = self.period_at(batch.last);
-            let shipped = self.shipped;
-            let order = self.order;
-            let got = memo(memo_of, &value, batch.last, (!self.scratch, order), |v| {
-                let facts = shipped
-                    .evidence_facts(&in_order(order, v))
-                    .map_err(|e| refused("evidence", e))?;
-                shipped
-                    .admit(&facts, period)
-                    .map(|d| d.value)
-                    .map_err(|e| failed("evidence", e))
-            })?;
-            for u in &got.uses {
-                if u.later_citation.state != Outcome::Admitted {
-                    continue;
-                }
-                let Some(session) = recs.get(&u.reply).and_then(|r| r.session.clone()) else {
-                    continue;
-                };
-                let entry = (u.record.clone(), session);
-                if !counted.contains(&entry) {
-                    counted.push(entry);
-                }
+            if keep {
+                runs.batches.push(KeptBatch {
+                    batch: b,
+                    first: batch.first,
+                    last: batch.last,
+                    decided,
+                    added: counted[before..].to_vec(),
+                });
             }
-            out.push((b, batch.last, got));
         }
         Ok(out)
     }
@@ -877,12 +963,7 @@ impl Fold<'_> {
 
     /// The place set's decision for one record as of the head, or none
     /// before its stored default is logged.
-    fn place(
-        &self,
-        rid: &str,
-        r: &Rec,
-        memo_of: &mut BTreeMap<String, Result<Places, Failure>>,
-    ) -> Result<Option<Placed>, Refusal> {
+    fn place(&self, rid: &str, r: &Rec, runs: &mut Runs) -> Result<Option<Placed>, Refusal> {
         let claims: Vec<&Entry> = self.log.of_subject(Kind::PlaceClaim, rid).collect();
         let Some(default) = claims
             .iter()
@@ -890,6 +971,35 @@ impl Fold<'_> {
         else {
             return Ok(None);
         };
+        let ids: BTreeSet<&str> = claims
+            .iter()
+            .filter(|e| !matches!(e.record.actor, Actor::Service))
+            .map(|e| e.id.as_str())
+            .collect();
+        let mut retracting: Vec<&Entry> = ids
+            .iter()
+            .flat_map(|id| self.log.of_subject(Kind::Retraction, id))
+            .collect();
+        retracting.sort_by_key(|e| e.seq);
+        // What the batch reads, each item by seq and id: the same items
+        // give the same batch, so a fold one item at a time keeps the place.
+        let keep = !self.scratch;
+        let read_items: Vec<(u64, String)> = std::iter::once((r.seq, rid.to_string()))
+            .chain(
+                claims
+                    .iter()
+                    .chain(&retracting)
+                    .map(|e| (e.seq, e.id.clone())),
+            )
+            .collect();
+        if keep {
+            if let Some((was, placed)) = runs.placed.get(rid) {
+                if *was == read_items {
+                    return Ok(Some(placed.clone()));
+                }
+            }
+        }
+        runs.built[0] += 1;
         let address = texts(default.inline(), "address");
         let [place] = address.as_slice() else {
             return Err(Refusal::at(
@@ -915,7 +1025,6 @@ impl Fold<'_> {
         // names its seq.
         let mut seqs = vec![r.seq, default.seq];
         let mut batch_claims = Vec::new();
-        let mut ids = BTreeSet::new();
         for e in &claims {
             let source = match &e.record.actor {
                 Actor::Service => continue,
@@ -936,13 +1045,7 @@ impl Fold<'_> {
             }
             batch_claims.push(c);
             seqs.push(e.seq);
-            ids.insert(e.id.as_str());
         }
-        let mut retracting: Vec<&Entry> = ids
-            .iter()
-            .flat_map(|id| self.log.of_subject(Kind::Retraction, id))
-            .collect();
-        retracting.sort_by_key(|e| e.seq);
         let mut retractions = Vec::new();
         for e in retracting {
             retractions.push(obj([("seq", n(e.seq)), ("of", s(e.subject()))]));
@@ -959,7 +1062,7 @@ impl Fold<'_> {
         let period = self.period_at(read);
         let shipped = self.shipped;
         let order = self.order;
-        let got = memo(memo_of, &batch, read, (!self.scratch, order), |v| {
+        let got = memo(&mut runs.place, &batch, read, (keep, order), |v| {
             let facts = shipped
                 .place_facts(&in_order(order, v))
                 .map_err(|e| refused("place", e))?;
@@ -975,7 +1078,7 @@ impl Fold<'_> {
                 "the place set placed no record",
             ));
         };
-        Ok(Some(Placed {
+        let placed = Placed {
             place: d.place.clone(),
             also: d.also.clone(),
             source: d.source.clone(),
@@ -984,7 +1087,12 @@ impl Fold<'_> {
                 .iter()
                 .map(|c| (c.claim.clone(), c.state))
                 .collect(),
-        }))
+        };
+        if keep {
+            runs.placed
+                .insert(rid.to_string(), (read_items, placed.clone()));
+        }
+        Ok(Some(placed))
     }
 
     // -- Standing (section 6)
@@ -1270,6 +1378,45 @@ mod tests {
         // A run that does not is taken under every seam.
         let count = |v: &Value| -> Result<usize, Failure> { Ok(canon::canonicalize(v).len()) };
         assert_eq!(every_order(Some(Order::Every), &batch, count), Ok(21));
+    }
+
+    #[test]
+    fn a_refused_item_s_seq_takes_what_was_kept_whole_from_it() {
+        let kept = |batch: usize, first: u64, last: u64| KeptBatch {
+            batch,
+            first,
+            last,
+            decided: None,
+            added: Vec::new(),
+        };
+        let placed = |read: &[u64]| {
+            (
+                read.iter().map(|q| (*q, format!("r{q}"))).collect(),
+                Placed {
+                    place: "b1".to_string(),
+                    also: Vec::new(),
+                    source: "default".to_string(),
+                    claims: Vec::new(),
+                },
+            )
+        };
+        let mut runs = Runs {
+            batches: vec![kept(0, 1, 2), kept(1, 3, 5), kept(2, 6, 6)],
+            ..Runs::default()
+        };
+        runs.placed.insert("a".to_string(), placed(&[1, 4]));
+        runs.placed.insert("b".to_string(), placed(&[2, 5]));
+        runs.placed.insert("c".to_string(), placed(&[3, 6]));
+        // Seq 5 came off: the batch that ends at it and every one after go,
+        // and each place that read it or a later item.
+        runs.forget_from(5);
+        let left: Vec<_> = runs.batches.iter().map(|k| (k.first, k.last)).collect();
+        assert_eq!(left, [(1, 2)]);
+        assert_eq!(runs.placed.keys().collect::<Vec<_>>(), ["a"]);
+        assert_eq!(runs.kept(), [1, 1, 0]);
+        // Past every kept seq, nothing goes.
+        runs.forget_from(7);
+        assert_eq!(runs.kept(), [1, 1, 0]);
     }
 
     #[test]

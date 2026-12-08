@@ -205,8 +205,11 @@ impl State {
     /// in (section 7.4).
     pub(crate) fn fold_item(&mut self, item: &LogItem, own: bool) -> Result<(), Refusal> {
         let (entry, joins) = self.log.read(item, own)?;
+        let seq = entry.seq;
         self.log.push(entry, joins);
         if let Err(refusal) = self.commit() {
+            // What the fold kept whole from the refused item goes with it.
+            self.runs.forget_from(seq);
             self.log.pop(joins);
             return Err(refusal);
         }
@@ -249,6 +252,15 @@ impl State {
         self.runs.kept()
     }
 
+    /// The evidence and place batches the last item's fold built: at most
+    /// one of each in a fold one item at a time, which keeps each write
+    /// batch's evidence and each record's place whole (reading 52). No
+    /// answer reads it; T17 checks it.
+    #[doc(hidden)]
+    pub fn runs_built(&self) -> [usize; 2] {
+        self.runs.built()
+    }
+
     /// Derives the state as of the new head and keeps it with what the
     /// next seq needs, or changes nothing.
     fn commit(&mut self) -> Result<(), Refusal> {
@@ -262,37 +274,59 @@ impl State {
         let d = fold.derive(&mut self.runs)?;
         let head = self.log.head();
         let period = self.head_period().unwrap_or(Period(0));
-        let mut timeline = self.timeline.clone();
+        // The new grades and moves go onto what is kept, and come off again
+        // if a view cannot be built, so a refusal changes nothing.
+        let mut grew = Vec::new();
         for rid in &d.order {
             let grade = d.finals[rid].graded.grade;
-            let line = timeline.entry(rid.clone()).or_default();
+            let line = self.timeline.entry(rid.clone()).or_default();
             if line.last().is_none_or(|(_, g)| *g != grade) {
                 line.push((period, grade));
+                grew.push(rid);
             }
         }
-        let mut moves = self.moves.clone();
+        let moved = self.moves.len();
         if let Some(before) = &self.derived {
             for rid in &d.order {
                 let old = before.places.get(rid).and_then(Option::as_ref);
                 let new = d.places.get(rid).and_then(Option::as_ref);
                 if let (Some(old), Some(new)) = (old, new) {
                     if old.place != new.place {
-                        moves.push((rid.clone(), head));
+                        self.moves.push((rid.clone(), head));
                     }
                 }
             }
         }
+        // Each record's confirmed partners, from one pass over the links.
+        let mut partners: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        for ((a, b), _) in d.links.iter().filter(|(_, l)| l.state == "confirmed") {
+            partners.entry(a.as_str()).or_default().push(b.clone());
+            if a != b {
+                partners.entry(b.as_str()).or_default().push(a.clone());
+            }
+        }
         let mut views = Vec::with_capacity(d.order.len());
         for rid in &d.order {
-            views.push(
-                view(self.shipped, &d, &timeline, rid, period).map_err(|code| {
-                    Refusal::at(
+            let links = partners.get(rid.as_str()).cloned().unwrap_or_default();
+            match view(self.shipped, &d, &self.timeline, rid, period, links) {
+                Ok(v) => views.push(v),
+                Err(code) => {
+                    for rid in grew {
+                        if let Some(line) = self.timeline.get_mut(rid) {
+                            line.pop();
+                            if line.is_empty() {
+                                self.timeline.remove(rid);
+                            }
+                        }
+                    }
+                    self.moves.truncate(moved);
+                    return Err(Refusal::at(
                         StateError::RunFailed,
                         head,
                         format!("{rid}'s history: {code}"),
-                    )
-                })?,
-            );
+                    ));
+                }
+            }
         }
         self.index = d
             .order
@@ -301,8 +335,6 @@ impl State {
             .map(|(i, rid)| (rid.clone(), i))
             .collect();
         self.views = views;
-        self.timeline = timeline;
-        self.moves = moves;
         self.derived = Some(d);
         Ok(())
     }
@@ -334,13 +366,15 @@ fn history(written: Period, line: &[(Period, Grade)]) -> Result<History, &'stati
     History::new(written.0, spans).map_err(|e| e.code())
 }
 
-/// A record's view as of the head, in period `now`.
+/// A record's view as of the head, in period `now`, with the other record
+/// of each confirmed pair it is in.
 fn view(
     shipped: &Shipped,
     d: &Derived,
     timeline: &BTreeMap<String, Vec<(Period, Grade)>>,
     rid: &str,
     now: Period,
+    mut links: Vec<String>,
 ) -> Result<RecordView, &'static str> {
     let r = &d.recs[rid];
     let f = &d.finals[rid];
@@ -352,20 +386,6 @@ fn view(
     let t = ticks(&h, now.0, w).map_err(|e| e.code())?;
     let state = recall_state(f.graded.grade, now.0 - r.written.0, t, w).map_err(|e| e.code())?;
     let placed = d.places.get(rid).and_then(Option::as_ref);
-    let mut links: Vec<String> = d
-        .links
-        .iter()
-        .filter(|(_, l)| l.state == "confirmed")
-        .filter_map(|((a, b), _)| {
-            if a == rid {
-                Some(b.clone())
-            } else if b == rid {
-                Some(a.clone())
-            } else {
-                None
-            }
-        })
-        .collect();
     links.sort();
     Ok(RecordView {
         record: rid.to_string(),

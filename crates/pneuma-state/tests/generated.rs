@@ -118,7 +118,8 @@ proptest! {
 
     /// The next item with a generated change is folded or refused as the
     /// scratch fold folds or refuses it, and a refusal leaves the fold as
-    /// it was.
+    /// it was, and then takes the item the log holds there as the scratch
+    /// fold does.
     #[test]
     fn t26_a_changed_item_is_taken_or_refused_alike(
         which in 0usize..64,
@@ -140,6 +141,13 @@ proptest! {
         prop_assert!(fold == scratch);
         if got.is_err() {
             prop_assert!(fold == before);
+            // What the refused item left kept is not read for the item the
+            // log holds at its seq: the fold takes it as the scratch fold
+            // does (reading 52).
+            let got = fold.apply(&items[n]);
+            let want = scratch.apply(&items[n]);
+            prop_assert_eq!(got.err().map(|r| r.error), want.err().map(|r| r.error));
+            prop_assert!(fold == scratch);
         }
     }
 }

@@ -81,9 +81,16 @@ fn incremental_equals_scratch(name: &str, items: &[LogItem]) -> [usize; 3] {
     let log = fact_log(items);
     let mut fold = State::new(sh);
     let mut scratch = State::scratch(sh);
+    let mut built = [0; 2];
     for (i, item) in items.iter().enumerate() {
         let here = format!("{name} seq {}", item.seq.0);
         fold.apply(item).unwrap();
+        // The fold one item at a time keeps each write batch's evidence and
+        // each record's place whole, so an item builds at most one evidence
+        // batch, its own write batch's, and one place batch, of the record
+        // it names (reading 52).
+        let now = fold.runs_built();
+        assert!(now.iter().all(|&b| b <= 1), "{here}: {now:?}");
         let due_here = bytes(&due(&fold));
         // The same item again is refused and changes nothing.
         assert_eq!(
@@ -92,6 +99,9 @@ fn incremental_equals_scratch(name: &str, items: &[LogItem]) -> [usize; 3] {
             "{here}"
         );
         scratch.apply(item).unwrap();
+        for (b, (f, s)) in built.iter_mut().zip(now.iter().zip(scratch.runs_built())) {
+            *b += s - f;
+        }
         assert!(fold == scratch, "{here}");
         assert_eq!(due_here, bytes(&due(&scratch)), "{here}");
         if i + 1 == items.len() / 2 || i + 1 == items.len() {
@@ -99,6 +109,11 @@ fn incremental_equals_scratch(name: &str, items: &[LogItem]) -> [usize; 3] {
         }
     }
     assert_eq!(scratch.runs_kept(), [0, 0, 0], "{name}");
+    // The scratch fold builds every batch at every seq, so a log with more
+    // than one record placed or one write batch with evidence builds more.
+    if items.len() > 20 {
+        assert!(built.iter().all(|&b| b > 0), "{name}: {built:?}");
+    }
     fold.runs_kept()
 }
 
@@ -143,6 +158,65 @@ fn t17_a_refused_item_leaves_the_fold_of_the_log_without_it() {
         assert!(fold.apply(last).is_err(), "{name}");
         let without = State::as_of(&fact_log(before), fold.head(), sh).unwrap();
         assert!(fold == without, "{name}");
+    }
+}
+
+#[test]
+fn t17_a_refused_item_s_batch_is_not_kept_for_the_item_logged_at_its_seq() {
+    let sh = shipped();
+    let items = log(&common::session("H2-design-example"));
+    // Seqs 20 to 25 are one write batch: at 23 the check that the turn at
+    // seq 21 quotes the turn at seq 9, whose stored default is at 11, and
+    // at 24 the check that the quote is verified, which the quote's
+    // evidence reads.
+    let at = 23;
+    assert_eq!(items[at].seq, Seq(24));
+    assert_eq!(items[at].received_at, items[19].received_at);
+    assert_eq!(items[at].record.kind, Kind::Check);
+    assert_eq!(items[10].record.subject.key, items[8].id.to_string());
+    // A model's claim for the turn at seq 9 that names no place, in the
+    // same write batch: its evidence is run, then the place set's builder
+    // refuses the claim.
+    let claim = common::record(&serde_json::json!({
+        "kind": "place-claim",
+        "subject": {"type": "record", "key": items[8].id.to_string()},
+        "actor": {
+            "kind": "agent",
+            "id": format!("agent:{}", "5e".repeat(16)),
+            "on_behalf_of": format!("human:{}", "7a".repeat(16)),
+        },
+        "at": "2026-12-05T09:00:08.000Z",
+        "prev": [],
+        "content": {"inline": {"address": [], "also": []}},
+        "data": {},
+    }));
+    let (id, _) = seal(&claim).unwrap();
+    let refused = LogItem {
+        seq: Seq(24),
+        received_at: items[at].received_at,
+        id,
+        record: claim,
+    };
+    let mut fold = State::new(sh);
+    let mut scratch = State::scratch(sh);
+    for item in &items[..at] {
+        fold.apply(item).unwrap();
+        scratch.apply(item).unwrap();
+    }
+    let before = fold.clone();
+    assert_eq!(
+        fold.apply(&refused).map_err(|r| r.error),
+        Err(StateError::RefusedBatch)
+    );
+    assert!(fold == before);
+    // The check at seq 24 joins the same write batch, at the same seqs as
+    // the refused claim: the batch's evidence kept from the refused fold
+    // is not read for it (reading 52).
+    for item in &items[at..] {
+        let here = format!("seq {}", item.seq.0);
+        fold.apply(item).unwrap();
+        scratch.apply(item).unwrap();
+        assert!(fold == scratch, "{here}");
     }
 }
 
