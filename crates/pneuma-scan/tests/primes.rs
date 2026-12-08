@@ -82,6 +82,12 @@ fn s47_a_json_table_of_words_and_primes_fails() {
             "[\n{\"name\": \"north\", \"code\": 2, \"parts\": {\"left\": 3, \"right\": 5, \"top\": 7}},\n{\"name\": \"south\", \"code\": 3, \"parts\": {}},\n{\"name\": \"east\", \"code\": 5, \"parts\": {}}\n]",
             &[1, 2],
         ),
+        // Two tables past the first line: each is found at its own line.
+        (
+            "a.json",
+            "{\n\"ab\": {\"north\": 2, \"south\": 3, \"east\": 5},\n\"cd\": 1,\n\"ef\": {\"north\": 7, \"south\": 11, \"east\": 13}\n}\n",
+            &[2, 4],
+        ),
     ]);
 }
 
