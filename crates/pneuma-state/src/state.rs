@@ -233,6 +233,14 @@ impl State {
         self.derived.as_ref().map_or(&[], |d| d.made.as_slice())
     }
 
+    /// The batches whose runs the fold keeps, by set (place, evidence,
+    /// standing): none in a scratch fold. No answer reads it; T17 checks
+    /// that the scratch fold keeps none (reading 39).
+    #[doc(hidden)]
+    pub fn runs_kept(&self) -> [usize; 3] {
+        self.runs.kept()
+    }
+
     /// Derives the state as of the new head and keeps it with what the
     /// next seq needs, or changes nothing.
     fn commit(&mut self) -> Result<(), Refusal> {

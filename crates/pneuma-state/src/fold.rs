@@ -205,6 +205,13 @@ pub(crate) struct Runs {
     standing: BTreeMap<String, Result<Decision<Standings>, Failure>>,
 }
 
+impl Runs {
+    /// The batches whose runs are kept, by set: place, evidence, standing.
+    pub(crate) fn kept(&self) -> [usize; 3] {
+        [self.place.len(), self.evidence.len(), self.standing.len()]
+    }
+}
+
 /// One set's run over one batch, kept by the batch's text in log order:
 /// from the memo or run now, or, with `keep` off, run now and kept for no
 /// one, as the scratch fold runs every batch. A batch the builder refuses

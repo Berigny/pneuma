@@ -74,7 +74,9 @@ fn inline(r: &Record) -> Option<&pneuma_profile::Data> {
 /// the item again, equals the scratch fold, which derives each seq from
 /// the log alone and keeps no run, and both list the same due events,
 /// byte for byte; at the halfway seq and the last, it equals `as_of` too.
-fn incremental_equals_scratch(name: &str, items: &[LogItem]) {
+/// Gives the batches whose runs the fold keeps, by set; the scratch fold
+/// keeps none.
+fn incremental_equals_scratch(name: &str, items: &[LogItem]) -> [usize; 3] {
     let sh = shipped();
     let log = fact_log(items);
     let mut fold = State::new(sh);
@@ -96,15 +98,23 @@ fn incremental_equals_scratch(name: &str, items: &[LogItem]) {
             assert!(fold == State::as_of(&log, item.seq, sh).unwrap(), "{here}");
         }
     }
+    assert_eq!(scratch.runs_kept(), [0, 0, 0], "{name}");
+    fold.runs_kept()
 }
 
 #[test]
 fn t17_incremental_equals_scratch_at_every_seq_of_every_session() {
     let all = cases("sessions.json");
     assert!(all.len() >= 25);
+    let mut kept = [0; 3];
     for case in &all {
-        incremental_equals_scratch(name(case), &log(case));
+        let got = incremental_equals_scratch(name(case), &log(case));
+        for (k, g) in kept.iter_mut().zip(got) {
+            *k += g;
+        }
     }
+    // The fold keeps the runs of each set, place, evidence and standing.
+    assert!(kept.iter().all(|&k| k > 0), "{kept:?}");
 }
 
 #[test]
