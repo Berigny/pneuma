@@ -196,7 +196,15 @@ impl State {
     /// Folds the next item in seq order. A refused item leaves the fold as
     /// it was (section 3).
     pub fn apply(&mut self, item: &LogItem) -> Result<(), Refusal> {
-        let (entry, joins) = self.log.read(item)?;
+        self.fold_item(item, false)
+    }
+
+    /// Folds the next item, which opens a write batch whatever its
+    /// `received_at` when `own`: only a relink's recount asks for it, to
+    /// fold the events due at the head in the write batch they are written
+    /// in (section 7.4).
+    pub(crate) fn fold_item(&mut self, item: &LogItem, own: bool) -> Result<(), Refusal> {
+        let (entry, joins) = self.log.read(item, own)?;
         self.log.push(entry, joins);
         if let Err(refusal) = self.commit() {
             self.log.pop(joins);

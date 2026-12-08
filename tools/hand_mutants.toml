@@ -1220,8 +1220,8 @@ test = { package = "pneuma-state", target = "vectors", name = "every_scripted_se
 [[mutant]]
 name = "state: an age event's stamp names the engine"
 file = "crates/pneuma-state/src/due.rs"
-old = "self.stamp(&[Set::Decay], false, Vec::new())"
-new = "self.stamp(&[Set::Decay], true, Vec::new())"
+old = "self.stamp(read, &[Set::Decay], false, Vec::new())"
+new = "self.stamp(read, &[Set::Decay], true, Vec::new())"
 test = { package = "pneuma-state", target = "vectors", name = "every_scripted_session_folds_to_its_steps" }
 
 [[mutant]]

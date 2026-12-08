@@ -5,15 +5,15 @@ The contract is the source; tools/ref/state.py is its reference in Python,
 standard library only. Each vector is a log, written here as the app's one
 writer would write it: capture batches, the person's and a model's acts,
 and after each batch the events the fold lists as due, in a write batch of
-their own with any that their own link events make due, until none is
-due. Before anything is written this script asserts, for
-every scripted session, the counts, grades, places, standing and due events
-the contract's table names at the seqs it names; for every log, scripted or
-seeded at random, at every seq: that each view's grades follow from its
-counts and standing, its counts from its items, that every due event passes
-the profile check and reads at the head, that writing the due events leaves
-none due, and that a fold from scratch at the last seq equals the fold one
-item at a time; and that every refusal of the contract's table is some
+their own, after which none is due. Before anything is written this script
+asserts, for every scripted session, the counts, grades, places, standing
+and due events the contract's table names at the seqs it names; for every
+log, scripted or seeded at random, at every seq: that each view's grades
+follow from its counts and standing, its counts from its items, that every
+due event passes the profile check and reads at the head, that writing the
+due events leaves none due, that no written event reads inside its own
+write batch, and that a fold from scratch at the last seq equals the fold
+one item at a time; and that every refusal of the contract's table is some
 case's, and leaves the fold as it was.
 
     python3 tools/make_state_vectors.py           write the files
@@ -163,24 +163,20 @@ class Log:
                            "due": state.seal_all(due)})
 
     def settle(self):
-        """Write the due events in one write batch of their own: those due
-        after the batch, then those due once they are folded, which only a
-        link event of the batch's own makes, each read at the item before
-        it, until none is due. A relink and its recount are one batch
-        (question 19's default; reading 40)."""
+        """Write the due events in one write batch of their own, a relink's
+        recount among them (question 19's default; reading 40), and check
+        that a second due_events then lists nothing (foundation 5.5)."""
         names = []
-        for n in range(4):
-            due = self.state.due_events(self.state.head_period())
-            if not due:
-                self.written.append(names)
-                return
-            if n == 0:
-                self.secs += 1
-            for e in due:
-                inline = e["content"]["inline"]
-                names.append((self.label(e["subject"]["key"]), inline.get("event") or inline["state"]))
-                self.append(None, e)
-        raise Failed(f"{self.name}: due events still due after four batches")
+        due = self.state.due_events(self.state.head_period())
+        if due:
+            self.secs += 1
+        for e in due:
+            inline = e["content"]["inline"]
+            names.append((self.label(e["subject"]["key"]), inline.get("event") or inline["state"]))
+            self.append(None, e)
+        require(not self.state.due_events(self.state.head_period()),
+                f"{self.name}: events still due after the batch of due events")
+        self.written.append(names)
 
     def label(self, rid):
         for k, v in self.ids.items():
@@ -426,6 +422,14 @@ class Log:
         final = {"records": [st.record(r) for r in st.records()], "made": st.made(),
                  "due": state.seal_all(st.due_events(st.head_period()))}
         require(not final["due"], f"{self.name}: events still due at the end")
+        # The writer cannot know a batch's received_at before it is
+        # committed, so each event written reads before its own batch.
+        first = {}
+        for item in self.items:
+            first.setdefault(item["received_at"], int(item["seq"]))
+            read = item["record"]["data"].get("read") if item["record"]["kind"] in ("grade", "link") else None
+            require(read is None or int(read) < first[item["received_at"]],
+                    f"{self.name}: seq {item['seq']} reads inside its own write batch")
         scratch = state.State.as_of(self.items, st.head, st.shipped)
         require([scratch.record(r) for r in scratch.records()] == final["records"] and scratch.made() == final["made"],
                 f"{self.name}: a fold from scratch differs from the fold one item at a time")

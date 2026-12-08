@@ -169,9 +169,10 @@ fn t17_folds_differ_by_their_items_and_seams() {
 
 // --- T18: a second due_events is empty
 
-/// The seqs, by log, where the events written at a seq leave more due:
-/// a link event of the first batch that regrades its pair.
-const SECOND_BATCH: [(&str, u64); 3] = [
+/// The seqs, by log, whose due events hold a relink's recount: a lineage
+/// event, after the link events, of a record a link event of the same
+/// list regrades, read at the head as the rest (reading 40).
+const RECOUNTS: [(&str, u64); 3] = [
     ("H26-link-retired", 20),
     ("H27-joint-use", 13),
     ("H46-self-attach", 14),
@@ -181,7 +182,7 @@ const SECOND_BATCH: [(&str, u64); 3] = [
 fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
     let sh = shipped();
     let mut seqs = 0;
-    let mut second_batches = Vec::new();
+    let mut recounts = Vec::new();
     for (name, items) in every_log() {
         let mut fold = State::new(sh);
         for item in &items {
@@ -195,6 +196,31 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
             }
             seqs += 1;
             let here = format!("{name} seq {}", item.seq.0);
+            // Every event reads at the head, the recount too.
+            for e in &first {
+                let stamp = pneuma_profile::RunStamp::from_data(&e.data).unwrap();
+                assert_eq!((stamp.read, stamp.period), (fold.head(), now), "{here}");
+            }
+            if let Some(i) = first.iter().position(|e| e.kind == Kind::Link) {
+                let linked: BTreeSet<&str> = first
+                    .iter()
+                    .filter(|e| e.kind == Kind::Link)
+                    .flat_map(|e| e.subject.key.split(','))
+                    .collect();
+                let after = &first[i..];
+                let recount: Vec<&Record> =
+                    after.iter().filter(|e| e.kind == Kind::Grade).collect();
+                for e in &recount {
+                    assert!(linked.contains(e.subject.key.as_str()), "{here}");
+                    let event = inline(e)
+                        .and_then(|d| d.get("event"))
+                        .and_then(|d| d.as_text());
+                    assert!(event.is_some(), "{here}");
+                }
+                if !recount.is_empty() {
+                    recounts.push((name.clone(), item.seq.0));
+                }
+            }
             let mut pass = fold.clone();
             let at = later(item.received_at);
             let written = write(&mut pass, &first, at);
@@ -209,42 +235,17 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
                 let refusal = pass.clone().apply(&again).unwrap_err();
                 assert_eq!(refusal.error, StateError::BadRecord, "{here}");
             }
-            let second = due(&pass);
-            if second.is_empty() {
-                continue;
-            }
-            // None of the first is due again; what is due is the lineage
-            // event of a record of a pair the first batch's link events
-            // named, which the link regraded.
-            let linked: BTreeSet<&str> = first
-                .iter()
-                .filter(|e| e.kind == Kind::Link)
-                .flat_map(|e| e.subject.key.split(','))
-                .collect();
-            for e in &second {
-                assert!(
-                    !first.iter().any(|f| f.kind == e.kind
-                        && f.subject == e.subject
-                        && inline(f) == inline(e)),
-                    "{here}: due again"
-                );
-                assert_eq!(e.kind, Kind::Grade, "{here}");
-                assert!(linked.contains(e.subject.key.as_str()), "{here}");
-            }
-            // Written in the same write batch, as the writer writes a relink
-            // and its recount, they leave none due.
-            write(&mut pass, &second, at);
-            assert_eq!(pass.head_period(), Some(now), "{here}: one period");
-            assert!(due(&pass).is_empty(), "{here}: due after the recount");
-            second_batches.push((name.clone(), item.seq.0));
+            // Once written, in one write batch, nothing is due: not the
+            // first list again, nor a recount its own link events make.
+            assert!(due(&pass).is_empty(), "{here}: due after the list");
         }
     }
     assert_eq!(seqs, 1325);
-    let want: Vec<(String, u64)> = SECOND_BATCH
+    let want: Vec<(String, u64)> = RECOUNTS
         .iter()
         .map(|(n, s)| ((*n).to_string(), *s))
         .collect();
-    assert_eq!(second_batches, want);
+    assert_eq!(recounts, want);
 }
 
 #[test]

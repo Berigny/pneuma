@@ -64785,7 +64785,7 @@
           {
             "seq": "22",
             "received_at": "2026-12-05T09:00:11.000Z",
-            "id": "sha256:239a6fa6efb3c9232e3f96f440a8630a70b9871cff085b0f1baa772ab91e6d5a",
+            "id": "sha256:8109aa501b82f860db2e07cefe1b941951ae4d712f1076c30ba121b146270d83",
             "record": {
               "kind": "grade",
               "subject": {
@@ -64796,7 +64796,7 @@
                 "kind": "service",
                 "id": "service:pneuma-ingester"
               },
-              "at": "2026-12-05T09:00:11.000Z",
+              "at": "2026-12-05T09:00:10.000Z",
               "prev": [
                 "sha256:acb0cd37c8e51917120ea9b3cb85fb571092e3acc38249f452c5385104d981ad"
               ],
@@ -64817,7 +64817,7 @@
                 }
               },
               "data": {
-                "read": "21",
+                "read": "20",
                 "period": "5198",
                 "rules": [
                   {
@@ -65758,7 +65758,8 @@
             ],
             "made": [],
             "due": [
-              "sha256:580741d48ab2dd4b2c77ebc7a042d23291247634a1c3528d604808f327383652"
+              "sha256:580741d48ab2dd4b2c77ebc7a042d23291247634a1c3528d604808f327383652",
+              "sha256:8109aa501b82f860db2e07cefe1b941951ae4d712f1076c30ba121b146270d83"
             ]
           },
           {
@@ -66715,7 +66716,7 @@
           {
             "seq": "15",
             "received_at": "2026-12-05T09:00:08.000Z",
-            "id": "sha256:31464700878bf783a1a49819ea80081c6d2d12284d0eac6b69887d328af34524",
+            "id": "sha256:db210210e34f89cdecb46c85c9b2dd611761c7507b7979747088dc3559eb5382",
             "record": {
               "kind": "grade",
               "subject": {
@@ -66726,7 +66727,7 @@
                 "kind": "service",
                 "id": "service:pneuma-ingester"
               },
-              "at": "2026-12-05T09:00:08.000Z",
+              "at": "2026-12-05T09:00:07.000Z",
               "prev": [
                 "sha256:abb5f1fd314acc0b0eba2eee3b72cf7361d268c529eb01bab49f677d0a9639de"
               ],
@@ -66747,7 +66748,7 @@
                 }
               },
               "data": {
-                "read": "14",
+                "read": "13",
                 "period": "5198",
                 "rules": [
                   {
@@ -66778,7 +66779,7 @@
           {
             "seq": "16",
             "received_at": "2026-12-05T09:00:08.000Z",
-            "id": "sha256:1e862b04369f1a18a598f658b83b50e8d7b3c0b28b8615f84a5bf2cc06d127de",
+            "id": "sha256:59393e680d0abaf089656f80e5d1bc1789056d295485274abebfc7bd6618bfef",
             "record": {
               "kind": "grade",
               "subject": {
@@ -66789,7 +66790,7 @@
                 "kind": "service",
                 "id": "service:pneuma-ingester"
               },
-              "at": "2026-12-05T09:00:08.000Z",
+              "at": "2026-12-05T09:00:07.000Z",
               "prev": [
                 "sha256:6ed870a370768b8948a0e22a553910864e1ca6998792b6ff57a02d8ab8450486"
               ],
@@ -66810,7 +66811,7 @@
                 }
               },
               "data": {
-                "read": "14",
+                "read": "13",
                 "period": "5198",
                 "rules": [
                   {
@@ -67392,7 +67393,9 @@
             "records": [],
             "made": [],
             "due": [
-              "sha256:95dfcba46b30796308a15b294eeac26609ef124fe501fdca9203576e2a68d7ee"
+              "sha256:95dfcba46b30796308a15b294eeac26609ef124fe501fdca9203576e2a68d7ee",
+              "sha256:db210210e34f89cdecb46c85c9b2dd611761c7507b7979747088dc3559eb5382",
+              "sha256:59393e680d0abaf089656f80e5d1bc1789056d295485274abebfc7bd6618bfef"
             ]
           },
           {
@@ -99461,7 +99464,7 @@
           {
             "seq": "16",
             "received_at": "2026-12-05T09:00:09.000Z",
-            "id": "sha256:663625839ec2daccddea25a9c4322ad15734199295dc60782fdb0734374dd003",
+            "id": "sha256:b390ae07c3f78bc01578b33b193c20d8f15e693c33f5f30b3b356634fcb79427",
             "record": {
               "kind": "grade",
               "subject": {
@@ -99472,7 +99475,7 @@
                 "kind": "service",
                 "id": "service:pneuma-ingester"
               },
-              "at": "2026-12-05T09:00:09.000Z",
+              "at": "2026-12-05T09:00:08.000Z",
               "prev": [
                 "sha256:329c3b2fc52d39f522d9b801499c6f050a236d8a212b000efe28fcbadb5c0786"
               ],
@@ -99493,7 +99496,7 @@
                 }
               },
               "data": {
-                "read": "15",
+                "read": "14",
                 "period": "5198",
                 "rules": [
                   {
@@ -99524,7 +99527,7 @@
           {
             "seq": "17",
             "received_at": "2026-12-05T09:00:09.000Z",
-            "id": "sha256:b21f9eb60eef93a53f7b92c80fa413a79346f2b2d778af17feb6fc60b798b82e",
+            "id": "sha256:135bc2a5ccd8590b2c4385075981f9d490e31f46166a41fe48945b0aeeb7c7ab",
             "record": {
               "kind": "grade",
               "subject": {
@@ -99535,7 +99538,7 @@
                 "kind": "service",
                 "id": "service:pneuma-ingester"
               },
-              "at": "2026-12-05T09:00:09.000Z",
+              "at": "2026-12-05T09:00:08.000Z",
               "prev": [
                 "sha256:d22f159dbfa187dc360f06276c9cd0cea4d492f085d12eef71fded4896d7684e"
               ],
@@ -99556,7 +99559,7 @@
                 }
               },
               "data": {
-                "read": "15",
+                "read": "14",
                 "period": "5198",
                 "rules": [
                   {
@@ -100145,7 +100148,9 @@
             ],
             "made": [],
             "due": [
-              "sha256:1cb8ffc122afd0611deb7430d49965b572f3d9e5c4abed48fddfb346f59e85b4"
+              "sha256:1cb8ffc122afd0611deb7430d49965b572f3d9e5c4abed48fddfb346f59e85b4",
+              "sha256:b390ae07c3f78bc01578b33b193c20d8f15e693c33f5f30b3b356634fcb79427",
+              "sha256:135bc2a5ccd8590b2c4385075981f9d490e31f46166a41fe48945b0aeeb7c7ab"
             ]
           },
           {

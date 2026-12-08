@@ -227,8 +227,9 @@ impl Log {
     }
 
     /// The item, checked in section 3.1's order, with whether it joins the
-    /// write batch of the item before it. Changes nothing.
-    pub fn read(&self, item: &LogItem) -> Result<(Entry, bool), Refusal> {
+    /// write batch of the item before it, which it never does when `own`.
+    /// Changes nothing.
+    pub fn read(&self, item: &LogItem, own: bool) -> Result<(Entry, bool), Refusal> {
         let seq = item.seq.0;
         let next = self.head() + 1;
         if seq != next {
@@ -296,10 +297,11 @@ impl Log {
                 ),
             ));
         }
-        let joins = self
-            .batches
-            .last()
-            .is_some_and(|b| instant(b.received) == instant(item.received_at));
+        let joins = !own
+            && self
+                .batches
+                .last()
+                .is_some_and(|b| instant(b.received) == instant(item.received_at));
         let batch = if joins {
             self.batches.len() - 1
         } else {

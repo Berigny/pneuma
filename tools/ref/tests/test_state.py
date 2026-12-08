@@ -55,6 +55,19 @@ class DueTest(unittest.TestCase):
         self.assertEqual(profile.check(profile.to_object(e)), [])
         self.assertNotEqual(L.items[read - 1]["received_at"], events[0]["received_at"])
 
+    def test_a_relink_and_its_recount_are_one_list_read_at_the_head(self):
+        L = logged(gen.h26_link_retired)
+        batch = [i for i in L.items if i["received_at"] == L.items[-1]["received_at"]]
+        got = [(i["record"]["kind"], i["record"]["content"]["inline"].get("event")) for i in batch]
+        self.assertEqual(got, [("link", None), ("grade", "demoted")])
+        first = int(batch[0]["seq"])
+        # Both read at the seq before the batch, so neither reads inside its
+        # own write batch, and both were the one list due there.
+        self.assertEqual({i["record"]["data"]["read"] for i in batch}, {str(first - 1)})
+        before = state.State.as_of(L.items, first - 1, L.state.shipped)
+        self.assertEqual(state.seal_all(before.due_events(before.head_period())), [i["id"] for i in batch])
+        self.assertEqual(L.state.due_events(L.state.head_period()), [])
+
     def test_another_period_is_refused(self):
         L = logged(gen.h1_spine)
         with self.assertRaises(state.StateError) as got:

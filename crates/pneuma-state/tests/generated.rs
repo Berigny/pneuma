@@ -1,7 +1,8 @@
 //! Properties over generated inputs (contract, section 12.4, T26): a
-//! vector log cut at a generated seq and folded under a generated seed,
-//! and the next item with a generated change, which the fold takes or
-//! refuses as its scratch fold does, a refusal changing nothing.
+//! vector log cut at a generated seq and folded under a generated seed;
+//! the events due there, which once written leave none due; and the next
+//! item with a generated change, which the fold takes or refuses as its
+//! scratch fold does, a refusal changing nothing.
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -88,6 +89,31 @@ proptest! {
         prop_assert_eq!(arranged.made(), fold.made());
         let now = fold.head_period().unwrap();
         prop_assert_eq!(arranged.due_events(now).unwrap(), fold.due_events(now).unwrap());
+    }
+
+    /// At a generated seq of any vector log, the events due, written in one
+    /// write batch a generated number of seconds later in the same period,
+    /// leave none due: a second `due_events` is empty (reading 40).
+    #[test]
+    fn t26_any_cut_s_due_events_once_written_leave_none_due(
+        which in 0usize..64,
+        cut in 0usize..400,
+        secs in 0i64..60,
+    ) {
+        let sh = shipped();
+        let (items, n) = pick(which, cut);
+        let mut fold = folded(State::new(sh), items, n);
+        let now = fold.head_period().unwrap();
+        let first = fold.due_events(now).unwrap();
+        let last = items[n - 1].received_at;
+        let at = Timestamp { secs: last.secs + secs, nanos: last.nanos };
+        for e in &first {
+            let (id, _) = seal(e).unwrap();
+            let item = LogItem { seq: Seq(fold.head().0 + 1), received_at: at, id, record: e.clone() };
+            fold.apply(&item).unwrap();
+        }
+        prop_assume!(fold.head_period() == Some(now));
+        prop_assert!(fold.due_events(now).unwrap().is_empty());
     }
 
     /// The next item with a generated change is folded or refused as the

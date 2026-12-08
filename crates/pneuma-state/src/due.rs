@@ -1,7 +1,8 @@
 //! The events due as of the head (contract, section 7): each graded
 //! record's lineage and age events, in log order of the record, then the
-//! link events, by pair. Each is a record the service writes, read at the
-//! head, with its `prev` and its deterministic `at`.
+//! link events, by pair, then the events those link events make due once
+//! logged, a relink's recount. Each is a record the service writes, read at
+//! the head, with its `prev` and its deterministic `at`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,8 +11,8 @@ use evidence_core::time;
 use pneuma_decide::{Admission, How, LinkState, Outcome};
 use pneuma_grade::{product, Grade, Graded, RecallState};
 use pneuma_profile::{
-    deterministic_at, parse_decimal, seal, Actor, Conclusion, Content, Data, Kind, Period, Record,
-    RecordId, RuleSetRef, RunStamp, Subject, SubjectType, Timestamp,
+    deterministic_at, parse_decimal, seal, Actor, Conclusion, Content, Data, Kind, LogItem, Period,
+    Record, RecordId, RuleSetRef, RunStamp, Seq, Subject, SubjectType, Timestamp,
 };
 
 use crate::error::{Refusal, StateError};
@@ -51,6 +52,15 @@ enum Set {
     Decay,
 }
 
+/// The log item every event of one `due_events` call reads at: the head
+/// before the call, its seq, its `received_at` and that time's period.
+#[derive(Clone, Copy)]
+struct Read {
+    seq: u64,
+    time: Timestamp,
+    period: Period,
+}
+
 /// An event's prev: the id and `at` of its subject's latest event in its
 /// lane.
 struct Prev {
@@ -67,9 +77,12 @@ fn failed(head: u64, detail: impl Into<String>) -> Refusal {
 impl State {
     /// The events due as of the head, read at the head in period `now`,
     /// which must be the period of the head's `received_at`
-    /// (section 7.1); any other, or an empty fold, is `bad-period`.
+    /// (section 7.1); any other, or an empty fold, is `bad-period`. A list
+    /// that holds a link event is followed by the events it makes due once
+    /// logged, each read at the head too, so that the list written in one
+    /// write batch leaves none due (section 7.4).
     pub fn due_events(&self, now: Period) -> Result<Vec<Record>, Refusal> {
-        let (Some(head), Some(d)) = (self.log.entries.last(), self.derived.as_ref()) else {
+        let Some(head) = self.log.entries.last() else {
             return Err(Refusal {
                 error: StateError::BadPeriod,
                 seq: None,
@@ -84,16 +97,79 @@ impl State {
                 format!("the head's period is {}", period.0),
             ));
         }
-        let mut out = Vec::new();
-        for v in self.records() {
-            self.grade_events(d, v, period, &mut out)?;
+        let read = Read {
+            seq: head.seq,
+            time: head.time,
+            period,
+        };
+        let mut out = self.due_at(&read)?;
+        // A list that holds a link event is folded over a copy of the fold,
+        // in the write batch the writer writes the list in, here at the
+        // head's time, and what is due then is listed too, still read at the
+        // head. A link event takes its pair out of those a links run
+        // decides, so this ends.
+        let mut from = 0;
+        let mut fold: Option<State> = None;
+        while out[from..].iter().any(|e| e.kind == Kind::Link) {
+            let base = fold.as_ref().unwrap_or(self);
+            let next = base.written(&out[from..], &read, fold.is_none())?;
+            from = out.len();
+            out.extend(next.due_at(&read)?);
+            fold = Some(next);
         }
-        self.link_events(d, &mut out)?;
         Ok(out)
     }
 
-    /// The run stamp of an event read at the head.
-    fn stamp(&self, sets: &[Set], engine: bool, conclusions: Vec<Conclusion>) -> RunStamp {
+    /// The events due as of this fold's head, each read at `read`.
+    fn due_at(&self, read: &Read) -> Result<Vec<Record>, Refusal> {
+        let d = self
+            .derived
+            .as_ref()
+            .ok_or_else(|| failed(read.seq, "an empty fold derives nothing"))?;
+        let mut out = Vec::new();
+        for v in self.records() {
+            self.grade_events(d, v, read, &mut out)?;
+        }
+        self.link_events(d, read, &mut out)?;
+        Ok(out)
+    }
+
+    /// A copy of the fold with `events` folded after its head at the read
+    /// item's time, the first opening a write batch when `opens`. One it
+    /// refuses is `run-failed` at the read seq, which no shipped set gives.
+    fn written(&self, events: &[Record], read: &Read, opens: bool) -> Result<State, Refusal> {
+        let mut fold = self.clone();
+        for (i, e) in events.iter().enumerate() {
+            let (id, _) = seal(e).map_err(|err| {
+                failed(
+                    read.seq,
+                    format!("a due event does not seal: {}", err.code()),
+                )
+            })?;
+            let item = LogItem {
+                seq: Seq(fold.head().0 + 1),
+                received_at: read.time,
+                id,
+                record: e.clone(),
+            };
+            fold.fold_item(&item, opens && i == 0).map_err(|r| {
+                failed(
+                    read.seq,
+                    format!("a due event is refused: {} {}", r.error, r.detail),
+                )
+            })?;
+        }
+        Ok(fold)
+    }
+
+    /// The run stamp of an event read at `read`.
+    fn stamp(
+        &self,
+        read: &Read,
+        sets: &[Set],
+        engine: bool,
+        conclusions: Vec<Conclusion>,
+    ) -> RunStamp {
         let sh = self.shipped;
         let rules = sets
             .iter()
@@ -111,8 +187,8 @@ impl State {
             })
             .collect();
         RunStamp {
-            read: self.head(),
-            period: self.head_period().unwrap_or(Period(0)),
+            read: Seq(read.seq),
+            period: read.period,
             rules,
             engine,
             conclusions,
@@ -120,22 +196,16 @@ impl State {
         }
     }
 
-    /// An event the service writes, read at the head.
+    /// An event the service writes, read at `read`.
     fn event(
-        &self,
+        read: &Read,
         kind: Kind,
         subject: Subject,
         prev: Option<&Prev>,
         inline: Data,
         stamp: &RunStamp,
     ) -> Result<Record, Refusal> {
-        let head = self.log.head();
-        let read: Timestamp = self
-            .log
-            .entries
-            .last()
-            .map(|e| e.time)
-            .ok_or_else(|| failed(head, "an empty fold reads at no time"))?;
+        let head = read.seq;
         let mut ats = Vec::new();
         let mut ids = Vec::new();
         if let Some(p) = prev {
@@ -149,7 +219,7 @@ impl State {
             kind,
             subject,
             actor: Actor::Service,
-            at: deterministic_at(read, &ats),
+            at: deterministic_at(read.time, &ats),
             prev: ids,
             content: Content::Inline(inline),
             data: stamp.to_data(),
@@ -161,10 +231,11 @@ impl State {
         &self,
         d: &Derived,
         v: &RecordView,
-        now: Period,
+        read: &Read,
         out: &mut Vec<Record>,
     ) -> Result<(), Refusal> {
-        let head = self.log.head();
+        let head = read.seq;
+        let now = read.period;
         let rid = v.record.as_str();
         let f = &d.finals[rid];
         let logged: Vec<&Entry> = self.log.of_subject(Kind::Grade, rid).collect();
@@ -224,11 +295,13 @@ impl State {
                 });
             }
             let stamp = self.stamp(
+                read,
                 &[Set::Evidence, Set::Links, Set::Standing, Set::Decay],
                 true,
                 conclusions,
             );
-            let e = self.event(
+            let e = State::event(
+                read,
                 Kind::Grade,
                 subject.clone(),
                 prev.as_ref(),
@@ -287,8 +360,15 @@ impl State {
                 })
         });
         if let Some(age) = age.filter(|_| !keyed) {
-            let stamp = self.stamp(&[Set::Decay], false, Vec::new());
-            out.push(self.event(Kind::Grade, subject, prev.as_ref(), inline(age), &stamp)?);
+            let stamp = self.stamp(read, &[Set::Decay], false, Vec::new());
+            out.push(State::event(
+                read,
+                Kind::Grade,
+                subject,
+                prev.as_ref(),
+                inline(age),
+                &stamp,
+            )?);
         }
         Ok(())
     }
@@ -296,8 +376,8 @@ impl State {
     /// The link events due (section 7.3): each pair a proposal names, once
     /// the links set confirms it, and each confirmed pair one of whose
     /// records moved after its latest event, confirmed again or retired.
-    fn link_events(&self, d: &Derived, out: &mut Vec<Record>) -> Result<(), Refusal> {
-        let head = self.log.head();
+    fn link_events(&self, d: &Derived, read: &Read, out: &mut Vec<Record>) -> Result<(), Refusal> {
+        let head = read.seq;
         let links = &d.links;
         let moved = moved_pairs(links, &self.moves);
         let proposed = proposed_pairs(links);
@@ -405,7 +485,7 @@ impl State {
             ("joint_uses", list(joint)),
             ("taints", fold.taints(None)),
         ]);
-        self.decide_links(d, &batch, &moved, out)
+        self.decide_links(d, read, &batch, &moved, out)
     }
 
     /// Runs the links set over a batch and writes an event for each pair it
@@ -413,13 +493,14 @@ impl State {
     fn decide_links(
         &self,
         d: &Derived,
+        read: &Read,
         batch: &Value,
         moved: &BTreeSet<&(String, String)>,
         out: &mut Vec<Record>,
     ) -> Result<(), Refusal> {
-        let head = self.log.head();
+        let head = read.seq;
         let sh = self.shipped;
-        let period = self.head_period().unwrap_or(Period(0));
+        let period = read.period;
         let order = self.order;
         let got = every_order(order, batch, |v| {
             let facts = sh.link_facts(&in_order(order, v)).map_err(|e| {
@@ -474,8 +555,9 @@ impl State {
                 id: id.clone(),
                 at: at.clone(),
             };
-            let stamp = self.stamp(&[Set::Links], true, vec![conclusion]);
-            out.push(self.event(
+            let stamp = self.stamp(read, &[Set::Links], true, vec![conclusion]);
+            out.push(State::event(
+                read,
                 Kind::Link,
                 Subject {
                     kind: SubjectType::Pair,

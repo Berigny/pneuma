@@ -185,3 +185,37 @@ fn as_of_stops_at_its_seq() {
         assert_eq!(final_json(&state), final_json(&one));
     }
 }
+
+#[test]
+fn no_written_event_reads_inside_its_own_write_batch() {
+    // The writer cannot know a batch's `received_at` before CER commits
+    // it, so each event it writes reads at a seq before its own write
+    // batch: a relink's recount reads at the seq its link event reads at
+    // (reading 40), not at the link event.
+    let mut all = cases("sessions.json");
+    all.extend(cases("random.json"));
+    let mut stamped = 0;
+    for case in &all {
+        let name = name(case);
+        let items = log(case);
+        for item in &items {
+            let Some(stamp) = pneuma_profile::RunStamp::from_data(&item.record.data) else {
+                continue;
+            };
+            let first = items
+                .iter()
+                .find(|i| i.received_at == item.received_at)
+                .unwrap()
+                .seq;
+            assert!(
+                stamp.read < first,
+                "{name} seq {}: reads at {} in its own write batch from seq {}",
+                item.seq.0,
+                stamp.read.0,
+                first.0
+            );
+            stamped += 1;
+        }
+    }
+    assert!(stamped > 400, "{stamped}");
+}

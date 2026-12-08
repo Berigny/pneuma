@@ -207,10 +207,12 @@ class State:
     # ------------------------------------------------------------------
     # 3. One item
 
-    def apply(self, item):
+    def apply(self, item, own=False):
         """Fold one log item, the next in seq order. Raises StateError and
-        leaves the fold as it was."""
-        item, joins = self._read(item)
+        leaves the fold as it was. With own, the item opens a write batch
+        whatever its received_at: only a relink's recount asks for it
+        (section 7.4)."""
+        item, joins = self._read(item, own)
         saved = ([list(b) for b in self.batches], {k: list(v) for k, v in self.timeline.items()},
                  list(self.moves), self._derived)
         if joins:
@@ -227,7 +229,7 @@ class State:
             self.batches, self.timeline, self.moves, self._derived = saved
             raise
 
-    def _read(self, item):
+    def _read(self, item, own=False):
         """A log item, checked (section 3.1): (the Item, whether it joins
         the write batch of the item before it). Changes nothing."""
         if not isinstance(item, dict) or set(item) != {"seq", "received_at", "id", "record"}:
@@ -262,7 +264,7 @@ class State:
                 for i in self._of("place-claim")):
             raise StateError("unknown-record", seq,
                              f"subject names {rec['subject']['key']}, whose stored default is not logged")
-        joins = bool(self.batches) and self.batches[-1][2] == item["received_at"]
+        joins = not own and bool(self.batches) and self.batches[-1][2] == item["received_at"]
         batch = len(self.batches) - 1 if joins else len(self.batches)
         if rec["kind"] == "check" and rec["content"]["inline"]["check"] in USES:
             if not rec["content"]["inline"]["record"]:
@@ -739,30 +741,69 @@ class State:
         """The events due as of the head, read at the head in period now,
         which must be the period of the head's received_at (section 7.1):
         each graded record's lineage and age events, in log order of the
-        record, then each link event, by pair. Each is a record as
-        profile.py carries it, with its prev and deterministic at."""
+        record, then each link event, by pair; then the events those link
+        events make due once logged, a relink's recount (section 7.4). Each
+        is a record as profile.py carries it, with its prev and
+        deterministic at."""
         if not self.items:
             raise StateError("bad-period", None, "an empty fold has no period")
         if now != self.head_period():
             raise StateError("bad-period", self.head, f"the head's period is {self.head_period()}")
-        out = []
-        for rid in self.records():
-            out += self._grade_events(rid, now)
-        out += self._link_events(now)
+        read = self.items[-1]
+        out = last = self._due(now, read)
+        fold = self
+        # A list that holds a link event is folded over a copy of the fold,
+        # in the write batch the writer writes the list in, here at the
+        # head's time, and what is due then is listed too, still read at the
+        # head. A link event takes its pair out of those a links run decides,
+        # so this ends.
+        while any(e["kind"] == "link" for e in last):
+            fold = fold._written(last, read, opens=fold is self)
+            last = fold._due(now, read)
+            out = out + last
         return out
 
-    def _stamp(self, sets, engine, conclusions):
-        return {"read": _str(self.head), "period": _str(self.head_period()), "rules": self.shipped.stamp_rules(sets),
-                "engine": engine, "conclusions": sorted(conclusions, key=profile._order_key), "model": []}
+    def _written(self, events, read, opens):
+        """A copy of the fold with events folded after its head at the
+        head's received_at, the first opening a write batch when opens;
+        one it refuses is run-failed at the read item's seq, which no
+        shipped set gives."""
+        fold = State(self.shipped)
+        fold.items, fold.by_id = list(self.items), dict(self.by_id)
+        fold.batches = [list(b) for b in self.batches]
+        fold.timeline = {k: list(v) for k, v in self.timeline.items()}
+        fold.moves, fold._derived = list(self.moves), self._derived
+        received = self.items[-1].received
+        for n, e in enumerate(events):
+            rid, _ = profile.seal(e)
+            try:
+                fold.apply({"seq": _str(fold.head + 1), "received_at": received, "id": rid, "record": e},
+                           own=opens and n == 0)
+            except StateError as err:
+                raise StateError("run-failed", read.seq, f"a due event is refused: {err}") from None
+        return fold
 
-    def _event(self, kind, subject, prev, inline, data):
-        read = self.items[-1].time
+    def _due(self, now, read):
+        """The events due as of the fold's head, each read at the log item
+        read, in period now."""
+        out = []
+        for rid in self.records():
+            out += self._grade_events(rid, now, read)
+        out += self._link_events(now, read)
+        return out
+
+    def _stamp(self, sets, engine, conclusions, read):
+        return {"read": _str(read.seq), "period": _str(profile.period_of(read.time)),
+                "rules": self.shipped.stamp_rules(sets), "engine": engine,
+                "conclusions": sorted(conclusions, key=profile._order_key), "model": []}
+
+    def _event(self, kind, subject, prev, inline, data, read):
         ats = [profile.parse_at(p["at"]) for p in prev]
         return {"kind": kind, "subject": subject, "actor": {"kind": "service", "id": profile.SERVICE},
-                "at": profile.deterministic_at(read, ats), "prev": [p["id"] for p in prev],
+                "at": profile.deterministic_at(read.time, ats), "prev": [p["id"] for p in prev],
                 "content": {"inline": inline}, "data": data}
 
-    def _grade_events(self, rid, now):
+    def _grade_events(self, rid, now, read):
         """A record's due lineage event, then its due age event (section 7.2)."""
         d = self._derived
         f, c = d["finals"][rid], d["counts"][rid]
@@ -784,7 +825,8 @@ class State:
                     conclusions.append({"set": self.shipped.sets["standing"].id, "atom": [pred, rid],
                                         "rules": held_rules(run, (pred, rid)), "overturns": []})
             e = self._event("grade", {"type": "record", "key": rid}, prev, dict(inline, event=lineage),
-                            self._stamp(("evidence", "links", "standing", "decay"), ENGINE, conclusions))
+                            self._stamp(("evidence", "links", "standing", "decay"), ENGINE, conclusions, read),
+                            read)
             out.append(e)
             rid_e, _ = profile.seal(e)
             prev = [{"id": rid_e, "at": e["at"]}]
@@ -807,7 +849,7 @@ class State:
                     and decay in i.record["data"].get("rules", []) for i in logged)
         if age is not None and not keyed:
             out.append(self._event("grade", {"type": "record", "key": rid}, prev, dict(inline, event=age),
-                                   self._stamp(("decay",), [], [])))
+                                   self._stamp(("decay",), [], [], read), read))
         return out
 
     @staticmethod
@@ -832,7 +874,7 @@ class State:
             return "promoted"
         return "demoted"
 
-    def _link_events(self, now):
+    def _link_events(self, now, read):
         """The link events due (section 7.3): each pair a proposal names,
         once the links set confirms it, and each link in force one of whose
         records moved after its latest event, confirmed again or retired."""
@@ -872,13 +914,13 @@ class State:
                     group.append(r)
             if inline["act"] == "attach" and len(group) >= 2:
                 joint.append({"seq": _str(i.seq), "records": group})
-        batch = {"read_seq": _str(self.head),
+        batch = {"read_seq": _str(read.seq),
                  "records": records,
                  "links": [{"records": list(p), "seq": _str(links[p][0]), "state": links[p][1]} for p in pairs],
                  "moves": [{"record": r, "seq": _str(s)} for r, s in self.moves if r in inside],
                  "proposed": [list(p) for p in pairs if p in proposed],
                  "uses": uses, "joint_uses": joint, "taints": self._taints()}
-        got = self.shipped.run("links", batch, self.head)["decision"]
+        got = self.shipped.run("links", batch, read.seq)["decision"]
         out = []
         cs = self.shipped.sets["links"]
         for entry in got["links"]:
@@ -893,7 +935,7 @@ class State:
             _, _, last_id, last_at = links[pair]
             out.append(self._event("link", {"type": "pair", "key": ",".join(pair)},
                                    [{"id": last_id, "at": last_at}], inline,
-                                   self._stamp(("links",), ENGINE, [conclusion])))
+                                   self._stamp(("links",), ENGINE, [conclusion], read), read))
         return out
 
 
