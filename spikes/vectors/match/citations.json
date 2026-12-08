@@ -144,6 +144,15 @@
       }
     },
     {
+      "name": "U13-non-hex-letter",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad8786g end"
+      },
+      "expect": {
+        "cited": []
+      }
+    },
+    {
       "name": "U13-65-digits",
       "input": {
         "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869a"
@@ -181,6 +190,20 @@
       }
     },
     {
+      "name": "U13-upper-case-letter-after",
+      "input": {
+        "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869G"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "ends-after-the-id": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
       "name": "U13-digit-after",
       "input": {
         "reply": "record://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad878697"
@@ -198,6 +221,20 @@
       "name": "U13-letter-before",
       "input": {
         "reply": "xrecord://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+      },
+      "expect": {
+        "cited": [],
+        "without": {
+          "scheme-starts-here": [
+            "sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
+          ]
+        }
+      }
+    },
+    {
+      "name": "U13-upper-case-letter-before",
+      "input": {
+        "reply": "Xrecord://sha256:9a521f092acf9ea491c75768722bb3e3a87748e3273b3164f4b9d6ea7ad87869"
       },
       "expect": {
         "cited": [],

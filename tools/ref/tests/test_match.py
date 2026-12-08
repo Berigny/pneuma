@@ -75,8 +75,9 @@ class CitationsTest(unittest.TestCase):
         self.assertEqual(match.citations(f"\xe9{P}{H}\xe9"), ["sha256:" + H])
 
     def test_refused(self):
-        for reply in (f"{P}{H.upper()}", f"{P}{H}0", f"{P}{H}z", f"x{P}{H}", f"-{P}{H}", f"{P}{H[:63]}",
-                      f"{P} {H}", f"RECORD://sha256:{H}", f"record://SHA256:{H}", f"sha256:{H}"):
+        for reply in (f"{P}{H.upper()}", f"{P}{H}0", f"{P}{H}z", f"{P}{H}G", f"x{P}{H}", f"X{P}{H}", f"-{P}{H}",
+                      f"{P}{H[:63]}", f"{P}{H[:63]}g end", f"{P} {H}", f"RECORD://sha256:{H}",
+                      f"record://SHA256:{H}", f"sha256:{H}"):
             with self.subTest(reply=reply):
                 self.assertEqual(match.citations(reply), [])
 
@@ -90,6 +91,11 @@ class CitationsTest(unittest.TestCase):
         self.assertEqual(match.citations(f"{P}{H.upper()}", "lowercase-hex"), ["sha256:" + H.upper()])
         self.assertEqual(match.citations(f"{P}{H}0", "ends-after-the-id"), ["sha256:" + H])
         self.assertEqual(match.citations(f"x{P}{H}", "scheme-starts-here"), ["sha256:" + H])
+        # Upper case counts as a letter on both sides, and only hex counts
+        # as a digit when lower case is not asked for.
+        self.assertEqual(match.citations(f"{P}{H}G", "ends-after-the-id"), ["sha256:" + H])
+        self.assertEqual(match.citations(f"X{P}{H}", "scheme-starts-here"), ["sha256:" + H])
+        self.assertEqual(match.citations(f"{P}{H[:63]}g end", "lowercase-hex"), [])
         with self.assertRaises(match.MatchFailure):
             match.citations("x", "exact")
 
@@ -186,7 +192,7 @@ class GeneratorTest(unittest.TestCase):
         files = build()
         self.assertEqual({name: len(f["cases"]) for name, f in files.items()},
                          {"word-break.json": 1944, "words.json": 26, "normalise.json": 47, "witness.json": 17,
-                          "citations.json": 32, "text-view.json": 78})
+                          "citations.json": 35, "text-view.json": 78})
         for f in files.values():
             self.assertEqual((f["contract"], f["version"]), ("match", "1"))
 

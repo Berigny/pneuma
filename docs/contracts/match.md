@@ -252,7 +252,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Case | Input | Expected |
 |---|---|---|
 | U12 | One citation: in a sentence, alone, in parentheses, in a link, in angle brackets, between underscores, before a path, beside other scripts, on its own line with CRLF | The id |
-| U13 | Upper-case hex; one upper-case digit; 63 and 65 digits; an id cut short by the end of the reply; a letter or digit after; a letter, `-`, `+` or `.` before; the scheme or `sha256` in capitals; one slash; another algorithm; no algorithm; a bare id; a space inside; two citations run together | No citation |
+| U13 | Upper-case hex; one upper-case digit; 63 and 65 digits; a letter outside hex as the 64th digit; an id cut short by the end of the reply; a letter, in either case, or a digit after; a letter in either case, `-`, `+` or `.` before; the scheme or `sha256` in capitals; one slash; another algorithm; no algorithm; a bare id; a space inside; two citations run together | No citation |
 | U14 | One id twice; two ids in the order 2, 1, 2; two ids with a comma between; no citation | Each id once, in the order of its first citation |
 
 ### Text view
@@ -358,7 +358,7 @@ The first run, on 2026-12-07 with cargo-mutants 27.1.0, missed one mutant and ti
 
 ## How this was checked
 
-- `python3 tools/make_match_vectors.py` checks Unicode's file, asserts everything the Files table lists and writes 2,144 cases in six files, in under a second.
+- `python3 tools/make_match_vectors.py` checks Unicode's file, asserts everything the Files table lists and writes 2,147 cases in six files, in under a second.
 - `tools/ref/tests/test_match.py` checks the reference's pieces at their edges, the generator's build, and that each contract check fails on a planted mistake.
 - DSS was compared once, by hand, as section 8 records.
 - The crate's tests read every case of the six files and check every `without` outcome; `tests/contract.rs` checks section 2.1's table and the Ablation and Code tables against the crate's `ALL` lists; `tests/props.rs` runs section 5's properties; `tests/lint.rs` runs section 6's guard. `tools/hand_mutants.py matching` and `cargo mutants -p pneuma-match` ran as "Mutants" records.

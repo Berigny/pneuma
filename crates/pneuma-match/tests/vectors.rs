@@ -237,7 +237,7 @@ fn every_witness_case() {
 #[test]
 fn every_citation_case() {
     let all = cases("citations.json");
-    assert_eq!(all.len(), 32);
+    assert_eq!(all.len(), 35);
     let rules: Vec<&str> = CitationRule::ALL.iter().map(|r| r.name()).collect();
     for case in &all {
         let n = name(case);
