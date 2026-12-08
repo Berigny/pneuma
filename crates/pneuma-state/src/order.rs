@@ -375,11 +375,22 @@ mod tests {
         // move too, so some run hands `b[0]` with `y` before `x`.
         let mut seen = BTreeSet::new();
         let mut members = BTreeSet::new();
+        let mut inner = BTreeSet::new();
+        let keys = |m: &[(String, Value)]| m.iter().map(|(k, _)| k.clone()).collect::<String>();
         assert_eq!(
             first_differing(&batch, |v| {
                 seen.insert(evidence_core::canon::canonicalize(v));
                 if let Value::Object(top) = v {
-                    members.insert(top.iter().map(|(k, _)| k.clone()).collect::<String>());
+                    members.insert(keys(top));
+                    for (_, list) in top {
+                        if let Value::Array(items) = list {
+                            for item in items {
+                                if let Value::Object(m) = item {
+                                    inner.insert(keys(m));
+                                }
+                            }
+                        }
+                    }
                 }
                 true
             }),
@@ -388,6 +399,8 @@ mod tests {
         assert_eq!(seen.len(), 11);
         assert!(!seen.contains(&evidence_core::canon::canonicalize(&batch)));
         assert_eq!(members.len(), 2, "{members:?}");
+        // The members of an object in a list move as well.
+        assert_eq!(inner, BTreeSet::from(["xy".to_string(), "yx".to_string()]));
         // A set that reads `y`'s first item is found at its path, and one
         // that reads both lists' first items with both moved.
         let text = |v: &Value| evidence_core::canon::canonicalize(v);
@@ -428,7 +441,9 @@ mod tests {
     fn the_next_order_wraps_after_the_last() {
         let mut order = vec![0, 1, 2];
         let mut all = vec![order.clone()];
-        while next_order(&mut order) {
+        // Bounded, so a step that never wraps fails here rather than filling
+        // memory.
+        while next_order(&mut order) && all.len() < 100 {
             all.push(order.clone());
         }
         assert_eq!(all.len(), 6);
