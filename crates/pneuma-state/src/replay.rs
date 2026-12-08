@@ -229,8 +229,8 @@ fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFindi
         .map(|i| run_event(judge.shipped, &i.record))
         .collect();
     let reads: BTreeSet<u64> = runs.iter().flatten().flatten().map(|s| s.read.0).collect();
-    // The seq of each id the log holds.
-    let seqs: BTreeMap<&RecordId, u64> = items.iter().map(|i| (&i.id, i.seq.0)).collect();
+    // The ids of the items after the one being folded.
+    let mut later: BTreeSet<&RecordId> = items.iter().map(|i| &i.id).collect();
     let mut fold = State::new(judge.shipped);
     let mut due: BTreeMap<u64, Vec<Record>> = BTreeMap::new();
     // Each item folded as another record, by its logged id: a later
@@ -239,6 +239,7 @@ fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFindi
     let mut out = Vec::new();
     for (i, item) in items.iter().enumerate() {
         let seq = item.seq.0;
+        later.remove(&item.id);
         // Folded as itself now, an item's id names it again.
         renamed.remove(&item.id);
         let logged = chained(&item.record, &renamed);
@@ -266,18 +267,14 @@ fn written(log: &dyn FactLog, at: Seq, judge: &Judge) -> Result<Vec<WrittenFindi
         } else {
             sealed(&folded, seq)?
         };
-        if id != item.id && seqs.get(&id).is_some_and(|&s| s > seq) {
+        if later.contains(&id) {
             // The log holds the replay itself later, and a fold holds a
             // record once: the event is folded as written, and a `prev`
             // that names the replay before it is logged names the event
             // (reading 44).
             let replay = id;
             folded = logged;
-            id = if folded == item.record {
-                item.id.clone()
-            } else {
-                sealed(&folded, seq)?
-            };
+            id = sealed(&folded, seq)?;
             renamed.insert(replay, id.clone());
         }
         if id != item.id {
