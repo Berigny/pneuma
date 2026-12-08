@@ -175,8 +175,8 @@ fn t17_incremental_equals_scratch_with_write_batches_back_to_back() {
             .collect();
         back_to_back += holds.windows(2).filter(|w| w[0] && w[1]).count();
     }
-    // 103 write batches with a graded record follow another such batch.
-    assert_eq!(back_to_back, 103);
+    // 106 write batches with a graded record follow another such batch.
+    assert_eq!(back_to_back, 106);
 }
 
 #[test]
@@ -284,10 +284,12 @@ fn t17_folds_differ_by_their_items_and_seams() {
 /// The seqs, by log, whose due events hold a relink's recount: a lineage
 /// event, after the link events, of a record a link event of the same
 /// list regrades, read at the head as the rest (reading 40).
-const RECOUNTS: [(&str, u64); 3] = [
+const RECOUNTS: [(&str, u64); 5] = [
     ("H26-link-retired", 20),
     ("H27-joint-use", 13),
     ("H46-self-attach", 14),
+    ("H49-note-linked-in-its-batch", 29),
+    ("H49-note-linked-in-its-batch", 30),
 ];
 
 #[test]
@@ -352,12 +354,61 @@ fn t18_events_due_at_a_seq_once_written_are_not_due_again() {
             assert!(due(&pass).is_empty(), "{here}: due after the list");
         }
     }
-    assert_eq!(seqs, 1325);
+    assert_eq!(seqs, 1349);
     let want: Vec<(String, u64)> = RECOUNTS
         .iter()
         .map(|(n, s)| ((*n).to_string(), *s))
         .collect();
     assert_eq!(recounts, want);
+}
+
+#[test]
+fn t18_a_list_after_its_record_s_own_events_in_its_write_batch_lifts_the_cap() {
+    let sh = shipped();
+    let items = log(&common::session("H49-note-linked-in-its-batch"));
+    // Seqs 20 to 29 are one write batch: a model's note N at 20, its three
+    // verified quotes of U1, U2 and U3, its stored default, at 28 the
+    // person's attach of N with U1 (seq 3), and at 29 the proposal of the
+    // pair. The writer logs the events due after the batch.
+    let (note, u1, proposal) = (&items[19], &items[2], &items[28]);
+    assert_eq!(
+        (note.record.kind, u1.record.kind, proposal.record.kind),
+        (Kind::Note, Kind::Turn, Kind::Link)
+    );
+    assert_eq!(note.received_at, proposal.received_at);
+    // Here N's `written`, due at 28, is logged in N's own write batch
+    // ahead of the proposal, as the writer never logs it.
+    let mut fold = State::as_of(&fact_log(&items[..28]), Seq(28), sh).unwrap();
+    let written = due(&fold);
+    write(&mut fold, &written, note.received_at);
+    let proposed = [proposal.record.clone()];
+    write(&mut fold, &proposed, note.received_at);
+    assert_eq!(fold.head(), Seq(30));
+    // The list due at the proposal is folded in a write batch of its own,
+    // after N's, so its link is an item after N's write batch, which lifts
+    // N's cap, and N's promotion is listed with it (sections 4.5 and 7.4).
+    let list = due(&fold);
+    let got: Vec<(Kind, &str, Option<&str>)> = list
+        .iter()
+        .map(|e| {
+            let named = inline(e)
+                .and_then(|d| d.get("event").or_else(|| d.get("state")))
+                .and_then(|d| d.as_text());
+            (e.kind, e.subject.key.as_str(), named)
+        })
+        .collect();
+    let pair = proposal.record.subject.key.as_str();
+    assert_eq!(
+        got,
+        [
+            (Kind::Link, pair, Some("confirmed")),
+            (Kind::Grade, u1.id.as_str(), Some("promoted")),
+            (Kind::Grade, note.id.as_str(), Some("promoted")),
+        ]
+    );
+    // Once the list is written, in one write batch, nothing is due.
+    write(&mut fold, &list, later(note.received_at));
+    assert!(due(&fold).is_empty());
 }
 
 #[test]

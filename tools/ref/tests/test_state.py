@@ -1,6 +1,7 @@
 """The state reference and generator (docs/contracts/state.md)."""
 
 import unittest
+from unittest import mock
 
 import make_state_vectors as gen
 from ref import ROOT, decide, profile, state
@@ -67,6 +68,19 @@ class DueTest(unittest.TestCase):
         before = state.State.as_of(L.items, first - 1, L.state.shipped)
         self.assertEqual(state.seal_all(before.due_events(before.head_period())), [i["id"] for i in batch])
         self.assertEqual(L.state.due_events(L.state.head_period()), [])
+
+    def test_a_link_logged_after_its_record_s_write_batch_lifts_the_cap(self):
+        L = logged(gen.h49_note_linked_in_its_batch)
+        pair = ",".join(L.label(x) for x in sorted((L.ids["N"], L.ids["U1"])))
+        self.assertEqual(L.written[-1], [("N", "written"), (pair, "confirmed"), ("U1", "promoted"),
+                                         ("N", "promoted")])
+        # Folded in the head's write batch, N's own, the list's link would be
+        # an item of that batch and keep N capped: N's promotion would be
+        # due only after the list is written.
+        apply = state.State.apply
+        with mock.patch.object(state.State, "apply", lambda self, item, own=False: apply(self, item)):
+            with self.assertRaisesRegex(gen.Failed, "events still due after the batch of due events"):
+                logged(gen.h49_note_linked_in_its_batch)
 
     def test_another_period_is_refused(self):
         L = logged(gen.h1_spine)

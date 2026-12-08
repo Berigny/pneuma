@@ -1377,3 +1377,10 @@ file = "crates/pneuma-state/src/fold.rs"
 old = "runs.batches.truncate(same);"
 new = "runs.batches.truncate(same); from = 0; out.clear(); counted.clear(); runs.batches.clear();"
 test = { package = "pneuma-state", target = "props", name = "t17_incremental_equals_scratch_at_every_seq_of_every_session" }
+
+[[mutant]]
+name = "state: due_events folds its list in the head's write batch"
+file = "crates/pneuma-state/src/due.rs"
+old = "fold.fold_item(&item, opens && i == 0)"
+new = "fold.fold_item(&item, false)"
+test = { package = "pneuma-state", target = "props", name = "t18_events_due_at_a_seq_once_written_are_not_due_again" }

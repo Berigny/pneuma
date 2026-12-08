@@ -1133,6 +1133,53 @@ def h48_disputed_then_quoted(L):
     L.expect_wrote("T", "restored")
 
 
+def h49_note_linked_in_its_batch(L):
+    L.setting()
+    turns(L, "U1", "U2", "U3")
+    # A model's note, and in its own write batch the person's attach of it
+    # with U1 and plain code's proposal of the pair: the link the list
+    # confirms is logged after the batch, so it lifts the note's cap, and
+    # its recount is one list with it (sections 4.5 and 7.4).
+    with L.batch():
+        L.note("N", "m1")
+        for cited in ("U1", "U2", "U3"):
+            L.use("N", cited)
+        L.place("N", "b1")
+        L.act("attach", "N", "U1")
+        L.propose("N", "U1")
+    pair = ",".join(L.label(x) for x in sorted((L.ids["N"], L.ids["U1"])))
+    L.expect_written(("N", "written"), (pair, "confirmed"), ("U1", "promoted"), ("N", "promoted"))
+    L.expect("N", counts=(4, 4, 3, 2), counted="established", capped="established", grade="established",
+             cap=False, links=("U1",), care=("setting", "attach"))
+    L.expect("U1", links=("N",), grade="established")
+    own_batch_recount(L, "N", "U1", pair)
+
+
+def own_batch_recount(L, label, other, pair):
+    """The last write batch with the events due before its proposal, the
+    record's `written`, logged in it ahead of the proposal, as the writer
+    never writes them: the list due at the proposal, folded in a write
+    batch of its own, still lifts the cap, so once it is written in one
+    write batch nothing is due (section 7.4)."""
+    at = len(L.items) - len(L.written[-1])
+    proposal, items = L.items[at - 1], L.items[:at - 1]
+    st = state.State.as_of(items, len(items), L.state.shipped)
+    for rec in st.due_events(st.head_period()) + [proposal["record"]]:
+        item = {"seq": str(len(items) + 1), "received_at": proposal["received_at"], "id": profile.seal(rec)[0],
+                "record": rec}
+        st.apply(item)
+        items.append(item)
+    due = st.due_events(st.head_period())
+    got = [(L.label(e["subject"]["key"]), e["content"]["inline"].get("event") or e["content"]["inline"]["state"])
+           for e in due]
+    require(got == [(pair, "confirmed"), (other, "promoted"), (label, "promoted")],
+            f"{L.name}: in its own write batch the list due is {got}")
+    later = profile.format_millis((profile.parse_at(proposal["received_at"])[0] + 1, 0))
+    for rec in due:
+        st.apply({"seq": str(st.head + 1), "received_at": later, "id": profile.seal(rec)[0], "record": rec})
+    require(not st.due_events(st.head_period()), f"{L.name}: events still due after its own batch's list")
+
+
 SCRIPTED = sorted(((name, fn) for name, fn in globals().items() if name[0] == "h" and name[1:].split("_")[0].isdigit()),
                   key=lambda x: int(x[0][1:].split("_")[0]))
 

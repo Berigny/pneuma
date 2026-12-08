@@ -67,11 +67,11 @@ exclude_re = [
     # against the reference's table covers every pair final_grade gives.
     'pneuma-state/src/due\.rs:\d+:\d+: replace \|\| with && in lineage_name$',
     # Equivalent: the events due_events folds over a copy of the fold are
-    # grade and link events, never a check, a witness or a graded record,
-    # so the first opening a write batch of its own, as the writer's does,
-    # or joining the head's changes no batch's checks or records, only the
-    # head batch's read seq, which no evidence decision turns on; the copy
-    # lists the same events either way.
+    # grade and link events, never a graded record, a check or a witness,
+    # so where one write batch of them ends and the next begins changes no
+    # evidence batch and no record's cap. With || each event of the first
+    # list opens a write batch of its own, and the first of a later list
+    # one after the list before's; the first list still opens its own
+    # after the head's batch.
     'pneuma-state/src/due\.rs:\d+:\d+: replace && with \|\| in State::written$',
-    'pneuma-state/src/due\.rs:\d+:\d+: replace == with != in State::written$',
 ]

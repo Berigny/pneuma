@@ -214,7 +214,7 @@ fn main() {
     // Every event the vectors list as due, each once: the contract's count
     // (section 12.4, T24).
     let events = check_ids(&here);
-    assert_eq!(events, 1569);
+    assert_eq!(events, 1602);
     writeln!(
         stdout,
         "test {NAME} ... ok ({events} events, {} bytes, alike in three processes)\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n",
