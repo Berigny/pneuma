@@ -95,16 +95,24 @@ fn read(path: &str, bytes: &[u8], lattice: &BTreeSet<u64>) -> (Vec<Finding>, usi
         Ok(node) => node,
         Err((at, what)) => return (vec![finding(path, line_of(text, at), what)], 0),
     };
-    let mut out = Vec::new();
+    let mut ats = Vec::new();
     let mut opened = 0;
-    tables(&node, lattice, &mut opened, &mut |at| {
-        out.push(finding(
-            path,
-            line_of(text, at),
-            "words mapped to lattice primes",
-        ));
-    });
-    out.sort();
+    tables(&node, lattice, &mut opened, &mut |at| ats.push(at));
+    ats.sort_unstable();
+    ats.dedup();
+    // One pass over the text for every table's line, so a file with a
+    // table in every container costs no more than reading it.
+    let (mut breaks, mut from) = (0usize, 0);
+    let mut out = Vec::new();
+    for at in ats {
+        breaks += text.as_bytes()[from..at]
+            .iter()
+            .filter(|&&b| b == b'\n')
+            .count();
+        from = at;
+        let line = u32::try_from(breaks + 1).unwrap_or(u32::MAX);
+        out.push(finding(path, line, "words mapped to lattice primes"));
+    }
     out.dedup();
     (out, opened)
 }

@@ -81,7 +81,7 @@ Each term is kept once. The design's table gives 132 terms today, 32 of them ran
 ### 2.3 Tests
 
 - **S6.** A fixture per term of the lexicon, generated at test time: every term that is not ordinary fails in Markdown prose and in a Rust comment, and every term fails as a file name.
-- **S7-S12.** Boundaries, separators, the longest term, aliases, code spans that name a file or an id and bare ones, unclosed runs and fences, and section 2.
+- **S7-S12.** Boundaries, separators, the longest term, aliases, code spans that name a file or an id and bare ones, text between two spans of two backticks, unclosed runs and fences, and section 2.
 
 ## 3. Ordinary words
 
@@ -319,7 +319,7 @@ The second is such a table, and S49 shows it fails at any other path.
 - An **integer** is a JSON number or TOML integer with no fraction or exponent, or a string of decimal digits with no leading zero. A **lattice prime** is one of the lattice's 270 primes, 2 to 1733.
 - Each object and array is read in **slots**, the ways it can pair a word with a value: an object's keys with their values; its keys with field `f` of values that are objects, one slot per `f`; an array of arrays, cell `i` with cell `j` of each row, one slot per pair; an array of objects, field `f` with field `g` of each element, one slot per pair. A slot of cells or fields opens only where a word meets an integer, and only the first 256 cells of a row, or fields of an element, are paired (`ROW_CELLS`), so the check's work grows with a row's words times its integers and never with the square of its width.
 - A container is a **table** when one slot pairs at least 3 distinct words with lattice primes, and pairs no word with an integer that is not prime: below 2, past 64 bits, or with a lattice prime as a proper factor, which up to 1733 squared is every composite number. A word beside a prime past the lattice counts for neither side.
-- Each table is a finding, `words mapped to lattice primes`, at the line where it starts; a CSV file is one array of rows, starting at line 1. Every container is read, nested ones included.
+- Each table is a finding, `words mapped to lattice primes`, at the line where it starts; a CSV file is one array of rows, starting at line 1. Every container is read, nested ones included. The lines of a file's tables are counted in one pass over its text, so a file with a table in every container costs no more than reading it.
 
 So a list of counts, sizes or versions beside words is no table once one of them is not prime, and a table needs three words at least.
 
@@ -376,7 +376,7 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S8 | A term of several pieces split by spaces, hyphens, underscores and a line break | One hit, at its first line |
 | S9 | A shorter term inside a longer one | The longest term, once |
 | S10 | A term that begins an alias of one or several words, with and without the rest after it | No hit where the whole rest follows, in any case or a plural; each word but the last ends on a boundary |
-| S11 | Terms in code spans that name a file or an id, in bare spans, in spans whose dot follows a space or a bracket, unclosed runs and fenced blocks | Spans that name a file or an id pass; bare spans, those dots, unclosed runs and fences are scanned |
+| S11 | Terms in code spans that name a file or an id, in bare spans, in spans whose dot follows a space or a bracket, between two spans of two backticks beside a file name, unclosed runs and fenced blocks | Spans that name a file or an id pass; bare spans, those dots, text between spans, unclosed runs and fences are scanned |
 | S12 | Terms inside and after section 2 of the design, and the same text at another path | Only the design's section 2 passes |
 | S13 | Every ordinary word in prose, comments, bindings, literals and values | No finding |
 | S14 | Every ordinary word in 23 declared forms, and in code spans in a heading | One finding per form; none in a span that names a file, one in a bare span |
