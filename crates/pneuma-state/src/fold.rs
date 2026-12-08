@@ -234,8 +234,8 @@ fn memo<T: Clone + PartialEq>(
 }
 
 /// A set's run over a batch; under [`Order::Every`], `run-failed` unless
-/// each list of the batch alone, in every order the seam tries, decides
-/// as the batch does.
+/// the batch in every other order the seam tries, its lists' orders
+/// combined, decides as the batch does.
 pub(crate) fn every_order<T: PartialEq>(
     order: Option<Order>,
     batch: &Value,
