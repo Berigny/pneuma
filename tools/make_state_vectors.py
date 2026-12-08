@@ -1086,6 +1086,26 @@ def h46_self_attach(L):
     L.expect("B", links=("A",), care=("setting", "attach"))
 
 
+def h47_demoted_twice(L):
+    L.setting()
+    turns(L, "U1", "U2", "U3", "E", "V")
+    L.idle(periods=2)
+    maker(L, "S", "m1", "supersession", "E")
+    L.act("copy", "S")
+    L.expect("E", grade="disputed", state="expired")
+    L.expect_wrote("E", "demoted", "expired")
+    L.retract("S")
+    L.expect("E", grade="established", demoted=False)
+    L.expect_wrote("E", "restored")
+    maker(L, "S2", "m2", "supersession", "E")
+    L.act("copy", "S2")
+    L.expect("E", grade="disputed", state="expired")
+    L.expect_wrote("E", "demoted")
+    L.idle(periods=1)
+    L.expect("E", grade="disputed", state="expired")
+    L.expect_wrote("E", "expired")
+
+
 SCRIPTED = sorted(((name, fn) for name, fn in globals().items() if name[0] == "h" and name[1:].split("_")[0].isdigit()),
                   key=lambda x: int(x[0][1:].split("_")[0]))
 

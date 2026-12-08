@@ -794,7 +794,13 @@ class State:
                 age = view["state"]
         elif int(view["ticks"]) > int(base_ticks):
             age = "fade-tick"
-        if age is not None:
+        # An age event is keyed by its record, period and the decay set's
+        # hash: one the log holds for this period holds back another until
+        # the next (reading 25).
+        decay = {"set": self.shipped.sets["decay"].id, "hash": self.shipped.sets["decay"].hash}
+        keyed = any(i.record["content"]["inline"]["event"] in AGE and i.record["data"].get("period") == _str(now)
+                    and decay in i.record["data"].get("rules", []) for i in logged)
+        if age is not None and not keyed:
             out.append(self._event("grade", {"type": "record", "key": rid}, prev, dict(inline, event=age),
                                    self._stamp(("decay",), [], [])))
         return out

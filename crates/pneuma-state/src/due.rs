@@ -29,6 +29,9 @@ pub(crate) const LINEAGE: [&str; 5] = [
     "restored",
 ];
 
+/// The grade events that time gives (section 7.2).
+const AGE: [&str; 4] = ["fade-tick", "rolled-off", "expired", "faded"];
+
 /// A link event's `because`, by the rule that decided it (decide
 /// contract, reading 62).
 const BECAUSE: [(&str, &str); 4] = [
@@ -82,7 +85,7 @@ impl State {
         }
         let mut out = Vec::new();
         for v in self.records() {
-            self.grade_events(d, v, &mut out)?;
+            self.grade_events(d, v, period, &mut out)?;
         }
         self.link_events(d, &mut out)?;
         Ok(out)
@@ -157,6 +160,7 @@ impl State {
         &self,
         d: &Derived,
         v: &RecordView,
+        now: Period,
         out: &mut Vec<Record>,
     ) -> Result<(), Refusal> {
         let head = self.log.head();
@@ -272,7 +276,20 @@ impl State {
         } else {
             None
         };
-        if let Some(age) = age {
+        // An age event is keyed by its record, period and the decay set's
+        // hash: one the log holds for this period holds back another until
+        // the next (reading 25).
+        let decay = self.shipped.decay.set();
+        let keyed = logged.iter().any(|e| {
+            AGE.contains(&text(e.inline(), "event").unwrap_or_default())
+                && RunStamp::from_data(&e.record.data).is_some_and(|s| {
+                    s.period == now
+                        && s.rules
+                            .iter()
+                            .any(|r| r.set == decay.id() && r.hash == decay.hash())
+                })
+        });
+        if let Some(age) = age.filter(|_| !keyed) {
             let stamp = self.stamp(&[Set::Decay], false, Vec::new());
             out.push(self.event(Kind::Grade, subject, prev.as_ref(), inline(age), &stamp)?);
         }
