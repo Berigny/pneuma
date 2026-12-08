@@ -30,7 +30,7 @@ const FIRST: (i64, u32) = (0, 0);
 
 /// The last instant a CER time can name, 9999-12-31T23:59:59.999999999Z
 /// (reading 53).
-const LAST: (i64, u32) = (253_402_300_799, NANOS_PER_SEC - 1);
+const LAST: (i64, u32) = (253_402_300_799, 999_999_999);
 
 /// A field of a record that names logged records (section 3.1).
 #[derive(Clone, Copy)]
