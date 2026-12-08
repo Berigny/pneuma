@@ -1,0 +1,182 @@
+; PNEUMA-EPIC-07
+; Vault and spine, milestone F4. Planned: no task has started.
+; Assert epic-01-handoff-accepted and epic-03-handoff-accepted after accepting
+; E01-T99 and E03-T99 (development/backfill.md). Then vault-core and secret-screen
+; are ready: they are root tasks, with no-deps-vault-core and no-deps-secret-screen.
+; Assert epic-04-handoff-accepted and epic-06-handoff-accepted after accepting
+; E04-T99 and E06-T99. Handoffs are whole-epic: F4.2a needs only F3.4 of epic 06.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-07-01-reviewed, claim-07-02-reviewed and claim-07-03-reviewed when the checks
+; support them. Assert spine-unproven, single-writer-unproven or secret-screen-unproven
+; only if that overturn condition is shown. Record claim-07-01-remediation-verified
+; to claim-07-03-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 08, 09, 14, 15 and 20) assert epic-07-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-07")
+  (title "Vault and spine")
+  (description "Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. Planned: milestone F4 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-07-vault-and-spine/epic-07.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-vault-core)
+(given no-deps-secret-screen)
+
+(given task-vault-core)
+(meta task-vault-core
+  (description "E07-T01 F4.1 pneuma-vault core: formats, seams and custody")
+  (acceptance "AEAD vectors pass. Blob and key-file vectors round-trip. Short keys are refused. Custody holds. Zero unexplained mutants in formats."))
+(normally r-ready-vault-core
+  (and task-vault-core epic-01-handoff-accepted epic-03-handoff-accepted no-deps-vault-core)
+  ready-vault-core)
+(normally r-assign-vault-core-engineer
+  (and ready-vault-core agent-engineer-available)
+  assign-to-vault-core-engineer)
+
+(given task-vault-writes)
+(meta task-vault-writes
+  (description "E07-T02 F4.2a pneuma-vault writes: init, rule-set records, batches and durable commits")
+  (acceptance "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog. The counting seam shows sync_durable before every receipt. Retries succeed only on identical bytes."))
+(normally r-ready-vault-writes
+  (and task-vault-writes epic-01-handoff-accepted epic-06-handoff-accepted completed-vault-core)
+  ready-vault-writes)
+(normally r-assign-vault-writes-engineer
+  (and ready-vault-writes agent-engineer-available)
+  assign-to-vault-writes-engineer)
+
+(given task-vault-reads)
+(meta task-vault-reads
+  (description "E07-T03 F4.2b pneuma-vault reads: idempotency map, fact log, blob state, hit verification and export")
+  (acceptance "The idempotency tests of foundation section 5.8 pass, both crash cases included. An edited object row fails only its own hit. An edited entry fails the open-time check."))
+(normally r-ready-vault-reads
+  (and task-vault-reads epic-01-handoff-accepted completed-vault-writes)
+  ready-vault-reads)
+(normally r-assign-vault-reads-engineer
+  (and ready-vault-reads agent-engineer-available)
+  assign-to-vault-reads-engineer)
+
+(given task-secret-screen)
+(meta task-secret-screen
+  (description "E07-T04 F4.3 pneuma-screen with contract and vectors")
+  (acceptance "The six classes' vectors and properties pass. Hashes and citations are kept with zero leftovers. Nothing secret is kept. Zero unexplained mutants."))
+(normally r-ready-secret-screen
+  (and task-secret-screen epic-01-handoff-accepted no-deps-secret-screen)
+  ready-secret-screen)
+(normally r-assign-secret-screen-engineer
+  (and ready-secret-screen agent-engineer-available)
+  assign-to-secret-screen-engineer)
+
+(given task-thin-capture)
+(meta task-thin-capture
+  (description "E07-T05 F4.4 pneuma-capture thin: hook events to one batch")
+  (acceptance "The spine's capture checks (1-6) pass, check 5 as restated: re-ingesting returns the original receipts, creates no blob file and leaves the log head unchanged."))
+(normally r-ready-thin-capture
+  (and task-thin-capture epic-01-handoff-accepted epic-06-handoff-accepted epic-04-handoff-accepted completed-vault-reads completed-secret-screen)
+  ready-thin-capture)
+(normally r-assign-thin-capture-engineer
+  (and ready-thin-capture agent-engineer-available)
+  assign-to-thin-capture-engineer)
+
+(given task-thin-recall)
+(meta task-thin-recall
+  (description "E07-T06 F4.5 pneuma-recall thin: text view, exact index, filters, order, abstain, hit verification and use facts")
+  (acceptance "The spine's recall checks (7-9) pass. Unknown terms leave the index byte-identical. Use facts never contain query words."))
+(normally r-ready-thin-recall
+  (and task-thin-recall epic-01-handoff-accepted epic-06-handoff-accepted epic-04-handoff-accepted completed-vault-reads)
+  ready-thin-recall)
+(normally r-assign-thin-recall-engineer
+  (and ready-thin-recall agent-engineer-available)
+  assign-to-thin-recall-engineer)
+
+(given task-thin-verify)
+(meta task-thin-verify
+  (description "E07-T07 F4.6 pneuma-verify thin and the export checker binary")
+  (acceptance "The spine's export checks (10) pass."))
+(normally r-ready-thin-verify
+  (and task-thin-verify epic-01-handoff-accepted epic-06-handoff-accepted completed-vault-reads)
+  ready-thin-verify)
+(normally r-assign-thin-verify-engineer
+  (and ready-thin-verify agent-engineer-available)
+  assign-to-thin-verify-engineer)
+
+(given task-three-turns-spine)
+(meta task-three-turns-spine
+  (description "E07-T08 F4.7 pneuma-synth scenario format and the three-turns spine")
+  (acceptance "The whole spine, checks 1-12, passes on MemLog and SqliteLog: A Thin 60 2/9, B Established 120 4/9, C Thin 48 2/9. Place code 18340530 for all three and B's also-b6 9927891870. Period 5199 rolls off A and C, not B. One changed byte of B's blob gives none-verified and blob-altered for B only. A hand-edited log gives log-invalid for B only. B's planted tool tokens are redacted with zero leftovers. The export verifies offline."))
+(normally r-ready-three-turns-spine
+  (and task-three-turns-spine epic-01-handoff-accepted completed-thin-capture completed-thin-recall completed-thin-verify)
+  ready-three-turns-spine)
+(normally r-assign-three-turns-spine-engineer
+  (and ready-three-turns-spine agent-engineer-available)
+  assign-to-three-turns-spine-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E07-T99 Finalise and hand off")
+  (acceptance "The three-turns spine passes checks 1-12 on MemLog and SqliteLog. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-01-handoff-accepted epic-03-handoff-accepted epic-04-handoff-accepted epic-06-handoff-accepted completed-three-turns-spine)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-01-handoff-accepted epic-03-handoff-accepted epic-04-handoff-accepted epic-06-handoff-accepted completed-vault-core completed-vault-writes completed-vault-reads completed-secret-screen completed-thin-capture completed-thin-recall completed-thin-verify completed-three-turns-spine completed-finalise contract-rules-hold review-evidence-recorded claim-07-01-cleared claim-07-02-cleared claim-07-03-cleared)
+  epic-07-closure-ready)
+(meta r-closure
+  (description "Epic 07 closes when every F4 task, the review facts and the three claims hold")
+  (justification "docs/foundation.md 7.1 milestone F4 and the epic contract exit check"))
+
+(normally r-claim-07-01-reviewed
+  (and claim-07-01-reviewed)
+  claim-07-01-cleared)
+(normally d-spine-unproven
+  (and spine-unproven)
+  (not claim-07-01-cleared))
+(meta d-spine-unproven
+  (description "A spine check fails on MemLog or SqliteLog.")
+  (justification "Restates F4.7 acceptance and the spine checks of docs/foundation.md 6.1"))
+(normally r-claim-07-01-remediated
+  (and claim-07-01-reviewed claim-07-01-remediation-verified)
+  claim-07-01-cleared)
+(prefer d-spine-unproven r-claim-07-01-reviewed)
+(prefer r-claim-07-01-remediated d-spine-unproven)
+
+(normally r-claim-07-02-reviewed
+  (and claim-07-02-reviewed)
+  claim-07-02-cleared)
+(normally d-single-writer-unproven
+  (and single-writer-unproven)
+  (not claim-07-02-cleared))
+(meta d-single-writer-unproven
+  (description "A fault point loses a batch, or a re-delivery writes a second record.")
+  (justification "Risk 4 of docs/foundation.md 7.3, the single writer, which F4.2a and F4.2b begin to retire"))
+(normally r-claim-07-02-remediated
+  (and claim-07-02-reviewed claim-07-02-remediation-verified)
+  claim-07-02-cleared)
+(prefer d-single-writer-unproven r-claim-07-02-reviewed)
+(prefer r-claim-07-02-remediated d-single-writer-unproven)
+
+(normally r-claim-07-03-reviewed
+  (and claim-07-03-reviewed)
+  claim-07-03-cleared)
+(normally d-secret-screen-unproven
+  (and secret-screen-unproven)
+  (not claim-07-03-cleared))
+(meta d-secret-screen-unproven
+  (description "A planted secret survives screening, or a leftover goes uncounted.")
+  (justification "Design 11 says the secret screen can miss. Restates F4.3 acceptance and spine check 12"))
+(normally r-claim-07-03-remediated
+  (and claim-07-03-reviewed claim-07-03-remediation-verified)
+  claim-07-03-cleared)
+(prefer d-secret-screen-unproven r-claim-07-03-reviewed)
+(prefer r-claim-07-03-remediated d-secret-screen-unproven)

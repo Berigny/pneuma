@@ -1,0 +1,45 @@
+contract_id: epic-08-erasure-and-recovery
+version: 0.1.0
+epic: PNEUMA-EPIC-08
+name: "Erasure, recovery and the anchor file"
+scope: "Build key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints with the anchor file and offline export, and recovery. Record gate B before F6."
+goals:
+  - "Erasure leaves only listed traces, exports verify offline, a restore works from the recovery secret alone, and gate B is recorded in docs/decisions.md."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/state.md"
+  - "../../../docs/contracts/profile.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E07-T99 and records epic-07-handoff-accepted. E08-T01 and E08-T04 are root tasks inside this plan, so it gives no-deps-key-file-rotation and no-deps-checkpoint-and-export."
+  - "Gate B's result is recorded in docs/decisions.md before Epic 09's F6.3 starts. If gate B does not hold, the amendment to design 5 and 6 goes to the owner before F6."
+  - "CER stays at the pinned commit and is not changed. Question 20's default rebuilds the write-ahead log through CER's own SqliteLog::open."
+rules:
+  - RULE-08-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-08-02: "Leave a vault that opens and verifies after a crash at every rotation and erasure step. At most two key-file generations exist during a change."
+  - RULE-08-03: "Erase content: no file holds the canary text, salt, data key or wrapped key, and every remaining hit of the record's id, content hash or blob id lies in a class the tombstone lists."
+  - RULE-08-04: "List sibling, witness and same-hash copies in the erasure result. Recall finds the paste copy and never the erased record."
+  - RULE-08-05: "Check the anchor file after growth and at equal size. Exports verify offline in a fresh process."
+  - RULE-08-06: "Restore from the recovery secret alone, and never read the secret in a rotation. New crates pass the msrv and deny jobs."
+  - RULE-08-07: "Record gate B in docs/decisions.md: with erasures interleaved, replay gives the written grades and byte re-checks report erased, blob-altered or blob-missing as they should. Otherwise write the amendment to design 5 and 6 for the owner before F6."
+open_items:
+  - owner: "owner"
+    decision: "Question 20, rebuilding the write-ahead log at erasure. Default: with readers closed, drop and reopen CER's writer, CER unchanged."
+    ticket: E08-T02
+  - owner: "owner"
+    decision: "Question 26, a re-delivery after erasure. Default: keep a content-free client-event-id key as an erased row; drop a witness-hash key."
+    ticket: E08-T02
+  - owner: "owner"
+    decision: "Question 4, the verifier's part: list a cited erased record as erased and the tombstone's events, ids only."
+    ticket: E08-T05
+  - owner: "owner"
+    decision: "Question 7, recovery with a key-encryption key that changes at each erasure. Default: seal each new key-file key to a recovery public key (X25519 then XChaCha20-Poly1305), adding x25519-dalek 3.0.0."
+    ticket: E08-T06
+handoff: "Provide key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints, the anchor file and offline export, and recovery with `restore` in `pneuma-vault`; the `erase-one` scenario; the vault crate contract and its vectors; gate B's record and the `docs/decisions.md` entries for questions 4, 7, 20 and 26; and the ticket Results at the checked revision to Epics 09, 16, 17 and 22."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

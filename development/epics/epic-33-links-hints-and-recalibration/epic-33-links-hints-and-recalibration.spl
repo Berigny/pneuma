@@ -1,0 +1,98 @@
+; PNEUMA-EPIC-33
+; Links, hints and recalibration. Outline: scope to refine before starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. similarity-proposed-links and decay-recalibration are root tasks
+; inside this plan, each with its no-deps fact.
+; model-hints is a stretch task. It runs after finalise once the owner selects
+; it and a reviewer asserts stretch-model-hints-selected, and the closure does
+; not wait for it.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-33-01-reviewed when the checks support
+; them. Assert similarity-link-unproven only if that overturn condition is
+; shown. Record a remediation-verified fact only after the reviewer checks the
+; fix.
+; No later plan asserts epic-33-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-33")
+  (title "Links, hints and recalibration")
+  (description "Add similarity-proposed links in the idle pass, recalibrate decay and counting by replay, and add hints to models only if a test shows models use them. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-33-links-hints-and-recalibration/epic-33.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-similarity-proposed-links)
+(given no-deps-decay-recalibration)
+
+(given task-similarity-proposed-links)
+(meta task-similarity-proposed-links
+  (description "E33-T01 Propose links from similarity in the idle pass")
+  (acceptance "The idle pass proposes links from similarity, and only the links set confirms them, each as an event."))
+(normally r-ready-similarity-proposed-links
+  (and task-similarity-proposed-links epic-29-handoff-accepted no-deps-similarity-proposed-links)
+  ready-similarity-proposed-links)
+(normally r-assign-similarity-proposed-links-engineer
+  (and ready-similarity-proposed-links agent-engineer-available)
+  assign-to-similarity-proposed-links-engineer)
+
+(given task-decay-recalibration)
+(meta task-decay-recalibration
+  (description "E33-T02 Recalibrate decay and counting by replay")
+  (acceptance "On chats collected under a rule version with the longest candidate setting, replay sets the decay windows and counting checks as a new rule version."))
+(normally r-ready-decay-recalibration
+  (and task-decay-recalibration epic-29-handoff-accepted no-deps-decay-recalibration)
+  ready-decay-recalibration)
+(normally r-assign-decay-recalibration-engineer
+  (and ready-decay-recalibration agent-engineer-available)
+  assign-to-decay-recalibration-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E33-T99 Finalise and hand off")
+  (acceptance "Similarity-proposed links are confirmed only by the rule engine, and decay and counting are recalibrated by replay as a new rule version. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-similarity-proposed-links completed-decay-recalibration)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(given task-model-hints)
+(meta task-model-hints
+  (description "E33-T03 Test and add hints to models")
+  (acceptance "A test shows whether models use hints on what to try next, and hints ship only if they do."))
+(normally r-ready-model-hints
+  (and task-model-hints completed-finalise stretch-model-hints-selected)
+  ready-model-hints)
+(normally r-assign-model-hints-engineer
+  (and ready-model-hints agent-engineer-available)
+  assign-to-model-hints-engineer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-similarity-proposed-links completed-decay-recalibration completed-finalise contract-rules-hold review-evidence-recorded claim-33-01-cleared)
+  epic-33-closure-ready)
+(meta r-closure
+  (description "Epic 33 closes when proposed links are confirmed only by the links set, the recalibration is a new rule version, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 5 Change over time, section 9 and section 12 items 1 and 2, and docs/foundation.md section 11"))
+
+(normally r-claim-33-01-reviewed
+  (and claim-33-01-reviewed)
+  claim-33-01-cleared)
+(normally d-similarity-link-unproven
+  (and similarity-link-unproven)
+  (not claim-33-01-cleared))
+(meta d-similarity-link-unproven
+  (description "A link stands on similarity alone.")
+  (justification "Design 7 and 9 keep similarity out of every rule, so a proposed link counts only once a checked fact confirms it"))
+(normally r-claim-33-01-remediated
+  (and claim-33-01-reviewed claim-33-01-remediation-verified)
+  claim-33-01-cleared)
+(prefer d-similarity-link-unproven r-claim-33-01-reviewed)
+(prefer r-claim-33-01-remediated d-similarity-link-unproven)

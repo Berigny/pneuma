@@ -1,0 +1,158 @@
+# Backfill on the owner's Mac
+
+2026-12-08
+
+F0 to F2 were built before these plans existed, and parts of F3 are committed. Hence knows a task is done only when it is completed in its plan, so the work already done is recorded once, on the owner's Mac, with the commands below. [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) holds the run and its Result.
+
+Rules for the run:
+
+- Install Hence and validate every plan first, as [E18-T02](epics/epic-18-mac-workspace/tickets/E18-T02-hence-validation.md) asks. Record `hence --version` in [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md)'s Result.
+- Run each block from the repository root, in this order: Epic 01, Epic 02, Epic 03, then Epics 04 to 07. A later block needs the handoffs the earlier ones record.
+- Each block rests on the ticket Results it cites. Read them first, and stop if one no longer holds at the checked revision.
+- Hence writes the time of recording as `:at` in each `(claims ...)` block it appends. That is the backfill time; the ticket Results keep the real dates and commits.
+- If Hence refuses a task, complete its prerequisites first. `hence query why-not <literal> "$P"` names what is missing.
+- Do not edit a `(claims ...)` block by hand.
+- Hence's CLI reference says `hence task complete` always reads its agent from `HENCE_AGENT`, so each one below sets it for that command, beside `--agent`. After each, check that the `(claims ...)` block it appended names `agent:engineer` or `agent:reviewer`, as the command intended.
+- Complete nothing in F3 until it is pushed, CI is green on GitHub and its milestone reviews ([E04-T99](epics/epic-04-place-and-match/tickets/E04-T99-finalise.md), [E05-T99](epics/epic-05-rule-sets/tickets/E05-T99-finalise.md) and [E06-T99](epics/epic-06-decide-and-state/tickets/E06-T99-finalise.md)) are recorded.
+
+## Epic 01, F0
+
+Rests on the Results of [E01-T01](epics/epic-01-guards-and-plumbing/tickets/E01-T01-workspace-manifest.md), [E01-T02](epics/epic-01-guards-and-plumbing/tickets/E01-T02-vector-layout.md), [E01-T03](epics/epic-01-guards-and-plumbing/tickets/E01-T03-leak-scan.md), [E01-T04](epics/epic-01-guards-and-plumbing/tickets/E01-T04-scan-guards.md), [E01-T05](epics/epic-01-guards-and-plumbing/tickets/E01-T05-no-network-and-mutants.md), [E01-T06](epics/epic-01-guards-and-plumbing/tickets/E01-T06-toolchain-pin.md) and [E01-T99](epics/epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md#result). `:at` is the backfill time; the Results keep the real dates. If Hence refuses a task, complete its prerequisites first.
+
+```sh
+P=development/epics/epic-01-guards-and-plumbing/epic-01-guards-and-plumbing.spl
+HENCE_AGENT=engineer hence task complete workspace-manifest "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete vector-layout "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete leak-scan "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete scan-guards "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete no-network-and-mutants "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete toolchain-pin "$P" --agent engineer
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-01-01-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-01-02-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-01-03-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-01-04-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence query explain epic-01-closure-ready "$P"
+```
+
+## Epic 02, F1
+
+Rests on the Results of [E02-T01](epics/epic-02-rule-engine/tickets/E02-T01-reason-contract.md), [E02-T02](epics/epic-02-rule-engine/tickets/E02-T02-random-and-hash-vectors.md), [E02-T03](epics/epic-02-rule-engine/tickets/E02-T03-rules-loader-and-checker.md), [E02-T04](epics/epic-02-rule-engine/tickets/E02-T04-stages-and-trace.md), [E02-T05](epics/epic-02-rule-engine/tickets/E02-T05-random-cross-check.md), [E02-T06](epics/epic-02-rule-engine/tickets/E02-T06-draft-rule-sets-and-gate-a.md) and [E02-T99](epics/epic-02-rule-engine/tickets/E02-T99-finalise.md#result), and on gate A's record in [docs/decisions.md](../docs/decisions.md). `:at` is the backfill time; the Results keep the real dates. If Hence refuses a task, complete its prerequisites first.
+
+```sh
+P=development/epics/epic-02-rule-engine/epic-02-rule-engine.spl
+hence task assert '(given epic-01-handoff-accepted)' "$P" --agent reviewer
+HENCE_AGENT=engineer hence task complete reason-contract "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete random-and-hash-vectors "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete rules-loader-and-checker "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete stages-and-trace "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete random-cross-check "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete draft-rule-sets-and-gate-a "$P" --agent engineer
+hence task assert '(given gate-a-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-02-01-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-02-02-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-02-03-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence query explain epic-02-closure-ready "$P"
+```
+
+## Epic 03, F2
+
+Rests on the Results of [E03-T01](epics/epic-03-profile-and-grades/tickets/E03-T01-profile-contract.md), [E03-T02](epics/epic-03-profile-and-grades/tickets/E03-T02-profile-crate.md), [E03-T03](epics/epic-03-profile-and-grades/tickets/E03-T03-node-cross-check.md), [E03-T04](epics/epic-03-profile-and-grades/tickets/E03-T04-grades-contract.md), [E03-T05](epics/epic-03-profile-and-grades/tickets/E03-T05-grade-crate.md) and [E03-T99](epics/epic-03-profile-and-grades/tickets/E03-T99-finalise.md#result). `:at` is the backfill time; the Results keep the real dates. If Hence refuses a task, complete its prerequisites first.
+
+```sh
+P=development/epics/epic-03-profile-and-grades/epic-03-profile-and-grades.spl
+hence task assert '(given epic-01-handoff-accepted)' "$P" --agent reviewer
+HENCE_AGENT=engineer hence task complete profile-contract "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete profile-crate "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete node-cross-check "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete grades-contract "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete grade-crate "$P" --agent engineer
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-03-01-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-03-02-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence query explain epic-03-closure-ready "$P"
+```
+
+## Epics 04 to 07, the handoffs that hold today
+
+Only the handoffs of Epics 01 to 03 hold, so each plan gets those it names and nothing is completed. Rests on [E01-T99](epics/epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md#result), [E02-T99](epics/epic-02-rule-engine/tickets/E02-T99-finalise.md#result) and [E03-T99](epics/epic-03-profile-and-grades/tickets/E03-T99-finalise.md#result). `:at` is the backfill time; the Results keep the real dates. If Hence refuses a task, complete its prerequisites first.
+
+```sh
+P=development/epics/epic-04-place-and-match/epic-04-place-and-match.spl
+hence task assert '(given epic-01-handoff-accepted)' "$P" --agent reviewer
+hence query why-not epic-04-closure-ready "$P"
+
+P=development/epics/epic-05-rule-sets/epic-05-rule-sets.spl
+hence task assert '(given epic-02-handoff-accepted)' "$P" --agent reviewer
+hence task assert '(given epic-03-handoff-accepted)' "$P" --agent reviewer
+hence query why-not epic-05-closure-ready "$P"
+
+P=development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl
+hence task assert '(given epic-03-handoff-accepted)' "$P" --agent reviewer
+hence query why-not epic-06-closure-ready "$P"
+
+P=development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl
+hence task assert '(given epic-01-handoff-accepted)' "$P" --agent reviewer
+hence task assert '(given epic-03-handoff-accepted)' "$P" --agent reviewer
+hence task next "$P" --agent engineer
+hence query why-not epic-07-closure-ready "$P"
+```
+
+`hence task next` should offer `vault-core` ([E07-T01](epics/epic-07-vault-and-spine/tickets/E07-T01-vault-core.md), F4.1) and `secret-screen` ([E07-T04](epics/epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md), F4.3). Those are new work, not backfill.
+
+## Epics 04 to 06, once F3 lands
+
+Run these only when F3 is pushed, CI is green on GitHub and the milestone review of each epic is recorded in its T99 ticket. The engineer tasks rest on the Results of [E04-T01](epics/epic-04-place-and-match/tickets/E04-T01-place-crate.md) to [E04-T03](epics/epic-04-place-and-match/tickets/E04-T03-match-part-one.md), [E05-T01](epics/epic-05-rule-sets/tickets/E05-T01-decide-reference-and-place-set.md) to [E05-T06](epics/epic-05-rule-sets/tickets/E05-T06-decay-and-six-sets.md) and [E06-T01](epics/epic-06-decide-and-state/tickets/E06-T01-decide-crate.md) to [E06-T04](epics/epic-06-decide-and-state/tickets/E06-T04-state-replay.md); F3.6's review ([E06-T04](epics/epic-06-decide-and-state/tickets/E06-T04-state-replay.md)) comes first. This block is the only run of these commands: the Verification of E04-T99, E05-T99 and E06-T99 points here and runs only `why-not` before it, then `plan validate` and `explain` after it. `:at` is the backfill time; the Results keep the real dates. If Hence refuses a task, complete its prerequisites first.
+
+```sh
+P=development/epics/epic-04-place-and-match/epic-04-place-and-match.spl
+HENCE_AGENT=engineer hence task complete place-crate "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete overlap-bands "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete match-part-one "$P" --agent engineer
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-04-01-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-04-02-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence query explain epic-04-closure-ready "$P"
+
+P=development/epics/epic-05-rule-sets/epic-05-rule-sets.spl
+hence task assert '(given epic-04-handoff-accepted)' "$P" --agent reviewer
+HENCE_AGENT=engineer hence task complete decide-reference-and-place-set "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete evidence-set "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete standing-set "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete recall-set "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete links-set "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete decay-and-six-sets "$P" --agent engineer
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-05-01-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence query explain epic-05-closure-ready "$P"
+
+P=development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl
+hence task assert '(given epic-05-handoff-accepted)' "$P" --agent reviewer
+HENCE_AGENT=engineer hence task complete decide-crate "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete state-reference-fold "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete state-fold "$P" --agent engineer
+HENCE_AGENT=engineer hence task complete state-replay "$P" --agent engineer
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-06-01-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-06-02-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence query explain epic-06-closure-ready "$P"
+
+P=development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl
+hence task assert '(given epic-04-handoff-accepted)' "$P" --agent reviewer
+hence task assert '(given epic-06-handoff-accepted)' "$P" --agent reviewer
+```
+
+Epics 09 and 13 take the epic-04 handoff when they start. From then on, each handoff is asserted as its successor's first ticket starts, as [INITIATION.md](INITIATION.md) describes.

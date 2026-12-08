@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-13-01
+    epic: PNEUMA-EPIC-13
+    kind: default
+    status: open
+    confidence: medium
+    text: "The quote check at turn close stays within 100 ms at p95."
+    evidence_refs:
+      - findings/01-quote-scope.md
+    overturn_conditions:
+      - text: "The scale job times the quote check above its gate C limit."
+        mitigating_ticket: E13-T01
+    spl_overturn_rule: d-quote-timing-unproven
+    tickets: [E13-T01, E13-T99]
+  - id: CLAIM-13-02
+    epic: PNEUMA-EPIC-13
+    kind: default
+    status: open
+    confidence: medium
+    text: "The harness bounds the false-use rate below 1% at 95% confidence from 300 labelled pairs with no false use."
+    evidence_refs:
+      - findings/02-labelling-needs-a-person.md
+    overturn_conditions:
+      - text: "The harness reports a bound for a fixture with a false use, or none for a clean one."
+        mitigating_ticket: E13-T02
+    spl_overturn_rule: d-labelling-bound-unproven
+    tickets: [E13-T02, E13-T99]

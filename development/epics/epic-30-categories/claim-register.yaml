@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-30-01
+    epic: PNEUMA-EPIC-30
+    kind: default
+    status: open
+    confidence: low
+    text: "Category decisions are rule sets that pass removal and shuffle, and the person picks every outcome."
+    evidence_refs:
+      - findings/01-category-design.md
+    overturn_conditions:
+      - text: "A category outcome is set without the person, or a set's removal changes no case."
+        mitigating_ticket: E30-T02
+    spl_overturn_rule: d-category-decision-unproven
+    tickets: [E30-T02, E30-T99]

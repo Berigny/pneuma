@@ -1,0 +1,28 @@
+contract_id: epic-34-kinds
+version: 0.1.0
+epic: PNEUMA-EPIC-34
+name: "Kinds and shared-kind links"
+scope: "Add kinds in their parent's dictionary, make the shared-kind rule live, add inline record cards, and optionally the model's own node judgement. Scope to refine before starting."
+goals:
+  - "Kinds open in their parent's dictionary, and the shared-kind rule confirms links as a new links-set version."
+governed_by:
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E30-T99 and records epic-30-handoff-accepted. E34-T01 is the root task inside this plan, with its no-deps fact."
+  - "The owner refines the scope before E34-T01 starts, and decides whether to select the model's own node judgement."
+  - "E34-T04 is a stretch task. It runs after E34-T99 only once the owner selects it, and it is not part of the closure."
+  - "Tests use synthetic records only. CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-34-01: "Put kinds in their parent's own dictionary, with 26 slots per open category and depth 3."
+  - RULE-34-02: "Make the shared-kind rule live only as a new version of the links set."
+  - RULE-34-03: "Keep the model's own node judgement off unless the person turns it on."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting, and whether to select the model's own node judgement."
+    ticket: E34-T01
+handoff: "Provide kinds in their parents' own dictionaries, the shared-kind rule live as a new links-set version, inline record cards, and the ticket Results at the checked revision."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: pending

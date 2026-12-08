@@ -1,0 +1,42 @@
+claims:
+  - id: CLAIM-15-01
+    epic: PNEUMA-EPIC-15
+    kind: default
+    status: open
+    confidence: medium
+    text: "Recall's exact half in full decides every hit and stays within 50 ms at p95."
+    evidence_refs:
+      - findings/01-mvp-coverage.md
+      - findings/03-gate-c-recheck.md
+    overturn_conditions:
+      - text: "Re-timed recall exceeds its gate C limit, or a hit cannot be re-derived."
+        mitigating_ticket: E15-T01
+    spl_overturn_rule: d-recall-timing-unproven
+    tickets: [E15-T01, E15-T99]
+  - id: CLAIM-15-02
+    epic: PNEUMA-EPIC-15
+    kind: default
+    status: open
+    confidence: medium
+    text: "Similarity results are labelled inferred, never carry taint and change no record."
+    evidence_refs:
+      - findings/01-mvp-coverage.md
+    overturn_conditions:
+      - text: "An inferred entry changes a record, place or grade, or a planted token reaches it."
+        mitigating_ticket: E15-T02
+    spl_overturn_rule: d-inferred-label-unproven
+    tickets: [E15-T02, E15-T99]
+  - id: CLAIM-15-03
+    epic: PNEUMA-EPIC-15
+    kind: default
+    status: open
+    confidence: medium
+    text: "A decision captured by one client is recalled verified by another, and tainted turns stay out of the brief."
+    evidence_refs:
+      - findings/01-mvp-coverage.md
+      - findings/02-open-questions.md
+    overturn_conditions:
+      - text: "two-clients fails, or a tainted turn reaches the brief."
+        mitigating_ticket: E15-T03
+    spl_overturn_rule: d-two-clients-unproven
+    tickets: [E15-T03, E15-T99]

@@ -1,0 +1,27 @@
+contract_id: epic-28-similarity-runtime
+version: 0.1.0
+epic: PNEUMA-EPIC-28
+name: "Similarity runtime"
+scope: "Run the similarity model the owner chose through the foundation's seam, with its floor and step, and check inferred lists on one machine."
+goals:
+  - "The chosen similarity model runs on the Mac with its floor and step, and returns the same inferred list for the same query, index and model."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewers accept E23-T99 and E21-T99 and record both handoff facts. E28-T01 is the root task inside this plan."
+  - "The model, its form, the floor and the step are those in the owner's entry at E21-T04."
+  - "Similarity stays out of evidence, and every result is labelled inferred."
+rules:
+  - RULE-28-01: "Use the model the owner chose, and record its version in every run stamp that uses it."
+  - RULE-28-02: "Keep similarity out of evidence. Label its results inferred."
+  - RULE-28-03: "Return the same inferred list for the same query, index and model on one machine."
+open_items: []
+handoff: "Provide the model runtime with the owner's chosen similarity model behind `SimilarityModel`, its floor and step applied, the index rebuilt with it, MVP (r) and (o) with the real model, and the ticket Results at the checked revision to Epic 29."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

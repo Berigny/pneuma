@@ -1,0 +1,105 @@
+; PNEUMA-EPIC-30
+; Categories and reasoned rules. Outline: scope to refine before starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. category-claims is the root task inside this plan, with its no-deps
+; fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-30-01-reviewed when the checks support
+; them. Assert category-decision-unproven only if that overturn condition is
+; shown. Record a remediation-verified fact only after the reviewer checks the
+; fix.
+; The successor plan (epic 34) asserts epic-30-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-30")
+  (title "Categories and reasoned rules")
+  (description "Add model-proposed pairs and trios as category claims with budgets, and the eligibility, distinctness suggestion and reasoned-rule sets. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-30-categories/epic-30.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-category-claims)
+
+(given task-category-claims)
+(meta task-category-claims
+  (description "E30-T01 Add category claims and their tools")
+  (acceptance "open_category, rename_category and retract_category write category claims within the budgets, and the person picks every outcome."))
+(normally r-ready-category-claims
+  (and task-category-claims epic-29-handoff-accepted no-deps-category-claims)
+  ready-category-claims)
+(normally r-assign-category-claims-engineer
+  (and ready-category-claims agent-engineer-available)
+  assign-to-category-claims-engineer)
+
+(given task-category-rule-sets)
+(meta task-category-rule-sets
+  (description "E30-T02 Write the eligibility, distinctness and reasoned-rule sets")
+  (acceptance "The eligibility, distinctness suggestion and reasoned-rule sets pass the checker, removal and shuffle with their cases."))
+(normally r-ready-category-rule-sets
+  (and task-category-rule-sets epic-29-handoff-accepted completed-category-claims)
+  ready-category-rule-sets)
+(normally r-assign-category-rule-sets-engineer
+  (and ready-category-rule-sets agent-engineer-available)
+  assign-to-category-rule-sets-engineer)
+
+(given task-logged-open-and-loaded-sets)
+(meta task-logged-open-and-loaded-sets
+  (description "E30-T03 Build Open from logged decisions and load sets from the vault")
+  (acceptance "Open is built from logged category decisions, and rule sets load from their records in the vault, with person-tuned sets as new versions."))
+(normally r-ready-logged-open-and-loaded-sets
+  (and task-logged-open-and-loaded-sets epic-29-handoff-accepted completed-category-rule-sets)
+  ready-logged-open-and-loaded-sets)
+(normally r-assign-logged-open-and-loaded-sets-engineer
+  (and ready-logged-open-and-loaded-sets agent-engineer-available)
+  assign-to-logged-open-and-loaded-sets-engineer)
+
+(given task-distinctness-calibration)
+(meta task-distinctness-calibration
+  (description "E30-T04 Calibrate the distinctness bands")
+  (acceptance "The bands are confirmed or changed on real overlaps, one passage in two languages lands once, and the result is a new rule version."))
+(normally r-ready-distinctness-calibration
+  (and task-distinctness-calibration epic-29-handoff-accepted completed-category-rule-sets)
+  ready-distinctness-calibration)
+(normally r-assign-distinctness-calibration-engineer
+  (and ready-distinctness-calibration agent-engineer-available)
+  assign-to-distinctness-calibration-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E30-T99 Finalise and hand off")
+  (acceptance "Category claims, budgets and the eligibility, distinctness and reasoned-rule sets pass their cases, and calibrated distinctness bands are recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-logged-open-and-loaded-sets completed-distinctness-calibration)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-category-claims completed-category-rule-sets completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-finalise contract-rules-hold review-evidence-recorded claim-30-01-cleared)
+  epic-30-closure-ready)
+(meta r-closure
+  (description "Epic 30 closes when the category tools, the three sets, the loaded sets and the calibrated bands have evidence, the review facts hold and the claim is cleared")
+  (justification "docs/design.md sections 8 and 9 and section 10 Later phases, and docs/foundation.md section 11"))
+
+(normally r-claim-30-01-reviewed
+  (and claim-30-01-reviewed)
+  claim-30-01-cleared)
+(normally d-category-decision-unproven
+  (and category-decision-unproven)
+  (not claim-30-01-cleared))
+(meta d-category-decision-unproven
+  (description "A category outcome is set without the person, or a set's removal changes no case.")
+  (justification "Design 8 lets models propose and the person pick every outcome, and design 9 holds each category decision as a rule set"))
+(normally r-claim-30-01-remediated
+  (and claim-30-01-reviewed claim-30-01-remediation-verified)
+  claim-30-01-cleared)
+(prefer d-category-decision-unproven r-claim-30-01-reviewed)
+(prefer r-claim-30-01-remediated d-category-decision-unproven)

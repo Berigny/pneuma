@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-18-01
+    epic: PNEUMA-EPIC-18
+    kind: default
+    status: open
+    confidence: medium
+    text: "The workspace's checks pass on the owner's Mac as they do in CI."
+    evidence_refs:
+      - findings/01-mac-requirements.md
+    overturn_conditions:
+      - text: "A check that passes in CI fails on the Mac, or CER cannot be fetched at the pin."
+        mitigating_ticket: E18-T01
+    spl_overturn_rule: d-mac-checks-unproven
+    tickets: [E18-T01, E18-T99]
+  - id: CLAIM-18-02
+    epic: PNEUMA-EPIC-18
+    kind: default
+    status: open
+    confidence: low
+    text: "Every plan validates in Hence, and the backfill matches the ticket Results."
+    evidence_refs:
+      - findings/02-hence-not-run.md
+    overturn_conditions:
+      - text: "Hence refuses a plan, or a backfilled closure query disagrees with a Result."
+        mitigating_ticket: E18-T03
+    spl_overturn_rule: d-hence-plans-unproven
+    tickets: [E18-T03, E18-T99]

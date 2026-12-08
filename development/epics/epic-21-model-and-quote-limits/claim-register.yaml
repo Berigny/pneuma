@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-21-01
+    epic: PNEUMA-EPIC-21
+    kind: default
+    status: open
+    confidence: medium
+    text: "The chosen model gives identical inferred lists across two runs on one machine."
+    evidence_refs:
+      - findings/01-model-candidates.md
+    overturn_conditions:
+      - text: "Two runs on one Mac give different inferred lists."
+        mitigating_ticket: E21-T01
+    spl_overturn_rule: d-model-choice-unproven
+    tickets: [E21-T01, E21-T99]
+  - id: CLAIM-21-02
+    epic: PNEUMA-EPIC-21
+    kind: default
+    status: open
+    confidence: medium
+    text: "At least 300 labelled pairs with zero false uses bound the false-use rate below 1% at 95% confidence."
+    evidence_refs:
+      - findings/02-test-text.md
+    overturn_conditions:
+      - text: "Fewer than 300 pairs are labelled, or a false use is found."
+        mitigating_ticket: E21-T02
+    spl_overturn_rule: d-quote-limit-unproven
+    tickets: [E21-T02, E21-T99]

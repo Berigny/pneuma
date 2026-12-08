@@ -1,0 +1,109 @@
+; PNEUMA-EPIC-26
+; Capture paths, first slice. Planned: no task has started.
+; Assert epic-23-handoff-accepted and epic-19-handoff-accepted after accepting E23-T99
+; and E19-T99. Assert epic-24-handoff-accepted after accepting E24-T99.
+; claude-code-plugin, desktop-sessions, desktop-capture-cards and paste-and-hotkey are
+; root tasks, each with its no-deps fact. A path the owner did not choose completes
+; with a Result that records it as not shipped.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded
+; and claim-26-01-reviewed when the checks support them.
+; Assert hook-output-unproven only if that overturn condition is shown, and record
+; claim-26-01-remediation-verified only after the reviewer checks the fix.
+; The successor plan (epic 29) asserts epic-26-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-26")
+  (title "Capture paths")
+  (description "Ship the capture paths whose phase 0 tests passed, plus the paste box and hotkey. Planned: the first slice has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-26-capture-paths/epic-26.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-claude-code-plugin)
+(given no-deps-desktop-sessions)
+(given no-deps-desktop-capture-cards)
+(given no-deps-paste-and-hotkey)
+
+(given task-claude-code-plugin)
+(meta task-claude-code-plugin
+  (description "E26-T01 Ship the Claude Code plugin")
+  (acceptance "The plugin's hooks deliver the prompt, displayed text as witness, tool use, Stop's message and the model to the ingester, with per-client taint signals, and add no model output."))
+(normally r-ready-claude-code-plugin
+  (and task-claude-code-plugin epic-23-handoff-accepted epic-19-handoff-accepted no-deps-claude-code-plugin)
+  ready-claude-code-plugin)
+(normally r-assign-claude-code-plugin-engineer
+  (and ready-claude-code-plugin agent-engineer-available)
+  assign-to-claude-code-plugin-engineer)
+
+(given task-desktop-sessions)
+(meta task-desktop-sessions
+  (description "E26-T02 Capture Desktop sessions if their test passed")
+  (acceptance "If the client tests recorded a pass, Desktop sessions are captured through the ingester. Otherwise the Result records not shipped with that evidence."))
+(normally r-ready-desktop-sessions
+  (and task-desktop-sessions epic-23-handoff-accepted epic-19-handoff-accepted no-deps-desktop-sessions)
+  ready-desktop-sessions)
+(normally r-assign-desktop-sessions-engineer
+  (and ready-desktop-sessions agent-engineer-available)
+  assign-to-desktop-sessions-engineer)
+
+(given task-desktop-capture-cards)
+(meta task-desktop-capture-cards
+  (description "E26-T03 Capture Desktop chat capture cards if their test passed")
+  (acceptance "If the capture-card test recorded a pass, /capture-mode, capture_answer and card_shown write cards that reach Thin once their witness arrives. Otherwise the Result records not shipped."))
+(normally r-ready-desktop-capture-cards
+  (and task-desktop-capture-cards epic-23-handoff-accepted epic-19-handoff-accepted epic-24-handoff-accepted no-deps-desktop-capture-cards)
+  ready-desktop-capture-cards)
+(normally r-assign-desktop-capture-cards-engineer
+  (and ready-desktop-capture-cards agent-engineer-available)
+  assign-to-desktop-capture-cards-engineer)
+
+(given task-paste-and-hotkey)
+(meta task-paste-and-hotkey
+  (description "E26-T04 Add the paste box and hotkey")
+  (acceptance "A paste is kept as saved, not yet in recall, until another capture path matches it, and the hotkey reads what the client tests recorded."))
+(normally r-ready-paste-and-hotkey
+  (and task-paste-and-hotkey epic-23-handoff-accepted epic-19-handoff-accepted no-deps-paste-and-hotkey)
+  ready-paste-and-hotkey)
+(normally r-assign-paste-and-hotkey-engineer
+  (and ready-paste-and-hotkey agent-engineer-available)
+  assign-to-paste-and-hotkey-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E26-T99 Finalise and hand off")
+  (acceptance "Each capture path the client tests passed writes captures through the ingester, and pastes stay saved, not yet in recall, until another path matches them. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-23-handoff-accepted epic-19-handoff-accepted epic-24-handoff-accepted completed-claude-code-plugin completed-desktop-sessions completed-desktop-capture-cards completed-paste-and-hotkey)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-23-handoff-accepted epic-19-handoff-accepted epic-24-handoff-accepted completed-claude-code-plugin completed-desktop-sessions completed-desktop-capture-cards completed-paste-and-hotkey completed-finalise contract-rules-hold review-evidence-recorded claim-26-01-cleared)
+  epic-26-closure-ready)
+(meta r-closure
+  (description "Epic 26 closes when the four capture-path tasks, the review facts and the claim hold")
+  (justification "docs/design.md 6 Copy per client and 10 first slice, decisions.md 2026-12-05 D4, and the epic contract exit check"))
+
+(normally r-claim-26-01-reviewed
+  (and claim-26-01-reviewed)
+  claim-26-01-cleared)
+(normally d-hook-output-unproven
+  (and hook-output-unproven)
+  (not claim-26-01-cleared))
+(meta d-hook-output-unproven
+  (description "A hook writes to the model's input or output.")
+  (justification "MVP check h says hooks add no model output, and design 6 copies every capture from bytes on the machine"))
+(normally r-claim-26-01-remediated
+  (and claim-26-01-reviewed claim-26-01-remediation-verified)
+  claim-26-01-cleared)
+(prefer d-hook-output-unproven r-claim-26-01-reviewed)
+(prefer r-claim-26-01-remediated d-hook-output-unproven)

@@ -1,0 +1,33 @@
+contract_id: epic-14-capture-and-verified-use
+version: 0.1.0
+epic: PNEUMA-EPIC-14
+name: "Capture in full and verified use"
+scope: "Widen capture to full turn close, care events and taint sources, then add verified use and model-written records. F8.1a needs the spine, not gate C."
+goals:
+  - "Capture in full and verified use pass their vectors and scenarios, delivering MVP (p), (l), (q), (s) and (j) and the write sides of (b) and (w)."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/decide.md"
+  - "../../../docs/contracts/state.md"
+  - "../../../docs/contracts/match.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E07-T99 and records epic-07-handoff-accepted. E14-T01 is the root task inside this plan, so it gives no-deps-turn-close."
+  - "A reviewer accepts E13-T99 and records epic-13-handoff-accepted before E14-T04 starts."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-14-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-14-02: "Write every capture to the signed log at its grade with no person action."
+  - RULE-14-03: "Record an automated prompt as a non-person actor with no care."
+  - RULE-14-04: "Count a verified use only from a captured, untainted reply, once per citing session. A citation by id alone adds a link item only, and an unused return changes no grade."
+  - RULE-14-05: "Treat a changed taint-source list as a new rule version. A tainted record taints the receiving turn and changes no other record's grade or links."
+  - RULE-14-06: "Leave a turn's id and bytes unchanged by a place correction. A move of several records is one batch with one event per record."
+open_items: []
+handoff: "Provide `pneuma-capture` in full (turn close, care events, taint sources, verified use and unused counts), recall's `ScopeCounter`, the write paths for model-written records, place claims, moves and retractions, the `pastes-and-siblings`, `outside-read`, `quoting-turns` and `supersede-chain` scenarios, the capture vectors, the `docs/decisions.md` entries for the readings F8 takes and the ticket Results at the checked revision to Epic 15."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

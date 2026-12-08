@@ -1,0 +1,32 @@
+contract_id: epic-06-decide-and-state
+version: 0.1.0
+epic: PNEUMA-EPIC-06
+name: "Decisions, the state fold and replay"
+scope: "Build pneuma-decide over the six shipped sets, then the pneuma-state fold and its replay from the state contract and its Python reference. Risk 2 retires here."
+goals:
+  - "pneuma-decide loads only shipped sets whose hashes equal CER's canon::digest, and the state fold replays: incremental equals scratch at every seq and a re-run writes nothing new."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/decide.md"
+  - "../../../docs/contracts/state.md"
+  - "../../../docs/contracts/grades.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewers accept E03-T99 and E05-T99 and record epic-03-handoff-accepted and epic-05-handoff-accepted (development/backfill.md asserts the first today)."
+  - "E06-T01 and E06-T02 are root tasks inside this plan: no-deps-decide-crate and no-deps-state-reference-fold are given beside the handoffs."
+  - "Work committed in this worktree is completed in Hence only after F3 is pushed, CI on GitHub is green and the F3 milestone review is recorded. F3.6 must first reach this branch."
+rules:
+  - RULE-06-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-06-02: "Load only shipped sets whose hash equals CER's canon::digest. A changed rule file refuses to load, and pneuma-scan rules runs in CI."
+  - RULE-06-03: "Fold the log so that incremental equals scratch at every seq, a second due_events is empty and events are byte-identical across processes. verify_written finds exactly the planted errors."
+open_items: []
+handoff: "Provide `pneuma-decide` with the six shipped sets and their hashes, `pneuma-state` with its fold, replay and `verify_written`, the state reference and vectors, section 9 of the decide crate contract, the state crate contract, the `docs/decisions.md` entry for question 4's fold part and the ticket Results at the checked revision to Epic 07."
+implementation_status:
+  scope: draft
+  local_build: verified locally
+  replay_step: committed on the local main only
+  ci_on_github: pending
+  milestone_review: pending
+  ticket_acceptance: pending
+  hence_backfill: pending

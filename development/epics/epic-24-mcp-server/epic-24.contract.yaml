@@ -1,0 +1,29 @@
+contract_id: epic-24-mcp-server
+version: 0.1.0
+epic: PNEUMA-EPIC-24
+name: "MCP server"
+scope: "Serve the foundation's read and write calls as MCP tools over stdio, with no login and no decision logic in the server."
+goals:
+  - "The MCP server serves every read and write tool over stdio, with stdout for the protocol only, refusals as tool results and codes as strings in every protocol revision."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/auth.md"
+entry_requirements:
+  - "Reviewers accept E23-T99 and E22-T99 and record both handoff facts. E24-T01 is the root task inside this plan, so it gives no-deps-mcp-crate-setup."
+  - "E22-T01's probe passed with the library and features this epic takes, or the owner's replacement is in docs/decisions.md."
+  - "The server holds no decision logic: every tool calls a foundation library call."
+rules:
+  - RULE-24-01: "Serve MCP over stdio with no login. If a local port is ever opened, check Origin, bind 127.0.0.1 and require a per-launch secret."
+  - RULE-24-02: "Keep stdout for the protocol only, checked by a canary at the most verbose log level."
+  - RULE-24-03: "Return a refusal as a tool result, never a protocol error."
+  - RULE-24-04: "Keep codes as decimal strings in every protocol revision from 2024-11-05 to 2026-07-28."
+  - RULE-24-05: "Call the foundation's library calls, and add no decision logic in the server."
+open_items: []
+handoff: "Provide the MCP server crate over stdio with every read and write tool, the stdout canary, the refusal and protocol-revision tests in CI, and the ticket Results at the checked revision to Epics 26 and 29."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

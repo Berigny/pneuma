@@ -1,0 +1,140 @@
+; PNEUMA-EPIC-22
+; Security and platform checks, phase 0. Planned: waits until the owner's Mac is set up.
+; Assert epic-18-handoff-accepted after accepting E18-T99, and epic-08-handoff-accepted
+; after accepting E08-T99.
+; mcp-library-check, signing-check, keychain-restore and hostile-markdown are root
+; tasks, each with its no-deps fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-22-01-reviewed, claim-22-02-reviewed and claim-22-03-reviewed when the
+; checks support them.
+; Assert mcp-protocol-unproven, hostile-markdown-unproven or keychain-restore-unproven
+; only if that overturn condition is shown. Record a remediation-verified fact only
+; after the reviewer checks the fix.
+; Successor plans (epics 24, 25 and 27) assert epic-22-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-22")
+  (title "Security and platform checks")
+  (description "Run the security and platform checks foundation 8.1 leaves outside: the Rust MCP library and protocol revisions, signing, key restore with the keychain, and hostile markdown. Planned: waits until the owner's Mac is set up.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-22-security-and-platform/epic-22.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-mcp-library-check)
+(given no-deps-signing-check)
+(given no-deps-keychain-restore)
+(given no-deps-hostile-markdown)
+
+(given task-mcp-library-check)
+(meta task-mcp-library-check
+  (description "E22-T01 Check the Rust MCP library and protocol revisions")
+  (acceptance "rmcp 3.12.1 without default features passes the deny and msrv jobs. A probe server keeps stdout for the protocol, returns refusals as tool results and carries a 194-bit code as a decimal string in every protocol revision from 2024-11-05 to 2026-07-28."))
+(normally r-ready-mcp-library-check
+  (and task-mcp-library-check epic-18-handoff-accepted no-deps-mcp-library-check)
+  ready-mcp-library-check)
+(normally r-assign-mcp-library-check-engineer
+  (and ready-mcp-library-check agent-engineer-available)
+  assign-to-mcp-library-check-engineer)
+
+(given task-signing-check)
+(meta task-signing-check
+  (description "E22-T02 Check signing on macOS")
+  (acceptance "One binary is signed on the Mac, and the keychain signer (security-framework 3.7) signs and verifies a checkpoint, with the result recorded."))
+(normally r-ready-signing-check
+  (and task-signing-check epic-18-handoff-accepted no-deps-signing-check)
+  ready-signing-check)
+(normally r-assign-signing-check-engineer
+  (and ready-signing-check agent-engineer-available)
+  assign-to-signing-check-engineer)
+
+(given task-keychain-restore)
+(meta task-keychain-restore
+  (description "E22-T03 Test key restore with the keychain")
+  (acceptance "A recovery key held in the keychain restores every surviving blob after two erasures, and a show-once screen prototype shows it once."))
+(normally r-ready-keychain-restore
+  (and task-keychain-restore epic-18-handoff-accepted epic-08-handoff-accepted no-deps-keychain-restore)
+  ready-keychain-restore)
+(normally r-assign-keychain-restore-engineer
+  (and ready-keychain-restore agent-engineer-available)
+  assign-to-keychain-restore-engineer)
+
+(given task-hostile-markdown)
+(meta task-hostile-markdown
+  (description "E22-T04 Test hostile markdown rendering")
+  (acceptance "Record text with script, remote images, links and raw HTML renders inert: no script runs and nothing remote loads."))
+(normally r-ready-hostile-markdown
+  (and task-hostile-markdown epic-18-handoff-accepted no-deps-hostile-markdown)
+  ready-hostile-markdown)
+(normally r-assign-hostile-markdown-engineer
+  (and ready-hostile-markdown agent-engineer-available)
+  assign-to-hostile-markdown-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E22-T99 Finalise and hand off")
+  (acceptance "The MCP library, signing, keychain restore and hostile markdown checks each have a recorded result on the Mac. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-18-handoff-accepted epic-08-handoff-accepted completed-mcp-library-check completed-signing-check completed-keychain-restore completed-hostile-markdown)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-18-handoff-accepted epic-08-handoff-accepted completed-mcp-library-check completed-signing-check completed-keychain-restore completed-hostile-markdown completed-finalise contract-rules-hold review-evidence-recorded claim-22-01-cleared claim-22-02-cleared claim-22-03-cleared)
+  epic-22-closure-ready)
+(meta r-closure
+  (description "Epic 22 closes when the four checks, the review facts and the three claims hold")
+  (justification "docs/foundation.md 8.1 and 11, docs/auth.md section 2, and the epic contract exit check"))
+
+(normally r-claim-22-01-reviewed
+  (and claim-22-01-reviewed)
+  claim-22-01-cleared)
+(normally d-mcp-protocol-unproven
+  (and mcp-protocol-unproven)
+  (not claim-22-01-cleared))
+(meta d-mcp-protocol-unproven
+  (description "A probe finds non-protocol bytes on stdout, or a code arrives as a number.")
+  (justification "Foundation 11 sets the MCP library, its features and the checks for when the server lands, and design 10 asks the 194-bit code to round-trip through MCP"))
+(normally r-claim-22-01-remediated
+  (and claim-22-01-reviewed claim-22-01-remediation-verified)
+  claim-22-01-cleared)
+(prefer d-mcp-protocol-unproven r-claim-22-01-reviewed)
+(prefer r-claim-22-01-remediated d-mcp-protocol-unproven)
+
+(normally r-claim-22-02-reviewed
+  (and claim-22-02-reviewed)
+  claim-22-02-cleared)
+(normally d-hostile-markdown-unproven
+  (and hostile-markdown-unproven)
+  (not claim-22-02-cleared))
+(meta d-hostile-markdown-unproven
+  (description "A planted record runs script or loads a remote resource.")
+  (justification "Hostile markdown is a phase 0 security check of design 10 that foundation 8.1 leaves outside, with nothing built yet"))
+(normally r-claim-22-02-remediated
+  (and claim-22-02-reviewed claim-22-02-remediation-verified)
+  claim-22-02-cleared)
+(prefer d-hostile-markdown-unproven r-claim-22-02-reviewed)
+(prefer r-claim-22-02-remediated d-hostile-markdown-unproven)
+
+(normally r-claim-22-03-reviewed
+  (and claim-22-03-reviewed)
+  claim-22-03-cleared)
+(normally d-keychain-restore-unproven
+  (and keychain-restore-unproven)
+  (not claim-22-03-cleared))
+(meta d-keychain-restore-unproven
+  (description "A restore from the keychain-held key fails for a surviving blob.")
+  (justification "F5.5 restores from the recovery secret alone, and auth.md section 2 keeps the vault key in the keychain with a recovery key shown once"))
+(normally r-claim-22-03-remediated
+  (and claim-22-03-reviewed claim-22-03-remediation-verified)
+  claim-22-03-cleared)
+(prefer d-keychain-restore-unproven r-claim-22-03-reviewed)
+(prefer r-claim-22-03-remediated d-keychain-restore-unproven)

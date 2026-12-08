@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-26-01
+    epic: PNEUMA-EPIC-26
+    kind: default
+    status: open
+    confidence: medium
+    text: "Hooks copy replies from bytes on the machine and add no model output."
+    evidence_refs:
+      - findings/01-capture-paths.md
+    overturn_conditions:
+      - text: "A hook writes to the model's input or output."
+        mitigating_ticket: E26-T01
+    spl_overturn_rule: d-hook-output-unproven
+    tickets: [E26-T01, E26-T99]

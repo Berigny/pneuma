@@ -1,0 +1,84 @@
+; PNEUMA-EPIC-37
+; Capture-card relay. Outline: scope to refine before starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. relay-design is the root task inside this plan, with its no-deps fact.
+; Assert relay-design-approved only after the owner's hosting decision is
+; recorded in docs/decisions.md and, if the relay is hosted, after E35-T99 is
+; accepted. relay-build waits for it, and so does the closure.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-37-01-reviewed when the checks support
+; them. Assert relay-witness-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; No later plan asserts epic-37-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-37")
+  (title "Capture-card relay")
+  (description "Add a relay so capture cards work in claude.ai and ChatGPT. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-37-capture-card-relay/epic-37.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-relay-design)
+
+(given task-relay-design)
+(meta task-relay-design
+  (description "E37-T01 Design the capture-card relay")
+  (acceptance "The relay for claude.ai and ChatGPT capture cards is designed, and whether it is hosted is put to the owner."))
+(normally r-ready-relay-design
+  (and task-relay-design epic-29-handoff-accepted no-deps-relay-design)
+  ready-relay-design)
+(normally r-assign-relay-design-engineer
+  (and ready-relay-design agent-engineer-available)
+  assign-to-relay-design-engineer)
+
+(given task-relay-build)
+(meta task-relay-build
+  (description "E37-T02 Build the capture-card relay")
+  (acceptance "Cards relayed from claude.ai and ChatGPT reach the vault and count once their witness arrives."))
+(normally r-ready-relay-build
+  (and task-relay-build epic-29-handoff-accepted completed-relay-design relay-design-approved)
+  ready-relay-build)
+(normally r-assign-relay-build-engineer
+  (and ready-relay-build agent-engineer-available)
+  assign-to-relay-build-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E37-T99 Finalise and hand off")
+  (acceptance "Capture cards in claude.ai and ChatGPT reach the vault through the relay with their witness, and accounts arrive with it if it is hosted. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-relay-build)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-relay-design completed-relay-build relay-design-approved completed-finalise contract-rules-hold review-evidence-recorded claim-37-01-cleared)
+  epic-37-closure-ready)
+(meta r-closure
+  (description "Epic 37 closes when relayed cards count only once their witness arrives, the relay design was approved, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 6 Write tools and section 10 Later phases, and docs/auth.md Short answer"))
+
+(normally r-claim-37-01-reviewed
+  (and claim-37-01-reviewed)
+  claim-37-01-cleared)
+(normally d-relay-witness-unproven
+  (and relay-witness-unproven)
+  (not claim-37-01-cleared))
+(meta d-relay-witness-unproven
+  (description "A relayed card is graded above Collapsed with no witness.")
+  (justification "Design 6 keeps a card collapsed without its hash, and the relay carries the same card to web chats"))
+(normally r-claim-37-01-remediated
+  (and claim-37-01-reviewed claim-37-01-remediation-verified)
+  claim-37-01-cleared)
+(prefer d-relay-witness-unproven r-claim-37-01-reviewed)
+(prefer r-claim-37-01-remediated d-relay-witness-unproven)

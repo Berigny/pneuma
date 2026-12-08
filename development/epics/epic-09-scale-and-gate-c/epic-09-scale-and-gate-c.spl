@@ -1,0 +1,125 @@
+; PNEUMA-EPIC-09
+; Scale and gate C, milestone F6. Planned: no task has started.
+; Assert epic-04-handoff-accepted after accepting E04-T99. similar-test-model is the
+; root task, with no-deps-similar-test-model. Assert epic-07-handoff-accepted and
+; epic-08-handoff-accepted as E07-T99 and E08-T99 are accepted.
+; Handoffs are whole-epic: F6.1 needs only F3.2 of epic 04 and can run beside F5.
+; Gate C: after timings-and-gate-c, the reviewer asserts gate-c-recorded once the
+; result is in docs/decisions.md. If a measure is outside its limit, assert
+; scale-limit-unproven, and record claim-09-01-remediation-verified only after the
+; amendment is recorded and rechecked. Beyond 3 times, wider work stops until the
+; owner picks the amendment.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-09-01-reviewed and claim-09-02-reviewed when the checks support them.
+; Assert similarity-boundary-unproven only if that overturn condition is shown, and
+; record claim-09-02-remediation-verified only after the reviewer checks the fix.
+; Successor plans (epics 13, 15, 17, 20 and 21) assert epic-09-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-09")
+  (title "Scale and gate C")
+  (description "Build pneuma-similar with the integer test model, the 50,000-record generator and the timing binaries, record gate C, and run the model comparison spike. Planned: milestone F6 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-09-scale-and-gate-c/epic-09.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-similar-test-model)
+
+(given task-similar-test-model)
+(meta task-similar-test-model
+  (description "E09-T01 F6.1 pneuma-similar with the integer test model")
+  (acceptance "Vectors agree with Python. Ties by id. Failure gives an empty list and a notice. Build beside and swap. pneuma-scan deps confirms no deciding crate reaches it. Zero unexplained mutants."))
+(normally r-ready-similar-test-model
+  (and task-similar-test-model epic-04-handoff-accepted no-deps-similar-test-model)
+  ready-similar-test-model)
+(normally r-assign-similar-test-model-engineer
+  (and ready-similar-test-model agent-engineer-available)
+  assign-to-similar-test-model-engineer)
+
+(given task-record-generator)
+(meta task-record-generator
+  (description "E09-T02 F6.2 50,000-record generator with the stated shape and per-push determinism")
+  (acceptance "Two runs, in two processes, give identical outputs. The generated vault's length, session and period statistics match the stated shape."))
+(normally r-ready-record-generator
+  (and task-record-generator epic-04-handoff-accepted epic-07-handoff-accepted completed-similar-test-model)
+  ready-record-generator)
+(normally r-assign-record-generator-engineer
+  (and ready-record-generator agent-engineer-available)
+  assign-to-record-generator-engineer)
+
+(given task-timings-and-gate-c)
+(meta task-timings-and-gate-c
+  (description "E09-T03 F6.3 Timing binaries, scale job and gate C")
+  (acceptance "The measures of foundation 5.11, except the quote check, are within their limits, or within 3 times with gate C's amendment recorded. Beyond 3 times, wider work stops until the owner picks the amendment."))
+(normally r-ready-timings-and-gate-c
+  (and task-timings-and-gate-c epic-04-handoff-accepted epic-08-handoff-accepted completed-record-generator)
+  ready-timings-and-gate-c)
+(normally r-assign-timings-and-gate-c-engineer
+  (and ready-timings-and-gate-c agent-engineer-available)
+  assign-to-timings-and-gate-c-engineer)
+
+(given task-model-comparison-spike)
+(meta task-model-comparison-spike
+  (description "E09-T04 F6.4 Similarity model comparison spike")
+  (acceptance "Build time, query time at 50,000 entries, added size and identical lists across two runs on one machine, for each model, recorded in a spike note and docs/decisions.md. The floor and the 0.01 step stay open. If the models' files cannot be fetched, the note says so and foundation section 11's row stands."))
+(normally r-ready-model-comparison-spike
+  (and task-model-comparison-spike epic-04-handoff-accepted completed-similar-test-model)
+  ready-model-comparison-spike)
+(normally r-assign-model-comparison-spike-engineer
+  (and ready-model-comparison-spike agent-engineer-available)
+  assign-to-model-comparison-spike-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E09-T99 Finalise and hand off")
+  (acceptance "Every foundation 5.11 measure except the quote check is within its limit on the Linux runner, or gate C's amendment is recorded, and the model comparison spike is recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate C's result at F6.3 is recorded in docs/decisions.md."))
+(normally r-ready-finalise
+  (and task-finalise epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-timings-and-gate-c completed-model-comparison-spike)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-04-handoff-accepted epic-07-handoff-accepted epic-08-handoff-accepted completed-similar-test-model completed-record-generator completed-timings-and-gate-c completed-model-comparison-spike gate-c-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-09-01-cleared claim-09-02-cleared)
+  epic-09-closure-ready)
+(meta r-closure
+  (description "Epic 09 closes when every F6 task, gate C, the review facts and the two claims hold")
+  (justification "docs/foundation.md 7.1 milestone F6, gate C in 7.2 and the epic contract exit check"))
+
+(normally r-claim-09-01-reviewed
+  (and claim-09-01-reviewed)
+  claim-09-01-cleared)
+(normally d-scale-limit-unproven
+  (and scale-limit-unproven)
+  (not claim-09-01-cleared))
+(meta d-scale-limit-unproven
+  (description "A measure exceeds its limit, and beyond 3 times wider work stops until the owner picks the amendment.")
+  (justification "Gate C of docs/foundation.md 7.2 and its Otherwise column, and risk 5 of 7.3, scale"))
+(normally r-claim-09-01-remediated
+  (and claim-09-01-reviewed claim-09-01-remediation-verified)
+  claim-09-01-cleared)
+(prefer d-scale-limit-unproven r-claim-09-01-reviewed)
+(prefer r-claim-09-01-remediated d-scale-limit-unproven)
+
+(normally r-claim-09-02-reviewed
+  (and claim-09-02-reviewed)
+  claim-09-02-cleared)
+(normally d-similarity-boundary-unproven
+  (and similarity-boundary-unproven)
+  (not claim-09-02-cleared))
+(meta d-similarity-boundary-unproven
+  (description "pneuma-scan deps finds a path from a deciding crate to pneuma-similar.")
+  (justification "MVP (o) of docs/foundation.md 8.2 and the dependency rules of 3.2, which pneuma-scan deps checks"))
+(normally r-claim-09-02-remediated
+  (and claim-09-02-reviewed claim-09-02-remediation-verified)
+  claim-09-02-cleared)
+(prefer d-similarity-boundary-unproven r-claim-09-02-reviewed)
+(prefer r-claim-09-02-remediated d-similarity-boundary-unproven)

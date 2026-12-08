@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-37-01
+    epic: PNEUMA-EPIC-37
+    kind: default
+    status: open
+    confidence: low
+    text: "A relayed card counts only once its witness arrives."
+    evidence_refs:
+      - findings/01-relay.md
+    overturn_conditions:
+      - text: "A relayed card is graded above Collapsed with no witness."
+        mitigating_ticket: E37-T02
+    spl_overturn_rule: d-relay-witness-unproven
+    tickets: [E37-T02, E37-T99]

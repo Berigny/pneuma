@@ -1,0 +1,27 @@
+contract_id: epic-29-first-slice-acceptance
+version: 0.1.0
+epic: PNEUMA-EPIC-29
+name: "First-slice acceptance"
+scope: "Run MVP checks (a) to (y) on the real app, including the parts the foundation could not run: real clients, the app's network half and the real model."
+goals:
+  - "Every MVP check (a) to (y) passes on the real app, or the owner has recorded why one does not."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "A reviewer accepts E23-T99, E24-T99, E25-T99, E26-T99, E27-T99 and E28-T99 and records each handoff fact. E29-T01 to E29-T04 are root tasks inside this plan, each with its no-deps fact."
+  - "Every check runs on the owner's Mac on scripted synthetic chats in throwaway projects."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-29-01: "Record a result for every MVP check (a) to (y) on the real app: pass, fail or not run."
+  - RULE-29-02: "Use scripted synthetic chats in throwaway projects for every check."
+  - RULE-29-03: "Run the CI-runnable checks on the app's build on both log kinds."
+  - RULE-29-04: "Ship only when every check passes or the owner records why one does not."
+open_items: []
+handoff: "Provide the results of MVP checks (a) to (y) on the real app, with each check's evidence, the owner's recorded reason for any check that does not pass, and the ticket Results at the checked revision to Epics 30, 31, 32, 33, 35, 37 and 39."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  mvp_results: not run
+  hence_validation: pending

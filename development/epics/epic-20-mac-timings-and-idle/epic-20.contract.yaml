@@ -1,0 +1,34 @@
+contract_id: epic-20-mac-timings-and-idle
+version: 0.1.0
+epic: PNEUMA-EPIC-20
+name: "Mac timings and idle-pass settings"
+scope: "Time the full flushes, gate C's measures and the idle pass on the owner's Mac, then propose the idle-pass settings for the owner's decision."
+goals:
+  - "The full-flush cost, gate C's measures and the idle pass are timed on a Mac, and the idle-pass settings are the owner's recorded decision."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/design.md"
+entry_requirements:
+  - "A reviewer accepts E18-T99 and records epic-18-handoff-accepted. E20-T01 to E20-T03 are root tasks inside this plan, each with its no-deps fact."
+  - "E20-T01 needs epic-07-handoff-accepted, E20-T02 epic-09-handoff-accepted and E20-T03 epic-16-handoff-accepted, each recorded once its epic is accepted."
+  - "Every vault here is synthetic. CER stays at the pinned commit and is not changed."
+  - "The owner's idle-pass settings are in docs/decisions.md before the reviewer asserts idle-settings-approved."
+rules:
+  - RULE-20-01: "Run the timing binaries in release builds on the Mac, and record median and p95 beside the Linux runner's."
+  - RULE-20-02: "Measure the cost of sync_durable after each commit for CER's database and pneuma's files (question 25). Keep CER unchanged."
+  - RULE-20-03: "Measure the idle pass on a synthetic 50,000-record vault: a batch, a checkpoint, the index rebuild rate, a full recount after a rule-version change, and a day's run with a capture every second."
+  - RULE-20-04: "Record the idle-pass settings (design 12 item 9) as the owner's decision before the first slice uses them."
+open_items:
+  - owner: "owner"
+    decision: "Design 12 item 9, idle-pass settings: idle time and daily run (proposed 15 idle minutes, daily at a time the person picks), batch size, time budget, write cap, daily fallback and the hook turn-close idle timeout."
+    ticket: E20-T04
+  - owner: "owner"
+    decision: "Question 25: if full flushes cost too much on a Mac, whether to ask for a CER option and a new pin instead."
+    ticket: E20-T01
+handoff: "Provide the full-flush cost per batch on a Mac, gate C's measures timed on a Mac beside the Linux runner's, the idle-pass measures on a synthetic 50,000-record vault, the owner's idle-pass settings in `docs/decisions.md` and the ticket Results at the checked revision to Epic 23."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

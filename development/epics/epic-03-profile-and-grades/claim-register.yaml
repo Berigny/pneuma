@@ -1,0 +1,29 @@
+claims:
+  - id: CLAIM-03-01
+    epic: PNEUMA-EPIC-03
+    kind: default
+    status: supported
+    confidence: high
+    text: "Profile ids and event times agree in Python, Rust and Node, and equal CER's compute_id."
+    evidence_refs:
+      - findings/01-node-cross-check.md
+      - findings/03-f2-review.md
+    overturn_conditions:
+      - text: "An id or event time differs between implementations, or from CER's at the pin."
+        mitigating_ticket: E03-T03
+    spl_overturn_rule: d-profile-id-unproven
+    tickets: [E03-T03, E03-T99]
+  - id: CLAIM-03-02
+    epic: PNEUMA-EPIC-03
+    kind: default
+    status: supported
+    confidence: high
+    text: "Grades follow the grades crate contract in integers: T1-T22, 37/19/7/1, 11 products and 24 scores."
+    evidence_refs:
+      - findings/02-grade-readings.md
+      - findings/03-f2-review.md
+    overturn_conditions:
+      - text: "A grade, product or score differs from the reference, or a float reaches pneuma-grade."
+        mitigating_ticket: E03-T05
+    spl_overturn_rule: d-grade-table-unproven
+    tickets: [E03-T05, E03-T99]

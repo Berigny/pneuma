@@ -1,0 +1,160 @@
+; PNEUMA-EPIC-02
+; Rule engine and gate A, milestone F1. Done; gate A holds (docs/decisions.md).
+; Assert epic-01-handoff-accepted after accepting E01-T99 and linking its Result.
+; Root task: reason-contract, so no-deps-reason-contract is given below.
+; Work already done is recorded with hence task complete on the owner's Mac.
+; See development/backfill.md. Never write the claims blocks by hand.
+; At finalisation the reviewer records gate-a-recorded, contract-rules-hold,
+; review-evidence-recorded, claim-02-01-reviewed, claim-02-02-reviewed and
+; claim-02-03-reviewed when the checks support them.
+; Assert gate-a-decision-unproven, rule-order-unproven or inferred-count-unproven
+; only if that overturn condition is shown. If gate A were amended rather than
+; holding, assert gate-a-decision-unproven, then claim-02-01-remediation-verified
+; once the owner's amendment to design 9 is recorded and rechecked.
+; Record claim-02-02-remediation-verified or claim-02-03-remediation-verified
+; only after the reviewer checks the fix.
+; The successor plan (epic 05) asserts epic-02-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-02")
+  (title "Rule engine and gate A")
+  (description "Build pneuma-rules and pneuma-reason/0 from the reason contract and its Python reference, draft the six rule sets and record gate A. Done and pushed, and awaiting the Hence backfill.")
+  (version "0.1.0")
+  (status "done")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-02-rule-engine/epic-02.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-reason-contract)
+
+(given task-reason-contract)
+(meta task-reason-contract
+  (description "E02-T01 F1.1a Reason contract, Python reference engine, conformance and lint vectors")
+  (acceptance "The generator asserts X1-X22 and every lint before writing. --check passes, and fails when an X case or a lint in the reason crate contract has no vector. The manifest names the generator."))
+(normally r-ready-reason-contract
+  (and task-reason-contract epic-01-handoff-accepted no-deps-reason-contract)
+  ready-reason-contract)
+(normally r-assign-reason-contract-engineer
+  (and ready-reason-contract agent-engineer-available)
+  assign-to-reason-contract-engineer)
+
+(given task-random-and-hash-vectors)
+(meta task-random-and-hash-vectors
+  (description "E02-T02 F1.1b Random and hash vectors for the rule engine")
+  (acceptance "2,000 seeded random cases written, identical across two runs. One hash for shuffled TOML and another for any parameter change."))
+(normally r-ready-random-and-hash-vectors
+  (and task-random-and-hash-vectors epic-01-handoff-accepted completed-reason-contract)
+  ready-random-and-hash-vectors)
+(normally r-assign-random-and-hash-vectors-engineer
+  (and ready-random-and-hash-vectors agent-engineer-available)
+  assign-to-random-and-hash-vectors-engineer)
+
+(given task-rules-loader-and-checker)
+(meta task-rules-loader-and-checker
+  (description "E02-T03 F1.2 pneuma-rules: loader, checker, canonical hash and removal seam")
+  (acceptance "Every lint fixture fails with its code. The hash ignores TOML formatting and order and changes with any parameter. pneuma-scan deps shows no evidence-* crate in the tree."))
+(normally r-ready-rules-loader-and-checker
+  (and task-rules-loader-and-checker epic-01-handoff-accepted completed-random-and-hash-vectors)
+  ready-rules-loader-and-checker)
+(normally r-assign-rules-loader-and-checker-engineer
+  (and ready-rules-loader-and-checker agent-engineer-available)
+  assign-to-rules-loader-and-checker-engineer)
+
+(given task-stages-and-trace)
+(meta task-stages-and-trace
+  (description "E02-T04 F1.3 pneuma-rules: stages, run, trace, why, why-not and limits")
+  (acceptance "X1-X22 hold under every permutation, or 2,000 seeded ones. A limit gives an error and no conclusions. Why-not exists only as a view of the trace."))
+(normally r-ready-stages-and-trace
+  (and task-stages-and-trace epic-01-handoff-accepted completed-rules-loader-and-checker completed-reason-contract)
+  ready-stages-and-trace)
+(normally r-assign-stages-and-trace-engineer
+  (and ready-stages-and-trace agent-engineer-available)
+  assign-to-stages-and-trace-engineer)
+
+(given task-random-cross-check)
+(meta task-random-cross-check
+  (description "E02-T05 F1.4 pneuma-rules: random cross-check, properties and mutants")
+  (acceptance "All 2,000 random cases agree with Python byte for byte. The three properties hold. Zero unexplained mutants. Every hand mutant fails its named case."))
+(normally r-ready-random-cross-check
+  (and task-random-cross-check epic-01-handoff-accepted completed-stages-and-trace)
+  ready-random-cross-check)
+(normally r-assign-random-cross-check-engineer
+  (and ready-random-cross-check agent-engineer-available)
+  assign-to-random-cross-check-engineer)
+
+(given task-draft-rule-sets-and-gate-a)
+(meta task-draft-rule-sets-and-gate-a
+  (description "E02-T06 F1.5 Draft six rule sets and gate A")
+  (acceptance "Each set passes the checker, removal and shuffle. Gate A recorded: no first-slice decision needs recursion inside a run or a status set by plain code, or the amendment to design 9 is written for the owner."))
+(normally r-ready-draft-rule-sets-and-gate-a
+  (and task-draft-rule-sets-and-gate-a epic-01-handoff-accepted completed-random-cross-check)
+  ready-draft-rule-sets-and-gate-a)
+(normally r-assign-draft-rule-sets-and-gate-a-engineer
+  (and ready-draft-rule-sets-and-gate-a agent-engineer-available)
+  assign-to-draft-rule-sets-and-gate-a-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E02-T99 Finalise and hand off")
+  (acceptance "The rule engine passes X1-X22, the 2,000 random cases and its properties in Rust and Python, and gate A is recorded in docs/decisions.md. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate A's result is recorded in docs/decisions.md."))
+(normally r-ready-finalise
+  (and task-finalise epic-01-handoff-accepted completed-draft-rule-sets-and-gate-a)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-01-handoff-accepted completed-reason-contract completed-random-and-hash-vectors completed-rules-loader-and-checker completed-stages-and-trace completed-random-cross-check completed-draft-rule-sets-and-gate-a gate-a-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-02-01-cleared claim-02-02-cleared claim-02-03-cleared)
+  epic-02-closure-ready)
+(meta r-closure
+  (description "Epic 02 closes when every F1 task, gate A, the review facts and the three claims hold")
+  (justification "docs/foundation.md 7.1 milestone F1 and 7.2 gate A at the end of F1"))
+
+(normally r-claim-02-01-reviewed
+  (and claim-02-01-reviewed)
+  claim-02-01-cleared)
+(normally d-gate-a-decision-unproven
+  (and gate-a-decision-unproven)
+  (not claim-02-01-cleared))
+(meta d-gate-a-decision-unproven
+  (description "A first-slice decision needs recursion inside a run or a status set by plain code beside its set.")
+  (justification "The Otherwise column of gate A in docs/foundation.md 7.2"))
+(normally r-claim-02-01-remediated
+  (and claim-02-01-reviewed claim-02-01-remediation-verified)
+  claim-02-01-cleared)
+(prefer d-gate-a-decision-unproven r-claim-02-01-reviewed)
+(prefer r-claim-02-01-remediated d-gate-a-decision-unproven)
+
+(normally r-claim-02-02-reviewed
+  (and claim-02-02-reviewed)
+  claim-02-02-cleared)
+(normally d-rule-order-unproven
+  (and rule-order-unproven)
+  (not claim-02-02-cleared))
+(meta d-rule-order-unproven
+  (description "A permutation or a random case gives a conclusion that differs from Python's or from another order.")
+  (justification "Risk 1 of docs/foundation.md 7.3, the engine depends on rule or fact order, retired in F1"))
+(normally r-claim-02-02-remediated
+  (and claim-02-02-reviewed claim-02-02-remediation-verified)
+  claim-02-02-cleared)
+(prefer d-rule-order-unproven r-claim-02-02-reviewed)
+(prefer r-claim-02-02-remediated d-rule-order-unproven)
+
+(normally r-claim-02-03-reviewed
+  (and claim-02-03-reviewed)
+  claim-02-03-cleared)
+(normally d-inferred-count-unproven
+  (and inferred-count-unproven)
+  (not claim-02-03-cleared))
+(meta d-inferred-count-unproven
+  (description "A rule set whose counted conclusion rests on inferred facts alone passes the checker.")
+  (justification "Risk 9 of docs/foundation.md 7.3, inferred facts reach counted conclusions, retired in F1.2"))
+(normally r-claim-02-03-remediated
+  (and claim-02-03-reviewed claim-02-03-remediation-verified)
+  claim-02-03-cleared)
+(prefer d-inferred-count-unproven r-claim-02-03-reviewed)
+(prefer r-claim-02-03-remediated d-inferred-count-unproven)

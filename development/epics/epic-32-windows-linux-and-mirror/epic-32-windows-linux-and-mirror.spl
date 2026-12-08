@@ -1,0 +1,85 @@
+; PNEUMA-EPIC-32
+; Windows, Linux and a Markdown mirror. Outline: scope to refine before
+; starting.
+; Assert epic-29-handoff-accepted after accepting E29-T99 and linking its
+; Result. windows-and-linux-builds and markdown-mirror are root tasks inside
+; this plan, each with its no-deps fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-32-01-reviewed when the checks support
+; them. Assert platform-parity-unproven only if that overturn condition is
+; shown. Record a remediation-verified fact only after the reviewer checks the
+; fix.
+; No later plan asserts epic-32-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-32")
+  (title "Windows, Linux and a Markdown mirror")
+  (description "Build the app for Windows and Linux, and write a Markdown mirror of the vault. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-32-windows-linux-and-mirror/epic-32.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-windows-and-linux-builds)
+(given no-deps-markdown-mirror)
+
+(given task-windows-and-linux-builds)
+(meta task-windows-and-linux-builds
+  (description "E32-T01 Build the app for Windows and Linux")
+  (acceptance "Windows and Linux builds pass the workspace's checks, with a key store and durable writes measured on each."))
+(normally r-ready-windows-and-linux-builds
+  (and task-windows-and-linux-builds epic-29-handoff-accepted no-deps-windows-and-linux-builds)
+  ready-windows-and-linux-builds)
+(normally r-assign-windows-and-linux-builds-engineer
+  (and ready-windows-and-linux-builds agent-engineer-available)
+  assign-to-windows-and-linux-builds-engineer)
+
+(given task-markdown-mirror)
+(meta task-markdown-mirror
+  (description "E32-T02 Write a Markdown mirror")
+  (acceptance "The mirror is written from the vault, and erasing a record removes its mirror copy, with the canary covering it."))
+(normally r-ready-markdown-mirror
+  (and task-markdown-mirror epic-29-handoff-accepted no-deps-markdown-mirror)
+  ready-markdown-mirror)
+(normally r-assign-markdown-mirror-engineer
+  (and ready-markdown-mirror agent-engineer-available)
+  assign-to-markdown-mirror-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E32-T99 Finalise and hand off")
+  (acceptance "Windows and Linux builds pass the workspace's checks, and the Markdown mirror is erased with its records. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-29-handoff-accepted completed-windows-and-linux-builds completed-markdown-mirror)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-29-handoff-accepted completed-windows-and-linux-builds completed-markdown-mirror completed-finalise contract-rules-hold review-evidence-recorded claim-32-01-cleared)
+  epic-32-closure-ready)
+(meta r-closure
+  (description "Epic 32 closes when both builds pass the checks, the mirror is erased with its records, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 6 Writing and section 10 Later phases, and docs/foundation.md sections 3 and 11"))
+
+(normally r-claim-32-01-reviewed
+  (and claim-32-01-reviewed)
+  claim-32-01-cleared)
+(normally d-platform-parity-unproven
+  (and platform-parity-unproven)
+  (not claim-32-01-cleared))
+(meta d-platform-parity-unproven
+  (description "A platform build skips a guard, or a mirror copy survives erasure.")
+  (justification "Design 6 makes erasure remove every copy it lists, and the foundation keeps its guards on every target it builds"))
+(normally r-claim-32-01-remediated
+  (and claim-32-01-reviewed claim-32-01-remediation-verified)
+  claim-32-01-cleared)
+(prefer d-platform-parity-unproven r-claim-32-01-reviewed)
+(prefer r-claim-32-01-remediated d-platform-parity-unproven)

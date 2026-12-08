@@ -1,0 +1,29 @@
+contract_id: epic-31-more-clients-and-imports
+version: 0.1.0
+epic: PNEUMA-EPIC-31
+name: "More clients and imports"
+scope: "Add Codex, Cursor and Gemini CLI capture, and claude.ai, ChatGPT and third-party audit-log imports. Scope to refine before starting."
+goals:
+  - "Codex, Cursor and Gemini CLI capture, and claude.ai, ChatGPT and audit-log imports load, each with its own tests."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E31-T01 and E31-T02 are root tasks inside this plan, each with its no-deps fact."
+  - "The owner refines the scope before either ticket starts: which clients and imports come first."
+  - "Every client and import is tested on scripted synthetic chats and synthetic exports only, in throwaway projects."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-31-01: "Test every client and import on scripted synthetic chats and synthetic exports only."
+  - RULE-31-02: "Treat each client as its own capture path with its own tests and taint signals."
+  - RULE-31-03: "Label each import by source, and count it as a witness only when another capture path matches it."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting: which clients and imports come first."
+    ticket: E31-T01
+handoff: "Provide the Codex CLI, Cursor and Gemini CLI capture paths and the claude.ai, ChatGPT and audit-log imports, each with its own tests and synthetic fixtures, and the ticket Results at the checked revision."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: pending

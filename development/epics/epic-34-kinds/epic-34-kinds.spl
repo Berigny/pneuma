@@ -1,0 +1,107 @@
+; PNEUMA-EPIC-34
+; Kinds and shared-kind links. Outline: scope to refine before starting.
+; Assert epic-30-handoff-accepted after accepting E30-T99 and linking its
+; Result. kinds-dictionaries is the root task inside this plan, with its no-deps
+; fact.
+; node-judgement is a stretch task. It runs after finalise once the owner
+; selects it and a reviewer asserts stretch-node-judgement-selected, and the
+; closure does not wait for it.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-34-01-reviewed when the checks support
+; them. Assert shared-kind-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; No later plan asserts epic-34-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-34")
+  (title "Kinds and shared-kind links")
+  (description "Add kinds in their parent's dictionary, make the shared-kind rule live, add inline record cards, and optionally the model's own node judgement. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-34-kinds/epic-34.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-kinds-dictionaries)
+
+(given task-kinds-dictionaries)
+(meta task-kinds-dictionaries
+  (description "E34-T01 Open kinds in their parent's dictionary")
+  (acceptance "Kinds open in their parent's own dictionary, pneuma-kinds-<parent>/0, with 26 slots per open category to depth 3."))
+(normally r-ready-kinds-dictionaries
+  (and task-kinds-dictionaries epic-30-handoff-accepted no-deps-kinds-dictionaries)
+  ready-kinds-dictionaries)
+(normally r-assign-kinds-dictionaries-engineer
+  (and ready-kinds-dictionaries agent-engineer-available)
+  assign-to-kinds-dictionaries-engineer)
+
+(given task-shared-kind-links)
+(meta task-shared-kind-links
+  (description "E34-T02 Make the shared-kind rule live")
+  (acceptance "Links confirmed by a shared kind come from a new links-set version, with every change an event."))
+(normally r-ready-shared-kind-links
+  (and task-shared-kind-links epic-30-handoff-accepted completed-kinds-dictionaries)
+  ready-shared-kind-links)
+(normally r-assign-shared-kind-links-engineer
+  (and ready-shared-kind-links agent-engineer-available)
+  assign-to-shared-kind-links-engineer)
+
+(given task-record-cards)
+(meta task-record-cards
+  (description "E34-T03 Add inline record cards")
+  (acceptance "Inline record cards show a record's grade, place and why, with no content beyond the record."))
+(normally r-ready-record-cards
+  (and task-record-cards epic-30-handoff-accepted completed-kinds-dictionaries)
+  ready-record-cards)
+(normally r-assign-record-cards-engineer
+  (and ready-record-cards agent-engineer-available)
+  assign-to-record-cards-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E34-T99 Finalise and hand off")
+  (acceptance "Kinds open in their parent's dictionary, and the shared-kind rule confirms links as a new links-set version. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-30-handoff-accepted completed-shared-kind-links completed-record-cards)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(given task-node-judgement)
+(meta task-node-judgement
+  (description "E34-T04 Add the model's own node judgement")
+  (acceptance "The model's own node judgement uses the read-path movement rules and stays off unless the person turns it on."))
+(normally r-ready-node-judgement
+  (and task-node-judgement completed-finalise stretch-node-judgement-selected)
+  ready-node-judgement)
+(normally r-assign-node-judgement-engineer
+  (and ready-node-judgement agent-engineer-available)
+  assign-to-node-judgement-engineer)
+
+(normally r-closure
+  (and epic-30-handoff-accepted completed-kinds-dictionaries completed-shared-kind-links completed-record-cards completed-finalise contract-rules-hold review-evidence-recorded claim-34-01-cleared)
+  epic-34-closure-ready)
+(meta r-closure
+  (description "Epic 34 closes when kinds open in their parents' dictionaries, the shared-kind rule is a new links-set version, record cards have evidence, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 3 Kinds, section 5 Change over time and section 10 Later phases, and docs/foundation.md section 11"))
+
+(normally r-claim-34-01-reviewed
+  (and claim-34-01-reviewed)
+  claim-34-01-cleared)
+(normally d-shared-kind-unproven
+  (and shared-kind-unproven)
+  (not claim-34-01-cleared))
+(meta d-shared-kind-unproven
+  (description "A shared-kind link appears without an event naming its set version.")
+  (justification "Design 9 makes a new rule version its own event, and foundation 11 ships the shared-kind rule dormant until kinds exist"))
+(normally r-claim-34-01-remediated
+  (and claim-34-01-reviewed claim-34-01-remediation-verified)
+  claim-34-01-cleared)
+(prefer d-shared-kind-unproven r-claim-34-01-reviewed)
+(prefer r-claim-34-01-remediated d-shared-kind-unproven)

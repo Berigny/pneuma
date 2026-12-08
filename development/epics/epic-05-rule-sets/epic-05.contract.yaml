@@ -1,0 +1,32 @@
+contract_id: epic-05-rule-sets
+version: 0.1.0
+epic: PNEUMA-EPIC-05
+name: "The six final rule sets"
+scope: "Write the Python decide reference and its shared fact builders, then finalise the place, evidence, standing, recall and links sets and the decay parameters against their named cases. Gate A held, so no set moves to plain code."
+goals:
+  - "The six final rule sets decide every named case (P1-P9, V1-V9, W1-W8, L1-L8, N1-N7) the same in Python and Rust, removal and shuffle pass on each set, and every part of every set changes some case."
+governed_by:
+  - "../../../docs/foundation.md"
+  - "../../../docs/foundation-steps.json"
+  - "../../../docs/contracts/decide.md"
+  - "../../../docs/contracts/reason.md"
+  - "../../../docs/design.md"
+  - "../../../docs/decisions.md"
+entry_requirements:
+  - "Reviewers accept E02-T99, E03-T99 and E04-T99 and record epic-02-handoff-accepted, epic-03-handoff-accepted and epic-04-handoff-accepted (development/backfill.md asserts the first two today)."
+  - "E05-T01 is a root task inside this plan: no-deps-decide-reference-and-place-set is given beside the three handoffs."
+  - "Work committed in this worktree is completed in Hence only after F3 is pushed, CI on GitHub is green and the F3 milestone review is recorded."
+rules:
+  - RULE-05-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
+  - RULE-05-02: "Decide every named case of the six sets (P1-P9, V1-V9, W1-W8, L1-L8, N1-N7) the same in Python and Rust, with removal and shuffle passing on each set."
+  - RULE-05-03: "Make every part of every set change some case, and kill each rule-text hand mutant."
+open_items: []
+handoff: "Provide the six final rule sets under `rules/`, `tools/ref/decide.py` and its shared fact builders, the decide vectors, sections 1 to 8 of the decide crate contract, the `docs/decisions.md` entries for questions 15 and 17 and the ticket Results at the checked revision to Epic 06."
+implementation_status:
+  scope: draft
+  local_build: verified locally
+  review_fixes: verified locally
+  ci_on_github: pending
+  milestone_review: pending
+  ticket_acceptance: pending
+  hence_backfill: pending

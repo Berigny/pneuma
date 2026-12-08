@@ -1,0 +1,29 @@
+contract_id: epic-37-capture-card-relay
+version: 0.1.0
+epic: PNEUMA-EPIC-37
+name: "Capture-card relay"
+scope: "Add a relay so capture cards work in claude.ai and ChatGPT. If the relay is hosted, accounts come with it. Scope to refine before starting."
+goals:
+  - "Capture cards in claude.ai and ChatGPT reach the vault through the relay with their witness, and accounts arrive with it if it is hosted."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/auth.md"
+entry_requirements:
+  - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E37-T01 is the root task inside this plan, with its no-deps fact."
+  - "A reviewer asserts relay-design-approved only after the owner's decision on hosting is recorded in docs/decisions.md and, if the relay is hosted, after E35-T99 is accepted."
+  - "Every test uses scripted synthetic chats. No real conversation is committed."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-37-01: "Bring accounts with the relay if it is hosted (auth.md, Short answer)."
+  - RULE-37-02: "Count a relayed card only once its witness arrives, as design 6 counts a local card."
+  - RULE-37-03: "Keep the desktop app free of network use while the relay is off."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting, and whether the relay is hosted."
+    ticket: E37-T01
+handoff: "Provide the capture-card relay for claude.ai and ChatGPT, with relayed cards counted only once their witness arrives, the owner's hosting decision, and the ticket Results at the checked revision."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: pending

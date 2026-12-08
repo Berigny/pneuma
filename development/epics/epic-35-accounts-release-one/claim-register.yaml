@@ -1,0 +1,14 @@
+claims:
+  - id: CLAIM-35-01
+    epic: PNEUMA-EPIC-35
+    kind: default
+    status: open
+    confidence: low
+    text: "Every account rule of AGENTS.md has a test that fails when the rule is broken."
+    evidence_refs:
+      - findings/01-accounts-plan.md
+    overturn_conditions:
+      - text: "A rule's test passes with the rule broken, or a rule has no test."
+        mitigating_ticket: E35-T04
+    spl_overturn_rule: d-account-rule-unproven
+    tickets: [E35-T04, E35-T99]

@@ -1,0 +1,137 @@
+; PNEUMA-EPIC-29
+; First-slice acceptance. Planned: the first slice has not started.
+; Assert epic-23-handoff-accepted, epic-24-handoff-accepted,
+; epic-25-handoff-accepted, epic-26-handoff-accepted, epic-27-handoff-accepted
+; and epic-28-handoff-accepted after accepting each T99 and linking its Result.
+; mvp-suite-on-app, cross-client-checks, app-no-network and real-model-check are
+; root tasks inside this plan, each with its no-deps fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded, claim-29-01-reviewed and claim-29-02-reviewed when
+; the checks support them. Assert mvp-app-unproven or cross-client-unproven only
+; if that overturn condition is shown. Record a remediation-verified fact only
+; after the reviewer checks the fix.
+; The successor plans (epics 30, 31, 32, 33, 35, 37 and 39) assert
+; epic-29-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-29")
+  (title "First-slice acceptance")
+  (description "Run MVP checks (a) to (y) on the real app, including the parts the foundation could not run. Planned: the first slice has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-29-first-slice-acceptance/epic-29.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-mvp-suite-on-app)
+(given no-deps-cross-client-checks)
+(given no-deps-app-no-network)
+(given no-deps-real-model-check)
+
+(given task-mvp-suite-on-app)
+(meta task-mvp-suite-on-app
+  (description "E29-T01 Run the MVP suite on the app's build")
+  (acceptance "Every CI-runnable MVP check passes on the app's build on both log kinds."))
+(normally r-ready-mvp-suite-on-app
+  (and task-mvp-suite-on-app epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted no-deps-mvp-suite-on-app)
+  ready-mvp-suite-on-app)
+(normally r-assign-mvp-suite-on-app-engineer
+  (and ready-mvp-suite-on-app agent-engineer-available)
+  assign-to-mvp-suite-on-app-engineer)
+
+(given task-cross-client-checks)
+(meta task-cross-client-checks
+  (description "E29-T02 Check recall across real clients and hook output")
+  (acceptance "A Claude Code decision is recalled verified in Claude Desktop (MVP a), and hooks add no model output (MVP h), on scripted synthetic chats."))
+(normally r-ready-cross-client-checks
+  (and task-cross-client-checks epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted no-deps-cross-client-checks)
+  ready-cross-client-checks)
+(normally r-assign-cross-client-checks-engineer
+  (and ready-cross-client-checks agent-engineer-available)
+  assign-to-cross-client-checks-engineer)
+
+(given task-app-no-network)
+(meta task-app-no-network
+  (description "E29-T03 Check the app makes no network connection")
+  (acceptance "The running app, its ingester and the MCP server make no network connection (the app half of MVP f)."))
+(normally r-ready-app-no-network
+  (and task-app-no-network epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted no-deps-app-no-network)
+  ready-app-no-network)
+(normally r-assign-app-no-network-engineer
+  (and ready-app-no-network agent-engineer-available)
+  assign-to-app-no-network-engineer)
+
+(given task-real-model-check)
+(meta task-real-model-check
+  (description "E29-T04 Check inferred lists on the app with the real model")
+  (acceptance "The app returns the same inferred list for the same query, index and model on one Mac (MVP r)."))
+(normally r-ready-real-model-check
+  (and task-real-model-check epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted no-deps-real-model-check)
+  ready-real-model-check)
+(normally r-assign-real-model-check-engineer
+  (and ready-real-model-check agent-engineer-available)
+  assign-to-real-model-check-engineer)
+
+(given task-mvp-record)
+(meta task-mvp-record
+  (description "E29-T05 Record every MVP check")
+  (acceptance "Each check (a) to (y) has a pass, fail or not-run result with its evidence, and any check that does not pass has the owner's recorded reason."))
+(normally r-ready-mvp-record
+  (and task-mvp-record epic-23-handoff-accepted completed-mvp-suite-on-app completed-cross-client-checks completed-app-no-network completed-real-model-check)
+  ready-mvp-record)
+(normally r-assign-mvp-record-reviewer
+  (and ready-mvp-record agent-reviewer-available)
+  assign-to-mvp-record-reviewer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E29-T99 Finalise and hand off")
+  (acceptance "Every MVP check (a) to (y) passes on the real app, or the owner has recorded why one does not. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted completed-mvp-record)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted completed-mvp-suite-on-app completed-cross-client-checks completed-app-no-network completed-real-model-check completed-mvp-record completed-finalise contract-rules-hold review-evidence-recorded claim-29-01-cleared claim-29-02-cleared)
+  epic-29-closure-ready)
+(meta r-closure
+  (description "Epic 29 closes when every MVP check has a result on the app, the review facts hold and both claims are cleared")
+  (justification "docs/design.md section 10, First slice and MVP checks, and docs/foundation.md 8.2"))
+
+(normally r-claim-29-01-reviewed
+  (and claim-29-01-reviewed)
+  claim-29-01-cleared)
+(normally d-mvp-app-unproven
+  (and mvp-app-unproven)
+  (not claim-29-01-cleared))
+(meta d-mvp-app-unproven
+  (description "A check fails on the app with no recorded owner decision.")
+  (justification "The MVP checks of docs/design.md section 10, run on the real app, as foundation 8.2 leaves four halves to it"))
+(normally r-claim-29-01-remediated
+  (and claim-29-01-reviewed claim-29-01-remediation-verified)
+  claim-29-01-cleared)
+(prefer d-mvp-app-unproven r-claim-29-01-reviewed)
+(prefer r-claim-29-01-remediated d-mvp-app-unproven)
+
+(normally r-claim-29-02-reviewed
+  (and claim-29-02-reviewed)
+  claim-29-02-cleared)
+(normally d-cross-client-unproven
+  (and cross-client-unproven)
+  (not claim-29-02-cleared))
+(meta d-cross-client-unproven
+  (description "The Desktop recall misses the decision or does not verify it.")
+  (justification "MVP check (a) with real clients, which F9.2 shows only with two synthetic clients"))
+(normally r-claim-29-02-remediated
+  (and claim-29-02-reviewed claim-29-02-remediation-verified)
+  claim-29-02-cleared)
+(prefer d-cross-client-unproven r-claim-29-02-reviewed)
+(prefer r-claim-29-02-remediated d-cross-client-unproven)

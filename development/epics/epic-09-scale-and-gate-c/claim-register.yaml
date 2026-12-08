@@ -1,0 +1,28 @@
+claims:
+  - id: CLAIM-09-01
+    epic: PNEUMA-EPIC-09
+    kind: default
+    status: open
+    confidence: medium
+    text: "Gate C holds on the Linux runner: every measure except the quote check is within its limit."
+    evidence_refs:
+      - findings/01-gate-c-measures.md
+      - findings/03-open-questions.md
+    overturn_conditions:
+      - text: "A measure exceeds its limit, and beyond 3 times wider work stops until the owner picks the amendment."
+        mitigating_ticket: E09-T03
+    spl_overturn_rule: d-scale-limit-unproven
+    tickets: [E09-T03, E09-T99]
+  - id: CLAIM-09-02
+    epic: PNEUMA-EPIC-09
+    kind: default
+    status: open
+    confidence: medium
+    text: "Similarity reaches no crate that decides, counts or places."
+    evidence_refs:
+      - findings/02-early-start.md
+    overturn_conditions:
+      - text: "pneuma-scan deps finds a path from a deciding crate to pneuma-similar."
+        mitigating_ticket: E09-T01
+    spl_overturn_rule: d-similarity-boundary-unproven
+    tickets: [E09-T01, E09-T99]

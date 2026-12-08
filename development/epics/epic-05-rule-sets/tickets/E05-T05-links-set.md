@@ -1,0 +1,39 @@
+# E05-T05 · F3.3e The links set
+
+## Summary
+
+**Role** engineer. **Target** the final `rules/links.toml`, with the shared-kind rule dormant, and `spikes/vectors/decide/links.json`. **Depends on** [E05-T01](E05-T01-decide-reference-and-place-set.md).
+
+## Tasks
+
+1. Finalise the links set, with the shared-kind rule dormant until kinds exist.
+2. Write N1-N7, and run them in Python and Rust.
+3. Run removal and shuffle on the set.
+
+## Acceptance criteria
+
+- [ ] RULE-05-02. N1-N7 hold in Python and Rust, with the shared-kind rule dormant.
+- [ ] RULE-05-02. Removal and shuffle pass.
+- [ ] RULE-05-01. `--check` passes and CI is green.
+
+## Verification
+
+From the repository root, at the revision under check:
+
+```sh
+python3 -B tools/make_decide_vectors.py --check
+python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_decide.py
+cargo test --locked -p pneuma-rules --test decide --test shipped
+```
+
+## Notes
+
+Step F3.3e in [foundation-steps.json](../../../../docs/foundation-steps.json). The [decide crate contract](../../../../docs/contracts/decide.md#7-the-links-set), section 7, gives the set.
+
+Question 19's relinking default, taken on 2026-12-06 ([decisions](../../../../docs/decisions.md#defaults-taken-1)), keeps the shared-kind rule dormant.
+
+## Result
+
+Open. Committed in this worktree at `6f809f1` and `44308da`; not pushed. CI on GitHub and the F3 milestone review pending.
+
+The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 25 links cases were rebuilt from batches through the builder, and thirteen cases were added.

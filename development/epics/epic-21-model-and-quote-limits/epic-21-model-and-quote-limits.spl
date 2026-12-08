@@ -1,0 +1,125 @@
+; PNEUMA-EPIC-21
+; Similarity model and quote limits, phase 0. Planned: waits until the owner's Mac is set up.
+; Assert epic-18-handoff-accepted after accepting E18-T99, and epic-09 and
+; epic-13-handoff-accepted after accepting E09-T99 and E13-T99.
+; Assert test-text-approved once the owner's approval of the test text is recorded
+; in docs/decisions.md. model-comparison and quote-labelling are root tasks, each
+; with its no-deps fact, and both need test-text-approved.
+; After model-and-limits-record, the reviewer asserts model-choice-approved once the
+; owner's choice is recorded in docs/decisions.md.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-21-01-reviewed and claim-21-02-reviewed when the checks support them.
+; Assert model-choice-unproven or quote-limit-unproven only if that overturn
+; condition is shown. Record a remediation-verified fact only after the reviewer
+; checks the fix.
+; The successor plan (epic 28) asserts epic-21-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-21")
+  (title "Similarity model and quote limits")
+  (description "Choose the similarity model on the Mac, label at least 300 reply and record pairs, and set the inferred floor, the similarity step and the quote limits. Planned: waits until the owner's Mac is set up and the owner approves the test text.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-21-model-and-quote-limits/epic-21.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-model-comparison)
+(given no-deps-quote-labelling)
+
+(given task-model-comparison)
+(meta task-model-comparison
+  (description "E21-T01 Compare the candidate similarity models on the Mac")
+  (acceptance "Build time, query time, added size, identical lists across two runs on one machine and whether an 8-bit form will do are recorded for each candidate of design 12 item 3, on test text the owner approved."))
+(normally r-ready-model-comparison
+  (and task-model-comparison epic-18-handoff-accepted epic-09-handoff-accepted no-deps-model-comparison test-text-approved)
+  ready-model-comparison)
+(normally r-assign-model-comparison-engineer
+  (and ready-model-comparison agent-engineer-available)
+  assign-to-model-comparison-engineer)
+
+(given task-quote-labelling)
+(meta task-quote-labelling
+  (description "E21-T02 Label at least 300 reply and record pairs")
+  (acceptance "A person labels at least 300 pairs from the F7.2 harness. The false-use count and its bound at 95% confidence are recorded, with the 12-word limit and the three-record skip calibrated."))
+(normally r-ready-quote-labelling
+  (and task-quote-labelling epic-18-handoff-accepted epic-13-handoff-accepted no-deps-quote-labelling test-text-approved)
+  ready-quote-labelling)
+(normally r-assign-quote-labelling-engineer
+  (and ready-quote-labelling agent-engineer-available)
+  assign-to-quote-labelling-engineer)
+
+(given task-floor-and-step)
+(meta task-floor-and-step
+  (description "E21-T03 Set the inferred floor and the similarity step")
+  (acceptance "The inferred floor and the 0.01 similarity step rest on the recorded model lists and labels."))
+(normally r-ready-floor-and-step
+  (and task-floor-and-step epic-18-handoff-accepted completed-model-comparison completed-quote-labelling)
+  ready-floor-and-step)
+(normally r-assign-floor-and-step-engineer
+  (and ready-floor-and-step agent-engineer-available)
+  assign-to-floor-and-step-engineer)
+
+(given task-model-and-limits-record)
+(meta task-model-and-limits-record
+  (description "E21-T04 Record the model and limits decision")
+  (acceptance "The owner's choice of model, floor, step and quote limits is recorded in docs/decisions.md as a new rule version or setting."))
+(normally r-ready-model-and-limits-record
+  (and task-model-and-limits-record epic-18-handoff-accepted completed-floor-and-step)
+  ready-model-and-limits-record)
+(normally r-assign-model-and-limits-record-reviewer
+  (and ready-model-and-limits-record agent-reviewer-available)
+  assign-to-model-and-limits-record-reviewer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E21-T99 Finalise and hand off")
+  (acceptance "The similarity model, the inferred floor and step, and the quote limits are chosen from recorded comparisons and at least 300 labelled pairs. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-18-handoff-accepted epic-09-handoff-accepted epic-13-handoff-accepted completed-model-and-limits-record model-choice-approved)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-18-handoff-accepted epic-09-handoff-accepted epic-13-handoff-accepted completed-model-comparison completed-quote-labelling completed-floor-and-step completed-model-and-limits-record test-text-approved model-choice-approved completed-finalise contract-rules-hold review-evidence-recorded claim-21-01-cleared claim-21-02-cleared)
+  epic-21-closure-ready)
+(meta r-closure
+  (description "Epic 21 closes when the four model and limit tasks, the owner's approvals of the test text and of the choice, the review facts and the two claims hold")
+  (justification "docs/design.md 12 items 3 and 8, docs/foundation.md 11, and the epic contract exit check"))
+
+(normally r-claim-21-01-reviewed
+  (and claim-21-01-reviewed)
+  claim-21-01-cleared)
+(normally d-model-choice-unproven
+  (and model-choice-unproven)
+  (not claim-21-01-cleared))
+(meta d-model-choice-unproven
+  (description "Two runs on one Mac give different inferred lists.")
+  (justification "Design 7 and 12 promise the same inferred list on one machine, and F6.4 checks the candidates on synthetic text only"))
+(normally r-claim-21-01-remediated
+  (and claim-21-01-reviewed claim-21-01-remediation-verified)
+  claim-21-01-cleared)
+(prefer d-model-choice-unproven r-claim-21-01-reviewed)
+(prefer r-claim-21-01-remediated d-model-choice-unproven)
+
+(normally r-claim-21-02-reviewed
+  (and claim-21-02-reviewed)
+  claim-21-02-cleared)
+(normally d-quote-limit-unproven
+  (and quote-limit-unproven)
+  (not claim-21-02-cleared))
+(meta d-quote-limit-unproven
+  (description "Fewer than 300 pairs are labelled, or a false use is found.")
+  (justification "Design 12 item 8 sets the bound for at least 300 labelled pairs, and the harness of F7.2 reports it"))
+(normally r-claim-21-02-remediated
+  (and claim-21-02-reviewed claim-21-02-remediation-verified)
+  claim-21-02-cleared)
+(prefer d-quote-limit-unproven r-claim-21-02-reviewed)
+(prefer r-claim-21-02-remediated d-quote-limit-unproven)

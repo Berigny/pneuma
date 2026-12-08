@@ -1,0 +1,140 @@
+; PNEUMA-EPIC-17
+; Freeze and hardening, milestone F11. Planned: no task has started.
+; Assert epic-08-handoff-accepted, epic-09-handoff-accepted, epic-15-handoff-accepted
+; and epic-16-handoff-accepted after accepting each T99 and linking its Result.
+; contract-freeze-gate-d is the root task, with no-deps-contract-freeze-gate-d.
+; Gate D: after contract-freeze-gate-d, the reviewer asserts gate-d-recorded once the
+; result is in docs/decisions.md. If a schema hash differs from its file or a vector
+; fails, assert profile-freeze-unproven, and record claim-17-01-remediation-verified
+; only after the fix is rechecked. The owner review of questions 2 and 5 is recorded
+; outside the acceptance of contract-freeze-gate-d.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-17-01-reviewed, claim-17-02-reviewed and claim-17-03-reviewed when the checks
+; support them. Assert content-canary-unproven or mvp-suite-unproven only if that
+; overturn condition is shown. Record a remediation-verified fact only after the
+; reviewer checks the fix.
+; The successor plan (epic 23) asserts epic-17-handoff-accepted.
+
+(meta plan
+  (id "PNEUMA-EPIC-17")
+  (title "Freeze and hardening")
+  (description "Freeze the profile at gate D as a checklist CI runs, then run the content canary, workspace mutants and the MVP suite. Planned: milestone F11 has not started.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-17-freeze-and-hardening/epic-17.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-contract-freeze-gate-d)
+
+(given task-contract-freeze-gate-d)
+(meta task-contract-freeze-gate-d
+  (description "E17-T01 F11.1 Contract freeze (gate D) as a checklist CI runs")
+  (acceptance "The checklist passes: every contract has the template's sections and a default for every reading. Every case id in its tables has a vector. The leak scan and a link check over docs/ pass. The schema hashes equal the files. Every vector passes in Rust, Python and Node. The owner's review of kinds and readings is recorded in docs/decisions.md, outside this acceptance."))
+(normally r-ready-contract-freeze-gate-d
+  (and task-contract-freeze-gate-d epic-08-handoff-accepted epic-16-handoff-accepted epic-15-handoff-accepted epic-09-handoff-accepted no-deps-contract-freeze-gate-d)
+  ready-contract-freeze-gate-d)
+(normally r-assign-contract-freeze-gate-d-engineer
+  (and ready-contract-freeze-gate-d agent-engineer-available)
+  assign-to-contract-freeze-gate-d-engineer)
+
+(given task-content-canary)
+(meta task-content-canary
+  (description "E17-T02 F11.2a Content canary over everything the vault produces")
+  (acceptance "Zero hits in the log, events, reasons, run reports, errors and exports."))
+(normally r-ready-content-canary
+  (and task-content-canary epic-08-handoff-accepted completed-contract-freeze-gate-d)
+  ready-content-canary)
+(normally r-assign-content-canary-engineer
+  (and ready-content-canary agent-engineer-available)
+  assign-to-content-canary-engineer)
+
+(given task-workspace-mutants)
+(meta task-workspace-mutants
+  (description "E17-T03 F11.2b Mutants across the workspace")
+  (acceptance "Zero unexplained mutants. Every hand mutant fails its case."))
+(normally r-ready-workspace-mutants
+  (and task-workspace-mutants epic-08-handoff-accepted completed-contract-freeze-gate-d)
+  ready-workspace-mutants)
+(normally r-assign-workspace-mutants-engineer
+  (and ready-workspace-mutants agent-engineer-available)
+  assign-to-workspace-mutants-engineer)
+
+(given task-mvp-suite)
+(meta task-mvp-suite
+  (description "E17-T04 F11.2c The MVP suite")
+  (acceptance "Every MVP check CI can run passes on both log kinds. The nightly 50,000-record run is within gate C's limits. No reading is open without a default."))
+(normally r-ready-mvp-suite
+  (and task-mvp-suite epic-08-handoff-accepted completed-contract-freeze-gate-d)
+  ready-mvp-suite)
+(normally r-assign-mvp-suite-engineer
+  (and ready-mvp-suite agent-engineer-available)
+  assign-to-mvp-suite-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E17-T99 Finalise and hand off")
+  (acceptance "Gate D holds as a checklist CI runs, the content canary finds nothing, no mutant is unexplained, and every CI-runnable MVP check passes on both log kinds. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate D's result is recorded in docs/decisions.md."))
+(normally r-ready-finalise
+  (and task-finalise epic-08-handoff-accepted epic-09-handoff-accepted epic-15-handoff-accepted epic-16-handoff-accepted completed-content-canary completed-workspace-mutants completed-mvp-suite)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-08-handoff-accepted epic-09-handoff-accepted epic-15-handoff-accepted epic-16-handoff-accepted completed-contract-freeze-gate-d completed-content-canary completed-workspace-mutants completed-mvp-suite gate-d-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-17-01-cleared claim-17-02-cleared claim-17-03-cleared)
+  epic-17-closure-ready)
+(meta r-closure
+  (description "Epic 17 closes when every F11 task, gate D, the review facts and the three claims hold")
+  (justification "docs/foundation.md 7.1 milestone F11, gate D in 7.2 and the epic contract exit check"))
+
+(normally r-claim-17-01-reviewed
+  (and claim-17-01-reviewed)
+  claim-17-01-cleared)
+(normally d-profile-freeze-unproven
+  (and profile-freeze-unproven)
+  (not claim-17-01-cleared))
+(meta d-profile-freeze-unproven
+  (description "A schema hash differs from its file, or a vector fails in one implementation.")
+  (justification "Gate D of docs/foundation.md 7.2, and risk 8 of 7.3, the profile freezes wrong"))
+(normally r-claim-17-01-remediated
+  (and claim-17-01-reviewed claim-17-01-remediation-verified)
+  claim-17-01-cleared)
+(prefer d-profile-freeze-unproven r-claim-17-01-reviewed)
+(prefer r-claim-17-01-remediated d-profile-freeze-unproven)
+
+(normally r-claim-17-02-reviewed
+  (and claim-17-02-reviewed)
+  claim-17-02-cleared)
+(normally d-content-canary-unproven
+  (and content-canary-unproven)
+  (not claim-17-02-cleared))
+(meta d-content-canary-unproven
+  (description "The content canary finds a hit in the log, events, reasons, run reports, errors or exports.")
+  (justification "Risk 7 of docs/foundation.md 7.3, retired by the canary of F11.2a with no amendment"))
+(normally r-claim-17-02-remediated
+  (and claim-17-02-reviewed claim-17-02-remediation-verified)
+  claim-17-02-cleared)
+(prefer d-content-canary-unproven r-claim-17-02-reviewed)
+(prefer r-claim-17-02-remediated d-content-canary-unproven)
+
+(normally r-claim-17-03-reviewed
+  (and claim-17-03-reviewed)
+  claim-17-03-cleared)
+(normally d-mvp-suite-unproven
+  (and mvp-suite-unproven)
+  (not claim-17-03-cleared))
+(meta d-mvp-suite-unproven
+  (description "An MVP check fails on MemLog or SqliteLog, or the nightly run leaves gate C's limits.")
+  (justification "F11.2c in docs/foundation.md 7.1, the MVP checks of 8.2 and gate C of 7.2"))
+(normally r-claim-17-03-remediated
+  (and claim-17-03-reviewed claim-17-03-remediation-verified)
+  claim-17-03-cleared)
+(prefer d-mvp-suite-unproven r-claim-17-03-reviewed)
+(prefer r-claim-17-03-remediated d-mvp-suite-unproven)

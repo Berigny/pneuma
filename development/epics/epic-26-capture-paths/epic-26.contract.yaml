@@ -1,0 +1,28 @@
+contract_id: epic-26-capture-paths
+version: 0.1.0
+epic: PNEUMA-EPIC-26
+name: "Capture paths"
+scope: "Ship the capture paths whose phase 0 tests passed: the Claude Code plugin, Desktop sessions and Desktop chat capture cards, plus the paste box and hotkey."
+goals:
+  - "Each capture path the client tests passed writes captures through the ingester, and pastes stay saved, not yet in recall, until another path matches them."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "Reviewers accept E23-T99 and E19-T99 and record both handoff facts. E26-T03 also needs epic-24-handoff-accepted. E26-T01 to E26-T04 are root tasks inside this plan."
+  - "Only the paths the owner chose at E19-T05 ship. Every other path's ticket records it as not shipped, with its evidence."
+  - "Tests use scripted synthetic chats in throwaway projects only."
+rules:
+  - RULE-26-01: "Ship a capture path only if its phase 0 test passed. Otherwise record it as not shipped with the test's evidence."
+  - RULE-26-02: "Copy replies from bytes on the machine, and add no model output through a hook."
+  - RULE-26-03: "Keep an unmatched paste as saved, not yet in recall, until another capture path matches it."
+  - RULE-26-04: "Pass per-client taint signals into the taint sources. A changed list is a new rule version."
+open_items: []
+handoff: "Provide each capture path the owner chose at E19-T05, writing through the ingester, or a Result that records it as not shipped with its test's evidence; the paste box and hotkey; and the ticket Results at the checked revision to Epic 29."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

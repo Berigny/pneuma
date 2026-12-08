@@ -1,0 +1,105 @@
+; PNEUMA-EPIC-38
+; Sync, sharing and remote MCP. Outline: scope to refine before starting.
+; Assert epic-35-handoff-accepted after accepting E35-T99 and linking its
+; Result. merge-rule and remote-mcp are root tasks inside this plan, each with
+; its no-deps fact.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and claim-38-01-reviewed when the checks support
+; them. Assert sync-fork-unproven only if that overturn condition is shown.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+; No later plan asserts epic-38-handoff-accepted yet.
+
+(meta plan
+  (id "PNEUMA-EPIC-38")
+  (title "Sync, sharing and remote MCP")
+  (description "Sync a vault between machines with a stated merge rule for claims made offline, then sharing and remote MCP, the other hosted parts that bring sign-in. Outline: scope to refine before starting.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-08")
+  (updated "2026-12-08")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-38-sync-sharing-and-remote-mcp/epic-38.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-merge-rule)
+(given no-deps-remote-mcp)
+
+(given task-merge-rule)
+(meta task-merge-rule
+  (description "E38-T01 State and test the merge rule")
+  (acceptance "A merge rule for claims made on different machines is written as a rule set with removal and shuffle cases, and no fork is silent."))
+(normally r-ready-merge-rule
+  (and task-merge-rule epic-35-handoff-accepted no-deps-merge-rule)
+  ready-merge-rule)
+(normally r-assign-merge-rule-engineer
+  (and ready-merge-rule agent-engineer-available)
+  assign-to-merge-rule-engineer)
+
+(given task-sync-service)
+(meta task-sync-service
+  (description "E38-T02 Sync a vault between machines")
+  (acceptance "Two machines sync a vault through the account service, and records keep their own access through their evidence keys."))
+(normally r-ready-sync-service
+  (and task-sync-service epic-35-handoff-accepted completed-merge-rule)
+  ready-sync-service)
+(normally r-assign-sync-service-engineer
+  (and ready-sync-service agent-engineer-available)
+  assign-to-sync-service-engineer)
+
+(given task-sharing)
+(meta task-sharing
+  (description "E38-T03 Share records through the account service")
+  (acceptance "The owner's scope for sharing is recorded in docs/decisions.md, and sharing runs only through the account service under AGENTS.md's account rules."))
+(normally r-ready-sharing
+  (and task-sharing epic-35-handoff-accepted completed-sync-service)
+  ready-sharing)
+(normally r-assign-sharing-engineer
+  (and ready-sharing agent-engineer-available)
+  assign-to-sharing-engineer)
+
+(given task-remote-mcp)
+(meta task-remote-mcp
+  (description "E38-T04 Serve MCP to remote clients")
+  (acceptance "The owner's scope for remote MCP is recorded in docs/decisions.md, and remote MCP signs in through the desktop link's flow with no client secret in the app."))
+(normally r-ready-remote-mcp
+  (and task-remote-mcp epic-35-handoff-accepted no-deps-remote-mcp)
+  ready-remote-mcp)
+(normally r-assign-remote-mcp-engineer
+  (and ready-remote-mcp agent-engineer-available)
+  assign-to-remote-mcp-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E38-T99 Finalise and hand off")
+  (acceptance "Two machines sync a vault, claims made offline merge by the stated rule with no silent fork, and sharing and remote MCP meet the scope the owner records. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise epic-35-handoff-accepted completed-sharing completed-remote-mcp)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-35-handoff-accepted completed-merge-rule completed-sync-service completed-sharing completed-remote-mcp completed-finalise contract-rules-hold review-evidence-recorded claim-38-01-cleared)
+  epic-38-closure-ready)
+(meta r-closure
+  (description "Epic 38 closes when sync merges by the stated rule, sharing and remote MCP meet the recorded scope, the review facts hold and the claim is cleared")
+  (justification "docs/design.md section 10 Later phases and section 11, docs/auth.md sections 1 and 3, and docs/decisions.md 2026-12-06"))
+
+(normally r-claim-38-01-reviewed
+  (and claim-38-01-reviewed)
+  claim-38-01-cleared)
+(normally d-sync-fork-unproven
+  (and sync-fork-unproven)
+  (not claim-38-01-cleared))
+(meta d-sync-fork-unproven
+  (description "A sync leaves two machines with different claims in force and no event saying why.")
+  (justification "Design 11 names the fork as a risk, and design 10 asks for a merge rule for claims made on different machines"))
+(normally r-claim-38-01-remediated
+  (and claim-38-01-reviewed claim-38-01-remediation-verified)
+  claim-38-01-cleared)
+(prefer d-sync-fork-unproven r-claim-38-01-reviewed)
+(prefer r-claim-38-01-remediated d-sync-fork-unproven)

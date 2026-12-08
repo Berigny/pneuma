@@ -1,0 +1,36 @@
+contract_id: epic-18-mac-workspace
+version: 0.1.0
+epic: PNEUMA-EPIC-18
+name: "Mac workspace and Hence"
+scope: "Set up the owner's Mac to build and check pneuma, install Hence, validate every plan and backfill the work already done. Every Mac-bound epic starts from it."
+goals:
+  - "The workspace's checks pass on the owner's Mac, every plan is validated with hence plan validate --strict, each warning recorded and explained in E18-T02, and the backfill reproduces the recorded state of the work already done."
+governed_by:
+  - "../../../AGENTS.md"
+  - "../../../README.md"
+  - "../../../docs/contracts/ci.md"
+  - "../../INITIATION.md"
+  - "../../backfill.md"
+entry_requirements:
+  - "The owner's Mac is ready, with read access to CER's private repository at the pinned commit through a credential helper. No token enters the repository."
+  - "E18-T01 is the root task inside this plan, so it gives no-deps-mac-checkout. No handoff comes in."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-18-01: "Use the pinned toolchain from rust-toolchain.toml through rustup, and CER at the pinned commit. Never modify CER."
+  - RULE-18-02: "Keep credentials out of the repository and out of ticket Results. Record only that access worked."
+  - RULE-18-03: "Record the Hence version, the macOS version and the checked revision in each Result. Run hence plan validate --strict on every plan before relying on it."
+  - RULE-18-04: "Backfill only work a ticket Result already records, in dependency order. The Result keeps the real dates and commits."
+open_items:
+  - owner: "owner"
+    decision: "Grant the Mac read access to the private CER repository at the pinned commit, without putting a token in the repository."
+    ticket: E18-T01
+  - owner: "owner"
+    decision: "Choose the Hence version to record and keep for every plan."
+    ticket: E18-T02
+handoff: "Provide a Mac clone whose local checks pass at a recorded revision, Hence installed at a recorded version, every plan validated with `--strict`, the backfilled plans of Epics 01 to 07 and the ticket Results to Epics 19 to 23."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  ci_on_github: not run
+  milestone_review: pending
+  hence_validation: pending

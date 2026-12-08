@@ -1,0 +1,30 @@
+claims:
+  - id: CLAIM-04-01
+    epic: PNEUMA-EPIC-04
+    kind: default
+    status: open
+    confidence: medium
+    text: "Text matching gives the same words on every build at the pinned Unicode version."
+    evidence_refs:
+      - findings/01-local-progress.md
+      - findings/02-review-fixes.md
+    overturn_conditions:
+      - text: "A WordBreakTest case fails, or a std Unicode predicate passes the lint."
+        mitigating_ticket: E04-T03
+    spl_overturn_rule: d-unicode-pin-unproven
+    tickets: [E04-T03, E04-T99]
+  - id: CLAIM-04-02
+    epic: PNEUMA-EPIC-04
+    kind: default
+    status: open
+    confidence: medium
+    text: "Every type has a default place, shipped calls pass Open::none(), and sibling order never changes an overlap band."
+    evidence_refs:
+      - findings/01-local-progress.md
+      - findings/02-review-fixes.md
+      - findings/03-taken-defaults.md
+    overturn_conditions:
+      - text: "A type has no default place, a shipped call passes another Open, or a shuffle of siblings changes a band."
+        mitigating_ticket: E04-T02
+    spl_overturn_rule: d-placement-order-unproven
+    tickets: [E04-T02, E04-T99]

@@ -1,0 +1,32 @@
+contract_id: epic-33-links-hints-and-recalibration
+version: 0.1.0
+epic: PNEUMA-EPIC-33
+name: "Links, hints and recalibration"
+scope: "Add similarity-proposed links in the idle pass, recalibrate decay and counting by replay, and add hints to models only if a test shows models use them. Scope to refine before starting."
+goals:
+  - "Similarity-proposed links are confirmed only by the rule engine, and decay and counting are recalibrated by replay as a new rule version."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+entry_requirements:
+  - "A reviewer accepts E29-T99 and records epic-29-handoff-accepted. E33-T01 and E33-T02 are root tasks inside this plan, each with its no-deps fact."
+  - "E33-T02 needs chats collected under a rule version with the longest candidate setting. The owner decides how they are collected and kept, and nothing from them is committed."
+  - "E33-T03 is a stretch task. It runs after E33-T99 only once the owner selects it, and it is not part of the closure."
+  - "CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-33-01: "Let similarity propose links and the rule engine confirm them. Similarity is never evidence."
+  - RULE-33-02: "Recalibrate decay and counting only by replay, as a new rule version."
+  - RULE-33-03: "Ship hints to models only if a test shows models use them."
+open_items:
+  - owner: "owner"
+    decision: "Scope to refine before starting, and design 12 items 1 and 2: counting checks and decay calibration need chats collected under a rule version."
+    ticket: E33-T02
+  - owner: "owner"
+    decision: "Whether to select hints to models after their test."
+    ticket: E33-T03
+handoff: "Provide similarity-proposed links confirmed only by the links set, the decay windows and counting checks recalibrated by replay as a new rule version, and the ticket Results at the checked revision."
+implementation_status:
+  scope: draft
+  ticket_acceptance: not run
+  scope_refinement: pending
+  hence_validation: pending

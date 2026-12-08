@@ -1,0 +1,40 @@
+claims:
+  - id: CLAIM-22-01
+    epic: PNEUMA-EPIC-22
+    kind: default
+    status: open
+    confidence: medium
+    text: "The MCP library keeps stdout to the protocol and codes as strings in every protocol revision."
+    evidence_refs:
+      - findings/01-platform-checks.md
+    overturn_conditions:
+      - text: "A probe finds non-protocol bytes on stdout, or a code arrives as a number."
+        mitigating_ticket: E22-T01
+    spl_overturn_rule: d-mcp-protocol-unproven
+    tickets: [E22-T01, E22-T99]
+  - id: CLAIM-22-02
+    epic: PNEUMA-EPIC-22
+    kind: default
+    status: open
+    confidence: low
+    text: "Hostile markdown in a record runs no script and loads nothing remote."
+    evidence_refs:
+      - findings/01-platform-checks.md
+    overturn_conditions:
+      - text: "A planted record runs script or loads a remote resource."
+        mitigating_ticket: E22-T04
+    spl_overturn_rule: d-hostile-markdown-unproven
+    tickets: [E22-T04, E22-T99]
+  - id: CLAIM-22-03
+    epic: PNEUMA-EPIC-22
+    kind: default
+    status: open
+    confidence: medium
+    text: "A recovery key held in the keychain alone restores every surviving blob."
+    evidence_refs:
+      - findings/01-platform-checks.md
+    overturn_conditions:
+      - text: "A restore from the keychain-held key fails for a surviving blob."
+        mitigating_ticket: E22-T03
+    spl_overturn_rule: d-keychain-restore-unproven
+    tickets: [E22-T03, E22-T99]
