@@ -53,4 +53,14 @@ exclude_re = [
     # refused that already.
     'pneuma-decide/src/links\.rs:\d+:\d+: replace < with <= in LinkFacts::read$',
     'pneuma-decide/src/links\.rs:\d+:\d+: replace < with <= in pair$',
+    # pneuma-state: two items never share a seq, so these never compare
+    # equal seqs: a taint and the record it taints, a record and the
+    # setting before it, or a turn and the record its prompt or previous
+    # names, which is never the turn, whose id is its own hash.
+    'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::derive$',
+    'pneuma-state/src/fold\.rs:\d+:\d+: replace < with <= in Fold<._>::items$',
+    # Equivalent: with the standing flags as they were, which the branches
+    # before it leave, the capped and final grades rise together; the test
+    # against the reference's table covers every pair final_grade gives.
+    'pneuma-state/src/due\.rs:\d+:\d+: replace \|\| with && in lineage_name$',
 ]

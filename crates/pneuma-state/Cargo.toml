@@ -1,0 +1,25 @@
+[package]
+name = "pneuma-state"
+description = "The log folded as of a seq: the items counted for each record from logged facts, the batches the shipped sets decide, each record's counts, grades, history, standing and place, and the grade and link events now due."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# evidence-core is in this crate's tree through the profile already; it is
+# named for the batches' JSON values, their canonical text and the `at` of
+# a logged event (docs/contracts/state.md, section 11).
+[dependencies]
+evidence-core.workspace = true
+pneuma-decide.workspace = true
+pneuma-grade.workspace = true
+pneuma-profile.workspace = true
+thiserror.workspace = true
+
+# The tests read the vectors and compare each fold with them. Not a normal
+# dependency (foundation 3.2).
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

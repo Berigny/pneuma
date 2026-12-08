@@ -1,0 +1,505 @@
+//! The log as the fold holds it, its write batches, and the checks an item
+//! passes before it is folded (contract, sections 1 and 3.1).
+
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+use pneuma_profile::{seal, Actor, Content, Data, Kind, LogItem, Record, Timestamp};
+
+use crate::error::{Refusal, StateError};
+
+/// The kinds of record that carry a grade (section 4.1): a captured turn
+/// and the three a model writes.
+pub(crate) const GRADED: [Kind; 4] = [Kind::Turn, Kind::Note, Kind::Decision, Kind::Supersession];
+
+/// The kinds a model writes.
+pub(crate) const MODEL: [Kind; 3] = [Kind::Note, Kind::Decision, Kind::Supersession];
+
+/// The check events that record a use, by the evidence set's `how`
+/// (reading 8).
+pub(crate) const USES: [(&str, &str); 2] = [("quote-match", "quote"), ("id-match", "id")];
+
+/// The prefix of an agent's actor id; the rest is its session (reading 6).
+pub(crate) const AGENT: &str = "agent:";
+
+const NANOS_PER_SEC: u32 = 1_000_000_000;
+
+/// A field of a record that names logged records (section 3.1).
+#[derive(Clone, Copy)]
+enum Field {
+    /// The record a record-subject kind names.
+    Subject,
+    /// The two records a pair subject names.
+    Pair,
+    /// A member of the inline content: one id or a list of them.
+    Inline(&'static str),
+    /// A member of the profile data.
+    Data(&'static str),
+}
+
+impl Field {
+    fn name(self) -> String {
+        match self {
+            Field::Subject => "subject".to_string(),
+            Field::Pair => "pair".to_string(),
+            Field::Inline(m) => format!("inline.{m}"),
+            Field::Data(m) => format!("data.{m}"),
+        }
+    }
+
+    /// The ids the field names.
+    fn ids(self, rec: &Record) -> Vec<&str> {
+        match self {
+            Field::Subject => vec![rec.subject.key.as_str()],
+            Field::Pair => rec.subject.key.split(',').collect(),
+            Field::Inline(m) => texts(inline(rec), m),
+            Field::Data(m) => texts(&rec.data, m),
+        }
+    }
+}
+
+/// The fields of each kind that name earlier records, with the kinds each
+/// may name (section 3.1's table).
+fn references(kind: Kind) -> &'static [(Field, &'static [Kind])] {
+    match kind {
+        Kind::NextPrompt => &[
+            (Field::Subject, &GRADED),
+            (Field::Inline("prompt"), &[Kind::Prompt]),
+        ],
+        Kind::Witness => &[
+            (Field::Subject, &[Kind::Turn]),
+            (Field::Inline("copy"), &[Kind::Turn]),
+        ],
+        Kind::Check => &[
+            (Field::Subject, &GRADED),
+            (Field::Inline("record"), &GRADED),
+        ],
+        Kind::Act => &[(Field::Subject, &GRADED), (Field::Inline("with"), &GRADED)],
+        Kind::PlaceClaim | Kind::Grade | Kind::Erasure => &[(Field::Subject, &GRADED)],
+        Kind::Retraction => &[(
+            Field::Subject,
+            &[Kind::PlaceClaim, Kind::Supersession, Kind::Contradiction],
+        )],
+        Kind::Contradiction => &[
+            (Field::Subject, &GRADED),
+            (Field::Inline("note"), &[Kind::Note]),
+        ],
+        Kind::Supersession => &[(Field::Data("target"), &GRADED)],
+        Kind::Link => &[(Field::Pair, &GRADED)],
+        Kind::Fold => &[
+            (Field::Subject, &GRADED),
+            (Field::Inline("versions"), &GRADED),
+            (Field::Inline("carried"), &GRADED),
+        ],
+        Kind::Taint => &[(Field::Inline("record"), &GRADED)],
+        _ => &[],
+    }
+}
+
+/// A record's inline content, or an empty object for a kind with none.
+pub(crate) fn inline(rec: &Record) -> &Data {
+    static EMPTY: OnceLock<Data> = OnceLock::new();
+    match &rec.content {
+        Content::Inline(d) => d,
+        _ => EMPTY.get_or_init(|| Data::Map(BTreeMap::new())),
+    }
+}
+
+/// A member's text, when it is one.
+pub(crate) fn text<'d>(d: &'d Data, member: &str) -> Option<&'d str> {
+    d.get(member)?.as_text()
+}
+
+/// A member's texts: a list's, or a text as a list of one, or none.
+pub(crate) fn texts<'d>(d: &'d Data, member: &str) -> Vec<&'d str> {
+    match d.get(member) {
+        Some(Data::Text(s)) => vec![s.as_str()],
+        Some(Data::List(items)) => items.iter().filter_map(Data::as_text).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The session an agent's actor id names, if the actor is an agent.
+pub(crate) fn agent_session(actor: &Actor) -> Option<&str> {
+    match actor {
+        Actor::Agent { id, .. } => id.strip_prefix(AGENT),
+        _ => None,
+    }
+}
+
+/// The instant a time adds up to, carrying whole seconds out of `nanos` as
+/// the profile's periods do, so that two times compare as instants.
+pub(crate) fn instant(t: Timestamp) -> (i64, u32) {
+    (
+        t.secs.saturating_add(i64::from(t.nanos / NANOS_PER_SEC)),
+        t.nanos % NANOS_PER_SEC,
+    )
+}
+
+/// A folded item: its seq, its `received_at`, its id, its record and the
+/// index of its write batch.
+#[derive(Clone, Debug)]
+pub(crate) struct Entry {
+    pub seq: u64,
+    pub time: Timestamp,
+    pub id: String,
+    pub record: Record,
+    pub batch: usize,
+}
+
+impl Entry {
+    pub fn kind(&self) -> Kind {
+        self.record.kind
+    }
+
+    pub fn subject(&self) -> &str {
+        &self.record.subject.key
+    }
+
+    pub fn inline(&self) -> &Data {
+        inline(&self.record)
+    }
+}
+
+/// A write batch: a run of consecutive items with one `received_at`
+/// (reading 1).
+#[derive(Clone, Debug)]
+pub(crate) struct Batch {
+    pub first: u64,
+    pub last: u64,
+    pub received: Timestamp,
+}
+
+/// The items folded so far, in seq order, with their write batches.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Log {
+    pub entries: Vec<Entry>,
+    pub by_id: BTreeMap<String, usize>,
+    pub batches: Vec<Batch>,
+}
+
+impl Log {
+    /// The seq of the last item, or 0 before the first.
+    pub fn head(&self) -> u64 {
+        self.entries.last().map_or(0, |e| e.seq)
+    }
+
+    /// The item of an id.
+    pub fn get(&self, id: &str) -> Option<&Entry> {
+        self.by_id.get(id).map(|&i| &self.entries[i])
+    }
+
+    /// The items of one kind, in log order.
+    pub fn of(&self, kind: Kind) -> impl Iterator<Item = &Entry> + '_ {
+        self.entries.iter().filter(move |e| e.kind() == kind)
+    }
+
+    /// The item at a seq.
+    pub fn at(&self, seq: u64) -> Option<&Entry> {
+        let i = usize::try_from(seq.checked_sub(1)?).ok()?;
+        self.entries.get(i)
+    }
+
+    /// The item, checked in section 3.1's order, with whether it joins the
+    /// write batch of the item before it. Changes nothing.
+    pub fn read(&self, item: &LogItem) -> Result<(Entry, bool), Refusal> {
+        let seq = item.seq.0;
+        let next = self.head() + 1;
+        if seq != next {
+            return Err(Refusal::at(
+                StateError::SeqOrder,
+                seq,
+                format!("the next seq is {next}"),
+            ));
+        }
+        if let Some(last) = self.entries.last() {
+            if instant(item.received_at) < instant(last.time) {
+                return Err(Refusal::at(
+                    StateError::SeqOrder,
+                    seq,
+                    "received before the item before it",
+                ));
+            }
+        }
+        let rec = &item.record;
+        let rid = match seal(rec) {
+            Ok((id, _)) => id,
+            Err(e) => {
+                return Err(Refusal::at(
+                    StateError::BadRecord,
+                    seq,
+                    format!("not a pneuma/0 record: {}", e.code()),
+                ))
+            }
+        };
+        if rid != item.id || self.by_id.contains_key(rid.as_str()) {
+            return Err(Refusal::at(
+                StateError::BadRecord,
+                seq,
+                "the id is not the record's, or is logged already",
+            ));
+        }
+        for (field, kinds) in references(rec.kind) {
+            for named in field.ids(rec) {
+                if !self.get(named).is_some_and(|e| kinds.contains(&e.kind())) {
+                    return Err(Refusal::at(
+                        StateError::UnknownRecord,
+                        seq,
+                        format!(
+                            "{} names {named}, no logged record of its kinds",
+                            field.name()
+                        ),
+                    ));
+                }
+            }
+        }
+        let joins = self
+            .batches
+            .last()
+            .is_some_and(|b| instant(b.received) == instant(item.received_at));
+        let batch = if joins {
+            self.batches.len() - 1
+        } else {
+            self.batches.len()
+        };
+        let of_batch = |id: &str| self.get(id).is_some_and(|e| e.batch == batch);
+        let content = inline(rec);
+        if rec.kind == Kind::Check
+            && text(content, "check").is_some_and(|c| USES.iter().any(|(u, _)| *u == c))
+        {
+            if texts(content, "record").is_empty() {
+                return Err(Refusal::at(
+                    StateError::UnknownRecord,
+                    seq,
+                    "a use names no used record",
+                ));
+            }
+            if !of_batch(&rec.subject.key) {
+                return Err(Refusal::at(
+                    StateError::OutsideBatch,
+                    seq,
+                    "a use's reply is no record of the use's write batch",
+                ));
+            }
+        }
+        if rec.kind == Kind::Witness {
+            if let Some(copy) = text(content, "copy") {
+                let reply = rec.subject.key.as_str();
+                if reply != copy && !of_batch(reply) && !of_batch(copy) {
+                    return Err(Refusal::at(
+                        StateError::OutsideBatch,
+                        seq,
+                        "neither turn a witness joins is of its write batch",
+                    ));
+                }
+            }
+        }
+        Ok((
+            Entry {
+                seq,
+                time: item.received_at,
+                id: rid.as_str().to_string(),
+                record: rec.clone(),
+                batch,
+            },
+            joins,
+        ))
+    }
+
+    /// Folds a checked item in.
+    pub fn push(&mut self, e: Entry, joins: bool) {
+        match self.batches.last_mut() {
+            Some(b) if joins => b.last = e.seq,
+            _ => self.batches.push(Batch {
+                first: e.seq,
+                last: e.seq,
+                received: e.time,
+            }),
+        }
+        self.by_id.insert(e.id.clone(), self.entries.len());
+        self.entries.push(e);
+    }
+
+    /// Takes the last item out again, as [`Log::push`] put it in.
+    pub fn pop(&mut self, joins: bool) {
+        let Some(e) = self.entries.pop() else {
+            return;
+        };
+        self.by_id.remove(&e.id);
+        match self.batches.last_mut() {
+            Some(b) if joins => b.last = e.seq - 1,
+            _ => {
+                self.batches.pop();
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pneuma_profile::{Subject, SubjectType};
+
+    /// A field's name and the kinds it may name.
+    type Row = (&'static str, &'static [&'static str]);
+
+    /// Section 3.1's table, field by field: each kind, the fields that
+    /// name logged records, and the kinds each may name.
+    const TABLE: &[(&str, &[Row])] = &[
+        (
+            "next-prompt",
+            &[("subject", &GRADED_NAMES), ("inline.prompt", &["prompt"])],
+        ),
+        (
+            "witness",
+            &[("subject", &["turn"]), ("inline.copy", &["turn"])],
+        ),
+        (
+            "check",
+            &[("subject", &GRADED_NAMES), ("inline.record", &GRADED_NAMES)],
+        ),
+        (
+            "act",
+            &[("subject", &GRADED_NAMES), ("inline.with", &GRADED_NAMES)],
+        ),
+        ("place-claim", &[("subject", &GRADED_NAMES)]),
+        ("grade", &[("subject", &GRADED_NAMES)]),
+        ("erasure", &[("subject", &GRADED_NAMES)]),
+        (
+            "retraction",
+            &[("subject", &["place-claim", "supersession", "contradiction"])],
+        ),
+        (
+            "contradiction",
+            &[("subject", &GRADED_NAMES), ("inline.note", &["note"])],
+        ),
+        ("supersession", &[("data.target", &GRADED_NAMES)]),
+        ("link", &[("pair", &GRADED_NAMES)]),
+        (
+            "fold",
+            &[
+                ("subject", &GRADED_NAMES),
+                ("inline.versions", &GRADED_NAMES),
+                ("inline.carried", &GRADED_NAMES),
+            ],
+        ),
+        ("taint", &[("inline.record", &GRADED_NAMES)]),
+    ];
+
+    const GRADED_NAMES: [&str; 4] = ["turn", "note", "decision", "supersession"];
+
+    #[test]
+    fn each_kind_checks_the_fields_of_section_3_1() {
+        assert_eq!(GRADED.map(Kind::name), GRADED_NAMES);
+        for kind in Kind::ALL {
+            let got: Vec<(String, Vec<&str>)> = references(kind)
+                .iter()
+                .map(|(f, kinds)| (f.name(), kinds.iter().map(|k| k.name()).collect()))
+                .collect();
+            let want: Vec<(String, Vec<&str>)> = TABLE
+                .iter()
+                .find(|(k, _)| *k == kind.name())
+                .map(|(_, fields)| {
+                    fields
+                        .iter()
+                        .map(|(f, kinds)| ((*f).to_string(), kinds.to_vec()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            assert_eq!(got, want, "{}", kind.name());
+        }
+        // The contract's rows name the same kinds, and each row the members
+        // its fields read.
+        let contract = include_str!("../../../docs/contracts/state.md");
+        let rows: Vec<&str> = contract
+            .split_once("| Kind | Fields that name logged records |")
+            .expect("section 3.1's table")
+            .1
+            .lines()
+            .skip(2)
+            .take_while(|l| l.starts_with('|'))
+            .collect();
+        let mut kinds: Vec<&str> = Vec::new();
+        for row in rows {
+            let (first, rest) = row
+                .trim_start_matches("| ")
+                .split_once(" | ")
+                .expect("two cells");
+            for k in first.split(", ") {
+                let k = k.trim_matches('`');
+                kinds.push(k);
+                let (_, fields) = TABLE.iter().find(|(n, _)| *n == k).expect(k);
+                for (f, _) in *fields {
+                    let member = f.rsplit('.').next().unwrap_or(f);
+                    if f.contains('.') {
+                        assert!(rest.contains(&format!("`{member}`")), "{k}: {member}");
+                    }
+                }
+            }
+        }
+        let mut listed: Vec<&str> = TABLE.iter().map(|(k, _)| *k).collect();
+        listed.sort_unstable();
+        kinds.sort_unstable();
+        assert_eq!(kinds, listed);
+    }
+
+    #[test]
+    fn an_instant_carries_whole_seconds_out_of_nanos() {
+        let t = |secs, nanos| Timestamp { secs, nanos };
+        assert_eq!(instant(t(5, 7)), (5, 7));
+        assert_eq!(instant(t(5, 2_500_000_000)), (7, 500_000_000));
+        assert_eq!(instant(t(6, 1_000_000_000)), instant(t(7, 0)));
+    }
+
+    fn entry(seq: u64, batch: usize) -> Entry {
+        Entry {
+            seq,
+            time: Timestamp {
+                secs: i64::try_from(batch).unwrap(),
+                nanos: 0,
+            },
+            id: format!("r{seq}"),
+            record: Record {
+                kind: Kind::Turn,
+                subject: Subject {
+                    kind: SubjectType::SelfKey,
+                    key: format!("k{seq}"),
+                },
+                actor: Actor::Service,
+                at: String::new(),
+                prev: Vec::new(),
+                content: Content::Inline(Data::Map(BTreeMap::new())),
+                data: Data::Map(BTreeMap::new()),
+            },
+            batch,
+        }
+    }
+
+    fn batches(log: &Log) -> Vec<(u64, u64)> {
+        log.batches.iter().map(|b| (b.first, b.last)).collect()
+    }
+
+    #[test]
+    fn pop_takes_back_what_push_put_in() {
+        let mut log = Log::default();
+        log.push(entry(1, 0), false);
+        log.push(entry(2, 0), true);
+        assert_eq!(batches(&log), [(1, 2)]);
+        // An item that joins the last batch, and one that opens a batch.
+        for (e, joins, during) in [
+            (entry(3, 0), true, vec![(1, 3)]),
+            (entry(3, 1), false, vec![(1, 2), (3, 3)]),
+        ] {
+            log.push(e, joins);
+            assert_eq!(batches(&log), during);
+            assert_eq!(log.at(3).map(|e| e.id.as_str()), Some("r3"));
+            log.pop(joins);
+            assert_eq!(batches(&log), [(1, 2)]);
+            assert_eq!((log.head(), log.by_id.len()), (2, 2));
+            assert!(log.get("r3").is_none());
+        }
+        assert_eq!(log.at(1).map(|e| e.seq), Some(1));
+        assert_eq!(log.at(2).map(|e| e.seq), Some(2));
+        assert!(log.at(0).is_none() && log.at(3).is_none());
+    }
+}

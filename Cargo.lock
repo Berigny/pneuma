@@ -473,6 +473,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-state"
+version = "0.1.0"
+dependencies = [
+ "evidence-core",
+ "pneuma-decide",
+ "pneuma-grade",
+ "pneuma-profile",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "pneuma-walks"
 version = "0.1.0"
 dependencies = [

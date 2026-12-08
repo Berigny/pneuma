@@ -1,0 +1,329 @@
+//! The fold (contract, section 2): the items folded one at a time, what a
+//! fold one item at a time keeps of earlier seqs (each record's final
+//! grade at each change, and each move), and each record's view as of the
+//! head (section 5).
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use pneuma_decide::Shipped;
+use pneuma_grade::{
+    recall_state, ticks, Counts, Grade, Graded, History, Levels, RecallState, Standing,
+};
+use pneuma_profile::{period_of, FactLog, Kind, LogItem, Period, RecordId, Seq};
+
+use crate::counted::Counted;
+use crate::error::{Refusal, StateError};
+use crate::fold::{Derived, Fold, MadeState, Runs};
+use crate::log::Log;
+
+/// A record's place in force (section 5.3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlaceView {
+    /// The place in force.
+    pub place: String,
+    /// The "also" entries in force.
+    pub also: Vec<String>,
+    /// Whose it is: `default`, `person` or `model`.
+    pub source: String,
+}
+
+/// A graded record's view as of the head (section 5.1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordView {
+    /// The record's id.
+    pub record: String,
+    /// Its kind: a turn, a note, a decision or a supersession.
+    pub kind: Kind,
+    /// Its seq.
+    pub seq: Seq,
+    /// The period of its `received_at`.
+    pub written: Period,
+    /// Its four counts.
+    pub counts: Counts,
+    /// Its items, each with the seq of the fact that gives it, in
+    /// [`Counted`]'s order, then by seq.
+    pub items: Vec<(Counted, Seq)>,
+    /// The levels of its counts.
+    pub levels: Levels,
+    /// The score of its levels.
+    pub score: u16,
+    /// Its counted, capped and final grades.
+    pub graded: Graded,
+    /// Its cap and the standing set's `demoted` and `disputed` of it.
+    pub standing: Standing,
+    /// Its final grade as each period starts, from its write.
+    pub history: History,
+    /// Its fade ticks as of the head's period.
+    pub ticks: u64,
+    /// Its recall state as of the head's period.
+    pub state: RecallState,
+    /// Its place in force, or none before its stored default is logged.
+    pub place: Option<PlaceView>,
+    /// Each place claim's and "also" act's state.
+    pub claims: Vec<(String, pneuma_decide::State)>,
+    /// The other record of each confirmed pair in force, sorted.
+    pub links: Vec<String>,
+    /// Its session has a taint event before it.
+    pub tainted: bool,
+    /// For a paste or import, whether its copy group holds a turn the app
+    /// captured; none for any other record.
+    pub matched: Option<bool>,
+    /// An erasure names it.
+    pub erased: bool,
+}
+
+/// The log folded as of a seq.
+#[derive(Clone)]
+pub struct State {
+    pub(crate) shipped: &'static Shipped,
+    pub(crate) without: Option<Counted>,
+    pub(crate) log: Log,
+    /// Each record's final grade at each seq where it changed, with that
+    /// seq's period.
+    pub(crate) timeline: BTreeMap<String, Vec<(Period, Grade)>>,
+    /// Each move: the record and the seq whose place in force differs from
+    /// the seq before's.
+    pub(crate) moves: Vec<(String, u64)>,
+    pub(crate) derived: Option<Derived>,
+    views: Vec<RecordView>,
+    index: BTreeMap<String, usize>,
+    runs: Runs,
+}
+
+impl fmt::Debug for State {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("State")
+            .field("head", &self.head())
+            .field("without", &self.without)
+            .field("records", &self.views)
+            .field("made", &self.made())
+            .finish_non_exhaustive()
+    }
+}
+
+impl State {
+    /// An empty fold under the shipped sets.
+    pub fn new(shipped: &'static Shipped) -> State {
+        State {
+            shipped,
+            without: None,
+            log: Log::default(),
+            timeline: BTreeMap::new(),
+            moves: Vec::new(),
+            derived: None,
+            views: Vec::new(),
+            index: BTreeMap::new(),
+            runs: Runs::default(),
+        }
+    }
+
+    /// An empty fold that never counts `item`: the removal seam
+    /// (section 10).
+    pub fn without(shipped: &'static Shipped, item: Counted) -> State {
+        State {
+            without: Some(item),
+            ..State::new(shipped)
+        }
+    }
+
+    /// The fold of a log's items up to seq `at`, one at a time, or the
+    /// refusal of the first item refused.
+    pub fn as_of(log: &dyn FactLog, at: Seq, shipped: &'static Shipped) -> Result<State, Refusal> {
+        let mut state = State::new(shipped);
+        for item in log.upto(at) {
+            state.apply(item)?;
+        }
+        Ok(state)
+    }
+
+    /// Folds the next item in seq order. A refused item leaves the fold as
+    /// it was (section 3).
+    pub fn apply(&mut self, item: &LogItem) -> Result<(), Refusal> {
+        let (entry, joins) = self.log.read(item)?;
+        self.log.push(entry, joins);
+        if let Err(refusal) = self.commit() {
+            self.log.pop(joins);
+            return Err(refusal);
+        }
+        Ok(())
+    }
+
+    /// The seq of the last item folded, or 0 before the first.
+    pub fn head(&self) -> Seq {
+        Seq(self.log.head())
+    }
+
+    /// The period of the head's `received_at`, or none before the first
+    /// item.
+    pub fn head_period(&self) -> Option<Period> {
+        self.log.entries.last().map(|e| period_of(e.time))
+    }
+
+    /// A graded record's view as of the head, its ticks and recall state as
+    /// of the head's period, or none.
+    pub fn record(&self, id: &RecordId) -> Option<&RecordView> {
+        self.index.get(id.as_str()).map(|&i| &self.views[i])
+    }
+
+    /// Every graded record's view, in log order.
+    pub fn records(&self) -> &[RecordView] {
+        &self.views
+    }
+
+    /// Each supersession's and contradiction's state as of the head, in log
+    /// order (section 6).
+    pub fn made(&self) -> &[MadeState] {
+        self.derived.as_ref().map_or(&[], |d| d.made.as_slice())
+    }
+
+    /// Derives the state as of the new head and keeps it with what the
+    /// next seq needs, or changes nothing.
+    fn commit(&mut self) -> Result<(), Refusal> {
+        let fold = Fold {
+            log: &self.log,
+            shipped: self.shipped,
+            without: self.without,
+        };
+        let d = fold.derive(&mut self.runs)?;
+        let head = self.log.head();
+        let period = self.head_period().unwrap_or(Period(0));
+        let mut timeline = self.timeline.clone();
+        for rid in &d.order {
+            let grade = d.finals[rid].graded.grade;
+            let line = timeline.entry(rid.clone()).or_default();
+            if line.last().is_none_or(|(_, g)| *g != grade) {
+                line.push((period, grade));
+            }
+        }
+        let mut moves = self.moves.clone();
+        if let Some(before) = &self.derived {
+            for rid in &d.order {
+                let old = before.places.get(rid).and_then(Option::as_ref);
+                let new = d.places.get(rid).and_then(Option::as_ref);
+                if let (Some(old), Some(new)) = (old, new) {
+                    if old.place != new.place {
+                        moves.push((rid.clone(), head));
+                    }
+                }
+            }
+        }
+        let mut views = Vec::with_capacity(d.order.len());
+        for rid in &d.order {
+            views.push(
+                view(self.shipped, &d, &timeline, rid, period).map_err(|code| {
+                    Refusal::at(
+                        StateError::RunFailed,
+                        head,
+                        format!("{rid}'s history: {code}"),
+                    )
+                })?,
+            );
+        }
+        self.index = d
+            .order
+            .iter()
+            .enumerate()
+            .map(|(i, rid)| (rid.clone(), i))
+            .collect();
+        self.views = views;
+        self.timeline = timeline;
+        self.moves = moves;
+        self.derived = Some(d);
+        Ok(())
+    }
+}
+
+/// A record's history (grades contract, reading 2): its grade at its own
+/// seq at age 0, then for each period p from its write on, the last grade
+/// folded in p from age p + 1 − written, when it differs from the span
+/// before.
+fn history(written: Period, line: &[(Period, Grade)]) -> Result<History, &'static str> {
+    let Some(&(_, first)) = line.first() else {
+        return Err("no grade folded");
+    };
+    let mut last: BTreeMap<i64, Grade> = BTreeMap::new();
+    for (p, g) in line {
+        last.insert(p.0, *g);
+    }
+    let mut spans = vec![(0u64, first)];
+    for (p, g) in last {
+        if spans.last().is_some_and(|(_, was)| *was != g) {
+            let age = p
+                .checked_add(1)
+                .and_then(|x| x.checked_sub(written.0))
+                .and_then(|x| u64::try_from(x).ok())
+                .ok_or("a grade folded before the write")?;
+            spans.push((age, g));
+        }
+    }
+    History::new(written.0, spans).map_err(|e| e.code())
+}
+
+/// A record's view as of the head, in period `now`.
+fn view(
+    shipped: &Shipped,
+    d: &Derived,
+    timeline: &BTreeMap<String, Vec<(Period, Grade)>>,
+    rid: &str,
+    now: Period,
+) -> Result<RecordView, &'static str> {
+    let r = &d.recs[rid];
+    let f = &d.finals[rid];
+    let h = history(
+        r.written,
+        timeline.get(rid).map(Vec::as_slice).unwrap_or_default(),
+    )?;
+    let w = &shipped.decay.windows;
+    let t = ticks(&h, now.0, w).map_err(|e| e.code())?;
+    let state = recall_state(f.graded.grade, now.0 - r.written.0, t, w).map_err(|e| e.code())?;
+    let placed = d.places.get(rid).and_then(Option::as_ref);
+    let mut links: Vec<String> = d
+        .links
+        .iter()
+        .filter(|(_, l)| l.state == "confirmed")
+        .filter_map(|((a, b), _)| {
+            if a == rid {
+                Some(b.clone())
+            } else if b == rid {
+                Some(a.clone())
+            } else {
+                None
+            }
+        })
+        .collect();
+    links.sort();
+    Ok(RecordView {
+        record: rid.to_string(),
+        kind: r.kind,
+        seq: Seq(r.seq),
+        written: r.written,
+        counts: d.tallies[rid].counts,
+        items: d
+            .items
+            .get(rid)
+            .map(|l| l.iter().map(|(c, s)| (*c, Seq(*s))).collect())
+            .unwrap_or_default(),
+        levels: f.levels,
+        score: pneuma_grade::display::score(&f.levels),
+        graded: f.graded,
+        standing: Standing {
+            cap: d.caps[rid],
+            demoted: f.demoted,
+            disputed: f.disputed,
+        },
+        history: h,
+        ticks: t,
+        state,
+        place: placed.map(|p| PlaceView {
+            place: p.place.clone(),
+            also: p.also.clone(),
+            source: p.source.clone(),
+        }),
+        claims: placed.map(|p| p.claims.clone()).unwrap_or_default(),
+        links,
+        tainted: d.tainted.contains(rid),
+        matched: d.matched.get(rid).copied(),
+        erased: d.erased.contains(rid),
+    })
+}
