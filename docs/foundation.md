@@ -85,7 +85,7 @@ Three sections are new:
 - **Ablation**: every rule-like part, with its `ALL` list and `*_without` seam.
 - **Mutants**: the hand list for rule text and the cargo-mutants result, with each survivor explained.
 
-A reading the design leaves open is written as "Reading N" with a default. Defaults are taken under the owner's approval of recommended defaults (2026-12-05), as the spike's were (`docs/decisions.md:13`), and each is recorded in `docs/decisions.md` in its own `docs:` commit. Section 12 lists the ones that need the owner's eye before the first vault.
+A reading the design leaves open is written as "Reading N" with a default. Defaults are taken under the owner's approval of recommended defaults (2026-12-05), as the spike's were (`docs/decisions.md`, 2026-12-06, "Codes-and-walks readings"), and each is recorded in `docs/decisions.md` in its own `docs:` commit. Section 12 lists the ones that need the owner's eye before the first vault.
 
 ### 2.2 Vectors and reference generators
 
@@ -696,7 +696,7 @@ pub struct TestModel;  // integer buckets
 
 **Purpose.** The exact half and the query (design 7).
 
-- **Query** (design 7, "The query"): `{query, place?, includes?, near?, kinds?, since?, until?, client?, model?, session_id?, cites?, inferred? = true, limit <= 20}`. Refusals: `limit` above 20; "cites at least k" above 16, with `why_not: cites-above-16`; a place at the core, which is an unknown place (`docs/decisions.md:13`). `cites` is a decimal string, added by this plan (section 12, question 18).
+- **Query** (design 7, "The query"): `{query, place?, includes?, near?, kinds?, since?, until?, client?, model?, session_id?, cites?, inferred? = true, limit <= 20}`. Refusals: `limit` above 20; "cites at least k" above 16, with `why_not: cites-above-16`; a place at the core, which is an unknown place (`docs/decisions.md`, 2026-12-06, "Codes-and-walks readings"). `cites` is a decimal string, added by this plan (section 12, question 18).
 - **Steps 1 to 9** of design 7, each with typed outputs. Scope is enforced in the index key, by default the caller's client and project; `get` of an id out of scope gives `why_not: out-of-scope`. Skip and abstain reasons come from the recall rule set.
 - **Order key**, total: tier (descending); shared-category depth with `near` (descending); terms matched (descending); rarest matched term, by document frequency (ascending); fade ticks (ascending); similarity in hundredths (descending); unused count (ascending); checkpointed first; seq (descending); record id last.
 - **Budget.** A query that hits its work budget returns what it has with `truncated: true` and `why_not: budget`, never an abstain reason.
@@ -1559,7 +1559,7 @@ Each has a recommended default, taken unless the owner says otherwise before the
 15. **Abstain order** (F3.3d). *Default:* design 7's proposed order (out-of-scope, unknown-place, unknown-terms, none-verified, no-match), as outranking data in `pneuma-rules-recall/0` (design 12, item 5).
 16. **Brief contents** (F9.2). *Default:* the session's own last turns plus the top hits of an implied recall over the same scope and skips, untainted only, within a fixed size; it writes a use fact as `get` does.
 17. **Clearing taint** (design 12, item 7). *Default:* not in the foundation. If allowed later, the person's act is an overturn condition on the taint.
-18. **A `cites` parameter** (F4.5). Design 7 names "cites at least k" as an exact-half test, but its query lists no parameter for it. *Default:* add `cites?`, a decimal string, refused above 16 with `why_not: cites-above-16`, as decided for the spike (`docs/decisions.md:13`).
+18. **A `cites` parameter** (F4.5). Design 7 names "cites at least k" as an exact-half test, but its query lists no parameter for it. *Default:* add `cites?`, a decimal string, refused above 16 with `why_not: cites-above-16`, as decided for the spike (`docs/decisions.md`, 2026-12-06, "Codes-and-walks readings").
 19. **Relinking in the first slice** (F10.2). *Default:* a move or place correction retires the links its old path supported and adds those its new path supports, with both records recounted in one batch. The shared-kind rule ships dormant until kinds exist.
 20. **Rebuilding the write-ahead log at erasure** (F5.1b). Design 6 says erasure rebuilds "the write-ahead log". *Default:* with readers closed, drop and reopen CER's writer so SQLite folds `log.db-wal` into `log.db`, with CER unchanged; the canary proves no stale page survives in any vault file.
 21. **Default place for several modes** (F3.1). *Default:* the smallest open pair or trio covering every mode of the turn, then the lowest block; else the first mode in block order with the rest in "also".
