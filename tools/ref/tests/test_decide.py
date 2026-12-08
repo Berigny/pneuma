@@ -1308,14 +1308,44 @@ class GeneratorTest(unittest.TestCase):
                 with self.assertRaises(gen.Failed):
                     gen.the_six_sets(files)
 
-    def test_a_decay_set_with_a_rule_fails_the_build(self):
+    def test_a_set_with_rules_and_no_removal_case_fails_the_build(self):
         files, saved = build(), gen.REMOVALS
         try:
             gen.REMOVALS = {k: v for k, v in saved.items() if k != "links"}
-            with self.assertRaises(gen.Failed):
+            with self.assertRaises(gen.Failed) as got:
                 gen.the_six_sets(files)
+            self.assertEqual(str(got.exception), "links: holds more than parameters")
         finally:
             gen.REMOVALS = saved
+
+    def test_a_decay_set_with_a_rule_fails_the_build(self):
+        # The shipped parameters, and one rule with the predicates it reads
+        # and concludes: the set the checker passes, with parts to remove.
+        text = (decide.ROOT / "rules" / "decay.toml").read_text(encoding="utf-8") + """
+[[predicate]]
+name = "faded"
+args = ["record"]
+origin = "checked"
+
+[[predicate]]
+name = "gone"
+args = ["record"]
+origin = "derived"
+
+[[rule]]
+id = "gone-when-faded"
+kind = "default"
+head = ["gone", "?r"]
+body = [["faded", "?r"]]
+"""
+        planted = reason.parse_toml(text)
+        self.assertEqual(reason.check(planted), [])
+        self.assertEqual(dict(planted.params), dict(decide.load("decay").params))
+        files, load = build(), decide.load
+        with mock.patch.object(decide, "load", lambda name, *a: planted if name == "decay" else load(name, *a)):
+            with self.assertRaises(gen.Failed) as got:
+                gen.the_six_sets(files)
+        self.assertEqual(str(got.exception), "decay: holds more than parameters")
 
     def test_with_param_moves_one_parameter(self):
         moved = gen.with_param(gen.DECAY_SET, "fade_out", 4)
