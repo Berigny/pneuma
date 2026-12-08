@@ -13,6 +13,9 @@ This contract fixes the log folded as of a seq (foundation section 3.3, `pneuma-
 | `spikes/vectors/state/sessions.json` | H1-H45: the scripted sessions, each a log with its per-seq views, states and due events and its final state. |
 | `spikes/vectors/state/random.json` | R1-R10: seeded random logs, likewise. |
 | `spikes/vectors/state/refused.json` | Q1-Q6: logs whose last item the fold refuses, and a call it refuses. |
+| `crates/pneuma-state/` | The crate (F3.5b): section 11's fold, a pure crate over `pneuma-profile`, `pneuma-grade` and `pneuma-decide`. |
+| `crates/pneuma-state/tests/vectors.rs` | Every case of the three files through the crate, seq by seq (11.3). |
+| `crates/pneuma-state/tests/contract.rs` | Sections 3.2's and 4.2's tables against the crate's, and section 10's removal through `State::without` (11.3). |
 
 Every code, seq, period, count and record id in these files is a JSON string.
 
@@ -211,7 +214,7 @@ The fold's standing run takes `thin(t)` from `decide.standing_facts` under the r
 |---|---|---|---|---|
 | `H21-capped-marked` | `N2` | `disputed` | `thin` | `thin` |
 
-No random log is folded again; their grades are under the default.
+No random log is folded again; their grades are under the default. The crate folds under reading 6 alone: its standing run reads the batch through `pneuma-decide`'s builder, whose `thin_fact` is the switch, so this table is the generator's to check (reading 37).
 
 ## 10. Removal
 
@@ -235,6 +238,31 @@ No random log is folded again; their grades are under the default.
 | `care: open` | `H31-lift-back` |
 | `care: attach` | `H27-joint-use` |
 | `care: quoted-later-citation` | `H2-design-example` |
+
+## 11. The crate
+
+F3.5b lands `pneuma-state`, a pure crate (foundation 1.2), the contract's second implementation beside `tools/ref/state.py`. Where the two disagree, this contract decides.
+
+### 11.1 The fold
+
+`State::new(shipped)` is an empty fold under `pneuma_decide::Shipped`, the six sets compiled in, and `State::without(shipped, item)` one that never counts the `Counted` item named, section 10's removal seam (reading 36). `apply(&item)` folds the next `LogItem` (F2.2's) or refuses it with a `Refusal`, `{error, seq, detail}`, its `error` one of `StateError::ALL`, section 3.2's table in its order, its `seq` the item's, and its `detail` codes, ids and field names only. The item is checked in section 3.1's order, its record through `seal`, which runs CER's object check and the profile check; then it is folded and the state derived as of the new head, and any refusal takes it out again, so the fold is the one before (reading 3). `as_of(log, at, shipped)` folds a `FactLog`'s items up to seq `at`, one at a time; `head()` and `head_period()` are the last seq and its period.
+
+Each `apply` derives every view from the items alone, as the reference does (section 2): each write batch's evidence run, each record's place run and the standing run, each a batch built as sections 4.3, 5.3 and 6 say, read by the set's builder in `pneuma-decide` (`Shipped::evidence_facts`, `place_facts`, `standing_facts`) and decided there (`admit`, `place_in_force`, `standing`) at the period of the batch's read seq. A batch a builder refuses is `refused-batch`, and a run that fails `run-failed`, at the item's seq for an evidence or place run and at the head for the standing run, as the reference has them. Runs are kept by the canonical text of their batch (reading 35). Besides the items, the fold keeps each record's final grade at each change, with its period, and each move (sections 5.2 and 5.3).
+
+### 11.2 Views, states and due events
+
+`record(&id)` is a graded record's `RecordView` as of the head, section 5.1's fields typed: `counts` (`pneuma_grade::Counts`); `items`, each `Counted` item with the seq of the fact that gives it, in section 4.2's order, then by seq; `levels` and `score`; `graded`, `Graded`'s counted, capped and final grades; `standing`, `Standing`'s cap, `demoted` and `disputed`; `history`, a `History`; `ticks` and `state`, a `RecallState`, as of the head's period (reading 34); `place`, a `PlaceView` `{place, also, source}`, and `claims`, each claim's `pneuma_decide::State`; `links`, `tainted`, `matched` and `erased`. `records()` lists every view in log order, and `made()` each supersession's and contradiction's `MadeState` `{id, state}` in log order.
+
+`due_events(now)` lists the events due as section 7 says, each a `Record` the service writes, read at the head: the lineage event's stamp names the standing run's conclusion `demoted` or `disputed` of the record with the rules the run held it by; a link event's because maps the rules that decided it by reading 62's names; one links run, through `Shipped::link_facts` and `links`, decides the pairs. `now` other than the head's period, or an empty fold, is `bad-period`.
+
+`Counted::ALL` is section 4.2's Items table in its order, each with its name and factor; `Counted::CARE` the six care items, in the order of `pneuma-decide`'s `COUNTS` after intact, linked and truth.
+
+### 11.3 Tests
+
+- **T13.** `vectors.rs`: every scripted session and random log folds item by item, each item's id its record's `seal` (T1); at every seq the views that changed and the states that changed, written as the vectors write them, equal the step's (T4, T6, T8), and the ids of the events due equal its `due`, each event sealing, so passing the profile check, and its stamp reading at the head and its period (T10); at the last seq every view and state equals the case's `final`, nothing is due (T11 at the end), and `as_of` the last seq gives the same (T2).
+- **T14.** `vectors.rs`: each Q case's last item is refused with its code at its seq, and the views, states and due events after it are those of the log without it, the grades and moves kept for later seqs included (T3); Q6's call and one on an empty fold are `bad-period`; `as_of` stops at its seq.
+- **T15.** `contract.rs`: `StateError::ALL` is section 3.2's table; `Counted::ALL` is section 4.2's, each with its factor, and its care items are `COUNTS`'; and each row of section 10's table, its case folded through `State::without`, changes that case's final views while the whole fold keeps them, and no view counts the item left out.
+- **T16.** Unit tests, for what no vector log reaches: section 3.1's table field by field against `log.rs`'s, whose rows name the contract's kinds and members; a time whose nanoseconds pass a second read as the instant it adds up to; an item taken out again leaves the write batches as they were; a copy group past 128 cut as reading 32 says, and refused past it with its own turns; every lineage event name against the reference's `_lineage_name` over each pair of grades and flags; and the pairs one links run decides, moved after their event or proposed, with the quotes and verified uses its batch lists.
 
 ## Cases
 
@@ -332,15 +360,38 @@ Section 10's table: each item, with the scripted session its removal changes. Th
 
 ### Hand list
 
-None in this step: the reference is Python, and the crate's hand list comes with F3.5b. The generator's removal (section 10) and the stricter readings (section 9) are this step's checks that each counting rule and the reading's switch change some case.
+F3.5a's reference is Python, and its checks that each counting rule and the reading's switch change some case are the generator's removal (section 10) and stricter readings (section 9). F3.5b adds ten entries to `tools/hand_mutants.toml`, each a table, a reading or a stamp of the crate that cargo-mutants does not change, and each fails `vectors::every_scripted_session_folds_to_its_steps`:
+
+| File | Change | Case that fails first |
+|---|---|---|
+| `src/fold.rs` | every turn has the provenance item, labels or none | H5-paste-then-capture |
+| `src/fold.rs` | the provenance item needs four of the five labels | H44-misnamed-links |
+| `src/log.rs` | an `id-match` is read as a quote | H12-quote-and-id |
+| `src/fold.rs` | the cap ends at its write batch's first seq | H14-note-cap |
+| `src/fold.rs` | a card's session resolves on a project setting | H8-card |
+| `src/fold.rs` | a next prompt counts whatever its origin | H9-automated-next-prompt |
+| `src/due.rs` | a joint use is written as a shared kind | H27-joint-use |
+| `src/due.rs` | a lineage event's stamp names no engine | H1-spine |
+| `src/due.rs` | an age event's stamp names the engine | H28-fade |
+| `src/due.rs` | a link event's conclusion names no rule | H25-link-moved |
+
+The four-label entry survived the first run, when every turn of the vectors carried all five labels or none; H44's turn, with every label but `turn-id`, now tells it apart.
 
 ### cargo-mutants
 
-`cargo mutants -p pneuma-state` with `.cargo/mutants.toml`, from F3.5b; F3.6 asks for zero unexplained mutants.
+F3.5b ran `cargo mutants -p pneuma-state` with `.cargo/mutants.toml` over the whole crate, as the mutants workflow runs every crate each night. The first run tested 394 mutants: 283 caught, 49 unviable, 61 missed and one timed out. The timeout was the copy groups' root search, which a mutant made endless; the groups are now joined by relabelling, with no loop to make endless. The missed ones the vectors never reached are killed now: by the scripted sessions H37-H45, each logging a shape no earlier session did (a later witness, a turn closed and witnessed twice, a capture and its paste in one batch, a paste of an erased capture, erasures first and last in a batch, a link before an erasure, a chat setting with capture off, a turn's `prompt` and `previous` of the wrong kinds with four labels, another project's settings); by T16's unit tests (section 3.1's table, instants, an item taken out again, the copy group's cut, the lineage names against the reference's table, the pairs a links run decides); and by `vectors.rs`'s checks of a refusal's text, a view by its id and the fold's debug text. Four are equivalent and excluded, each with its reason: three compare the seqs of two distinct items, which are never equal (a taint and the record it taints, a setting and the record after it, a turn and the record its `prompt` or `previous` names, never the turn, whose id is its own hash); and, with the standing flags as they were, a lineage event's capped and final grades rise together, which the second run, 393 mutants with one missed, found. The third run, over the crate as it lands, is the table's row; its unviable mutants do not compile.
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-state` | 394 | 4 | 338 | 52 | 0 | 0 |
+
+F3.6 asks for zero unexplained mutants, over the code it adds.
 
 ## How this was checked
 
 - **Run on 2026-12-07**: `python3 tools/make_state_vectors.py` writes the three files after every assertion above; `--check` then matches; the reference's unit tests (`tools/ref/tests/test_state.py`) pass. The scripted sessions' numbers were worked by hand from design 5's tables before the fold ran, and each disagreement was settled against the design and the sets, not by copying the fold's answer: the tainted reply keeps its own citation (H10), since the evidence set's `tainted` overturns only the used record's items; a sibling Stop keeps the turn id (H7).
+
+- **F3.5b, run on 2026-12-08**: `cargo test -p pneuma-state`, debug and release, passes T13-T16, the vectors' 45 sessions and 10 random logs at every seq included; the ten hand entries each fail the case the Hand list names (`python3 tools/hand_mutants.py state:`); cargo-mutants as above; the scans (leak, primes, deps, purity, deletes, rules) find nothing in the crate. H37-H45 were added for the first mutants run, through the generator's writer, so the reference asserts them before it writes them, and the crate then matched them with no change to its fold.
 
 ## Readings
 
@@ -375,6 +426,13 @@ None in this step: the reference is Python, and the crate's hand list comes with
 29. **No place events.** The profile has no kind for a place decision, and the stored default is written by the capture in its batch; the fold lists none.
 30. **An erased record** (question 4's default, `docs/decisions.md`, 2026-12-07): items counted while it was logged stay; after the erasure no item of its own counts, and no use, copy or link of it enters a batch or a count. The verifier's listing of it is F5's.
 31. **Kinds that change no view.** `use` (the unused count is recall's), `fold` (folding siblings is F10's), `rules`, `idle-run` and `error` are folded and checked but change no view.
+32. **A copy group past 128 in the crate.** [decide.md](decide.md), reading 74 has plain code cut a group past 128 turns as the reference's `copy_group` does, and reading 80 leaves that cut out of `pneuma-decide` until F8.1a. Reading: the crate cuts a group the same way, in its own private function, for the evidence batches it builds; a batch's own turns and the two earliest of each capture path past 128, which the reference raises as a plain error, is `refused-batch` at the batch's last seq. No vector log comes near it.
+33. **Write batches by instant.** The reference compares `received_at` texts; a `LogItem` holds a CER time. Reading: the crate compares the instants two times add up to, as `MemFactLog` and `period_of` do, which agree with the texts on every log CER writes, since it writes one text for one instant.
+34. **Views at the head's period.** The reference's `record(id, now)` can read ticks and the recall state at another period. Reading: the crate's views are made once per `apply`, at the head's period, the only one `due_events` reads at (reading 23), so `record` takes no period; a read at a later period is F10's idle pass, whose started event is then the head.
+35. **Runs kept by batch.** Reading: the crate keeps each run by the CER canonical text of its batch, the reference by its sorted JSON text; a run is a pure function of its batch and the period of its read seq, which the batch names, so the memo changes no answer, and a refusal is kept with its batch so a second ask refuses alike.
+36. **The removal seam.** The reference holds it in its `Shipped`; `pneuma-decide`'s `Shipped` is the shipped sets alone. Reading: the crate's seam is `State::without`, a fold that never counts the item, with the sets unchanged.
+37. **Question 5's sixth reading in the crate.** Reading: `Fold::standing` in `crates/pneuma-state/src/fold.rs` reads its batch through `Shipped::standing_facts`, whose builder writes `thin(t)` through `thin_fact` alone, so the crate writes no `thin(t)` of its own and folds under reading 6; a stricter reading changes `thin_fact` and nothing here ([grades.md](grades.md), section 4.4).
+38. **What the crate never reaches.** A grade `final_grade` refuses, a history `History::new` refuses, a run with no decision for a record, a moved link the links set leaves proposed or refused, a due event that does not seal, a latest grade event whose grades or ticks do not read, a link change naming a rule with no `because`: none happens over a log the fold accepted and the shipped sets. Reading: each is `run-failed` at the head, never a panic; the reference raises a plain error for the moved link.
 
 ### Open questions
 
@@ -386,5 +444,5 @@ None in this step: the reference is Python, and the crate's hand list comes with
 
 - [x] `tools/ref/state.py` folds every vector log, standard library only, with no floating point.
 - [x] `python3 tools/make_state_vectors.py --check` passes, with 45 scripted sessions, 10 random logs and every refusal but `run-failed` a case's.
-- [ ] F3.5b: `pneuma-state`'s per-seq counts, grades, places, standing and due events equal these for every vector log.
+- [x] F3.5b: `pneuma-state`'s per-seq counts, grades, places, standing and due events equal these for every vector log.
 - [ ] F3.6: incremental equals scratch at every seq, a second `due_events` is empty, events byte-identical across processes, shuffle, `verify_written`.
