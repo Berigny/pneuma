@@ -331,13 +331,16 @@ Word boundaries and words have no rule of this crate's to remove: they are Unico
 
 ### Hand list
 
-Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.2 adds the first seven to `tools/hand_mutants.toml`, and the review of F3.2 the last, each named `matching: ...`:
+Changes that removal cannot make, each with the test that must fail (foundation 2.5). F3.2 adds the first seven to `tools/hand_mutants.toml`, the review of F3.2 the eighth, and the milestone review of F3 the three on the letters beside a citation and the digits without `lowercase-hex`, each named `matching: ...`:
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
 | `crates/pneuma-match/src/word.rs` | the words, `unicode_word_indices` | every segment, `split_word_bound_indices` | `vectors::the_golden_counts` |
 | `crates/pneuma-match/src/norm.rs` | the trim, `[' ', '\n']` | with tab, `[' ', '\n', '\t']` | `vectors::every_normalise_case` (`U8-tabs-not-trimmed`) |
 | `crates/pneuma-match/src/cite.rs` | an id's digits, `b'a'..=b'f'` | `b'a'..=b'e'` | `vectors::every_citation_case` (`U12-alone`) |
+| `crates/pneuma-match/src/cite.rs` | a scheme byte, `is_ascii_alphanumeric` | a lower-case letter or a digit | `vectors::every_citation_case` (`U13-upper-case-letter-before`) |
+| `crates/pneuma-match/src/cite.rs` | the byte after the id, `is_ascii_alphanumeric` | a lower-case letter or a digit | `vectors::every_citation_case` (`U13-upper-case-letter-after`) |
+| `crates/pneuma-match/src/cite.rs` | an id's digits without `lowercase-hex`, `is_ascii_hexdigit` | any ASCII letter or digit | `vectors::every_citation_case` (`U13-non-hex-letter`, without `lowercase-hex`) |
 | `crates/pneuma-match/src/json.rs` | RFC 8259's whitespace | with form feed | `vectors::every_text_view_case` (`U20-form-feed`) |
 | `crates/pneuma-match/src/json.rs` | a number's `0`, alone | followed by digits | `vectors::every_text_view_case` (`U20-leading-zero`) |
 | `crates/pneuma-match/src/json.rs` | an array closed by `]` | by `]` or `}` | `vectors::every_text_view_case` (`U20-array-closed-by-brace`) |

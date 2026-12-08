@@ -1022,8 +1022,9 @@ new = "                if error.is_none() {\n                    seen.push(text)
 test = { package = "pneuma-place", target = "vectors", name = "every_default_case" }
 
 # Matching (docs/contracts/match.md, "Mutants"): changes no removal seam
-# makes, to the words, the trim, an id's digits, the JSON grammar, the view's
-# join and the evidence set's list of steps.
+# makes, to the words, the trim, an id's digits, the letters beside a
+# citation, the JSON grammar, the view's join and the evidence set's list of
+# steps.
 
 [[mutant]]
 name = "matching: every segment counts as a word"
@@ -1044,6 +1045,27 @@ name = "matching: an id's digit f is refused"
 file = "crates/pneuma-match/src/cite.rs"
 old = "b'0'..=b'9' | b'a'..=b'f')"
 new = "b'0'..=b'9' | b'a'..=b'e')"
+test = { package = "pneuma-match", target = "vectors", name = "every_citation_case" }
+
+[[mutant]]
+name = "matching: a scheme byte is a lower-case letter or a digit"
+file = "crates/pneuma-match/src/cite.rs"
+old = "b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.')"
+new = "b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.')"
+test = { package = "pneuma-match", target = "vectors", name = "every_citation_case" }
+
+[[mutant]]
+name = "matching: only a lower-case letter or a digit after the id refuses it"
+file = "crates/pneuma-match/src/cite.rs"
+old = "after.is_some_and(|b| b.is_ascii_alphanumeric())"
+new = "after.is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())"
+test = { package = "pneuma-match", target = "vectors", name = "every_citation_case" }
+
+[[mutant]]
+name = "matching: without lowercase-hex, any letter or digit is an id's digit"
+file = "crates/pneuma-match/src/cite.rs"
+old = "b.is_ascii_hexdigit()"
+new = "b.is_ascii_alphanumeric()"
 test = { package = "pneuma-match", target = "vectors", name = "every_citation_case" }
 
 [[mutant]]
