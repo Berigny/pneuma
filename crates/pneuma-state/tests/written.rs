@@ -463,6 +463,49 @@ fn t21_a_set_is_known_by_its_id_and_hash_together() {
     );
 }
 
+/// Reading 25: an age event the log holds for a record in the period
+/// holds back another only under the decay set's id and hash together.
+/// H47's `expired` at seq 48 holds back the one due again at seq 63; with
+/// its stamp naming the decay set by another id or another hash, the one
+/// at 63 is due.
+#[test]
+fn t18_an_age_event_holds_back_another_only_under_the_decay_sets_pair() {
+    let sh = shipped();
+    let h47 = session_log("H47-demoted-twice");
+    let expired_due = |items: &[LogItem]| -> usize {
+        let state = State::as_of(&fact_log(items), Seq(63), sh).unwrap();
+        let due = state.due_events(state.head_period().unwrap()).unwrap();
+        due.iter()
+            .filter(|e| {
+                e.subject.key == items[47].record.subject.key
+                    && matches!(&e.content, Content::Inline(d)
+                        if d.get("event").and_then(Data::as_text) == Some("expired"))
+            })
+            .count()
+    };
+    assert_eq!(expired_due(&h47), 0);
+    let decay = sh.decay.set();
+    let pairs = [
+        ("pneuma-rules-decay/1".to_string(), decay.hash().to_string()),
+        (decay.id().to_string(), sh.evidence.hash().to_string()),
+    ];
+    for (id, hash) in pairs {
+        let items = plant(
+            &h47,
+            48,
+            |r| {
+                let mut s = stamp(r);
+                let rule = s.rules.iter_mut().find(|x| x.set == decay.id()).unwrap();
+                rule.set.clone_from(&id);
+                rule.hash.clone_from(&hash);
+                r.data = s.to_data();
+            },
+            true,
+        );
+        assert_eq!(expired_due(&items), 1, "{id} {hash}");
+    }
+}
+
 /// A log, the seq of the record to change, the change, and the code and
 /// field it is found by.
 type Edit<'a> = (
