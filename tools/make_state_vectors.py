@@ -1346,6 +1346,9 @@ def refused_cases():
     rec = queued(L, lambda: L.taint("s1"))
     rec["content"]["inline"]["source"] = "radio"
     refuse("Q2-profile", L, item(L, rec), "bad-record")
+    L = base("Q2-before-1970")
+    rec = queued(L, lambda: L.taint("s1"))
+    refuse("Q2-before-1970", L, item(L, rec, received=profile.format_millis((-1, 0))), "bad-record")
     L = base("Q2-repeated")
     L.later(secs=5)
     rec = L.items[-1]["record"]

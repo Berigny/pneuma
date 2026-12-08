@@ -250,6 +250,10 @@ class State:
             time = profile.parse_at(item["received_at"])
         except (ValueError, TypeError, profile.ProfileError):
             raise StateError("bad-record", seq, "received_at is no CER time") from None
+        # A time before 1970 has a period below 0, which no profile datum
+        # holds, so no event due there could be written (reading 53).
+        if time < (0, 0):
+            raise StateError("bad-record", seq, "received_at is before 1970")
         if self.items and time < self.items[-1].time:
             raise StateError("seq-order", seq, "received before the item before it")
         rec = item["record"]

@@ -24,6 +24,14 @@ pub(crate) const AGENT: &str = "agent:";
 
 const NANOS_PER_SEC: u32 = 1_000_000_000;
 
+/// The first instant the fold takes, 1970-01-01T00:00:00Z: a time before it
+/// has a period below 0, which no profile datum holds (reading 53).
+const FIRST: (i64, u32) = (0, 0);
+
+/// The last instant a CER time can name, 9999-12-31T23:59:59.999999999Z
+/// (reading 53).
+const LAST: (i64, u32) = (253_402_300_799, NANOS_PER_SEC - 1);
+
 /// A field of a record that names logged records (section 3.1).
 #[derive(Clone, Copy)]
 enum Field {
@@ -237,6 +245,13 @@ impl Log {
                 StateError::SeqOrder,
                 seq,
                 format!("the next seq is {next}"),
+            ));
+        }
+        if !(FIRST..=LAST).contains(&instant(item.received_at)) {
+            return Err(Refusal::at(
+                StateError::BadRecord,
+                seq,
+                "received_at is no CER time, or is before 1970",
             ));
         }
         if let Some(last) = self.entries.last() {
@@ -514,6 +529,51 @@ mod tests {
         assert_eq!(instant(t(5, 7)), (5, 7));
         assert_eq!(instant(t(5, 2_500_000_000)), (7, 500_000_000));
         assert_eq!(instant(t(6, 1_000_000_000)), instant(t(7, 0)));
+    }
+
+    #[test]
+    fn a_time_before_1970_or_past_9999_is_refused() {
+        let read = |secs, nanos| {
+            let item = LogItem {
+                seq: pneuma_profile::Seq(1),
+                received_at: Timestamp { secs, nanos },
+                id: pneuma_profile::RecordId::parse(&format!("sha256:{}", "0a".repeat(32)))
+                    .unwrap(),
+                record: entry(1, 0).record,
+            };
+            let got = Log::default().read(&item, false).unwrap_err();
+            assert_eq!(got.error, StateError::BadRecord, "{secs} {nanos}");
+            got.detail
+        };
+        // At either end, and a time whose nanoseconds carry it to the end,
+        // the time is taken and the record read next, which this one fails.
+        for (secs, nanos) in [
+            (0, 0),
+            (-1, NANOS_PER_SEC),
+            (253_402_300_799, NANOS_PER_SEC - 1),
+            (253_402_300_798, 2 * NANOS_PER_SEC - 1),
+        ] {
+            assert!(
+                read(secs, nanos).starts_with("not a pneuma/0 record"),
+                "{secs} {nanos}"
+            );
+        }
+        // A nanosecond before 1970, CER's first time, a nanosecond past
+        // 9999, or nanoseconds that carry past it, are refused first.
+        for (secs, nanos) in [
+            (-1, NANOS_PER_SEC - 1),
+            (-62_167_219_200, 0),
+            (253_402_300_800, 0),
+            (253_402_300_799, NANOS_PER_SEC),
+            (i64::MAX, u32::MAX),
+            (i64::MIN, 0),
+        ] {
+            assert_eq!(
+                read(secs, nanos),
+                "received_at is no CER time, or is before 1970",
+                "{secs} {nanos}"
+            );
+        }
     }
 
     fn entry(seq: u64, batch: usize) -> Entry {
