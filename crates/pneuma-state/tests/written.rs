@@ -236,7 +236,7 @@ fn set_plant() -> (Vec<LogItem>, WrittenFinding) {
         false,
     );
     let want = found(
-        Mismatch::RuleSet,
+        Mismatch::Unshipped,
         &items,
         18,
         "data.rules",
@@ -391,7 +391,7 @@ fn t21_a_link_stamped_with_another_set_is_found() {
     assert_eq!(
         findings(&renamed),
         [found(
-            Mismatch::RuleSet,
+            Mismatch::Unshipped,
             &renamed,
             16,
             "data.rules",
@@ -442,7 +442,7 @@ fn t21_a_set_is_known_by_its_id_and_hash_together() {
     assert_eq!(
         findings(&renamed),
         [found(
-            Mismatch::RuleSet,
+            Mismatch::Unshipped,
             &renamed,
             18,
             "data.rules",
@@ -454,7 +454,7 @@ fn t21_a_set_is_known_by_its_id_and_hash_together() {
     assert_eq!(
         findings(&swapped),
         [found(
-            Mismatch::RuleSet,
+            Mismatch::Unshipped,
             &swapped,
             18,
             "data.rules",
@@ -702,14 +702,14 @@ fn t22_each_check_left_out_loses_its_finding() {
             }
             assert!(got.iter().all(|f| f.finding != m), "{m}: {got:?}");
             // A standing conclusion is then a grade's difference, and an
-            // unknown set a difference of its stamp's rules.
+            // unshipped set a difference of its stamp's rules.
             let still = match m {
                 Mismatch::Demotion => vec![WrittenFinding {
                     finding: Mismatch::Grade,
                     rules: Vec::new(),
                     ..want.clone()
                 }],
-                Mismatch::RuleSet => vec![WrittenFinding {
+                Mismatch::Unshipped => vec![WrittenFinding {
                     finding: Mismatch::Grade,
                     rules: Vec::new(),
                     ..want.clone()

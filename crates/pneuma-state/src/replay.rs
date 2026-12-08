@@ -23,9 +23,9 @@ use crate::state::State;
 /// one's kind and subject in its place.
 pub const NOTHING_DUE: &str = "nothing-due";
 
-/// What the replay of a written event finds, in the verifier's codes
-/// (foundation 3.3, `pneuma-verify`), in the order of the contract's
-/// table (section 12.2).
+/// What the replay of a written event finds: four of the verifier's codes
+/// (foundation 3.3, `pneuma-verify`) and one of the crate's own, in the
+/// order of the contract's table (section 12.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Mismatch {
     /// A lineage event differs from its replay, or none is due in its
@@ -42,10 +42,11 @@ pub enum Mismatch {
     RuleReplay,
     /// The event names a rule set by an id and hash that no shipped set
     /// has, the id and hash as one pair. The check is against the sets the
-    /// fold ships with, not the log's rule-set records: `pneuma-verify`
-    /// keeps foundation 3.3's meaning, a set the log does not hold, which
-    /// it reads from those records (contract, reading 45).
-    RuleSet,
+    /// fold ships with, not the log's rule-set records, so its code is its
+    /// own: foundation 3.3's `rule-set-unknown`, a set the log does not
+    /// hold, is `pneuma-verify`'s, which reads those records (contract,
+    /// reading 45).
+    Unshipped,
 }
 
 impl Mismatch {
@@ -55,7 +56,7 @@ impl Mismatch {
         Mismatch::Decay,
         Mismatch::Demotion,
         Mismatch::RuleReplay,
-        Mismatch::RuleSet,
+        Mismatch::Unshipped,
     ];
 
     /// The stable code.
@@ -65,7 +66,7 @@ impl Mismatch {
             Mismatch::Decay => "decay-mismatch",
             Mismatch::Demotion => "demotion-mismatch",
             Mismatch::RuleReplay => "rule-replay-mismatch",
-            Mismatch::RuleSet => "rule-set-unknown",
+            Mismatch::Unshipped => "rule-set-unshipped",
         }
     }
 }
@@ -80,7 +81,7 @@ impl fmt::Display for Mismatch {
 /// its subject (a record's id, or a pair), the first field that differs
 /// (or why the event cannot be replayed), and the rules the finding
 /// names: for a demotion or a link, the rules the written and replayed
-/// conclusions hold; for an unknown set, the sets. Ids, seqs, codes and
+/// conclusions hold; for an unshipped set, the sets. Ids, seqs, codes and
 /// field names only.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WrittenFinding {
@@ -398,7 +399,7 @@ impl Judge {
             field: field.to_string(),
             rules,
         };
-        if let Some(st) = stamp.filter(|_| self.on(Mismatch::RuleSet)) {
+        if let Some(st) = stamp.filter(|_| self.on(Mismatch::Unshipped)) {
             let sets = self.shipped.sets();
             let unknown: BTreeSet<String> = st
                 .rules
@@ -408,7 +409,7 @@ impl Judge {
                 .collect();
             if !unknown.is_empty() {
                 return Some(found(
-                    Mismatch::RuleSet,
+                    Mismatch::Unshipped,
                     "data.rules",
                     unknown.into_iter().collect(),
                 ));
@@ -603,7 +604,7 @@ mod tests {
                 "decay-mismatch",
                 "demotion-mismatch",
                 "rule-replay-mismatch",
-                "rule-set-unknown"
+                "rule-set-unshipped"
             ]
         );
         for m in Mismatch::ALL {
