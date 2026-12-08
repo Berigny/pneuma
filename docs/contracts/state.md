@@ -10,7 +10,7 @@ This contract fixes the log folded as of a seq (foundation section 3.3, `pneuma-
 |---|---|
 | `tools/make_state_vectors.py` | The generator. It writes each vector log as the app's one writer would: capture batches, the person's and a model's acts, and after each batch the events the fold lists as due, in batches of their own, until none is due. Before it writes anything it asserts, for each scripted session, the counts, grades, places, standing and due events at the seqs this contract's Cases table names; for every log, scripted or random, at every seq, section 8.2's invariants; that a fold from scratch at the last seq equals the fold one item at a time; that each refusal leaves the fold as it was; the removal of every item (section 10); and section 9's table. `--check` fails if the committed vectors differ from a fresh run, a case id below has no vector case, or a table of section 3.2, 4.2, 9 or 10 differs from what the reference gives. |
 | `tools/ref/state.py` | The reference: `Shipped`, `State` with `apply`, `as_of`, `record`, `made` and `due_events`, and `StateError`. Standard library only, no floating point, no clock, file or network access. |
-| `spikes/vectors/state/sessions.json` | H1-H36: the scripted sessions, each a log with its per-seq views, states and due events and its final state. |
+| `spikes/vectors/state/sessions.json` | H1-H45: the scripted sessions, each a log with its per-seq views, states and due events and its final state. |
 | `spikes/vectors/state/random.json` | R1-R10: seeded random logs, likewise. |
 | `spikes/vectors/state/refused.json` | Q1-Q6: logs whose last item the fold refuses, and a call it refuses. |
 
@@ -197,7 +197,7 @@ At every seq of every log the generator checks that each view's linked, truth an
 
 ### 8.3 Scripted sessions
 
-H1-H36, in the Cases table: one log each, written through the generator's writer, with the expectations each row names asserted at the seqs where it names them.
+H1-H45, in the Cases table: one log each, written through the generator's writer, with the expectations each row names asserted at the seqs where it names them.
 
 ### 8.4 Random logs
 
@@ -278,6 +278,15 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | H34 | A transcript capture, an import matched to it, an unmatched import | witness both ways and copy care; the unmatched import Collapsed |
 | H35 | A quote of an unmatched paste | the reply's citation and quoted citation; the paste's later citation and care, no truth |
 | H36 | A turn quoted, erased, then quoted and copied | the first quote's items stay; the later quote and copy count nothing |
+| H37 | A paste P and a capture Y, later a turn D whose witnesses join it to both | Y's batch decides the group it had as of its last seq: no copy; D's witness; Y's copy care from P; P matched |
+| H38 | A turn closed by two next prompts, with two display witnesses | one `next-prompt` and one `display-witness` |
+| H39 | A capture and a paste of it in one batch | one copy group of the batch's two turns: the capture's witness and copy, the paste's witness |
+| H40 | A capture erased, then a paste of it | the paste's group without the erased capture decides no copy; the paste still matched |
+| H41 | An erasure first in a batch whose reply quotes the erased U; another last in a batch quoting V | the first reply's citation counts, U gains nothing; V's later citation, read at its erasure's seq, counts |
+| H42 | A confirmed link, then an erasure of one of its turns | the link counts for both, the erased turn included |
+| H43 | A card, its chat's setting with capture off, then on | the card's session resolves only at the setting with capture on |
+| H44 | A turn whose `prompt` names a turn and `previous` a prompt, with every label but `turn-id` | no `prompt`, `previous-turn` or `turn-id`; intact 5 |
+| H45 | Another project's settings with capture off, before and after a turn | the turn's own project's setting counts |
 | R1 | Seeded random log 1 (8.4) | the invariants of 8.2 at every seq |
 | R2 | Seeded random log 2 | likewise |
 | R3 | Seeded random log 3 | likewise |
@@ -376,6 +385,6 @@ None in this step: the reference is Python, and the crate's hand list comes with
 ## Done when
 
 - [x] `tools/ref/state.py` folds every vector log, standard library only, with no floating point.
-- [x] `python3 tools/make_state_vectors.py --check` passes, with 36 scripted sessions, 10 random logs and every refusal but `run-failed` a case's.
+- [x] `python3 tools/make_state_vectors.py --check` passes, with 45 scripted sessions, 10 random logs and every refusal but `run-failed` a case's.
 - [ ] F3.5b: `pneuma-state`'s per-seq counts, grades, places, standing and due events equal these for every vector log.
 - [ ] F3.6: incremental equals scratch at every seq, a second `due_events` is empty, events byte-identical across processes, shuffle, `verify_written`.

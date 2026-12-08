@@ -203,13 +203,15 @@ class Log:
                 "data": {"read": str(head), "period": str(profile.period_of(read)), "rules": [], "engine": [],
                          "conclusions": [], "model": []}}
 
-    def setting(self, capture="on", applies="project", session=None):
+    def setting(self, capture="on", applies="project", session=None, scope=None):
+        """A setting of the log's project, or of another project's scope."""
         inline = {"client": "claude-code", "applies-to": applies, "capture": capture,
                   "session": [key(self.name, session)] if session else []}
+        subject = self.scope if scope is None else key(self.name, "scope", scope)
         prev = [i for i in self.items if i["record"]["kind"] == "setting"
-                and i["record"]["subject"]["key"] == self.scope
+                and i["record"]["subject"]["key"] == subject
                 and i["record"]["content"]["inline"]["applies-to"] == applies]
-        rec = self.capture({"kind": "setting", "subject": {"type": "scope", "key": self.scope},
+        rec = self.capture({"kind": "setting", "subject": {"type": "scope", "key": subject},
                             "content": {"inline": inline}, "data": {}})
         if prev and applies == "project":
             rec["prev"] = [prev[-1]["id"]]
@@ -952,6 +954,122 @@ def h35_quote_of_paste(L):
     L.exchange("X", "s2", uses=uses(("P", Q)))
     L.expect("X", linked=("prompt", "turn-id", "citation"), truth=("display-witness", "quoted-citation"))
     L.expect("P", linked=("later-citation",), truth=(), care=("quoted-later-citation",), grade="collapsed")
+
+
+def h37_later_witness(L):
+    L.setting()
+    L.exchange("P", "s1", path="paste", display=False)
+    L.exchange("Y", "s2")
+    L.later(secs=600)
+    with L.batch():
+        L.prompt("Dp", "s3")
+        L.turn("D", "s3", prompt="Dp")
+        L.witness("D")
+        L.witness("D", "P")
+        L.witness("D", "Y")
+        L.place("D", "b1")
+    L.expect("P", matched=True)
+
+
+def h38_closed_twice(L):
+    L.setting()
+    L.exchange("T", "s1", close_with="Up")
+    with L.batch():
+        L.prompt("Vp", "s1")
+        L.next_prompt("T", "Vp")
+        L.witness("T")
+    L.expect("T", truth=("display-witness",), care=("setting", "next-prompt"))
+
+
+def h39_paste_in_batch(L):
+    L.setting()
+    with L.batch():
+        L.prompt("Ap", "s1")
+        L.turn("A", "s1", prompt="Ap")
+        L.witness("A")
+        L.turn("B", "s1", path="paste")
+        L.witness("B", "A")
+        L.place("A", "b1")
+        L.place("B", "b1")
+    L.expect("B", matched=True)
+
+
+def h40_erased_then_pasted(L):
+    L.setting()
+    L.exchange("X", "s1")
+    L.erase("X")
+    L.later(secs=600)
+    with L.batch():
+        L.turn("P", "s1", path="paste")
+        L.witness("P", "X")
+        L.place("P", "b1")
+    L.expect("P", truth=(), matched=True)
+    L.expect("X", erased=True, truth=("display-witness",))
+
+
+def h41_erased_in_batch(L):
+    L.setting()
+    L.exchange("U", "s1")
+    L.exchange("V", "s2")
+    L.later(secs=600)
+    with L.batch():
+        L.erase("U")
+        L.prompt("Xp", "s3")
+        L.turn("X", "s3", prompt="Xp")
+        L.witness("X")
+        L.use("X", "U")
+        L.place("X", "b1")
+    L.expect("X", linked=("prompt", "turn-id", "citation"))
+    L.expect("U", erased=True, linked=("prompt", "turn-id"))
+    L.later(secs=600)
+    with L.batch():
+        L.prompt("Yp", "s4")
+        L.turn("Y", "s4", prompt="Yp")
+        L.witness("Y")
+        L.use("Y", "V")
+        L.place("Y", "b1")
+        L.erase("V")
+    L.expect("V", erased=True, linked=("prompt", "turn-id", "later-citation"))
+
+
+def h42_linked_then_erased(L):
+    L.setting()
+    turns(L, "A", "A2")
+    L.exchange("B", "s2")
+    L.confirmed("A", "B")
+    L.erase("A")
+    L.expect("A", erased=True, links=("B",))
+    L.expect("B", links=("A",), linked=("prompt", "turn-id", "link"))
+
+
+def h43_card_chat_off(L):
+    L.setting()
+    with L.batch():
+        L.turn("K1", "c1", path="card", labels=[], turn="1")
+        L.witness("K1")
+        L.place("K1", "b1")
+    L.setting(capture="off", applies="chat", session="c1")
+    L.expect("K1", grade="collapsed", counts=(5, 0, 1, 0))
+    L.setting(applies="chat", session="c1")
+    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), care=("setting",))
+
+
+def h44_misnamed_links(L):
+    L.setting()
+    L.exchange("A", "s1")
+    with L.batch():
+        L.turn("B", "s1", prompt="A", previous="Ap", labels=[x for x in ALL_LABELS if x != "turn-id"])
+        L.witness("B")
+        L.place("B", "b1")
+    L.expect("B", linked=(), counts=(5, 0, 1, 1))
+
+
+def h45_other_scope(L):
+    L.setting()
+    L.setting(capture="off", scope="other")
+    L.exchange("T", "s1")
+    L.setting(capture="off", scope="other")
+    L.expect("T", care=("setting",))
 
 
 SCRIPTED = sorted(((name, fn) for name, fn in globals().items() if name[0] == "h" and name[1:].split("_")[0].isdigit()),
