@@ -153,6 +153,31 @@ old = '''for c in &mut spec.conflicts {
 new = "spec.conflicts.retain(|c| &c.id != id);"
 test = { package = "pneuma-rules", target = "shipped", name = "an_outranking_pair_that_decides_nothing_fails_removal" }
 
+# The at-once orders of the shipped-set and run tests are orders (F3's
+# milestone review): the seeded shuffle of every list at once, with one of
+# its lists left in order.
+
+[[mutant]]
+name = "the at-once shuffle leaves a set's rules in order"
+file = "crates/pneuma-rules/tests/common/mod.rs"
+old = "    stream.shuffle(&mut s.rules);"
+new = "    let _ = &s.rules;"
+test = { package = "pneuma-rules", target = "shipped", name = "the_at_once_shuffle_moves_every_list_and_keeps_its_items" }
+
+[[mutant]]
+name = "the at-once shuffle leaves an overturn condition's targets in order"
+file = "crates/pneuma-rules/tests/common/mod.rs"
+old = "        stream.shuffle(targets);"
+new = "        let _ = &targets;"
+test = { package = "pneuma-rules", target = "shipped", name = "the_at_once_shuffle_moves_every_list_and_keeps_its_items" }
+
+[[mutant]]
+name = "the at-once shuffle leaves the facts in order"
+file = "crates/pneuma-rules/tests/common/mod.rs"
+old = "    stream.shuffle(facts);"
+new = "    let _ = &facts;"
+test = { package = "pneuma-rules", target = "shipped", name = "the_at_once_shuffle_moves_every_list_and_keeps_its_items" }
+
 # The rule sets (foundation steps F1.5 and F3.3a to F3.3e): each changes
 # one line of a file under rules/, and the shipped-set test that compares
 # each case's held atoms with the design's, or the one that pins the
