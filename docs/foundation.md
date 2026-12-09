@@ -929,7 +929,7 @@ The existing jobs stay (`.github/workflows/ci.yml:13-54`), with `permissions: co
 | `purity` | push, PR | `pneuma-scan deps`; CER-style `cargo tree -e normal` checks per pure crate; the source check for clocks, files, network, processes and threads |
 | `scan` | push, PR | `pneuma-scan leak`, `commits` (over the push or PR range), `primes`, `deletes`, `rules` |
 | `no-network` | push, PR | `cargo fetch --locked`; then, inside one namespace with no network (`unshare -rn`, or `sudo unshare -n` where user namespaces are off), a named step `canary` that tries a TCP connect to a public address and a DNS lookup and must fail with a network error, then the release tests with `--offline`. The job fails if `unshare` is missing or the canary connects; a test over `.github/workflows/ci.yml` fails if the `canary` step is missing or no longer comes before the tests in the same namespace (MVP (f), Linux half) |
-| `mutants` | nightly, manual; `--in-diff` on PRs | `cargo mutants` per crate; fails on an unexplained survivor; `tools/hand_mutants.py` |
+| `mutants` | manual, at the end of each milestone; `--in-diff` on PRs | `cargo mutants` per crate; fails on an unexplained survivor; `tools/hand_mutants.py` |
 | `scale` | nightly, manual | the 50,000-record vault and the timing binaries; writes `timings.json` as an artefact and fails outside gate C's limits |
 | `similarity-models` | manual only, outside the workspace | the F6.4 comparison of the two candidate models; never blocks |
 
@@ -1532,7 +1532,7 @@ Lines include doc comments, as the spike's 2,264 source lines do. The spike came
 
 ## 12. Open questions for the owner
 
-Each has a recommended default, taken unless the owner says otherwise before the step named. Readings taken by this plan are among them. The owner has answered question 1 and question 5's sixth reading, both with the default (`docs/decisions.md`, 2026-12-07).
+Each has a recommended default, taken unless the owner says otherwise before the step named. Readings taken by this plan are among them. The owner has answered question 1 and question 5's sixth reading, both with the default (`docs/decisions.md`, 2026-12-07), and question 22, with the workspace run started by hand rather than nightly (2026-12-09).
 
 1. **Licence** (before F0.1). *Default: Apache-2.0*, as CER uses; it fits every dependency's licence and grants patents. Ship CER's `LICENSE` and `NOTICE`. *The owner's decision, 2026-12-07: Apache-2.0.*
 2. **Record kinds and field names** (frozen at gate D). *Default:* the 22 kinds of section 3.3, one `schema.ref` and lane per kind, `@1` versions, ASCII-only profile data, decimal strings for every number.
@@ -1563,7 +1563,7 @@ Each has a recommended default, taken unless the owner says otherwise before the
 19. **Relinking in the first slice** (F10.2). *Default:* a move or place correction retires the links its old path supported and adds those its new path supports, with both records recounted in one batch. The shared-kind rule ships dormant until kinds exist.
 20. **Rebuilding the write-ahead log at erasure** (F5.1b). Design 6 says erasure rebuilds "the write-ahead log". *Default:* with readers closed, drop and reopen CER's writer so SQLite folds `log.db-wal` into `log.db`, with CER unchanged; the canary proves no stale page survives in any vault file.
 21. **Default place for several modes** (F3.1). *Default:* the smallest open pair or trio covering every mode of the turn, then the lowest block; else the first mode in block order with the rest in "also".
-22. **Mutation policy** (F0.5). *Default:* cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`; nightly over the workspace and `--in-diff` on PRs; a hand list for rule text.
+22. **Mutation policy** (F0.5). *Default:* cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`; nightly over the workspace and `--in-diff` on PRs; a hand list for rule text. *The owner's decision, 2026-12-09: the workspace run is started by hand at the end of each milestone, not nightly; the rest as the default.*
 23. **The 50,000-record run** (F6.3). *Default:* nightly and on demand; each push runs only the 2,000-record determinism check.
 24. **Signing between checkpoints** (F4.6). Entries since the newest checkpoint are hash-chained but unsigned until the next checkpoint. *Default:* accept that window; the verifier reports its length, never as a finding, and each finished idle-pass run writes a checkpoint (F10.1). The alternative signs each capture batch, at one signature per turn.
 25. **Durable writes on macOS** (F4.2a). CER's writer sets no full-flush pragma. *Default:* `sync_durable` on `store/log.db-wal` after each `commit` and before the receipt, with CER unchanged; its cost per batch is measured on a Mac. The alternative is an option in CER to set the pragma, which needs a CER change and a new pinned commit.

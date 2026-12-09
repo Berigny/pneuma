@@ -1,12 +1,12 @@
 name: mutants
 
 # Mutation tests (foundation 2.5 and 4.5; docs/contracts/ci.md, section 4):
-# cargo-mutants over the workspace every night and on demand, over the lines
-# a pull request changes on a pull request, and the hand list every time. In
-# a workflow of its own, so the night's run starts only these jobs.
+# cargo-mutants over the workspace when started by hand, at the end of each
+# milestone, over the lines a pull request changes on a pull request, and the
+# hand list every time. No schedule: the owner's decision of 2026-12-09
+# (docs/decisions.md). In a workflow of its own, so a run started by hand
+# starts only these jobs.
 on:
-  schedule:
-    - cron: "41 2 * * *"
   workflow_dispatch:
   pull_request:
 
