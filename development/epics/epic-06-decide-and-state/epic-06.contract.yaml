@@ -15,7 +15,7 @@ governed_by:
 entry_requirements:
   - "Reviewers accept E03-T99 and E05-T99 and record epic-03-handoff-accepted and epic-05-handoff-accepted (development/backfill.md asserts the first today)."
   - "E06-T01 and E06-T02 are root tasks inside this plan: no-deps-decide-crate and no-deps-state-reference-fold are given beside the handoffs."
-  - "F3, F3.6 included, has been in main since the merge 7af4f68, and CI run 48001745889 on GitHub is green there. The state review's fixes, 024c855 to 6c87ed4, were rechecked; the first eleven, to c98010e, have been in main since 7af4f68, and the rest since 64bdc67, where CI run 48066842546 is green. F3's work is completed in Hence only after the F3 milestone review is recorded."
+  - "F3, F3.6 included, has been in main since the merge 7af4f68, and CI run 48001745889 on GitHub is green there. The state review's fixes, 024c855 to 6c87ed4, were rechecked; the first eleven, to c98010e, have been in main since 7af4f68, and the rest since 64bdc67, where CI run 48066842546 is green. The F3 milestone review is recorded in findings/04-milestone-review.md, and its fixes, 6975414 to ddd7fcc, are committed on main but not yet pushed. F3's work is completed in Hence only after those fixes are pushed with CI green."
 rules:
   - RULE-06-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
   - RULE-06-02: "Load only shipped sets whose hash equals CER's canon::digest. A changed rule file refuses to load, and pneuma-scan rules runs in CI."
@@ -28,7 +28,7 @@ implementation_status:
   replay_step: "in main since 7af4f68"
   review_fixes: "024c855 to 6c87ed4, 46 commits in three rounds: to c98010e in main since 7af4f68, the rest since 64bdc67; each round rechecked, the last recheck found nothing"
   ci_on_github: "passed at 64bdc67, run 48066842546, 10 of 10 jobs; before it at 7af4f68, run 48001745889, 10 of 10 jobs"
-  milestone_review: pending
+  milestone_review: "recorded in findings/04-milestone-review.md; fixes 6975414 to ddd7fcc committed on main, not yet pushed"
   ticket_acceptance: pending
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
   hence_backfill: pending

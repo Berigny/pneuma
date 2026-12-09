@@ -35,6 +35,6 @@ Handoffs are whole-epic: this step needs F1.5, F2.4 and only F3.1 of Epic 04 ([E
 
 ## Result
 
-Open. Committed at `73b4978`, `f85ee48` and `8f3fd4c`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+Open. Committed at `73b4978`, `f85ee48` and `8f3fd4c`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). Its fixes to this step add place cases where two conditions overturn one claim (`6be7d97`), send D28's near misses through the reference (`b1c44a5`) and check that the generator's order helpers move every list (`b5a9dc0`). They are committed on main but not yet pushed.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records the local checks: the 37 place cases F1.5 wrote by hand were rebuilt from batches through the builders and gave the same facts, held atoms and why-not queries, and five cases were added.

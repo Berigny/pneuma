@@ -14,7 +14,7 @@ governed_by:
 entry_requirements:
   - "Reviewer accepts E01-T99 and records epic-01-handoff-accepted with the source evidence (development/backfill.md)."
   - "E04-T01 and E04-T03 are root tasks inside this plan: no-deps-place-crate and no-deps-match-part-one are given beside the handoff."
-  - "F3 has been in main since the merge 7af4f68, and CI run 48001745889 on GitHub is green there. Its work is completed in Hence only after the F3 milestone review is recorded."
+  - "F3 has been in main since the merge 7af4f68, and CI run 48001745889 on GitHub is green there. The F3 milestone review is recorded in findings/04-milestone-review.md, and its fixes, 6975414 to ddd7fcc, are committed on main but not yet pushed. Its work is completed in Hence only after those fixes are pushed with CI green."
 rules:
   - RULE-04-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."
   - RULE-04-02: "Pass Open::none() on every shipped call. Every type has a default place, 'also' modes opposite the place never count as unmet, and sibling order never changes an overlap band."
@@ -26,7 +26,7 @@ implementation_status:
   local_build: verified locally
   review_fixes: verified locally
   ci_on_github: "passed at 7af4f68, run 48001745889, 10 of 10 jobs"
-  milestone_review: pending
+  milestone_review: "recorded in findings/04-milestone-review.md; fixes 6975414 to ddd7fcc committed on main, not yet pushed"
   ticket_acceptance: pending
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
   hence_backfill: pending

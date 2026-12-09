@@ -33,6 +33,6 @@ Step F3.7 in [foundation-steps.json](../../../../docs/foundation-steps.json). Th
 
 ## Result
 
-Open. Committed at `c1104a8` and `8fd9e96`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+Open. Committed at `c1104a8` and `8fd9e96`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md), and found nothing in the bands' code or cases.
 
 The review's fixes are recorded in the place crate contract. place.md records the local checks: the crate reads all 69 band cases and recounts the "same as" pair; `tools/hand_mutants.py placement` killed all eight entries; cargo-mutants over `pneuma-place` found 152 mutants, 134 caught, 18 unviable and none missed.

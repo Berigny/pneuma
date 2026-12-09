@@ -20,7 +20,7 @@
 
 ## Verification
 
-On the owner's Mac, from the repository root, once the F3 milestone review of place and match is recorded:
+On the owner's Mac, from the repository root, once the F3 milestone review's fixes are pushed and CI is green on GitHub at a revision that holds them:
 
 ```sh
 P=development/epics/epic-04-place-and-match/epic-04-place-and-match.spl
@@ -40,6 +40,15 @@ Handoffs are whole-epic: Epics 05, 07, 09 and 13 assert `epic-04-handoff-accepte
 
 ## Result
 
-Pending. Ticket verification not run.
+Open. The F3 milestone review is recorded and its findings are fixed, but the fixes are not yet pushed. The ticket is not done until they are pushed with CI green and the owner's Mac step has run.
 
-The review's fixes for F3.1, F3.7 and F3.2 are recorded in place.md and match.md (`69f6201` to `8069dc8`). F3 was pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+1. CI on GitHub Actions is green at two revisions that hold `596bbad` to `8069dc8`: run 48066842546 at `64bdc67` and run 48070689145 at `65e6eb7`, 10 of 10 jobs each. The milestone review's fixes came after them.
+2. Each RULE-04 condition against the evidence:
+   - RULE-04-01. CI is green (task 1). `make_place_vectors.py --check` matches 4 files and 426 cases, and `make_match_vectors.py --check` 6 files and 2,147 cases since `b7570b6`. cargo-mutants missed none of `pneuma-place`'s 152 mutants or `pneuma-match`'s 180, and the review's fixes change neither crate's source; the nightly run 48072946402 at `65e6eb7` missed none in either crate in the seven of its eight shards that finished. Question 21's default is in `docs/decisions.md`; the crates' other readings are not questions of foundation section 12, so they stay in place.md and match.md.
+   - RULE-04-02. Shipped code passes only `Open::none()`: `tests/shipped.rs` and the clippy lists hold. Every type has a default place, "also" modes opposite the place never count as unmet, and no sibling order changes a band, in the vectors, `tests/props.rs` and the review's cross-checks of Python against Rust.
+   - RULE-04-03. `tests/contract.rs` asserts the crate's Unicode version, 17.0.0, equal to the segmenter's. `tests/lint.rs` refuses std's Unicode predicates, passed as values too. All 1,944 WordBreakTest cases pass, and the file's SHA-256 matches Unicode's own copy.
+3. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). It found five nits, G01 to G05, and all are fixed: `6975414` to `10b6869`, then the recheck's `65e8831` and `315b2f5`. The fixes are committed on main but not yet pushed, and CI on GitHub is pending for them.
+4. CLAIM-04-01 and CLAIM-04-02 are supported by findings 01 to 04, and no overturn condition is shown. Both stay open until this ticket is accepted.
+5. The Hence step on the owner's Mac is pending: `why-not`, then [backfill.md](../../../backfill.md)'s block for Epics 04 to 06, then `plan validate` and `explain`, as Verification says.
+
+Checked revision: `e8cc170fc6251e6d71dbeeee6ea98d42b04f28a6` for the review; the fixes are on main past it.

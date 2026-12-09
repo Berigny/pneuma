@@ -3,28 +3,32 @@ claims:
     epic: PNEUMA-EPIC-04
     kind: default
     status: open
-    confidence: medium
+    confidence: high
     text: "Text matching gives the same words on every build at the pinned Unicode version."
     evidence_refs:
       - findings/01-local-progress.md
       - findings/02-review-fixes.md
+      - findings/04-milestone-review.md
     overturn_conditions:
       - text: "A WordBreakTest case fails, or a std Unicode predicate passes the lint."
         mitigating_ticket: E04-T03
     spl_overturn_rule: d-unicode-pin-unproven
     tickets: [E04-T03, E04-T99]
+    note: "Disposition: supported by findings 01, 02 and 04, and no overturn condition is shown. The F3 milestone review ran every WordBreakTest case on the pinned toolchain and on Rust 1.89.0, checked the lint, and found the segmenter's fast path equal to its full algorithm on every ASCII string of up to six characters. Its two citation findings, G03 and G04, are fixed in b7570b6 and 5399a6c. The claim stays open until E04-T99 is accepted, once the fixes are pushed with CI green and the owner's Mac step has run."
   - id: CLAIM-04-02
     epic: PNEUMA-EPIC-04
     kind: default
     status: open
-    confidence: medium
+    confidence: high
     text: "Every type has a default place, shipped calls pass Open::none(), and sibling order never changes an overlap band."
     evidence_refs:
       - findings/01-local-progress.md
       - findings/02-review-fixes.md
       - findings/03-taken-defaults.md
+      - findings/04-milestone-review.md
     overturn_conditions:
       - text: "A type has no default place, a shipped call passes another Open, or a shuffle of siblings changes a band."
         mitigating_ticket: E04-T02
     spl_overturn_rule: d-placement-order-unproven
     tickets: [E04-T02, E04-T99]
+    note: "Disposition: supported by findings 01 to 04, and no overturn condition is shown. The F3 milestone review found the Open::none() guard holding, Python and Rust agreeing on every default place, count and band it tried, and no sibling order changing a band. Its place findings, G02 and G05, were contract text, fixed in 7aca702, 00eff07 and 65e8831. The claim stays open until E04-T99 is accepted, once the fixes are pushed with CI green and the owner's Mac step has run."

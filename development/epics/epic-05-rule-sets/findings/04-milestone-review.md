@@ -1,0 +1,39 @@
+# Finding 04 · The F3 milestone review of the rule sets: seven findings, all fixed
+
+- **Kind** Fact from the F3 milestone review, its skeptics' verdicts, the fixes and their recheck.
+- **Checked** 2026-12-08, pneuma at `e8cc170fc6251e6d71dbeeee6ea98d42b04f28a6`. The fixes are on main past it: `ce73d2f` to `6ba3d04`, and `02bdead` and `f980f79` for a finding across the epics.
+- **Bears on** E05-T01 to E05-T06, E05-T99 and CLAIM-05-01.
+
+## What was checked
+
+The milestone review read the whole of F3 as it stands at `e8cc170`: the code that came in between `40f663d` and `e8cc170`, without the three `pneuma-scan` commits after `65e6eb7` and without this folder. Each of the three F3 epics had three lenses: conformance, tests and guards, and determinism and safety. A tenth lens read the seams between the epics. Each lens worked in a throwaway copy at `e8cc170`.
+
+For this epic the scope was the six sets under `rules/`, `tools/ref/decide.py` and its fact builders, the decide generator and vectors, `pneuma-rules`' tests over the sets, and sections 1 to 8 of the decide crate contract.
+
+- **Conformance.** `make_decide_vectors.py --check` matched its 6 files, `pneuma-rules`' `decide` and `shipped` tests passed (23 and 22), `pneuma-scan rules` found nothing, and the reference's tests passed. All 102 `rules/` entries of the hand list were killed. P1-P9, V1-V9, W1-W8 and the L cases were read against foundation 5.4's tables, and each set's parts, stages and parameters against [decide.md](../../../../docs/contracts/decide.md): 71 parts. Between `40f663d` and `e8cc170` the rule files changed only in comments, so their hashes are as the contract says. The fixes of the earlier review, `a1369a6` to `6efd922`, still hold.
+- **Tests and guards.** Every kind of vector case is read by a test, and each of the 71 parts is really removed. 593 mutants of the rule sets, each run through the reference over every decided case, left 26 alive, all equivalent but G09's. 1,186 mutation sites in `tools/ref/decide.py`, recomputed against every batch case, left only defensive checks, guards after a problem was already recorded and one equivalent cap, but for D28's near misses (G11).
+- **Determinism and safety.** `make_decide_vectors.py --check` matched under three hash seeds, and the reference's 129 tests passed under two. The reference and the generator read no clock, use no floats and touch no network, and every sort key in a decision is unique or guarded. About 62,500 mutated batches sent to the five builders each ended in a build or run error, never another exception. The fate step of every shipped conflict was walked through and timed (G14). Each of the 102 `rules/` hand entries changes its set's hash, and `cargo deny` passed.
+- **Seams.** 26,600 mutated vector batches over three seeds went through `pneuma-decide`'s builders and the reference: 22,472 refusals with the same codes and places, 4,128 decisions with the same facts, and no panic. `pneuma-scan rules` checks the sets against `pneuma_decide::SHIPPED`.
+
+Each finding then went to two skeptics, who each tried to refute it by reproducing it at `e8cc170` in a throwaway copy. Where they disagreed on severity, the lower stood; where one refuted it, a third decided. All 23 findings across F3 stood: G09 and G11 each had one skeptic refute it and a third confirm it, G09 as should and G11 as nit.
+
+## What was found
+
+| Finding | Severity | Disposition |
+|---|---|---|
+| G06. The evidence set admitted a tainted or pasted reply's own citation. `tainted` and `not-captured` refused only what the used record gains, so V3's tainted reply and V4's pasted one each gained a link and a truth item. Foundation 3.3 and 5.9, its outside-read scenario and E14-T04's acceptance say a tainted reply's quotes and ids add nothing. | should | Fixed in `ce73d2f`: both conditions now also target `cite-by-quote` and `cite-by-id`. The evidence set has a new hash; V3, V4 and five other cases changed, and so did the state vectors' H10 and H18. decide.md reading 23 and reason.md reading 43 now say so. With the old rule text, `shipped::each_case_holds_what_the_design_says` fails on V3; four hand mutants, each cutting one new target, are killed. |
+| G09. No links case had a moved link whose record was tainted, so widening a taint condition to `retire-after-move` broke decide.md 7.4 and only the hash pins noticed. | should | Fixed in `6be7d97`: N5-tainted and N5-second-tainted, and two hand mutants, killed by `shipped::each_case_holds_what_the_design_says`. |
+| G10. No place claim or supersession was overturned by two conditions, so reading 8's order of states went untested. | nit | Fixed in `6be7d97`: P4-replaced-and-retracted, P5-retracted-closed, P8-replaced and W8-retracted, and four hand mutants that swap two states, killed by `d26_each_place_case_agrees` and `each_decision_is_read_from_the_run`. |
+| G11. D28's near misses were only in the Rust test, so they never went through the reference. | nit | Fixed in `b1c44a5`: `NearMissTest` sends the same inputs through `tools/ref/decide.py`, and fails on five reference mutants the other tests passed. |
+| G12. Nothing checked that the at-once shuffles move any list. | nit | Fixed in `b5a9dc0` and `272a831`: `shipped::the_at_once_shuffle_moves_every_list_and_keeps_its_items`, `OrderHelpersTest` and three hand mutants. The new test found that the generator's reversed set left enum-list parameter values in order; it now reverses them, and no vector changed. |
+| G13. The test named for a decay set with a rule dropped the links set from the removal list instead, so the guard that a decay set holds only parameters had no fixture. | nit | Fixed in `dd6c70e`: the test plants a decay set with one rule and checks the guard's own message; both tests fail with the guard off. |
+| G14. reason.md reading 54 said no shipped set meets the fate step's cost, which grows with the square of a key's heads. The standing set's fixed `demote` does: N standing supersessions of one target cost about N squared, 21.7 s at 32,000 in release. | nit | The text is fixed in `c79c6d7`: reading 54 now names the case and its timings, says every maker must be Established to reach it, and asks F6.3's scale job to time it. The engine is unchanged; the cost itself is left to F6.3 and gate C. |
+| G08, across the epics. The comment on `thin` in `rules/standing.toml`, the reference and W5-capped's description still called question 5's sixth reading the plan's default, though the owner chose it on 2026-12-07. | nit | Fixed in `02bdead`, recorded in decide.md by `f980f79`. Comments only: the standing set's hash and every vector are as they were. |
+
+G07 was found by this epic's conformance lens, but its fix is in `pneuma-decide` and the state fold, so [Epic 06's finding 04](../../epic-06-decide-and-state/findings/04-milestone-review.md) records it.
+
+After these fixes, D26 agrees with 204 decided and 152 refused cases and D27 with 55,210 orders, and the hand list holds 189 entries, 108 of them on `rules/`. The fixes change tests, vectors, rule text, tools and docs; of the crates' sources only the evidence set's hash string, so `cargo mutants --in-diff` found no mutant to test. All 13 new hand mutants are killed, and all 21 CI steps passed at `6ba3d04`. The recheck of these fixes led to no further commit.
+
+## Consequence
+
+All seven findings and G08 are fixed, and none is left. G06 changes a shipped set: the evidence set has a new hash, and a tainted or pasted reply now gains nothing from its own citation, as the plan says. Python and Rust still decide every named case alike, and removing each of the 71 parts still changes some case, so no overturn condition of CLAIM-05-01 was shown and it is supported. The fixes are committed on main but not yet pushed, and CI on GitHub has not run on them. E05-T99 waits for that, for E04-T99's acceptance and for the owner's Mac step.

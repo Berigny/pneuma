@@ -36,6 +36,6 @@ Step F3.3f in [foundation-steps.json](../../../../docs/foundation-steps.json). T
 
 ## Result
 
-Open. Committed at `8e52404` and `ffed0d8`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+Open. Committed at `8e52404` and `ffed0d8`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). Its fixes to this step check that the at-once shuffle moves every list (`b5a9dc0`, `272a831`), give the decay set's guard a fixture of its own (`dd6c70e`) and correct reason.md reading 54 on the fate step's cost (`c79c6d7`). They are committed on main but not yet pushed.
 
-The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records the local checks: the generator asserts U1 and U2 before writing `sets.json`; `pneuma-scan rules` passed on the six sets; `tools/hand_mutants.py`, run over the list's 102 `rules/` entries, killed each.
+The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records the local checks: the generator asserts U1 and U2 before writing `sets.json`; `pneuma-scan rules` passed on the six sets; `tools/hand_mutants.py`, run over the list's 102 `rules/` entries, killed each. The milestone review's fixes add six `rules/` entries, 108 in all, and the six are killed.

@@ -3,13 +3,15 @@ claims:
     epic: PNEUMA-EPIC-05
     kind: default
     status: open
-    confidence: medium
+    confidence: high
     text: "The six final rule sets decide every named case the same in Python and Rust, under removal and shuffle."
     evidence_refs:
       - findings/01-local-progress.md
       - findings/02-review-fixes.md
+      - findings/04-milestone-review.md
     overturn_conditions:
       - text: "A named case differs between Python and Rust, or removing a part of a set changes no case."
         mitigating_ticket: E05-T06
     spl_overturn_rule: d-rule-set-case-unproven
     tickets: [E05-T06, E05-T99]
+    note: "Disposition: supported by findings 01, 02 and 04, and no overturn condition is shown. The F3 milestone review found Python and Rust deciding every named case alike and each of the 71 parts changing some case. Its findings are fixed in ce73d2f to 6ba3d04 and 02bdead. One, G06, changed the evidence set: a tainted or pasted reply's own citation is refused, and the set has a new hash. The claim stays open until E05-T99 is accepted, once the fixes are pushed with CI green, E04-T99 is accepted and the owner's Mac step has run."

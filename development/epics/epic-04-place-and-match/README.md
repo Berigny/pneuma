@@ -1,6 +1,6 @@
 # Epic 04 · Placement and text matching
 
-**Status** In progress. F3.1, F3.7, F3.2 and their review's fixes reached main on 2026-12-08 in the merge `7af4f68`, and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review and E04-T99 are pending.
+**Status** In progress. F3.1, F3.7, F3.2 and their review's fixes reached main on 2026-12-08 in the merge `7af4f68`, and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](findings/04-milestone-review.md): five nits, all fixed in commits on main that are not yet pushed. E04-T99 waits for those fixes to be pushed with CI green, and for the owner's Mac step.
 
 Build pneuma-place with its overlap bands, and part 1 of pneuma-match, from their contracts and Python references. These three steps need only F0, so they were built and reviewed first in F3.
 
@@ -41,4 +41,4 @@ Shuffle the siblings of a band vector and get the same band, the 'same as' pair 
 | [E04-T01 · F3.1 pneuma-place with contract and vectors](tickets/E04-T01-place-crate.md) | engineer | [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | In progress |
 | [E04-T02 · F3.7 pneuma-place overlap bands](tickets/E04-T02-overlap-bands.md) | engineer | [E04-T01](tickets/E04-T01-place-crate.md) | In progress |
 | [E04-T03 · F3.2 pneuma-match part 1: normalisation, witness, citations, words and text view](tickets/E04-T03-match-part-one.md) | engineer | [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | In progress |
-| [E04-T99 · Finalise and hand off](tickets/E04-T99-finalise.md) | reviewer | [E04-T02](tickets/E04-T02-overlap-bands.md) and [E04-T03](tickets/E04-T03-match-part-one.md) | Planned |
+| [E04-T99 · Finalise and hand off](tickets/E04-T99-finalise.md) | reviewer | [E04-T02](tickets/E04-T02-overlap-bands.md) and [E04-T03](tickets/E04-T03-match-part-one.md) | In progress |

@@ -35,6 +35,6 @@ Question 17, clearing taint, took its default here ([decisions](../../../../docs
 
 ## Result
 
-Open. Committed at `fca478e`, `2b0047c`, `a5ab234` and `a6b0e8a`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+Open. Committed at `fca478e`, `2b0047c`, `a5ab234` and `a6b0e8a`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). Its fix to this step, `ce73d2f`, refuses a tainted or pasted reply's own citation, as foundation 3.3 and 5.9 say: the evidence set has a new hash, and V3, V4 and five other cases changed. It is committed on main but not yet pushed.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 28 evidence cases F1.5 and gate A wrote by hand were rebuilt from batches through the builder, each under its name, and fifteen cases were added.

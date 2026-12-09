@@ -1,6 +1,6 @@
 # Epic 05 · The six final rule sets
 
-**Status** In progress. F3.3a to F3.3f and their review's fixes reached main on 2026-12-08 in the merge `7af4f68`, and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review and E05-T99 are pending.
+**Status** In progress. F3.3a to F3.3f and their review's fixes reached main on 2026-12-08 in the merge `7af4f68`, and GitHub Actions CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](findings/04-milestone-review.md): two "should" findings and five nits, all fixed in commits on main that are not yet pushed. One fix refuses a tainted or pasted reply's own citation, so the evidence set has a new hash. E05-T99 waits for the fixes to be pushed with CI green, for E04-T99 and for the owner's Mac step.
 
 Write the Python decide reference and its shared fact builders, then finalise the place, evidence, standing, recall and links sets and the decay parameters against their named cases. Gate A held, so no set moves to plain code.
 
@@ -44,6 +44,6 @@ Run the decide vectors in Python and through pneuma-rules, then drop one rule of
 | [E05-T04 · F3.3d The recall set with the abstain order](tickets/E05-T04-recall-set.md) | engineer | [E05-T01](tickets/E05-T01-decide-reference-and-place-set.md) | In progress |
 | [E05-T05 · F3.3e The links set](tickets/E05-T05-links-set.md) | engineer | [E05-T01](tickets/E05-T01-decide-reference-and-place-set.md) | In progress |
 | [E05-T06 · F3.3f The decay parameters and the six sets together](tickets/E05-T06-decay-and-six-sets.md) | engineer | [E05-T02](tickets/E05-T02-evidence-set.md), [E05-T03](tickets/E05-T03-standing-set.md), [E05-T04](tickets/E05-T04-recall-set.md) and [E05-T05](tickets/E05-T05-links-set.md) | In progress |
-| [E05-T99 · Finalise and hand off](tickets/E05-T99-finalise.md) | reviewer | [E05-T06](tickets/E05-T06-decay-and-six-sets.md) | Planned |
+| [E05-T99 · Finalise and hand off](tickets/E05-T99-finalise.md) | reviewer | [E05-T06](tickets/E05-T06-decay-and-six-sets.md) | In progress |
 
 Handoffs are whole-epic. F3.3a needs only F3.1 of Epic 04 (E04-T01), and F3.3c needs F2.4 of Epic 03 (E03-T04), but the plan waits for E04-T99 and E03-T99. The work was built ahead of E04-T99 locally; Hence records it once all three handoffs are accepted.

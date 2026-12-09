@@ -20,7 +20,7 @@
 
 ## Verification
 
-On the owner's Mac, from the repository root, once E04-T99 is accepted:
+On the owner's Mac, from the repository root, once the F3 milestone review's fixes are pushed with CI green on GitHub and E04-T99 is accepted:
 
 ```sh
 P=development/epics/epic-05-rule-sets/epic-05-rule-sets.spl
@@ -40,6 +40,15 @@ Handoffs are whole-epic: Epic 06 asserts `epic-05-handoff-accepted` once this ti
 
 ## Result
 
-Pending. Ticket verification not run.
+Open. The F3 milestone review is recorded and its findings are fixed, but the fixes are not yet pushed. The ticket is not done until they are pushed with CI green, E04-T99 is accepted and the owner's Mac step has run.
 
-The review of F3.3a to F3.3f is recorded in decide.md (`a1369a6` to `6efd922`, with `f8e8d4c`). F3 was pushed to main in the merge `7af4f68`, and CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+1. CI on GitHub Actions is green at two revisions that hold `73b4978` to `6efd922` and `f8e8d4c`: run 48066842546 at `64bdc67` and run 48070689145 at `65e6eb7`, 10 of 10 jobs each. The milestone review's fixes came after them.
+2. Each RULE-05 condition against the evidence:
+   - RULE-05-01. CI is green (task 1). `make_decide_vectors.py --check` matches its 6 files. F3.3a to F3.3f add no crate code, only rule text, tools and tests over `pneuma-rules`; the hand list covers the rule text, and the review's fixes change no crate source but the evidence set's hash string, so cargo-mutants over them found no mutant. The defaults the sets take, among them questions 15 and 17, are in `docs/decisions.md`; their other readings are in decide.md and reason.md.
+   - RULE-05-02. `pneuma-rules`' `decide.rs` and `pneuma-decide`'s D26 decide every named case as the Python reference does: 204 decided and 152 refused since the fixes. D28's near misses go through the reference too since `b1c44a5`. `shipped.rs` removes each part, and every list of every case is tried in every order (decide.md 1.4); since `b5a9dc0` a test also checks that the at-once shuffle moves every list.
+   - RULE-05-03. Removing each of the 71 parts changes some case. The hand list holds 108 `rules/` entries: the review killed all 102 of F3.3f at `e8cc170`, and the six its fixes add are killed.
+3. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). It found two "should" findings, G06 and G09, and five nits, G10 to G14, and all are fixed in `ce73d2f` to `6ba3d04`; G08, across the epics, is fixed in `02bdead` and recorded by `f980f79`. G06 changes a shipped set: a tainted or pasted reply's own citation is now refused, so the evidence set has a new hash. The fixes are committed on main but not yet pushed, and CI on GitHub is pending for them.
+4. CLAIM-05-01 is supported by findings 01, 02 and 04, and no overturn condition is shown. It stays open until this ticket is accepted.
+5. The Hence step on the owner's Mac is pending: `why-not`, then [backfill.md](../../../backfill.md)'s block for Epics 04 to 06, then `plan validate` and `explain`, as Verification says.
+
+Checked revision: `e8cc170fc6251e6d71dbeeee6ea98d42b04f28a6` for the review; the fixes are on main past it.

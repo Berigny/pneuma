@@ -34,6 +34,6 @@ Handoffs are whole-epic: this step needs F3.3a and only F2.4 of Epic 03 ([E03-T0
 
 ## Result
 
-Open. Committed at `d769f50` and `19a55e0`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+Open. Committed at `d769f50` and `19a55e0`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). Its fixes to this step add W8-retracted, a supersession two conditions refuse (`6be7d97`), and call question 5's sixth reading the owner's decision in the set's comment on `thin` (`02bdead`). They are committed on main but not yet pushed.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 16 standing cases were rebuilt from batches through the builder, and nine cases were added.

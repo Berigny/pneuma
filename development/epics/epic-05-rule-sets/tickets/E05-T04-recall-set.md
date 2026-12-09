@@ -34,6 +34,6 @@ Question 15's default was taken on 2026-12-06 ([decisions](../../../../docs/deci
 
 ## Result
 
-Open. Committed at `f854a58` and `4e58f58`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is pending.
+Open. Committed at `f854a58` and `4e58f58`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). It found nothing in the recall set itself; D28's near misses, L1's among them, now also go through the reference (`b1c44a5`), committed on main but not yet pushed.
 
 The review's fixes, `a1369a6` to `6efd922`, are recorded in the decide crate contract ([finding 02](../findings/02-review-fixes.md)). decide.md records that the 34 recall cases were rebuilt from batches through the builder, and thirteen cases were added.

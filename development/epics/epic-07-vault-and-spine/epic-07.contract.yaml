@@ -15,7 +15,7 @@ governed_by:
   - "../../../docs/contracts/decide.md"
 entry_requirements:
   - "Reviewers accept E01-T99 and E03-T99 and record epic-01-handoff-accepted and epic-03-handoff-accepted (development/backfill.md asserts both). E07-T01 and E07-T04 are root tasks inside this plan, so it gives no-deps-vault-core and no-deps-secret-screen."
-  - "Reviewers accept E04-T99 and E06-T99 once the F3 milestone reviews are recorded, and record epic-04-handoff-accepted and epic-06-handoff-accepted before E07-T02 and E07-T05 to E07-T07 start."
+  - "Reviewers accept E04-T99 and E06-T99 once the recorded F3 milestone review's fixes are pushed with CI green, and record epic-04-handoff-accepted and epic-06-handoff-accepted before E07-T02 and E07-T05 to E07-T07 start."
   - "CER stays at the pinned commit 015d60cd31265d56bf155ece4e653e0afcad8ed5 and is not changed."
 rules:
   - RULE-07-01: "Close each step with CI green, its generator's --check passing, zero unexplained mutants in the crates it touched and its readings recorded in docs/decisions.md."

@@ -1,7 +1,8 @@
 ; PNEUMA-EPIC-05
 ; The six final rule sets, milestone F3, steps F3.3a to F3.3f.
 ; In progress: in main since the merge 7af4f68, where CI run 48001745889 is green.
-; Complete nothing here until the F3 milestone review is recorded.
+; The F3 milestone review is recorded in findings/04-milestone-review.md.
+; Complete nothing here until its fixes, 6975414 to ddd7fcc, are pushed with CI green.
 ; Assert epic-02-handoff-accepted, epic-03-handoff-accepted and epic-04-handoff-accepted
 ; after accepting E02-T99, E03-T99 and E04-T99 and linking their Results.
 ; Handoffs are whole-epic: F3.3a needs only F3.1 of epic 04.
@@ -15,7 +16,7 @@
 (meta plan
   (id "PNEUMA-EPIC-05")
   (title "The six final rule sets")
-  (description "Write the Python decide reference and its fact builders, then finalise the six rule sets against their named cases. In main since 7af4f68 with CI green, and the F3 milestone review pending.")
+  (description "Write the Python decide reference and its fact builders, then finalise the six rule sets against their named cases. In main since 7af4f68 with CI green; the F3 milestone review is recorded, and its fixes, 6975414 to ddd7fcc, are committed but not yet pushed.")
   (version "0.1.0")
   (status "active")
   (created "2026-12-08")

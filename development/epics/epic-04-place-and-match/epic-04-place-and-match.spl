@@ -1,7 +1,8 @@
 ; PNEUMA-EPIC-04
 ; Placement and text matching, milestone F3, steps F3.1, F3.7 and F3.2.
 ; In progress: in main since the merge 7af4f68, where CI run 48001745889 is green.
-; Complete nothing here until the F3 milestone review is recorded.
+; The F3 milestone review is recorded in findings/04-milestone-review.md.
+; Complete nothing here until its fixes, 6975414 to ddd7fcc, are pushed with CI green.
 ; Assert epic-01-handoff-accepted after accepting E01-T99 and linking its Result.
 ; Root tasks: place-crate and match-part-one, with their no-deps facts given below.
 ; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
@@ -14,7 +15,7 @@
 (meta plan
   (id "PNEUMA-EPIC-04")
   (title "Placement and text matching")
-  (description "Build pneuma-place with its overlap bands and part 1 of pneuma-match from their contracts and Python references. In main since 7af4f68 with CI green, and the F3 milestone review pending.")
+  (description "Build pneuma-place with its overlap bands and part 1 of pneuma-match from their contracts and Python references. In main since 7af4f68 with CI green; the F3 milestone review is recorded, and its fixes, 6975414 to ddd7fcc, are committed but not yet pushed.")
   (version "0.1.0")
   (status "active")
   (created "2026-12-08")
