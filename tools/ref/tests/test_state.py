@@ -1,6 +1,9 @@
 """The state reference and generator (docs/contracts/state.md)."""
 
+import io
+import os
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import make_state_vectors as gen
@@ -146,6 +149,37 @@ class DayTest(unittest.TestCase):
         for line in ("day_secs = 86401\n", "day_secs = 86399\n", "day_secs = 0\n", 'day_secs = "86400"\n', ""):
             with self.subTest(line), self.assertRaises(ValueError):
                 self.shipped_with(line)
+
+
+class FilesTest(unittest.TestCase):
+    """The only files the reference reads are the shipped sets under rules/
+    and the schema files under schemas/pneuma/, and its docstring and the
+    contract's Files row say so."""
+
+    def test_the_fold_reads_only_the_files_its_docstring_names(self):
+        L = logged(gen.h1_spine)
+        opened, listed = [], []
+        real = io.open
+
+        def noted(file, *args, **kwargs):
+            opened.append(Path(os.fspath(file)).resolve().relative_to(ROOT).as_posix())
+            return real(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", noted), mock.patch("io.open", noted):
+            st = state.State(state.Shipped())
+            for item in L.items:
+                st.apply(item)
+                listed += st.due_events(st.head_period())
+        self.assertTrue(listed)
+        want = {f"rules/{n}.toml" for n in decide.SETS} | {f"schemas/pneuma/{k}@1.json" for k in profile.KINDS}
+        self.assertEqual(len(want), 6 + 22)
+        self.assertEqual(set(opened), want)
+        row = next(line for line in CONTRACT.read_text(encoding="utf-8").splitlines()
+                   if line.startswith("| `tools/ref/state.py` |"))
+        for folder in sorted({f.rsplit("/", 1)[0] + "/" for f in opened}):
+            with self.subTest(folder):
+                self.assertIn(folder, state.__doc__)
+                self.assertIn(f"`{folder}`", row)
 
 
 class ContractTest(unittest.TestCase):

@@ -1,15 +1,17 @@
 """The log folded as of a seq, in Python (docs/contracts/state.md).
 
-Standard library only: no clock or network access, and no floating point;
-the only files it reads are the shipped sets under rules/, which Shipped
-loads through tools/ref/decide.py. This is the reference that
-spikes/vectors/state/ comes from; pneuma-state (foundation step F3.5b) is
-the second implementation, which folds the same logs and lists the same
-events. It counts each record's items from logged facts (design 5, "What
-each factor counts"), builds the batches tools/ref/decide.py's builders
-read, runs the shipped sets through them, and keeps each record's grade
-history, standing, place in force and links. Section numbers below are the
-contract's.
+Standard library only: no clock or network access, and no floating point.
+The only files it reads are the six shipped sets under rules/, which
+Shipped loads through tools/ref/decide.py, and the 22 schema files under
+schemas/pneuma/, which tools/ref/profile.py reads each time the fold checks
+or seals a record: an item it takes or an event it lists. This is the
+reference that spikes/vectors/state/ comes from; pneuma-state (foundation
+step F3.5b) is the second implementation, which folds the same logs and
+lists the same events. It counts each record's items from logged facts
+(design 5, "What each factor counts"), builds the batches
+tools/ref/decide.py's builders read, runs the shipped sets through them,
+and keeps each record's grade history, standing, place in force and links.
+Section numbers below are the contract's.
 
     Shipped(root, reading)     the six shipped sets, compiled, with the decay
                                windows and question 5's sixth reading (2)
