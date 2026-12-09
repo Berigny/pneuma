@@ -985,8 +985,9 @@ OWN_CARE = ("copy", "attach")
 # A supersession's or contradiction's state (section 5.4), in the order of
 # the contract's table.
 STANDINGS = ("stands", "refused", "not-established")
-# Question 5's sixth reading, the default, and the two stricter readings
-# grades.md, section 4.4, names beside it.
+# Question 5's sixth reading, chosen by the owner on 2026-12-07, and the
+# two stricter readings grades.md, section 4.4, names beside it. The
+# identifier "default" names the chosen reading.
 READINGS = ("default", "lowest-level", "cap-wins")
 
 
@@ -1015,8 +1016,9 @@ def maker_grade(rec):
 
 def thin_fact(counted, capped, cap, reading="default"):
     """Whether plain code writes thin(t) for a record: the one switch of
-    question 5's sixth reading (grades.md, section 4.4). default: its grade
-    counted and capped is Thin, so a capped record can be marked.
+    question 5's sixth reading (grades.md, section 4.4). default (reading
+    6, the owner's decision): its grade counted and capped is Thin, so a
+    capped record can be marked.
     lowest-level: its lowest level is 1, read before the cap. cap-wins: as
     in DSS, the cap wins, so a record still capped is never marked."""
     if reading == "default":

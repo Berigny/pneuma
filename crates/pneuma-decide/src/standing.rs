@@ -40,9 +40,9 @@ const BATCH: [&str; 5] = [
 ];
 
 /// Whether plain code writes `thin(t)` for a record: the one switch of
-/// question 5's sixth reading (grades contract, section 4.4). Under the
-/// reading the plan takes as its default, the grade counted and then
-/// capped is Thin, so a capped record can be marked Disputed.
+/// question 5's sixth reading (grades contract, section 4.4). Under
+/// reading 6, chosen by the owner on 2026-12-07, the grade counted and
+/// then capped is Thin, so a capped record can be marked Disputed.
 pub fn thin_fact(g: &Graded) -> bool {
     g.capped == Grade::Thin
 }

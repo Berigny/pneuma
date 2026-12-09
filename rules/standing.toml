@@ -62,7 +62,8 @@ origin = "checked"
 # Record t's grade, counted and capped and before any mark, is Thin. This
 # fact is the one switch of question 5's sixth reading
 # (docs/contracts/grades.md, section 4.4): plain code writes it from the
-# capped grade under the plan's default, so a capped record can be marked.
+# capped grade under reading 6, the owner's decision of 2026-12-07, so a
+# capped record can be marked.
 [[predicate]]
 name = "thin"
 args = ["record"]

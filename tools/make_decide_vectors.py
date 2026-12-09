@@ -1555,7 +1555,7 @@ STANDING_CASES = [
      {SUP: STANDS}, {K1: STANDS}, {T2: "demoted", T: "disputed"},
      {T2: ("established", "disputed"), T: ("thin", "disputed")}),
     ("W5-capped", "a model-written record counted Established and still capped, so Thin after the cap: a "
-     "standing contradiction marks it Disputed (question 5's sixth reading, the default)",
+     "standing contradiction marks it Disputed (question 5's sixth reading, the owner's decision)",
      st_batch([st_note(T, 5, CAPPED_ESTABLISHED, cap=True), st_note(NOTE, 6)], [contra(K1, 7, NOTE, T)]),
      [],
      {}, {K1: STANDS}, {T: "disputed"},

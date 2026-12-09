@@ -102,9 +102,10 @@ class StateError(ValueError):
 
 class Shipped:
     """The shipped sets the fold runs, compiled, the decay set's windows,
-    and question 5's sixth reading (grades.md, section 4.4), the default
-    unless a test names another. Runs are kept by their batch, so a fold
-    that asks the same of a set twice runs it once."""
+    and question 5's sixth reading (grades.md, section 4.4): reading 6,
+    the owner's decision, unless a test names another. Runs are kept by
+    their batch, so a fold that asks the same of a set twice runs it
+    once."""
 
     def __init__(self, root=ROOT, reading="default", without=None):
         if reading not in decide.READINGS:
