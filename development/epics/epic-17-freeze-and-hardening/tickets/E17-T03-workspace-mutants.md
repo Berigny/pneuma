@@ -15,7 +15,7 @@
 
 - [ ] RULE-17-05. Zero unexplained mutants across the workspace.
 - [ ] RULE-17-05. Every hand mutant fails its case.
-- [ ] RULE-17-01. CI is green, and the mutants workflow's nightly run agrees.
+- [ ] RULE-17-01. CI is green, and a run of the mutants workflow started by hand agrees.
 
 ## Verification
 
@@ -31,7 +31,7 @@ Record the revision, the results and the CI run on GitHub Actions in the Result.
 
 ## Notes
 
-Step F11.2b in [foundation-steps.json](../../../../docs/foundation-steps.json). Question 22's default ([foundation 12](../../../../docs/foundation.md#12-open-questions-for-the-owner)): cargo-mutants per crate before it lands, survivors killed or explained in `.cargo/mutants.toml`, nightly over the workspace and `--in-diff` on pull requests, and a hand list for rule text.
+Step F11.2b in [foundation-steps.json](../../../../docs/foundation-steps.json). Question 22's default ([foundation 12](../../../../docs/foundation.md#12-open-questions-for-the-owner)): cargo-mutants per crate before it lands, survivors killed or explained in `.cargo/mutants.toml`, the workspace run and `--in-diff` on pull requests, and a hand list for rule text. The owner chose on 2026-12-09 to start the workspace run by hand, at the end of each milestone, rather than nightly ([decisions](../../../../docs/decisions.md)).
 
 The mutants workflow is section 4 of the [CI contract](../../../../docs/contracts/ci.md#4-the-mutants-workflow), and the hand list and its runner are section 5.
 

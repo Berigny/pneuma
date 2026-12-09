@@ -2,8 +2,9 @@
 # lands, as `cargo mutants -p <crate>`. Every mutant the tests miss is killed
 # by a new test or vector, or excluded here with a one-line reason. The
 # spike crates' baseline is in docs/spikes/codes-and-walks.md, section 9.
-# CI's mutants workflow runs the workspace every night and a pull request's
-# changed lines, where a missed mutant or a timeout fails the run
+# CI's mutants workflow runs the workspace when started by hand, at the end
+# of each milestone, and a pull request's changed lines, where a missed
+# mutant or a timeout fails the run
 # (docs/contracts/ci.md, section 4).
 
 # A crate's own tests must catch its mutants.
