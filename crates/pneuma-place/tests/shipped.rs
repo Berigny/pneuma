@@ -1,6 +1,7 @@
 //! Section 7 of docs/contracts/place.md: in the foundation every shipped
-//! call passes `Open::none()` (foundation 3.3). No shipped code calls the
-//! crate yet, so the guard reads the sources: no file under `crates/*/src/`
+//! call passes `Open::none()` (foundation 3.3). A shipped caller such as
+//! `pneuma-decide`'s `Shipped::stored_default` takes the open set from its
+//! own caller, so the guard reads the sources: no file under `crates/*/src/`
 //! builds an `Open` other than by `Open::none()`, so whatever open set a
 //! shipped call passes is `Open::none()` or a copy of it. A name the guard
 //! cannot follow could hide a builder, so it also refuses every other name
