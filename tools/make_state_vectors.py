@@ -741,6 +741,9 @@ def h18_tainted_maker(L):
     maker(L, "S", "m1", "supersession", "T")
     L.expect("S", tainted=True, linked=())
     L.expect("U1", linked=("prompt", "turn-id"))
+    # Capture would write a received taint for each session that quotes a
+    # tainted record (design 7). These three carry none, so S is
+    # established and the taint refusal is reached at the state level.
     for label, session in (("Q1", "s2"), ("Q2", "s3"), ("Q3", "s4")):
         L.exchange(label, session, uses=uses(("S", Q)))
     L.expect("S", linked=("later-citation", "later-citation", "later-citation"))

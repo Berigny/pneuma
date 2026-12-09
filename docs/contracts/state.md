@@ -338,7 +338,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | H15 | A supersession of an Established turn, later the person's copy | `not-established`, then `stands`; the target Disputed; `demoted` and `promoted` |
 | H16 | Two supersessions of one target, retracted one by one | one step; still one; `restored` |
 | H17 | B supersedes C, A supersedes B; A retracted | B and C a step lower; B `restored`, C not |
-| H18 | A supersession by a tainted model session, whose own quotes are refused, quoted by three other sessions and copied by the person | refused; no demotion |
+| H18 | A supersession by a tainted model session, whose own quotes are refused, quoted by three other sessions and copied by the person; the quoting sessions carry no `received` taint, which capture would write (design 7), so the log is one capture would not write, built to reach the taint refusal at the state level | refused; no demotion |
 | H19 | A contradiction of a Thin turn, the maker copied, then retracted | `marked-disputed`, then `restored` |
 | H20 | A contradiction of an Established turn | stands; no change |
 | H21 | A contradiction of a note counted Established and capped | Disputed under reading 6 (section 9) |
