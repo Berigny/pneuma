@@ -122,3 +122,7 @@
   claim-04-02-cleared)
 (prefer d-placement-order-unproven r-claim-04-02-reviewed)
 (prefer r-claim-04-02-remediated d-placement-order-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:30Z"
+  (given epic-01-handoff-accepted))

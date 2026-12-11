@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-18-01 to RULE-18-04. The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done.
-- [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
-- [ ] The handoff is reproducible from pinned revisions and retained evidence.
+- [x] RULE-18-01 to RULE-18-04. The workspace's checks pass on the owner's Mac, every plan passes hence plan validate --strict on the Mac, and the backfill reproduces the recorded state of the work already done.
+- [x] The reviewer records the evidence supporting the contract and the disposition of each claim.
+- [x] The handoff is reproducible from pinned revisions and retained evidence.
 
 ## Verification
 
@@ -46,4 +46,35 @@ If an overturn condition is shown, its claim clears only after the fix is rechec
 
 ## Result
 
-Pending. Ticket verification not run.
+Run on the owner's Mac on 2026-12-11 at revision `6dbcae3332ccbd07cce46f8f26ba48539977a588`, Hence 0.7.0.
+
+- Re-checked the Results of E18-T01, E18-T02 and E18-T03 against the acceptance criteria and the epic contract.
+- Re-ran `hence plan validate --strict` on the Epic 18 plan; it exits 0 with only the expected source-annotation warnings.
+- `hence query explain epic-18-closure-ready` shows the epic closure-ready, deriving from:
+  - `completed-mac-checkout`
+  - `completed-hence-validation`
+  - `completed-backfill-done-work`
+  - `completed-finalise`
+  - `contract-rules-hold`
+  - `review-evidence-recorded`
+  - `claim-18-01-cleared` (from `claim-18-01-reviewed`)
+  - `claim-18-02-cleared` (from `claim-18-02-reviewed`)
+
+CLAIM-18-01 (Mac checks): cleared. The workspace's checks pass on the Mac at the recorded revision; CER is fetched at the pinned commit; no credential appears in the repository or Results.
+
+CLAIM-18-02 (Hence plans and backfill): cleared. Every plan under `development/epics/` passes `hence plan validate --strict` on the Mac, and the backfill reproduces the recorded state of Epics 01 to 03 plus the available handoffs for Epics 04 to 07.
+
+Commands recorded:
+
+```sh
+P=development/epics/epic-18-mac-workspace/epic-18-mac-workspace.spl
+hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task finalise
+hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-18-01-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-18-02-reviewed)' "$P" --agent reviewer --task finalise
+HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
+hence plan validate "$P" --strict
+hence query explain epic-18-closure-ready "$P"
+```
+
+Epic 18 is closure-ready and can be handed off to successor epics.

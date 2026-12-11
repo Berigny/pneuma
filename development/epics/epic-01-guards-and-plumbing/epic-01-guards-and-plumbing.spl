@@ -189,3 +189,55 @@
   claim-01-04-cleared)
 (prefer d-toolchain-pin-unproven r-claim-01-04-reviewed)
 (prefer r-claim-01-04-remediated d-toolchain-pin-unproven)
+
+(claims agent:engineer
+  :at "2026-12-11T04:49:56Z"
+  (given completed-workspace-manifest))
+
+(claims agent:engineer
+  :at "2026-12-11T04:49:56Z"
+  (given completed-vector-layout))
+
+(claims agent:engineer
+  :at "2026-12-11T04:49:56Z"
+  (given completed-leak-scan))
+
+(claims agent:engineer
+  :at "2026-12-11T04:49:56Z"
+  (given completed-scan-guards))
+
+(claims agent:engineer
+  :at "2026-12-11T04:49:56Z"
+  (given completed-no-network-and-mutants))
+
+(claims agent:engineer
+  :at "2026-12-11T04:49:57Z"
+  (given completed-toolchain-pin))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given claim-01-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given claim-01-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given claim-01-03-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given claim-01-04-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:49:57Z"
+  (given completed-finalise))

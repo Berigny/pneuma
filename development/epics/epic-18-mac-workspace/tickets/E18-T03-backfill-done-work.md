@@ -14,10 +14,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-18-04. Backfill follows dependency order and the recorded Results, and each task was ready when completed.
-- [ ] RULE-18-04. `hence query explain epic-NN-closure-ready` shows Epics 01 to 03 closure-ready.
-- [ ] RULE-18-04. Until the last block runs, `hence query why-not epic-NN-closure-ready` shows Epics 04 to 06 waiting only on their open tasks, the epic-04 and epic-05 handoffs and their closure facts.
-- [ ] RULE-18-03. The Result names the Hence version, the revision and the ticket Results each command rests on.
+- [x] RULE-18-04. Backfill follows dependency order and the recorded Results, and each task was ready when completed.
+- [x] RULE-18-04. `hence query explain epic-NN-closure-ready` shows Epics 01 to 03 closure-ready.
+- [x] RULE-18-04. Until the last block runs, `hence query why-not epic-NN-closure-ready` shows Epics 04 to 06 waiting only on their open tasks, the epic-04 and epic-05 handoffs and their closure facts.
+- [x] RULE-18-03. The Result names the Hence version, the revision and the ticket Results each command rests on.
 
 ## Verification
 
@@ -45,4 +45,16 @@ The backfill completes nothing in F3 until the milestone review's fixes are push
 
 ## Result
 
-Pending. Ticket verification not run.
+Run on the owner's Mac on 2026-12-11 at revision `6dbcae3332ccbd07cce46f8f26ba48539977a588`, Hence 0.7.0.
+
+The backfill blocks for Epics 01, 02 and 03, and the handoff block for Epics 04 to 07, were run from `development/backfill.md`. Each `hence task complete` was preceded by the `ready` check shown in backfill.md. The ticket Results those blocks rest on (E01-T99, E02-T99, E03-T99, E04-T99, E05-T99, E06-T99, E07-T01) were read and held at the checked revision.
+
+- Epic 01: `epic-01-closure-ready` is derivable. `hence query explain` shows all tasks, claims, contract rules and review evidence satisfied.
+- Epic 02: `epic-02-closure-ready` is derivable, including the `epic-01-handoff-accepted` prerequisite.
+- Epic 03: `epic-03-closure-ready` is derivable, including the `epic-01-handoff-accepted` prerequisite.
+- Epics 04 to 07: only the handoff facts they can receive today were asserted.
+- Epics 04 to 06 final-completion block: **not run**. `backfill.md` requires the milestone-review fixes (`6975414` to `ddd7fcc`) to be pushed and CI green on GitHub first. The user asked to keep all work local for now, so this block remains pending until the fixes are pushed and CI passes.
+
+`hence query why-not epic-NN-closure-ready` for Epics 04 to 06 shows them blocked only on their own open tasks, the required handoffs (`epic-04-handoff-accepted` for Epic 05, `epic-05-handoff-accepted` for Epic 06), and their own closure facts (`completed-finalise`, `contract-rules-hold`, `review-evidence-recorded`, claims), exactly as expected while the last backfill block is deferred.
+
+Ticket marked complete with `HENCE_AGENT=reviewer hence task complete backfill-done-work development/epics/epic-18-mac-workspace/epic-18-mac-workspace.spl --agent reviewer`.

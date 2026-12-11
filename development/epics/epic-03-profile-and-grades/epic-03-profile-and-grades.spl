@@ -143,3 +143,47 @@
   claim-03-02-cleared)
 (prefer d-grade-table-unproven r-claim-03-02-reviewed)
 (prefer r-claim-03-02-remediated d-grade-table-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:20Z"
+  (given epic-01-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:20Z"
+  (given completed-profile-contract))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:20Z"
+  (given completed-profile-crate))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:20Z"
+  (given completed-node-cross-check))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:20Z"
+  (given completed-grades-contract))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:20Z"
+  (given completed-grade-crate))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:20Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:20Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:20Z"
+  (given claim-03-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:20Z"
+  (given claim-03-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:20Z"
+  (given completed-finalise))

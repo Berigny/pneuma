@@ -137,3 +137,7 @@
   claim-06-02-cleared)
 (prefer d-shipped-hash-unproven r-claim-06-02-reviewed)
 (prefer r-claim-06-02-remediated d-shipped-hash-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:30Z"
+  (given epic-03-handoff-accepted))

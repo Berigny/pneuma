@@ -176,3 +176,59 @@
   claim-02-03-cleared)
 (prefer d-inferred-count-unproven r-claim-02-03-reviewed)
 (prefer r-claim-02-03-remediated d-inferred-count-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:08Z"
+  (given epic-01-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:08Z"
+  (given completed-reason-contract))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:08Z"
+  (given completed-random-and-hash-vectors))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:08Z"
+  (given completed-rules-loader-and-checker))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:09Z"
+  (given completed-stages-and-trace))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:09Z"
+  (given completed-random-cross-check))
+
+(claims agent:engineer
+  :at "2026-12-11T04:50:09Z"
+  (given completed-draft-rule-sets-and-gate-a))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given gate-a-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given claim-02-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given claim-02-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given claim-02-03-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:09Z"
+  (given completed-finalise))

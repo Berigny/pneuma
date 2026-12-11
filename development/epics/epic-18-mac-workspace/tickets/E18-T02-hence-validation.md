@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-18-03. Every plan passes `hence plan validate --strict` (exit 0), with the Hence version recorded.
-- [ ] RULE-18-03. The structural lint still reports 0 errors after every fix.
-- [ ] RULE-18-03. Each refusal is fixed as a recorded scope change, or recorded as open with its plan and message.
+- [x] RULE-18-03. Every plan passes `hence plan validate --strict` (exit 0), with the Hence version recorded.
+- [x] RULE-18-03. The structural lint still reports 0 errors after every fix.
+- [x] RULE-18-03. Each refusal is fixed as a recorded scope change, or recorded as open with its plan and message.
 
 ## Verification
 
@@ -42,4 +42,11 @@ Hence's CLI reference says `hence task complete` reads its agent from `HENCE_AGE
 
 ## Result
 
-Pending. Ticket verification not run.
+Run on the owner's Mac on 2026-12-11.
+
+- `hence --version`: `hence 0.7.0`
+- Structural lint: `36 plan(s), 0 error(s), 0 warning(s)`
+- `hence plan validate <plan> --strict` run on all 36 plans under `development/epics/`. Every plan returned `Valid SPL plan.` and exit 0.
+- The only warnings were Hence 0.7.0's expected "Rule '…' has no source annotation (defaults to anonymous)" warnings, one per rule. No other warnings or errors were reported.
+- No plan refused validation, so no scope changes were required.
+- Ticket marked complete with `HENCE_AGENT=engineer hence task complete hence-validation development/epics/epic-18-mac-workspace/epic-18-mac-workspace.spl --agent engineer`.

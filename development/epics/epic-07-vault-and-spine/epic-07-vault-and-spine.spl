@@ -200,3 +200,11 @@
   claim-07-03-cleared)
 (prefer d-secret-screen-unproven r-claim-07-03-reviewed)
 (prefer r-claim-07-03-remediated d-secret-screen-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:30Z"
+  (given epic-01-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:30Z"
+  (given epic-03-handoff-accepted))

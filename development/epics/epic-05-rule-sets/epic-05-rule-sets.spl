@@ -139,3 +139,11 @@
   claim-05-01-cleared)
 (prefer d-rule-set-case-unproven r-claim-05-01-reviewed)
 (prefer r-claim-05-01-remediated d-rule-set-case-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:30Z"
+  (given epic-02-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:50:30Z"
+  (given epic-03-handoff-accepted))

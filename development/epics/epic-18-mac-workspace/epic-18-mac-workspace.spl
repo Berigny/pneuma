@@ -118,3 +118,35 @@
   claim-18-02-cleared)
 (prefer d-hence-plans-unproven r-claim-18-02-reviewed)
 (prefer r-claim-18-02-remediated d-hence-plans-unproven)
+
+(claims agent:engineer
+  :at "2026-12-11T04:52:09Z"
+  (given completed-hence-validation))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:52:43Z"
+  (given completed-backfill-done-work))
+
+(claims agent:engineer
+  :at "2026-12-11T04:58:32Z"
+  (given completed-mac-checkout))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:58:55Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:58:55Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:58:55Z"
+  (given claim-18-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:58:55Z"
+  (given claim-18-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-11T04:59:01Z"
+  (given completed-finalise))
