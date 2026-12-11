@@ -25,7 +25,7 @@ Import a synthetic export and match it to a captured reply.
 | [E26-T01](../epic-26-capture-paths/tickets/E26-T01-claude-code-plugin.md) | The Claude Code plugin, the pattern each new client's hooks follow. |
 | [E26-T04](../epic-26-capture-paths/tickets/E26-T04-paste-and-hotkey.md) | The paste box and hotkey, whose pastes wait as saved, not yet in recall, until something matches them. |
 | [E19-T01](../epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md) and [E19-T05](../epic-19-client-tests/tickets/E19-T05-capture-paths-record.md) | The client-test method on scripted synthetic chats, and the record of the capture paths the first slice ships. |
-| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md) and [E14-T03](../epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md) | Care events for pastes, and the taint sources each client adds its signals to. |
+| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md) and [E14-T03](../epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md) | Adaptation events for pastes, and the taint sources each client adds its signals to. |
 | [E23-T02](../epic-23-app-and-ingester/tickets/E23-T02-hook-spool.md) | The spool that keeps hook deliveries while the ingester is down. |
 
 ## Planning artifacts

@@ -8,7 +8,7 @@
 ; Never write the claims blocks by hand.
 ; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
 ; claim-14-01-reviewed, claim-14-02-reviewed and claim-14-03-reviewed when the checks
-; support them. Assert capture-care-unproven, verified-use-unproven or
+; support them. Assert capture-adaptation-unproven, verified-use-unproven or
 ; taint-write-unproven only if that overturn condition is shown. Record a
 ; remediation-verified fact only after the reviewer checks the fix.
 ; The successor plan (epic 15) asserts epic-14-handoff-accepted.
@@ -16,7 +16,7 @@
 (meta plan
   (id "PNEUMA-EPIC-14")
   (title "Capture in full and verified use")
-  (description "Widen capture to full turn close, care events and taint sources, then add verified use and model-written records. Planned: milestone F8 has not started.")
+  (description "Widen capture to full turn close, adaptation events and taint sources, then add verified use and model-written records. Planned: milestone F8 has not started.")
   (version "0.1.0")
   (status "draft")
   (created "2026-12-08")
@@ -37,7 +37,7 @@
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
 (normally r-pending-claim-14-01-reviewed agent-reviewer-available (not claim-14-01-reviewed))
-(normally r-pending-capture-care-unproven agent-reviewer-available (not capture-care-unproven))
+(normally r-pending-capture-adaptation-unproven agent-reviewer-available (not capture-adaptation-unproven))
 (normally r-pending-claim-14-01-remediation-verified agent-reviewer-available (not claim-14-01-remediation-verified))
 (normally r-pending-claim-14-02-reviewed agent-reviewer-available (not claim-14-02-reviewed))
 (normally r-pending-verified-use-unproven agent-reviewer-available (not verified-use-unproven))
@@ -57,16 +57,16 @@
   (and ready-turn-close agent-engineer-available)
   assign-to-turn-close-engineer)
 
-(given task-care-events)
-(meta task-care-events
+(given task-adaptation-events)
+(meta task-adaptation-events
   (description "E14-T02 F8.1b Care events: automated prompts, pastes, cards and acts")
-  (acceptance "The capture vectors for care pass. pastes-and-siblings passes. MVP (l). A copy or reuse raises the grade by a lineage event (the write side of MVP (q))."))
-(normally r-ready-care-events
-  (and task-care-events epic-07-handoff-accepted completed-turn-close)
-  ready-care-events)
-(normally r-assign-care-events-engineer
-  (and ready-care-events agent-engineer-available)
-  assign-to-care-events-engineer)
+  (acceptance "The capture vectors for adaptation pass. pastes-and-siblings passes. MVP (l). A copy or reuse raises the grade by a lineage event (the write side of MVP (q))."))
+(normally r-ready-adaptation-events
+  (and task-adaptation-events epic-07-handoff-accepted completed-turn-close)
+  ready-adaptation-events)
+(normally r-assign-adaptation-events-engineer
+  (and ready-adaptation-events agent-engineer-available)
+  assign-to-adaptation-events-engineer)
 
 (given task-taint-sources)
 (meta task-taint-sources
@@ -84,7 +84,7 @@
   (description "E14-T04 F8.2 Verified use at turn close, unused counts and outside-read")
   (acceptance "quoting-turns (B Durable at the full score, A at levels (3, 2, 3), 192) and outside-read pass. MVP (q) and (s)."))
 (normally r-ready-verified-use
-  (and task-verified-use epic-07-handoff-accepted epic-13-handoff-accepted completed-care-events completed-taint-sources)
+  (and task-verified-use epic-07-handoff-accepted epic-13-handoff-accepted completed-adaptation-events completed-taint-sources)
   ready-verified-use)
 (normally r-assign-verified-use-engineer
   (and ready-verified-use agent-engineer-available)
@@ -113,7 +113,7 @@
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-07-handoff-accepted epic-13-handoff-accepted completed-turn-close completed-care-events completed-taint-sources completed-verified-use completed-model-written-records completed-finalise contract-rules-hold review-evidence-recorded claim-14-01-cleared claim-14-02-cleared claim-14-03-cleared)
+  (and epic-07-handoff-accepted epic-13-handoff-accepted completed-turn-close completed-adaptation-events completed-taint-sources completed-verified-use completed-model-written-records completed-finalise contract-rules-hold review-evidence-recorded claim-14-01-cleared claim-14-02-cleared claim-14-03-cleared)
   epic-14-closure-ready)
 (meta r-closure
   (description "Epic 14 closes when every F8 task, the review facts and the three claims hold")
@@ -122,17 +122,17 @@
 (normally r-claim-14-01-reviewed
   (and claim-14-01-reviewed)
   claim-14-01-cleared)
-(normally d-capture-care-unproven
-  (and capture-care-unproven)
+(normally d-capture-adaptation-unproven
+  (and capture-adaptation-unproven)
   (not claim-14-01-cleared))
-(meta d-capture-care-unproven
-  (description "A capture waits for a person, or an automated prompt counts as care.")
+(meta d-capture-adaptation-unproven
+  (description "A capture waits for a person, or an automated prompt counts as adaptation.")
   (justification "MVP (l) and (p) of docs/foundation.md 8.2, and the design 11 risk that hooks cannot always tell automated prompts from the person"))
 (normally r-claim-14-01-remediated
   (and claim-14-01-reviewed claim-14-01-remediation-verified)
   claim-14-01-cleared)
-(prefer d-capture-care-unproven r-claim-14-01-reviewed)
-(prefer r-claim-14-01-remediated d-capture-care-unproven)
+(prefer d-capture-adaptation-unproven r-claim-14-01-reviewed)
+(prefer r-claim-14-01-remediated d-capture-adaptation-unproven)
 
 (normally r-claim-14-02-reviewed
   (and claim-14-02-reviewed)

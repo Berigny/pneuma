@@ -15,9 +15,9 @@
 | MVP check | Where F8 shows it |
 |---|---|
 | (p) Every capture is in the signed log at its grade with no person action | F4.4 shows it on the spine ([E07-T05](../../epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md)). F8.1a adds siblings, display copies, idle-timeout close and lateness ([E14-T01](../tickets/E14-T01-turn-close.md)). |
-| (l) Automated prompts are never recorded as human | F8.1b: a non-person actor and no care ([E14-T02](../tickets/E14-T02-care-events.md)). |
-| (q) A later next prompt, copy or reuse raises the grade by a lineage event | F3.5b's fold writes the event. F8.1b's acts and F8.2's scenarios show it ([E14-T02](../tickets/E14-T02-care-events.md) and [E14-T04](../tickets/E14-T04-verified-use.md)). |
-| (s) A verified quote adds link and truth items to both records; an id alone a link item only; an unused return changes no grade | F3.3b's V1 and V2 cases, then `quoting-turns` at F8.2 ([E14-T04](../tickets/E14-T04-verified-use.md)). |
+| (l) Automated prompts are never recorded as human | F8.1b: a non-person actor and no adaptation ([E14-T02](../tickets/E14-T02-adaptation-events.md)). |
+| (q) A later next prompt, copy or reuse raises the grade by a lineage event | F3.5b's fold writes the event. F8.1b's acts and F8.2's scenarios show it ([E14-T02](../tickets/E14-T02-adaptation-events.md) and [E14-T04](../tickets/E14-T04-verified-use.md)). |
+| (s) A verified quote adds link and constraint items to both records; an id alone a link item only; an unused return changes no grade | F3.3b's V1 and V2 cases, then `quoting-turns` at F8.2 ([E14-T04](../tickets/E14-T04-verified-use.md)). |
 | (j) Place corrections leave turns untouched | F3.3a's P cases, then a correction compared byte for byte at F8.3 ([E14-T05](../tickets/E14-T05-model-written-records.md)). |
 | (b) and (w), the write side | F8.3 writes supersessions and the taint from received records ([E14-T05](../tickets/E14-T05-model-written-records.md)). The read side and `lineage` are F9, and the recount is F10.2. |
 

@@ -35,7 +35,7 @@ It prints, per host, the turns run, the single writes, the rate, whether the vie
 
 The design gives the 95% threshold but no procedure for the eval. Writing it down first keeps the result checkable ([finding 02](../findings/02-capture-card-risk.md)).
 
-Card logic is already in the foundation: numbering, Collapsed at write and Thin once its witness arrives ([E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md)). The server that ships is [Epic 24](../../epic-24-mcp-server/README.md)'s; the probe here only checks the hosts.
+Card logic is already in the foundation: numbering, Collapsed at write and Thin once its witness arrives ([E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md)). The server that ships is [Epic 24](../../epic-24-mcp-server/README.md)'s; the probe here only checks the hosts.
 
 ## Result
 

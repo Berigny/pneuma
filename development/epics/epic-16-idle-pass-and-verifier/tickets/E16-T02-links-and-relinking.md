@@ -42,7 +42,7 @@ Step F10.2 in [foundation-steps.json](../../../../docs/foundation-steps.json). [
 
 Question 19's default was taken on 2026-12-06 ([decisions](../../../../docs/decisions.md#2026-12-06)). The [decide crate contract](../../../../docs/contracts/decide.md#open-questions) notes that a move retires no first-slice link, so relinking shows only on synthetic kind paths (N5, N6-kind) ([finding 03](../findings/03-handed-on-questions.md)).
 
-Which acts are a joint use ([decide.md](../../../../docs/contracts/decide.md#readings), reading 59) is settled here, with the capture of acts from [E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md).
+Which acts are a joint use ([decide.md](../../../../docs/contracts/decide.md#readings), reading 59) is settled here, with the capture of acts from [E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md).
 
 The idle pass is measured on a Mac in [E20-T03](../../epic-20-mac-timings-and-idle/tickets/E20-T03-idle-pass-spike.md), and its settings are proposed in [E20-T04](../../epic-20-mac-timings-and-idle/tickets/E20-T04-idle-settings.md).
 

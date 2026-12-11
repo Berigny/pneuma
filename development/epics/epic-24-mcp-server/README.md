@@ -26,7 +26,7 @@ Call recall over stdio from a client: codes arrive as strings and stdout holds o
 | [E22-T01](../epic-22-security-and-platform/tickets/E22-T01-mcp-library-check.md) | The library, its features and the probe's results in each protocol revision. |
 | [E15-T01](../epic-15-recall-in-full/tickets/E15-T01-exact-half.md) to [E15-T04](../epic-15-recall-in-full/tickets/E15-T04-views.md) | `recall`, `get`, the brief, `why`, and the `lineage`, `history`, `places` and `session` views as library calls. |
 | [E16-T03](../epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md) | `verify` in full. |
-| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md) and [E14-T05](../epic-14-capture-and-verified-use/tickets/E14-T05-model-written-records.md) | Card numbering and states, and model-written notes, decisions and supersessions, written no higher than thin. |
+| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md) and [E14-T05](../epic-14-capture-and-verified-use/tickets/E14-T05-model-written-records.md) | Card numbering and states, and model-written notes, decisions and supersessions, written no higher than thin. |
 | [E23-T01](../epic-23-app-and-ingester/tickets/E23-T01-app-binary.md) | The app binary and its ingester, the vault's only writer. |
 
 ## Planning artifacts

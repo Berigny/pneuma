@@ -12,9 +12,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-40-01. The fixture specifies the question, input snapshots, scope and expected answers without needing a live workspace or external service.
-- [ ] The expected outcomes distinguish checked stale guidance from unknown behaviour, and include the wrong-entity and wrong-version controls.
-- [ ] The synthetic inputs can be reused by the domain and replay tickets without changing what the question means.
+- [x] RULE-40-01. The fixture specifies the question, input snapshots, scope and expected answers without needing a live workspace or external service.
+- [x] The expected outcomes distinguish checked stale guidance from unknown behaviour, and include the wrong-entity and wrong-version controls.
+- [x] The synthetic inputs can be reused by the domain and replay tickets without changing what the question means.
 
 ## Verification
 
@@ -28,4 +28,18 @@ HENCE_AGENT=engineer hence task complete reporting-fixture "$P" --agent engineer
 
 ## Result
 
-Outline. Acceptance checks have not run.
+Specified on 2026-12-11.
+
+The synthetic reporting case is recorded in `development/epics/epic-40-shared-vocabularies/fixtures/reporting-case.md`. It is entirely fictional: the regulator, program, requirement identifiers, API releases, design-system patterns and entity identifiers are invented for this fixture.
+
+- **Competency question:** When a reporting evidence requirement changes, which implementation and design patterns need review, and which evidence shows whether they meet the revised requirement?
+- **Baseline requirement (`rev:REOR-EVIDENCE-001/1.0`):** saving and submitting without evidence is permitted.
+- **Revised requirement (`rev:REOR-EVIDENCE-001/2.0`):** drafts may still be saved without evidence; submission requires a verified reference, defaulting to an uploaded receipt, with an explicit exception for an approved existing reference.
+- **Snapshots:** A (baseline), B (revised API with stale pattern guidance), C (revised API with corrected pattern guidance), D (revised API with pattern evidence omitted).
+- **Controls:** a wrong-entity with the same display name (`entity:UNRELATED-RECEIPT`) and a wrong-version API release (`api:reor-api/1.2.0`) must contribute no support to revised conclusions.
+- **Inventory and read sequence:** requirement → API release → pattern version → test evidence → entity references.
+- **Expected outcomes:** distinguish checked stale guidance from unknown behaviour, and cover draft, receipt submission, approved-reference exception and refusal-without-reference cases.
+
+The fixture requires no live workspace or external service. It is designed so that later tickets can reuse the synthetic inputs without changing the competency question.
+
+Ticket marked complete with `HENCE_AGENT=engineer hence task complete reporting-fixture development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl --agent engineer`.

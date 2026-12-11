@@ -145,3 +145,7 @@
   claim-40-02-cleared)
 (prefer d-linked-replay-mismatch r-claim-40-02-reviewed)
 (prefer r-claim-40-02-remediated d-linked-replay-mismatch)
+
+(claims agent:engineer
+  :at "2026-12-11T05:44:19Z"
+  (given completed-reporting-fixture))

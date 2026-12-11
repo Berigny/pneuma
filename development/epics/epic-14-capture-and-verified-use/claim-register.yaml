@@ -7,11 +7,11 @@ claims:
     text: "Every capture lands in the signed log at its grade with no person action, and automated prompts are never recorded as human."
     evidence_refs:
       - findings/01-mvp-coverage.md
-      - findings/02-care-and-taint-risks.md
+      - findings/02-adaptation-and-taint-risks.md
     overturn_conditions:
-      - text: "A capture waits for a person, or an automated prompt counts as care."
+      - text: "A capture waits for a person, or an automated prompt counts as adaptation."
         mitigating_ticket: E14-T02
-    spl_overturn_rule: d-capture-care-unproven
+    spl_overturn_rule: d-capture-adaptation-unproven
     tickets: [E14-T02, E14-T99]
   - id: CLAIM-14-02
     epic: PNEUMA-EPIC-14
@@ -21,7 +21,7 @@ claims:
     text: "Only a verified use from a captured, untainted reply raises a grade, once per citing session."
     evidence_refs:
       - findings/01-mvp-coverage.md
-      - findings/02-care-and-taint-risks.md
+      - findings/02-adaptation-and-taint-risks.md
     overturn_conditions:
       - text: "A citation by id alone, an unused return or a tainted reply raises a grade."
         mitigating_ticket: E14-T04
@@ -34,7 +34,7 @@ claims:
     confidence: medium
     text: "A tainted record taints the receiving turn and changes nothing else."
     evidence_refs:
-      - findings/02-care-and-taint-risks.md
+      - findings/02-adaptation-and-taint-risks.md
       - findings/03-handed-on-questions.md
     overturn_conditions:
       - text: "A tainted record changes another record's grade or links, or its supersession stands."

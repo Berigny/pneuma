@@ -24,7 +24,7 @@ Replay a scripted Claude Code session and compare the displayed text with Stop's
 | Earlier work | What Epic 19 reuses |
 |---|---|
 | [E14-T01](../epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md) | The hook-event model: turn close, siblings from repeated stops and rewinds, display copies and lateness, which these tests check against real clients. |
-| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md) | Automated prompts as a non-person actor, pastes, and card logic: numbering, Collapsed at write and Thin once the witness arrives. |
+| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md) | Automated prompts as a non-person actor, pastes, and card logic: numbering, Collapsed at write and Thin once the witness arrives. |
 | [E05-T02](../epic-05-rule-sets/tickets/E05-T02-evidence-set.md) | The evidence set's compare and witness normalisations as parameters, so a change is a new version of the set (question 8). |
 | [E18-T01](../epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md) | The Mac, its versions and its local checks. |
 

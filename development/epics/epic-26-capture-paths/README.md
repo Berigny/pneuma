@@ -25,7 +25,7 @@ Run a scripted Claude Code session: every turn lands in the signed log at its gr
 |---|---|
 | [E19-T05](../epic-19-client-tests/tickets/E19-T05-capture-paths-record.md) | The paths the owner chose, with each test's outcome. |
 | [E14-T01](../epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md) | Turn close, siblings, display copies and lateness. |
-| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md) | Automated prompts, pastes, and card numbering and states. |
+| [E14-T02](../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md) | Automated prompts, pastes, and card numbering and states. |
 | [E14-T03](../epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md) | Taint sources from tool output, which per-client taint signals feed. |
 | [E23-T01](../epic-23-app-and-ingester/tickets/E23-T01-app-binary.md) and [E23-T02](../epic-23-app-and-ingester/tickets/E23-T02-hook-spool.md) | The ingester and the hook spool. |
 | [E24-T03](../epic-24-mcp-server/tickets/E24-T03-write-tools.md) | The capture-card tools in the server. |

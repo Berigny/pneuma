@@ -36,7 +36,7 @@ Run the scripted session of E19-T01 with the plugin in place of the probe, and r
 
 [Copy per client](../../../../docs/design.md#copy-per-client) in design 6 sets what the plugin delivers. MVP (h) and (l) are in [design 10](../../../../docs/design.md#mvp-checks).
 
-Turn close, siblings and automated prompts are F8's ([E14-T01](../../epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md), [E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md)), and taint sources [E14-T03](../../epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md)'s.
+Turn close, siblings and automated prompts are F8's ([E14-T01](../../epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md), [E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md)), and taint sources [E14-T03](../../epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md)'s.
 
 MVP (h) on the real app is run again in [E29-T02](../../epic-29-first-slice-acceptance/tickets/E29-T02-cross-client-checks.md).
 

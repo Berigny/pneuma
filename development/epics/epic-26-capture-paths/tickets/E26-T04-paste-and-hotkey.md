@@ -32,7 +32,7 @@ Then `HENCE_AGENT=engineer hence task complete paste-and-hotkey development/epic
 
 "Pastes are kept" in [Copy per client](../../../../docs/design.md#copy-per-client), and [decisions.md, 2026-12-05](../../../../docs/decisions.md#2026-12-05), D4.
 
-Paste logic is F8.1b's ([E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md)). What the hotkey reads is [E19-T03](../../epic-19-client-tests/tickets/E19-T03-copy-and-export-match.md)'s.
+Paste logic is F8.1b's ([E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md)). What the hotkey reads is [E19-T03](../../epic-19-client-tests/tickets/E19-T03-copy-and-export-match.md)'s.
 
 ## Result
 

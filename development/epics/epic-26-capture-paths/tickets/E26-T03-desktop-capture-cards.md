@@ -30,7 +30,7 @@ Record each host checked and the outcome. Then `HENCE_AGENT=engineer hence task 
 
 ## Notes
 
-[Write tools](../../../../docs/design.md#write-tools) in design 6. The card logic is F8.1b's ([E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-care-events.md)), the tools [E24-T03](../../epic-24-mcp-server/tickets/E24-T03-write-tools.md)'s, and the test [E19-T04](../../epic-19-client-tests/tickets/E19-T04-capture-card-tests.md)'s.
+[Write tools](../../../../docs/design.md#write-tools) in design 6. The card logic is F8.1b's ([E14-T02](../../epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md)), the tools [E24-T03](../../epic-24-mcp-server/tickets/E24-T03-write-tools.md)'s, and the test [E19-T04](../../epic-19-client-tests/tickets/E19-T04-capture-card-tests.md)'s.
 
 If cards are not chosen, Desktop chat falls back to paste ([E26-T04](E26-T04-paste-and-hotkey.md)).
 
