@@ -674,7 +674,7 @@ The first slice adds about 6,200-10,900 lines of Rust, plus 250-350 JavaScript, 
 ### Later phases
 
 - Phase 2: model-proposed pairs and trios, with the rule engine's eligibility, distinctness suggestion and reasoned rules; Codex, Cursor, Gemini CLI; claude.ai, ChatGPT and third-party audit-log imports; Windows and Linux; a Markdown mirror; similarity-proposed links in the idle pass; hints to models on what to try next, only if a test shows models use them.
-- Phase 3 adds kinds, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind.
+- Phase 3 adds kinds, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind. A [follow-on epic](../development/epics/epic-40-shared-vocabularies/README.md) uses versioned profiles, shared vocabulary and checked entity references across kinds.
 - Phase 4: a relay for capture cards in claude.ai and ChatGPT.
 - Phase 5: sync with a merge rule for claims made on different machines; external checkpoint signing; key rotation.
 

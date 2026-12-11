@@ -1,0 +1,39 @@
+contract_id: epic-40-shared-vocabularies
+version: 0.1.0
+epic: PNEUMA-EPIC-40
+name: "Shared vocabularies across kinds"
+scope: "Use three kind profiles to trace a synthetic regulatory change through a reporting obligation, an API and a design-system pattern."
+goals:
+  - "Answer which code and design patterns are affected by a revised evidence requirement and identify the checked support and gaps."
+  - "Add a third kind that reuses the same entity references and replay the original and revised results offline."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/contracts/subject-walk.md"
+  - "../../../docs/contracts/reason.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "E40-T01 is the root task and may specify the synthetic case before Epic 34 is accepted."
+  - "Before E40-T02 starts, a reviewer accepts E34-T99 and records epic-34-handoff-accepted with its linked Result."
+  - "Use synthetic records and scripted chats in throwaway projects. Keep external dependencies pinned under the repository rules."
+rules:
+  - RULE-40-01: "Pin the reporting case, its baseline and revision, inventory scope, competency question and expected outcomes."
+  - RULE-40-02: "Keep eight nodes and the O and X passes under the subject walk contract. Version each kind's scope, node questions, requirements, defaults and exceptions. Pin the external terms and directional mappings that affect a conclusion."
+  - RULE-40-03: "Resolve shared entities and revisions by durable identifiers and typed, scoped relations with evidence. Equal names and similarity give no identity or evidence. Coordinates stay in their existing keyspace."
+  - RULE-40-04: "Answer the requirement-change question from checked support across kinds. Explain applicable constraints, exceptions, open claims and revision. Scope a missing entry report to its declared inventory."
+  - RULE-40-05: "Open the design-system kind through the existing kind process. Reuse the same entities and report the checked state of its pattern separately from the API's."
+  - RULE-40-06: "Replay both snapshots offline from recorded profile, vocabulary, mapping, rules and evidence versions. Detect altered inputs and report when erasure makes support unavailable."
+open_items:
+  - owner: "engineer"
+    decision: "Select only the external terms needed by the fixture and document source version, licence and mapping semantics."
+    ticket: E40-T02
+  - owner: "engineer"
+    decision: "Choose the app-owned entity and revision representation and declare the relation types and their scope."
+    ticket: E40-T03
+  - owner: "engineer"
+    decision: "Choose an offline export representation using the Epic 34 handoff and the existing profile versioning rules."
+    ticket: E40-T06
+handoff: "Provide the profiles, mapping register, entity and relation contract, synthetic case, query output, verified exports and ticket Results."
+implementation_status:
+  scope: outline
+  ticket_acceptance: not run
+  hence_validation: "Hence 0.7.0 on Linux passed strict validation with 30 missing-source warnings. A scratch copy passed the task and claim lifecycle checks."

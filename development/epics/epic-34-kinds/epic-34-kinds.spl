@@ -10,7 +10,7 @@
 ; review-evidence-recorded and the claim review facts when the checks support
 ; them. Record the named overturn fact if a claim's check fails.
 ; Record a remediation-verified fact only after the reviewer checks the fix.
-; No later plan asserts epic-34-handoff-accepted yet.
+; Epic 40 records epic-34-handoff-accepted in its own plan after acceptance.
 
 (meta plan
   (id "PNEUMA-EPIC-34")

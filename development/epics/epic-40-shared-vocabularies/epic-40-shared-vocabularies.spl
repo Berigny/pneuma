@@ -1,0 +1,147 @@
+; PNEUMA-EPIC-40
+; The synthetic reporting case is the root task. Accept E34-T99 and link its
+; Result before recording epic-34-handoff-accepted on kind-profiles.
+; Record task completion after collecting its evidence. Hence writes the
+; claims blocks. At finalisation record the contract, evidence and claim
+; review facts. Record an overturn fact when its named case fails, and record
+; remediation after verifying the fix.
+
+(meta plan
+  (id "PNEUMA-EPIC-40")
+  (title "Shared vocabularies across kinds")
+  (description "Follow a reporting requirement change through an obligation, an API and a design-system pattern, with checked links and offline replay.")
+  (version "0.1.0")
+  (status "draft")
+  (created "2026-12-11")
+  (updated "2026-12-11")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-40-shared-vocabularies/epic-40.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-reporting-fixture)
+
+; Pending defaults make reviewer facts known to strict validation.
+(normally r-pending-epic-34-handoff-accepted agent-reviewer-available (not epic-34-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-40-01-reviewed agent-reviewer-available (not claim-40-01-reviewed))
+(normally r-pending-cross-kind-join-unsound agent-reviewer-available (not cross-kind-join-unsound))
+(normally r-pending-claim-40-01-remediation-verified agent-reviewer-available (not claim-40-01-remediation-verified))
+(normally r-pending-claim-40-02-reviewed agent-reviewer-available (not claim-40-02-reviewed))
+(normally r-pending-linked-replay-mismatch agent-reviewer-available (not linked-replay-mismatch))
+(normally r-pending-claim-40-02-remediation-verified agent-reviewer-available (not claim-40-02-remediation-verified))
+
+(given task-reporting-fixture)
+(meta task-reporting-fixture
+  (description "E40-T01 Specify the synthetic reporting case")
+  (acceptance "The competency question, input snapshots, inventory scope, controls and expected results are recorded."))
+(normally r-ready-reporting-fixture
+  (and task-reporting-fixture no-deps-reporting-fixture)
+  ready-reporting-fixture)
+(normally r-assign-reporting-fixture-engineer
+  (and ready-reporting-fixture agent-engineer-available)
+  assign-to-reporting-fixture-engineer)
+
+(given task-kind-profiles)
+(meta task-kind-profiles
+  (description "E40-T02 Define kind profiles and mappings")
+  (acceptance "The first two kind profiles have eight nodes and versioned constraints, adaptations and directional mappings. Walk and placement cases pass."))
+(normally r-ready-kind-profiles
+  (and task-kind-profiles completed-reporting-fixture epic-34-handoff-accepted)
+  ready-kind-profiles)
+(normally r-assign-kind-profiles-engineer
+  (and ready-kind-profiles agent-engineer-available)
+  assign-to-kind-profiles-engineer)
+
+(given task-entity-links)
+(meta task-entity-links
+  (description "E40-T03 Link entities across kinds")
+  (acceptance "Durable entity and revision references join checked claims in scope. Matching names and wrong versions contribute no support."))
+(normally r-ready-entity-links
+  (and task-entity-links completed-kind-profiles)
+  ready-entity-links)
+(normally r-assign-entity-links-engineer
+  (and ready-entity-links agent-engineer-available)
+  assign-to-entity-links-engineer)
+
+(given task-requirement-query)
+(meta task-requirement-query
+  (description "E40-T04 Answer the requirement-change question")
+  (acceptance "The answer traces the applicable revision, API evidence and rule outcome. Unknown behaviour and scoped inventory gaps remain distinct."))
+(normally r-ready-requirement-query
+  (and task-requirement-query completed-entity-links)
+  ready-requirement-query)
+(normally r-assign-requirement-query-engineer
+  (and ready-requirement-query agent-engineer-available)
+  assign-to-requirement-query-engineer)
+
+(given task-design-system-kind)
+(meta task-design-system-kind
+  (description "E40-T05 Add a design-system kind")
+  (acceptance "A third kind reuses the shared references and reports checked stale guidance or unknown behaviour when evidence is absent."))
+(normally r-ready-design-system-kind
+  (and task-design-system-kind completed-requirement-query)
+  ready-design-system-kind)
+(normally r-assign-design-system-kind-engineer
+  (and ready-design-system-kind agent-engineer-available)
+  assign-to-design-system-kind-engineer)
+
+(given task-linked-replay)
+(meta task-linked-replay
+  (description "E40-T06 Replay linked subject evidence")
+  (acceptance "The offline export reproduces the original and revised results using pinned profiles, mappings, rule sets, identities and facts."))
+(normally r-ready-linked-replay
+  (and task-linked-replay completed-design-system-kind)
+  ready-linked-replay)
+(normally r-assign-linked-replay-engineer
+  (and ready-linked-replay agent-engineer-available)
+  assign-to-linked-replay-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E40-T99 Finalise and hand off")
+  (acceptance "The reviewer reproduces the three-kind demo and offline results and records evidence for each contract rule and both claims."))
+(normally r-ready-finalise
+  (and task-finalise completed-linked-replay)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and epic-34-handoff-accepted completed-reporting-fixture completed-kind-profiles completed-entity-links completed-requirement-query completed-design-system-kind completed-linked-replay completed-finalise contract-rules-hold review-evidence-recorded claim-40-01-cleared claim-40-02-cleared)
+  epic-40-closure-ready)
+(meta r-closure
+  (description "Epic 40 closes when the three-kind case, offline replay and placement checks pass and both claims are cleared.")
+  (justification "Epic 40 contract and docs/contracts/subject-walk.md"))
+
+(normally r-claim-40-01-reviewed
+  claim-40-01-reviewed
+  claim-40-01-cleared)
+(normally d-cross-kind-join-unsound
+  cross-kind-join-unsound
+  (not claim-40-01-cleared))
+(meta d-cross-kind-join-unsound
+  (description "A joined result uses the wrong identity or version, an unsupported relation or a mapping in an unsupported direction.")
+  (justification "RULE-40-02 through RULE-40-04 require checked and scoped inputs."))
+(normally r-claim-40-01-remediated
+  (and claim-40-01-reviewed claim-40-01-remediation-verified)
+  claim-40-01-cleared)
+(prefer d-cross-kind-join-unsound r-claim-40-01-reviewed)
+(prefer r-claim-40-01-remediated d-cross-kind-join-unsound)
+
+(normally r-claim-40-02-reviewed
+  claim-40-02-reviewed
+  claim-40-02-cleared)
+(normally d-linked-replay-mismatch
+  linked-replay-mismatch
+  (not claim-40-02-cleared))
+(meta d-linked-replay-mismatch
+  (description "Adding the third kind requires changing existing node numbers or identifiers, or a pinned trace fails offline replay.")
+  (justification "RULE-40-05 and RULE-40-06 require reuse and replay at the recorded snapshot."))
+(normally r-claim-40-02-remediated
+  (and claim-40-02-reviewed claim-40-02-remediation-verified)
+  claim-40-02-cleared)
+(prefer d-linked-replay-mismatch r-claim-40-02-reviewed)
+(prefer r-claim-40-02-remediated d-linked-replay-mismatch)

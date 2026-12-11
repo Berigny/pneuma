@@ -54,6 +54,7 @@ Epic numbers 10 to 12 are not used: their ticket ids would match terms of design
 | Epic | Entry | Exit check |
 |---|---|---|
 | [34 · Kinds and subject walks](epic-34-kinds/README.md) | Accept E30-T99 | Kinds open, a new links-set version confirms shared-kind links, and an export replays the original and revised subject traces. |
+| [40 · Shared vocabularies across kinds](epic-40-shared-vocabularies/README.md) | Specify the synthetic case now. Accept E34-T99 before implementation. | An obligation, an API and a design-system pattern share checked entity references, explain a requirement change and replay offline. |
 
 ## Accounts · Before the first hosted part
 

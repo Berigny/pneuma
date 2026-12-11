@@ -43,7 +43,7 @@ Record `hence --version` here: Hence is in beta. If `epic-34-closure-ready` does
 
 The [findings synthesis](../findings/SYNTHESIS.md) and the [claim register](../claim-register.yaml) hold the evidence. The [contract](../epic-34.contract.yaml) lists the rules and the open items.
 
-No later epic names this handoff yet. If one does, its reviewer asserts `epic-34-handoff-accepted` in its own plan, with a link to this Result.
+[E40-T02](../../epic-40-shared-vocabularies/tickets/E40-T02-kind-profiles.md) uses this handoff. Its reviewer links this Result and records `epic-34-handoff-accepted` in the Epic 40 plan.
 
 If an overturn condition is shown, its claim clears only after the fix is rechecked and `claim-34-NN-remediation-verified` is recorded. The original finding stays.
 

@@ -1,0 +1,28 @@
+claims:
+  - id: CLAIM-40-01
+    epic: PNEUMA-EPIC-40
+    kind: default
+    status: open
+    confidence: medium
+    text: "The requirement-change query can join checked claims across kinds at the correct entity, version and scope."
+    evidence_refs:
+      - findings/01-shared-meaning.md
+      - findings/02-reporting-case.md
+    overturn_conditions:
+      - text: "A join attributes evidence to the wrong entity or version, applies a mapping backwards without authority, or uses an unsupported relation."
+        mitigating_ticket: E40-T04
+    spl_overturn_rule: d-cross-kind-join-unsound
+    tickets: [E40-T02, E40-T03, E40-T04, E40-T99]
+  - id: CLAIM-40-02
+    epic: PNEUMA-EPIC-40
+    kind: default
+    status: open
+    confidence: medium
+    text: "A new kind can reuse the shared entities and both earlier and revised conclusions replay from their pinned inputs."
+    evidence_refs:
+      - findings/02-reporting-case.md
+    overturn_conditions:
+      - text: "The new kind requires renumbering the nodes or replacing shared identifiers, or a trace fails to replay at its recorded snapshot."
+        mitigating_ticket: E40-T06
+    spl_overturn_rule: d-linked-replay-mismatch
+    tickets: [E40-T05, E40-T06, E40-T99]

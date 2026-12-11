@@ -8,7 +8,7 @@ Add kinds in their parents' dictionaries, shared-kind links, subject walks with 
 
 **Entry** Accept [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md) and record `epic-30-handoff-accepted`. E34-T01 provides kinds to E34-T02 and E34-T04. E34-T04, E34-T05 and E34-T06 lead to the subject summary on the record card.
 
-**Handoff** Provide kinds, versioned shared-kind links, a subject trace and its revision, the verified export, inline record cards and ticket Results.
+**Handoff** Provide kinds, versioned shared-kind links, a subject trace and its revision, the verified export, inline record cards and ticket Results. [Epic 40](../epic-40-shared-vocabularies/README.md) uses the accepted handoff for shared vocabulary and replay across kinds.
 
 ## Demo
 
