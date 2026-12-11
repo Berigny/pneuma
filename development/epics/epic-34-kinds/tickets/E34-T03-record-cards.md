@@ -2,17 +2,17 @@
 
 ## Summary
 
-**Role** engineer. **Target** inline record cards, as the owner confirms what they show. **Depends on** [E34-T01](E34-T01-kinds-dictionaries.md).
+**Role** engineer. **Target** inline record cards with subject status when available. **Depends on** [E34-T06](E34-T06-subject-turn.md).
 
 ## Tasks
 
-1. Agree with the owner what an inline card shows. This plan reads it as the grade, place and why of the record view.
-2. Render the card from the record alone, with a kind shown by its path in its parent's dictionary.
-3. Check that a card shows no content beyond the record.
+1. Render the grade, place and why, with a kind shown by its path in its parent's dictionary.
+2. When the record has a subject trace, show its status and short reason with a lineage reference. Read the current trace at the view's log position.
+3. Check that a card contains only the record and its own trace summary.
 
 ## Acceptance criteria
 
-- [ ] RULE-34-01. Inline record cards show a record's grade, place and why, with no content beyond the record.
+- [ ] RULE-34-05. Inline record cards show grade, place and why and show the subject status and reason when available.
 - [ ] A record placed at a kind shows its path, never a display name in place of the address.
 - [ ] Hostile record text renders inert, as in the viewer.
 

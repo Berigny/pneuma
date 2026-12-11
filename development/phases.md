@@ -17,7 +17,7 @@ Which work comes next, what must hold before it starts, and what shows it is don
 | Phase 0 · Decisions, foundation and checks | 01 to 09 and 13 to 17 (the foundation, F0 to F11); 18 to 22 (the Mac, real clients and labelling) | Gate D holds ([E17-T99](epics/epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md)), every foundation MVP check CI can run passes on both log kinds, and Epics 18 to 22 have recorded results and owner decisions for capture paths, idle-pass settings, the similarity model and quote limits. |
 | First slice · macOS app | 23 to 29 | Every MVP check (a) to (y) passes on the real app, or the owner has recorded why one does not ([E29-T99](epics/epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md)). |
 | Phase 2 · Categories, clients and platforms | 30 to 33 (outline) | Epics 30 to 33 accepted. |
-| Phase 3 · Kinds | 34 (outline) | Epic 34 accepted. |
+| Phase 3 · Kinds and subject walks | 34 (planned) | Epic 34 accepted with offline replay of an original and revised subject result. |
 | Accounts · Before the first hosted part | 35 and 36 (outline) | Epics 35 and 36 accepted before any hosted part ships. |
 | Phase 4 · Capture-card relay | 37 (outline) | Epic 37 accepted. |
 | Phase 5 · Sync, signing and the other hosted parts | 38 and 39 (outline) | Epics 38 and 39 accepted. |
@@ -28,7 +28,7 @@ Which work comes next, what must hold before it starts, and what shows it is don
 
 **Phase 2.** Model-proposed pairs and trios with the eligibility, distinctness suggestion and reasoned-rule sets; Codex, Cursor and Gemini CLI; claude.ai, ChatGPT and audit-log imports; Windows and Linux; a Markdown mirror; similarity-proposed links; and hints to models only if a test shows models use them. Decay and counting recalibration by replay (design 12, items 1 and 2) sit here too.
 
-**Phase 3.** Kinds nested in open categories, links confirmed by a shared kind (the dormant shared-kind rule goes live), inline record cards, and optionally the model's own node judgement.
+**Phase 3.** Kinds nested in open categories, shared-kind links, subject walks driven by the goal of the turn, and inline record cards with subject status. The exit demo replays the warranted and revised traces offline.
 
 **Accounts.** Accounts arrive with the first hosted part: the phase 4 relay if it is hosted, or phase 5 sync (auth.md, "Short answer"). docs/decisions.md (2026-12-06) names sync, sharing and remote MCP as the hosted parts that bring sign-in. Design 10 has no accounts phase, so release 1 and passkeys sit here, before phases 4 and 5. AGENTS.md's account rules hold from the first line, each with a test.
 
@@ -36,7 +36,7 @@ Which work comes next, what must hold before it starts, and what shows it is don
 
 **Phase 5.** Sync with a merge rule for claims made on different machines, external checkpoint signing and key rotation (design 10). Sharing and remote MCP, which design 10 places in no phase, sit with sync as the other hosted parts that bring sign-in.
 
-Phases 2 to 5 and the accounts are outlines: each epic has fewer tickets and an open item to refine its scope before starting. Epic numbers 10 to 12 are not used: their ticket ids would match terms of design section 2's table, which the leak scan refuses.
+Phases 2, 4 and 5 and the accounts are outlines. Phase 3 specifies the subject walk and its acceptance checks. Epic numbers 10 to 12 are not used: their ticket ids would match terms of design section 2's table, which the leak scan refuses.
 
 ## Gates
 

@@ -20,6 +20,10 @@ One name joins the four: folder `spikes/vectors/<name>/`, contract `docs/contrac
 
 The spike's files stay where they are. The files directly in `spikes/vectors/` and those in `spikes/vectors/dictionaries/` belong to `tools/make_codes_walks_vectors.py`; its `--check` reads only those, and leaves every other folder to its own generator. The manifest claims them as `"."` and `dictionaries`.
 
+The Phase 3 [subject walk contract](subject-walk.md) has its own
+[synthetic spike](../spikes/subject-walk.md) and belongs to
+[Epic 34](../../development/epics/epic-34-kinds/README.md).
+
 ## Envelope
 
 Every vector file of a contract has one shape:

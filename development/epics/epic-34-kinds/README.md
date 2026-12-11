@@ -1,14 +1,14 @@
-# Epic 34 · Kinds and shared-kind links
+# Epic 34 · Kinds and subject walks
 
-**Status** Outline. Starts after acceptance of [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md). Scope to refine before starting.
+**Status** Planned. Implementation starts after acceptance of [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md). The [synthetic subject walk](../../../docs/spikes/subject-walk.md) can run now.
 
-Add kinds in their parent's dictionary, make the shared-kind rule live, add inline record cards, and optionally the model's own node judgement. Scope to refine before starting.
+Add kinds in their parents' dictionaries, shared-kind links, subject walks with replay and revision, and inline record cards.
 
-**Exit check** Kinds open in their parent's dictionary, and the shared-kind rule confirms links as a new links-set version.
+**Exit check** Kinds open in their parents' dictionaries, the shared-kind rule confirms links in a new set version, and offline export verification reproduces a warranted subject result and its later defeat.
 
-**Entry** Accept [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md), and assert `epic-30-handoff-accepted` in this plan. E34-T01 is the root task inside it. E34-T02 and E34-T03 both follow it and can run side by side. E34-T04 is a stretch task after E34-T99.
+**Entry** Accept [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md) and record `epic-30-handoff-accepted`. E34-T01 provides kinds to E34-T02 and E34-T04. E34-T04, E34-T05 and E34-T06 lead to the subject summary on the record card.
 
-**Handoff** Provide kinds in their parents' own dictionaries, the shared-kind rule live as a new links-set version, inline record cards, and the ticket Results at the checked revision.
+**Handoff** Provide kinds, versioned shared-kind links, a subject trace and its revision, the verified export, inline record cards and ticket Results.
 
 ## Demo
 
@@ -18,6 +18,8 @@ Open a kind under an open category and show a link it confirms, with its event.
 2. The person picks refinement in the app. The kind opens at a free slot of its parent's dictionary.
 3. In the idle pass, the links set confirms a link between two records at that kind, on their shared-category depth of 2.
 4. The link's event names the new version of the links set.
+5. Run the [timeout case](../../../docs/spikes/subject-walk.md). Show a descriptive turn ending at node 3 and a transition turn reaching node 7. Show the recommendation at node 5 and its later defeat, retaining the earlier result.
+6. Replay both versions from a sealed export offline, show the card's current reason and check that “exactly at” still returns the turn's place.
 
 ## Reuse from earlier work
 
@@ -28,6 +30,7 @@ Open a kind under an open category and show a link it confirms, with its event.
 | [E16-T02](../epic-16-idle-pass-and-verifier/tickets/E16-T02-links-and-relinking.md) | Links end to end with relinking and a new rule version. |
 | [E04-T01](../epic-04-place-and-match/tickets/E04-T01-place-crate.md) | Placement, which a kind extends one or two levels below its category. |
 | [E27-T01](../epic-27-viewer/tickets/E27-T01-timeline-and-record-view.md) | The record view, with the why and what would overturn it, which inline cards draw on. |
+| [Epic 16](../epic-16-idle-pass-and-verifier/README.md) and [Epic 24](../epic-24-mcp-server/README.md) | Offline verification, lineage and the tools the harness uses. |
 
 ## Planning artifacts
 
@@ -42,9 +45,8 @@ Open a kind under an open category and show a link it confirms, with its event.
 |---|---|---|---|
 | [E34-T01 · Open kinds in their parent's dictionary](tickets/E34-T01-kinds-dictionaries.md) | engineer | [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md) | Outline |
 | [E34-T02 · Make the shared-kind rule live](tickets/E34-T02-shared-kind-links.md) | engineer | [E34-T01](tickets/E34-T01-kinds-dictionaries.md) | Outline |
-| [E34-T03 · Add inline record cards](tickets/E34-T03-record-cards.md) | engineer | [E34-T01](tickets/E34-T01-kinds-dictionaries.md) | Outline |
+| [E34-T03 · Add inline record cards](tickets/E34-T03-record-cards.md) | engineer | [E34-T06](tickets/E34-T06-subject-turn.md) | Planned |
+| [E34-T04 · Add subject transitions and rules](tickets/E34-T04-subject-rules.md) | engineer | [E34-T01](tickets/E34-T01-kinds-dictionaries.md) | Planned |
+| [E34-T05 · Seal and replay subject evidence](tickets/E34-T05-subject-replay.md) | engineer | [E34-T04](tickets/E34-T04-subject-rules.md) | Planned |
+| [E34-T06 · Run the subject walk during a turn](tickets/E34-T06-subject-turn.md) | engineer | [E34-T05](tickets/E34-T05-subject-replay.md) | Planned |
 | [E34-T99 · Finalise and hand off](tickets/E34-T99-finalise.md) | reviewer | [E34-T02](tickets/E34-T02-shared-kind-links.md) and [E34-T03](tickets/E34-T03-record-cards.md) | Outline |
-
-## Stretch
-
-- [E34-T04 · Add the model's own node judgement](tickets/E34-T04-node-judgement.md) runs after [E34-T99](tickets/E34-T99-finalise.md), once the owner selects it and a reviewer asserts `stretch-node-judgement-selected`. It stays off unless the person turns it on.

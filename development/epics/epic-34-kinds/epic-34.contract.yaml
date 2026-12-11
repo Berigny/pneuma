@@ -1,28 +1,29 @@
 contract_id: epic-34-kinds
-version: 0.1.0
+version: 0.2.0
 epic: PNEUMA-EPIC-34
-name: "Kinds and shared-kind links"
-scope: "Add kinds in their parent's dictionary, make the shared-kind rule live, add inline record cards, and optionally the model's own node judgement. Scope to refine before starting."
+name: "Kinds and subject walks"
+scope: "Open kinds in their parents' dictionaries, confirm shared-kind links, derive and replay subject walks, and show inline record cards."
 goals:
   - "Kinds open in their parent's dictionary, and the shared-kind rule confirms links as a new links-set version."
+  - "An offline verifier reproduces a warranted subject result and its later defeat from the exported evidence."
 governed_by:
   - "../../../docs/design.md"
+  - "../../../docs/contracts/subject-walk.md"
 entry_requirements:
   - "A reviewer accepts E30-T99 and records epic-30-handoff-accepted. E34-T01 is the root task inside this plan, with its no-deps fact."
-  - "The owner refines the scope before E34-T01 starts, and decides whether to select the model's own node judgement."
-  - "E34-T04 is a stretch task. It runs after E34-T99 only once the owner selects it, and it is not part of the closure."
   - "Tests use synthetic records only. CER stays at the pinned commit and is not changed."
 rules:
   - RULE-34-01: "Put kinds in their parent's own dictionary, with 26 slots per open category and depth 3."
   - RULE-34-02: "Make the shared-kind rule live only as a new version of the links set."
-  - RULE-34-03: "Keep the model's own node judgement off unless the person turns it on."
+  - RULE-34-03: "Check subject transitions and carry assertion status and support forward. Keep the placement product independent of the subject trace."
+  - RULE-34-04: "Seal subject evidence and replay each version offline from its saved input, facts and rule set."
+  - RULE-34-05: "Derive and revise subject traces from the turn, expose their lineage and show their current status and reason on the card."
 open_items:
-  - owner: "owner"
-    decision: "Scope to refine before starting, and whether to select the model's own node judgement."
-    ticket: E34-T01
-handoff: "Provide kinds in their parents' own dictionaries, the shared-kind rule live as a new links-set version, inline record cards, and the ticket Results at the checked revision."
+  - owner: "engineer"
+    decision: "Choose the portable schema version under the profile rules."
+    ticket: E34-T05
+handoff: "Provide kinds, versioned shared-kind links, subject traces and revisions, the verified export, inline record cards and ticket Results."
 implementation_status:
   scope: draft
   ticket_acceptance: not run
-  scope_refinement: pending
-  hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"
+  hence_validation: "Version 0.2.0 passes strict validation with Hence 0.7.0 on Linux. It reports 30 missing-source warnings."

@@ -1,0 +1,66 @@
+id = "pneuma-rules-subject-spike/0"
+engine = "pneuma-reason/0"
+
+[limits]
+max_facts = 32
+max_candidates = 32
+max_held = 32
+
+[[predicate]]
+name = "rerun_progresses_and_completes"
+args = ["record"]
+origin = "checked"
+
+[[predicate]]
+name = "override_allowed"
+args = ["record"]
+origin = "checked"
+
+[[predicate]]
+name = "stall_observed"
+args = ["record"]
+origin = "checked"
+
+[[predicate]]
+name = "change_proposed"
+args = ["record"]
+origin = "inferred"
+model_writable = true
+
+[[predicate]]
+name = "rerun_completed"
+args = ["record"]
+origin = "derived"
+
+[[predicate]]
+name = "recommend_override"
+args = ["record"]
+origin = "derived"
+
+[[predicate]]
+name = "report_recommendation"
+args = ["record"]
+origin = "derived"
+
+[[rule]]
+id = "record-checked-rerun"
+kind = "fixed"
+head = ["rerun_completed", "?turn"]
+body = [["rerun_progresses_and_completes", "?turn"]]
+
+[[rule]]
+id = "allow-scoped-override"
+kind = "default"
+head = ["recommend_override", "?turn"]
+body = [["change_proposed", "?turn"], ["override_allowed", "?turn"], ["rerun_completed", "?turn"]]
+
+[[overturn]]
+id = "checked-stall"
+targets = ["allow-scoped-override"]
+body = [["stall_observed", "?turn"]]
+
+[[rule]]
+id = "report-result"
+kind = "fixed"
+head = ["report_recommendation", "?turn"]
+body = [["recommend_override", "?turn"]]

@@ -6,7 +6,7 @@
 
 ## Tasks
 
-1. Refine the scope with the owner, and record whether node judgement is selected.
+1. Confirm the kind opening cases and provide an open-kind fixture for the subject walk.
 2. Give each open category its kinds dictionary: 26 slots, slot s using primes P[10s+i], read only under the parent's profile id.
 3. Open a kind only through the category tools and the person's refinement outcome, at a free slot.
 4. Hold the depth limit: kinds nest at most two levels below their category.

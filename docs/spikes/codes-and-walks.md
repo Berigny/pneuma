@@ -345,7 +345,7 @@ So these rules, and these parts of rules, never apply to a record walk in the fi
 - **R9's core-to-pair and core-to-trio routes**: pairs and trios are closed in the first slice (design 10, "First slice").
 - **R9's routes to kinds**, and the kinds dictionaries in any code: kinds arrive in phase 3 (design 10).
 
-What does apply: R1, R2 (the only rule that shortens a record walk), R3's write-path half, R4's 1 to 2, R7's outward hop from node 3, R9's core-to-mode routes, R10 and R11. The rest stay for later walks, such as phase 3's optional node judgement, and are tested now so that they exist when those walks arrive. The core's read path (17, pass, 19, 23, pass, 29) explains a recall; it is not a walk and is never logged (design 4).
+What does apply: R1, R2 (the only rule that shortens a record walk), R3's write-path half, R4's 1 to 2, R7's outward hop from node 3, R9's core-to-mode routes, R10 and R11. The spike also tests the rest of the placement walk rules. The Phase 3 [subject walk](subject-walk.md) specifies its reasoning transitions separately. The core's read path (17, pass, 19, 23, pass, 29) explains a recall; it is not a walk and is never logged (design 4).
 
 ### 3.6 Design 4's table as vectors
 

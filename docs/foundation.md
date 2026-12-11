@@ -1520,6 +1520,7 @@ Lines include doc comments, as the spike's 2,264 source lines do. The spike came
 | Quote-limit labelling | Needs a person labelling at least 300 pairs | Limits as rule-set parameters; the labelling harness and its bound (F7.2) |
 | Decay calibration | Needs real chats | Windows as parameters; replay through the verifier |
 | Categories and their rules (phase 2), kinds (phase 3), similarity-proposed links (phase 2), live shared-kind links (phase 3) | Later phases | The engine; the dormant shared-kind rule; shared depth |
+| [Subject walks](contracts/subject-walk.md) | Phase 3, Epic 34 | Kind positions, the rule engine's trace, profile and replay conventions |
 | The cost of full flushes on a Mac, for CER's database and pneuma's own files | Needs a Mac; the `macos` job checks the build, not the disk | `sync_durable` after each `commit` and on every file pneuma writes, behind a counting seam (F4.1, F4.2a); question 25 |
 | Third-party licence notices (`cargo-about` 0.9.3) | Needed for the signed app | The `deny.toml` licence list |
 | Spooling hook deliveries while the ingester is down | The app's ingester process | Re-delivery returns the original receipts; late and out-of-order deliveries are written (F4.2b, F8.1a) |

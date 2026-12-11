@@ -180,7 +180,13 @@ Movement rules decide which walks are lawful. They are plain code that names a r
 
 Departures from DSS: hops may use an open pair, not only the core; 3 to 0 and 7 to 0 need a full round; there is no 7 to 4 move; entry is node 0, not the centre; earned halves replace DSS's on/off switch for the centre; and self-loops and primes outside the dictionary are refused, where DSS lets both through.
 
-Section 3's record walks climb the core's write path and hop outward only, so, with the place open, only R2 can shorten one. R5, R6's moves down, R7's inward hops and R8 serve only walks that use the read path. No walk in the first slice does; they are kept for later ones, such as phase 3's optional node judgement (section 10). The core's read path (17, pass, 19, 23, pass, 29) explains a recall (section 7); it is not a walk and is never logged.
+Section 3's record walks climb the core's write path and hop outward only, so, with the place open, only R2 can shorten one. R5, R6's moves down, R7's inward hops and R8 serve walks that use the read path. The core's read path (17, pass, 19, 23, pass, 29) explains a recall (section 7); it is not a walk and is never logged.
+
+### Subject walks
+
+In phase 3, the harness infers a candidate subject and goal from a turn's prompt. It traces claims about that subject using the node positions of an open kind. Each pass through O (constraint) and X (adaptation) records the checked premises, applicable requirements and result of any default or exception. Missing evidence leaves the relevant claim open and the inquiry can continue. Section 9 governs which claims a later rule can use.
+
+For a descriptive goal, S1 asks about Origin, Distinction, Relation and Manifestation at nodes 0–3. For a transition goal, S2 continues with Variation, Regulation, Coupling and Actualisation at nodes 4–7. Use the [subject walk contract](contracts/subject-walk.md) for these transitions. The ordered trace has its own version and stays separate from the record's placement codes, where node 3 has a role in “exactly at”.
 
 The tests assume Text+Actions open and Text+Images closed.
 
@@ -341,6 +347,8 @@ Grades resist accidental or third-party edits, not someone who controls the devi
 Every capture is copied from bytes on the machine and written to the signed log at once, at its grade.
 
 ### Writing
+
+In phase 3 the harness can propose the subject, goal and assertions during the turn. Turn close saves the structured input and derives the subject trace through the same ingester from checked facts at a named log position. The trace can record open claims and can finish without holding up capture or the reply. See the [subject walk contract](contracts/subject-walk.md).
 
 Each write is one store/0 batch, all or nothing: the prompt if new, the turn's record (its sealed blob sits beside the log, written first), the witness if any, the place and the grade inputs. One ingester holds the store lease; hook input is labelled unauthenticated.
 
@@ -566,12 +574,13 @@ Rule text is plain TOML, a simple settings-file format, an estimated 150-300 lin
 | Category eligibility (phase 2) | Section 8's step 1 checks and counts | Pending, or refused with every reason; refusal codes are the overturn conditions | 8 |
 | Distinctness suggestion (phase 2) | Overlap bands | One suggestion or none; the person decides | 8 |
 | A reasoned rule (phase 2) | The person's decision; later overlaps and siblings | A notice when its overturn condition holds; nothing else changes | 8 |
+| Subject assertions (phase 3) | Saved harness proposals; checked evidence; applicability and constraints for the subject and context | Status and derivation for each assertion, with prior results linked on revision | [Subject walk contract](contracts/subject-walk.md) |
 
 The first five ship in the first slice. Hints to models on what to try next wait for phase 2 and a test showing models use them; they are never a gate.
 
 ### What stays plain code
 
-Hashes, signatures, encryption and erasure; byte checks (matching copies, quote spans, schemas); levels, level bands, the score and the lowest-level rule; record codes, divisibility and shared-category depth; movement rules and walk derivation; similarity scoring and ranking; recall ordering; counting and period arithmetic; the secret screen and leak scan; idle-pass scheduling and budgets.
+Hashes, signatures, encryption and erasure; byte checks (matching copies, quote spans, schemas); levels, level bands, the score and the lowest-level rule; record codes, divisibility and shared-category depth; movement rules, record walk derivation and subject walk transition checks; similarity scoring and ranking; recall ordering; counting and period arithmetic; the secret screen and leak scan; idle-pass scheduling and budgets.
 
 These have no exceptions or precedence. They produce the facts rules read; rules never compute them.
 
@@ -665,7 +674,7 @@ The first slice adds about 6,200-10,900 lines of Rust, plus 250-350 JavaScript, 
 ### Later phases
 
 - Phase 2: model-proposed pairs and trios, with the rule engine's eligibility, distinctness suggestion and reasoned rules; Codex, Cursor, Gemini CLI; claude.ai, ChatGPT and third-party audit-log imports; Windows and Linux; a Markdown mirror; similarity-proposed links in the idle pass; hints to models on what to try next, only if a test shows models use them.
-- Phase 3: kinds; optionally the model's own node judgement; inline record cards; links confirmed by a shared kind.
+- Phase 3 adds kinds, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind.
 - Phase 4: a relay for capture cards in claude.ai and ChatGPT.
 - Phase 5: sync with a merge rule for claims made on different machines; external checkpoint signing; key rotation.
 
@@ -713,7 +722,7 @@ Most decisions are made; ten items remain.
 | Codes; words; kinds | coordinate/0 decimal strings in every layer, every block a multiset family; words never primes; kinds in their parent's own dictionary (section 3) |
 | Category growth | Section 8: models propose, the app checks, the person picks every outcome, never by name |
 | CER | Unmodified; store/0's synthetic-or-public-data rule lifted for this vault as the app's own departure; the lattice and its rules are the app's own, tested against a pinned CER commit |
-| The model's own node judgement | Off; optional in phase 3 |
+| Subject walks | Phase 3; typed claims and versioned traces over kind nodes, replayed from recorded inputs |
 | Name | Pneuma, for the app and its repository. Profile ids: `pneuma/0`, `pneuma-lattice/0`, the kinds ids such as `pneuma-kinds-b12/0`, `pneuma-rules-<name>/<n>` and `pneuma-reason/0`. They follow coordinate/0's rule (a letter first, then lowercase letters, digits and hyphens, then /version with no leading zeros, and no dots) and are fixed before the first vault, since `pneuma/0` keys the profile data in every record and so is hashed into every record id |
 
 ### Still to decide

@@ -2,6 +2,10 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-11
+
+- **Subject walks.** Phase 3 includes a subject walk driven by the goal of the turn. It uses the eight kind positions and O (constraint) → X (adaptation) passes. The harness supplies recorded proposals and the rule engine derives assertion statuses from recorded inputs. The trace is versioned separately from placement codes. Epic 34 closes on a replay and revision demonstration. [Subject walk contract](contracts/subject-walk.md) · [Epic 34](../development/epics/epic-34-kinds/README.md)
+
 ## 2026-12-09
 
 - **Mutation policy.** The workspace's cargo-mutants run is started by hand, at the end of each milestone, not every night: one part of [foundation.md](foundation.md) section 12's question 22 changed from its default. Each nightly run took 400 to 1,200 minutes of runner time over its eight shards, and more as crates are added. The rest of the default stands: cargo-mutants per crate before it lands, every survivor killed or explained in `.cargo/mutants.toml`, `--in-diff` on pull requests, and the hand list for rule text. `.github/workflows/mutants.yml` has no schedule ([contracts/ci.md](contracts/ci.md), section 4 and readings 13, 22 and 23).

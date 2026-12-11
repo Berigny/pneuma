@@ -49,11 +49,11 @@ Epic numbers 10 to 12 are not used: their ticket ids would match terms of design
 | [32 · Windows, Linux and a Markdown mirror](epic-32-windows-linux-and-mirror/README.md) | Accept E29-T99 | Windows and Linux builds pass the workspace's checks, and the Markdown mirror is erased with its records. |
 | [33 · Links, hints and recalibration](epic-33-links-hints-and-recalibration/README.md) | Accept E29-T99 | Similarity-proposed links are confirmed only by the rule engine, and decay and counting are recalibrated by replay as a new rule version. |
 
-## Phase 3 · Kinds
+## Phase 3 · Kinds and subject walks
 
 | Epic | Entry | Exit check |
 |---|---|---|
-| [34 · Kinds and shared-kind links](epic-34-kinds/README.md) | Accept E30-T99 | Kinds open in their parent's dictionary, and the shared-kind rule confirms links as a new links-set version. |
+| [34 · Kinds and subject walks](epic-34-kinds/README.md) | Accept E30-T99 | Kinds open, a new links-set version confirms shared-kind links, and an export replays the original and revised subject traces. |
 
 ## Accounts · Before the first hosted part
 

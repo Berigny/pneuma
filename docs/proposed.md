@@ -1,5 +1,5 @@
 
-# Subject Ontology as Defeasible Logic
+# Subject ontology and reasoning
 
 ## 1. Purpose
 
@@ -8,8 +8,8 @@ descriptions are currently warranted.
 
 - **S1:** Universal foundational description.
 - **S2:** Optional second-order description of transformations in S1.
-- **Defeasible logic:** Governs support, defeat, priority, closure and revision.
-- **Law and Grace:** Govern constraint and authorised adaptation within the logic.
+- **Defeasible logic:** Governs support, defeat, priority, assertion status and revision.
+- **Constraint and adaptation:** Govern requirements and authorised exceptions within the logic.
 
 Ontological coordinates organise assertions. They confer no truth or evidential
 authority. Coordinate assignments are themselves defeasible assertions.
@@ -70,7 +70,8 @@ S2: C₀ → C₁ under specified conditions
 | 6 | **Coupling** | How do relations enable, inhibit or co-determine transitions? |
 | 7 | **Actualisation** | When does a possible configuration become manifest, stable or repeatable? |
 
-S2 is optional and implies no agency, consciousness, improvement or superiority.
+S2 is optional and applies equally to subjects with and without agency or consciousness.
+It covers transitions regardless of whether they improve the subject.
 
 The locus of transformation may be:
 
@@ -81,10 +82,10 @@ The locus of transformation may be:
 
 SDT is one possible domain interpretation:
 
-- Novelty potential → psychological Variation.
-- Autonomy → substantially self-originating Regulation.
+- Capacity for new experiences → psychological Variation.
+- Self-direction → substantially self-originating Regulation.
 - Relatedness → Coupling expressed as connection or belonging.
-- Mastery → Actualisation expressed as competent performance.
+- Proficiency → Actualisation expressed as competent performance.
 
 These interpretations are not defining dependencies of S2.
 
@@ -94,7 +95,7 @@ A well-formed S2 assertion identifies:
 2. The transformation or capacity for transformation.
 3. Its conditions and locus.
 4. Its supporting evidence.
-5. Its possible defeaters.
+5. Its possible overturn conditions.
 
 ## 5. Defeasible Theory
 
@@ -102,37 +103,37 @@ A reasoning state contains:
 
 
 
-Theory = ⟨Assertions, StrictRules, DefeasibleRules, Defeaters, Priorities⟩
+Theory = ⟨Assertions, FixedRules, DefaultRules, OverturnConditions, Priorities⟩
 
 
-### Strict rules
+### Fixed rules
 
 
 
 A → q
 
 
-If `A` is strictly established, `q` necessarily follows. Strict rules express
+If `A` is strictly established, `q` necessarily follows. Fixed rules express
 invariants and non-defeasible consequences.
 
-### Defeasible rules
+### Default rules
 
 
 
 B ⇒ q
 
 
-If `B` holds, `q` ordinarily follows unless defeated or overridden by an
-applicable superior rule.
+If `B` holds, `q` ordinarily follows unless an overturn condition applies or
+an applicable conflicting rule outranks it.
 
-### Defeaters
+### Overturn conditions
 
 
 
 C ⇝ q
 
 
-A defeater blocks or qualifies a conclusion without necessarily establishing
+An overturn condition blocks or qualifies a conclusion without necessarily establishing
 its negation.
 
 ### Priorities
@@ -148,7 +149,7 @@ Priorities must be explicit. They must not be silently inferred from authority,
 recency, confidence, rhetorical strength or ontological position.
 
 Evidence affects conclusions only through represented assertions, applicability
-conditions, rules, defeaters and priorities.
+conditions, rules, overturn conditions and priorities.
 
 ## 6. Derivation
 
@@ -156,7 +157,7 @@ To determine an assertion's status:
 
 1. Identify its subject, predicate, context and ontological coordinates.
 2. Establish the premises available in the current reasoning state.
-3. Find applicable strict rules, defeasible rules and defeaters.
+3. Find applicable fixed rules, default rules and overturn conditions.
 4. Examine derivations for both the claim and its negation.
 5. Apply explicit priorities where available.
 6. Assign a status and preserve its derivation.
@@ -165,10 +166,10 @@ A strict conclusion requires a strict derivation path. A derivation containing
 a defeasible step cannot acquire strict status merely because its conclusion is
 currently uncontested.
 
-A conflict between strict rules exposes an inconsistency in the governing
+A conflict between fixed rules exposes an inconsistency in the governing
 theory. It cannot be concealed by retrospectively treating one rule as defeasible.
 
-## 7. Closure Status
+## 7. Assertion status
 
 | Status | Meaning |
 |---|---|
@@ -180,32 +181,32 @@ theory. It cannot be concealed by retrospectively treating one rule as defeasibl
 | **Unknown** | Neither the claim nor its negation has sufficient support |
 | **Not applicable** | The predicate or schema does not apply in this context |
 
-Closure is relative to the current assertions, rules, priorities and context.
+Status is relative to the current assertions, rules, priorities and context.
 
 No closed-world assumption applies:
 
 - Failure to derive a claim does not establish its falsity.
 - Absence of evidence is not evidence of absence.
-- Absence of a known defeater is not independent proof of truth.
+- Absence of a known overturn condition is not independent proof of truth.
 
-## 8. Law and Grace
+## 8. Constraint and adaptation
 
 | Principle | Function within the logic |
 |---|---|
-| **Law** | Establishes strict rules, invariants, constraints and admissibility |
-| **Grace** | Enables explicit exceptions, adaptation, recovery and revision |
+| **Constraint** | Establishes fixed rules, invariants and admissibility |
+| **Adaptation** | Enables explicit exceptions, recovery and revision |
 
-Law defines what cannot be defeated within the current governing theory.
+Constraint defines what cannot be defeated within the current governing theory.
 
-Grace operates through represented defeasible rules, exceptions and priorities.
-It is not an unspecified permission to disregard Law. Authorised adaptation must
-itself have explicit conditions and an examinable derivation.
+Adaptation operates through represented default rules, exceptions and
+priorities. Authorised adaptation has explicit conditions and an examinable
+derivation.
 
-Law and Grace are governing functions, not additional ontological positions.
+Constraint and adaptation govern the reasoning pass shared by the nodes.
 
 ## 9. Revision
 
-New assertions, evidence, defeaters, priorities or rules may:
+New assertions, evidence, overturn conditions, priorities or rules may:
 
 - Support a previously unknown assertion.
 - Defeat a previously warranted conclusion.
@@ -219,7 +220,7 @@ Revision requirements:
 - Preserve prior assertions, derivations and statuses.
 - Record the reasoning state in which each status held.
 - Do not silently overwrite defeated or superseded conclusions.
-- Treat changes to strict rules as revision of the governing theory.
+- Treat changes to fixed rules as revision of the governing theory.
 - Recompute affected conclusions without assuming unrelated conclusions change.
 
 ## 10. Subject-Type Neutrality
@@ -253,18 +254,42 @@ Every subject can be described through Origin, Distinction, Relation and
 Manifestation. S2 optionally describes the Variation, Regulation, Coupling and
 Actualisation through which that configuration may transform.
 
-Strict rules establish necessary consequences; defeasible rules support
-provisional conclusions; defeaters block conclusions without necessarily
-establishing their opposites; and explicit priorities resolve conflicts where
-possible. Law and Grace govern constraint and authorised adaptation within this
-process.
+Fixed rules establish necessary consequences. Default rules support
+provisional conclusions. Overturn conditions can block a conclusion and leave
+its opposite open. Explicit priorities resolve conflicts where possible.
+Constraint and authorised adaptation govern the reasoning passes.
 
-All closure remains relative to the current reasoning state and open to recorded
-revision.
+Every status remains relative to the current reasoning state and open to
+recorded revision.
 
 **Design principle:** Describe through a universal frame, transform through
 explicit second-order operations, and accept only through an examinable
 derivation. Never confuse the unknown with the absent, the defeated with the
 false, the unresolved with the refuted, or the higher-order with the superior.
+
+## 13. A subject walk during a turn
+
+The harness establishes what the evidence warrants about the subject of the
+turn. When the person asks about a change, it establishes which transition
+is warranted, under what conditions and what would overturn it.
+Infer a candidate subject and goal from the prompt and cite the prompt for
+that interpretation. Cite checked sources for claims about the subject.
+
+Each rest position leads through O (constraint) and X (adaptation). At O,
+identify the governing requirements and the checked evidence available. At X,
+evaluate a default or exception within those requirements and record the
+result. A pass can report missing evidence, an unresolved conflict or no
+applicable adaptation. Later nodes can still ask their questions. Each rule
+declares what it may consume from the earlier pass.
+
+S1 follows `0 → O → X → 1 → 2 → O → X → 3`. End there for a descriptive
+goal. For a goal about a transition, continue through
+`4 → O → X → 5 → 6 → O → X → 7`. Reaching node 7 records the status of
+actualisation, which can be unknown even when a recommendation is warranted.
+
+The portable evidence object carries the subject, goal, assertions, statuses
+and derivation. A later checked observation can change a status without
+erasing the earlier derivation. The [subject walk contract](contracts/subject-walk.md)
+defines the harness, transition, evidence and replay requirements.
 
 

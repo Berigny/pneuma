@@ -22,10 +22,10 @@
 | Routes | R9 routes run from a category to its kinds, to open categories only. |
 | Shared-kind links | A shared-category depth of 2 or more confirms a link. The rule ships dormant until kinds exist (foundation question 19). |
 | Record cards | Design 10 names inline record cards in phase 3 and gives no further detail. |
-| Node judgement | The model's own node judgement is off, optional in phase 3. R5 to R8 serve only walks that use the read path, kept for it. |
+| Subject walks | [Finding 02](02-subject-walk.md) describes the Phase 3 reasoning trace over kind positions. |
 
 The design says nothing about what an inline record card shows. This plan reads it as the grade, place and why that the record view already shows, and the owner confirms that reading before E34-T03 starts.
 
 ## Consequence
 
-E34-T01 opens kinds in their parents' dictionaries. E34-T02 makes the shared-kind rule live as a new links-set version. E34-T03 adds record cards once the owner confirms what they show. E34-T04 waits for selection. [E34-T01](../tickets/E34-T01-kinds-dictionaries.md) · [E34-T02](../tickets/E34-T02-shared-kind-links.md) · [E34-T03](../tickets/E34-T03-record-cards.md) · [E34-T04](../tickets/E34-T04-node-judgement.md)
+E34-T01 opens kinds in their parents' dictionaries. E34-T02 makes the shared-kind rule live as a new links-set version. E34-T04 adds subject transitions and rules. E34-T03 adds cards with a summary of the resulting trace. [E34-T01](../tickets/E34-T01-kinds-dictionaries.md) · [E34-T02](../tickets/E34-T02-shared-kind-links.md) · [E34-T04](../tickets/E34-T04-subject-rules.md) · [E34-T03](../tickets/E34-T03-record-cards.md)
