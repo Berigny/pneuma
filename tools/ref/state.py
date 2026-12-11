@@ -43,9 +43,9 @@ COPY_PATHS = decide.COPY_PATHS
 PROVENANCE = ("actor", "client", "model", "prompt-origin", "turn-id")
 # Each factor's items by name, in the order a view lists them (section 4.2).
 LINKED = ("prompt", "previous-turn", "turn-id", "citation", "later-citation", "link")
-TRUTH = ("display-witness", "witness", "quoted-citation", "quote-truth")
-CARE = decide.CARE
-FACTORS = {"linked": LINKED, "truth": TRUTH, "care": CARE}
+CONSTRAINT = ("display-witness", "witness", "quoted-citation", "quote-constraint")
+ADAPTATION = decide.ADAPTATION
+FACTORS = {"linked": LINKED, "constraint": CONSTRAINT, "adaptation": ADAPTATION}
 # A grade event's names (profile.md, the grade kind), split as section 7
 # writes them: lineage events follow a change of grade, age events time.
 LINEAGE = ("written", "promoted", "demoted", "marked-disputed", "restored")
@@ -112,7 +112,7 @@ class Shipped:
     def __init__(self, root=ROOT, reading="default", without=None):
         if reading not in decide.READINGS:
             raise ValueError(f"{reading!r} is not one of {decide.READINGS}")
-        if without is not None and without not in LINKED + TRUTH + CARE:
+        if without is not None and without not in LINKED + CONSTRAINT + ADAPTATION:
             raise ValueError(f"{without!r} is not an item")
         # The removal seam (section 10): an item the fold never counts.
         self.without = without
@@ -333,8 +333,8 @@ class State:
         finals = {}
         for rid in recs:
             c = counts[rid]
-            lv = grades.levels({"intact": c["intact"], "linked": c["linked"], "truth": c["truth"],
-                                "care": c["care"]})
+            lv = grades.levels({"intact": c["intact"], "linked": c["linked"], "constraint": c["constraint"],
+                                "adaptation": c["adaptation"]})
             flags = standing.get(rid, {"demoted": False, "disputed": False})
             finals[rid] = dict(grades.final_grade(grades.counted_grade(lv), {"cap": caps[rid], **flags}),
                                levels=lv, demoted=flags["demoted"], disputed=flags["disputed"])
@@ -486,7 +486,7 @@ class State:
         """Every record's items as of the head, each (name, seq): the seq of
         the fact that gives it (section 4.2). And each paste's or import's
         match."""
-        items = {rid: {"linked": [], "truth": [], "care": []} for rid in recs}
+        items = {rid: {"linked": [], "constraint": [], "adaptation": []} for rid in recs}
 
         gone = self._erased()
 
@@ -519,39 +519,39 @@ class State:
                         add(rid, "linked", "turn-id", max(r["seq"], when or 0))
             if card:
                 if when:
-                    add(rid, "care", "setting", max(r["seq"], when))
+                    add(rid, "adaptation", "setting", max(r["seq"], when))
             elif r["kind"] in MODEL_KINDS or r["path"] not in COPY_PATHS:
                 project = [i for i in settings if i.seq < r["seq"] and i.record["subject"]["key"] == r["scope"]
                            and i.record["content"]["inline"]["applies-to"] == "project"]
                 if project and project[-1].record["content"]["inline"]["capture"] == "on":
-                    add(rid, "care", "setting", r["seq"])
+                    add(rid, "adaptation", "setting", r["seq"])
         for i in self._of("next-prompt"):
             rid = i.record["subject"]["key"]
             p = self.by_id[i.record["content"]["inline"]["prompt"]]
             if p.record["data"]["origin"] == "person" and rid in items and not any(
-                    n == "next-prompt" for n, _ in items[rid]["care"]):
-                add(rid, "care", "next-prompt", i.seq)
+                    n == "next-prompt" for n, _ in items[rid]["adaptation"]):
+                add(rid, "adaptation", "next-prompt", i.seq)
         for i in self._of("witness"):
             a = i.record["subject"]["key"]
             if a == i.record["content"]["inline"]["copy"] and not any(
-                    n == "display-witness" for n, _ in items[a]["truth"]):
-                add(a, "truth", "display-witness", i.seq)
+                    n == "display-witness" for n, _ in items[a]["constraint"]):
+                add(a, "constraint", "display-witness", i.seq)
         for _, (read, got) in sorted(evidence.items()):
             for u in got["uses"]:
                 quote = u["how"] == "quote"
                 if u["citation"]["state"] == "admitted":
                     add(u["reply"], "linked", "citation", read)
                     if quote:
-                        add(u["reply"], "truth", "quoted-citation", read)
+                        add(u["reply"], "constraint", "quoted-citation", read)
                 if u["later_citation"]["state"] == "admitted":
                     add(u["record"], "linked", "later-citation", read)
                     if quote:
-                        add(u["record"], "care", "quoted-later-citation", read)
-                if quote and u["quote_truth"]["state"] == "admitted":
-                    add(u["record"], "truth", "quote-truth", read)
+                        add(u["record"], "adaptation", "quoted-later-citation", read)
+                if quote and u["quote_constraint"]["state"] == "admitted":
+                    add(u["record"], "constraint", "quote-constraint", read)
             for c in got["copies"]:
                 if c["witness"]["state"] == "admitted":
-                    add(c["reply"], "truth", "witness", read)
+                    add(c["reply"], "constraint", "witness", read)
         for (a, b), (seq, state, _, _) in sorted(links.items()):
             if state == "confirmed" and not any(seq > gone.get(r, seq) for r in (a, b)):
                 add(a, "linked", "link", seq)
@@ -575,12 +575,12 @@ class State:
         for rid in recs:
             d = days[rid]
             for day, seq in sorted(d["copy"].items()):
-                add(rid, "care", "copy", seq)
+                add(rid, "adaptation", "copy", seq)
             for day, seq in sorted(d["reuse"].items()):
                 if day not in d["attach"]:
-                    add(rid, "care", "open", seq)
+                    add(rid, "adaptation", "open", seq)
             for day, seq in sorted(d["attach"].items()):
-                add(rid, "care", "attach", seq)
+                add(rid, "adaptation", "attach", seq)
         for rid in items:
             for factor, names in FACTORS.items():
                 items[rid][factor].sort(key=lambda x: (names.index(x[0]), x[1]))
@@ -588,13 +588,13 @@ class State:
 
     def _counts(self, r, its):
         """A record's counts: intact (section 4.2), then each factor's items,
-        and care by act."""
+        and adaptation by act."""
         provenance = r["kind"] == "turn" and all(x in r["labels"] for x in PROVENANCE)
         intact = grades.intact_count([True] * 4, provenance, r["kind"] == "turn")
-        out = {"intact": intact, "linked": len(its["linked"]), "truth": len(its["truth"]),
-               "care": len(its["care"])}
-        for name in CARE:
-            out[name] = sum(1 for n, _ in its["care"] if n == name)
+        out = {"intact": intact, "linked": len(its["linked"]), "constraint": len(its["constraint"]),
+               "adaptation": len(its["adaptation"])}
+        for name in ADAPTATION:
+            out[name] = sum(1 for n, _ in its["adaptation"] if n == name)
         return out
 
     def _cap(self, r, its):
@@ -723,7 +723,7 @@ class State:
         place = d["places"][rid]
         return {
             "record": rid, "kind": r["kind"], "seq": _str(r["seq"]), "written": _str(r["written"]),
-            "counts": {k: _str(c[k]) for k in ("intact", "linked", "truth", "care")},
+            "counts": {k: _str(c[k]) for k in ("intact", "linked", "constraint", "adaptation")},
             "items": {factor: [[n, _str(s)] for n, s in d["items"][rid][factor]] for factor in FACTORS},
             "levels": [_str(x) for x in f["levels"]], "score": _str(grades.score(f["levels"])),
             "counted": f["counted"], "capped": f["capped"], "grade": f["grade"],
@@ -829,7 +829,7 @@ class State:
         prev = [{"id": last.id, "at": last.record["at"]}] if last else []
         names = [i.record["content"]["inline"]["event"] for i in logged]
         out = []
-        inline = {"counts": {k: _str(c[k]) for k in ("care", "intact", "linked", "truth")},
+        inline = {"counts": {k: _str(c[k]) for k in ("adaptation", "intact", "linked", "constraint")},
                   "product": grades.product(f["levels"]),
                   "counted": f["counted"], "capped": f["capped"], "grade": f["grade"], "ticks": view["ticks"]}
         lineage = self._lineage_name(last, f)

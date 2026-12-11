@@ -53,8 +53,8 @@ fn walk() -> impl Strategy<Value = (Vec<String>, bool, bool, Open)> {
         proptest::collection::vec(step_text(), 0..12),
         any::<bool>(),
     )
-        .prop_map(|(p, k, truth, care, cut, tail, open_all)| {
-            let derived = derive_walk(p, k, truth, care);
+        .prop_map(|(p, k, constraint, adaptation, cut, tail, open_all)| {
+            let derived = derive_walk(p, k, constraint, adaptation);
             let mut steps: Vec<String> = derived[..=cut.index(derived.len())]
                 .iter()
                 .map(|s| s.to_string())
@@ -66,52 +66,52 @@ fn walk() -> impl Strategy<Value = (Vec<String>, bool, bool, Open)> {
                     ["b12", "b20", "b12-s3", "b12-s3-s5"].map(|a| Category::parse(a).unwrap()),
                 );
             }
-            (steps, truth, care, Open::new(open))
+            (steps, constraint, adaptation, Open::new(open))
         })
 }
 
 proptest! {
     #[test]
-    fn a_refusal_depends_only_on_the_steps_up_to_it((steps, truth, care, open) in walk()) {
-        let v = check_walk(&steps, &open, truth, care);
+    fn a_refusal_depends_only_on_the_steps_up_to_it((steps, constraint, adaptation, open) in walk()) {
+        let v = check_walk(&steps, &open, constraint, adaptation);
         match v {
             Verdict::Refused { at, .. } => {
                 prop_assert!(at < steps.len().max(1));
                 // The same refusal with nothing after the refused step.
-                prop_assert_eq!(check_walk(&steps[..=at.min(steps.len() - 1)], &open, truth, care), v);
+                prop_assert_eq!(check_walk(&steps[..=at.min(steps.len() - 1)], &open, constraint, adaptation), v);
                 // Everything before it is lawful.
                 if at > 0 {
-                    prop_assert!(!check_walk(&steps[..at], &open, truth, care).is_refused());
+                    prop_assert!(!check_walk(&steps[..at], &open, constraint, adaptation).is_refused());
                 }
             }
             _ => {
                 for n in 1..steps.len() {
-                    prop_assert!(!check_walk(&steps[..n], &open, truth, care).is_refused());
+                    prop_assert!(!check_walk(&steps[..n], &open, constraint, adaptation).is_refused());
                 }
             }
         }
     }
 
     #[test]
-    fn primes_and_steps_give_the_same_verdict((steps, truth, care, open) in walk()) {
+    fn primes_and_steps_give_the_same_verdict((steps, constraint, adaptation, open) in walk()) {
         let parsed: Vec<Option<Step>> = steps.iter().map(|s| Step::parse(s)).collect();
         if parsed.iter().all(|s| s.is_none_or(|s| s.category.is_lattice())) {
             let primes: Vec<u64> = parsed.iter().map(|s| s.map_or(4, |s| u64::from(s.prime()))).collect();
-            prop_assert_eq!(check_prime_walk(&primes, &open, truth, care), check_walk(&steps, &open, truth, care));
+            prop_assert_eq!(check_prime_walk(&primes, &open, constraint, adaptation), check_walk(&steps, &open, constraint, adaptation));
         }
     }
 
     #[test]
-    fn derived_walks_are_lawful_and_stop_only_for_a_missing_item(p in place(), k in 0u32..=40, truth in any::<bool>(), care in any::<bool>()) {
+    fn derived_walks_are_lawful_and_stop_only_for_a_missing_item(p in place(), k in 0u32..=40, constraint in any::<bool>(), adaptation in any::<bool>()) {
         let open = Open::new(p.category().lineage());
-        let walk = derive_walk(p, k, truth, care);
-        let v = check_steps(&walk, &open, truth, care);
+        let walk = derive_walk(p, k, constraint, adaptation);
+        let v = check_steps(&walk, &open, constraint, adaptation);
         prop_assert!(!v.is_refused());
-        prop_assert_eq!(matches!(v, Verdict::LawfulStopped { .. }), !(truth && care));
-        // The walk ends on the place's care, or in the core's first pass.
+        prop_assert_eq!(matches!(v, Verdict::LawfulStopped { .. }), !(constraint && adaptation));
+        // The walk ends on the place's adaptation, or in the core's first pass.
         let last = *walk.last().unwrap();
-        if truth && care {
-            prop_assert_eq!(last, p.category().step(Position::CARE));
+        if constraint && adaptation {
+            prop_assert_eq!(last, p.category().step(Position::ADAPTATION));
         } else {
             prop_assert_eq!(last.category, Category::CORE);
         }

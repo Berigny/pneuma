@@ -84,10 +84,10 @@
     },
     "counts": {
       "object": {
-        "care": "decimal",
+        "adaptation": "decimal",
+        "constraint": "decimal",
         "intact": "decimal",
-        "linked": "decimal",
-        "truth": "decimal"
+        "linked": "decimal"
       }
     },
     "product": "fraction",

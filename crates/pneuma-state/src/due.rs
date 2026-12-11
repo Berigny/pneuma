@@ -254,10 +254,10 @@ impl State {
                 (
                     "counts",
                     Data::map([
-                        ("care", Data::decimal(u64::from(c.care))),
+                        ("adaptation", Data::decimal(u64::from(c.adaptation))),
                         ("intact", Data::decimal(u64::from(c.intact))),
                         ("linked", Data::decimal(u64::from(c.linked))),
-                        ("truth", Data::decimal(u64::from(c.truth))),
+                        ("constraint", Data::decimal(u64::from(c.constraint))),
                     ]),
                 ),
                 ("product", Data::text(product(&f.levels).to_string())),
@@ -828,7 +828,7 @@ uuu>utdx=marked-disputed
             how,
             citation: judged(citation),
             later_citation: judged(Outcome::Admitted),
-            quote_truth: None,
+            quote_constraint: None,
         };
         for (how, citation, want) in [
             (How::Quote, Outcome::NotVerified, true),

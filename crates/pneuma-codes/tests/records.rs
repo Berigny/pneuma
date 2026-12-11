@@ -94,8 +94,8 @@ fn stopped_records_carry_every_code_on_their_path() {
     let record = Record {
         place: Place::parse("b12-s3-s5").unwrap(),
         citations: 2,
-        truth: true,
-        care: false,
+        constraint: true,
+        adaptation: false,
         also: vec![Place::parse("b6").unwrap()],
     };
     let codes = record.codes(d).unwrap();
@@ -125,8 +125,8 @@ fn a_repeated_also_entry_counts_once() {
     let record = |also: Vec<Place>| Record {
         place: p("b1"),
         citations: 0,
-        truth: true,
-        care: true,
+        constraint: true,
+        adaptation: true,
         also,
     };
     let once = record(vec![p("b6"), p("b12-s3")]).codes(d).unwrap();
@@ -171,14 +171,14 @@ fn every_place() -> Vec<Place> {
 fn walk_counts(
     place: Place,
     k: u32,
-    truth: bool,
-    care: bool,
+    constraint: bool,
+    adaptation: bool,
 ) -> BTreeMap<String, BTreeMap<String, u32>> {
     let mut out: BTreeMap<String, BTreeMap<String, u32>> = BTreeMap::new();
     for n in DictionaryName::on_path(place.category()) {
         out.entry(n.profile()).or_default();
     }
-    for s in derive_walk(place, k, truth, care) {
+    for s in derive_walk(place, k, constraint, adaptation) {
         *out.entry(DictionaryName::holding(s.category).profile())
             .or_default()
             .entry(s.facet())
@@ -222,19 +222,19 @@ fn t6_every_path_encodes_and_decodes_back_to_its_walk() {
     assert_eq!(places.len(), 18_278);
     let mut largest: Option<(u64, Code, Place, u32)> = None;
     for &place in &places {
-        // Stopped: no truth item (the care item does not matter), or a
-        // truth item and no care item.
-        for (truth, care) in [(false, true), (true, false)] {
+        // Stopped: no constraint item (the adaptation item does not matter), or a
+        // constraint item and no adaptation item.
+        for (constraint, adaptation) in [(false, true), (true, false)] {
             let record = Record {
                 place,
                 citations: 5,
-                truth,
-                care,
+                constraint,
+                adaptation,
                 also: vec![],
             };
             let codes = record.codes(d).unwrap();
-            check_codes(&codes, &walk_counts(place, 5, truth, care));
-            let want = if truth { "10" } else { "5" };
+            check_codes(&codes, &walk_counts(place, 5, constraint, adaptation));
+            let want = if constraint { "10" } else { "5" };
             assert_eq!(codes[0].coordinate.as_str(), want);
             assert!(codes[1..].iter().all(|c| c.coordinate.as_str() == "1"));
         }
@@ -242,8 +242,8 @@ fn t6_every_path_encodes_and_decodes_back_to_its_walk() {
             let record = Record {
                 place,
                 citations: k,
-                truth: true,
-                care: true,
+                constraint: true,
+                adaptation: true,
                 also: vec![],
             };
             let codes = record.codes(d).unwrap();

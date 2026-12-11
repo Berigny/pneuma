@@ -2,7 +2,7 @@
 
 Phase 0's "Codes and walks" item (design section 10), written as a spec that tests can be built from. It fixes the lattice and kinds dictionaries, how a record's codes are derived and read, the movement rules as checks with reasons, shared depth, and the round trip of a long code. Section 7 lists every place where the design was unclear and the reading taken here. This note changes nothing in the design; where the two disagree, the design wins and this note is wrong.
 
-**Sources.** Design sections 3 (categories and primes), 4 (movement rules), 5 (truth and care items), 7 (queries and shared depth), 10 and 12; decision D5 of 2026-12-05; CER's `spec/coordinate-0.md` at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`, called coordinate/0 below. "Design 3" means design section 3. Each rule names the design section it comes from.
+**Sources.** Design sections 3 (categories and primes), 4 (movement rules), 5 (constraint and adaptation items), 7 (queries and shared depth), 10 and 12; decision D5 of 2026-12-05; CER's `spec/coordinate-0.md` at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`, called coordinate/0 below. "Design 3" means design section 3. Each rule names the design section it comes from.
 
 **Files.**
 
@@ -25,7 +25,7 @@ Every code in these files is a JSON string. Primes are JSON numbers, as in coord
 ## 0. Notation
 
 - **P[n]** is the prime at index n, counting from P[0] = 2 (design 3, "Blocks of ten primes").
-- **Positions.** Block b, position i holds P[10b + i]. Position 0 is truth, 1 is care (together the centre), 2 to 5 are write-path nodes 0 to 3, 6 to 9 are read-path nodes 4 to 7 (design 3). So node k is position k + 2.
+- **Positions.** Block b, position i holds P[10b + i]. Position 0 is constraint, 1 is adaptation (together the centre), 2 to 5 are write-path nodes 0 to 3, 6 to 9 are read-path nodes 4 to 7 (design 3). So node k is position k + 2.
 - **Node types** (design 2, 4). Rest nodes are 0, 2, 4 and 6; step nodes are 1 and 5; exit nodes are 3 and 7. The write path is nodes 0 to 3, the read path 4 to 7.
 - **Paths.** A place is a path of one to three slots: (x1) for a mode, pair or trio, (x1, x2) for a kind of it, (x1, x2, x3) for a kind of that kind, with x1 in 1 to 26 and x2, x3 in 1 to 26 (design 3, "Kinds"; design 7). The core is block 0 and is never a place.
 - **Category address.** A path written as text: `b12` for (12), `b12-s3` for (12, 3), `b12-s3-s5` for (12, 3, 5); the core is `b0`. In full: `b` and a block number 0 to 26, then zero, one or two of `-s` and a slot number 1 to 26, numbers in decimal without leading zeros, nothing else (no kinds under `b0`). The whole string must match: no trailing newline, ASCII digits only. This is the same spelling as the parent part of a kinds profile id (`pneuma-kinds-b12-s3/0` holds the kinds of `b12-s3`).
@@ -50,8 +50,8 @@ Blocks 0 to 6 hold P[0] to P[69] = 349, the same 70 primes as CER's `kernel/2` d
 
 | Position | Meaning | Core prime | Core step (design 3) |
 |---|---|---|---|
-| 0 | Truth | 2 | A truth item exists |
-| 1 | Care | 3 | A care item exists |
+| 0 | Constraint | 2 | A constraint item exists |
+| 1 | Adaptation | 3 | A adaptation item exists |
 | 2 | Node 0, rest | 5 | Arrival |
 | 3 | Node 1, step | 7 | Draws on a record |
 | 4 | Node 2, rest | 11 | Source verified |
@@ -65,7 +65,7 @@ Blocks 0 to 6 hold P[0] to P[69] = 349, the same 70 primes as CER's `kernel/2` d
 
 Block order is design 3's: 0 the core, 1 to 6 the modes, 7 to 18 the pairs, 19 to 26 the trios. Mode b is opposite mode b + 3 (Text and Motion, Images and Measurements, Sound and Actions); a pair joins two modes that are not opposite, and a trio holds one mode from each opposite pair (design 3, "Modes"). The generator asserts that the lists below are exactly the 12 such pairs and the 8 such trios, and that every pair inside a trio is one of the 12.
 
-| Block | Category | Type | Truth | Care | Node 0 | Node 3 | Node 7 |
+| Block | Category | Type | Constraint | Adaptation | Node 0 | Node 3 | Node 7 |
 |---|---|---|---|---|---|---|---|
 | 0 | Core | core | 2 | 3 | 5 | 13 | 29 |
 | 1 | Text | mode | 31 | 37 | 41 | 53 | 71 |
@@ -127,7 +127,7 @@ The parents are blocks 1 to 26 and their 676 slots, so there are 702 kinds dicti
 | `pneuma-kinds-b12/0` | `sha256:723167d5e6c3dd54ecfef836446e96b8ca6a2b4d4dd0a95ef7cd3a22debebb4d` |
 | `pneuma-kinds-b12-s3/0` | `sha256:35a47b09cbd5f658e8847fcb156fef443c51157b6526e2f77d7dd05d45e2f358` |
 
-A kinds code is read only under its own dictionary (design 3; coordinate/0, "Tagged form"). Its primes repeat the lattice's, so the same string means different things under different dictionaries: `2279269` (137 × 127 × 131) is node 0, truth and care of kind 3 under `pneuma-kinds-b12/0`, and of Sound under the lattice (`coordinate.json`, `kind-code-under-…` cases).
+A kinds code is read only under its own dictionary (design 3; coordinate/0, "Tagged form"). Its primes repeat the lattice's, so the same string means different things under different dictionaries: `2279269` (137 × 127 × 131) is node 0, constraint and adaptation of kind 3 under `pneuma-kinds-b12/0`, and of Sound under the lattice (`coordinate.json`, `kind-code-under-…` cases).
 
 ### 1.6 Tests
 
@@ -141,14 +141,14 @@ A record's code is the product of the primes its walk visits (design 3; design 2
 
 ### 2.1 The derived walk
 
-The app derives one walk per record from stored inputs, the claims and events in force at a log position (design 3, "What a record carries"). Inputs: the place (a path), the number k of distinct verified citations (a record cited twice by one record counts once), and whether the record has at least one truth item and at least one care item (design 5). The walk, as steps:
+The app derives one walk per record from stored inputs, the claims and events in force at a log position (design 3, "What a record carries"). Inputs: the place (a path), the number k of distinct verified citations (a record cited twice by one record counts once), and whether the record has at least one constraint item and at least one adaptation item (design 5). The walk, as steps:
 
 1. **Core.** `b0.p2` (5). Then `b0.p0` (2), `b0.p1` (3). Then, min(k, 16) times, `b0.p3` (7), `b0.p4` (11), `b0.p0` (2), `b0.p1` (3). Then `b0.p5` (13).
 2. **One hop** from 13 to the path's first slot x1: a mode, an open pair or an open trio. The walk never passes through a pair's modes (design 3, item 2).
-3. **Ancestors the short way.** For each ancestor of the place, from x1 down: node 0, truth, care, node 3 (`.p2`, `.p0`, `.p1`, `.p5`), then a hop to the next kind's node 0 (design 3, item 3).
-4. **At the place:** node 0, truth, care (`.p2`, `.p0`, `.p1`) (design 3, item 4).
+3. **Ancestors the short way.** For each ancestor of the place, from x1 down: node 0, constraint, adaptation, node 3 (`.p2`, `.p0`, `.p1`, `.p5`), then a hop to the next kind's node 0 (design 3, item 3).
+4. **At the place:** node 0, constraint, adaptation (`.p2`, `.p0`, `.p1`) (design 3, item 4).
 
-**Stopped walks.** One truth item and one care item earn every centre pass. With no truth item the walk is `b0.p2` alone (code 5); with a truth item and no care item it is `b0.p2 b0.p0` (code 10). A stopped walk is lawful; the record is written but collapsed, and the place enters the code once the missing item arrives (design 3; design 4, rows "5" and "5 2").
+**Stopped walks.** One constraint item and one adaptation item earn every centre pass. With no constraint item the walk is `b0.p2` alone (code 5); with a constraint item and no adaptation item it is `b0.p2 b0.p0` (code 10). A stopped walk is lawful; the record is written but collapsed, and the place enters the code once the missing item arrives (design 3; design 4, rows "5" and "5 2").
 
 **Citations above 16.** The walk holds at most 16 citation loops; a record with more verified citations has the same code as one with 16 (`records.json`, `citations-over-16`). Section 7, item 6.
 
@@ -186,7 +186,7 @@ Design 3's queries are divisibility tests on the code of the dictionary that hol
 
 | Query | Test | Code read |
 |---|---|---|
-| Under X | X's care divides | The place's code under X's dictionary; false if the record has none |
+| Under X | X's adaptation divides | The place's code under X's dictionary; false if the record has none |
 | Exactly at X | X's node 0 divides and X's node 3 does not | The same |
 | Cites at least k verified | 11^k divides | The place's lattice code |
 | Includes mode M | Any of nine cares divides: M's, and those of the four pairs and four trios that contain M | The place's lattice code and each "also" entry's lattice code |
@@ -211,13 +211,13 @@ Each was recomputed by the generator (`claims.json`), which fails if any is wron
 | Stopped codes are 5 or 10 | `b0.p2` gives 5; `b0.p2 b0.p0` gives 10 | Confirmed |
 | 18,278 valid paths (design 7) | 26 + 676 + 17,576 | Confirmed |
 
-The 194-bit code is 5 · 2^17 · 3^17 · 7^16 · 11^16 · 13 · 1669 · 1663 · 1667 · 1699: the core with 16 citations, then block 26 the short way (node 0, truth, care, node 3). A kind at depth 3 has the same lattice code; its extra slot goes into a kinds code. The ceiling is well below coordinate/0's 2^1024.
+The 194-bit code is 5 · 2^17 · 3^17 · 7^16 · 11^16 · 13 · 1669 · 1663 · 1667 · 1699: the core with 16 citations, then block 26 the short way (node 0, constraint, adaptation, node 3). A kind at depth 3 has the same lattice code; its extra slot goes into a kinds code. The ceiling is well below coordinate/0's 2^1024.
 
 ### 2.6 Tests
 
 - **T4.** Every case in `coordinate.json` gives its `expect` or `error` through `evidence-coordinate`, compared as canonical JSON, as CER's own vectors are.
 - **T5.** For every record in `records.json`, the derived walk equals `expect.walks`, the codes equal `expect.codes` (name, profile, dictionary id and coordinate), each code decodes to its `facets`, and `check` of the walk's facets against each code is ok.
-- **T6.** For every path (18,278) and every k from 0 to 20, and for each of (truth, care) = (no, either), (yes, no), (yes, yes): the codes encode, decode back to the walk's facets, and stay below 2^1024; the lattice code with 16 or more citations at `b26-s26` is the largest, with 194 bits.
+- **T6.** For every path (18,278) and every k from 0 to 20, and for each of (constraint, adaptation) = (no, either), (yes, no), (yes, yes): the codes encode, decode back to the walk's facets, and stay below 2^1024; the lattice code with 16 or more citations at `b26-s26` is the largest, with 194 bits.
 - **T7.** Every case in `queries.json` gives its `expect`, computed only with `divides` on decimal strings.
 - **T8.** The numbers in `claims.json` are recomputed in Rust from the derived walk, not copied.
 
@@ -227,16 +227,16 @@ Movement rules decide which walks are lawful. They are plain code that names a r
 
 ### 3.1 The checker
 
-`check_walk(steps, open, truth, care)`:
+`check_walk(steps, open, constraint, adaptation)`:
 
 - `steps`: a list of step strings. A walk inside the lattice may also be given as a list of primes; each prime is mapped to its lattice step, and a number that is not a lattice prime is refused with `not-in-dictionary` at its index, unless an earlier step was refused first. Both forms give the same verdict.
 - `open`: addresses of the open categories besides the core and the six modes, which are always open.
-- `truth`, `care`: whether the record has at least one truth item and at least one care item. One of each earns every centre pass (design 3; design 4, R2).
+- `constraint`, `adaptation`: whether the record has at least one constraint item and at least one adaptation item. One of each earns every centre pass (design 3; design 4, R2).
 
 It gives one of:
 
 - `{"verdict": "lawful"}`;
-- `{"verdict": "lawful-stopped", "missing": "truth" | "care"}`: lawful, and the walk ends just before an unearned half (section 3.4);
+- `{"verdict": "lawful-stopped", "missing": "constraint" | "adaptation"}`: lawful, and the walk ends just before an unearned half (section 3.4);
 - `{"verdict": "refused", "at": i, "rule": "R<n>", "reason": "<code>"}`: step i (counting from 0) is the first that breaks a rule.
 
 Every non-empty prefix of a lawful walk is lawful; the generator asserts this for every lawful case.
@@ -287,7 +287,7 @@ The walk then stands on node 0, with node 0 visited. A walk may start at node 0 
 1. Not a valid step: `not-in-dictionary` (R11).
 2. The same step as the current one: `self-loop` (R11).
 3. **A hop**, when its category differs from the current one (R7, R9, R10):
-   1. The current position is not an exit node (node 3 or 7): `hop-not-from-exit` (R7). This includes a hop from truth or care, since a centre is not a node (R1).
+   1. The current position is not an exit node (node 3 or 7): `hop-not-from-exit` (R7). This includes a hop from constraint or adaptation, since a centre is not a node (R1).
    2. No route joins the two categories: `no-route` (R9).
    3. The new category is not open: `closed` (R9).
    4. The step is not node 0: `not-node-0` (R7).
@@ -298,16 +298,16 @@ The walk then stands on node 0, with node 0 visited. A walk may start at node 0 
 
    | Current | Allowed next | Otherwise | Rule |
    |---|---|---|---|
-   | Rest node (0, 2, 4, 6) | Truth, if the record has a truth item | `rest-node-not-to-truth`; with no truth item, `truth-unearned` | R1, R2 |
-   | Truth | Care, if the record has a care item | `truth-not-to-care`; with no care item, `care-unearned` | R1, R2 |
-   | Care, after a pass from node 0 or 2 | Node 1 or 3 | `care-not-to-odd-node` | R3 |
-   | Care, after a pass from node 4 or 6 | Node 5 or 7 | `care-not-to-odd-node` | R3 |
+   | Rest node (0, 2, 4, 6) | Constraint, if the record has a constraint item | `rest-node-not-to-constraint`; with no constraint item, `constraint-unearned` | R1, R2 |
+   | Constraint | Adaptation, if the record has a adaptation item | `constraint-not-to-adaptation`; with no adaptation item, `adaptation-unearned` | R1, R2 |
+   | Adaptation, after a pass from node 0 or 2 | Node 1 or 3 | `adaptation-not-to-odd-node` | R3 |
+   | Adaptation, after a pass from node 4 or 6 | Node 5 or 7 | `adaptation-not-to-odd-node` | R3 |
    | Node 1 | Node 2 | `step-node-not-to-next` | R4 |
    | Node 5 | Node 6 | `step-node-not-to-next` | R4 |
    | Node 3 | Node 4, always; node 0 after a full round | `down-before-full-round` for node 0 without one; `no-such-move` for anything else | R5, R6 |
    | Node 7 | Node 0 after a full round | `down-before-full-round` for node 0 without one; `no-such-move` for anything else | R6 |
 
-   The rule's move is checked before the earned half: from a rest node, a step to care is `rest-node-not-to-truth` even when the record has no truth item. Moving to a node adds it to the visited set; a 3 to 0 or 7 to 0 move keeps the set (R10). Truth and care are never in it (R1).
+   The rule's move is checked before the earned half: from a rest node, a step to adaptation is `rest-node-not-to-constraint` even when the record has no constraint item. Moving to a node adds it to the visited set; a 3 to 0 or 7 to 0 move keeps the set (R10). Constraint and adaptation are never in it (R1).
 
 A **full round** is all eight nodes, 0 to 7, in the visited set (R8). Once a stay in a category has made one, 3 to 0, 7 to 0 and inward hops stay allowed until the walk leaves.
 
@@ -315,9 +315,9 @@ What each rule becomes, as a testable statement:
 
 | Rule (design 4) | Testable statement | Reasons | Vectors |
 |---|---|---|---|
-| R1 | From a rest node the only move is to that category's truth, and from truth only to care. Truth and care are not nodes: they never count toward a round, and no hop leaves them. | `rest-node-not-to-truth`, `truth-not-to-care`, `hop-not-from-exit` | `rest-node-…`, `node-2-skips-centre`, `truth-to-a-node`, `hop-from-truth`, `hop-from-care` |
-| R2 | Entering truth needs a truth item and entering care a care item; a walk that tries is refused there, and one that ends there is lawful-stopped. | `truth-unearned`, `care-unearned` | `table-5`, `table-5-2`, `no-…`, `both-items-…` |
-| R3 | After care, the next step is an odd node of the path the pass started on: 1 or 3 after a pass from 0 or 2, 5 or 7 after one from 4 or 6. "Always above care" holds by layout (section 7, item 3). | `care-not-to-odd-node` | `care-to-…`, `write-pass-to-read-node`, `read-pass-to-…`, `node-2-back-to-node-1` |
+| R1 | From a rest node the only move is to that category's constraint, and from constraint only to adaptation. Constraint and adaptation are not nodes: they never count toward a round, and no hop leaves them. | `rest-node-not-to-constraint`, `constraint-not-to-adaptation`, `hop-not-from-exit` | `rest-node-…`, `node-2-skips-centre`, `constraint-to-a-node`, `hop-from-constraint`, `hop-from-adaptation` |
+| R2 | Entering constraint needs a constraint item and entering adaptation a adaptation item; a walk that tries is refused there, and one that ends there is lawful-stopped. | `constraint-unearned`, `adaptation-unearned` | `table-5`, `table-5-2`, `no-…`, `both-items-…` |
+| R3 | After adaptation, the next step is an odd node of the path the pass started on: 1 or 3 after a pass from 0 or 2, 5 or 7 after one from 4 or 6. "Always above adaptation" holds by layout (section 7, item 3). | `adaptation-not-to-odd-node` | `adaptation-to-…`, `write-pass-to-read-node`, `read-pass-to-…`, `node-2-back-to-node-1` |
 | R4 | From node 1 the only move is to node 2; from node 5, to node 6. | `step-node-not-to-next` | `node-1-…`, `node-5-…` |
 | R5 | 3 to 4 is lawful in every category, with or without a full round. | none | `3-to-4-…` |
 | R6 | The only moves down outside a centre are 3 to 0 and 7 to 0, each after a full round. There is no 7 to 4. A move from an exit node to anything but node 4 (from node 3), node 0 or a hop is refused. Consequence, checked by enumeration: inside one stay, every lawful 3 to 0 comes after a 7 to 0. | `down-before-full-round`, `no-such-move` | `core-3-to-0-early`, `7-to-…`, `3-to-…`, `full-round-…`, `table-3-to-0-early` |
@@ -331,11 +331,11 @@ What each rule becomes, as a testable statement:
 
 ### 3.4 Stopped walks
 
-A lawful walk is **stopped** when it ends on a rest node and the record has no truth item (`missing: truth`), or ends on truth and the record has no care item (`missing: care`). Since an unearned half cannot be entered, a stopped walk is always `b0.p2` or `b0.p2 b0.p0` for a record walk (design 4, rows "5" and "5 2"). The verdict depends on the items as well as the steps: `5` is lawful-stopped without a truth item and plainly lawful with one, so every walk vector carries `truth` and `care`. Codes 5 and 10 mean the record is collapsed (design 3; design 5).
+A lawful walk is **stopped** when it ends on a rest node and the record has no constraint item (`missing: constraint`), or ends on constraint and the record has no adaptation item (`missing: adaptation`). Since an unearned half cannot be entered, a stopped walk is always `b0.p2` or `b0.p2 b0.p0` for a record walk (design 4, rows "5" and "5 2"). The verdict depends on the items as well as the steps: `5` is lawful-stopped without a constraint item and plainly lawful with one, so every walk vector carries `constraint` and `adaptation`. Codes 5 and 10 mean the record is collapsed (design 3; design 5).
 
 ### 3.5 Derived walks, and the rules they never meet
 
-Every derived walk is lawful when its place and the place's ancestors are open, and lawful-stopped when an item is missing; the generator checks every path at k = 0, 1 and 16. A derived walk climbs the core's write path (R1 to R4), hops outward from the core's node 3 (R7, R9, R10), crosses ancestors the short way, and ends on the place's care. With the place open only R2 can shorten it (design 4).
+Every derived walk is lawful when its place and the place's ancestors are open, and lawful-stopped when an item is missing; the generator checks every path at k = 0, 1 and 16. A derived walk climbs the core's write path (R1 to R4), hops outward from the core's node 3 (R7, R9, R10), crosses ancestors the short way, and ends on the place's adaptation. With the place open only R2 can shorten it (design 4).
 
 So these rules, and these parts of rules, never apply to a record walk in the first slice:
 
@@ -351,10 +351,10 @@ What does apply: R1, R2 (the only rule that shortens a record walk), R3's write-
 
 Text+Actions (`b12`) open, Text+Images (`b15`) closed, as the design says.
 
-| Design row | Vector | Truth, care | Verdict |
+| Design row | Vector | Constraint, adaptation | Verdict |
 |---|---|---|---|
-| 5 | `table-5` | no, yes | lawful-stopped, missing truth |
-| 5 2 | `table-5-2` | yes, no | lawful-stopped, missing care |
+| 5 | `table-5` | no, yes | lawful-stopped, missing constraint |
+| 5 2 | `table-5-2` | yes, no | lawful-stopped, missing adaptation |
 | 5 2 3 7 11 2 3 13 | `table-one-citation` | yes, yes | lawful |
 | 5 2 3 7 11 2 3 7 11 2 3 13 | `table-two-citations` | yes, yes | lawful |
 | 5 2 3 13 → Text 41 31 37 53 → Text+Actions 677 661 673 | `table-outward-hops` | yes, yes | lawful (a rule test, not a derived walk) |
@@ -421,7 +421,7 @@ Design 10: "a 194-bit code round-trips as a decimal string through MCP, the view
 
 1. Encode the walk of `max-kind-of-trio-26` and get the code string above.
 2. Parse `mcp_message`. At both paths in `mcp_paths`, the value is a string equal to the code. Serialize and parse again: still equal.
-3. In Node, `BigInt(code).toString() === code`, the bit length is 194, and each of `bigint_checks` holds: 11^16 divides and 11^17 does not, 13 divides, trio 26's care (1667) and node 3 (1699) divide, Text's care (37) does not, 2^17 divides and 2^18 does not.
+3. In Node, `BigInt(code).toString() === code`, the bit length is 194, and each of `bigint_checks` holds: 11^16 divides and 11^17 does not, 13 divides, trio 26's adaptation (1667) and node 3 (1699) divide, Text's adaptation (37) does not, 2^17 divides and 2^18 does not.
 4. Parse `export_file`; at `export_path` the value equals the code, and decoding it under the lattice gives `facets`.
 5. The number form fails as it should: `as_json_number.text` holds the code as a JSON number. evidence/0's parser refuses it with `E_NUMBER_RANGE`, coordinate/0's decode of the number gives `P_COORDINATE_SYNTAX`, and Node's `JSON.parse` turns it into the double 1.3207292023030205e+58, whose exact value differs from the code.
 
@@ -438,12 +438,12 @@ The 194-bit code is used, not the two-citation Text+Actions code, because that o
 ## 7. Ambiguities and the readings taken
 
 1. **D5 says less than this item needs.** `docs/decisions.md` records D5 as "codes are coordinate/0 decimal strings in every layer; shared depth is tested over all 18,278 valid paths". The multiset families, the derived walk and the kinds dictionaries are in design 3 and design 12 ("Codes; words; kinds"), which D5 accepted as design v3's defaults. Reading: cite design 3, 4, 7 and 12 for those rules and D5 for the two it states.
-2. **"Centre pass … to a step node" against R3.** Design 2 glosses a centre pass as "from a rest node to a step node", but R3 allows node 1 or 3 after care, and every derived walk goes 5 2 3 13, from node 0 to node 3, an exit node. Reading: R3 decides; the gloss covers only the step-node case.
-3. **"Always above care" (R3).** Nodes are positions 2 to 9 and care is position 1, and primes rise with position, so every node of a block is above its care. Reading: no separate check; it holds by layout.
+2. **"Centre pass … to a step node" against R3.** Design 2 glosses a centre pass as "from a rest node to a step node", but R3 allows node 1 or 3 after adaptation, and every derived walk goes 5 2 3 13, from node 0 to node 3, an exit node. Reading: R3 decides; the gloss covers only the step-node case.
+3. **"Always above adaptation" (R3).** Nodes are positions 2 to 9 and adaptation is position 1, and primes rise with position, so every node of a block is above its adaptation. Reading: no separate check; it holds by layout.
 4. **The table's last row is a fragment.** "Text 53 → Text+Images 883" starts on node 3; under R10 a walk that starts anywhere but node 0 is refused at its first step, before the hop the row means to test. Reading: the vector prefixes it with `5 2 3 13 41 31 37`, so the hop is step 8 and is refused as `closed`.
 5. **Where a walk may start.** R10 says entering at the start of a walk lands on node 0 but names no category. Reading: any open category (needed for fragments and for later walks), and a start in a closed category is `closed`, since routes reach open categories only (R9): a closed pair or a closed kind alike (`start-in-a-closed-pair`, `start-in-a-closed-kind`). Record walks always start at the core.
 6. **"Up to 16" citations.** Design 3 says "per verified citation (up to 16)" and gives 194 bits as the largest code, but nothing in design 5 stops a record citing more. Reading: a cap. The walk holds min(k, 16) citation loops; extra citations still count as link items for the grade. Consequence: "cites at least k" is exact only for k up to 16, and for k of 17 or more it is false for every record. Recall refuses k above 16 with a reason rather than answering from the code. Default taken on 2026-12-06 under the owner's approval of recommended defaults (2026-12-05); the owner may change it before the first vault.
-7. **Stopped against refused.** The table calls `5` and `5 2` lawful and stopped, and R2 says "an unearned half stops the walk". Reading: a walk that ends before an unearned half is lawful-stopped; one that tries to enter it is refused (`truth-unearned`, `care-unearned`). So the verdict depends on the items, and `5` with a truth item is plainly lawful.
+7. **Stopped against refused.** The table calls `5` and `5 2` lawful and stopped, and R2 says "an unearned half stops the walk". Reading: a walk that ends before an unearned half is lawful-stopped; one that tries to enter it is refused (`constraint-unearned`, `adaptation-unearned`). So the verdict depends on the items, and `5` with a constraint item is plainly lawful.
 8. **Which categories have kinds.** "An open category has 26 kind slots" could include the core, which is category 0. Reading: no. The core is never a place (design 3, "Who picks the place"), design 7's x1 runs from 1 to 26, and R9's routes from the core go to modes, pairs and trios only. So kinds dictionaries exist for blocks 1 to 26 and their slots: 702 in all, none named `pneuma-kinds-b0…`, and none under a third slot, since paths stop at depth 3.
 9. **Routes and walks inside a kinds dictionary.** Kinds are "laid out like the lattice", with slots 1 to 6 for kinds and 7 to 26 for two- and three-kind blends, which could suggest kind-to-blend routes like mode-to-pair. R9 lists only "category to its kinds". Reading: every slot is reached only from its parent; no route joins sibling slots, no hop skips a level, and no route runs from a kind to any lattice block but its parent (`kind-to-pair`). The blend layout numbers slots; which kinds a blend joins is phase 3's question. Because kinds reuse lattice primes, a walk that reaches a kind is written as steps, not primes (R11's "dictionary primes only" then means: every step is a facet of its own dictionary).
 10. **What an "also" code holds.** "As if it were the place" could mean the also entry's own primes only. Reading: the whole derived walk with the entry as place, core included, so an also code reads exactly like a place code and "includes" can test it the same way. Only "also" lattice codes count for "includes": a kinds code is in another dictionary.

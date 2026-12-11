@@ -35,20 +35,20 @@ use common::{
 use evidence_core::time::{self, Timestamp};
 use pneuma_grade::{
     counted_grade, display, final_grade, intact_count, levels as levels_of, product, recall_state,
-    ticks, tier, truth_and_care, Counts, Factor, Grade, GradeError, History, IntactChecks, Item,
+    ticks, tier, constraint_and_adaptation, Counts, Factor, Grade, GradeError, History, IntactChecks, Item,
     Level, Levels, RecallState, Standing, Windows,
 };
 use pneuma_profile::{period_of, PERIOD_SECS};
 use pneuma_rules::{run, Atom, Param};
 use serde_json::{json, Map, Value};
 
-/// Counts from the vectors' `{intact, linked, truth, care}`.
+/// Counts from the vectors' `{intact, linked, constraint, adaptation}`.
 fn counts(v: &Value) -> Counts {
     Counts {
         intact: count(&v["intact"]),
         linked: count(&v["linked"]),
-        truth: count(&v["truth"]),
-        care: count(&v["care"]),
+        constraint: count(&v["constraint"]),
+        adaptation: count(&v["adaptation"]),
     }
 }
 
@@ -56,8 +56,8 @@ fn counts_json(c: &Counts) -> Value {
     json!({
         "intact": c.intact.to_string(),
         "linked": c.linked.to_string(),
-        "truth": c.truth.to_string(),
-        "care": c.care.to_string(),
+        "constraint": c.constraint.to_string(),
+        "adaptation": c.adaptation.to_string(),
     })
 }
 
@@ -66,11 +66,11 @@ fn triples() -> Vec<Levels> {
     let mut out = Vec::new();
     for intact in Level::ALL {
         for linked in Level::ALL {
-            for truth_and_care in Level::ALL {
+            for constraint_and_adaptation in Level::ALL {
                 out.push(Levels {
                     intact,
                     linked,
-                    truth_and_care,
+                    constraint_and_adaptation,
                 });
             }
         }
@@ -120,7 +120,7 @@ fn t1_t2_t3_t4_t6_every_levels_case_holds() {
             let c = counts(v);
             let l = levels_of(&c);
             json!({
-                "truth_and_care_count": truth_and_care(&c).to_string(),
+                "constraint_and_adaptation_count": constraint_and_adaptation(&c).to_string(),
                 "levels": levels_json(&l),
                 "grade": counted_grade(&l).name(),
                 "product": product(&l).to_string(),
@@ -156,8 +156,8 @@ fn t1_t7_t8_every_scores_case_holds() {
                     match factor {
                         Factor::Intact => c.intact += 1,
                         Factor::Linked => c.linked += 1,
-                        Factor::Truth => c.truth += 1,
-                        Factor::Care => c.care += 1,
+                        Factor::Constraint => c.constraint += 1,
+                        Factor::Adaptation => c.adaptation += 1,
                     }
                 }
             }
@@ -478,7 +478,7 @@ fn claim(n: &str, input: &Value) -> Value {
             let top = Levels {
                 intact: Level::L3,
                 linked: Level::L3,
-                truth_and_care: Level::L3,
+                constraint_and_adaptation: Level::L3,
             };
             json!({"score": display::FULL_SCORE, "display": display::values(&top), "only_at": full})
         }

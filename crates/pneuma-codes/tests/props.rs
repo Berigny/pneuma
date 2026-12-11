@@ -146,13 +146,13 @@ proptest! {
     }
 
     #[test]
-    fn a_records_codes_decode_back_to_its_walk(p in place(), k in 0u32..=24, truth in any::<bool>(), care in any::<bool>()) {
+    fn a_records_codes_decode_back_to_its_walk(p in place(), k in 0u32..=24, constraint in any::<bool>(), adaptation in any::<bool>()) {
         let d = common::dictionaries();
-        let record = Record { place: p, citations: k, truth, care, also: vec![] };
+        let record = Record { place: p, citations: k, constraint, adaptation, also: vec![] };
         let codes = record.codes(d).unwrap();
         let path = DictionaryName::on_path(p.category());
         prop_assert_eq!(codes.len(), path.len());
-        let walk = derive_walk(p, k, truth, care);
+        let walk = derive_walk(p, k, constraint, adaptation);
         for (c, n) in codes.iter().zip(&path) {
             prop_assert_eq!(&c.profile, &n.profile());
             let mut want: BTreeMap<String, u32> = BTreeMap::new();
@@ -168,7 +168,7 @@ proptest! {
         // code by 462; past 16 it changes nothing.
         let next = Record { citations: k + 1, ..record.clone() };
         let next = next.codes(d).unwrap();
-        let factor = if truth && care && k < 16 { 462 } else { 1 };
+        let factor = if constraint && adaptation && k < 16 { 462 } else { 1 };
         prop_assert_eq!(codes[0].coordinate.times(factor).unwrap(), next[0].coordinate.clone());
     }
 
@@ -179,8 +179,8 @@ proptest! {
     ) {
         let d = common::dictionaries();
         let mut index = FactorIndex::new();
-        for (i, (p, k, care)) in records.iter().enumerate() {
-            let r = Record { place: *p, citations: *k, truth: true, care: *care, also: vec![] };
+        for (i, (p, k, adaptation)) in records.iter().enumerate() {
+            let r = Record { place: *p, citations: *k, constraint: true, adaptation: *adaptation, also: vec![] };
             index.insert(d, i, &r.codes(d).unwrap()).unwrap();
         }
         let lattice = d.lattice();

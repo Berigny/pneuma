@@ -132,8 +132,8 @@ pub fn admissions_json(c: &Compiled, d: &Admissions) -> Value {
                 "reply": u.reply, "record": u.record, "how": u.how.name(),
                 "citation": judged(&u.citation), "later_citation": judged(&u.later_citation),
             });
-            if let Some(q) = &u.quote_truth {
-                v["quote_truth"] = judged(q);
+            if let Some(q) = &u.quote_constraint {
+                v["quote_constraint"] = judged(q);
             }
             v
         })
@@ -143,7 +143,7 @@ pub fn admissions_json(c: &Compiled, d: &Admissions) -> Value {
         .iter()
         .map(|g| {
             let mut gains = Vec::new();
-            for (name, n) in [("link", g.link), ("truth", g.truth), ("care", g.care)] {
+            for (name, n) in [("link", g.link), ("constraint", g.constraint), ("adaptation", g.adaptation)] {
                 gains.extend(std::iter::repeat_n(name, usize::try_from(n).unwrap()));
             }
             json!({"record": g.record, "gains": gains})

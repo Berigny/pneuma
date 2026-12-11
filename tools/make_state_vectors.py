@@ -386,7 +386,7 @@ class Log:
         got = self.view(label)
         for k, v in want.items():
             if k == "counts":
-                have = tuple(int(got["counts"][f]) for f in ("intact", "linked", "truth", "care"))
+                have = tuple(int(got["counts"][f]) for f in ("intact", "linked", "constraint", "adaptation"))
             elif k == "place":
                 have = None if got["place"] is None else got["place"]["place"]
             elif k == "source":
@@ -399,7 +399,7 @@ class Log:
                 have = int(got["ticks"])
             elif k in ("cap", "demoted", "disputed"):
                 have = got["standing"][k]
-            elif k in ("linked", "truth", "care"):
+            elif k in ("linked", "constraint", "adaptation"):
                 have = tuple(n for n, _ in got["items"][k])
             elif k == "links":
                 have = tuple(self.label(x) for x in got["links"])
@@ -448,7 +448,7 @@ def invariants(view):
     """Section 8.2: a view's grades follow from its counts and standing,
     and its counts from its items."""
     counts = {k: int(v) for k, v in view["counts"].items()}
-    for factor in ("linked", "truth", "care"):
+    for factor in ("linked", "constraint", "adaptation"):
         require(counts[factor] == len(view["items"][factor]), f"{view['record']}: {factor} is not its items")
     lv = grades.levels(counts)
     require([str(x) for x in lv] == view["levels"], f"{view['record']}: levels")
@@ -502,11 +502,11 @@ def h2_design_example(L):
     L.expect_written(("U", "promoted"), ("V", "written"))
     quoting_turns(L, "U")
     L.expect("U", grade="durable", counts=(6, 6, 4, 5), score=336,
-             truth=("display-witness", "quote-truth", "quote-truth", "quote-truth"),
-             care=("setting", "next-prompt", "quoted-later-citation", "quoted-later-citation",
+             constraint=("display-witness", "quote-constraint", "quote-constraint", "quote-constraint"),
+             adaptation=("setting", "next-prompt", "quoted-later-citation", "quoted-later-citation",
                    "quoted-later-citation"))
     L.expect("Uq0", counts=(6, 3, 2, 1), linked=("prompt", "turn-id", "citation"),
-             truth=("display-witness", "quoted-citation"))
+             constraint=("display-witness", "quoted-citation"))
 
 
 def h3_first_turn(L):
@@ -540,8 +540,8 @@ def h5_paste_then_capture(L):
         L.witness("X")
         L.witness("X", "P")
         L.place("X", "b1")
-    L.expect("P", grade="collapsed", counts=(5, 0, 1, 0), matched=True, truth=("witness",))
-    L.expect("X", counts=(6, 2, 2, 2), truth=("display-witness", "witness"), care=("setting", "copy"))
+    L.expect("P", grade="collapsed", counts=(5, 0, 1, 0), matched=True, constraint=("witness",))
+    L.expect("X", counts=(6, 2, 2, 2), constraint=("display-witness", "witness"), adaptation=("setting", "copy"))
 
 
 def h6_second_paste(L):
@@ -552,16 +552,16 @@ def h6_second_paste(L):
         L.turn("P1", "s1", path="paste")
         L.witness("P1", "X")
         L.place("P1", "b1")
-    L.expect("X", counts=(6, 2, 2, 2), truth=("display-witness", "witness"), care=("setting", "copy"))
-    L.expect("P1", counts=(5, 0, 1, 0), matched=True, grade="collapsed", care=())
+    L.expect("X", counts=(6, 2, 2, 2), constraint=("display-witness", "witness"), adaptation=("setting", "copy"))
+    L.expect("P1", counts=(5, 0, 1, 0), matched=True, grade="collapsed", adaptation=())
     L.later(days=1)
     with L.batch():
         L.turn("P2", "s1", path="paste")
         L.witness("P2", "X")
         L.place("P2", "b1")
-    L.expect("X", truth=("display-witness", "witness"), care=("setting", "copy", "copy"))
-    L.expect("P2", truth=("witness",), care=("copy",))
-    L.expect("P1", truth=("witness",), care=("copy",))
+    L.expect("X", constraint=("display-witness", "witness"), adaptation=("setting", "copy", "copy"))
+    L.expect("P2", constraint=("witness",), adaptation=("copy",))
+    L.expect("P1", constraint=("witness",), adaptation=("copy",))
 
 
 def h7_sibling_stops(L):
@@ -576,8 +576,8 @@ def h7_sibling_stops(L):
         L.turn("X2", "s1", prompt="Xp", turn="x")
         L.witness("X2", "X1")
         L.place("X2", "b1")
-    L.expect("X1", truth=("display-witness",), linked=("prompt", "turn-id"))
-    L.expect("X2", truth=(), linked=("prompt", "turn-id"), grade="collapsed")
+    L.expect("X1", constraint=("display-witness",), linked=("prompt", "turn-id"))
+    L.expect("X2", constraint=(), linked=("prompt", "turn-id"), grade="collapsed")
     L.exchange("Y", "s1", turn="x")
     L.expect("X1", linked=("prompt",), grade="thin")
     L.expect("Y", linked=("prompt",))
@@ -592,7 +592,7 @@ def h8_card(L):
         L.place("K1", "b1")
     L.expect("K1", grade="collapsed", counts=(5, 0, 1, 0))
     L.setting(applies="chat", session="c1")
-    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), care=("setting",))
+    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), adaptation=("setting",))
     L.expect_written(("K1", "promoted"))
     with L.batch():
         L.turn("K2", "c1", path="card", labels=[], previous="K1", turn="2")
@@ -607,9 +607,9 @@ def h9_automated_next_prompt(L):
     L.setting()
     L.exchange("T", "s1")
     L.exchange("U", "s1", previous="T", closes="T", origin="automated")
-    L.expect("T", counts=(6, 2, 1, 1), care=("setting",))
+    L.expect("T", counts=(6, 2, 1, 1), adaptation=("setting",))
     L.exchange("V", "s1", previous="U", closes="U")
-    L.expect("U", counts=(6, 3, 1, 2), care=("setting", "next-prompt"))
+    L.expect("U", counts=(6, 3, 1, 2), adaptation=("setting", "next-prompt"))
 
 
 def h10_tainted_reply(L):
@@ -617,8 +617,8 @@ def h10_tainted_reply(L):
     L.exchange("U", "s1")
     L.taint("s2", "web-fetch")
     L.exchange("X", "s2", uses=uses(("U", Q)))
-    L.expect("X", tainted=True, linked=("prompt", "turn-id"), truth=("display-witness",))
-    L.expect("U", linked=("prompt", "turn-id"), truth=("display-witness",), care=("setting",))
+    L.expect("X", tainted=True, linked=("prompt", "turn-id"), constraint=("display-witness",))
+    L.expect("U", linked=("prompt", "turn-id"), constraint=("display-witness",), adaptation=("setting",))
 
 
 def h11_received_taint(L):
@@ -630,8 +630,8 @@ def h11_received_taint(L):
     L.exchange("Y", "s3", previous="W", uses=uses(("U", Q)))
     L.expect("X", tainted=True)
     L.expect("Y", tainted=False, linked=("prompt", "previous-turn", "turn-id", "citation"))
-    L.expect("U", linked=("prompt", "turn-id", "later-citation"), truth=("display-witness", "quote-truth"),
-             care=("setting", "quoted-later-citation"))
+    L.expect("U", linked=("prompt", "turn-id", "later-citation"), constraint=("display-witness", "quote-constraint"),
+             adaptation=("setting", "quoted-later-citation"))
 
 
 def h12_quote_and_id(L):
@@ -640,11 +640,11 @@ def h12_quote_and_id(L):
     L.exchange("X", "s2", uses=uses(("U", Q)))
     L.exchange("Y", "s3", uses=uses(("U", ID)))
     L.exchange("Z", "s4", uses=uses(("U", ID_UNVERIFIED)))
-    L.expect("X", linked=("prompt", "turn-id", "citation"), truth=("display-witness", "quoted-citation"))
-    L.expect("Y", linked=("prompt", "turn-id", "citation"), truth=("display-witness",))
+    L.expect("X", linked=("prompt", "turn-id", "citation"), constraint=("display-witness", "quoted-citation"))
+    L.expect("Y", linked=("prompt", "turn-id", "citation"), constraint=("display-witness",))
     L.expect("Z", linked=("prompt", "turn-id"))
     L.expect("U", linked=("prompt", "turn-id", "later-citation", "later-citation"),
-             truth=("display-witness", "quote-truth"), care=("setting", "quoted-later-citation"))
+             constraint=("display-witness", "quote-constraint"), adaptation=("setting", "quoted-later-citation"))
 
 
 def h13_already_counted(L):
@@ -652,8 +652,8 @@ def h13_already_counted(L):
     L.exchange("U", "s1")
     L.exchange("X", "s2", uses=uses(("U", Q)))
     L.exchange("X2", "s2", previous="X", closes="X", uses=uses(("U", Q)))
-    L.expect("U", linked=("prompt", "turn-id", "later-citation"), care=("setting", "quoted-later-citation"),
-             truth=("display-witness", "quote-truth"))
+    L.expect("U", linked=("prompt", "turn-id", "later-citation"), adaptation=("setting", "quoted-later-citation"),
+             constraint=("display-witness", "quote-constraint"))
     L.expect("X2", linked=("prompt", "previous-turn", "turn-id", "citation"))
 
 
@@ -680,7 +680,7 @@ def h14_note_cap(L):
     L.expect("U1", linked=("prompt", "turn-id"))
     L.later(days=1)
     L.act("copy", "N")
-    L.expect("N", counts=(4, 3, 3, 2), grade="established", cap=False, care=("setting", "copy"))
+    L.expect("N", counts=(4, 3, 3, 2), grade="established", cap=False, adaptation=("setting", "copy"))
     L.expect_written(("N", "promoted"))
 
 
@@ -860,8 +860,8 @@ def h27_joint_use(L):
     L.exchange("A", "s1")
     L.exchange("B", "s2")
     L.act("attach", "A", "B")
-    L.expect("A", care=("setting", "attach"))
-    L.expect("B", care=("setting", "attach"))
+    L.expect("A", adaptation=("setting", "attach"))
+    L.expect("B", adaptation=("setting", "attach"))
     L.propose("A", "B")
     L.expect("A", links=("B",))
 
@@ -917,7 +917,7 @@ def h31_lift_back(L):
     L.expect("U", state="rolled-off", grade="thin")
     L.later(days=1)
     L.act("reuse", "U")
-    L.expect("U", grade="established", state="in", care=("setting", "open"))
+    L.expect("U", grade="established", state="in", adaptation=("setting", "open"))
     L.expect_written(("U", "promoted"))
 
 
@@ -949,9 +949,9 @@ def h36_erased_then_cited(L):
     L.erase("T")
     L.exchange("Y", "s3", uses=uses(("T", Q)))
     L.act("copy", "T")
-    L.expect("T", erased=True, linked=("prompt", "turn-id", "later-citation"), care=("setting", "next-prompt",
+    L.expect("T", erased=True, linked=("prompt", "turn-id", "later-citation"), adaptation=("setting", "next-prompt",
                                                                                      "quoted-later-citation"))
-    L.expect("Y", linked=("prompt", "turn-id"), truth=("display-witness",))
+    L.expect("Y", linked=("prompt", "turn-id"), constraint=("display-witness",))
     L.expect("X", linked=("prompt", "turn-id", "citation"))
 
 
@@ -964,8 +964,8 @@ def h34_import(L):
         L.witness("I", "X")
         L.place("I", "b1")
     L.exchange("J", "s1", path="import", display=False)
-    L.expect("X", truth=("witness",), care=("setting", "copy"))
-    L.expect("I", truth=("witness",), matched=True)
+    L.expect("X", constraint=("witness",), adaptation=("setting", "copy"))
+    L.expect("I", constraint=("witness",), matched=True)
     L.expect("J", grade="collapsed", matched=False)
 
 
@@ -973,8 +973,8 @@ def h35_quote_of_paste(L):
     L.setting()
     L.exchange("P", "s1", path="paste", display=False)
     L.exchange("X", "s2", uses=uses(("P", Q)))
-    L.expect("X", linked=("prompt", "turn-id", "citation"), truth=("display-witness", "quoted-citation"))
-    L.expect("P", linked=("later-citation",), truth=(), care=("quoted-later-citation",), grade="collapsed")
+    L.expect("X", linked=("prompt", "turn-id", "citation"), constraint=("display-witness", "quoted-citation"))
+    L.expect("P", linked=("later-citation",), constraint=(), adaptation=("quoted-later-citation",), grade="collapsed")
 
 
 def h37_later_witness(L):
@@ -999,7 +999,7 @@ def h38_closed_twice(L):
         L.prompt("Vp", "s1")
         L.next_prompt("T", "Vp")
         L.witness("T")
-    L.expect("T", truth=("display-witness",), care=("setting", "next-prompt"))
+    L.expect("T", constraint=("display-witness",), adaptation=("setting", "next-prompt"))
 
 
 def h39_paste_in_batch(L):
@@ -1024,8 +1024,8 @@ def h40_erased_then_pasted(L):
         L.turn("P", "s1", path="paste")
         L.witness("P", "X")
         L.place("P", "b1")
-    L.expect("P", truth=(), matched=True)
-    L.expect("X", erased=True, truth=("display-witness",))
+    L.expect("P", constraint=(), matched=True)
+    L.expect("X", erased=True, constraint=("display-witness",))
 
 
 def h41_erased_in_batch(L):
@@ -1072,7 +1072,7 @@ def h43_card_chat_off(L):
     L.setting(capture="off", applies="chat", session="c1")
     L.expect("K1", grade="collapsed", counts=(5, 0, 1, 0))
     L.setting(applies="chat", session="c1")
-    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), care=("setting",))
+    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), adaptation=("setting",))
 
 
 def h44_misnamed_links(L):
@@ -1090,7 +1090,7 @@ def h45_other_scope(L):
     L.setting(capture="off", scope="other")
     L.exchange("T", "s1")
     L.setting(capture="off", scope="other")
-    L.expect("T", care=("setting",))
+    L.expect("T", adaptation=("setting",))
 
 
 def h46_self_attach(L):
@@ -1098,13 +1098,13 @@ def h46_self_attach(L):
     L.exchange("A", "s1")
     L.exchange("B", "s2")
     L.act("attach", "A", "A")
-    L.expect("A", care=("setting", "attach"))
+    L.expect("A", adaptation=("setting", "attach"))
     L.propose("A", "B")
     L.expect("A", links=())
     L.expect_written()
     L.act("attach", "A", "B")
-    L.expect("A", links=("B",), care=("setting", "attach"))
-    L.expect("B", links=("A",), care=("setting", "attach"))
+    L.expect("A", links=("B",), adaptation=("setting", "attach"))
+    L.expect("B", links=("A",), adaptation=("setting", "attach"))
 
 
 def h47_demoted_twice(L):
@@ -1161,7 +1161,7 @@ def h49_note_linked_in_its_batch(L):
     pair = ",".join(L.label(x) for x in sorted((L.ids["N"], L.ids["U1"])))
     L.expect_written(("N", "written"), (pair, "confirmed"), ("U1", "promoted"), ("N", "promoted"))
     L.expect("N", counts=(4, 4, 3, 2), counted="established", capped="established", grade="established",
-             cap=False, links=("U1",), care=("setting", "attach"))
+             cap=False, links=("U1",), adaptation=("setting", "attach"))
     L.expect("U1", links=("N",), grade="established")
     own_batch_recount(L, "N", "U1", pair)
 
@@ -1183,8 +1183,8 @@ def h50_card_erased_before_chat(L):
     L.erase("K2")
     L.expect_written()
     L.setting(applies="chat", session="c1")
-    L.expect("K2", erased=True, grade="collapsed", counts=(5, 0, 1, 0), linked=(), care=())
-    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), care=("setting",))
+    L.expect("K2", erased=True, grade="collapsed", counts=(5, 0, 1, 0), linked=(), adaptation=())
+    L.expect("K1", grade="thin", counts=(5, 1, 1, 1), linked=("turn-id",), adaptation=("setting",))
     L.expect_written(("K1", "promoted"))
 
 
@@ -1197,8 +1197,8 @@ def h51_copied_both_sides_of_erasure(L):
     first = L.seq(L.act("copy", "T"))
     L.erase("T")
     L.act("copy", "T")
-    L.expect("T", erased=True, care=("setting", "next-prompt", "copy"))
-    require(L.view("T")["items"]["care"][-1] == ["copy", str(first)], f"{L.name}: the copy counts from {first}")
+    L.expect("T", erased=True, adaptation=("setting", "next-prompt", "copy"))
+    require(L.view("T")["items"]["adaptation"][-1] == ["copy", str(first)], f"{L.name}: the copy counts from {first}")
 
 
 def h52_also_of_a_linked_record(L):
@@ -1226,7 +1226,7 @@ def h53_erased_twice(L):
     L.later(days=1)
     L.act("copy", "T")
     L.erase("T")
-    L.expect("T", erased=True, care=("setting", "next-prompt"))
+    L.expect("T", erased=True, adaptation=("setting", "next-prompt"))
     L.expect_written()
 
 

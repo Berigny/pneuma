@@ -27,8 +27,8 @@ fn the_record() -> Record {
     Record {
         place: Place::parse("b26-s26").unwrap(),
         citations: 16,
-        truth: true,
-        care: true,
+        constraint: true,
+        adaptation: true,
         also: vec![],
     }
 }

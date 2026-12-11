@@ -402,7 +402,7 @@ fn outcome_of(r: &Run, rule: &str, head: &Atom) -> Value {
 }
 
 /// The items the held conclusions give each record (contract, section
-/// 4.3), as (link, truth, care).
+/// 4.3), as (link, constraint, adaptation).
 fn items_of(held: &BTreeSet<Atom>) -> BTreeMap<String, [u64; 3]> {
     let mut items: BTreeMap<String, [u64; 3]> = BTreeMap::new();
     for a in held {
@@ -412,7 +412,7 @@ fn items_of(held: &BTreeSet<Atom>) -> BTreeMap<String, [u64; 3]> {
         let gained = match a.predicate() {
             "citation" => [1, u64::from(quote), 0],
             "later_citation" => [1, 0, u64::from(quote)],
-            "quote_truth" | "witness" => [0, 1, 0],
+            "quote_constraint" | "witness" => [0, 1, 0],
             p => panic!("{p} gives no item"),
         };
         let entry = items.entry(to).or_default();
@@ -462,12 +462,12 @@ fn each_evidence_decision_is_read_from_the_run() {
             ];
             if how == "quote" {
                 conclusions.push((
-                    "quote_truth",
-                    "quote-adds-truth".to_string(),
-                    atom_of(&["quote_truth", y, x]),
+                    "quote_constraint",
+                    "quote-adds-constraint".to_string(),
+                    atom_of(&["quote_constraint", y, x]),
                 ));
             } else {
-                assert!(u.get("quote_truth").is_none(), "{at}: {x} {y}");
+                assert!(u.get("quote_constraint").is_none(), "{at}: {x} {y}");
             }
             for (key, rule, head) in conclusions {
                 let o = outcome_of(&r, &rule, &head);
@@ -498,11 +498,11 @@ fn each_evidence_decision_is_read_from_the_run() {
             assert_eq!(o, w["witness"], "{at}: {head}");
         }
         // The items are those the held atoms give, one name per item:
-        // links, then truth items, then care.
+        // links, then constraint items, then adaptation.
         let items: Vec<Value> = items_of(&r.held())
             .into_iter()
             .map(|(rec, counts)| {
-                let gains: Vec<&str> = ["link", "truth", "care"]
+                let gains: Vec<&str> = ["link", "constraint", "adaptation"]
                     .into_iter()
                     .zip(counts)
                     .flat_map(|(item, n)| std::iter::repeat_n(item, usize::try_from(n).unwrap()))

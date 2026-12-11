@@ -14,11 +14,11 @@ use crate::evidence::{KINDS, MODEL_KINDS};
 use crate::read::{entry, member, pointer, tainted, Reader, MAX_COUNT};
 
 /// A record's counts as of the run's seq (section 5.1): the three factors
-/// besides care, then care by the act or fact that gives it.
+/// besides adaptation, then adaptation by the act or fact that gives it.
 pub const COUNTS: [&str; 9] = [
     "intact",
     "linked",
-    "truth",
+    "constraint",
     "setting",
     "next-prompt",
     "copy",
@@ -27,7 +27,7 @@ pub const COUNTS: [&str; 9] = [
     "quoted-later-citation",
 ];
 
-/// The care a maker's standing counts: the person's own copies and
+/// The adaptation a maker's standing counts: the person's own copies and
 /// attaches (design 5; reading 29).
 pub const OWN_CARE: [&str; 2] = ["copy", "attach"];
 
@@ -47,16 +47,16 @@ pub fn thin_fact(g: &Graded) -> bool {
     g.capped == Grade::Thin
 }
 
-/// The counted grade of counts whose care is the sum of the members
+/// The counted grade of counts whose adaptation is the sum of the members
 /// named.
-fn grade_of(counts: &[u32; 9], care: &[&str]) -> Grade {
+fn grade_of(counts: &[u32; 9], adaptation: &[&str]) -> Grade {
     let named = |name: &str| COUNTS.iter().position(|c| *c == name).map(|i| counts[i]);
-    let care: u64 = care.iter().filter_map(|c| named(c)).map(u64::from).sum();
+    let adaptation: u64 = adaptation.iter().filter_map(|c| named(c)).map(u64::from).sum();
     counted_grade(&levels(&Counts {
         intact: counts[0],
         linked: counts[1],
-        truth: counts[2],
-        care: u32::try_from(care).unwrap_or(u32::MAX),
+        constraint: counts[2],
+        adaptation: u32::try_from(adaptation).unwrap_or(u32::MAX),
     }))
 }
 
@@ -116,7 +116,7 @@ impl StandingFacts {
         &self.atoms
     }
 
-    /// Each record's grade counted and capped, every care member counted,
+    /// Each record's grade counted and capped, every adaptation member counted,
     /// with no demotion or mark: what [`thin_fact`] reads.
     pub fn graded(&self) -> BTreeMap<String, Graded> {
         let mut out = BTreeMap::new();
@@ -213,7 +213,7 @@ fn read_counts(r: &mut Reader, v: &Value, at: &str) -> Option<[u32; 9]> {
     if !whole {
         return None;
     }
-    // The care count is one count (grades contract, section 1.2).
+    // The adaptation count is one count (grades contract, section 1.2).
     if out[3..].iter().map(|n| u64::from(*n)).sum::<u64>() > MAX_COUNT {
         r.bad(BuildError::BadInput, at);
         return None;

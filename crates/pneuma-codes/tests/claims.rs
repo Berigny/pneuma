@@ -15,8 +15,8 @@ fn lattice_code(place: &str, citations: u32) -> Code {
     let record = Record {
         place: Place::parse(place).unwrap(),
         citations,
-        truth: true,
-        care: true,
+        constraint: true,
+        adaptation: true,
         also: vec![],
     };
     record
@@ -111,19 +111,19 @@ fn t8_the_design_numbers_recomputed() {
     assert_eq!(format!("{}..{}", PRIMES[0], PRIMES[269]), claimed(7));
     assert_eq!(format!("{}..{}", PRIMES[10], PRIMES[269]), claimed(8));
     let kind = Category::parse("b1-s1").unwrap();
-    assert_eq!(kind.prime(pneuma_lattice::Position::TRUTH), 31);
+    assert_eq!(kind.prime(pneuma_lattice::Position::CONSTRAINT), 31);
 
     // 18,278 valid paths.
     assert_eq!(26 + 26 * 26 + 26 * 26 * 26, 18_278);
     assert_eq!(claimed(9), "18278");
 
     // Stopped codes are 5 or 10.
-    let stopped = |truth, care| {
+    let stopped = |constraint, adaptation| {
         let r = Record {
             place: Place::parse("b12-s3").unwrap(),
             citations: 4,
-            truth,
-            care,
+            constraint,
+            adaptation,
             also: vec![],
         };
         r.codes(common::dictionaries()).unwrap()[0]

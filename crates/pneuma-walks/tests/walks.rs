@@ -29,8 +29,8 @@ struct Case {
     name: String,
     rules: Vec<String>,
     open: Open,
-    truth: bool,
-    care: bool,
+    constraint: bool,
+    adaptation: bool,
     steps: Option<Vec<String>>,
     primes: Option<Vec<u64>>,
     expect: Value,
@@ -53,8 +53,8 @@ fn cases() -> Vec<Case> {
                     .map(|a| a.as_str().unwrap()),
             )
             .expect("open set"),
-            truth: c["truth"].as_bool().unwrap(),
-            care: c["care"].as_bool().unwrap(),
+            constraint: c["constraint"].as_bool().unwrap(),
+            adaptation: c["adaptation"].as_bool().unwrap(),
             steps: c
                 .get("steps")
                 .map(|s| serde_json::from_value(s.clone()).unwrap()),
@@ -90,7 +90,7 @@ fn t9_every_vector_gives_its_verdict() {
     let mut checked_primes = 0;
     for case in &cases {
         if let Some(steps) = &case.steps {
-            let got = check_walk(steps, &case.open, case.truth, case.care);
+            let got = check_walk(steps, &case.open, case.constraint, case.adaptation);
             assert_eq!(json(got), case.expect, "{} (steps)", case.name);
         }
         if let Some(primes) = &case.primes {
@@ -112,7 +112,7 @@ fn t9_every_vector_gives_its_verdict() {
                     .collect();
                 assert_eq!(&from_steps, primes, "{}", case.name);
             }
-            let got = check_prime_walk(primes, &case.open, case.truth, case.care);
+            let got = check_prime_walk(primes, &case.open, case.constraint, case.adaptation);
             assert_eq!(json(got), case.expect, "{} (primes)", case.name);
             checked_primes += 1;
         }
@@ -174,8 +174,8 @@ fn rules_and_reasons_display_as_their_codes() {
     let mut refused = 0;
     for case in &cases() {
         let verdict = match (&case.steps, &case.primes) {
-            (Some(steps), _) => check_walk(steps, &case.open, case.truth, case.care),
-            (None, Some(primes)) => check_prime_walk(primes, &case.open, case.truth, case.care),
+            (Some(steps), _) => check_walk(steps, &case.open, case.constraint, case.adaptation),
+            (None, Some(primes)) => check_prime_walk(primes, &case.open, case.constraint, case.adaptation),
             (None, None) => panic!("{}: no walk", case.name),
         };
         if let Verdict::Refused { rule, reason, .. } = verdict {
@@ -211,7 +211,7 @@ fn every_rule_has_a_passing_and_a_refusing_case() {
             refuse: (&[5, 7], &[], true, true),
             refused_at: 1,
             refused_by: Rule::R1,
-            reason: Reason::RestNodeNotToTruth,
+            reason: Reason::RestNodeNotToConstraint,
         },
         RuleCase {
             rule: Rule::R2,
@@ -219,7 +219,7 @@ fn every_rule_has_a_passing_and_a_refusing_case() {
             refuse: (&[5, 2, 3], &[], true, false),
             refused_at: 2,
             refused_by: Rule::R2,
-            reason: Reason::CareUnearned,
+            reason: Reason::AdaptationUnearned,
         },
         RuleCase {
             rule: Rule::R3,
@@ -227,7 +227,7 @@ fn every_rule_has_a_passing_and_a_refusing_case() {
             refuse: (&[5, 2, 3, 11], &[], true, true),
             refused_at: 3,
             refused_by: Rule::R3,
-            reason: Reason::CareNotToOddNode,
+            reason: Reason::AdaptationNotToOddNode,
         },
         RuleCase {
             rule: Rule::R4,
@@ -309,13 +309,13 @@ fn every_rule_has_a_passing_and_a_refusing_case() {
         },
     ];
     for c in &table {
-        let (walk, open, truth, care) = c.pass;
+        let (walk, open, constraint, adaptation) = c.pass;
         let open = Open::parse(open).unwrap();
-        let v = check_prime_walk(walk, &open, truth, care);
+        let v = check_prime_walk(walk, &open, constraint, adaptation);
         assert!(!v.is_refused(), "{}: passing case refused: {v:?}", c.rule);
-        let (walk, open, truth, care) = c.refuse;
+        let (walk, open, constraint, adaptation) = c.refuse;
         let open = Open::parse(open).unwrap();
-        let v = check_prime_walk(walk, &open, truth, care);
+        let v = check_prime_walk(walk, &open, constraint, adaptation);
         assert_eq!(
             v,
             Verdict::Refused {
@@ -401,19 +401,19 @@ fn t10_every_derived_walk_is_lawful_and_stops_when_an_item_is_missing() {
         assert_eq!(
             check_steps(&derive_walk(place, 3, false, true), &open, false, true),
             Verdict::LawfulStopped {
-                missing: Half::Truth
+                missing: Half::Constraint
             }
         );
         assert_eq!(
             check_steps(&derive_walk(place, 3, false, false), &open, false, false),
             Verdict::LawfulStopped {
-                missing: Half::Truth
+                missing: Half::Constraint
             }
         );
         assert_eq!(
             check_steps(&derive_walk(place, 3, true, false), &open, true, false),
             Verdict::LawfulStopped {
-                missing: Half::Care
+                missing: Half::Adaptation
             }
         );
         for k in 0..=MAX_CITATIONS {
@@ -493,8 +493,8 @@ fn derived_walks_match_records_json() {
     let records = read_json("records.json");
     for r in records["records"].as_array().unwrap() {
         let rec = &r["record"];
-        let truth = rec["truth"].as_bool().unwrap();
-        let care = rec["care"].as_bool().unwrap();
+        let constraint = rec["constraint"].as_bool().unwrap();
+        let adaptation = rec["adaptation"].as_bool().unwrap();
         let k = rec["citations"].as_u64().unwrap() as u32;
         let mut places = vec![(
             "place".to_string(),
@@ -505,7 +505,7 @@ fn derived_walks_match_records_json() {
             places.push((format!("also-{a}"), a.to_string()));
         }
         for (name, address) in places {
-            let walk = derive_walk(Place::parse(&address).unwrap(), k, truth, care);
+            let walk = derive_walk(Place::parse(&address).unwrap(), k, constraint, adaptation);
             let texts: Vec<String> = walk.iter().map(|s| s.to_string()).collect();
             assert_eq!(
                 serde_json::json!(texts),
@@ -533,7 +533,7 @@ fn t11_every_prefix_of_a_lawful_vector_is_lawful() {
         }
         let steps = step_texts(&case);
         for n in 1..steps.len() {
-            let v = check_walk(&steps[..n], &case.open, case.truth, case.care);
+            let v = check_walk(&steps[..n], &case.open, case.constraint, case.adaptation);
             assert!(
                 !v.is_refused(),
                 "{}: prefix of {n} refused: {v:?}",
@@ -594,7 +594,7 @@ fn t13_removing_any_one_check_fails_a_vector() {
             .iter()
             .filter(|c| {
                 let steps = step_texts(c);
-                json(check_walk_without(&steps, &c.open, c.truth, c.care, check)) != c.expect
+                json(check_walk_without(&steps, &c.open, c.constraint, c.adaptation, check)) != c.expect
             })
             .count();
         report.push((check, failing));
@@ -607,7 +607,7 @@ fn t13_removing_any_one_check_fails_a_vector() {
     // With nothing removed, every vector passes.
     for c in &cases {
         assert_eq!(
-            json(check_walk(&step_texts(c), &c.open, c.truth, c.care)),
+            json(check_walk(&step_texts(c), &c.open, c.constraint, c.adaptation)),
             c.expect,
             "{}",
             c.name

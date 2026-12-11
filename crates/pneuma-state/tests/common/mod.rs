@@ -167,18 +167,18 @@ pub fn view_json(v: &RecordView) -> Value {
         "counts": {
             "intact": decimal(v.counts.intact),
             "linked": decimal(v.counts.linked),
-            "truth": decimal(v.counts.truth),
-            "care": decimal(v.counts.care),
+            "constraint": decimal(v.counts.constraint),
+            "adaptation": decimal(v.counts.adaptation),
         },
         "items": {
             "linked": names(Factor::Linked),
-            "truth": names(Factor::Truth),
-            "care": names(Factor::Care),
+            "constraint": names(Factor::Constraint),
+            "adaptation": names(Factor::Adaptation),
         },
         "levels": [
             decimal(l.intact.value()),
             decimal(l.linked.value()),
-            decimal(l.truth_and_care.value()),
+            decimal(l.constraint_and_adaptation.value()),
         ],
         "score": decimal(v.score),
         "counted": v.graded.counted.name(),

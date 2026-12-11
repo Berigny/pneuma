@@ -100,18 +100,18 @@ Each item has a name, a factor, and the seq of the fact that gives it. A view li
 | `citation` | linked | use the evidence set admits | the run holds `citation(reply, record, how)` for the record as reply |
 | `later-citation` | linked | citing session | the run holds `later_citation(record, reply, how)` |
 | `link` | linked | pair | the pair's latest link event is `confirmed` (4.4) |
-| `display-witness` | truth | turn | a witness event names the turn as its own copy (reading 7) |
-| `witness` | truth | capture path | the run holds `witness(reply, copy)` for the record as reply |
-| `quoted-citation` | truth | use the evidence set admits | a held `citation` by quote |
-| `quote-truth` | truth | citing session | the run holds `quote_truth(record, reply)` |
-| `setting` | care | record | the scope's latest project setting before the record has capture on; for a card, a chat setting with capture on names its session; a paste or import has none (reading 12) |
-| `next-prompt` | care | record | a next-prompt event names the record, and its prompt's origin is `person`; one at most |
-| `copy` | care | record per UTC day | the person's `copy` act names the record, or a paste or import of it is in its copy group (reading 11) |
-| `open` | care | record per UTC day | a `reuse` act names it, on a day with no `attach` of it (reading 14) |
-| `attach` | care | record per UTC day | an `attach` act names it |
-| `quoted-later-citation` | care | citing session | a held `later_citation` by quote |
+| `display-witness` | constraint | turn | a witness event names the turn as its own copy (reading 7) |
+| `witness` | constraint | capture path | the run holds `witness(reply, copy)` for the record as reply |
+| `quoted-citation` | constraint | use the evidence set admits | a held `citation` by quote |
+| `quote-constraint` | constraint | citing session | the run holds `quote_constraint(record, reply)` |
+| `setting` | adaptation | record | the scope's latest project setting before the record has capture on; for a card, a chat setting with capture on names its session; a paste or import has none (reading 12) |
+| `next-prompt` | adaptation | record | a next-prompt event names the record, and its prompt's origin is `person`; one at most |
+| `copy` | adaptation | record per UTC day | the person's `copy` act names the record, or a paste or import of it is in its copy group (reading 11) |
+| `open` | adaptation | record per UTC day | a `reuse` act names it, on a day with no `attach` of it (reading 14) |
+| `attach` | adaptation | record per UTC day | an `attach` act names it |
+| `quoted-later-citation` | adaptation | citing session | a held `later_citation` by quote |
 
-A UTC day is the profile's `day_of`, 86,400 seconds, the evidence set's `day_secs`, which `pneuma-decide`'s `load` and the reference's `Shipped` refuse to read as any other ([decide.md](decide.md), reading 69). The four counts are intact and the number of items of each factor; `care` is the sum of the six care items, and the standing batch reads them one by one as [decide.md](decide.md)'s `COUNTS` (section 6). Levels, the counted grade and the score are [grades.md](grades.md)'s.
+A UTC day is the profile's `day_of`, 86,400 seconds, the evidence set's `day_secs`, which `pneuma-decide`'s `load` and the reference's `Shipped` refuse to read as any other ([decide.md](decide.md), reading 69). The four counts are intact and the number of items of each factor; `adaptation` is the sum of the six adaptation items, and the standing batch reads them one by one as [decide.md](decide.md)'s `COUNTS` (section 6). Levels, the counted grade and the score are [grades.md](grades.md)'s.
 
 **An erased record** (question 4's default, reading 30): items counted while it was logged stay counted; after its erasure's seq, no item of its own is counted, no use of it and no copy of it enters an evidence batch, and a link event naming it counts for neither record.
 
@@ -144,7 +144,7 @@ A model's record is capped while no item of it comes from a fact after its write
 
 ### 5.1 The view
 
-`record(id)` gives `{record, kind, seq, written, counts, items, levels, score, counted, capped, grade, standing, history, ticks, state, place, claims, links, tainted, matched, erased}`: the counts (intact, linked, truth, care) and items of section 4, each item `[name, seq]`, the seq of the fact it counts from, which decides whether it stays once its record is erased (reading 30); the levels, score and the three grades of [grades.md](grades.md) (`final_grade` of the counted grade with `{cap, demoted, disputed}`); `standing`, those three flags; `history`, the grade history's spans as `[age, grade]`; `ticks` and `state`, the fade ticks and recall state as of the head's period under the decay set's windows; `place`, `{place, also, source}` or null, and `claims`, each place claim's state (5.3); `links`, the other record of each pair in force; `tainted`, its session has a taint event before it; `matched`, for a paste or import, whether its copy group holds a turn the app captured, else null; `erased`.
+`record(id)` gives `{record, kind, seq, written, counts, items, levels, score, counted, capped, grade, standing, history, ticks, state, place, claims, links, tainted, matched, erased}`: the counts (intact, linked, constraint, adaptation) and items of section 4, each item `[name, seq]`, the seq of the fact it counts from, which decides whether it stays once its record is erased (reading 30); the levels, score and the three grades of [grades.md](grades.md) (`final_grade` of the counted grade with `{cap, demoted, disputed}`); `standing`, those three flags; `history`, the grade history's spans as `[age, grade]`; `ticks` and `state`, the fade ticks and recall state as of the head's period under the decay set's windows; `place`, `{place, also, source}` or null, and `claims`, each place claim's state (5.3); `links`, the other record of each pair in force; `tainted`, its session has a taint event before it; `matched`, for a paste or import, whether its copy group holds a turn the app captured, else null; `erased`.
 
 ### 5.2 History, ticks and recall state
 
@@ -204,7 +204,7 @@ Each case's `input` is `{log}`. Its `expect` is `{steps, final}`: one step per s
 
 ### 8.2 Invariants
 
-At every seq of every log the generator checks that each view's linked, truth and care counts are its items, its levels are [grades.md](grades.md)'s of its counts, its three grades are `final_grade`'s of its counted grade and standing, its score is its levels', and its history starts at age 0; and that every due event passes the profile check and reads at the head and its period.
+At every seq of every log the generator checks that each view's linked, constraint and adaptation counts are its items, its levels are [grades.md](grades.md)'s of its counts, its three grades are `final_grade`'s of its counted grade and standing, its score is its levels', and its history starts at age 0; and that every due event passes the profile check and reads at the head and its period.
 
 ### 8.3 Scripted sessions
 
@@ -236,16 +236,16 @@ No random log is folded again; their grades are under reading 6. The crate folds
 | `linked: citation` | `H2-design-example` |
 | `linked: later-citation` | `H2-design-example` |
 | `linked: link` | `H25-link-moved` |
-| `truth: display-witness` | `H1-spine` |
-| `truth: witness` | `H5-paste-then-capture` |
-| `truth: quoted-citation` | `H2-design-example` |
-| `truth: quote-truth` | `H2-design-example` |
-| `care: setting` | `H1-spine` |
-| `care: next-prompt` | `H1-spine` |
-| `care: copy` | `H5-paste-then-capture` |
-| `care: open` | `H31-lift-back` |
-| `care: attach` | `H27-joint-use` |
-| `care: quoted-later-citation` | `H2-design-example` |
+| `constraint: display-witness` | `H1-spine` |
+| `constraint: witness` | `H5-paste-then-capture` |
+| `constraint: quoted-citation` | `H2-design-example` |
+| `constraint: quote-constraint` | `H2-design-example` |
+| `adaptation: setting` | `H1-spine` |
+| `adaptation: next-prompt` | `H1-spine` |
+| `adaptation: copy` | `H5-paste-then-capture` |
+| `adaptation: open` | `H31-lift-back` |
+| `adaptation: attach` | `H27-joint-use` |
+| `adaptation: quoted-later-citation` | `H2-design-example` |
 
 ## 11. The crate
 
@@ -263,13 +263,13 @@ Each `apply` derives every view from the items alone, as the reference does (sec
 
 `due_events(now)` lists the events due as section 7 says, each a `Record` the service writes, read at the head: the lineage event's stamp names the standing run's conclusion `demoted` or `disputed` of the record with the rules the run held it by; a link event's because maps the rules that decided it by reading 62's names; one links run, through `Shipped::link_facts` and `links`, decides the pairs. `now` other than the head's period, or an empty fold, is `bad-period`.
 
-`Counted::ALL` is section 4.2's Items table in its order, each with its name and factor; `Counted::CARE` the six care items, in the order of `pneuma-decide`'s `COUNTS` after intact, linked and truth.
+`Counted::ALL` is section 4.2's Items table in its order, each with its name and factor; `Counted::CARE` the six adaptation items, in the order of `pneuma-decide`'s `COUNTS` after intact, linked and constraint.
 
 ### 11.3 Tests
 
 - **T13.** `vectors.rs`: every scripted session and random log folds item by item, each item's id its record's `seal` (T1); at every seq the views that changed and the states that changed, written as the vectors write them, equal the step's (T4, T6, T8), and the ids of the events due equal its `due`, each event sealing, so passing the profile check, and its stamp reading at the head and its period (T10); at the last seq every view and state equals the case's `final`, nothing is due (T11 at the end), and `as_of` the last seq gives the same (T2).
 - **T14.** `vectors.rs`: each Q case's last item is refused with its code at its seq, and the views, states and due events after it are those of the log without it, the grades and moves kept for later seqs included (T3); Q6's call and one on an empty fold are `bad-period`; `as_of` stops at its seq.
-- **T15.** `contract.rs`: `StateError::ALL` is section 3.2's table; `Counted::ALL` is section 4.2's, each with its factor, and its care items are `COUNTS`'; and each row of section 10's table, its case folded through `State::without`, changes that case's final views while the whole fold keeps them, and no view counts the item left out.
+- **T15.** `contract.rs`: `StateError::ALL` is section 3.2's table; `Counted::ALL` is section 4.2's, each with its factor, and its adaptation items are `COUNTS`'; and each row of section 10's table, its case folded through `State::without`, changes that case's final views while the whole fold keeps them, and no view counts the item left out.
 - **T16.** Unit tests, for what no vector log reaches: section 3.1's table field by field against `log.rs`'s, whose rows name the contract's kinds and members; a time whose nanoseconds pass a second read as the instant it adds up to; an item taken out again leaves the write batches as they were; a copy group past 128 cut as reading 32 says, and refused past it with its own turns; every lineage event name against the reference's `_lineage_name` over each pair of grades and flags; and the pairs one links run decides, moved after their event or proposed, with the quotes and verified uses its batch lists.
 
 ## 12. Replay and properties
@@ -322,17 +322,17 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Case | Log | Asserted |
 |---|---|---|
 | H1 | Foundation 6.1's spine: A, B with "also" `b6`, C in one session, each closing the one before | A Thin 24 then 60; B Established 120; C Thin 48; events `written`, `written`, then `promoted` and `written` |
-| H2 | Design 5's example: an uncited turn U, then its next prompt, then three quoting turns of three sessions | U Thin 48, Established 120, Durable 336 with six links, four truth and five care items; a quoting turn's citation and quoted citation |
+| H2 | Design 5's example: an uncited turn U, then its next prompt, then three quoting turns of three sessions | U Thin 48, Established 120, Durable 336 with six links, four constraint and five adaptation items; a quoting turn's citation and quoted citation |
 | H3 | A session's first turn, its next prompt, three quoting turns | Thin 60, then Established 192 |
 | H4 | The next prompt in the turn's own batch | written Established 120 at once |
-| H5 | A paste, later a hook capture of it with the witness | the paste Collapsed and unmatched, then matched with one truth item; the capture's witness and copy |
-| H6 | A capture, a paste matched in its batch, a second paste a day later | the second's witness to the reply refused as a repeat path; the reply's copy care on two days |
+| H5 | A paste, later a hook capture of it with the witness | the paste Collapsed and unmatched, then matched with one constraint item; the capture's witness and copy |
+| H6 | A capture, a paste matched in its batch, a second paste a day later | the second's witness to the reply refused as a repeat path; the reply's copy adaptation on two days |
 | H7 | Two hook Stops of one reply, then a turn reusing its turn id with another prompt | the sibling's witness refused as same path; both keep the turn id; the third takes it from all |
 | H8 | Capture cards before and after the chat's setting | Collapsed, then Thin once the session resolves; a second card's previous turn; its witness arriving later |
-| H9 | An automated next prompt | no care from it |
+| H9 | An automated next prompt | no adaptation from it |
 | H10 | A reply of a session tainted by a web fetch quotes U | neither gains anything: the reply's own citation is refused with U's items |
 | H11 | A `received` taint, and an untainted session's quote | only the untainted quote counts for U |
-| H12 | A quote, a verified id and an unverified id of U | link and truth from the quote; a link from the verified id; nothing from the unverified one |
+| H12 | A quote, a verified id and an unverified id of U | link and constraint from the quote; a link from the verified id; nothing from the unverified one |
 | H13 | Two replies of one session quote U | U's later citation counted once |
 | H14 | A note with three quoting citations, later the person's copy | counted Established, capped Thin; the copy lifts the cap: `promoted` |
 | H15 | A supersession of an Established turn, later the person's copy | `not-established`, then `stands`; the target Disputed; `demoted` and `promoted` |
@@ -347,17 +347,17 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | H24 | The default's "also" `b6`, then the person's "also" act `b2` | "also" `b2` |
 | H25 | A verified quote, a proposal, then a move | confirmed `verified-quote`; confirmed again after the move |
 | H26 | A link an earlier pass confirmed with no fact the log keeps, then a move | retired; A falls to Thin: `demoted` |
-| H27 | The person attaches A with B, then a proposal | attach care to both; confirmed `joint-use` |
+| H27 | The person attaches A with B, then a proposal | attach adaptation to both; confirmed `joint-use` |
 | H28 | An Established turn, idle passes seven periods apart | `fade-tick` at 7 and 14, `faded` at 21, nothing at 28 |
 | H29 | A Thin turn, idle passes one period apart | `rolled-off` once |
 | H30 | A Disputed turn, idle passes one period apart | in at age 1, `expired` at 2 |
 | H31 | A Thin turn rolled off, then opened a day later | Established, back in recall: `promoted` |
 | H32 | An Established turn at age 2, then a supersession that stands | `demoted` and `expired` in one call |
 | H33 | An erasure | erased; grade unchanged; no event |
-| H34 | A transcript capture, an import matched to it, an unmatched import | witness both ways and copy care; the unmatched import Collapsed |
-| H35 | A quote of an unmatched paste | the reply's citation and quoted citation; the paste's later citation and care, no truth |
+| H34 | A transcript capture, an import matched to it, an unmatched import | witness both ways and copy adaptation; the unmatched import Collapsed |
+| H35 | A quote of an unmatched paste | the reply's citation and quoted citation; the paste's later citation and adaptation, no constraint |
 | H36 | A turn quoted, erased, then quoted and copied | the first quote's items stay; the later quote and copy count nothing |
-| H37 | A paste P and a capture Y, later a turn D whose witnesses join it to both | Y's batch decides the group it had as of its last seq: no copy; D's witness; Y's copy care from P; P matched |
+| H37 | A paste P and a capture Y, later a turn D whose witnesses join it to both | Y's batch decides the group it had as of its last seq: no copy; D's witness; Y's copy adaptation from P; P matched |
 | H38 | A turn closed by two next prompts, with two display witnesses | one `next-prompt` and one `display-witness` |
 | H39 | A capture and a paste of it in one batch | one copy group of the batch's two turns: the capture's witness and copy, the paste's witness |
 | H40 | A capture erased, then a paste of it | the paste's group without the erased capture decides no copy; the paste still matched |
@@ -366,12 +366,12 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | H43 | A card, its chat's setting with capture off, then on | the card's session resolves only at the setting with capture on |
 | H44 | A turn whose `prompt` names a turn and `previous` a prompt, with every label but `turn-id` | no `prompt`, `previous-turn` or `turn-id`; intact 5 |
 | H45 | Another project's settings with capture off, before and after a turn | the turn's own project's setting counts |
-| H46 | The person attaches A with A itself, then a proposal of A and B, then attaches A with B | attach care to A; the first attach is no joint use, so the proposal stays proposed and nothing is due; then confirmed `joint-use` |
+| H46 | The person attaches A with A itself, then a proposal of A and B, then attaches A with B | attach adaptation to A; the first attach is no joint use, so the proposal stays proposed and nothing is due; then confirmed `joint-use` |
 | H47 | H32's demotion out of recall, the supersession retracted and another standing within the period, then an idle pass a period on | `demoted` and `expired`; `restored`; `demoted` alone, the period's age event logged already; `expired` in the next period |
 | H48 | A contradiction marks a Thin turn Disputed; then one quoting turn alone makes it Established | `marked-disputed`; with only its counts changed in the standing batch, `restored` |
 | H49 | A note with three quoting citations, and in its own write batch the person's attach of it with U1 and a proposal of the pair | counted Established, capped Thin; the pair confirmed `joint-use`, logged after the batch, lifts the cap: `written`, `confirmed`, U1's `promoted` and N's `promoted` in one list; with N's `written` logged in its write batch before the proposal, as the writer never logs it, the list due at the proposal still holds N's `promoted`, and once it is written nothing is due |
 | H50 | Two cards in chat `c1`, the second naming the first as its previous turn; the second erased; then `c1`'s chat setting | nothing due at the erasure; the erased card gains no `previous-turn`, `turn-id` or `setting`, counting from the setting's seq after its erasure, so it stays Collapsed (5, 0, 1, 0) and nothing is due for it; the first card gains `turn-id` and `setting` and is `promoted` |
-| H51 | Turns T and U; the person copies T, T is erased, and the person copies T again the same UTC day | T keeps care `copy`, at the first copy's seq, before the erasure (design 5's first seq of each day; reading 30) |
+| H51 | Turns T and U; the person copies T, T is erased, and the person copies T again the same UTC day | T keeps adaptation `copy`, at the first copy's seq, before the erasure (design 5's first seq of each day; reading 30) |
 | H52 | H25's confirmed pair, then the person's "also" `b2` on U, its place `b1` unchanged | U's link stays and nothing is due: an "also" change is no move (reading 20) |
 | H53 | Turns T and U; T erased; a day later the person copies T, and T is erased again | the copy never counts: erasure counts from T's first erasure; nothing is due |
 | R1 | Seeded random log 1 (8.4) | the invariants of 8.2 at every seq |
@@ -567,14 +567,14 @@ The fixes after F3's milestone review of decide and state ran `cargo mutants --w
 4. **Graded records.** Reading: turns and the three kinds a model writes carry grades; a prompt is linked through its turn.
 5. **Intact.** Design 5's four checks are the verifier's (F5): the fold reads a log CER and the profile check accepted, so it counts them passed. The provenance item needs all five labels; the capture path item is a turn's `path`. A model's record has neither, so it is intact 4, level 2, and "reaches established at most", as design 5 says.
 6. **A model's session is its agent.** [decide.md](decide.md)'s open question asks where a model's claim and record carry their session. Reading: the agent's id is `agent:<session key>`, the session the model writes in, as the profile's example has it, so the fold reads a model's session from its actor with no new profile member; F8.3's capture writes the id so.
-7. **The display witness.** Design 6 stores the display text "only as the witness": no record of its own. Reading: a witness event whose `copy` is its own subject is the display witness, one truth item for the display hook's path, counted by plain code once; the evidence set decides copies between two records, and its `copy-witnesses` would hold for this one, whose paths always differ.
+7. **The display witness.** Design 6 stores the display text "only as the witness": no record of its own. Reading: a witness event whose `copy` is its own subject is the display witness, one constraint item for the display hook's path, counted by plain code once; the evidence set decides copies between two records, and its `copy-witnesses` would hold for this one, whose paths always differ.
 8. **Uses from check events.** Reading: a `quote-match` or `id-match` check names the reply as subject and the used record in `record`, in the reply's write batch; a `verified` check names the used record as subject in the same batch, one verify result per record per batch ([decide.md](decide.md), reading 24).
 9. **One evidence batch per write batch.** Reading: each write batch with a graded record of its own and a use or a copy is one batch, read at its last seq as of the head, with the copy groups of the witness events up to then and the later citations earlier batches admitted. Once the batch is whole its decision is fixed, so a later witness or erasure never changes it.
 10. **Where a witness is decided.** Design 6 writes the witness in the capture's batch. Reading: a witness event joins a turn of its own batch; one joining two turns of earlier batches would be decided by no batch, so the fold refuses it (`outside-batch`), as it refuses a use outside its reply's batch.
-11. **A copy's care.** [reason.md](reason.md), reading 58 leaves the care half of a paste to plain code. Reading: each paste or import in a record's copy group is the person's copy of it, on the paste's UTC day, so a capture gains care from its pastes and each paste from the others; the app's own captures are not copies.
-12. **The setting.** Reading: the scope's latest project setting before the record, if capture is on, is care for a capture or a model's record; a card's is the chat setting naming its session; a paste or import, the person's own copy, has none.
+11. **A copy's adaptation.** [reason.md](reason.md), reading 58 leaves the adaptation half of a paste to plain code. Reading: each paste or import in a record's copy group is the person's copy of it, on the paste's UTC day, so a capture gains adaptation from its pastes and each paste from the others; the app's own captures are not copies.
+12. **The setting.** Reading: the scope's latest project setting before the record, if capture is on, is adaptation for a capture or a model's record; a card's is the chat setting naming its session; a paste or import, the person's own copy, has none.
 13. **The next prompt.** Reading: one item at most, from a next-prompt event whose prompt's `origin` is `person`.
-14. **Opening and attaching.** [decide.md](decide.md), reading 30 splits reuse into opening and attaching. Reading: a reuse act counts as `open` on a day with no attach of the record, so one day's open and attach are one reuse; an act's `with` names records acted on together, each gaining the care, and an attach naming two records or more is a joint use. An act names each record once, its subject and `with` together: an attach whose `with` names its own subject, which the profile allows, attaches that record alone and is no joint use, since the links set's builder refuses a joint use that names a record twice ([decide.md](decide.md), reading 59), and every links run of the log would refuse with it (H46).
+14. **Opening and attaching.** [decide.md](decide.md), reading 30 splits reuse into opening and attaching. Reading: a reuse act counts as `open` on a day with no attach of the record, so one day's open and attach are one reuse; an act's `with` names records acted on together, each gaining the adaptation, and an attach naming two records or more is a joint use. An act names each record once, its subject and `with` together: an attach whose `with` names its own subject, which the profile allows, attaches that record alone and is no joint use, since the links set's builder refuses a joint use that names a record twice ([decide.md](decide.md), reading 59), and every links run of the log would refuse with it (H46).
 15. **A card's session resolves** when the log holds a chat setting with capture on naming it, at any seq up to the head; its previous turn, turn id and setting count from the later of the card's seq and that setting's, so a card erased before the setting gains none of them (H50).
 16. **A unique turn id.** Siblings are versions of one reply: one client, session and turn, one prompt. Reading: a turn id is unique while no turn with its client, session and turn names another prompt; a later such turn takes the item from all of them.
 17. **Links in force.** Reading: a pair's latest link event, whatever wrote it, is its state; `confirmed` gives each record one link item.

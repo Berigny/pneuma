@@ -521,17 +521,17 @@ mod tests {
     #[test]
     fn a_difference_names_the_first_member_by_its_path() {
         let a = Data::map([
-            ("counts", Data::map([("care", Data::text("1"))])),
+            ("counts", Data::map([("adaptation", Data::text("1"))])),
             ("grade", Data::text("thin")),
         ]);
         let b = Data::map([
-            ("counts", Data::map([("care", Data::text("2"))])),
+            ("counts", Data::map([("adaptation", Data::text("2"))])),
             ("grade", Data::text("established")),
         ]);
         assert_eq!(data_difference(&a, &a, "inline"), None);
         assert_eq!(
             data_difference(&a, &b, "inline").as_deref(),
-            Some("inline.counts.care")
+            Some("inline.counts.adaptation")
         );
         let c = Data::map([("grade", Data::text("thin"))]);
         assert_eq!(

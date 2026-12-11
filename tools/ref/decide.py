@@ -604,7 +604,7 @@ RECEIVED = "received"
 OUTCOMES = ("admitted", "outranked", "refused", "not-verified")
 # The conclusions a use or a copy can give, with the rule that concludes
 # each and its head, and the items each gives (section 4.3).
-ITEMS = ("link", "truth", "care")
+ITEMS = ("link", "constraint", "adaptation")
 
 
 def _evidence_set():
@@ -907,11 +907,11 @@ def _outcome(r, rule, head):
 
 def items_of(held):
     """The items the held conclusions give each record (section 4.3): a
-    citation a link item to its reply, with a truth item when it quotes; a
-    later citation a link item to the used record, with a care item when it
-    quotes; a quote's truth a truth item to the used record; a witness a
-    truth item to the reply it copies. Each record's are a list of names,
-    one per item, its links first, then its truth items, then its care."""
+    citation a link item to its reply, with a constraint item when it quotes; a
+    later citation a link item to the used record, with an adaptation item when it
+    quotes; a quote's constraint a constraint item to the used record; a witness a
+    constraint item to the reply it copies. Each record's are a list of names,
+    one per item, its links first, then its constraint items, then its adaptation."""
     counts = {}
 
     def add(rid, item):
@@ -921,20 +921,20 @@ def items_of(held):
         if a[0] == "citation":
             add(a[1], "link")
             if a[3] == "quote":
-                add(a[1], "truth")
+                add(a[1], "constraint")
         elif a[0] == "later_citation":
             add(a[1], "link")
             if a[3] == "quote":
-                add(a[1], "care")
-        elif a[0] in ("quote_truth", "witness"):
-            add(a[1], "truth")
+                add(a[1], "adaptation")
+        elif a[0] in ("quote_constraint", "witness"):
+            add(a[1], "constraint")
     return [{"record": rid, "gains": [k for k in ITEMS for _ in range(counts[rid][k])]} for rid in sorted(counts)]
 
 
 def evidence_decision(cs, batch, r):
     """What an evidence run decides (section 4.3): for each use, in log
     order of its reply, the outcome of its citation, its later citation
-    and, for a quote, its truth item; for each copy the run decides, the
+    and, for a quote, its constraint item; for each copy the run decides, the
     outcome of its witness; and the items each record gains."""
     records, own, uses, groups, _, _ = _read_evidence(batch, cs.rs)
     out = {"set": {"id": cs.id, "hash": cs.hash}, "uses": [], "copies": [], "items": items_of(r.held())}
@@ -943,7 +943,7 @@ def evidence_decision(cs, batch, r):
                "citation": _outcome(r, "cite-by-" + how, ("citation", x, y, how)),
                "later_citation": _outcome(r, "used-by-" + how, ("later_citation", y, x, how))}
         if how == "quote":
-            use["quote_truth"] = _outcome(r, "quote-adds-truth", ("quote_truth", y, x))
+            use["quote_constraint"] = _outcome(r, "quote-adds-constraint", ("quote_constraint", y, x))
         out["uses"].append(use)
     for w_r, w_w in _pairs(records, own, groups):
         out["copies"].append({"reply": w_r, "copy": w_w,
@@ -972,16 +972,16 @@ def decide_evidence(batch, cs=None, why_not=()):
 STANDING_BATCH = ("read_seq", "records", "contradictions", "retractions", "taints")
 STANDING_RECORD = ("id", "seq", "kind", "target", "session", "cap", "counts")
 # A record's counts as of the run's seq (section 5.1): the three factors
-# besides care, then care by the act or fact that gives it. Design 5's
+# besides adaptation, then adaptation by the act or fact that gives it. Design 5's
 # reuse is two acts here, opening and attaching, since the standing test
 # counts one and not the other (reading 30).
-COUNTS = ("intact", "linked", "truth", "setting", "next-prompt", "copy", "open", "attach",
+COUNTS = ("intact", "linked", "constraint", "setting", "next-prompt", "copy", "open", "attach",
           "quoted-later-citation")
-CARE = COUNTS[3:]
-# The care a maker's standing counts: the person's own acts on it, copying
+ADAPTATION = COUNTS[3:]
+# The adaptation a maker's standing counts: the person's own acts on it, copying
 # it and attaching it to a prompt (design 5). Every maker is model-written
 # (reading 29).
-OWN_CARE = ("copy", "attach")
+OWN_ADAPTATION = ("copy", "attach")
 # A supersession's or contradiction's state (section 5.4), in the order of
 # the contract's table.
 STANDINGS = ("stands", "refused", "not-established")
@@ -991,27 +991,27 @@ STANDINGS = ("stands", "refused", "not-established")
 READINGS = ("default", "lowest-level", "cap-wins")
 
 
-def _grade_of(counts, care):
-    """The counted grade of counts whose care is the sum of the care
+def _grade_of(counts, adaptation):
+    """The counted grade of counts whose adaptation is the sum of the adaptation
     members named."""
     return grades.counted_grade(grades.levels({"intact": counts["intact"], "linked": counts["linked"],
-                                               "truth": counts["truth"],
-                                               "care": sum(counts[k] for k in care)}))
+                                               "constraint": counts["constraint"],
+                                               "adaptation": sum(counts[k] for k in adaptation)}))
 
 
 def graded(rec):
-    """A record's counted grade, every care member counted, and its grade
+    """A record's counted grade, every adaptation member counted, and its grade
     after the model-written cap: (counted, capped)."""
-    counted = _grade_of(rec["counts"], CARE)
+    counted = _grade_of(rec["counts"], ADAPTATION)
     capped = grades.final_grade(counted, {"cap": rec["cap"], "demoted": False, "disputed": False})["capped"]
     return counted, capped
 
 
 def maker_grade(rec):
     """A maker's own count for its standing (section 5.2): its counted
-    grade with care from the person's copies and attaches alone, read from
+    grade with adaptation from the person's copies and attaches alone, read from
     the counts as of the run's seq, before any demotion."""
-    return _grade_of(rec["counts"], OWN_CARE)
+    return _grade_of(rec["counts"], OWN_ADAPTATION)
 
 
 def thin_fact(counted, capped, cap, reading="default"):
@@ -1093,8 +1093,8 @@ def _read_standing(batch):
             out[name] = decimal_of(problems, value[name], at + pointer(name), grades.MAX_COUNT)
         if len(out) != len(COUNTS) or None in out.values():
             return None
-        if sum(out[k] for k in CARE) > grades.MAX_COUNT:
-            # The care count is one count (grades.md, section 1.2).
+        if sum(out[k] for k in ADAPTATION) > grades.MAX_COUNT:
+            # The adaptation count is one count (grades.md, section 1.2).
             problems.append(("bad-input", at))
             return None
         return out

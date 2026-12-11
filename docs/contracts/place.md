@@ -101,7 +101,7 @@ A default place is a mode, a pair or a trio, never a kind (reading 13; P9). Its 
 
 ## 3. Evidencing a mode
 
-A record evidences a mode when the mode is its place, part of its place's pair or trio, or one of its "also" entries (design 3). A kind's modes are its top block's, and an "also" entry that is a pair, a trio or a kind evidences its top block's modes too, as recall's "includes mode M" reads the care of a pair or trio containing M (reading 14). Design 8 counts records that evidence modes toward a new pair or trio.
+A record evidences a mode when the mode is its place, part of its place's pair or trio, or one of its "also" entries (design 3). A kind's modes are its top block's, and an "also" entry that is a pair, a trio or a kind evidences its top block's modes too, as recall's "includes mode M" reads the adaptation of a pair or trio containing M (reading 14). Design 8 counts records that evidence modes toward a new pair or trio.
 
 - **P13-P19** (`evidences.json`): each mode, pair and trio; "also" entries, opposite ones included; kinds; entries that are pairs, kinds and kinds of trios; every mode at once.
 
@@ -487,7 +487,7 @@ Reading 1 is question 21's of foundation section 12, taken as a default under th
 11. **Without the fallback.** Reading: `default_place_without` returns `None` for a record none of whose parts gives a mode, since no other place follows from the rule; `default_place` always returns a place.
 12. **"Also" entries.** Reading: a default's "also" entries are modes in block order, never the place, never repeated; an empty list is written `[]`.
 13. **A default is never a kind.** Reading: kinds are opened by the person in phase 3 and refine a category's meaning, which a declared type cannot show; the default reads only blocks, and open kinds change nothing (P9).
-14. **Evidencing through kinds and entries.** Design 3 says a mode is evidenced when it is the place, part of its blend or an "also" entry. Reading: a kind's modes are its top block's, and an "also" entry evidences its top block's modes whatever it is, as recall's "includes mode M" divides by the care of any pair or trio containing M.
+14. **Evidencing through kinds and entries.** Design 3 says a mode is evidenced when it is the place, part of its blend or an "also" entry. Reading: a kind's modes are its top block's, and an "also" entry evidences its top block's modes whatever it is, as recall's "includes mode M" divides by the adaptation of any pair or trio containing M.
 15. **Unmet, together.** Design 8 says a record is unmet "when its 'also' modes have no open pair or trio". Reading: the record's modes, its place's and its "also" modes not opposite them, must be held together by one open pair or trio; two pairs that each hold a part do not meet them (`P24-two-also-both-pairs-open`). A pair or trio is what would place the record in one category.
 16. **"Also" modes opposite each other.** Design 8 leaves out "also" modes opposite the place, "since no pair or trio can hold both". Reading: the same reason leaves out any record whose modes no pair or trio can hold, two "also" modes opposite each other or four modes and more; it is never unmet (P25, P34).
 17. **Uncovered at a category with kinds.** Design 8: "a category that has kinds but fits none of them". Reading: its place has an open kind one slot below it; a record that fits a kind sits at that kind. Kinds two slots below, kinds of other categories and kinds of an "also" entry change nothing (P28).

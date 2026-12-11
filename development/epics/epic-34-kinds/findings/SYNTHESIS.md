@@ -1,9 +1,15 @@
 # Findings synthesis
 
+The ontology, subject-walk flow rules and defeasible logic are front-loaded from
+Phase 3 into the current design. The record-walk centre halves previously called
+Truth and Care are renamed Constraint and Adaptation in `docs/design.md` and
+`docs/contracts/subject-walk.md`; the code, rule sets and vectors follow in a
+controlled migration.
+
 | Finding | Status | Consequence |
 |---|---|---|
 | [01 · Kinds nest in an open category's own dictionary](01-kinds.md) | Checked against the design and the plan | Kinds and shared-kind links are well specified. Record cards are named only. |
-| [02 · Subject walks need replayable assertion support](02-subject-walk.md) | Contract and synthetic spike | Phase 3 closes on a revised subject trace with offline replay. |
+| [02 · Subject walks need replayable assertion support](02-subject-walk.md) | Contract and synthetic spike | Epic 34 closes on a revised subject trace with offline replay. |
 
 ## Resolution order
 

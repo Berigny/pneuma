@@ -247,9 +247,9 @@ new = 'body = [["quote_match", "?x", "?y"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
-name = "a quote of a record that fails to verify adds truth"
+name = "a quote of a record that fails to verify adds constraint"
 file = "rules/evidence.toml"
-after = 'id = "quote-adds-truth"'
+after = 'id = "quote-adds-constraint"'
 old = 'body = [["quote_match", "?x", "?y"], ["verified", "?y"]]'
 new = 'body = [["quote_match", "?x", "?y"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
@@ -707,8 +707,8 @@ test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_w
 [[mutant]]
 name = "an id of an unmatched paste gives it no link"
 file = "rules/evidence.toml"
-old = 'targets = ["quote-adds-truth"]'
-new = 'targets = ["quote-adds-truth", "used-by-id"]'
+old = 'targets = ["quote-adds-constraint"]'
+new = 'targets = ["quote-adds-constraint", "used-by-id"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
@@ -716,7 +716,7 @@ name = "a sibling copy in the batch refuses every quote's gains"
 file = "rules/evidence.toml"
 after = 'id = "same-path"'
 old = 'targets = ["copy-witnesses"]'
-new = 'targets = ["copy-witnesses", "used-by-quote", "quote-adds-truth"]'
+new = 'targets = ["copy-witnesses", "used-by-quote", "quote-adds-constraint"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
@@ -731,8 +731,8 @@ test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_w
 name = "a use already counted refuses every witness of the batch"
 file = "rules/evidence.toml"
 after = 'id = "already-counted"'
-old = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]'
-new = 'targets = ["used-by-quote", "used-by-id", "quote-adds-truth", "copy-witnesses"]'
+old = 'targets = ["used-by-quote", "used-by-id", "quote-adds-constraint"]'
+new = 'targets = ["used-by-quote", "used-by-id", "quote-adds-constraint", "copy-witnesses"]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
@@ -757,7 +757,7 @@ new = 'body = [["model_written", "?y"]]'
 test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
 
 [[mutant]]
-name = "a quote by an unmatched paste adds no truth, instead of a quote of one"
+name = "a quote by an unmatched paste adds no constraint, instead of a quote of one"
 file = "rules/evidence.toml"
 old = 'body = [["unmatched_paste", "?y"]]'
 new = 'body = [["unmatched_paste", "?x"]]'

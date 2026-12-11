@@ -61,14 +61,14 @@ TRIOS = {
     19: (1, 2, 3), 20: (1, 2, 6), 21: (1, 3, 5), 22: (1, 5, 6),
     23: (2, 3, 4), 24: (2, 4, 6), 25: (3, 4, 5), 26: (4, 5, 6),
 }
-POSITION_NAMES = ["truth", "care", "node 0", "node 1", "node 2", "node 3",
+POSITION_NAMES = ["constraint", "adaptation", "node 0", "node 1", "node 2", "node 3",
                   "node 4", "node 5", "node 6", "node 7"]
-CORE_STEPS = ["Truth", "Care", "Arrival", "Draws on a record", "Source verified",
+CORE_STEPS = ["Constraint", "Adaptation", "Arrival", "Draws on a record", "Source verified",
               "Write step", "Query posed", "Chosen by the index",
               "Quoted with source", "Returned"]
 
-# Positions: 0 truth, 1 care, 2 to 9 are nodes 0 to 7.
-TRUTH, CARE = 0, 1
+# Positions: 0 constraint, 1 adaptation, 2 to 9 are nodes 0 to 7.
+CONSTRAINT, ADAPTATION = 0, 1
 NODE = {k: k + 2 for k in range(8)}
 REST = {NODE[0], NODE[2], NODE[4], NODE[6]}
 EXIT = {NODE[3], NODE[7]}
@@ -406,7 +406,7 @@ def refused(at, rule, reason):
     return {"verdict": "refused", "at": at, "rule": rule, "reason": reason}
 
 
-def check_walk(steps, open_set, truth, care):
+def check_walk(steps, open_set, constraint, adaptation):
     """Movement rules R1-R11 over a walk of step strings."""
     opened = {parse_address(a) for a in open_set}
     assert None not in opened
@@ -451,20 +451,20 @@ def check_walk(steps, open_set, truth, care):
             cur, pos, visited, pass_from = cat, p, {0}, None
             continue
         if pos in REST:
-            if p != TRUTH:
-                return refused(at, "R1", "rest-node-not-to-truth")
-            if not truth:
-                return refused(at, "R2", "truth-unearned")
+            if p != CONSTRAINT:
+                return refused(at, "R1", "rest-node-not-to-constraint")
+            if not constraint:
+                return refused(at, "R2", "constraint-unearned")
             pass_from = pos
-        elif pos == TRUTH:
-            if p != CARE:
-                return refused(at, "R1", "truth-not-to-care")
-            if not care:
-                return refused(at, "R2", "care-unearned")
-        elif pos == CARE:
+        elif pos == CONSTRAINT:
+            if p != ADAPTATION:
+                return refused(at, "R1", "constraint-not-to-adaptation")
+            if not adaptation:
+                return refused(at, "R2", "adaptation-unearned")
+        elif pos == ADAPTATION:
             allowed = {NODE[1], NODE[3]} if pass_from in (NODE[0], NODE[2]) else {NODE[5], NODE[7]}
             if p not in allowed:
-                return refused(at, "R3", "care-not-to-odd-node")
+                return refused(at, "R3", "adaptation-not-to-odd-node")
         elif pos in (NODE[1], NODE[5]):
             if p != pos + 1:
                 return refused(at, "R4", "step-node-not-to-next")
@@ -487,10 +487,10 @@ def check_walk(steps, open_set, truth, care):
         pos = p
         if p >= 2:
             visited.add(p - 2)
-    if pos in REST and not truth:
-        return {"verdict": "lawful-stopped", "missing": "truth"}
-    if pos == TRUTH and not care:
-        return {"verdict": "lawful-stopped", "missing": "care"}
+    if pos in REST and not constraint:
+        return {"verdict": "lawful-stopped", "missing": "constraint"}
+    if pos == CONSTRAINT and not adaptation:
+        return {"verdict": "lawful-stopped", "missing": "adaptation"}
     return {"verdict": "lawful"}
 
 
@@ -504,37 +504,37 @@ def steps_from_primes(primes):
     return out
 
 
-def check_prime_walk(primes, open_set, truth, care):
+def check_prime_walk(primes, open_set, constraint, adaptation):
     steps = steps_from_primes(primes)
     for at, s in enumerate(steps):
         if s is None:
             # Steps before it are checked first: a refusal there comes first.
-            head = check_walk(steps[:at], open_set, truth, care) if at else None
+            head = check_walk(steps[:at], open_set, constraint, adaptation) if at else None
             if head and head["verdict"] == "refused":
                 return head
             return refused(at, "R11", "not-in-dictionary")
-    return check_walk(steps, open_set, truth, care)
+    return check_walk(steps, open_set, constraint, adaptation)
 
 
 # ---------------------------------------------------------------------------
 # Derived walks and codes (spec section 2)
 
-def derive_walk(place, citations, truth, care):
+def derive_walk(place, citations, constraint, adaptation):
     """Section 3's walk for a record placed at `place` (a path)."""
     core = (0,)
     out = [step(core, NODE[0])]
-    if not truth:
+    if not constraint:
         return out
-    out.append(step(core, TRUTH))
-    if not care:
+    out.append(step(core, CONSTRAINT))
+    if not adaptation:
         return out
-    out.append(step(core, CARE))
+    out.append(step(core, ADAPTATION))
     for _ in range(min(citations, MAX_CITATIONS)):
-        out += [step(core, NODE[1]), step(core, NODE[2]), step(core, TRUTH), step(core, CARE)]
+        out += [step(core, NODE[1]), step(core, NODE[2]), step(core, CONSTRAINT), step(core, ADAPTATION)]
     out.append(step(core, NODE[3]))
     for depth in range(1, len(place) + 1):
         cat = place[:depth]
-        out += [step(cat, NODE[0]), step(cat, TRUTH), step(cat, CARE)]
+        out += [step(cat, NODE[0]), step(cat, CONSTRAINT), step(cat, ADAPTATION)]
         if depth < len(place):
             out.append(step(cat, NODE[3]))
     return out
@@ -565,12 +565,12 @@ def codes_for(name, place, walk):
     return out
 
 
-def derive_record(place, citations, truth, care, also=()):
-    walks = {"place": derive_walk(place, citations, truth, care)}
+def derive_record(place, citations, constraint, adaptation, also=()):
+    walks = {"place": derive_walk(place, citations, constraint, adaptation)}
     codes = codes_for("place", place, walks["place"])
     for a in sorted(set(also)):  # a set: a repeated entry counts once
         name = f"also-{address(a)}"
-        walks[name] = derive_walk(a, citations, truth, care)
+        walks[name] = derive_walk(a, citations, constraint, adaptation)
         codes += codes_for(name, a, walks[name])
     return walks, codes
 
@@ -722,8 +722,8 @@ def coordinate_vectors():
     kind_s3 = K12.encode(["s3.p2", "s3.p0", "s3.p1"])
     enc = [
         ("empty", L, []),
-        ("stopped-no-truth", L, facets((1,), 0, False)),
-        ("stopped-no-care", L, facets((1,), 0, True, False)),
+        ("stopped-no-constraint", L, facets((1,), 0, False)),
+        ("stopped-no-adaptation", L, facets((1,), 0, True, False)),
         ("uncited-text", L, facets((1,), 0)),
         ("one-citation-text-actions", L, facets((12,), 1)),
         ("list-order", L, list(reversed(facets((12,), 1)))),
@@ -739,8 +739,8 @@ def coordinate_vectors():
     ]
     dec = [
         ("one", L, "1"),
-        ("stopped-no-truth", L, "5"),
-        ("stopped-no-care", L, "10"),
+        ("stopped-no-constraint", L, "5"),
+        ("stopped-no-adaptation", L, "10"),
         ("uncited-text", L, "18340530"),
         ("one-citation-text-actions", L, "54263996366580"),
         ("max-kind-of-trio-26", L, max_code),
@@ -788,9 +788,9 @@ def coordinate_vectors():
 
 
 RECORDS = [
-    # name, place, citations, truth, care, also, note
-    ("stopped-no-truth", "b1", 0, False, True, [], "section 3: code 5"),
-    ("stopped-no-care", "b1", 0, True, False, [], "section 3: code 10"),
+    # name, place, citations, constraint, adaptation, also, note
+    ("stopped-no-constraint", "b1", 0, False, True, [], "section 3: code 5"),
+    ("stopped-no-adaptation", "b1", 0, True, False, [], "section 3: code 10"),
     ("stopped-no-items", "b1", 0, False, False, [], "section 3: code 5"),
     ("stopped-in-a-kind", "b12-s3-s5", 2, True, False, [], "kinds codes are 1 while stopped"),
     ("uncited-text", "b1", 0, True, True, [], "section 3: 18,340,530"),
@@ -832,7 +832,7 @@ def record_vectors():
         out.append({
             "name": name,
             "note": note,
-            "record": {"place": place, "citations": k, "truth": t, "care": c, "also": also},
+            "record": {"place": place, "citations": k, "constraint": t, "adaptation": c, "also": also},
             "expect": {
                 "walks": walks,
                 "primes": {n: [step_prime(*parse_step(s)) for s in w] for n, w in walks.items()},
@@ -843,7 +843,7 @@ def record_vectors():
     lat = lambda n: by[n]["expect"]["codes"][0]["coordinate"]
     assert lat("uncited-text") == "18340530"
     assert lat("one-citation-text-actions") == "54263996366580"
-    assert lat("stopped-no-truth") == "5" and lat("stopped-no-care") == "10"
+    assert lat("stopped-no-constraint") == "5" and lat("stopped-no-adaptation") == "10"
     assert lat("citations-over-16") == lat("text-16-citations")
     assert int(lat("max-kind-of-trio-26")).bit_length() == 194
     assert lat("max-kind-of-trio-26") == lat("max-kind-of-trio-26-depth-3")
@@ -906,9 +906,9 @@ def claims_vectors():
     return {"about": "the design's worked numbers, recomputed; spec section 2", "claims": rows}
 
 
-def W(name, rules, walk, expect, open_=(), truth=True, care=True, row=None):
+def W(name, rules, walk, expect, open_=(), constraint=True, adaptation=True, row=None):
     return dict(name=name, rules=rules, walk=walk, expect=expect, open=list(open_),
-                truth=truth, care=care, row=row)
+                constraint=constraint, adaptation=adaptation, row=row)
 
 
 LAWFUL = {"verdict": "lawful"}
@@ -918,7 +918,7 @@ def R(at, rule, reason):
     return refused(at, rule, reason)
 
 
-TA = [677, 661, 673]  # Text+Actions node 0, truth, care
+TA = [677, 661, 673]  # Text+Actions node 0, constraint, adaptation
 TEXT_ROUND = [41, 31, 37, 43, 47, 31, 37, 53, 59, 31, 37, 61, 67, 31, 37, 71]
 CORE_ROUND = [5, 2, 3, 7, 11, 2, 3, 13, 17, 2, 3, 19, 23, 2, 3, 29]
 TA_ROUND = [677, 661, 673, 683, 691, 661, 673, 701, 709, 661, 673, 719, 727, 661, 673, 733]
@@ -927,8 +927,8 @@ TIA_ROUND = [1237, 1229, 1231, 1249, 1259, 1229, 1231, 1277, 1279, 1229, 1231, 1
 
 WALKS = [
     # Section 4's table. Text+Actions open, Text+Images closed.
-    W("table-5", ["R2"], [5], {"verdict": "lawful-stopped", "missing": "truth"}, ["b12"], False, True, "5"),
-    W("table-5-2", ["R2"], [5, 2], {"verdict": "lawful-stopped", "missing": "care"}, ["b12"], True, False, "5 2"),
+    W("table-5", ["R2"], [5], {"verdict": "lawful-stopped", "missing": "constraint"}, ["b12"], False, True, "5"),
+    W("table-5-2", ["R2"], [5, 2], {"verdict": "lawful-stopped", "missing": "adaptation"}, ["b12"], True, False, "5 2"),
     W("table-one-citation", ["R1", "R3", "R4"], [5, 2, 3, 7, 11, 2, 3, 13], LAWFUL, ["b12"], row="5 2 3 7 11 2 3 13"),
     W("table-two-citations", ["R1", "R3", "R4"], [5, 2, 3, 7, 11, 2, 3, 7, 11, 2, 3, 13], LAWFUL, ["b12"],
       row="5 2 3 7 11 2 3 7 11 2 3 13"),
@@ -939,33 +939,33 @@ WALKS = [
     W("table-closed-pair", ["R9"], [5, 2, 3, 13, 41, 31, 37, 53, 883], R(8, "R9", "closed"), ["b12"],
       row="Text 53 → Text+Images 883"),
     # R2: earned halves.
-    W("no-items", ["R2"], [5], {"verdict": "lawful-stopped", "missing": "truth"}, (), False, False),
-    W("no-truth-continues", ["R2"], [5, 2], R(1, "R2", "truth-unearned"), (), False, True),
-    W("no-care-continues", ["R2"], [5, 2, 3], R(2, "R2", "care-unearned"), (), True, False),
-    W("no-truth-in-a-mode", ["R2"], [41, 31], R(1, "R2", "truth-unearned"), (), False, True),
-    W("no-care-in-a-mode", ["R2"], [41, 31, 37], R(2, "R2", "care-unearned"), (), True, False),
-    W("no-care-later-pass", ["R2"], [5, 2], {"verdict": "lawful-stopped", "missing": "care"}, (), True, False),
+    W("no-items", ["R2"], [5], {"verdict": "lawful-stopped", "missing": "constraint"}, (), False, False),
+    W("no-constraint-continues", ["R2"], [5, 2], R(1, "R2", "constraint-unearned"), (), False, True),
+    W("no-adaptation-continues", ["R2"], [5, 2, 3], R(2, "R2", "adaptation-unearned"), (), True, False),
+    W("no-constraint-in-a-mode", ["R2"], [41, 31], R(1, "R2", "constraint-unearned"), (), False, True),
+    W("no-adaptation-in-a-mode", ["R2"], [41, 31, 37], R(2, "R2", "adaptation-unearned"), (), True, False),
+    W("no-adaptation-later-pass", ["R2"], [5, 2], {"verdict": "lawful-stopped", "missing": "adaptation"}, (), True, False),
     W("both-items-ends-at-node-0", ["R2"], [5], LAWFUL),
-    W("both-items-ends-at-truth", ["R2"], [5, 2], LAWFUL),
-    # R1: a rest node moves only through its own centre, truth then care.
-    W("rest-node-skips-centre", ["R1"], [5, 7], R(1, "R1", "rest-node-not-to-truth")),
-    W("rest-node-to-care", ["R1"], [5, 3], R(1, "R1", "rest-node-not-to-truth")),
-    W("node-2-skips-centre", ["R1"], [5, 2, 3, 7, 11, 13], R(5, "R1", "rest-node-not-to-truth")),
-    W("truth-to-a-node", ["R1"], [5, 2, 7], R(2, "R1", "truth-not-to-care")),
-    W("hop-from-truth", ["R1", "R7"], [5, 2, 41], R(2, "R7", "hop-not-from-exit")),
-    W("hop-from-care", ["R1", "R7"], [5, 2, 3, 41], R(3, "R7", "hop-not-from-exit")),
-    # R3: after care, an odd node of the same path.
-    W("care-to-even-node", ["R3"], [5, 2, 3, 11], R(3, "R3", "care-not-to-odd-node")),
-    W("care-to-node-0", ["R3"], [5, 2, 3, 5], R(3, "R3", "care-not-to-odd-node")),
-    W("care-to-truth", ["R3"], [5, 2, 3, 2], R(3, "R3", "care-not-to-odd-node")),
-    W("write-pass-to-read-node", ["R3"], [5, 2, 3, 19], R(3, "R3", "care-not-to-odd-node")),
-    W("read-pass-to-write-node", ["R3"], [5, 2, 3, 13, 17, 2, 3, 7], R(7, "R3", "care-not-to-odd-node")),
+    W("both-items-ends-at-constraint", ["R2"], [5, 2], LAWFUL),
+    # R1: a rest node moves only through its own centre, constraint then adaptation.
+    W("rest-node-skips-centre", ["R1"], [5, 7], R(1, "R1", "rest-node-not-to-constraint")),
+    W("rest-node-to-adaptation", ["R1"], [5, 3], R(1, "R1", "rest-node-not-to-constraint")),
+    W("node-2-skips-centre", ["R1"], [5, 2, 3, 7, 11, 13], R(5, "R1", "rest-node-not-to-constraint")),
+    W("constraint-to-a-node", ["R1"], [5, 2, 7], R(2, "R1", "constraint-not-to-adaptation")),
+    W("hop-from-constraint", ["R1", "R7"], [5, 2, 41], R(2, "R7", "hop-not-from-exit")),
+    W("hop-from-adaptation", ["R1", "R7"], [5, 2, 3, 41], R(3, "R7", "hop-not-from-exit")),
+    # R3: after adaptation, an odd node of the same path.
+    W("adaptation-to-even-node", ["R3"], [5, 2, 3, 11], R(3, "R3", "adaptation-not-to-odd-node")),
+    W("adaptation-to-node-0", ["R3"], [5, 2, 3, 5], R(3, "R3", "adaptation-not-to-odd-node")),
+    W("adaptation-to-constraint", ["R3"], [5, 2, 3, 2], R(3, "R3", "adaptation-not-to-odd-node")),
+    W("write-pass-to-read-node", ["R3"], [5, 2, 3, 19], R(3, "R3", "adaptation-not-to-odd-node")),
+    W("read-pass-to-write-node", ["R3"], [5, 2, 3, 13, 17, 2, 3, 7], R(7, "R3", "adaptation-not-to-odd-node")),
     W("read-pass-to-node-5", ["R3"], [5, 2, 3, 13, 17, 2, 3, 19], LAWFUL),
     W("read-pass-to-node-7", ["R3"], [5, 2, 3, 13, 17, 2, 3, 29], LAWFUL),
     W("node-2-back-to-node-1", ["R3"], [5, 2, 3, 7, 11, 2, 3, 7], LAWFUL),
     # R4: 1 goes to 2, 5 goes to 6.
     W("node-1-to-node-3", ["R4"], [5, 2, 3, 7, 13], R(4, "R4", "step-node-not-to-next")),
-    W("node-1-to-truth", ["R4"], [5, 2, 3, 7, 2], R(4, "R4", "step-node-not-to-next")),
+    W("node-1-to-constraint", ["R4"], [5, 2, 3, 7, 2], R(4, "R4", "step-node-not-to-next")),
     W("node-5-to-node-7", ["R4"], [5, 2, 3, 13, 17, 2, 3, 19, 29], R(8, "R4", "step-node-not-to-next")),
     W("node-5-to-node-6", ["R4"], [5, 2, 3, 13, 17, 2, 3, 19, 23], LAWFUL),
     # R5: 3 to 4 is always allowed.
@@ -979,14 +979,14 @@ WALKS = [
     W("7-to-4", ["R6"], [5, 2, 3, 13, 17, 2, 3, 29, 17], R(8, "R6", "no-such-move")),
     W("7-to-4-after-full-round", ["R6"], CORE_ROUND + [17], R(16, "R6", "no-such-move")),
     W("7-to-5", ["R6"], [5, 2, 3, 13, 17, 2, 3, 29, 19], R(8, "R6", "no-such-move")),
-    W("7-to-truth", ["R6"], [5, 2, 3, 13, 17, 2, 3, 29, 2], R(8, "R6", "no-such-move")),
+    W("7-to-constraint", ["R6"], [5, 2, 3, 13, 17, 2, 3, 29, 2], R(8, "R6", "no-such-move")),
     W("3-to-2", ["R6"], [5, 2, 3, 13, 11], R(4, "R6", "no-such-move")),
     W("3-to-1", ["R6"], [5, 2, 3, 13, 7], R(4, "R6", "no-such-move")),
     W("3-to-5", ["R6"], [5, 2, 3, 13, 19], R(4, "R6", "no-such-move")),
-    W("3-to-truth", ["R6"], [5, 2, 3, 13, 2], R(4, "R6", "no-such-move")),
+    W("3-to-constraint", ["R6"], [5, 2, 3, 13, 2], R(4, "R6", "no-such-move")),
     # R7: hops leave an exit node and land on node 0; inward needs a full round.
     W("hop-from-node-2", ["R7"], [5, 2, 3, 7, 11, 41], R(5, "R7", "hop-not-from-exit")),
-    W("hop-lands-on-truth", ["R7"], [5, 2, 3, 13, 31], R(4, "R7", "not-node-0")),
+    W("hop-lands-on-constraint", ["R7"], [5, 2, 3, 13, 31], R(4, "R7", "not-node-0")),
     W("hop-lands-on-node-3", ["R7"], [5, 2, 3, 13, 53], R(4, "R7", "not-node-0")),
     W("outward-hop-from-node-7", ["R7"], [5, 2, 3, 13, 17, 2, 3, 29, 41], LAWFUL),
     W("inward-before-full-round", ["R7"], [5, 2, 3, 13, 41, 31, 37, 53, 5], R(8, "R7", "inward-before-full-round")),
@@ -999,7 +999,7 @@ WALKS = [
     W("new-round-on-entry", ["R8", "R10"], CORE_ROUND + TEXT_ROUND + [5, 2, 3, 13, 5],
       R(36, "R6", "down-before-full-round")),
     W("start-in-a-mode", ["R10"], [41, 31, 37], LAWFUL),
-    W("start-at-truth", ["R10"], [2], R(0, "R10", "not-node-0")),
+    W("start-at-constraint", ["R10"], [2], R(0, "R10", "not-node-0")),
     W("start-at-node-3", ["R10"], [13], R(0, "R10", "not-node-0")),
     W("start-in-a-closed-pair", ["R9", "R10"], [883], R(0, "R9", "closed")),
     W("start-in-a-closed-kind", ["R9", "R10"], ["b12-s3.p2"], R(0, "R9", "closed"), ["b12"]),
@@ -1043,11 +1043,11 @@ WALKS = [
       R(4, "R7", "inward-before-full-round"), ["b12", "b12-s3"]),
     # R11: no self-loops; dictionary primes only.
     W("self-loop-node", ["R11"], [5, 5], R(1, "R11", "self-loop")),
-    W("self-loop-truth", ["R11"], [5, 2, 2], R(2, "R11", "self-loop")),
+    W("self-loop-constraint", ["R11"], [5, 2, 2], R(2, "R11", "self-loop")),
     W("self-loop-in-a-kind", ["R11"], ["b1-s1.p2", "b1-s1.p2"], R(1, "R11", "self-loop"), ["b1-s1"]),
     W("prime-not-in-lattice", ["R11"], [5, 2, 3, 4], R(3, "R11", "not-in-dictionary")),
     W("prime-after-lattice", ["R11"], [1741], R(0, "R11", "not-in-dictionary")),
-    W("earlier-refusal-first", ["R11"], [5, 3, 4], R(1, "R1", "rest-node-not-to-truth")),
+    W("earlier-refusal-first", ["R11"], [5, 3, 4], R(1, "R1", "rest-node-not-to-constraint")),
     W("same-prime-other-dictionary", ["R11"], ["b3.p2", "b12-s3.p2"], R(1, "R7", "hop-not-from-exit"),
       ["b12", "b12-s3"]),
 ]
@@ -1064,7 +1064,7 @@ ORDER = [
     W("order-not-node-0-before-full-round", ["R7"], [5, 2, 3, 13, 41, 31, 37, 53, 7], R(8, "R7", "not-node-0")),
     W("order-closed-before-not-node-0-at-start", ["R9", "R10"], [887], R(0, "R9", "closed")),
     W("order-self-loop-before-rest-node", ["R11", "R1"], [5, 5], R(1, "R11", "self-loop")),
-    W("order-move-before-earned", ["R1", "R2"], [5, 3], R(1, "R1", "rest-node-not-to-truth"), (), False, False),
+    W("order-move-before-earned", ["R1", "R2"], [5, 3], R(1, "R1", "rest-node-not-to-constraint"), (), False, False),
 ]
 
 
@@ -1086,16 +1086,16 @@ def walk_vectors():
                 primes = [step_prime(*parse_step(s)) for s in steps]
         got = None
         if steps is not None:
-            got = check_walk(steps, w["open"], w["truth"], w["care"])
+            got = check_walk(steps, w["open"], w["constraint"], w["adaptation"])
         if primes is not None:
-            got_p = check_prime_walk(primes, w["open"], w["truth"], w["care"])
+            got_p = check_prime_walk(primes, w["open"], w["constraint"], w["adaptation"])
             assert got is None or got == got_p, (w["name"], got, got_p)
             got = got_p
         assert got == w["expect"], (w["name"], got, w["expect"])
         case = {"name": w["name"], "rules": w["rules"]}
         if w["row"]:
             case["design_row"] = w["row"]
-        case.update({"open": w["open"], "truth": w["truth"], "care": w["care"]})
+        case.update({"open": w["open"], "constraint": w["constraint"], "adaptation": w["adaptation"]})
         if steps is not None:
             case["steps"] = steps
         if primes is not None:
@@ -1105,8 +1105,8 @@ def walk_vectors():
     for i, s in enumerate(BAD_ADDRESSES):
         got = check_walk([s], [], True, True)
         assert got == R(0, "R11", "not-in-dictionary"), s
-        cases.append({"name": f"bad-step-{i + 1:02d}", "rules": ["R11"], "open": [], "truth": True,
-                      "care": True, "steps": [s], "expect": got})
+        cases.append({"name": f"bad-step-{i + 1:02d}", "rules": ["R11"], "open": [], "constraint": True,
+                      "adaptation": True, "steps": [s], "expect": got})
     names = [c["name"] for c in cases]
     assert len(names) == len(set(names))
     # The derived walk of every place and citation count is lawful.
@@ -1118,7 +1118,7 @@ def walk_vectors():
     for c in cases:
         if c["expect"]["verdict"] != "refused" and "steps" in c:
             for n in range(1, len(c["steps"])):
-                v = check_walk(c["steps"][:n], c["open"], c["truth"], c["care"])
+                v = check_walk(c["steps"][:n], c["open"], c["constraint"], c["adaptation"])
                 assert v["verdict"] != "refused", (c["name"], n)
     check_3_to_0_after_7_to_0()
     return {
@@ -1138,11 +1138,11 @@ REASONS = [
     {"reason": "hop-not-from-exit", "rule": "R7"},
     {"reason": "no-route", "rule": "R9"},
     {"reason": "inward-before-full-round", "rule": "R7"},
-    {"reason": "rest-node-not-to-truth", "rule": "R1"},
-    {"reason": "truth-unearned", "rule": "R2"},
-    {"reason": "truth-not-to-care", "rule": "R1"},
-    {"reason": "care-unearned", "rule": "R2"},
-    {"reason": "care-not-to-odd-node", "rule": "R3"},
+    {"reason": "rest-node-not-to-constraint", "rule": "R1"},
+    {"reason": "constraint-unearned", "rule": "R2"},
+    {"reason": "constraint-not-to-adaptation", "rule": "R1"},
+    {"reason": "adaptation-unearned", "rule": "R2"},
+    {"reason": "adaptation-not-to-odd-node", "rule": "R3"},
     {"reason": "step-node-not-to-next", "rule": "R4"},
     {"reason": "down-before-full-round", "rule": "R6"},
     {"reason": "no-such-move", "rule": "R6"},
@@ -1185,7 +1185,7 @@ def query_vectors(records):
         return [c["coordinate"] for c in r["expect"]["codes"] if c["profile"] == LATTICE]
 
     def holder(path):
-        return step_profile(path), step_facet(path, CARE), step_facet(path, NODE[0]), step_facet(path, NODE[3])
+        return step_profile(path), step_facet(path, ADAPTATION), step_facet(path, NODE[0]), step_facet(path, NODE[3])
 
     out = []
 
@@ -1238,7 +1238,7 @@ def query_vectors(records):
     assert under("kind-b12-s3-s5", "b12-s3-s5") is True
     assert under("kind-b12-s3", "b12-s4") is False
     assert under("uncited-text", "b12-s3") is False
-    assert under("stopped-no-care", "b1") is False
+    assert under("stopped-no-adaptation", "b1") is False
     assert under("stopped-in-a-kind", "b12") is False
     assert under("text-also-actions", "b6") is False
     assert exactly("one-citation-text-actions", "b12") is True
@@ -1246,7 +1246,7 @@ def query_vectors(records):
     assert exactly("kind-b12-s3", "b12-s3") is True
     assert exactly("kind-b12-s3-s5", "b12-s3") is False
     assert exactly("kind-b12-s3-s5", "b12-s3-s5") is True
-    assert exactly("stopped-no-truth", "b0") is True
+    assert exactly("stopped-no-constraint", "b0") is True
     assert exactly("uncited-text", "b0") is False
     assert cites("one-citation-text-actions", 1) is True
     assert cites("one-citation-text-actions", 2) is False
@@ -1363,7 +1363,7 @@ def round_trip_vectors(records):
     assert int(as_double) != n
     checks = []
     for label, q in [("cites at least 16", 11 ** 16), ("cites at least 17", 11 ** 17),
-                     ("write step", 13), ("under trio 26 (its care)", P[261]),
+                     ("write step", 13), ("under trio 26 (its adaptation)", P[261]),
                      ("trio 26 node 3: deeper than trio 26", P[265]), ("under Text", 37),
                      ("2^17", 2 ** 17), ("2^18", 2 ** 18)]:
         checks.append({"what": label, "query": str(q), "divides": n % q == 0})

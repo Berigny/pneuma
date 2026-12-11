@@ -10,14 +10,14 @@
 # A use is one reply x quoting or citing one record y. Each use admits:
 #
 #   citation(x, y, how)        x's own verified citation: a link item to x,
-#                              and a truth item to x when how is quote;
+#                              and a constraint item to x when how is quote;
 #   later_citation(y, x, how)  a later citation of y: a link item to y, and
-#                              a care item to y when how is quote;
-#   quote_truth(y, x)          the truth item a quote adds to y.
+#                              a adaptation item to y when how is quote;
+#   quote_constraint(y, x)          the constraint item a quote adds to y.
 #
 # A matching copy w of a reply r by a capture path that has given r no
-# copy before admits witness(r, w), a truth item to r: one witness per
-# capture path. A paste's care half, the person's copy, plain code counts
+# copy before admits witness(r, w), a constraint item to r: one witness per
+# capture path. A paste's adaptation half, the person's copy, plain code counts
 # with the person's other acts.
 
 id = "pneuma-rules-evidence/0"
@@ -124,9 +124,9 @@ origin = "checked"
 # of a reply is its own record, often in one batch (design 6), and a use
 # counts once per citing session (design 5). Only a use writes this fact:
 # y's own items from its own session, its prompt, turn id and previous turn
-# and the next prompt's care, never do, so a session's first use of its own
+# and the next prompt's adaptation, never do, so a session's first use of its own
 # earlier turn counts. Nor do the person's acts on y that count once per
-# record per day, a copy, an open or an attach, which are care that plain
+# record per day, a copy, an open or an attach, which are adaptation that plain
 # code counts.
 [[predicate]]
 name = "already_counted"
@@ -153,7 +153,7 @@ origin = "derived"
 counted = true
 
 [[predicate]]
-name = "quote_truth"
+name = "quote_constraint"
 args = ["record", "record"]
 origin = "derived"
 counted = true
@@ -189,9 +189,9 @@ head = ["later_citation", "?y", "?x", "id"]
 body = [["id_match", "?x", "?y"], ["verified", "?y"]]
 
 [[rule]]
-id = "quote-adds-truth"
+id = "quote-adds-constraint"
 kind = "default"
-head = ["quote_truth", "?y", "?x"]
+head = ["quote_constraint", "?y", "?x"]
 body = [["quote_match", "?x", "?y"], ["verified", "?y"]]
 
 [[rule]]
@@ -205,12 +205,12 @@ body = [["copy_match", "?r", "?w"]]
 # the record it uses gains nothing either.
 [[overturn]]
 id = "tainted"
-targets = ["cite-by-quote", "cite-by-id", "used-by-quote", "used-by-id", "quote-adds-truth"]
+targets = ["cite-by-quote", "cite-by-id", "used-by-quote", "used-by-id", "quote-adds-constraint"]
 body = [["tainted", "?x"]]
 
 [[overturn]]
 id = "not-captured"
-targets = ["cite-by-quote", "cite-by-id", "used-by-quote", "used-by-id", "quote-adds-truth"]
+targets = ["cite-by-quote", "cite-by-id", "used-by-quote", "used-by-id", "quote-adds-constraint"]
 body = [["not_captured", "?x"]]
 
 # What the used record gains also counts only from a reply no model wrote,
@@ -220,23 +220,23 @@ body = [["not_captured", "?x"]]
 
 [[overturn]]
 id = "model-written"
-targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]
+targets = ["used-by-quote", "used-by-id", "quote-adds-constraint"]
 body = [["model_written", "?x"]]
 
 [[overturn]]
 id = "already-counted"
-targets = ["used-by-quote", "used-by-id", "quote-adds-truth"]
+targets = ["used-by-quote", "used-by-id", "quote-adds-constraint"]
 body = [["already_counted", "?y", "?x"]]
 
-# A reply quoting an unmatched paste adds no truth item to it.
+# A reply quoting an unmatched paste adds no constraint item to it.
 [[overturn]]
 id = "unmatched-paste"
-targets = ["quote-adds-truth"]
+targets = ["quote-adds-constraint"]
 body = [["unmatched_paste", "?y"]]
 
-# A repeat by the same capture path is never truth: a copy by the reply's
+# A repeat by the same capture path is never constraint: a copy by the reply's
 # own path is a sibling, and a second copy by one path, such as a second
-# paste, is the person's copy (care).
+# paste, is the person's copy (adaptation).
 [[overturn]]
 id = "same-path"
 targets = ["copy-witnesses"]

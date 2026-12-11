@@ -35,8 +35,8 @@ pub fn record_of(v: &Value) -> Record {
     Record {
         place: place(&v["place"]),
         citations: v["citations"].as_u64().expect("citations") as u32,
-        truth: v["truth"].as_bool().expect("truth"),
-        care: v["care"].as_bool().expect("care"),
+        constraint: v["constraint"].as_bool().expect("constraint"),
+        adaptation: v["adaptation"].as_bool().expect("adaptation"),
         also: v["also"]
             .as_array()
             .expect("also")

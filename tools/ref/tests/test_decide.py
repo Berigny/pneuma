@@ -491,7 +491,7 @@ class CopyGroupTest(unittest.TestCase):
         self.assertLessEqual(n * (n - 1), min(limits["max_candidates"], limits["max_held"]))
         out = decide.decide_evidence(self.group(decide.COPY_GROUP - 1, own_path="paste"))
         self.assertEqual(len(out["decision"]["copies"]), 2 * (decide.COPY_GROUP - 1))
-        self.assertEqual(out["decision"]["items"], [{"record": group_id(i), "gains": ["truth"]}
+        self.assertEqual(out["decision"]["items"], [{"record": group_id(i), "gains": ["constraint"]}
                                                     for i in range(decide.COPY_GROUP)])
 
     def test_the_cut_keeps_the_batch_s_own_and_two_of_each_path(self):
@@ -549,12 +549,12 @@ class CopyGroupTest(unittest.TestCase):
 class EvidenceDecisionTest(unittest.TestCase):
     def test_items_by_conclusion(self):
         held = [["citation", X, Y, "quote"], ["citation", X2, Y, "id"], ["later_citation", Y, X, "quote"],
-                ["later_citation", Y, X2, "id"], ["quote_truth", Y, X], ["witness", CR, W1]]
+                ["later_citation", Y, X2, "id"], ["quote_constraint", Y, X], ["witness", CR, W1]]
         self.assertEqual(decide.items_of(held), [
-            {"record": X, "gains": ["link", "truth"]},
+            {"record": X, "gains": ["link", "constraint"]},
             {"record": X2, "gains": ["link"]},
-            {"record": Y, "gains": ["link", "link", "truth", "care"]},
-            {"record": CR, "gains": ["truth"]},
+            {"record": Y, "gains": ["link", "link", "constraint", "adaptation"]},
+            {"record": CR, "gains": ["constraint"]},
         ])
 
     def test_uses_in_log_order_of_their_reply(self):
@@ -701,12 +701,12 @@ class StandingRefusalTest(unittest.TestCase):
                     decide.standing_facts(gen.w10_changed(lambda b: b["records"][0].update(counts=value)))
                 self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts")])
         with self.assertRaises(decide.BuildError) as caught:
-            decide.standing_facts(gen.w10_changed(lambda b: b["records"][0]["counts"].update(truth=1)))
-        self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts/truth")])
+            decide.standing_facts(gen.w10_changed(lambda b: b["records"][0]["counts"].update(constraint=1)))
+        self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts/constraint")])
         top = str(grades.MAX_COUNT)
         self.assertTrue(decide.standing_facts(gen.w10_changed(
             lambda b: b["records"][0]["counts"].update(setting="0", open=top, intact=top))))
-        # Care is one count, so its members together stay within one.
+        # Adaptation is one count, so its members together stay within one.
         with self.assertRaises(decide.BuildError) as caught:
             decide.standing_facts(gen.w10_changed(lambda b: b["records"][0]["counts"].update(open=top)))
         self.assertEqual(caught.exception.problems, [("bad-input", "/records/0/counts")])
@@ -1136,8 +1136,8 @@ class NearMissTest(unittest.TestCase):
                 b = self.changed("place", "P5-open", lambda b: b.update(open=["b7", mode]))
                 self.assertEqual(self.refused_with("place", b), [{"code": "bad-input", "where": "/open/1"}])
 
-    def test_care_counts_of_two_to_the_32_less_one_and_one_more(self):
-        def care(setting, nxt):
+    def test_adaptation_counts_of_two_to_the_32_less_one_and_one_more(self):
+        def adaptation(setting, nxt):
             def edit(b):
                 counts = b["records"][0]["counts"]
                 for name in ("copy", "open", "attach", "quoted-later-citation"):
@@ -1145,8 +1145,8 @@ class NearMissTest(unittest.TestCase):
                 counts["setting"] = setting
                 counts["next-prompt"] = nxt
             return self.changed("standing", "W1", edit)
-        decide.decide_standing(care("4294967295", "0"))
-        self.assertEqual(self.refused_with("standing", care("4294967294", "2")),
+        decide.decide_standing(adaptation("4294967295", "0"))
+        self.assertEqual(self.refused_with("standing", adaptation("4294967294", "2")),
                          [{"code": "bad-input", "where": "/records/0/counts"}])
 
     def test_a_seq_period_or_tick_count_of_two_to_the_53_less_one(self):

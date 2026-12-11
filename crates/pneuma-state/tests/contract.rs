@@ -62,16 +62,16 @@ fn the_items_table_lists_each_item_with_its_factor_in_order() {
         assert_eq!(Counted::from_name(item.name()), Some(item));
     }
     assert_eq!(Counted::from_name("intact"), None);
-    // The care items, in order, are the standing batch's counts after
-    // intact, linked and truth (decide contract, section 5.1).
-    let care: Vec<&str> = Counted::ALL
+    // The adaptation items, in order, are the standing batch's counts after
+    // intact, linked and constraint (decide contract, section 5.1).
+    let adaptation: Vec<&str> = Counted::ALL
         .iter()
-        .filter(|c| c.factor() == pneuma_grade::Factor::Care)
+        .filter(|c| c.factor() == pneuma_grade::Factor::Adaptation)
         .map(|c| c.name())
         .collect();
     let counts: Vec<&str> = pneuma_decide::COUNTS[3..].to_vec();
-    assert_eq!(care, counts);
-    assert_eq!(Counted::CARE.map(Counted::name).to_vec(), counts);
+    assert_eq!(adaptation, counts);
+    assert_eq!(Counted::ADAPTATION.map(Counted::name).to_vec(), counts);
 }
 
 #[test]

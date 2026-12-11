@@ -20,7 +20,7 @@ impl Level {
 
     /// The band of a count: 0 gives level 0; 1 or 2 give 1; 3 to 5 give 2;
     /// 6 or more give 3 (design 5's table). Counts have no sign, so DSS's
-    /// "0 or less" is 0. It takes 64 bits, since the truth-and-care count
+    /// "0 or less" is 0. It takes 64 bits, since the constraint-and-adaptation count
     /// can pass 2^32 (reading 14).
     pub fn from_count(v: u64) -> Level {
         match v {
@@ -53,13 +53,13 @@ pub struct Counts {
     pub intact: u32,
     /// Links resolved. Not capped at 16 (reading 7).
     pub linked: u32,
-    /// Truth items: witnesses and quotes.
-    pub truth: u32,
-    /// Care items: the setting and the person's acts.
-    pub care: u32,
+    /// Constraint items: witnesses and quotes.
+    pub constraint: u32,
+    /// Adaptation items: the setting and the person's acts.
+    pub adaptation: u32,
 }
 
-/// A record's three levels, in the order intact, linked, truth-and-care,
+/// A record's three levels, in the order intact, linked, constraint-and-adaptation,
 /// as everywhere.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Levels {
@@ -67,30 +67,30 @@ pub struct Levels {
     pub intact: Level,
     /// The linked count's level.
     pub linked: Level,
-    /// The truth-and-care count's level.
-    pub truth_and_care: Level,
+    /// The constraint-and-adaptation count's level.
+    pub constraint_and_adaptation: Level,
 }
 
 impl Levels {
     /// The three levels as a triple, intact first.
     pub fn triple(&self) -> [Level; 3] {
-        [self.intact, self.linked, self.truth_and_care]
+        [self.intact, self.linked, self.constraint_and_adaptation]
     }
 
     /// The lowest of the three levels, which sets the counted grade.
     pub fn lowest(&self) -> Level {
-        self.intact.min(self.linked).min(self.truth_and_care)
+        self.intact.min(self.linked).min(self.constraint_and_adaptation)
     }
 }
 
-/// The truth-and-care count: truth plus care when both are at least 1,
+/// The constraint-and-adaptation count: constraint plus adaptation when both are at least 1,
 /// and 0 when either half is empty (design 5). It can reach 2^33 − 2, so it
 /// is held in 64 bits.
-pub fn truth_and_care(c: &Counts) -> u64 {
-    if c.truth == 0 || c.care == 0 {
+pub fn constraint_and_adaptation(c: &Counts) -> u64 {
+    if c.constraint == 0 || c.adaptation == 0 {
         0
     } else {
-        u64::from(c.truth) + u64::from(c.care)
+        u64::from(c.constraint) + u64::from(c.adaptation)
     }
 }
 
@@ -99,35 +99,35 @@ pub fn levels(c: &Counts) -> Levels {
     Levels {
         intact: Level::from_count(u64::from(c.intact)),
         linked: Level::from_count(u64::from(c.linked)),
-        truth_and_care: Level::from_count(truth_and_care(c)),
+        constraint_and_adaptation: Level::from_count(constraint_and_adaptation(c)),
     }
 }
 
-/// The count an item adds one to (section 1.1). Truth and care are the two
-/// halves of the truth-and-care factor.
+/// The count an item adds one to (section 1.1). Constraint and adaptation are the two
+/// halves of the constraint-and-adaptation factor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Factor {
     /// The intact count.
     Intact,
     /// The linked count.
     Linked,
-    /// The truth half of truth-and-care.
-    Truth,
-    /// The care half of truth-and-care.
-    Care,
+    /// The constraint half of constraint-and-adaptation.
+    Constraint,
+    /// The adaptation half of constraint-and-adaptation.
+    Adaptation,
 }
 
 impl Factor {
     /// The four, in the order [`Counts`] lists them.
-    pub const ALL: [Factor; 4] = [Factor::Intact, Factor::Linked, Factor::Truth, Factor::Care];
+    pub const ALL: [Factor; 4] = [Factor::Intact, Factor::Linked, Factor::Constraint, Factor::Adaptation];
 
     /// The factor's name, as section 1.1's table and the vectors write it.
     pub fn name(self) -> &'static str {
         match self {
             Factor::Intact => "intact",
             Factor::Linked => "linked",
-            Factor::Truth => "truth",
-            Factor::Care => "care",
+            Factor::Constraint => "constraint",
+            Factor::Adaptation => "adaptation",
         }
     }
 }
@@ -168,7 +168,7 @@ pub enum Item {
     QuotedCitation,
     /// Each later reply's verified use that quotes it, once per citing
     /// session.
-    QuoteTruth,
+    QuoteConstraint,
     /// The project setting.
     Setting,
     /// The next prompt, unless the client marks it automated.
@@ -198,7 +198,7 @@ impl Item {
         Item::Link,
         Item::Witness,
         Item::QuotedCitation,
-        Item::QuoteTruth,
+        Item::QuoteConstraint,
         Item::Setting,
         Item::NextPrompt,
         Item::Copy,
@@ -223,7 +223,7 @@ impl Item {
             Item::Link => "link",
             Item::Witness => "witness",
             Item::QuotedCitation => "quoted-citation",
-            Item::QuoteTruth => "quote-truth",
+            Item::QuoteConstraint => "quote-constraint",
             Item::Setting => "setting",
             Item::NextPrompt => "next-prompt",
             Item::Copy => "copy",
@@ -252,12 +252,12 @@ impl Item {
             | Item::Citation
             | Item::LaterCitation
             | Item::Link => Factor::Linked,
-            Item::Witness | Item::QuotedCitation | Item::QuoteTruth => Factor::Truth,
+            Item::Witness | Item::QuotedCitation | Item::QuoteConstraint => Factor::Constraint,
             Item::Setting
             | Item::NextPrompt
             | Item::Copy
             | Item::Reuse
-            | Item::QuotedLaterCitation => Factor::Care,
+            | Item::QuotedLaterCitation => Factor::Adaptation,
         }
     }
 }

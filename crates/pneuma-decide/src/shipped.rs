@@ -34,7 +34,7 @@ pub const SHIPPED: [(&str, &str, &str); 6] = [
     (
         "evidence",
         "pneuma-rules-evidence/0",
-        "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf",
+        "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637",
     ),
     (
         "standing",

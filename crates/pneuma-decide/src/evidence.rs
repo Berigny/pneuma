@@ -526,8 +526,8 @@ pub struct Admission {
     pub citation: Judged,
     /// Its later citation: a link item to the used record.
     pub later_citation: Judged,
-    /// A quote's truth item to the used record; none for an id.
-    pub quote_truth: Option<Judged>,
+    /// A quote's constraint item to the used record; none for an id.
+    pub quote_constraint: Option<Judged>,
 }
 
 /// A copy the run decides, and its witness's outcome.
@@ -548,10 +548,10 @@ pub struct Gains {
     pub record: String,
     /// Link items.
     pub link: u64,
-    /// Truth items.
-    pub truth: u64,
-    /// Care items.
-    pub care: u64,
+    /// Constraint items.
+    pub constraint: u64,
+    /// Adaptation items.
+    pub adaptation: u64,
 }
 
 /// What an evidence run decides: each use, each copy, and the items each
@@ -591,10 +591,10 @@ fn outcome(r: &Run, rule: &str, head: Atom) -> Result<Judged, DecideError> {
 }
 
 /// The items the held conclusions give each record (section 4.3): a
-/// citation a link item to its reply, with a truth item when it quotes; a
-/// later citation a link item to the used record, with a care item when
-/// it quotes; a quote's truth a truth item to the used record; a witness a
-/// truth item to the reply it copies.
+/// citation a link item to its reply, with a constraint item when it quotes; a
+/// later citation a link item to the used record, with a adaptation item when
+/// it quotes; a quote's constraint a constraint item to the used record; a witness a
+/// constraint item to the reply it copies.
 fn items_of(r: &Run) -> Vec<Gains> {
     let mut items: BTreeMap<String, [u64; 3]> = BTreeMap::new();
     for a in r.held() {
@@ -603,7 +603,7 @@ fn items_of(r: &Run) -> Vec<Gains> {
         let gained = match a.predicate() {
             "citation" => [1, quote, 0],
             "later_citation" => [1, 0, quote],
-            "quote_truth" | "witness" => [0, 1, 0],
+            "quote_constraint" | "witness" => [0, 1, 0],
             _ => continue,
         };
         let Some(to) = args.first() else {
@@ -616,11 +616,11 @@ fn items_of(r: &Run) -> Vec<Gains> {
     }
     items
         .into_iter()
-        .map(|(record, [link, truth, care])| Gains {
+        .map(|(record, [link, constraint, adaptation])| Gains {
             record,
             link,
-            truth,
-            care,
+            constraint,
+            adaptation,
         })
         .collect()
 }
@@ -643,11 +643,11 @@ pub fn evidence_decision(f: &EvidenceFacts, r: &Run) -> Result<Admissions, Decid
                 &format!("used-by-{h}"),
                 Atom::new(["later_citation", y, x, h]),
             )?,
-            quote_truth: match how {
+            quote_constraint: match how {
                 How::Quote => Some(outcome(
                     r,
-                    "quote-adds-truth",
-                    Atom::new(["quote_truth", y, x]),
+                    "quote-adds-constraint",
+                    Atom::new(["quote_constraint", y, x]),
                 )?),
                 How::Id => None,
             },

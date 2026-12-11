@@ -8,7 +8,7 @@ A free desktop app, like Obsidian in spirit, that keeps a signed, checkable reco
 
 - **Copy, never retype.** Replies are copied from bytes on the machine, so the model writes once.
 - **Write at once, graded.** Every capture enters the signed log at once, graded by its evidence (section 5).
-- **Care is inferred.** The project setting and the person's later acts count as care. No output waits for approval; only opening a new category waits for the person (section 8).
+- **Adaptation is inferred.** The project setting and the person's later acts count as adaptation (formerly care). No output waits for approval; only opening a new category waits for the person (section 8).
 - **Place in a category.** Categories are fixed sets of ten primes; a record's code is a product of primes anyone can re-derive.
 - **MCP for models.** Recall's exact half explains every hit and abstains when nothing fits; its similarity half adds labelled neighbours.
 - **Reasons on record.** Decisions with exceptions, such as which place is in force or whether a piece of evidence counts, run as versioned rules inside the app; each outcome says why and what would overturn it (section 9).
@@ -17,7 +17,7 @@ It uses CER, the Rust evidence store (evidence/0 records, the store/0 signed log
 
 Two limits apply. A record carries few primes per category, in practice a place plus a count of verified sources. Automatic copying needs a client running local code at turn end; others get paste, a capture card or, from phase 2, import (section 6).
 
-A pasted or imported reply is kept, labelled "saved, not yet in recall" with what would match it, until the same reply arrives by another capture path. A second paste counts as care, never as that match, and a reply quoting the paste does not lift it. In the first slice nothing else reaches claude.ai or ChatGPT replies; imports come in phase 2.
+A pasted or imported reply is kept, labelled "saved, not yet in recall" with what would match it, until the same reply arrives by another capture path. A second paste counts as adaptation, never as that match, and a reply quoting the paste does not lift it. In the first slice nothing else reaches claude.ai or ChatGPT replies; imports come in phase 2.
 
 ## 2. Words we use
 
@@ -31,13 +31,13 @@ Internal terms appear only here. Everything else uses the plain alias, and a CI 
 | Edge cube E1-E12, "edges"; corner cube C1-C8 | Pair; Trio | Two adjacent modes blended, a route once open; three modes blended |
 | Next layer, child cube | Kind | A refinement nested in an open category |
 | Edge path; centroid, mediator | Route; Centre | An allowed hop between categories; positions 0 and 1, not a node |
-| Law (breath in, tree of knowledge, Daat); Grace (breath out, tree of life) | Truth; Care | Centre halves: evidence the bytes are the model's; evidence the person kept or used the record |
-| Breath | Centre pass | Truth then care, from a rest node to a step node |
+| Law (breath in, tree of knowledge, Daat); Grace (breath out, tree of life) | Constraint; Adaptation | Centre halves: checked evidence the bytes are the model's (constraint); the person's later acts that keep or use the record (adaptation) |
+| Breath | Centre pass | Constraint then adaptation, from a rest node to a step node |
 | S1 substrate; S2 substrate | Write path; Read path | Nodes 0-3; nodes 4-7 |
 | Sink; Branch; Terminal | Rest node; Step node; Exit node | Node 0, 2, 4 or 6; node 1 or 5; node 3 or 7, the only way out |
 | Full rotation | Full round | All eight nodes visited since entry |
 | Novelty, Uniqueness, Connection, Action, Potential, Autonomy, Context, Mastery | Arrival, Draws on a record, Source verified, Write step, Query posed, Chosen by the index, Quoted with source, Returned | The core's nodes 0-7 (section 3) |
-| Factor 6 (awareness); 7 (group, linkage, unity); 8 (balance of law and grace, ethics) | Intact; Linked; Truth-and-care | The three graded factors |
+| Factor 6 (awareness); 7 (group, linkage, unity); 8 (balance of law and grace, ethics) | Intact; Linked; Constraint-and-adaptation | The three graded factors |
 | p-adic valuation v; quaternary level | Evidence count; Level | Items counted for a factor; its band, 0 to 3 |
 | Display scaling; base-4 checksum | Display value, score; exact product | A level's shown number; the three multiplied (shown only); the exact values multiplied (stored) |
 | 336, 336 checksum | Full score | 6 × 7 × 8, the top score, not a gate; displays may show it |
@@ -62,7 +62,7 @@ Internal terms appear only here. Everything else uses the plain alias, and a CI 
 | Rewiring | Relinking | Retiring a link and adding its replacement, both as events |
 | Metatron, Sofit | (not shipped) | Blocked by the leak scan |
 
-**Witness** is a plain word here, not CER's attestation purpose `witness`, which store/0 uses to sign checkpoints and which no rule of this app counts. A witness is a matching copy of a reply that reached the app by another capture path (display-hook text, a transcript, a capture card's hash, a paste or an import). It counts as a truth item and is stored as an ordinary evidence/0 object, never as a CER witness line, so the app never attests to its own copies. **Link** is a plain word for a relation between two records, never a route.
+**Witness** is a plain word here, not CER's attestation purpose `witness`, which store/0 uses to sign checkpoints and which no rule of this app counts. A witness is a matching copy of a reply that reached the app by another capture path (display-hook text, a transcript, a capture card's hash, a paste or an import). It counts as a constraint item and is stored as an ordinary evidence/0 object, never as a CER witness line, so the app never attests to its own copies. **Link** is a plain word for a relation between two records, never a route.
 
 ## 3. Categories and primes
 
@@ -70,7 +70,7 @@ A category is a fixed set of ten primes, and a record's code is the product of t
 
 ### Blocks of ten primes
 
-Block b, position i holds prime P[10b+i], with P[0] = 2. Positions 0 and 1 are truth and care (the centre), 2-5 are write-path nodes 0-3, and 6-9 are read-path nodes 4-7.
+Block b, position i holds prime P[10b+i], with P[0] = 2. Positions 0 and 1 are constraint and adaptation (the centre), 2-5 are write-path nodes 0-3, and 6-9 are read-path nodes 4-7.
 
 - One fixed dictionary, `pneuma-lattice/0` (the lattice): 27 blocks, 270 facets, primes 2 to 1733, neutral ids `bN.p0` to `bN.p9`. Opening a category is a log claim, never a dictionary edit.
 - Block order is DSS's: 0 core, 1-6 modes, 7-18 pairs, 19-26 trios; its primes are not (`macro_lattice.py`). In the lattice, the outer category on a route always has the higher primes; a hop to a kind is outward too.
@@ -80,8 +80,8 @@ Block b, position i holds prime P[10b+i], with P[0] = 2. Positions 0 and 1 are t
 
 | Prime | Step | Meaning |
 |---|---|---|
-| 2 | Truth | A truth item exists |
-| 3 | Care | A care item exists |
+| 2 | Constraint | A constraint item exists |
+| 3 | Adaptation | An adaptation item exists |
 | 5 | Arrival | A capture arrives to be written |
 | 7 | Draws on a record | Cites one earlier record, once per record cited |
 | 11 | Source verified | That record verifies at write |
@@ -95,7 +95,7 @@ Block b, position i holds prime P[10b+i], with P[0] = 2. Positions 0 and 1 are t
 
 Modes are open from install. Mode b is opposite mode b+3: Text and Motion, Images and Measurements, Sound and Actions. Opposites are never blended: a pair joins two adjacent modes, and a trio holds one mode from each opposite pair.
 
-| Block | Mode | Covers | Truth | Care |
+| Block | Mode | Covers | Constraint | Adaptation |
 |---|---|---|---|---|
 | 1 | Text | Words, written or transcribed | 31 | 37 |
 | 2 | Images | Pictures, screenshots, diagrams | 73 | 79 |
@@ -108,7 +108,7 @@ Text gets the smallest primes because chats use it most.
 
 ### Pairs and trios
 
-Pairs and trios are closed until opened (section 8). Truth and care are each block's first two primes (661 and 673 for Text+Actions).
+Pairs and trios are closed until opened (section 8). Constraint and adaptation are each block's first two primes (661 and 673 for Text+Actions).
 
 - Pairs: 7 Images+Sound, 8 Images+Actions, 9 Sound+Measurements, 10 Measurements+Actions, 11 Text+Sound, 12 Text+Actions;
   13 Sound+Motion, 14 Motion+Actions, 15 Text+Images, 16 Text+Measurements, 17 Images+Motion, 18 Motion+Measurements.
@@ -130,12 +130,12 @@ The app derives one walk per record from stored inputs and the claims and events
 
 1. Core: 5, a centre pass (2, 3), then per verified citation (up to 16) 7, 11 and a pass, then 13. A record cited more than once by one record counts once, here and in every count.
 2. One hop from 13 to the place's category in the lattice (for a kind, its top ancestor): a mode, an open pair or an open trio. The walk never passes through a pair's modes.
-3. For a kind, the walk crosses each ancestor the short way (node 0, truth, care, node 3), then hops to the next kind's node 0.
-4. At the place: node 0, truth, then care.
+3. For a kind, the walk crosses each ancestor the short way (node 0, constraint, adaptation, node 3), then hops to the next kind's node 0.
+4. At the place: node 0, constraint, then adaptation.
 
 Each category's primes go into the code of the dictionary that holds it, so a record in a kind also carries one code per kinds dictionary on its path, and each "also" entry gets codes as if it were the place.
 
-One truth item and one care item earn every centre pass. Without both, the walk stops in the first pass (code 5 or 10), and the place enters the code once the missing item arrives. A stopped code is lawful: the record is written but collapsed, and recall skips it (section 7).
+One constraint item and one adaptation item earn every centre pass. Without both, the walk stops in the first pass (code 5 or 10), and the place enters the code once the missing item arrives. A stopped code is lawful: the record is written but collapsed, and recall skips it (section 7).
 
 An uncited turn in Text: 5·2·3·13·41·31·37 = 18,340,530. One citation, in Text+Actions: 5·2·3·7·11·2·3·13·677·661·673 = 54,263,996,366,580.
 
@@ -143,10 +143,10 @@ Codes are coordinate/0 values: canonical decimal strings below 2^1024, never JSO
 
 Queries are divisibility tests on the code of the dictionary that holds X. "Under" and "exactly at" read the place's codes, never "also" codes.
 
-- **Under X** (X and its kinds): X's care divides.
+- **Under X** (X and its kinds): X's adaptation divides.
 - **Exactly at X:** X's node 0 divides and its node 3 does not; every category a walk leaves has its node 3 in the code.
 - **Cites at least k verified:** 11^k divides.
-- **Includes mode M:** M's care, or the care of a pair or trio containing M, divides the lattice code or an "also" code (recall's `includes?`, section 7).
+- **Includes mode M:** M's adaptation, or the adaptation of a pair or trio containing M, divides the lattice code or an "also" code (recall's `includes?`, section 7).
 
 So a Text+Actions record is under Text+Actions only, but includes both Text and Actions. Views by place read the place in force, not the code.
 
@@ -166,9 +166,9 @@ Movement rules decide which walks are lawful. They are plain code that names a r
 
 | Rule | In plain words | Source |
 |---|---|---|
-| R1 | A centre is not a node. A rest node moves only through its own centre: in to truth (the lowest prime), then out to care. | DSS, this design |
-| R2 | Each half is earned: truth needs a truth item, care needs a care item (section 5). An unearned half stops the walk. | This design |
-| R3 | After care, step to an odd node of the same path (1 or 3, or 5 or 7), always above care. | DSS |
+| R1 | A centre is not a node. A rest node moves only through its own centre: in to constraint (the lowest prime), then out to adaptation. | DSS, this design |
+| R2 | Each half is earned: constraint needs a constraint item, adaptation needs an adaptation item (section 5). An unearned half stops the walk. | This design |
+| R3 | After adaptation, step to an odd node of the same path (1 or 3, or 5 or 7), always above adaptation. | DSS |
 | R4 | 1 goes to 2; 5 goes to 6. | DSS |
 | R5 | 3 to 4, from writing to reading, is always allowed. | DSS, this design |
 | R6 | Apart from steps through a centre, the only moves down are 3 to 0 and 7 to 0, each after a full round. The read path is reached only by 3 to 4 and left for the write path only by 7 to 0, so 3 to 0 can happen only after a 7 to 0. | This design |
@@ -192,8 +192,8 @@ The tests assume Text+Actions open and Text+Images closed.
 
 | Walk (test case) | Verdict |
 |---|---|
-| 5 | Lawful, stopped: no truth item; the record is collapsed |
-| 5 2 | Lawful, stopped: no care item; the record is collapsed |
+| 5 | Lawful, stopped: no constraint item; the record is collapsed |
+| 5 2 | Lawful, stopped: no adaptation item; the record is collapsed |
 | 5 2 3 7 11 2 3 13 | Lawful: one verified citation |
 | 5 2 3 7 11 2 3 7 11 2 3 13 | Lawful: two citations; node 2 returns to node 1 through the centre |
 | 5 2 3 13 → Text 41 31 37 53 → Text+Actions 677 661 673 | Lawful: outward hops; a rule test, not a derived code (section 3) |
@@ -208,7 +208,7 @@ Every record carries a grade counted from its evidence, which sets its recall ti
 
 Each factor counts evidence items, v (in DSS, its prime's exponent), and v's band gives a level (`packages/evidence/dss_evidence/quaternary_gradient.py`: `V_BANDS`, `LEVEL_VALUES`, `DISPLAY_SCALING`).
 
-| Evidence count v | Level | Exact value | Display: intact, linked, truth-and-care |
+| Evidence count v | Level | Exact value | Display: intact, linked, constraint-and-adaptation |
 |---|---|---|---|
 | 0 or less | 0 | 0 | 0, 0, 0 |
 | 1-2 | 1 | 1/3 | 2, 2, 2 |
@@ -237,19 +237,19 @@ This counting is the first rule version, locked in phase 0 (section 12, item 1).
 |---|---|---|
 | Intact | Check passed: valid object; bytes match hash; decrypts; provenance (client, turn id, prompt origin, model and its source, actor), all from the client's own data, never typed by the person or passed by a model; capture path named; schema valid | All six |
 | Linked | Link resolved: previous turn; prompt; unique turn id; each verified citation; each later citation; each confirmed link, once per pair | Six |
-| Truth-and-care | Truth: each witness, one per capture path; each verified citation that quotes a span; each later reply's verified use that quotes it (below). Care: below | Six, one per half at least |
+| Constraint-and-adaptation | Constraint: each witness, one per capture path; each verified citation that quotes a span; each later reply's verified use that quotes it (below). Adaptation: below | Six, one per half at least |
 
-A failed object, hash, decrypt or schema check sets intact to 0 and is a verifier finding. A missing provenance label leaves that item uncounted, so pastes, capture cards and model-written records that no hook ties to their turn reach established at most. A turn id is unique when no record outside its siblings shares its client, session and turn id. Truth-and-care adds the halves but is 0 if either is empty.
+A failed object, hash, decrypt or schema check sets intact to 0 and is a verifier finding. A missing provenance label leaves that item uncounted, so pastes, capture cards and model-written records that no hook ties to their turn reach established at most. A turn id is unique when no record outside its siblings shares its client, session and turn id. Constraint-and-adaptation adds the halves but is 0 if either is empty.
 
-**Witnesses.** A witness (section 2) is a copy of the same reply that came by another capture path, before or after it, equal in bytes after the rule version's stated normalisation. A repeat by the same path is never truth: a second paste is the person's copy (care), a repeated capture a sibling. So an unmatched paste or import starts collapsed, labelled "saved, not yet in recall" with what would match it, and a reply quoting or citing it adds no truth item to it. A paste that matches a reply captured by another path counts for that reply both ways: a witness (truth) and the person's copy (care). A bare paste has no links, so after a match the idle pass folds the copies and recall shows the other one. The viewer labels every collapsed record with the factor at 0 and what would lift it.
+**Witnesses.** A witness (section 2) is a copy of the same reply that came by another capture path, before or after it, equal in bytes after the rule version's stated normalisation. A repeat by the same path is never constraint: a second paste is the person's copy (adaptation), a repeated capture a sibling. So an unmatched paste or import starts collapsed, labelled "saved, not yet in recall" with what would match it, and a reply quoting or citing it adds no constraint item to it. A paste that matches a reply captured by another path counts for that reply both ways: a witness (constraint) and the person's copy (adaptation). A bare paste has no links, so after a match the idle pass folds the copies and recall shows the other one. The viewer labels every collapsed record with the factor at 0 and what would lift it.
 
-**First turns.** A turn with no previous turn, such as a session's first, has only two link items, its prompt and turn id, unless it cites a record. So it starts thin at best, whatever its truth and care. A later citation or a confirmed link lifts it; a next prompt or a reuse alone does not.
+**First turns.** A turn with no previous turn, such as a session's first, has only two link items, its prompt and turn id, unless it cites a record. So it starts thin at best, whatever its constraint and adaptation. A later citation or a confirmed link lifts it; a next prompt or a reuse alone does not.
 
-**Capture cards.** A card has no prompt and no provenance. The app numbers each chat's cards under the session id it minted for that chat, so each links to the one before as its previous turn; the relayed id adds links, never truth (section 6). A card is collapsed at write and thin once its witness arrives and its session id resolves. It is a capture, not model-written.
+**Capture cards.** A card has no prompt and no provenance. The app numbers each chat's cards under the session id it minted for that chat, so each links to the one before as its previous turn; the relayed id adds links, never constraint (section 6). A card is collapsed at write and thin once its witness arrives and its session id resolves. It is a capture, not model-written.
 
 **Model-written records**, from `record_note`, `record_decision` and `record_supersession`, are written no higher than thin, as DSS caps ingested records (`cap_at_g1`, in its ingestion pipeline). Once an item is counted for one after its write, its count sets its grade.
 
-Care is inferred, never asked for per output. It counts these logged acts:
+Adaptation is inferred, never asked for per output. It counts these logged acts:
 
 - the project setting, labelled "by your setting" and never recorded as human (capture mode is a chat's setting);
 - the next prompt, unless the client marks it automated;
@@ -261,9 +261,9 @@ A later citation counts once per citing session and only from a captured, untain
 
 ### Example
 
-An uncited Claude Code turn is captured by hook. Truth 1 is its display witness; care 1 is the project setting.
+An uncited Claude Code turn is captured by hook. Constraint 1 is its display witness; adaptation 1 is the project setting.
 
-| Moment | Intact (count: display) | Linked | Truth-and-care | Grade, score |
+| Moment | Intact (count: display) | Linked | Constraint-and-adaptation | Grade, score |
 |---|---|---|---|---|
 | Written at idle timeout or session end | 6: 6 | 3: 4 | 1 + 1: 2 | Thin, 48 |
 | The person's next prompt | 6: 6 | 3: 4 | 1 + 2: 5 | Established, 120 |
@@ -285,7 +285,7 @@ A standing contradiction makes a thin target disputed, as a DSS review claim doe
 
 **When a supersession or contradiction stands.** It is written at once at its grade and shows in lineage beside its target, but changes no grade until it stands. It stands while the record making it is untainted and established or better by count, even after fading out of recall, until the person retracts it. The test reads that record's own count as of the previous seq, before any demotion, so a replay cannot flip it.
 
-For a model-written one, the test counts as care only the person's own acts on it: copying it or attaching it to a prompt. The project setting, the next prompt, opening it and later citations do not count toward its standing. One copy beside one truth item gives truth-and-care 2, level 1, so it takes two such acts (a copy and an attach, or acts on different days, since repeats count once per record per day) or more truth. It also needs three link items: its verified citations and, when a hook ties it to its turn, that turn's prompt and turn id.
+For a model-written one, the test counts as adaptation only the person's own acts on it: copying it or attaching it to a prompt. The project setting, the next prompt, opening it and later citations do not count toward its standing. One copy beside one constraint item gives constraint-and-adaptation 2, level 1, so it takes two such acts (a copy and an attach, or acts on different days, since repeats count once per record per day) or more constraint. It also needs three link items: its verified citations and, when a hook ties it to its turn, that turn's prompt and turn id.
 
 Being superseded does not cancel a record's own supersessions: if B supersedes C and A supersedes B, B and C each sit one grade lower, and retracting A restores B alone. When a supersession or contradiction stops standing, the next recount writes an event restoring the counted grade.
 
@@ -304,7 +304,7 @@ Grades also move with use: during a turn by verified use, between turns by the i
 
 A reply uses a returned record when it cites the record's id (`record://<id>`) and the record verifies, or when it quotes a span of it. Line endings are unified and runs of spaces become one before comparing. A quote counts when the span has at least 12 words, appears in exactly one record returned in the turn, and is found in fewer than three other records in the read scope. Words are counted by Unicode's default word rules (UAX #29, with no dictionary): each Chinese character, kanji or hiragana counts as a word, and a run of katakana as one. A shorter quote adds nothing beyond a cited id.
 
-A use that quotes a span adds a link item and a truth item to both records; a use by id alone adds one link item to each, nothing more. Either counts once per citing session, and only from a captured, untainted reply. For the reply, these are its verified citations, so its code gains 7 and 11 (section 3); for the used record, a later citation, which also counts as care when it quotes a span.
+A use that quotes a span adds a link item and a constraint item to both records; a use by id alone adds one link item to each, nothing more. Either counts once per citing session, and only from a captured, untainted reply. For the reply, these are its verified citations, so its code gains 7 and 11 (section 3); for the used record, a later citation, which also counts as adaptation when it quotes a span.
 
 **Returned but unused.** A hit the session's captured reply does not use changes no grade. It adds one to the record's unused count, at most once per session, and a later verified use resets it to 0. A return with no captured reply counts as neither, and a record only in `inferred[]` gets no count. Recall sorts by the count only after similarity rounded down to steps of 0.01 (section 7), so it can only move a record down among near ties.
 
@@ -391,15 +391,15 @@ Models write through these tools, and every write lands at once. Each result car
 - The person runs `/capture-mode` to turn capture on for one chat. The app logs the chat's setting and gives the chat a new session id.
 - `capture_answer {session_id, text, place?}` returns `{capture_id, why, why_not?}` (MCP Apps hosts, after /capture-mode).
   1. The model calls it once, with the answer and the chat's session id.
-  2. The app writes the record as that session's next turn, numbered in log order. With no truth item yet, it starts collapsed.
-  3. The card renders the text the host passed it as the tool input, never text fetched back from the app, and sends its hash through the app-only `card_shown`. A match is the witness, a truth item.
+  2. The app writes the record as that session's next turn, numbered in log order. With no constraint item yet, it starts collapsed.
+  3. The card renders the text the host passed it as the tool input, never text fetched back from the app, and sends its hash through the app-only `card_shown`. A match is the witness, a constraint item.
   4. The card shows the grade; there is nothing to press. Without a hash, the record stays collapsed.
 
-  A local server sees neither the person's prompt nor the host's chat or message ids, so the session id and turn number are the app's own; phase 0 records whether hosts pass theirs. When the session id resolves to a logged setting, the turn number counts as a unique turn id, the turn before as the previous turn and the setting as care, so a card reaches thin once its witness arrives. The relayed id adds links, never truth. Otherwise the card stays collapsed (`why_not: session-unknown`). The server cannot tell a regenerated reply from a new turn.
+  A local server sees neither the person's prompt nor the host's chat or message ids, so the session id and turn number are the app's own; phase 0 records whether hosts pass theirs. When the session id resolves to a logged setting, the turn number counts as a unique turn id, the turn before as the previous turn and the setting as adaptation, so a card reaches thin once its witness arrives. The relayed id adds links, never constraint. Otherwise the card stays collapsed (`why_not: session-unknown`). The server cannot tell a regenerated reply from a new turn.
 
   A `capture_answer` record counts as a capture, not as model-written: it is the answer as shown, witnessed by its rendered hash.
 - `place {target: current | own-session record, category, also?}` returns `{claim_id, state: in_force | same_as_default | outranked | refused, why, why_not?}`, labelled "placed by a model". The person's claim outranks it (section 3).
-- `record_note`, `record_decision` and `record_supersession` cite records by quoted span or by id. They are written as the model's, at once and no higher than thin, as DSS caps ingested records (section 5). Only a verified quoted span adds a truth item to the note itself; an id alone adds it a link item only, and the cited record gains nothing (section 5). A note may mark a citation `contradicts`. A supersession or contradiction acts on its target only while it stands (section 5).
+- `record_note`, `record_decision` and `record_supersession` cite records by quoted span or by id. They are written as the model's, at once and no higher than thin, as DSS caps ingested records (section 5). Only a verified quoted span adds a constraint item to the note itself; an id alone adds it a link item only, and the cited record gains nothing (section 5). A note may mark a citation `contradicts`. A supersession or contradiction acts on its target only while it stands (section 5).
 
 ## 7. Recall
 
@@ -568,7 +568,7 @@ Rule text is plain TOML, a simple settings-file format, an estimated 150-300 lin
 |---|---|---|---|
 | Which place is in force | Default place; a model's claim on its own session's record; the person's claims and retractions; open categories | One place, labelled by source; the person outranks a model, a model the default, and each source's later claim its earlier one | 3, 6 |
 | Which evidence counts | Quote and id matches; verify results; matching copies by path; taint; author; what is already counted | Items admitted, or refused with a reason (tainted, not captured, model-written, already counted, same capture path, unmatched paste); an id alone gives a link only | 5 |
-| Whether a supersession or contradiction stands | The maker's own count before demotion, at the previous seq (for a model-written one, care only from the person's own acts on it); taint; retraction | Stands or not; Disputed; one-grade demotion; restored at recount | 5 |
+| Whether a supersession or contradiction stands | The maker's own count before demotion, at the previous seq (for a model-written one, adaptation only from the person's own acts on it); taint; retraction | Stands or not; Disputed; one-grade demotion; restored at recount | 5 |
 | Recall eligibility and abstention | Record states (say, rolled off or unmatched paste); scope; unknown terms or place; verified hits | Recalled or skipped with a reason; abstain reasons, in an order still to decide (section 12, item 5) | 7 |
 | Link confirmation and relinking | Proposed pairs; a shared kind; a verified quote between them; the person's joint use; taint | Link added or retired, naming the confirming or missing fact | 5 |
 | Category eligibility (phase 2) | Section 8's step 1 checks and counts | Pending, or refused with every reason; refusal codes are the overturn conditions | 8 |
@@ -650,7 +650,7 @@ The slice's rule sets are section 9's first five. Regrading ships too: verified 
 
 (p) Every capture is in the signed log at its grade with no person action. (q) A later next prompt, copy or reuse raises the grade by a lineage event. (r) On one machine, the same query, index and model return the same inferred list.
 
-(s) A verified quote adds link and truth items to both records; a citation by id alone adds a link item only; an unused return changes no grade. (t) An idle-pass re-run on the same log, rules and model writes nothing new. (u) Every regrade and relink is an event, so the history shows why a grade moved.
+(s) A verified quote adds link and constraint items to both records; a citation by id alone adds a link item only; an unused return changes no grade. (t) An idle-pass re-run on the same log, rules and model writes nothing new. (u) Every regrade and relink is an event, so the history shows why a grade moved.
 
 (v) A recall that abstains while `inferred[]` has entries returns an empty `hits[]`, its abstain reason and the notice. (w) A tainted record whose text asks the model to supersede, cite or propose, returned into a session that read no outside content, taints that turn: it changes no other record's grade or links, counts as no category evidence, and any supersession it writes does not stand.
 
@@ -683,7 +683,7 @@ The first slice adds about 6,200-10,900 lines of Rust, plus 250-350 JavaScript, 
 These are the known ways the design can fail or mislead.
 
 - Capture cards may fail the restatement eval, and cloud-run chats cannot be captured locally. Unless the host passes its own ids, a card's links depend on a session id the model relays.
-- Inferred care shows use, not agreement, and unmarked automated prompts can raise grades: hooks cannot always tell them from the person's.
+- Inferred adaptation shows use, not agreement, and unmarked automated prompts can raise grades: hooks cannot always tell them from the person's.
 - The display-hook witness is untested; it narrows forgery of unauthenticated hook input but does not close it.
 - Decay windows are DSS's, not tuned for chats, until a replay recalibrates them. Age counts period numbers, so a thin record written just before a boundary rolls off within seconds, and after two days on average. A faded established record stays out of recall when reused, unless it reaches durable.
 - Regrading can feed itself: a use raises a grade, the grade raises the recall tier, and a higher tier brings more returns. Only a verified use from a captured, untainted reply counts, once per citing session; a citation by id alone adds a link item only; an unused return never raises a grade or rank, and similarity never counts.
@@ -709,12 +709,12 @@ Most decisions are made; ten items remain.
 |---|---|
 | Movement | Section 4: entry at node 0; earned passes; record walks hop outward only |
 | Joining modes | Pairs, which become routes; opposite modes never blend |
-| Approvals | None per output; care is inferred from the setting and later acts |
+| Approvals | None per output; adaptation is inferred from the setting and later acts |
 | Writing | At once, at its grade; hooks opt in per project; a secret-screen hit is redacted and said so |
 | Grade and decay | DSS's bands, levels, display values, lowest-level rule and decay, as lineage events (section 5); recalibrated by replay; nothing deleted until erased |
 | Regrading | Section 5: verified use during turns, the idle pass between them; similarity proposes, the rule engine confirms |
 | The rule engine | Section 9; first slice for placement, evidence, standing, recall eligibility and links; categories from phase 2 |
-| Model-written records; supersession and contradiction | Section 5: written no higher than thin; stand on the maker's own count, with only the person's own acts as care for a model's; several drop a target one grade in all; a contradiction only marks a thin record disputed |
+| Model-written records; supersession and contradiction | Section 5: written no higher than thin; stand on the maker's own count, with only the person's own acts as adaptation for a model's; several drop a target one grade in all; a contradiction only marks a thin record disputed |
 | Taint; first turns; reply versions | Section 7's taint passes to receiving turns; first turns start thin at best; versions are siblings |
 | Pastes; capture cards | Pastes kept, matched only by another capture path; cards are captures, in the first slice if their phase 0 test passes (sections 5, 6) |
 | Placement | Section 3: labelled by source; the person's claim wins; models claim modes only in the first slice |

@@ -35,7 +35,7 @@ origin = "inferred"
 model_writable = true
 
 # Record s's own count, as of the previous seq and before any demotion,
-# gives Established or better; for a record a model wrote, care counts only
+# gives Established or better; for a record a model wrote, adaptation counts only
 # the person's own copies and attaches of it. Plain code writes it for each
 # record that makes a supersession or contradiction, every one of them a
 # model's in the first slice.

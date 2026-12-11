@@ -170,7 +170,7 @@ fn t5_zeros_empties_and_ten_stay_strings() {
         panic!("a grade is inline")
     };
     assert_eq!(
-        inline.get("counts").unwrap().get("care"),
+        inline.get("counts").unwrap().get("adaptation"),
         Some(&Data::text("0"))
     );
     assert_eq!(inline.get("product"), Some(&Data::text("0/1")));
@@ -182,13 +182,13 @@ fn t5_zeros_empties_and_ten_stay_strings() {
     let ten = record_named("O5-ten");
     let (_, bytes) = seal(&ten).unwrap();
     let text = String::from_utf8(bytes.clone()).unwrap();
-    assert!(text.contains("\"truth\":\"10\""), "{text}");
+    assert!(text.contains("\"constraint\":\"10\""), "{text}");
     let back = check_profile(&object::check(&bytes).unwrap().value).unwrap();
     let Content::Inline(inline) = &back.content else {
         panic!("a grade is inline")
     };
     assert_eq!(
-        inline.get("counts").unwrap().get("truth"),
+        inline.get("counts").unwrap().get("constraint"),
         Some(&Data::text("10"))
     );
     // Each of O2's records has its own id.

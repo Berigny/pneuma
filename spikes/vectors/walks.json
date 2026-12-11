@@ -43,23 +43,23 @@
       "rule": "R7"
     },
     {
-      "reason": "rest-node-not-to-truth",
+      "reason": "rest-node-not-to-constraint",
       "rule": "R1"
     },
     {
-      "reason": "truth-unearned",
+      "reason": "constraint-unearned",
       "rule": "R2"
     },
     {
-      "reason": "truth-not-to-care",
+      "reason": "constraint-not-to-adaptation",
       "rule": "R1"
     },
     {
-      "reason": "care-unearned",
+      "reason": "adaptation-unearned",
       "rule": "R2"
     },
     {
-      "reason": "care-not-to-odd-node",
+      "reason": "adaptation-not-to-odd-node",
       "rule": "R3"
     },
     {
@@ -85,8 +85,8 @@
       "open": [
         "b12"
       ],
-      "truth": false,
-      "care": true,
+      "constraint": false,
+      "adaptation": true,
       "steps": [
         "b0.p2"
       ],
@@ -95,7 +95,7 @@
       ],
       "expect": {
         "verdict": "lawful-stopped",
-        "missing": "truth"
+        "missing": "constraint"
       }
     },
     {
@@ -107,8 +107,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": false,
+      "constraint": true,
+      "adaptation": false,
       "steps": [
         "b0.p2",
         "b0.p0"
@@ -119,7 +119,7 @@
       ],
       "expect": {
         "verdict": "lawful-stopped",
-        "missing": "care"
+        "missing": "adaptation"
       }
     },
     {
@@ -133,8 +133,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -170,8 +170,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -214,8 +214,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -255,8 +255,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -295,8 +295,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -332,8 +332,8 @@
         "R2"
       ],
       "open": [],
-      "truth": false,
-      "care": false,
+      "constraint": false,
+      "adaptation": false,
       "steps": [
         "b0.p2"
       ],
@@ -342,17 +342,17 @@
       ],
       "expect": {
         "verdict": "lawful-stopped",
-        "missing": "truth"
+        "missing": "constraint"
       }
     },
     {
-      "name": "no-truth-continues",
+      "name": "no-constraint-continues",
       "rules": [
         "R2"
       ],
       "open": [],
-      "truth": false,
-      "care": true,
+      "constraint": false,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0"
@@ -365,17 +365,17 @@
         "verdict": "refused",
         "at": 1,
         "rule": "R2",
-        "reason": "truth-unearned"
+        "reason": "constraint-unearned"
       }
     },
     {
-      "name": "no-care-continues",
+      "name": "no-adaptation-continues",
       "rules": [
         "R2"
       ],
       "open": [],
-      "truth": true,
-      "care": false,
+      "constraint": true,
+      "adaptation": false,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -390,17 +390,17 @@
         "verdict": "refused",
         "at": 2,
         "rule": "R2",
-        "reason": "care-unearned"
+        "reason": "adaptation-unearned"
       }
     },
     {
-      "name": "no-truth-in-a-mode",
+      "name": "no-constraint-in-a-mode",
       "rules": [
         "R2"
       ],
       "open": [],
-      "truth": false,
-      "care": true,
+      "constraint": false,
+      "adaptation": true,
       "steps": [
         "b1.p2",
         "b1.p0"
@@ -413,17 +413,17 @@
         "verdict": "refused",
         "at": 1,
         "rule": "R2",
-        "reason": "truth-unearned"
+        "reason": "constraint-unearned"
       }
     },
     {
-      "name": "no-care-in-a-mode",
+      "name": "no-adaptation-in-a-mode",
       "rules": [
         "R2"
       ],
       "open": [],
-      "truth": true,
-      "care": false,
+      "constraint": true,
+      "adaptation": false,
       "steps": [
         "b1.p2",
         "b1.p0",
@@ -438,17 +438,17 @@
         "verdict": "refused",
         "at": 2,
         "rule": "R2",
-        "reason": "care-unearned"
+        "reason": "adaptation-unearned"
       }
     },
     {
-      "name": "no-care-later-pass",
+      "name": "no-adaptation-later-pass",
       "rules": [
         "R2"
       ],
       "open": [],
-      "truth": true,
-      "care": false,
+      "constraint": true,
+      "adaptation": false,
       "steps": [
         "b0.p2",
         "b0.p0"
@@ -459,7 +459,7 @@
       ],
       "expect": {
         "verdict": "lawful-stopped",
-        "missing": "care"
+        "missing": "adaptation"
       }
     },
     {
@@ -468,8 +468,8 @@
         "R2"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2"
       ],
@@ -481,13 +481,13 @@
       }
     },
     {
-      "name": "both-items-ends-at-truth",
+      "name": "both-items-ends-at-constraint",
       "rules": [
         "R2"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0"
@@ -506,8 +506,8 @@
         "R1"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p3"
@@ -520,17 +520,17 @@
         "verdict": "refused",
         "at": 1,
         "rule": "R1",
-        "reason": "rest-node-not-to-truth"
+        "reason": "rest-node-not-to-constraint"
       }
     },
     {
-      "name": "rest-node-to-care",
+      "name": "rest-node-to-adaptation",
       "rules": [
         "R1"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p1"
@@ -543,7 +543,7 @@
         "verdict": "refused",
         "at": 1,
         "rule": "R1",
-        "reason": "rest-node-not-to-truth"
+        "reason": "rest-node-not-to-constraint"
       }
     },
     {
@@ -552,8 +552,8 @@
         "R1"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -574,17 +574,17 @@
         "verdict": "refused",
         "at": 5,
         "rule": "R1",
-        "reason": "rest-node-not-to-truth"
+        "reason": "rest-node-not-to-constraint"
       }
     },
     {
-      "name": "truth-to-a-node",
+      "name": "constraint-to-a-node",
       "rules": [
         "R1"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -599,18 +599,18 @@
         "verdict": "refused",
         "at": 2,
         "rule": "R1",
-        "reason": "truth-not-to-care"
+        "reason": "constraint-not-to-adaptation"
       }
     },
     {
-      "name": "hop-from-truth",
+      "name": "hop-from-constraint",
       "rules": [
         "R1",
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -629,14 +629,14 @@
       }
     },
     {
-      "name": "hop-from-care",
+      "name": "hop-from-adaptation",
       "rules": [
         "R1",
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -657,13 +657,13 @@
       }
     },
     {
-      "name": "care-to-even-node",
+      "name": "adaptation-to-even-node",
       "rules": [
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -680,17 +680,17 @@
         "verdict": "refused",
         "at": 3,
         "rule": "R3",
-        "reason": "care-not-to-odd-node"
+        "reason": "adaptation-not-to-odd-node"
       }
     },
     {
-      "name": "care-to-node-0",
+      "name": "adaptation-to-node-0",
       "rules": [
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -707,17 +707,17 @@
         "verdict": "refused",
         "at": 3,
         "rule": "R3",
-        "reason": "care-not-to-odd-node"
+        "reason": "adaptation-not-to-odd-node"
       }
     },
     {
-      "name": "care-to-truth",
+      "name": "adaptation-to-constraint",
       "rules": [
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -734,7 +734,7 @@
         "verdict": "refused",
         "at": 3,
         "rule": "R3",
-        "reason": "care-not-to-odd-node"
+        "reason": "adaptation-not-to-odd-node"
       }
     },
     {
@@ -743,8 +743,8 @@
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -761,7 +761,7 @@
         "verdict": "refused",
         "at": 3,
         "rule": "R3",
-        "reason": "care-not-to-odd-node"
+        "reason": "adaptation-not-to-odd-node"
       }
     },
     {
@@ -770,8 +770,8 @@
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -796,7 +796,7 @@
         "verdict": "refused",
         "at": 7,
         "rule": "R3",
-        "reason": "care-not-to-odd-node"
+        "reason": "adaptation-not-to-odd-node"
       }
     },
     {
@@ -805,8 +805,8 @@
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -837,8 +837,8 @@
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -869,8 +869,8 @@
         "R3"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -901,8 +901,8 @@
         "R4"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -925,13 +925,13 @@
       }
     },
     {
-      "name": "node-1-to-truth",
+      "name": "node-1-to-constraint",
       "rules": [
         "R4"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -959,8 +959,8 @@
         "R4"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -996,8 +996,8 @@
         "R4"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1030,8 +1030,8 @@
         "R5"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1056,8 +1056,8 @@
         "R5"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1090,8 +1090,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1119,8 +1119,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1158,8 +1158,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1217,8 +1217,8 @@
         "R8"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1283,8 +1283,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1320,8 +1320,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1373,8 +1373,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1405,13 +1405,13 @@
       }
     },
     {
-      "name": "7-to-truth",
+      "name": "7-to-constraint",
       "rules": [
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1447,8 +1447,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1476,8 +1476,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1505,8 +1505,8 @@
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1529,13 +1529,13 @@
       }
     },
     {
-      "name": "3-to-truth",
+      "name": "3-to-constraint",
       "rules": [
         "R6"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1563,8 +1563,8 @@
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1589,13 +1589,13 @@
       }
     },
     {
-      "name": "hop-lands-on-truth",
+      "name": "hop-lands-on-constraint",
       "rules": [
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1623,8 +1623,8 @@
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1652,8 +1652,8 @@
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1686,8 +1686,8 @@
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1724,8 +1724,8 @@
         "R8"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1784,8 +1784,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1824,8 +1824,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1885,8 +1885,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -1944,8 +1944,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2037,8 +2037,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1.p2",
         "b1.p0",
@@ -2054,13 +2054,13 @@
       }
     },
     {
-      "name": "start-at-truth",
+      "name": "start-at-constraint",
       "rules": [
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p0"
       ],
@@ -2080,8 +2080,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p5"
       ],
@@ -2102,8 +2102,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b15.p2"
       ],
@@ -2126,8 +2126,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b12-s3.p2"
       ],
@@ -2146,8 +2146,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b12.p2",
         "b12.p0",
@@ -2168,8 +2168,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [],
       "primes": [],
       "expect": {
@@ -2185,8 +2185,8 @@
         "R9"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2222,8 +2222,8 @@
         "R9"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2261,8 +2261,8 @@
       "open": [
         "b7"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2301,8 +2301,8 @@
         "b12",
         "b20"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2338,8 +2338,8 @@
         "R9"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2369,8 +2369,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2401,8 +2401,8 @@
       "open": [
         "b20"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2434,8 +2434,8 @@
         "b12",
         "b20"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2474,8 +2474,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2514,8 +2514,8 @@
         "b12",
         "b19"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2554,8 +2554,8 @@
         "b12",
         "b11"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2595,8 +2595,8 @@
         "b12",
         "b20"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2655,8 +2655,8 @@
       "open": [
         "b20"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2719,8 +2719,8 @@
         "b12",
         "b12-s3"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2744,8 +2744,8 @@
         "b12",
         "b12-s3"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2771,8 +2771,8 @@
       "open": [
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2801,8 +2801,8 @@
         "b12-s3",
         "b12-s3-s5"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2832,8 +2832,8 @@
       "open": [
         "b1-s1"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2858,8 +2858,8 @@
         "b12",
         "b12-s3"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -2888,8 +2888,8 @@
         "b12-s3",
         "b12-s4"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b12-s3.p2",
         "b12-s3.p0",
@@ -2914,8 +2914,8 @@
         "b12-s3",
         "b12-s3-s5"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b12.p2",
         "b12.p0",
@@ -2939,8 +2939,8 @@
         "b1-s1",
         "b12"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1.p2",
         "b1.p0",
@@ -2968,8 +2968,8 @@
         "b12",
         "b12-s3"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b12-s3.p2",
         "b12-s3.p0",
@@ -2990,8 +2990,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p2"
@@ -3008,13 +3008,13 @@
       }
     },
     {
-      "name": "self-loop-truth",
+      "name": "self-loop-constraint",
       "rules": [
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -3040,8 +3040,8 @@
       "open": [
         "b1-s1"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1-s1.p2",
         "b1-s1.p2"
@@ -3059,8 +3059,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "primes": [
         5,
         2,
@@ -3080,8 +3080,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "primes": [
         1741
       ],
@@ -3098,8 +3098,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "primes": [
         5,
         3,
@@ -3109,7 +3109,7 @@
         "verdict": "refused",
         "at": 1,
         "rule": "R1",
-        "reason": "rest-node-not-to-truth"
+        "reason": "rest-node-not-to-constraint"
       }
     },
     {
@@ -3121,8 +3121,8 @@
         "b12",
         "b12-s3"
       ],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b3.p2",
         "b12-s3.p2"
@@ -3141,8 +3141,8 @@
         "R9"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -3178,8 +3178,8 @@
         "R9"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -3216,8 +3216,8 @@
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -3245,8 +3245,8 @@
         "R7"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p0",
@@ -3283,8 +3283,8 @@
         "R10"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b15.p3"
       ],
@@ -3305,8 +3305,8 @@
         "R1"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0.p2",
         "b0.p2"
@@ -3329,8 +3329,8 @@
         "R2"
       ],
       "open": [],
-      "truth": false,
-      "care": false,
+      "constraint": false,
+      "adaptation": false,
       "steps": [
         "b0.p2",
         "b0.p1"
@@ -3343,7 +3343,7 @@
         "verdict": "refused",
         "at": 1,
         "rule": "R1",
-        "reason": "rest-node-not-to-truth"
+        "reason": "rest-node-not-to-constraint"
       }
     },
     {
@@ -3352,8 +3352,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b27.p2"
       ],
@@ -3370,8 +3370,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1.p10"
       ],
@@ -3388,8 +3388,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b0-s1.p2"
       ],
@@ -3406,8 +3406,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1-s27.p2"
       ],
@@ -3424,8 +3424,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1-s0.p2"
       ],
@@ -3442,8 +3442,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1-s1-s1-s1.p2"
       ],
@@ -3460,8 +3460,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b01.p2"
       ],
@@ -3478,8 +3478,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "B1.p2"
       ],
@@ -3496,8 +3496,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1.p2\n"
       ],
@@ -3514,8 +3514,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         " b1.p2"
       ],
@@ -3532,8 +3532,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1.P2"
       ],
@@ -3550,8 +3550,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1-s01.p2"
       ],
@@ -3568,8 +3568,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1.p٢"
       ],
@@ -3586,8 +3586,8 @@
         "R11"
       ],
       "open": [],
-      "truth": true,
-      "care": true,
+      "constraint": true,
+      "adaptation": true,
       "steps": [
         "b1"
       ],

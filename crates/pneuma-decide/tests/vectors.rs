@@ -536,7 +536,7 @@ fn refused_with(set: &str, batch: &Value) -> Value {
 /// id, and a retraction at its claim's seq repeats a seq but comes no
 /// earlier than the claim, as does W3's at its supersession's; in P5-open,
 /// a pair or trio under a mode may be listed open, and a mode or the core
-/// may not; in W1, care counts of 2^32 - 1 in all are one count, and one
+/// may not; in W1, adaptation counts of 2^32 - 1 in all are one count, and one
 /// more is not; in L1, a turn must name its path, and one on no known path
 /// may still say whether it was matched; and in P1, V1, W1, N1 and
 /// L4-durable, a seq, period or tick count of 2^53 - 1 is read.
@@ -588,7 +588,7 @@ fn d28_near_misses_are_decided_as_the_reference_decides_them() {
             "{mode}"
         );
     }
-    let care = |setting: &str, next: &str| {
+    let adaptation = |setting: &str, next: &str| {
         changed("standing", "W1", |b| {
             let counts = &mut b["records"][0]["counts"];
             for name in ["copy", "open", "attach", "quoted-later-citation"] {
@@ -598,9 +598,9 @@ fn d28_near_misses_are_decided_as_the_reference_decides_them() {
             counts["next-prompt"] = json!(next);
         })
     };
-    assert!(through("standing", &care("4294967295", "0")).is_ok());
+    assert!(through("standing", &adaptation("4294967295", "0")).is_ok());
     assert_eq!(
-        refused_with("standing", &care("4294967294", "2")),
+        refused_with("standing", &adaptation("4294967294", "2")),
         json!([{"code": "bad-input", "where": "/records/0/counts"}])
     );
     let no_path = changed("recall", "L1", |b| {

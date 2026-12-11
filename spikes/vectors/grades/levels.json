@@ -1095,12 +1095,12 @@
         "counts": {
           "intact": "2",
           "linked": "4",
-          "truth": "3",
-          "care": "4"
+          "constraint": "3",
+          "adaptation": "4"
         }
       },
       "expect": {
-        "truth_and_care_count": "7",
+        "constraint_and_adaptation_count": "7",
         "levels": [
           1,
           2,
@@ -1116,12 +1116,12 @@
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "6",
-          "care": "1"
+          "constraint": "6",
+          "adaptation": "1"
         }
       },
       "expect": {
-        "truth_and_care_count": "7",
+        "constraint_and_adaptation_count": "7",
         "levels": [
           3,
           3,
@@ -1137,12 +1137,12 @@
         "counts": {
           "intact": "0",
           "linked": "100",
-          "truth": "50",
-          "care": "50"
+          "constraint": "50",
+          "adaptation": "50"
         }
       },
       "expect": {
-        "truth_and_care_count": "100",
+        "constraint_and_adaptation_count": "100",
         "levels": [
           0,
           3,
@@ -1513,17 +1513,17 @@
       }
     },
     {
-      "name": "T6-truth-0-care-5",
+      "name": "T6-constraint-0-adaptation-5",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "0",
-          "care": "5"
+          "constraint": "0",
+          "adaptation": "5"
         }
       },
       "expect": {
-        "truth_and_care_count": "0",
+        "constraint_and_adaptation_count": "0",
         "levels": [
           3,
           3,
@@ -1532,17 +1532,17 @@
       }
     },
     {
-      "name": "T6-truth-5-care-0",
+      "name": "T6-constraint-5-adaptation-0",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "5",
-          "care": "0"
+          "constraint": "5",
+          "adaptation": "0"
         }
       },
       "expect": {
-        "truth_and_care_count": "0",
+        "constraint_and_adaptation_count": "0",
         "levels": [
           3,
           3,
@@ -1551,17 +1551,17 @@
       }
     },
     {
-      "name": "T6-truth-0-care-0",
+      "name": "T6-constraint-0-adaptation-0",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "0",
-          "care": "0"
+          "constraint": "0",
+          "adaptation": "0"
         }
       },
       "expect": {
-        "truth_and_care_count": "0",
+        "constraint_and_adaptation_count": "0",
         "levels": [
           3,
           3,
@@ -1570,17 +1570,17 @@
       }
     },
     {
-      "name": "T6-truth-1-care-1",
+      "name": "T6-constraint-1-adaptation-1",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "1",
-          "care": "1"
+          "constraint": "1",
+          "adaptation": "1"
         }
       },
       "expect": {
-        "truth_and_care_count": "2",
+        "constraint_and_adaptation_count": "2",
         "levels": [
           3,
           3,
@@ -1589,17 +1589,17 @@
       }
     },
     {
-      "name": "T6-truth-1-care-2",
+      "name": "T6-constraint-1-adaptation-2",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "1",
-          "care": "2"
+          "constraint": "1",
+          "adaptation": "2"
         }
       },
       "expect": {
-        "truth_and_care_count": "3",
+        "constraint_and_adaptation_count": "3",
         "levels": [
           3,
           3,
@@ -1608,17 +1608,17 @@
       }
     },
     {
-      "name": "T6-truth-2-care-1",
+      "name": "T6-constraint-2-adaptation-1",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "2",
-          "care": "1"
+          "constraint": "2",
+          "adaptation": "1"
         }
       },
       "expect": {
-        "truth_and_care_count": "3",
+        "constraint_and_adaptation_count": "3",
         "levels": [
           3,
           3,
@@ -1627,17 +1627,17 @@
       }
     },
     {
-      "name": "T6-truth-3-care-3",
+      "name": "T6-constraint-3-adaptation-3",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "3",
-          "care": "3"
+          "constraint": "3",
+          "adaptation": "3"
         }
       },
       "expect": {
-        "truth_and_care_count": "6",
+        "constraint_and_adaptation_count": "6",
         "levels": [
           3,
           3,
@@ -1646,17 +1646,17 @@
       }
     },
     {
-      "name": "T6-truth-4-care-5",
+      "name": "T6-constraint-4-adaptation-5",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "4",
-          "care": "5"
+          "constraint": "4",
+          "adaptation": "5"
         }
       },
       "expect": {
-        "truth_and_care_count": "9",
+        "constraint_and_adaptation_count": "9",
         "levels": [
           3,
           3,
@@ -1665,17 +1665,17 @@
       }
     },
     {
-      "name": "T6-truth-1-care-4294967295",
+      "name": "T6-constraint-1-adaptation-4294967295",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "1",
-          "care": "4294967295"
+          "constraint": "1",
+          "adaptation": "4294967295"
         }
       },
       "expect": {
-        "truth_and_care_count": "4294967296",
+        "constraint_and_adaptation_count": "4294967296",
         "levels": [
           3,
           3,
@@ -1684,17 +1684,17 @@
       }
     },
     {
-      "name": "T6-truth-4294967295-care-4294967295",
+      "name": "T6-constraint-4294967295-adaptation-4294967295",
       "input": {
         "counts": {
           "intact": "6",
           "linked": "6",
-          "truth": "4294967295",
-          "care": "4294967295"
+          "constraint": "4294967295",
+          "adaptation": "4294967295"
         }
       },
       "expect": {
-        "truth_and_care_count": "8589934590",
+        "constraint_and_adaptation_count": "8589934590",
         "levels": [
           3,
           3,

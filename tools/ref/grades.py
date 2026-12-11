@@ -5,7 +5,7 @@ written "n/d". This is the reference that spikes/vectors/grades/ comes from;
 the crate pneuma-grade is the second implementation, and where the two
 disagree the contract decides. Section numbers below are the contract's.
 
-    level(count), truth_and_care(truth, care), levels(counts)   bands (1)
+    level(count), constraint_and_adaptation(constraint, adaptation), levels(counts)   bands (1)
     intact_count(checks, provenance, capture_path)               intact (1)
     product(levels), display(levels), score(levels)              values (2)
     counted_grade(levels), tier(grade)                           grade (3)
@@ -28,7 +28,7 @@ GRADES = ("collapsed", "thin", "disputed", "established", "durable")
 # The counted grade of each lowest level, 0 to 3. Disputed is never counted.
 COUNTED = ("collapsed", "thin", "established", "durable")
 # The three graded factors, in the order a level triple lists them.
-FACTORS = ("intact", "linked", "truth_and_care")
+FACTORS = ("intact", "linked", "constraint_and_adaptation")
 # The display value of each level, per factor (design 5).
 DISPLAY = ((0, 2, 4, 6), (0, 2, 4, 7), (0, 2, 5, 8))
 # The highest count of each level; level 3 has none.
@@ -45,7 +45,7 @@ ERRORS = ("negative-age", "bad-history", "not-counted", "demoted-and-disputed", 
 WINDOWS = {"thin_rolloff": 1, "disputed_expiry": 2, "fade_every": 7, "fade_out": 3}
 WINDOW_NAMES = tuple(WINDOWS)
 
-# A count of one factor's items fits 32 bits; truth plus care may need 33.
+# A count of one factor's items fits 32 bits; constraint plus adaptation may need 33.
 MAX_COUNT = 2 ** 32 - 1
 # Ages, periods and ticks the vectors hold stay within JSON's safe integers.
 SAFE_INT = 2 ** 53 - 1
@@ -98,17 +98,17 @@ def level(count):
     return 3
 
 
-def truth_and_care(truth, care):
-    """Truth plus care when both are at least 1, else 0 (design 5)."""
-    truth, care = _count(truth), _count(care)
-    return truth + care if truth >= 1 and care >= 1 else 0
+def constraint_and_adaptation(constraint, adaptation):
+    """Constraint plus adaptation when both are at least 1, else 0 (design 5)."""
+    constraint, adaptation = _count(constraint), _count(adaptation)
+    return constraint + adaptation if constraint >= 1 and adaptation >= 1 else 0
 
 
 def levels(counts):
-    """(intact, linked, truth-and-care) levels of a counts mapping with the
-    members intact, linked, truth and care."""
+    """(intact, linked, constraint-and-adaptation) levels of a counts mapping with the
+    members intact, linked, constraint and adaptation."""
     return (level(_count(counts["intact"])), level(_count(counts["linked"])),
-            level(truth_and_care(counts["truth"], counts["care"])))
+            level(constraint_and_adaptation(counts["constraint"], counts["adaptation"])))
 
 
 def intact_count(checks, provenance, capture_path):
@@ -141,7 +141,7 @@ def product(triple):
 
 
 def display(triple):
-    """The three display values: intact, linked, truth-and-care."""
+    """The three display values: intact, linked, constraint-and-adaptation."""
     return tuple(DISPLAY[i][lvl] for i, lvl in enumerate(_levels(triple)))
 
 

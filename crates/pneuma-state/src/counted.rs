@@ -4,7 +4,7 @@
 use pneuma_grade::Factor;
 
 /// An item the fold counts, one row of the contract's Items table, in its
-/// order: the linked items, then truth, then care. A view lists a record's
+/// order: the linked items, then constraint, then adaptation. A view lists a record's
 /// items in this order, then by the seq of the fact that gives each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Counted {
@@ -27,8 +27,8 @@ pub enum Counted {
     Witness,
     /// An admitted citation by quote.
     QuotedCitation,
-    /// A quote's truth, once per citing session.
-    QuoteTruth,
+    /// A quote's constraint, once per citing session.
+    QuoteConstraint,
     /// The scope's project setting, or a card's chat setting, with capture
     /// on.
     Setting,
@@ -56,7 +56,7 @@ impl Counted {
         Counted::DisplayWitness,
         Counted::Witness,
         Counted::QuotedCitation,
-        Counted::QuoteTruth,
+        Counted::QuoteConstraint,
         Counted::Setting,
         Counted::NextPrompt,
         Counted::Copy,
@@ -65,9 +65,9 @@ impl Counted {
         Counted::QuotedLaterCitation,
     ];
 
-    /// The six care items, in order: the members of a standing batch's
-    /// counts after intact, linked and truth (decide contract, section 5.1).
-    pub const CARE: [Counted; 6] = [
+    /// The six adaptation items, in order: the members of a standing batch's
+    /// counts after intact, linked and constraint (decide contract, section 5.1).
+    pub const ADAPTATION: [Counted; 6] = [
         Counted::Setting,
         Counted::NextPrompt,
         Counted::Copy,
@@ -88,7 +88,7 @@ impl Counted {
             Counted::DisplayWitness => "display-witness",
             Counted::Witness => "witness",
             Counted::QuotedCitation => "quoted-citation",
-            Counted::QuoteTruth => "quote-truth",
+            Counted::QuoteConstraint => "quote-constraint",
             Counted::Setting => "setting",
             Counted::NextPrompt => "next-prompt",
             Counted::Copy => "copy",
@@ -115,13 +115,13 @@ impl Counted {
             Counted::DisplayWitness
             | Counted::Witness
             | Counted::QuotedCitation
-            | Counted::QuoteTruth => Factor::Truth,
+            | Counted::QuoteConstraint => Factor::Constraint,
             Counted::Setting
             | Counted::NextPrompt
             | Counted::Copy
             | Counted::Open
             | Counted::Attach
-            | Counted::QuotedLaterCitation => Factor::Care,
+            | Counted::QuotedLaterCitation => Factor::Adaptation,
         }
     }
 }

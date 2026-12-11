@@ -8,7 +8,7 @@ use crate::level::Levels;
 /// score, which displays may show; never a gate.
 pub const FULL_SCORE: u16 = 336;
 
-/// Each factor's display value by level: intact, linked, truth-and-care.
+/// Each factor's display value by level: intact, linked, constraint-and-adaptation.
 const VALUES: [[u8; 4]; 3] = [[0, 2, 4, 6], [0, 2, 4, 7], [0, 2, 5, 8]];
 
 /// The three display values, intact first.

@@ -4,6 +4,15 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-11
 
+- **Front-load the integrated ontology.** The subject ontology, subject-walk flow rules and defeasible logic from Phase 3 (Epic 34) are integrated into the design now rather than deferred. The existing record-walk centre halves previously called **Truth** and **Care** are renamed **Constraint** and **Adaptation** throughout the design and contracts. In the integrated view:
+  - **Constraint** (was Truth) is the centre half that records fixed, checked evidence: the bytes are the model's and the source is verified.
+  - **Adaptation** (was Care) is the centre half that records authorised exceptions and the person's later acts: the person kept or used the record.
+  - The rule engine's fixed rules, default rules, overturn conditions and priorities express the ontology's defeasible logic.
+  - Subject walks reuse the same eight kind positions but interpret them through the ontology's S1/S2 frame and O (constraint) → X (adaptation) passes.
+  The design.md words table and the subject-walk contract are updated first; the code, rule sets and vectors follow in a controlled migration so existing record ids, codes and hashes remain valid. [docs/proposed.md](proposed.md) · [docs/contracts/subject-walk.md](contracts/subject-walk.md) · [Epic 34](../development/epics/epic-34-kinds/README.md)
+
+## 2026-12-11
+
 - **Subject walks.** Phase 3 includes a subject walk driven by the goal of the turn. It uses the eight kind positions and O (constraint) → X (adaptation) passes. The harness supplies recorded proposals and the rule engine derives assertion statuses from recorded inputs. The trace is versioned separately from placement codes. Epic 34 closes on a replay and revision demonstration. [Subject walk contract](contracts/subject-walk.md) · [Epic 34](../development/epics/epic-34-kinds/README.md)
 
 ## 2026-12-09

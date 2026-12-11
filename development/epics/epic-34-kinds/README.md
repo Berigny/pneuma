@@ -1,8 +1,8 @@
 # Epic 34 · Kinds and subject walks
 
-**Status** Planned. Implementation starts after acceptance of [E30-T99](../epic-30-categories/tickets/E30-T99-finalise.md). The [synthetic subject walk](../../../docs/spikes/subject-walk.md) can run now.
+**Status** Front-loaded. The ontology, walk flow rules and defeasible logic are integrated into the design now rather than deferred to Phase 3. Implementation of the code, rule sets and vectors follows the design and contract updates. The [synthetic subject walk](../../../docs/spikes/subject-walk.md) can run now.
 
-Add kinds in their parents' dictionaries, shared-kind links, subject walks with replay and revision, and inline record cards.
+Add kinds in their parents' dictionaries, shared-kind links, subject walks with replay and revision, and inline record cards. The record-walk centre halves previously called Truth and Care are now Constraint and Adaptation throughout the design and contracts.
 
 **Exit check** Kinds open in their parents' dictionaries, the shared-kind rule confirms links in a new set version, and offline export verification reproduces a warranted subject result and its later defeat.
 

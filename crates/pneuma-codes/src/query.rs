@@ -11,7 +11,7 @@ use crate::record::{NamedCode, PLACE};
 /// place's codes, never "also" codes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Query {
-    /// Under X, X and its kinds: X's care divides the place's code in the
+    /// Under X, X and its kinds: X's adaptation divides the place's code in the
     /// dictionary that holds X.
     Under(Category),
     /// Exactly at X: X's node 0 divides that code and X's node 3 does not.
@@ -21,7 +21,7 @@ pub enum Query {
     /// The walk holds at most 16 citations, so for k of 17 or more this is
     /// false for every record (spec section 7, item 6).
     CitesAtLeast(u32),
-    /// Includes mode M: the care of M, or of a pair or trio that holds M,
+    /// Includes mode M: the adaptation of M, or of a pair or trio that holds M,
     /// divides the place's lattice code or an "also" entry's.
     Includes(Mode),
 }
@@ -53,7 +53,7 @@ impl Query {
         match *self {
             Query::Under(x) => {
                 test.dictionary = DictionaryName::holding(x);
-                test.divides.push(one(x, Position::CARE)?);
+                test.divides.push(one(x, Position::ADAPTATION)?);
             }
             Query::ExactlyAt(x) => {
                 test.dictionary = DictionaryName::holding(x);
@@ -70,7 +70,7 @@ impl Query {
             Query::Includes(mode) => {
                 for block in (1..BLOCKS).filter(|&b| modes_of(b).contains(&mode)) {
                     if let Some(c) = Category::block(block) {
-                        test.any_divides.push(one(c, Position::CARE)?);
+                        test.any_divides.push(one(c, Position::ADAPTATION)?);
                     }
                 }
             }

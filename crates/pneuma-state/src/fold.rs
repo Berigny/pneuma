@@ -105,12 +105,12 @@ pub(crate) struct Linked {
     pub at: String,
 }
 
-/// A record's counts (section 4.2): intact, each factor's items, and care
-/// by item in [`Counted::CARE`]'s order.
+/// A record's counts (section 4.2): intact, each factor's items, and adaptation
+/// by item in [`Counted::ADAPTATION`]'s order.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Tally {
     pub counts: Counts,
-    pub care: [u32; 6],
+    pub adaptation: [u32; 6],
 }
 
 impl Tally {
@@ -120,11 +120,11 @@ impl Tally {
         match name {
             "intact" => self.counts.intact,
             "linked" => self.counts.linked,
-            "truth" => self.counts.truth,
-            care => Counted::CARE
+            "constraint" => self.counts.constraint,
+            adaptation => Counted::ADAPTATION
                 .iter()
-                .position(|c| c.name() == care)
-                .map_or(0, |i| self.care[i]),
+                .position(|c| c.name() == adaptation)
+                .map_or(0, |i| self.adaptation[i]),
         }
     }
 }
@@ -874,11 +874,11 @@ impl Fold<'_> {
                         t.add(&u.record, Counted::QuotedLaterCitation, read);
                     }
                 }
-                if u.quote_truth
+                if u.quote_constraint
                     .as_ref()
                     .is_some_and(|q| q.state == Outcome::Admitted)
                 {
-                    t.add(&u.record, Counted::QuoteTruth, read);
+                    t.add(&u.record, Counted::QuoteConstraint, read);
                 }
             }
             for c in &got.copies {
@@ -1274,7 +1274,7 @@ impl Items {
 }
 
 /// A record's counts: intact (section 4.1), then each factor's items, and
-/// care by item.
+/// adaptation by item.
 fn tally(r: &Rec, items: &[(Counted, u64)]) -> Tally {
     let turn = r.kind == Kind::Turn;
     let provenance = turn && PROVENANCE.iter().all(|l| r.labels.iter().any(|x| x == l));
@@ -1287,18 +1287,18 @@ fn tally(r: &Rec, items: &[(Counted, u64)]) -> Tally {
         capture_path: turn,
     });
     let of = |f: pneuma_grade::Factor| count(items.iter().filter(|(i, _)| i.factor() == f).count());
-    let mut care = [0u32; 6];
-    for (slot, c) in care.iter_mut().zip(Counted::CARE) {
+    let mut adaptation = [0u32; 6];
+    for (slot, c) in adaptation.iter_mut().zip(Counted::ADAPTATION) {
         *slot = count(items.iter().filter(|(i, _)| *i == c).count());
     }
     Tally {
         counts: Counts {
             intact,
             linked: of(pneuma_grade::Factor::Linked),
-            truth: of(pneuma_grade::Factor::Truth),
-            care: of(pneuma_grade::Factor::Care),
+            constraint: of(pneuma_grade::Factor::Constraint),
+            adaptation: of(pneuma_grade::Factor::Adaptation),
         },
-        care,
+        adaptation,
     }
 }
 

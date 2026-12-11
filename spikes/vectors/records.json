@@ -2,13 +2,13 @@
   "about": "records, their derived walks and codes; spec section 2",
   "records": [
     {
-      "name": "stopped-no-truth",
+      "name": "stopped-no-constraint",
       "note": "section 3: code 5",
       "record": {
         "place": "b1",
         "citations": 0,
-        "truth": false,
-        "care": true,
+        "constraint": false,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -40,13 +40,13 @@
       }
     },
     {
-      "name": "stopped-no-care",
+      "name": "stopped-no-adaptation",
       "note": "section 3: code 10",
       "record": {
         "place": "b1",
         "citations": 0,
-        "truth": true,
-        "care": false,
+        "constraint": true,
+        "adaptation": false,
         "also": []
       },
       "expect": {
@@ -89,8 +89,8 @@
       "record": {
         "place": "b1",
         "citations": 0,
-        "truth": false,
-        "care": false,
+        "constraint": false,
+        "adaptation": false,
         "also": []
       },
       "expect": {
@@ -127,8 +127,8 @@
       "record": {
         "place": "b12-s3-s5",
         "citations": 2,
-        "truth": true,
-        "care": false,
+        "constraint": true,
+        "adaptation": false,
         "also": []
       },
       "expect": {
@@ -187,8 +187,8 @@
       "record": {
         "place": "b1",
         "citations": 0,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -261,8 +261,8 @@
       "record": {
         "place": "b12",
         "citations": 1,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -351,8 +351,8 @@
       "record": {
         "place": "b12",
         "citations": 2,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -449,8 +449,8 @@
       "record": {
         "place": "b1",
         "citations": 4,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -563,8 +563,8 @@
       "record": {
         "place": "b1",
         "citations": 5,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -685,8 +685,8 @@
       "record": {
         "place": "b1",
         "citations": 11,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -855,8 +855,8 @@
       "record": {
         "place": "b1",
         "citations": 12,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -1033,8 +1033,8 @@
       "record": {
         "place": "b26",
         "citations": 2,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -1131,8 +1131,8 @@
       "record": {
         "place": "b26",
         "citations": 3,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -1237,8 +1237,8 @@
       "record": {
         "place": "b26",
         "citations": 9,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -1391,8 +1391,8 @@
       "record": {
         "place": "b26",
         "citations": 10,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -1553,8 +1553,8 @@
       "record": {
         "place": "b26-s26",
         "citations": 16,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -1796,8 +1796,8 @@
       "record": {
         "place": "b26-s26-s26",
         "citations": 16,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -2072,8 +2072,8 @@
       "record": {
         "place": "b1",
         "citations": 20,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -2282,8 +2282,8 @@
       "record": {
         "place": "b1",
         "citations": 16,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -2492,8 +2492,8 @@
       "record": {
         "place": "b12-s3",
         "citations": 1,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -2615,8 +2615,8 @@
       "record": {
         "place": "b12-s3-s5",
         "citations": 0,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": []
       },
       "expect": {
@@ -2755,8 +2755,8 @@
       "record": {
         "place": "b1",
         "citations": 0,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": [
           "b6"
         ]
@@ -2886,8 +2886,8 @@
       "record": {
         "place": "b1",
         "citations": 1,
-        "truth": true,
-        "care": true,
+        "constraint": true,
+        "adaptation": true,
         "also": [
           "b6",
           "b1-s2"
@@ -3154,8 +3154,8 @@
       "record": {
         "place": "b1",
         "citations": 0,
-        "truth": true,
-        "care": false,
+        "constraint": true,
+        "adaptation": false,
         "also": [
           "b6"
         ]

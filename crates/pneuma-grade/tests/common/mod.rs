@@ -82,7 +82,7 @@ pub fn grade(v: &Value) -> Grade {
     Grade::from_name(text).unwrap_or_else(|| panic!("no grade {text}"))
 }
 
-/// A level triple, `[intact, linked, truth-and-care]`.
+/// A level triple, `[intact, linked, constraint-and-adaptation]`.
 pub fn levels(v: &Value) -> Levels {
     let l: Vec<Level> = v
         .as_array()
@@ -94,7 +94,7 @@ pub fn levels(v: &Value) -> Levels {
     Levels {
         intact: l[0],
         linked: l[1],
-        truth_and_care: l[2],
+        constraint_and_adaptation: l[2],
     }
 }
 

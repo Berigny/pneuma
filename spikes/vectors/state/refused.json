@@ -209,7 +209,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:00cb415861b1a393443e470b3a9e14c1f76a0f2b2051c8be45c0b006ea6cdfe9",
+            "id": "sha256:9dc19810db5132243ad6895b0e0c5e91cc2309aed0b1a167812374401a4382f3",
             "record": {
               "kind": "grade",
               "subject": {
@@ -225,10 +225,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -251,12 +251,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -468,7 +468,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:a50e4fc08c9b036327dca1c9ce975a467da2f6ca375149a31b3b6e01ee61d31d",
+            "id": "sha256:3860050b8bd4d7fdf9f2385ce033933e9b517443a2772bd00fd0e953542e29c6",
             "record": {
               "kind": "grade",
               "subject": {
@@ -484,10 +484,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -510,12 +510,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -761,7 +761,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:3bb1d9b3115146a650cd55605e8c155fa67a9b8d4bb0405abd914457b3eee98c",
+            "id": "sha256:234babb6e096d472b09e8b77f163272512c6a331864f9017f81efac32642a69b",
             "record": {
               "kind": "grade",
               "subject": {
@@ -777,10 +777,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -803,12 +803,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -1020,7 +1020,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:4c5223006ccb8749a4b91f25ffb5bf34a40446e0bb8b226f54b2dac4b6bf668a",
+            "id": "sha256:0c5bbdf72c35ed95070e9fb398b7e31174cd33d3c47be5b7751ee31b33fefadd",
             "record": {
               "kind": "grade",
               "subject": {
@@ -1036,10 +1036,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -1062,12 +1062,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -1313,7 +1313,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:6993e171b21d961d0f8af45fe7d34bfab5ecd02ec4ed25bec7140baaf5931b86",
+            "id": "sha256:ab5e09b050c7c1911f6eab39c7252506866ecc2799902193e0d22d3f435abf77",
             "record": {
               "kind": "grade",
               "subject": {
@@ -1329,10 +1329,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -1355,12 +1355,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -1572,7 +1572,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:24292f8ad91fa6d4e4103498289ec1a5ea1b11ec72243ef5c0730aa85238561b",
+            "id": "sha256:5eee63f7ebd33171cc3db2bab631204bcc390a90b5d5c32a3f47d68f2edbb113",
             "record": {
               "kind": "grade",
               "subject": {
@@ -1588,10 +1588,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -1614,12 +1614,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -1865,7 +1865,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:7785923ea5912b503b3b61bd26d6a92264ea78f66dc2fb40314b3fe4c136eebe",
+            "id": "sha256:0d2b43d3bc38c90dcb86c662136a93b63b2c157f976a369a4c3a1a10f7416a22",
             "record": {
               "kind": "grade",
               "subject": {
@@ -1881,10 +1881,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -1907,12 +1907,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -2124,7 +2124,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:25c807c178cd32a158480638cbbafa62678c588c848b88e5b472bd6ca443a068",
+            "id": "sha256:2657ad265e06f4c8149c734c643ca8569e490c65194852dfffad787ffcf027b0",
             "record": {
               "kind": "grade",
               "subject": {
@@ -2140,10 +2140,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -2166,12 +2166,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -2417,7 +2417,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:27975ee7d78282a344a88ec13c2e49653d2d36da3e81a9a751579517ffa11990",
+            "id": "sha256:15140b202e430a6ddde7e2409369881840099b9ae78f7e25ecffb8d883c5d4f4",
             "record": {
               "kind": "grade",
               "subject": {
@@ -2433,10 +2433,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -2459,12 +2459,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -2676,7 +2676,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:dde079c910e48402ad14b579ca46c203eb6cfcd716f001334550996b4a75d344",
+            "id": "sha256:cd1cb0c180349db1ad0bc5d3c6bc8d8a011001be74b155c15817eb960871ffbd",
             "record": {
               "kind": "grade",
               "subject": {
@@ -2692,10 +2692,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -2718,12 +2718,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -2969,7 +2969,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:61471dbad553af8089dc9f180b6c3424cf24793089014199ad0b338c466a2448",
+            "id": "sha256:f674e0d70bee70bdb8b02e415d1e7bb3d23a7c99113fc80eb3f450e70000988d",
             "record": {
               "kind": "grade",
               "subject": {
@@ -2985,10 +2985,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -3011,12 +3011,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -3228,7 +3228,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:df112ba9ec21a0f9e8e7021e24ec2a4ecf741010cd437726899ceadbf89ec33f",
+            "id": "sha256:14f032357e351e1016006f1a1c09184f20f760836997e9ee9044de6e8e564ead",
             "record": {
               "kind": "grade",
               "subject": {
@@ -3244,10 +3244,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -3270,12 +3270,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -3289,7 +3289,7 @@
           {
             "seq": "13",
             "received_at": "2026-12-05T09:00:10.000Z",
-            "id": "sha256:df112ba9ec21a0f9e8e7021e24ec2a4ecf741010cd437726899ceadbf89ec33f",
+            "id": "sha256:14f032357e351e1016006f1a1c09184f20f760836997e9ee9044de6e8e564ead",
             "record": {
               "kind": "grade",
               "subject": {
@@ -3305,10 +3305,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -3331,12 +3331,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -3557,7 +3557,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:d6b342dffae9bedf34743891534e179616458512883a176eddde2d181453846d",
+            "id": "sha256:ee9eabdf9ab3b7ee2ed11e3b9feb9a684ade79fb92519dad4920287973998efc",
             "record": {
               "kind": "grade",
               "subject": {
@@ -3573,10 +3573,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -3599,12 +3599,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -3816,7 +3816,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:714d3216d7637c3e31a093a9f0b2c20d57bc17842f2ef8f1ca891feec9b3acc0",
+            "id": "sha256:91c8f15ead6ec1c4627d9bc1a743a5ea5ff4299a1f0f220fc07d9ec5a6a7d592",
             "record": {
               "kind": "grade",
               "subject": {
@@ -3832,10 +3832,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -3858,12 +3858,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -4111,7 +4111,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:ed323c00f1098bb045ad518ad9eff216a0d72bab5df37704bb32bb0b14b6ba02",
+            "id": "sha256:db9c207a7bfba446032c9412e916d73e156b8e6b0c826b520b6ac5212a72d70f",
             "record": {
               "kind": "grade",
               "subject": {
@@ -4127,10 +4127,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -4153,12 +4153,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -4370,7 +4370,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:c840bb2fa8469dec18e4eca7fc638ccca59eb0580fc125a121c17038f8b6c7b3",
+            "id": "sha256:4607228a76ea4030c9922a8b86834f5af145d14136ac77c7ca63063cfed0eef7",
             "record": {
               "kind": "grade",
               "subject": {
@@ -4386,10 +4386,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -4412,12 +4412,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -4662,7 +4662,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:bcbae8f2f6b12c6a5e78acdf7e6daa016e70e6fdc35f4d8f872f68da14cacb57",
+            "id": "sha256:65cead00e0d2b5107f74e769ea1b3f8b975a58e428487fabfc4b6e5af6dcbc50",
             "record": {
               "kind": "grade",
               "subject": {
@@ -4678,10 +4678,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -4704,12 +4704,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -4921,7 +4921,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:99b47caa7c21e01d4d509b03bf6f92eafaa452eac5e22c7e4e53e114c8481132",
+            "id": "sha256:96323192b844d7f5606d7c7c2d4083d5b8998aaeec30448bc3ca95e4f22521b6",
             "record": {
               "kind": "grade",
               "subject": {
@@ -4937,10 +4937,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -4963,12 +4963,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -5127,7 +5127,7 @@
           {
             "seq": "16",
             "received_at": "2026-12-05T09:00:12.000Z",
-            "id": "sha256:6443eab22bd2e98664778c45bcad8b42ba6423222228b1bd1a113408e19ce6f3",
+            "id": "sha256:9864e65f302109e5e20fcdaadeb96cc96ba7891954c80987bac7c0326be68448",
             "record": {
               "kind": "grade",
               "subject": {
@@ -5143,10 +5143,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -5169,12 +5169,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -5422,7 +5422,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:f3d15ecf50a8938405a865b289147e38e0a5aca1b481e780e6898f39f483d34d",
+            "id": "sha256:451e2189fe68f2fed56b611c7939f76a0e8919dc3efbf51de055ccddad893fac",
             "record": {
               "kind": "grade",
               "subject": {
@@ -5438,10 +5438,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -5464,12 +5464,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -5681,7 +5681,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:429bf6e52bee268e19918ec764827314bcf507aee1cec2edc1eaec8128f545d4",
+            "id": "sha256:a0b484237c0852c8cc07c47aba7dc8834860268631cd480710dc101a1620cf3a",
             "record": {
               "kind": "grade",
               "subject": {
@@ -5697,10 +5697,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -5723,12 +5723,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -5983,7 +5983,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:655e2da3ca55d26b975762071da0be396f2bfd552342ba8d91990081f6aacff2",
+            "id": "sha256:5965fd6cc216e2434bd28c3c38d12f0f085cf5a4331ab896d03a94ec48c07930",
             "record": {
               "kind": "grade",
               "subject": {
@@ -5999,10 +5999,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -6025,12 +6025,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -6242,7 +6242,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:a5d4cd4b09a980d3793b394bc89812cf653b23e13a541bdbcbc8732bf2512ce5",
+            "id": "sha256:5c05760ac75a9577fa8642561402e3a7b56097c374f9523cb0cc81c8a0df238a",
             "record": {
               "kind": "grade",
               "subject": {
@@ -6258,10 +6258,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -6284,12 +6284,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -6541,7 +6541,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:70b6cd17d70b004db2c235e32d3c88f7816242e27126bc916b32dcc9091c3266",
+            "id": "sha256:08f00be48119bd1a513f56ec16df8dfe1721e3d25a1f42407a1245c172f488b4",
             "record": {
               "kind": "grade",
               "subject": {
@@ -6557,10 +6557,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -6583,12 +6583,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -6800,7 +6800,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:4e7cf718cea018ee78372d9da000a96bc87bc3f9bc92fd9a327b004595f4c3dc",
+            "id": "sha256:d1cc6ce674400dfe6edc3b09287c252cb447029aba855beee12e36c12ba78761",
             "record": {
               "kind": "grade",
               "subject": {
@@ -6816,10 +6816,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -6842,12 +6842,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -7059,7 +7059,7 @@
           {
             "seq": "18",
             "received_at": "2026-12-05T09:00:07.000Z",
-            "id": "sha256:920d3c7691771850f203bd5b1a3dba7d7e6961e40a61b9e32f376d2e3666b9bf",
+            "id": "sha256:f4072a385fd8d94a649fb6d7c5d079c70d9af578e0ef92c3d90bcfb74561ef95",
             "record": {
               "kind": "grade",
               "subject": {
@@ -7072,15 +7072,15 @@
               },
               "at": "2026-12-05T09:00:06.000Z",
               "prev": [
-                "sha256:4e7cf718cea018ee78372d9da000a96bc87bc3f9bc92fd9a327b004595f4c3dc"
+                "sha256:d1cc6ce674400dfe6edc3b09287c252cb447029aba855beee12e36c12ba78761"
               ],
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "2",
+                    "adaptation": "2",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "4/9",
                   "counted": "established",
@@ -7103,12 +7103,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -7122,7 +7122,7 @@
           {
             "seq": "19",
             "received_at": "2026-12-05T09:00:07.000Z",
-            "id": "sha256:dd89d414b98caf0479c396aa1b99fc74f9369aebe57c645642735512cb20a950",
+            "id": "sha256:44e8a3bbc5a451143a5fc01b1c4bcb661605d38bd989d755c29534080f5197d1",
             "record": {
               "kind": "grade",
               "subject": {
@@ -7138,10 +7138,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -7164,12 +7164,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -7381,7 +7381,7 @@
           {
             "seq": "25",
             "received_at": "2026-12-05T09:00:09.000Z",
-            "id": "sha256:834c3ba69aa8ae182afa262efd71331a794176867aedf44c161ca2755e1fb994",
+            "id": "sha256:d4c11611c8cc2b62ba0756bd77c887d5e032c00533ba9e670f6e0014ddb450ee",
             "record": {
               "kind": "grade",
               "subject": {
@@ -7394,15 +7394,15 @@
               },
               "at": "2026-12-05T09:00:08.000Z",
               "prev": [
-                "sha256:dd89d414b98caf0479c396aa1b99fc74f9369aebe57c645642735512cb20a950"
+                "sha256:44e8a3bbc5a451143a5fc01b1c4bcb661605d38bd989d755c29534080f5197d1"
               ],
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "2",
+                    "adaptation": "2",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "4/9",
                   "counted": "established",
@@ -7425,12 +7425,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -7444,7 +7444,7 @@
           {
             "seq": "26",
             "received_at": "2026-12-05T09:00:09.000Z",
-            "id": "sha256:29c59c66ca2de581d1a4bef91ccdaabd93a3e66a4df06bb2cd3f09a162561022",
+            "id": "sha256:36a8a2ef7bcd6db696680b85c6f37a6848862d318bfd3c2d9a7fe95499ee58da",
             "record": {
               "kind": "grade",
               "subject": {
@@ -7460,10 +7460,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -7486,12 +7486,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -7781,7 +7781,7 @@
           {
             "seq": "35",
             "received_at": "2026-12-05T09:00:11.000Z",
-            "id": "sha256:600aa595695032054f0ea58bff0af6903d35ad6fd91613324a87ce940eef6892",
+            "id": "sha256:d581aba2a377dd26fc6a7939fae8960a7e3e6b43b36540cce168507f851df18f",
             "record": {
               "kind": "grade",
               "subject": {
@@ -7797,10 +7797,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "4",
                     "linked": "3",
-                    "truth": "3"
+                    "constraint": "3"
                   },
                   "product": "8/27",
                   "counted": "established",
@@ -7823,12 +7823,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -8099,7 +8099,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:e894a84b1753eef051155e9d76c28fe77835f0460773a6b9ec7d9c2e2c458285",
+            "id": "sha256:905f3eb7a4f381e8720ba385d51b4f0516c7853bf8e6d6a15271a43a4ec136d0",
             "record": {
               "kind": "grade",
               "subject": {
@@ -8115,10 +8115,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -8141,12 +8141,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -8358,7 +8358,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:d0d70fa3543758a3186eca99e3211b237eaf0adb6b240a4da574ebf0ef22553c",
+            "id": "sha256:b7844dea7e9401a53f350b3dcc7f32b57e2037de7e41e8a9f2e003a4c2d960e3",
             "record": {
               "kind": "grade",
               "subject": {
@@ -8374,10 +8374,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -8400,12 +8400,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -8652,7 +8652,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:360b87085ea492d2e254f02ab91247e85fec8e03a6e678c11280fbbce266370b",
+            "id": "sha256:8dd933fb842c148d610f68423c3fdbc6e855232a86070697cb35a8b52f0247ed",
             "record": {
               "kind": "grade",
               "subject": {
@@ -8668,10 +8668,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -8694,12 +8694,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -8911,7 +8911,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:18f568b6b6ff2227ef28bf7c43473b9ffa063afe7a6a760aa72e63666c8e973d",
+            "id": "sha256:3526712e94c9a6c706748a8bb2ccd09a440d8f173737b82bde8d8252d2514226",
             "record": {
               "kind": "grade",
               "subject": {
@@ -8927,10 +8927,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -8953,12 +8953,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -9208,7 +9208,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:f98f2de6b2dcbec81b910f93e79faa577e8e8e944012b9e8b634ccdd42804433",
+            "id": "sha256:68279f1a4d00acbb240673317c4b027ed2865d8e33666c5e3a8a52dd2bb0bcbe",
             "record": {
               "kind": "grade",
               "subject": {
@@ -9224,10 +9224,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -9250,12 +9250,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -9467,7 +9467,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:d6955330a467957b7925282428ddb101d5e15f235288d5e8cd7ecd02f8f021f9",
+            "id": "sha256:d8772aa9f068e749c130f775ce76e5917d47ac120744f0278aa6de743d5ece2a",
             "record": {
               "kind": "grade",
               "subject": {
@@ -9483,10 +9483,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -9509,12 +9509,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -9673,7 +9673,7 @@
           {
             "seq": "16",
             "received_at": "2026-12-05T09:00:12.000Z",
-            "id": "sha256:01209c9e5ac9ec556221f89680a73df05cd5633ac13dc1f8d4acc32ab7b37efd",
+            "id": "sha256:b3390ffe6ac9af7efc808ab4129a4957c031a0e6e35ab4418e2abfb913b36235",
             "record": {
               "kind": "grade",
               "subject": {
@@ -9689,10 +9689,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -9715,12 +9715,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -9970,7 +9970,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:cc4ec0bfeb70ae0cecfb56cbeb10ba29cbaf6ee8d8e88d144301dcba92a6a0f9",
+            "id": "sha256:1c1b14c6f7467cf68dae2072d09e365554085da850c13ed75db2d0c2a6da0fbf",
             "record": {
               "kind": "grade",
               "subject": {
@@ -9986,10 +9986,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "2",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "1/9",
                   "counted": "thin",
@@ -10012,12 +10012,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [
@@ -10229,7 +10229,7 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:4e8ba944ecb07cd7fd06d6eba621b158b25d4733297f3740337bbd586abc83f8",
+            "id": "sha256:307a4c950eb64425bf3c53aad70558201876204f0332675c11e766cbed719463",
             "record": {
               "kind": "grade",
               "subject": {
@@ -10245,10 +10245,10 @@
               "content": {
                 "inline": {
                   "counts": {
-                    "care": "1",
+                    "adaptation": "1",
                     "intact": "6",
                     "linked": "3",
-                    "truth": "1"
+                    "constraint": "1"
                   },
                   "product": "2/9",
                   "counted": "thin",
@@ -10271,12 +10271,12 @@
                     "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
                   },
                   {
-                    "set": "pneuma-rules-evidence/0",
-                    "hash": "sha256:8beb336d160575fa34b2723b0df5a7f079f7c59071de056b831b0c906ab35cdf"
-                  },
-                  {
                     "set": "pneuma-rules-links/0",
                     "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637"
                   }
                 ],
                 "engine": [

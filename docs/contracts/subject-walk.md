@@ -1,7 +1,14 @@
 # Subject walks
 
-This contract specifies the Phase 3 trace for reasoning about the subject of a
-turn. [Design §4](../design.md#subject-walks) governs the walk, [design §9](../design.md#9-how-decisions-are-made-the-rule-engine) governs reasoning and replay, and the [proposal](../proposed.md) describes the themes.
+This contract specifies the trace for reasoning about the subject of a turn.
+The ontology is front-loaded from Phase 3: the walk is integrated with the
+existing rule engine and record walk now rather than deferred. [Design §4](../design.md#subject-walks) governs the walk, [design §9](../design.md#9-how-decisions-are-made-the-rule-engine) governs reasoning and replay, and the [proposal](../proposed.md) describes the themes.
+
+The record-walk centre halves previously called *Truth* and *Care* are now
+**Constraint** and **Adaptation** in the design. The subject walk's O
+(constraint) and X (adaptation) passes use the same names: O records the
+checked requirements and premises, X records the evaluation of a default or
+exception within those requirements.
 
 ## 1. Input and scope
 

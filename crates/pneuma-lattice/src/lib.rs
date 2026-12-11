@@ -4,7 +4,7 @@
 //! section 3.
 //!
 //! Block b, position i holds prime P[10b + i], with P[0] = 2. Position 0 is
-//! truth, 1 is care (together the centre), 2 to 5 are write-path nodes 0 to
+//! constraint, 1 is adaptation (together the centre), 2 to 5 are write-path nodes 0 to
 //! 3 and 6 to 9 are read-path nodes 4 to 7.
 //!
 //! - [`Category`], [`Place`], [`Position`] and [`Step`] name the lattice's
@@ -37,7 +37,7 @@ pub use routes::{lattice_routes, route_outward};
 /// Blocks in the lattice: the core, six modes, twelve pairs and eight trios.
 pub const BLOCKS: u8 = 27;
 
-/// Positions in a block: truth, care and nodes 0 to 7.
+/// Positions in a block: constraint, adaptation and nodes 0 to 7.
 pub const POSITIONS: u8 = 10;
 
 /// Kind slots under a category.

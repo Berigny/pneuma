@@ -33,13 +33,13 @@ class LevelsTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 grades.level(bad)
         with self.assertRaises(ValueError):
-            grades.truth_and_care(grades.MAX_COUNT + 1, 1)
+            grades.constraint_and_adaptation(grades.MAX_COUNT + 1, 1)
 
-    def test_truth_and_care_needs_both(self):
-        self.assertEqual(grades.truth_and_care(0, 9), 0)
-        self.assertEqual(grades.truth_and_care(9, 0), 0)
-        self.assertEqual(grades.truth_and_care(1, 1), 2)
-        self.assertEqual(grades.truth_and_care(grades.MAX_COUNT, grades.MAX_COUNT), 2 * grades.MAX_COUNT)
+    def test_constraint_and_adaptation_needs_both(self):
+        self.assertEqual(grades.constraint_and_adaptation(0, 9), 0)
+        self.assertEqual(grades.constraint_and_adaptation(9, 0), 0)
+        self.assertEqual(grades.constraint_and_adaptation(1, 1), 2)
+        self.assertEqual(grades.constraint_and_adaptation(grades.MAX_COUNT, grades.MAX_COUNT), 2 * grades.MAX_COUNT)
 
     def test_intact_count(self):
         self.assertEqual(grades.intact_count([True] * 4, True, True), 6)

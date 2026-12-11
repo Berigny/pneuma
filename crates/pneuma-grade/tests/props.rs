@@ -43,11 +43,11 @@ fn item() -> impl Strategy<Value = Item> {
 }
 
 fn counts(top: u32) -> impl Strategy<Value = Counts> {
-    (0..=top, 0..=top, 0..=top, 0..=top).prop_map(|(intact, linked, truth, care)| Counts {
+    (0..=top, 0..=top, 0..=top, 0..=top).prop_map(|(intact, linked, constraint, adaptation)| Counts {
         intact,
         linked,
-        truth,
-        care,
+        constraint,
+        adaptation,
     })
 }
 
@@ -136,8 +136,8 @@ proptest! {
         match i.factor() {
             Factor::Intact => more.intact += 1,
             Factor::Linked => more.linked += 1,
-            Factor::Truth => more.truth += 1,
-            Factor::Care => more.care += 1,
+            Factor::Constraint => more.constraint += 1,
+            Factor::Adaptation => more.adaptation += 1,
         }
         let (before, after) = (levels(&c), levels(&more));
         prop_assert!(counted_grade(&after) >= counted_grade(&before));

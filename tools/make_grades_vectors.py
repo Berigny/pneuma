@@ -87,7 +87,7 @@ def key(triple):
 
 
 def counts_json(c):
-    return {name: str(c[name]) for name in ("intact", "linked", "truth", "care")}
+    return {name: str(c[name]) for name in ("intact", "linked", "constraint", "adaptation")}
 
 
 # ---------------------------------------------------------------------------
@@ -101,12 +101,12 @@ def build_levels():
                       "expect": {"lowest": min(t), "grade": grades.counted_grade(t), "product": grades.product(t)}})
     for n in (0, 1, 2, 3, 4, 5, 6, 7, 10, 16, 17, 100, grades.MAX_COUNT, 2 * grades.MAX_COUNT):
         cases.append({"name": f"T2-count-{n}", "input": {"count": str(n)}, "expect": {"level": grades.level(n)}})
-    for name, c in (("T3-counts-2-4-7", {"intact": 2, "linked": 4, "truth": 3, "care": 4}),
-                    ("T3-counts-6-6-7", {"intact": 6, "linked": 6, "truth": 6, "care": 1}),
-                    ("T3-counts-0-100-100", {"intact": 0, "linked": 100, "truth": 50, "care": 50})):
+    for name, c in (("T3-counts-2-4-7", {"intact": 2, "linked": 4, "constraint": 3, "adaptation": 4}),
+                    ("T3-counts-6-6-7", {"intact": 6, "linked": 6, "constraint": 6, "adaptation": 1}),
+                    ("T3-counts-0-100-100", {"intact": 0, "linked": 100, "constraint": 50, "adaptation": 50})):
         ls = grades.levels(c)
         cases.append({"name": name, "input": {"counts": counts_json(c)},
-                      "expect": {"truth_and_care_count": str(grades.truth_and_care(c["truth"], c["care"])),
+                      "expect": {"constraint_and_adaptation_count": str(grades.constraint_and_adaptation(c["constraint"], c["adaptation"])),
                                  "levels": list(ls), "grade": grades.counted_grade(ls),
                                  "product": grades.product(ls)}})
     for t in ((1, 1, 1), (3, 3, 3), (0, 3, 3), (3, 3, 0), (1, 1, 2), (1, 2, 3), (2, 2, 2)):
@@ -117,20 +117,20 @@ def build_levels():
               (2, 2, 2), (2, 3, 2), (3, 2, 3), (2, 3, 3), (3, 3, 2), (3, 3, 3)):
         cases.append({"name": f"T4-lowest-{key(t)}", "input": {"levels": list(t)},
                       "expect": {"lowest": min(t), "grade": grades.counted_grade(t), "product": grades.product(t)}})
-    for truth, care in ((0, 5), (5, 0), (0, 0), (1, 1), (1, 2), (2, 1), (3, 3), (4, 5), (1, grades.MAX_COUNT),
+    for constraint, adaptation in ((0, 5), (5, 0), (0, 0), (1, 1), (1, 2), (2, 1), (3, 3), (4, 5), (1, grades.MAX_COUNT),
                         (grades.MAX_COUNT, grades.MAX_COUNT)):
-        n = grades.truth_and_care(truth, care)
-        cases.append({"name": f"T6-truth-{truth}-care-{care}",
-                      "input": {"counts": counts_json({"intact": 6, "linked": 6, "truth": truth, "care": care})},
-                      "expect": {"truth_and_care_count": str(n), "levels": list(grades.levels(
-                          {"intact": 6, "linked": 6, "truth": truth, "care": care}))}})
-    require(grades.truth_and_care(0, 5) == 0 and grades.level(grades.truth_and_care(1, 1)) == 1
-            and grades.level(grades.truth_and_care(4, 5)) == 3, "T6: (0, 5) gives 0, (1, 1) level 1, (4, 5) level 3")
+        n = grades.constraint_and_adaptation(constraint, adaptation)
+        cases.append({"name": f"T6-constraint-{constraint}-adaptation-{adaptation}",
+                      "input": {"counts": counts_json({"intact": 6, "linked": 6, "constraint": constraint, "adaptation": adaptation})},
+                      "expect": {"constraint_and_adaptation_count": str(n), "levels": list(grades.levels(
+                          {"intact": 6, "linked": 6, "constraint": constraint, "adaptation": adaptation}))}})
+    require(grades.constraint_and_adaptation(0, 5) == 0 and grades.level(grades.constraint_and_adaptation(1, 1)) == 1
+            and grades.level(grades.constraint_and_adaptation(4, 5)) == 3, "T6: (0, 5) gives 0, (1, 1) level 1, (4, 5) level 3")
     require([grades.level(n) for n in (0, 1, 2, 3, 5, 6, 7, 10, 100)] == [0, 1, 1, 2, 2, 3, 3, 3, 3],
             "T2: the bands at 0, 1, 2, 3, 5, 6, 7, 10 and 100")
     require(grades.product((1, 1, 1)) == "1/27" and grades.product((3, 3, 3)) == "1/1"
             and grades.product((0, 3, 3)) == "0/1" and grades.product((1, 1, 2)) == "2/27"
-            and grades.product(grades.levels({"intact": 2, "linked": 4, "truth": 3, "care": 4})) == "2/9",
+            and grades.product(grades.levels({"intact": 2, "linked": 4, "constraint": 3, "adaptation": 4})) == "2/9",
             "T3: the products the plan quotes")
     for t in triples():
         for i in range(3):
@@ -148,17 +148,17 @@ INTACT_ITEMS = ["object", "hash", "decrypts", "provenance", "capture-path", "sch
 def example_moments():
     """Design 5's worked example as items, moment by moment."""
     later = 3
-    written = {"intact": INTACT_ITEMS, "linked": ["previous-turn", "prompt", "turn-id"], "truth": ["witness"],
-               "care": ["setting"]}
-    prompted = dict(written, care=["setting", "next-prompt"])
+    written = {"intact": INTACT_ITEMS, "linked": ["previous-turn", "prompt", "turn-id"], "constraint": ["witness"],
+               "adaptation": ["setting"]}
+    prompted = dict(written, adaptation=["setting", "next-prompt"])
     quoted = {"intact": INTACT_ITEMS, "linked": prompted["linked"] + ["later-citation"] * later,
-              "truth": ["witness"] + ["quote-truth"] * later,
-              "care": prompted["care"] + ["quoted-later-citation"] * later}
-    first = {"intact": INTACT_ITEMS, "linked": ["prompt", "turn-id"], "truth": ["witness"],
-             "care": ["setting", "next-prompt"]}
+              "constraint": ["witness"] + ["quote-constraint"] * later,
+              "adaptation": prompted["adaptation"] + ["quoted-later-citation"] * later}
+    first = {"intact": INTACT_ITEMS, "linked": ["prompt", "turn-id"], "constraint": ["witness"],
+             "adaptation": ["setting", "next-prompt"]}
     first_quoted = {"intact": INTACT_ITEMS, "linked": first["linked"] + ["later-citation"] * later,
-                    "truth": ["witness"] + ["quote-truth"] * later,
-                    "care": first["care"] + ["quoted-later-citation"] * later}
+                    "constraint": ["witness"] + ["quote-constraint"] * later,
+                    "adaptation": first["adaptation"] + ["quoted-later-citation"] * later}
     return (("T7-written", written, "thin", 48), ("T7-next-prompt", prompted, "established", 120),
             ("T7-three-quoting-turns", quoted, "durable", 336), ("T7-first-turn-next-prompt", first, "thin", 60),
             ("T7-first-turn-three-quoting-turns", first_quoted, "established", 192))
@@ -171,7 +171,7 @@ def build_scores():
                       "expect": {"display": list(grades.display(t)), "score": grades.score(t),
                                  "full": grades.score(t) == 336}})
     for name, items, grade, want in example_moments():
-        c = {f: len(items[f]) for f in ("intact", "linked", "truth", "care")}
+        c = {f: len(items[f]) for f in ("intact", "linked", "constraint", "adaptation")}
         ls = grades.levels(c)
         got = (grades.counted_grade(ls), grades.score(ls))
         require(got == (grade, want), f"{name}: design 5 gives {grade} {want}, the reference {got}")
@@ -627,7 +627,7 @@ def build_claims():
                                                                              "present or missing"},
          "expect": {"intact_counts": [str(v) for v in values], "levels": sorted({grades.level(v) for v in values})}})
     for n in (16, 17, 1000):
-        c = {"intact": 6, "linked": n, "truth": 3, "care": 3}
+        c = {"intact": 6, "linked": n, "constraint": 3, "adaptation": 3}
         add({"name": f"claim-reading-7-linked-{n}", "input": {"counts": counts_json(c)},
              "expect": {"linked_count": str(n), "levels": list(grades.levels(c))}})
     add({"name": "T21-no-floats", "input": {"source": "crates/pneuma-grade/src", "types": ["f32", "f64"]},
@@ -643,7 +643,7 @@ def properties():
     """The plan's three properties (foundation 5.3), over small inputs."""
     order = grades.GRADES.index
     for c in itertools.product(range(8), repeat=4):
-        base = dict(zip(("intact", "linked", "truth", "care"), c))
+        base = dict(zip(("intact", "linked", "constraint", "adaptation"), c))
         g = order(grades.counted_grade(grades.levels(base)))
         for f in base:
             more = dict(base, **{f: base[f] + 1})

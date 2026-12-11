@@ -822,12 +822,12 @@ def outranked(*by):
     return ("outranked", sorted(by))
 
 
-def use(x, y, how, citation=ADMITTED, later=ADMITTED, truth=None):
+def use(x, y, how, citation=ADMITTED, later=ADMITTED, constraint=None):
     """A use's outcomes: its citation, its later citation and, for a quote,
-    its truth item, which defaults to the later citation's."""
+    its constraint item, which defaults to the later citation's."""
     if how == "quote":
-        return (x, y, how), (citation, later, truth or later)
-    require(truth is None, "an id adds no truth item")
+        return (x, y, how), (citation, later, constraint or later)
+    require(constraint is None, "an id adds no constraint item")
     return (x, y, how), (citation, later, None)
 
 
@@ -855,11 +855,11 @@ REPLIES = [X, X2, X3, X4, X5, X6]
 # Each case: name, what it shows, its batch, its why-not queries with their
 # answers, each use's outcomes by (reply, record, how), each copy's by
 # (reply, copy), and, where the case names them, the items each record
-# gains as (link, truth, care). Ids: x to x6 replies, y to y3 the records
+# gains as (link, constraint, adaptation). Ids: x to x6 replies, y to y3 the records
 # they use, cr a reply and w1 to w3 its copies, n1 a note, d1 and d2 a
 # decision and a supersession.
 EVIDENCE_CASES = [
-    ("V1", "a verified quote: link and truth to both records, care to the used one",
+    ("V1", "a verified quote: link and constraint to both records, adaptation to the used one",
      one_use(),
      [why_missing("cite-by-id", ["citation", X, Y, "id"], ["id_match", X, Y])],
      dict([use(X, Y, "quote")]), {},
@@ -878,7 +878,7 @@ EVIDENCE_CASES = [
      {X: ("2", "2", "0"), X2: ("1", "1", "0"), Y: ("2", "2", "2"), Y2: ("1", "1", "1")}),
     ("V2", "an id alone, the record verified: a link item to each, nothing more",
      one_use("id"),
-     [why_missing("quote-adds-truth", ["quote_truth", Y, X], ["quote_match", X, Y])],
+     [why_missing("quote-adds-constraint", ["quote_constraint", Y, X], ["quote_match", X, Y])],
      dict([use(X, Y, "id")]), {},
      {X: ("1", "0", "0"), Y: ("1", "0", "0")}),
     ("V2-two", "a reply cites one record by id while another reply quotes a second: each use is of its own record",
@@ -901,7 +901,7 @@ EVIDENCE_CASES = [
     ("V2-unverified-quote", "a quote of a record that fails to verify at the reply's write: nothing, as for an id",
      one_use(used=turn(Y, 5, session=S2, verifies=False)),
      [why_missing("cite-by-quote", ["citation", X, Y, "quote"], ["verified", Y]),
-      why_missing("quote-adds-truth", ["quote_truth", Y, X], ["verified", Y])],
+      why_missing("quote-adds-constraint", ["quote_constraint", Y, X], ["verified", Y])],
      dict([use(X, Y, "quote", NOT_VERIFIED, NOT_VERIFIED)]), {},
      {}),
     ("V3", "a tainted reply's quote: its session fetched a web page before it, so neither record gains anything, "
@@ -909,7 +909,7 @@ EVIDENCE_CASES = [
      one_use(taints=[taint(S1, 8)]),
      [why_refused("cite-by-quote", ["citation", X, Y, "quote"], ("overturned", ["tainted"])),
       why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["tainted"])),
-      why_refused("quote-adds-truth", ["quote_truth", Y, X], ("overturned", ["tainted"]))],
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X], ("overturned", ["tainted"]))],
      dict([use(X, Y, "quote", refused("tainted"), refused("tainted"))]), {},
      {}),
     ("V3-id", "a tainted reply's citation by id: neither record gains anything either",
@@ -947,7 +947,7 @@ EVIDENCE_CASES = [
      one_use(reply=turn(X, 10, path="paste")),
      [why_refused("cite-by-quote", ["citation", X, Y, "quote"], ("overturned", ["not-captured"])),
       why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["not-captured"])),
-      why_refused("quote-adds-truth", ["quote_truth", Y, X], ("overturned", ["not-captured"]))],
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X], ("overturned", ["not-captured"]))],
      dict([use(X, Y, "quote", refused("not-captured"), refused("not-captured"))]), {},
      {}),
     ("V4-id", "a pasted reply's citation by id: neither record gains anything either",
@@ -981,7 +981,7 @@ EVIDENCE_CASES = [
     ("V5-quote", "a model-written note quotes y: the quoted record gains nothing either",
      one_use(reply=written(N1, 10)),
      [why_refused("used-by-quote", later_head(Y, N1, "quote"), ("overturned", ["model-written"])),
-      why_refused("quote-adds-truth", ["quote_truth", Y, N1], ("overturned", ["model-written"]))],
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, N1], ("overturned", ["model-written"]))],
      dict([use(N1, Y, "quote", later=refused("model-written"))]), {},
      None),
     ("V5-kinds", "a decision and a supersession, each written by a model, quote y: model-written as a note is",
@@ -999,7 +999,7 @@ EVIDENCE_CASES = [
     ("V6", "a reply of a session whose use of y the log already counted: nothing more to y",
      one_use(counted=[counted_by(Y, S1)]),
      [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["already-counted"])),
-      why_refused("quote-adds-truth", ["quote_truth", Y, X], ("overturned", ["already-counted"]))],
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X], ("overturned", ["already-counted"]))],
      dict([use(X, Y, "quote", later=refused("already-counted"))]), {},
      {X: ("1", "1", "0")}),
     ("V6-id", "a second use by id from a session the log already counted for y: nothing more to it either",
@@ -1017,11 +1017,11 @@ EVIDENCE_CASES = [
      "version",
      ev_batch([turn(X, 10), turn(X2, 11)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
      [why_refused("used-by-quote", later_head(Y, X2, "quote"), ("overturned", ["already-counted"])),
-      why_refused("quote-adds-truth", ["quote_truth", Y, X2], ("overturned", ["already-counted"]))],
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X2], ("overturned", ["already-counted"]))],
      dict([use(X, Y, "quote"), use(X2, Y, "quote", later=refused("already-counted"))]), {},
      {X: ("1", "1", "0"), X2: ("1", "1", "0"), Y: ("1", "1", "1")}),
     ("V6-other-session", "the log counted another session's use of y, and the person pasted y in this batch: "
-     "neither is this session's use, so x's first use counts; the person's paste is care plain code counts once "
+     "neither is this session's use, so x's first use counts; the person's paste is adaptation plain code counts once "
      "per record per day, and it and y witness each other",
      ev_batch([turn(W1, 9, path="paste", session=S3), turn(X, 10)], [Y_TURN], [quote(X, Y)], copies=[[Y, W1]],
               counted=[counted_by(Y, S2)]),
@@ -1071,9 +1071,9 @@ EVIDENCE_CASES = [
               [Y_TURN, turn(Y2, 6, session=S3), turn(Y3, 7, path="paste", session=S3)],
               [quote(X, Y), cite(X2, Y2), quote(X4, Y3), quote(X5, Y3)],
               copies=[[CR, W1, W2, W3]], counted=[counted_by(Y3, S4)], taints=[taint(S4, 19, "web-search")]),
-     [why_refused("quote-adds-truth", ["quote_truth", Y3, X4],
+     [why_refused("quote-adds-constraint", ["quote_constraint", Y3, X4],
                   ("overturned", ["already-counted", "not-captured", "tainted", "unmatched-paste"])),
-      why_refused("quote-adds-truth", ["quote_truth", Y3, X5],
+      why_refused("quote-adds-constraint", ["quote_constraint", Y3, X5],
                   ("overturned", ["already-counted", "model-written", "tainted", "unmatched-paste"])),
       why_refused("copy-witnesses", ["witness", CR, W2], ("overturned", ["same-path"])),
       why_refused("copy-witnesses", ["witness", CR, W3], ("overturned", ["repeat-path"]))],
@@ -1089,10 +1089,10 @@ EVIDENCE_CASES = [
       (W3, W2): refused("repeat-path")},
      {X: ("1", "1", "0"), X2: ("1", "0", "0"), Y: ("1", "1", "1"), Y2: ("1", "0", "0"), CR: ("0", "1", "0"),
       W1: ("0", "1", "0"), W2: ("0", "1", "0"), W3: ("0", "1", "0")}),
-    ("V8", "a quote of an unmatched paste: no truth item to it; the link and care stay",
+    ("V8", "a quote of an unmatched paste: no constraint item to it; the link and adaptation stay",
      one_use(used=turn(Y3, 5, path="paste", session=S3)),
-     [why_refused("quote-adds-truth", ["quote_truth", Y3, X], ("overturned", ["unmatched-paste"]))],
-     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     [why_refused("quote-adds-constraint", ["quote_constraint", Y3, X], ("overturned", ["unmatched-paste"]))],
+     dict([use(X, Y3, "quote", constraint=refused("unmatched-paste"))]), {},
      {X: ("1", "1", "0"), Y3: ("1", "0", "1")}),
     ("V8-id", "a citation by id of an unmatched paste: the link stays on both sides, as for a quote",
      one_use("id", used=turn(Y3, 5, path="paste", session=S3)),
@@ -1102,10 +1102,10 @@ EVIDENCE_CASES = [
     ("V8-import", "a quote of an unmatched import: an import is the person's copy as a paste is",
      one_use(used=turn(Y3, 5, path="import", session=S3)),
      [],
-     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     dict([use(X, Y3, "quote", constraint=refused("unmatched-paste"))]), {},
      None),
     ("V8-matched", "a quote of a paste whose bytes equal a capture by another path in the log: matched, so the "
-     "quote adds truth; a group of the log's records alone is not decided again",
+     "quote adds constraint; a group of the log's records alone is not decided again",
      ev_batch([turn(X, 10)], [turn(CR, 4, session=S2), turn(Y3, 5, path="paste", session=S3)], [quote(X, Y3)],
               copies=[[CR, Y3]]),
      [],
@@ -1122,14 +1122,14 @@ EVIDENCE_CASES = [
      ev_batch([turn(X, 10)], [turn(Y3, 5, path="paste", session=S3), turn(W1, 6, path="paste", session=S3)],
               [quote(X, Y3)], copies=[[Y3, W1]]),
      [],
-     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     dict([use(X, Y3, "quote", constraint=refused("unmatched-paste"))]), {},
      None),
     ("V8-paste-and-import", "a quote of a paste whose only copy is the person's import of it: neither is the app's "
      "capture, so still unmatched",
      ev_batch([turn(X, 10)], [turn(Y3, 5, path="paste", session=S3), turn(W1, 6, path="import", session=S3)],
               [quote(X, Y3)], copies=[[Y3, W1]]),
      [],
-     dict([use(X, Y3, "quote", truth=refused("unmatched-paste"))]), {},
+     dict([use(X, Y3, "quote", constraint=refused("unmatched-paste"))]), {},
      None),
     ("V9", "a record returned only in inferred[] and quoted: admitted as any quote is. The batch names no list a "
      "record was returned in (V11-bad-input-list), so plain code writes V1's quote match and verify result, and "
@@ -1266,7 +1266,7 @@ def check_evidence_case(name, out, why_not, uses, copies, want_items):
     outcome, the held atoms they give and nothing else, the items, and the
     why-not answers."""
     d = out["decision"]
-    keys = ("citation", "later_citation", "quote_truth")
+    keys = ("citation", "later_citation", "quote_constraint")
     got_uses = {(u["reply"], u["record"], u["how"]): tuple((u[k]["state"], u[k]["by"]) if k in u else None
                                                            for k in keys) for u in d["uses"]}
     require(got_uses == uses, f"{name}: uses {got_uses}")
@@ -1277,7 +1277,7 @@ def check_evidence_case(name, out, why_not, uses, copies, want_items):
     def add(r, k):
         counts.setdefault(r, [0, 0, 0])[k] += 1
 
-    for (x, y, how), (citation, later_, truth) in uses.items():
+    for (x, y, how), (citation, later_, constraint) in uses.items():
         if citation == ADMITTED:
             want_held.add(("citation", x, y, how))
             add(x, 0)
@@ -1288,8 +1288,8 @@ def check_evidence_case(name, out, why_not, uses, copies, want_items):
             add(y, 0)
             if how == "quote":
                 add(y, 2)
-        if truth == ADMITTED:
-            want_held.add(("quote_truth", y, x))
+        if constraint == ADMITTED:
+            want_held.add(("quote_constraint", y, x))
             add(y, 1)
     for (r, w), witness in copies.items():
         if witness == ADMITTED:
@@ -1392,14 +1392,14 @@ V1, V2, V3 = rid("9a"), rid("9b"), rid("9c")
 K1, K2 = rid("8a"), rid("8b")
 
 
-def counts(intact, linked, truth, **care):
-    """A record's counts as of the run's seq: intact, linked and truth, then
-    each care member, 0 unless named (next_prompt for next-prompt, and so
+def counts(intact, linked, constraint, **adaptation):
+    """A record's counts as of the run's seq: intact, linked and constraint, then
+    each adaptation member, 0 unless named (next_prompt for next-prompt, and so
     on)."""
-    out = {"intact": str(intact), "linked": str(linked), "truth": str(truth)}
-    for name in decide.CARE:
-        out[name] = str(care.pop(name.replace("-", "_"), 0))
-    require(not care, f"no care member {sorted(care)}")
+    out = {"intact": str(intact), "linked": str(linked), "constraint": str(constraint)}
+    for name in decide.ADAPTATION:
+        out[name] = str(adaptation.pop(name.replace("-", "_"), 0))
+    require(not adaptation, f"no adaptation member {sorted(adaptation)}")
     return out
 
 
@@ -1409,9 +1409,9 @@ THIN = counts(6, 2, 1, setting=1)
 # A model-written maker the person's copy and attach lift: its own count for
 # standing is (2, 2, 2), Established.
 LIFTED = counts(4, 3, 1, copy=1, attach=1)
-# A maker whose own count stays Thin, (2, 1, 1), and one whose care comes
+# A maker whose own count stays Thin, (2, 1, 1), and one whose adaptation comes
 # only from the acts and facts standing leaves out: counted Established,
-# (2, 2, 2), with truth-and-care 0 for standing.
+# (2, 2, 2), with constraint-and-adaptation 0 for standing.
 THIN_MAKER = counts(4, 1, 1, copy=1)
 # A maker whose own count is Durable, (3, 3, 3): Established or better.
 DURABLE_MAKER = counts(6, 6, 2, copy=2, attach=2)
@@ -1588,7 +1588,7 @@ STANDING_CASES = [
      [],
      {SUP: STANDS}, {}, {T: "demoted"},
      {T: ("established", "disputed")}),
-    ("W7-copy-only", "the same with a copy alone: truth-and-care 2 for standing, level 1, so it does not stand",
+    ("W7-copy-only", "the same with a copy alone: constraint-and-adaptation 2 for standing, level 1, so it does not stand",
      st_batch([st_turn(T, 5), st_sup(SUP, 8, T, with_counts(UNLIFTED, copy=1))]),
      [why_missing("supersession-stands", ["supersession_stands", SUP, T], ["maker_established", SUP])],
      {SUP: NOT_ESTABLISHED}, {}, {},
@@ -1683,7 +1683,7 @@ STANDING_REFUSALS = [
      [("bad-input", "/records/1/counts/linked")]),
     ("W10-bad-input-count-long", lambda b: b["records"][1]["counts"].update(intact=LONG),
      [("bad-input", "/records/1/counts/intact")]),
-    ("W10-bad-input-care-too-large", lambda b: b["records"][1]["counts"].update(setting=str(grades.MAX_COUNT)),
+    ("W10-bad-input-adaptation-too-large", lambda b: b["records"][1]["counts"].update(setting=str(grades.MAX_COUNT)),
      [("bad-input", "/records/1/counts")]),
     ("W10-bad-input-count-reuse", lambda b: b["records"][1]["counts"].update(reuse="1"),
      [("bad-input", "/records/1/counts/reuse")]),
@@ -3023,7 +3023,7 @@ def evidence_problems(out, markdown, cases):
         for r in rows:
             case = cases.get(code(r[2])) if len(r) > 2 else None
             d = case["expect"].get("decision", {}) if case and isinstance(case.get("expect"), dict) else {}
-            states = [u[k]["state"] for u in d.get("uses", []) for k in ("citation", "later_citation", "quote_truth")
+            states = [u[k]["state"] for u in d.get("uses", []) for k in ("citation", "later_citation", "quote_constraint")
                       if k in u] + [c["witness"]["state"] for c in d.get("copies", [])]
             if code(r[0]) not in states:
                 out.append(f"the Outcome table's {r[0]}: case {r[2] if len(r) > 2 else '?'} does not give it")

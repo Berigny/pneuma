@@ -4,15 +4,15 @@ use std::fmt;
 
 use crate::{BLOCKS, MAX_DEPTH, PRIMES, SLOTS};
 
-/// One of a block's ten positions: 0 truth, 1 care, 2 to 9 nodes 0 to 7.
+/// One of a block's ten positions: 0 constraint, 1 adaptation, 2 to 9 nodes 0 to 7.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Position(u8);
 
 impl Position {
-    /// Position 0: a truth item exists.
-    pub const TRUTH: Position = Position(0);
-    /// Position 1: a care item exists.
-    pub const CARE: Position = Position(1);
+    /// Position 0: a constraint item exists.
+    pub const CONSTRAINT: Position = Position(0);
+    /// Position 1: an adaptation item exists.
+    pub const ADAPTATION: Position = Position(1);
 
     /// The position at index 0 to 9.
     pub const fn new(index: u8) -> Option<Position> {
@@ -38,12 +38,12 @@ impl Position {
         self.0
     }
 
-    /// The node number, 0 to 7, or `None` for truth and care.
+    /// The node number, 0 to 7, or `None` for constraint and adaptation.
     pub fn node_number(self) -> Option<u8> {
         self.0.checked_sub(2)
     }
 
-    /// Truth or care: the centre, which is not a node.
+    /// Constraint or adaptation: the centre, which is not a node.
     pub fn is_centre(self) -> bool {
         self.0 < 2
     }

@@ -17,7 +17,7 @@ Which work comes next, what must hold before it starts, and what shows it is don
 | Phase 0 · Decisions, foundation and checks | 01 to 09 and 13 to 17 (the foundation, F0 to F11); 18 to 22 (the Mac, real clients and labelling) | Gate D holds ([E17-T99](epics/epic-17-freeze-and-hardening/tickets/E17-T99-finalise.md)), every foundation MVP check CI can run passes on both log kinds, and Epics 18 to 22 have recorded results and owner decisions for capture paths, idle-pass settings, the similarity model and quote limits. |
 | First slice · macOS app | 23 to 29 | Every MVP check (a) to (y) passes on the real app, or the owner has recorded why one does not ([E29-T99](epics/epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md)). |
 | Phase 2 · Categories, clients and platforms | 30 to 33 (outline) | Epics 30 to 33 accepted. |
-| Phase 3 · Kinds and subject walks | 34 (planned) | Epic 34 accepted with offline replay of an original and revised subject result. |
+| Phase 3 · Kinds and subject walks | 34 (front-loaded; design and contracts active) | Epic 34 accepted with offline replay of an original and revised subject result. |
 | Accounts · Before the first hosted part | 35 and 36 (outline) | Epics 35 and 36 accepted before any hosted part ships. |
 | Phase 4 · Capture-card relay | 37 (outline) | Epic 37 accepted. |
 | Phase 5 · Sync, signing and the other hosted parts | 38 and 39 (outline) | Epics 38 and 39 accepted. |

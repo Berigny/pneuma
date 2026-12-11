@@ -17,7 +17,7 @@
   (title "Kinds and subject walks")
   (description "Open kinds, confirm shared-kind links, derive and replay subject walks, and show inline record cards.")
   (version "0.2.0")
-  (status "draft")
+  (status "active")
   (created "2026-12-08")
   (updated "2026-12-11")
   (author "pneuma maintainers")

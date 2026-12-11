@@ -231,8 +231,8 @@
         "counts": {
           "intact": "6",
           "linked": "16",
-          "truth": "3",
-          "care": "3"
+          "constraint": "3",
+          "adaptation": "3"
         }
       },
       "expect": {
@@ -250,8 +250,8 @@
         "counts": {
           "intact": "6",
           "linked": "17",
-          "truth": "3",
-          "care": "3"
+          "constraint": "3",
+          "adaptation": "3"
         }
       },
       "expect": {
@@ -269,8 +269,8 @@
         "counts": {
           "intact": "6",
           "linked": "1000",
-          "truth": "3",
-          "care": "3"
+          "constraint": "3",
+          "adaptation": "3"
         }
       },
       "expect": {

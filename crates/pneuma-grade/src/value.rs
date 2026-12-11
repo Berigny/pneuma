@@ -36,7 +36,7 @@ impl fmt::Display for Product {
 
 /// The stored product of a record's levels: l1·l2·l3/27 in lowest terms.
 pub fn product(l: &Levels) -> Product {
-    let n = l.intact.value() * l.linked.value() * l.truth_and_care.value();
+    let n = l.intact.value() * l.linked.value() * l.constraint_and_adaptation.value();
     let g = gcd(n, 27);
     Product {
         numerator: n / g,

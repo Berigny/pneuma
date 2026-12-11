@@ -311,8 +311,8 @@ fn primes_and_the_prime_after_them() {
     let text_actions = Category::block(12).unwrap();
     assert_eq!(
         [
-            Position::TRUTH,
-            Position::CARE,
+            Position::CONSTRAINT,
+            Position::ADAPTATION,
             Position::node(0),
             Position::node(3)
         ]
@@ -320,7 +320,7 @@ fn primes_and_the_prime_after_them() {
         [31, 37, 41, 53]
     );
     assert_eq!(
-        [Position::TRUTH, Position::CARE, Position::node(0)].map(|p| text_actions.prime(p)),
+        [Position::CONSTRAINT, Position::ADAPTATION, Position::node(0)].map(|p| text_actions.prime(p)),
         [661, 673, 677]
     );
     assert_eq!(Category::block(15).unwrap().prime(Position::node(0)), 883);
@@ -332,11 +332,11 @@ fn primes_and_the_prime_after_them() {
         (5, 233, 239),
         (6, 283, 293),
     ];
-    for (b, truth, care) in modes {
+    for (b, constraint, adaptation) in modes {
         let c = Category::block(b).unwrap();
         assert_eq!(
-            (c.prime(Position::TRUTH), c.prime(Position::CARE)),
-            (truth, care)
+            (c.prime(Position::CONSTRAINT), c.prime(Position::ADAPTATION)),
+            (constraint, adaptation)
         );
     }
 }
@@ -374,7 +374,7 @@ fn blocks_positions_and_routes_match_lattice_json() {
     assert_eq!(routes.len(), 74);
 }
 
-/// Each position reads as `lattice.json` names it: truth and care are the
+/// Each position reads as `lattice.json` names it: constraint and adaptation are the
 /// centre, and node k is a rest node for 0, 2, 4 and 6, a step node for 1
 /// and 5, and an exit node for 3 and 7 (spec section 1.2; design 2).
 #[test]

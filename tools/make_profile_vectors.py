@@ -128,7 +128,7 @@ GRADE_STAMP = stamp(rules=((SET_DECAY, DECAY_HASH),) + EVIDENCE_RULES,
                     conclusions=[{"set": SET_EVIDENCE, "atom": ["truth_item", TURN_ID, "witness"],
                                   "rules": ["display-witness"], "overturns": []}])
 GRADE = derived("grade", "record", TURN_ID,
-                {"event": "written", "counts": {"care": "1", "intact": "1", "linked": "0", "truth": "1"},
+                {"event": "written", "counts": {"adaptation": "1", "intact": "1", "linked": "0", "constraint": "1"},
                  "product": "1/4", "counted": "thin", "capped": "thin", "grade": "thin", "ticks": "0"},
                 GRADE_STAMP)
 V1, V2 = sorted([h("version 1"), h("version 2")])
@@ -255,7 +255,7 @@ def build_objects():
 
     # O2: zero and empty are values.
     zero = changed(changed(changed(GRADE, ("content", "inline", "counts"),
-                                   {"care": "0", "intact": "0", "linked": "0", "truth": "0"}),
+                                   {"adaptation": "0", "intact": "0", "linked": "0", "constraint": "0"}),
                            ("content", "inline", "product"), "0/1"), ("content", "inline", "grade"), "collapsed")
     zero = changed(changed(zero, ("content", "inline", "counted"), "collapsed"),
                    ("content", "inline", "capped"), "collapsed")
@@ -292,9 +292,9 @@ def build_objects():
     cases.append(object_case("O4-prev-later", g3))
 
     # O5: "10" stays a string, in the record and in its canonical bytes.
-    ten = changed(GRADE, ("content", "inline", "counts", "truth"), "10")
+    ten = changed(GRADE, ("content", "inline", "counts", "constraint"), "10")
     case = object_case("O5-ten", ten)
-    require('"truth":"10"' in case["expect"]["canonical"], "O5: the canonical bytes hold the string")
+    require('"constraint":"10"' in case["expect"]["canonical"], "O5: the canonical bytes hold the string")
     cases.append(case)
 
     # O6: a change to any one field changes the id.
@@ -462,8 +462,8 @@ def bad_specs():
         ("B15-nested", TURN, put(E, P0, "screen", "redacted", "email", "0"),
          [("unknown-field", f"{data}/screen/redacted")]),
         ("B16-number-seq", GRADE, put(E, P0, "read", 41), [("json-number", f"{data}/read")]),
-        ("B16-number-count", GRADE, put(*INL, "counts", "truth", 10), [("json-number", f"{inl}/counts/truth")]),
-        ("B17-boolean-count", GRADE, put(*INL, "counts", "care", True), [("json-boolean", f"{inl}/counts/care")]),
+        ("B16-number-count", GRADE, put(*INL, "counts", "constraint", 10), [("json-number", f"{inl}/counts/constraint")]),
+        ("B17-boolean-count", GRADE, put(*INL, "counts", "adaptation", True), [("json-boolean", f"{inl}/counts/adaptation")]),
         ("B18-wrong-type", EXAMPLES["act"], put(*INL, "with", TURN_ID), [("wrong-type", f"{inl}/with")]),
         ("B18-null", TURN, put(E, P0, "client", None), [("wrong-type", f"{data}/client")]),
         ("B18-list-for-object", GRADE, put(*INL, "counts", ["1", "1", "0", "1"]), [("wrong-type", f"{inl}/counts")]),

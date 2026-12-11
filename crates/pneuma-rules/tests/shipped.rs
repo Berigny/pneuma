@@ -849,8 +849,8 @@ fn each_predicate_is_of_the_design_s_class() {
                 row("model_written", &[rec], c, false, false),
                 // The log: the record has no capture.
                 row("not_captured", &[rec], c, false, false),
+                row("quote_constraint", &[rec, rec], d, false, true),
                 row("quote_match", &[rec, rec], c, false, false),
-                row("quote_truth", &[rec, rec], d, false, true),
                 // The log's capture paths.
                 row("repeat_path", &[rec, rec], c, false, false),
                 row("same_path", &[rec, rec], c, false, false),

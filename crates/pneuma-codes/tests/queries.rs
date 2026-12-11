@@ -93,8 +93,8 @@ fn under_and_exactly_at_read_the_place_not_also() {
     let r = pneuma_codes::Record {
         place: pneuma_lattice::Place::new(actions).unwrap(),
         citations: 1,
-        truth: true,
-        care: true,
+        constraint: true,
+        adaptation: true,
         also: vec![pneuma_lattice::Place::new(text).unwrap()],
     }
     .codes(d)
@@ -134,8 +134,8 @@ fn factor_rows_answer_as_exact_division_does() {
             let record = pneuma_codes::Record {
                 place,
                 citations: k,
-                truth: true,
-                care: k != 3 || b % 2 == 0,
+                constraint: true,
+                adaptation: k != 3 || b % 2 == 0,
                 also: vec![],
             };
             all.insert(format!("b{b}-k{k}"), record.codes(d).unwrap());

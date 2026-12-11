@@ -10,7 +10,7 @@
 //! whether a supersession or contradiction stands; the rule engine's sets
 //! do (design 9).
 //!
-//! - [`Level::from_count`], [`levels`] and [`truth_and_care`]: the bands
+//! - [`Level::from_count`], [`levels`] and [`constraint_and_adaptation`]: the bands
 //!   that turn [`Counts`] into [`Levels`] (section 1). [`Item`] names each
 //!   kind of item and the [`Factor`] it counts toward, and
 //!   [`intact_count`] gives the intact count from its checks (reading 8).
@@ -55,7 +55,7 @@ pub use error::GradeError;
 pub use grade::{counted_grade, tier, Grade};
 pub use history::{ticks, ticks_without, History};
 pub use level::{
-    intact_count, levels, truth_and_care, Counts, Factor, IntactChecks, Item, Level, Levels,
+    intact_count, levels, constraint_and_adaptation, Counts, Factor, IntactChecks, Item, Level, Levels,
 };
 pub use standing::{final_grade, final_grade_without, FinalStep, Graded, Standing};
 pub use value::{product, Product};

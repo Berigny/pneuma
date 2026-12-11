@@ -46,8 +46,8 @@ impl Open {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Half {
-    Truth,
-    Care,
+    Constraint,
+    Adaptation,
 }
 
 /// A movement rule of design section 4.
@@ -108,11 +108,11 @@ pub enum Reason {
     HopNotFromExit,
     NoRoute,
     InwardBeforeFullRound,
-    RestNodeNotToTruth,
-    TruthUnearned,
-    TruthNotToCare,
-    CareUnearned,
-    CareNotToOddNode,
+    RestNodeNotToConstraint,
+    ConstraintUnearned,
+    ConstraintNotToAdaptation,
+    AdaptationUnearned,
+    AdaptationNotToOddNode,
     StepNodeNotToNext,
     DownBeforeFullRound,
     NoSuchMove,
@@ -129,11 +129,11 @@ impl Reason {
         Reason::HopNotFromExit,
         Reason::NoRoute,
         Reason::InwardBeforeFullRound,
-        Reason::RestNodeNotToTruth,
-        Reason::TruthUnearned,
-        Reason::TruthNotToCare,
-        Reason::CareUnearned,
-        Reason::CareNotToOddNode,
+        Reason::RestNodeNotToConstraint,
+        Reason::ConstraintUnearned,
+        Reason::ConstraintNotToAdaptation,
+        Reason::AdaptationUnearned,
+        Reason::AdaptationNotToOddNode,
         Reason::StepNodeNotToNext,
         Reason::DownBeforeFullRound,
         Reason::NoSuchMove,
@@ -149,11 +149,11 @@ impl Reason {
             Reason::HopNotFromExit => "hop-not-from-exit",
             Reason::NoRoute => "no-route",
             Reason::InwardBeforeFullRound => "inward-before-full-round",
-            Reason::RestNodeNotToTruth => "rest-node-not-to-truth",
-            Reason::TruthUnearned => "truth-unearned",
-            Reason::TruthNotToCare => "truth-not-to-care",
-            Reason::CareUnearned => "care-unearned",
-            Reason::CareNotToOddNode => "care-not-to-odd-node",
+            Reason::RestNodeNotToConstraint => "rest-node-not-to-constraint",
+            Reason::ConstraintUnearned => "constraint-unearned",
+            Reason::ConstraintNotToAdaptation => "constraint-not-to-adaptation",
+            Reason::AdaptationUnearned => "adaptation-unearned",
+            Reason::AdaptationNotToOddNode => "adaptation-not-to-odd-node",
             Reason::StepNodeNotToNext => "step-node-not-to-next",
             Reason::DownBeforeFullRound => "down-before-full-round",
             Reason::NoSuchMove => "no-such-move",
@@ -181,7 +181,7 @@ pub enum Verdict {
     /// Every step keeps the rules.
     Lawful,
     /// Lawful, and the walk ends just before a half the record has not
-    /// earned: on a rest node with no truth item, or on truth with no care
+    /// earned: on a rest node with no constraint item, or on constraint with no adaptation
     /// item. The record is written but collapsed.
     LawfulStopped { missing: Half },
     /// Step `at` (from 0) is the first that breaks a rule; nothing after it
@@ -226,16 +226,16 @@ pub enum Check {
     HopNotNode0,
     /// R7, R8: an inward hop needs a full round.
     InwardBeforeFullRound,
-    /// R1: a rest node moves only to truth.
-    RestNodeNotToTruth,
-    /// R2: truth needs a truth item.
-    TruthUnearned,
-    /// R1: truth moves only to care.
-    TruthNotToCare,
-    /// R2: care needs a care item.
-    CareUnearned,
-    /// R3: care moves to an odd node of the path the pass started on.
-    CareNotToOddNode,
+    /// R1: a rest node moves only to constraint.
+    RestNodeNotToConstraint,
+    /// R2: constraint needs a constraint item.
+    ConstraintUnearned,
+    /// R1: constraint moves only to adaptation.
+    ConstraintNotToAdaptation,
+    /// R2: adaptation needs an adaptation item.
+    AdaptationUnearned,
+    /// R3: adaptation moves to an odd node of the path the pass started on.
+    AdaptationNotToOddNode,
     /// R4: 1 goes to 2, 5 goes to 6.
     StepNodeNotToNext,
     /// R6: 3 to 0 needs a full round.
@@ -246,10 +246,10 @@ pub enum Check {
     Node7DownBeforeFullRound,
     /// R6: node 7 moves only to 0 or out.
     Node7NoSuchMove,
-    /// R2: a walk ending on a rest node with no truth item is stopped.
-    StoppedNoTruth,
-    /// R2: a walk ending on truth with no care item is stopped.
-    StoppedNoCare,
+    /// R2: a walk ending on a rest node with no constraint item is stopped.
+    StoppedNoConstraint,
+    /// R2: a walk ending on constraint with no adaptation item is stopped.
+    StoppedNoAdaptation,
 }
 
 impl Check {
@@ -264,18 +264,18 @@ impl Check {
         Check::HopClosed,
         Check::HopNotNode0,
         Check::InwardBeforeFullRound,
-        Check::RestNodeNotToTruth,
-        Check::TruthUnearned,
-        Check::TruthNotToCare,
-        Check::CareUnearned,
-        Check::CareNotToOddNode,
+        Check::RestNodeNotToConstraint,
+        Check::ConstraintUnearned,
+        Check::ConstraintNotToAdaptation,
+        Check::AdaptationUnearned,
+        Check::AdaptationNotToOddNode,
         Check::StepNodeNotToNext,
         Check::Node3DownBeforeFullRound,
         Check::Node3NoSuchMove,
         Check::Node7DownBeforeFullRound,
         Check::Node7NoSuchMove,
-        Check::StoppedNoTruth,
-        Check::StoppedNoCare,
+        Check::StoppedNoConstraint,
+        Check::StoppedNoAdaptation,
     ];
 }
 
@@ -283,14 +283,14 @@ impl Check {
 /// string that names no step of a pneuma dictionary is refused at its index
 /// with `not-in-dictionary`, unless an earlier step was refused first.
 ///
-/// `truth` and `care` say whether the record has at least one truth item and
-/// at least one care item; one of each earns every centre pass.
-pub fn check_walk<S: AsRef<str>>(steps: &[S], open: &Open, truth: bool, care: bool) -> Verdict {
+/// `constraint` and `adaptation` say whether the record has at least one constraint item and
+/// at least one adaptation item; one of each earns every centre pass.
+pub fn check_walk<S: AsRef<str>>(steps: &[S], open: &Open, constraint: bool, adaptation: bool) -> Verdict {
     run(
         steps.iter().map(|s| Step::parse(s.as_ref())),
         open,
-        truth,
-        care,
+        constraint,
+        adaptation,
         None,
     )
 }
@@ -299,19 +299,19 @@ pub fn check_walk<S: AsRef<str>>(steps: &[S], open: &Open, truth: bool, care: bo
 /// is its lattice step; a number that is not a lattice prime is refused at
 /// its index with `not-in-dictionary`, unless an earlier step was refused
 /// first. The verdict is the same as for the walk written as steps.
-pub fn check_prime_walk(primes: &[u64], open: &Open, truth: bool, care: bool) -> Verdict {
+pub fn check_prime_walk(primes: &[u64], open: &Open, constraint: bool, adaptation: bool) -> Verdict {
     run(
         primes.iter().map(|&p| Step::from_lattice_prime(p)),
         open,
-        truth,
-        care,
+        constraint,
+        adaptation,
         None,
     )
 }
 
 /// R1 to R11 over a walk of parsed steps.
-pub fn check_steps(steps: &[Step], open: &Open, truth: bool, care: bool) -> Verdict {
-    run(steps.iter().copied().map(Some), open, truth, care, None)
+pub fn check_steps(steps: &[Step], open: &Open, constraint: bool, adaptation: bool) -> Verdict {
+    run(steps.iter().copied().map(Some), open, constraint, adaptation, None)
 }
 
 /// [`check_walk`] with one check left out, as if every step passed it. Only
@@ -320,15 +320,15 @@ pub fn check_steps(steps: &[Step], open: &Open, truth: bool, care: bool) -> Verd
 pub fn check_walk_without<S: AsRef<str>>(
     steps: &[S],
     open: &Open,
-    truth: bool,
-    care: bool,
+    constraint: bool,
+    adaptation: bool,
     without: Check,
 ) -> Verdict {
     run(
         steps.iter().map(|s| Step::parse(s.as_ref())),
         open,
-        truth,
-        care,
+        constraint,
+        adaptation,
         Some(without),
     )
 }
@@ -368,7 +368,7 @@ impl State {
     }
 }
 
-fn run<I>(steps: I, open: &Open, truth: bool, care: bool, without: Option<Check>) -> Verdict
+fn run<I>(steps: I, open: &Open, constraint: bool, adaptation: bool, without: Option<Check>) -> Verdict
 where
     I: IntoIterator<Item = Option<Step>>,
 {
@@ -434,29 +434,29 @@ where
         let p = step.position;
         let from = s.position;
         if from.is_rest() {
-            if on(Check::RestNodeNotToTruth) && p != Position::TRUTH {
-                return refused(at, Rule::R1, Reason::RestNodeNotToTruth);
+            if on(Check::RestNodeNotToConstraint) && p != Position::CONSTRAINT {
+                return refused(at, Rule::R1, Reason::RestNodeNotToConstraint);
             }
-            if on(Check::TruthUnearned) && !truth {
-                return refused(at, Rule::R2, Reason::TruthUnearned);
+            if on(Check::ConstraintUnearned) && !constraint {
+                return refused(at, Rule::R2, Reason::ConstraintUnearned);
             }
             s.pass_from = Some(from);
-        } else if from == Position::TRUTH {
-            if on(Check::TruthNotToCare) && p != Position::CARE {
-                return refused(at, Rule::R1, Reason::TruthNotToCare);
+        } else if from == Position::CONSTRAINT {
+            if on(Check::ConstraintNotToAdaptation) && p != Position::ADAPTATION {
+                return refused(at, Rule::R1, Reason::ConstraintNotToAdaptation);
             }
-            if on(Check::CareUnearned) && !care {
-                return refused(at, Rule::R2, Reason::CareUnearned);
+            if on(Check::AdaptationUnearned) && !adaptation {
+                return refused(at, Rule::R2, Reason::AdaptationUnearned);
             }
-        } else if from == Position::CARE {
+        } else if from == Position::ADAPTATION {
             let write_path = matches!(s.pass_from, Some(q) if q == node(0) || q == node(2));
             let allowed = if write_path {
                 [node(1), node(3)]
             } else {
                 [node(5), node(7)]
             };
-            if on(Check::CareNotToOddNode) && !allowed.contains(&p) {
-                return refused(at, Rule::R3, Reason::CareNotToOddNode);
+            if on(Check::AdaptationNotToOddNode) && !allowed.contains(&p) {
+                return refused(at, Rule::R3, Reason::AdaptationNotToOddNode);
             }
         } else if from.is_step() {
             let next = Position::new(from.index() + 1);
@@ -491,14 +491,14 @@ where
     let Some(s) = state else {
         return Verdict::Lawful;
     };
-    if on(Check::StoppedNoTruth) && s.position.is_rest() && !truth {
+    if on(Check::StoppedNoConstraint) && s.position.is_rest() && !constraint {
         return Verdict::LawfulStopped {
-            missing: Half::Truth,
+            missing: Half::Constraint,
         };
     }
-    if on(Check::StoppedNoCare) && s.position == Position::TRUTH && !care {
+    if on(Check::StoppedNoAdaptation) && s.position == Position::CONSTRAINT && !adaptation {
         return Verdict::LawfulStopped {
-            missing: Half::Care,
+            missing: Half::Adaptation,
         };
     }
     Verdict::Lawful

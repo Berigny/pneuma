@@ -14,13 +14,13 @@ pub const PLACE: &str = "place";
 /// The inputs a record's walk is derived from, as in force at a log
 /// position: its place, its "also" entries (a set: order and repeats do not
 /// matter), its number of distinct verified citations, and whether it has at
-/// least one truth item and one care item.
+/// least one constraint item and one adaptation item.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub place: Place,
     pub citations: u32,
-    pub truth: bool,
-    pub care: bool,
+    pub constraint: bool,
+    pub adaptation: bool,
     pub also: Vec<Place>,
 }
 
@@ -41,7 +41,7 @@ impl Record {
     /// repeated entry counts once, so (name, profile) stays unique across
     /// the record's codes (spec section 2.2).
     pub fn walks(&self) -> Vec<(String, Place, Vec<Step>)> {
-        let walk = |p: Place| derive_walk(p, self.citations, self.truth, self.care);
+        let walk = |p: Place| derive_walk(p, self.citations, self.constraint, self.adaptation);
         let mut also = self.also.clone();
         also.sort();
         also.dedup();

@@ -275,14 +275,14 @@
   "positions": [
     {
       "position": 0,
-      "name": "truth",
-      "core_step": "Truth",
+      "name": "constraint",
+      "core_step": "Constraint",
       "core_prime": 2
     },
     {
       "position": 1,
-      "name": "care",
-      "core_step": "Care",
+      "name": "adaptation",
+      "core_step": "Adaptation",
       "core_prime": 3
     },
     {

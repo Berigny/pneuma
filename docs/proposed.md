@@ -11,6 +11,13 @@ descriptions are currently warranted.
 - **Defeasible logic:** Governs support, defeat, priority, assertion status and revision.
 - **Constraint and adaptation:** Govern requirements and authorised exceptions within the logic.
 
+This ontology is integrated with the Pneuma design. The record-walk centre halves
+previously called *Truth* and *Care* are now named **Constraint** and
+**Adaptation**: Constraint is the checked-evidence half (the model's bytes and
+verified sources), Adaptation is the person's-later-acts half. The subject walk
+reuses the same eight kind positions but interprets them through S1/S2 and the
+O (constraint) → X (adaptation) passes described here.
+
 Ontological coordinates organise assertions. They confer no truth or evidential
 authority. Coordinate assignments are themselves defeasible assertions.
 

@@ -652,7 +652,7 @@ fn t21_three_planted_errors_in_one_log_are_three_findings() {
     let items = plant(
         &items,
         12,
-        |r| put(inline_mut(r), &["counts", "care"], Data::decimal(2)),
+        |r| put(inline_mut(r), &["counts", "adaptation"], Data::decimal(2)),
         true,
     );
     let items = plant(
@@ -663,7 +663,7 @@ fn t21_three_planted_errors_in_one_log_are_three_findings() {
     );
     let want = [
         found(Mismatch::Grade, &items, 6, "inline.ticks", &[]),
-        found(Mismatch::Grade, &items, 12, "inline.counts.care", &[]),
+        found(Mismatch::Grade, &items, 12, "inline.counts.adaptation", &[]),
         found(Mismatch::Grade, &items, 19, "data.period", &[]),
     ];
     assert_eq!(findings(&items), want);

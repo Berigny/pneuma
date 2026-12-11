@@ -110,7 +110,7 @@
       "expect": false
     },
     {
-      "record": "stopped-no-care",
+      "record": "stopped-no-adaptation",
       "query": "under",
       "category": "b1",
       "test": {
@@ -221,7 +221,7 @@
       "expect": true
     },
     {
-      "record": "stopped-no-truth",
+      "record": "stopped-no-constraint",
       "query": "exactly-at",
       "category": "b0",
       "test": {
