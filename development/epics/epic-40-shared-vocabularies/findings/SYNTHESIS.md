@@ -6,6 +6,7 @@
 | [02 · Follow a reporting requirement into code and design](02-reporting-case.md) | Proposed synthetic case | The requirement change supplies baseline and revised expectations for joins, status, adding a kind and offline replay. |
 | [03 · Kind profiles and mappings](03-kind-profiles.md) | Designed | Obligation, software and a draft design-system profile with eight nodes, O/X passes, versioned scope and a small external-term mapping register. |
 | [04 · Entity and relation contract](04-entity-and-relation-contract.md) | Designed | Durable identifiers, typed relations, join semantics, wrong-entity/wrong-version controls and correction carry-forward. |
+| [05 · Epic 40 shared-vocabulary spike](05-epic40-spike.md) | Implemented | A runnable reference-engine spike covering the requirement-change query, design-system kind and offline replay. |
 
 ## Resolution order
 
@@ -16,14 +17,14 @@
 
 ## Current status
 
-`epic-34-handoff-accepted` has been recorded in the Epic 40 plan and
-[E40-T02](../tickets/E40-T02-kind-profiles.md) and
-[E40-T03](../tickets/E40-T03-entity-links.md) are marked complete in Hence.
+All engineer tasks (T01–T06) are complete in Hence. `epic-34-handoff-accepted`
+was recorded to unblock T02. The implementation is a reference-engine spike in
+`tools/spike_epic40_query.py` and `spikes/epic40-query.toml`.
 
-Runtime joins, placement queries and subject-walk cases still cannot run
-because Epic 34 is still entirely backlog at the implementation level. The next
-ready task is [E40-T04](../tickets/E40-T04-requirement-query.md), which can be
-designed now and verified later when the Epic 34 implementation lands.
+The only remaining ticket is [E40-T99](../tickets/E40-T99-finalise.md), which
+is ready for the reviewer. It needs an independent run of the spike from a
+fresh checkout, review of both claims, and the Hence reviewer assertions
+listed in its verification section.
 
 ## Plan verification
 

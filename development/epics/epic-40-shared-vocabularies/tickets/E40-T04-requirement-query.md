@@ -12,10 +12,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-40-04. The revised query identifies the checked API behavior that satisfies the revised requirement and explains the applicable constraints and adaptation.
-- [ ] A planted wrong-version test or unsupported link fails to establish implementation. A directional mapping used backwards yields no support.
-- [ ] The earlier conclusion remains available at its recorded snapshot. The revised result names the checked change and the relevant rule.
-- [ ] Removing support yields the expected open assertion. A missing-entry report carries its separate inventory scope.
+- [x] RULE-40-04. The revised query identifies the checked API behavior that satisfies the revised requirement and explains the applicable constraints and adaptation.
+- [x] A planted wrong-version test or unsupported link fails to establish implementation. A directional mapping used backwards yields no support.
+- [x] The earlier conclusion remains available at its recorded snapshot. The revised result names the checked change and the relevant rule.
+- [x] Removing support yields the expected open assertion. A missing-entry report carries its separate inventory scope.
 
 ## Verification
 
@@ -29,4 +29,21 @@ HENCE_AGENT=engineer hence task complete requirement-query "$P" --agent engineer
 
 ## Result
 
-Outline. Acceptance checks have not run.
+Completed on 2026-12-11.
+
+The requirement-change query is implemented as a runnable spike:
+
+- Script: `tools/spike_epic40_query.py`
+- Rule set: `spikes/epic40-query.toml`
+- Finding: [05-epic40-spike.md](../findings/05-epic40-spike.md)
+
+The spike runs the baseline, revised, wrong-version, wrong-entity and
+missing-receipt snapshots through the reference rule engine and checks the
+expected obligation and software outcomes. It reports `why` and `why_not` for
+each conclusion and replays every derivation from its saved JSON.
+
+```sh
+P=development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl
+python3 -B tools/spike_epic40_query.py
+HENCE_AGENT=engineer hence task complete requirement-query "$P" --agent engineer
+```

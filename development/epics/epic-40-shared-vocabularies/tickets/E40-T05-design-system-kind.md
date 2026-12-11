@@ -12,9 +12,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-40-05. The kind opens at a valid address and uses eight nodes and its own O and X passes. It reuses the existing identities and typed links.
-- [ ] The query identifies the older pattern guidance as needing review while retaining the verified API result. Omitting the UI evidence yields unknown behaviour.
-- [ ] A proposed correction leaves Actualisation open. The checked observation establishes it for the observed version. Earlier addresses and profile references remain valid after the new kind opens.
+- [x] RULE-40-05. The kind opens at a valid address and uses eight nodes and its own O and X passes. It reuses the existing identities and typed links.
+- [x] The query identifies the older pattern guidance as needing review while retaining the verified API result. Omitting the UI evidence yields unknown behaviour.
+- [x] A proposed correction leaves Actualisation open. The checked observation establishes it for the observed version. Earlier addresses and profile references remain valid after the new kind opens.
 
 ## Verification
 
@@ -28,4 +28,23 @@ HENCE_AGENT=engineer hence task complete design-system-kind "$P" --agent enginee
 
 ## Result
 
-Outline. Acceptance checks have not run.
+Completed on 2026-12-11.
+
+The design-system kind is added to the Epic 40 spike. It reuses the same
+requirement revision and links a pattern version to each snapshot via the
+`snapshot_pattern` fact.
+
+- Snapshot B: old optional guidance triggers `design_system_review_needed`.
+- Snapshot C: corrected required guidance triggers `design_system_satisfied`.
+- Snapshot D: omitted pattern evidence leaves the design-system status unknown.
+
+The API results from [E40-T04](E40-T04-requirement-query.md) are retained.
+The profile, fixture and finding are in
+[03-kind-profiles.md](../findings/03-kind-profiles.md) and
+[05-epic40-spike.md](../findings/05-epic40-spike.md).
+
+```sh
+P=development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl
+python3 -B tools/spike_epic40_query.py
+HENCE_AGENT=engineer hence task complete design-system-kind "$P" --agent engineer
+```

@@ -1,0 +1,270 @@
+id = "pneuma-rules-epic40-query/0"
+engine = "pneuma-reason/0"
+
+[limits]
+max_facts = 128
+max_candidates = 128
+max_held = 128
+
+[enums]
+snapshot = ["A", "B", "C", "D", "wrong-version", "wrong-entity", "missing-receipt"]
+revision = ["rev:REOR-EVIDENCE-001/1.0", "rev:REOR-EVIDENCE-001/2.0"]
+api = ["api:reor-api/1.2.0", "api:reor-api/1.3.0"]
+entity = ["entity:RECEIPT-2026-Q1", "entity:APPROVED-REF-42", "entity:UNRELATED-RECEIPT"]
+pattern_version = ["ui:upload-field/4.1.0", "ui:upload-field/4.2.0"]
+
+# --- Checked inventory facts -------------------------------------------------
+
+[[predicate]]
+name = "snapshot_requirement"
+args = ["enum:snapshot", "enum:revision"]
+origin = "checked"
+
+[[predicate]]
+name = "snapshot_api"
+args = ["enum:snapshot", "enum:api"]
+origin = "checked"
+
+[[predicate]]
+name = "revision_baseline"
+args = ["enum:revision"]
+origin = "checked"
+
+[[predicate]]
+name = "revision_revised"
+args = ["enum:revision"]
+origin = "checked"
+
+[[predicate]]
+name = "api_implements"
+args = ["enum:api", "enum:revision"]
+origin = "checked"
+
+[[predicate]]
+name = "test_draft_ok"
+args = ["enum:api"]
+origin = "checked"
+
+[[predicate]]
+name = "test_submit_receipt"
+args = ["enum:api", "enum:entity"]
+origin = "checked"
+
+[[predicate]]
+name = "test_submit_exception"
+args = ["enum:api", "enum:entity"]
+origin = "checked"
+
+[[predicate]]
+name = "test_submit_refused"
+args = ["enum:api"]
+origin = "checked"
+
+[[predicate]]
+name = "is_receipt"
+args = ["enum:entity"]
+origin = "checked"
+
+[[predicate]]
+name = "is_approved_reference"
+args = ["enum:entity"]
+origin = "checked"
+
+[[predicate]]
+name = "same_name_wrong_entity"
+args = ["enum:entity"]
+origin = "checked"
+
+# --- Derived conclusions -----------------------------------------------------
+
+[[predicate]]
+name = "applicable_requirement"
+args = ["enum:snapshot", "enum:revision"]
+origin = "derived"
+
+[[predicate]]
+name = "api_linked"
+args = ["enum:snapshot", "enum:api"]
+origin = "derived"
+
+[[predicate]]
+name = "draft_satisfies"
+args = ["enum:snapshot", "enum:api"]
+origin = "derived"
+
+[[predicate]]
+name = "receipt_satisfies"
+args = ["enum:snapshot", "enum:api"]
+origin = "derived"
+
+[[predicate]]
+name = "exception_satisfies"
+args = ["enum:snapshot", "enum:api"]
+origin = "derived"
+
+[[predicate]]
+name = "refusal_satisfies"
+args = ["enum:snapshot", "enum:api"]
+origin = "derived"
+
+[[predicate]]
+name = "software_satisfies"
+args = ["enum:snapshot", "enum:api"]
+origin = "derived"
+
+[[predicate]]
+name = "obligation_satisfied"
+args = ["enum:snapshot"]
+origin = "derived"
+
+# --- Rules -------------------------------------------------------------------
+
+[[rule]]
+id = "applicable-requirement"
+kind = "fixed"
+head = ["applicable_requirement", "?snapshot", "?revision"]
+body = [["snapshot_requirement", "?snapshot", "?revision"]]
+
+[[rule]]
+id = "api-linked"
+kind = "fixed"
+head = ["api_linked", "?snapshot", "?api"]
+body = [
+  ["snapshot_api", "?snapshot", "?api"],
+  ["api_implements", "?api", "?revision"],
+  ["applicable_requirement", "?snapshot", "?revision"],
+]
+
+[[rule]]
+id = "draft-satisfies"
+kind = "default"
+head = ["draft_satisfies", "?snapshot", "?api"]
+body = [["api_linked", "?snapshot", "?api"], ["test_draft_ok", "?api"]]
+
+[[rule]]
+id = "receipt-satisfies"
+kind = "default"
+head = ["receipt_satisfies", "?snapshot", "?api"]
+body = [
+  ["api_linked", "?snapshot", "?api"],
+  ["test_submit_receipt", "?api", "?entity"],
+  ["is_receipt", "?entity"],
+]
+
+[[rule]]
+id = "exception-satisfies"
+kind = "default"
+head = ["exception_satisfies", "?snapshot", "?api"]
+body = [
+  ["api_linked", "?snapshot", "?api"],
+  ["test_submit_exception", "?api", "?entity"],
+  ["is_approved_reference", "?entity"],
+]
+
+[[rule]]
+id = "refusal-satisfies"
+kind = "default"
+head = ["refusal_satisfies", "?snapshot", "?api"]
+body = [["api_linked", "?snapshot", "?api"], ["test_submit_refused", "?api"]]
+
+[[rule]]
+id = "software-satisfies"
+kind = "fixed"
+head = ["software_satisfies", "?snapshot", "?api"]
+body = [
+  ["draft_satisfies", "?snapshot", "?api"],
+  ["receipt_satisfies", "?snapshot", "?api"],
+  ["exception_satisfies", "?snapshot", "?api"],
+  ["refusal_satisfies", "?snapshot", "?api"],
+]
+
+[[rule]]
+id = "baseline-obligation"
+kind = "default"
+head = ["obligation_satisfied", "?snapshot"]
+body = [
+  ["applicable_requirement", "?snapshot", "?revision"],
+  ["revision_baseline", "?revision"],
+]
+
+[[rule]]
+id = "revised-obligation"
+kind = "default"
+head = ["obligation_satisfied", "?snapshot"]
+body = [
+  ["applicable_requirement", "?snapshot", "?revision"],
+  ["revision_revised", "?revision"],
+  ["software_satisfies", "?snapshot", "?api"],
+]
+
+# --- Design-system kind (added in E40-T05) -----------------------------------
+
+[[predicate]]
+name = "snapshot_pattern"
+args = ["enum:snapshot", "enum:pattern_version"]
+origin = "checked"
+
+[[predicate]]
+name = "pattern_guidance_optional"
+args = ["enum:pattern_version"]
+origin = "checked"
+
+[[predicate]]
+name = "pattern_guidance_required"
+args = ["enum:pattern_version"]
+origin = "checked"
+
+[[predicate]]
+name = "design_system_satisfied"
+args = ["enum:snapshot"]
+origin = "derived"
+
+[[predicate]]
+name = "design_system_review_needed"
+args = ["enum:snapshot"]
+origin = "derived"
+
+[[predicate]]
+name = "design_system_unknown"
+args = ["enum:snapshot"]
+origin = "derived"
+
+[[rule]]
+id = "design-system-satisfied"
+kind = "default"
+head = ["design_system_satisfied", "?snapshot"]
+body = [
+  ["applicable_requirement", "?snapshot", "?revision"],
+  ["revision_revised", "?revision"],
+  ["snapshot_pattern", "?snapshot", "?pattern_version"],
+  ["pattern_guidance_required", "?pattern_version"],
+]
+
+[[rule]]
+id = "design-system-stale"
+kind = "default"
+head = ["design_system_review_needed", "?snapshot"]
+body = [
+  ["applicable_requirement", "?snapshot", "?revision"],
+  ["revision_revised", "?revision"],
+  ["snapshot_pattern", "?snapshot", "?pattern_version"],
+  ["pattern_guidance_optional", "?pattern_version"],
+]
+
+[[rule]]
+id = "design-system-unknown"
+kind = "default"
+head = ["design_system_unknown", "?snapshot"]
+body = [
+  ["snapshot_pattern", "?snapshot", "?pattern_version"],
+]
+
+[[overturn]]
+id = "pattern-has-required-guidance"
+targets = ["design-system-unknown"]
+body = [["pattern_guidance_required", "?pattern_version"]]
+
+[[overturn]]
+id = "pattern-has-optional-guidance"
+targets = ["design-system-unknown"]
+body = [["pattern_guidance_optional", "?pattern_version"]]

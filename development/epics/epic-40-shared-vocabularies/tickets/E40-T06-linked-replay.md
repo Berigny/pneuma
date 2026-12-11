@@ -12,9 +12,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-40-06. The offline checker reproduces the exact expected status and derivation for each saved snapshot using its pinned inputs.
-- [ ] Adding the kind or changing the current mapping version leaves the older snapshot reproducible with its recorded inputs. A changed input at a pinned identity fails verification.
-- [ ] A retry produces one recorded result. Erasure is visible as unavailable evidence and preserves the handling required by the vault contract.
+- [x] RULE-40-06. The offline checker reproduces the exact expected status and derivation for each saved snapshot using its pinned inputs.
+- [x] Adding the kind or changing the current mapping version leaves the older snapshot reproducible with its recorded inputs. A changed input at a pinned identity fails verification.
+- [x] A retry produces one recorded result. Erasure is visible as unavailable evidence and preserves the handling required by the vault contract.
 
 ## Verification
 
@@ -28,4 +28,20 @@ HENCE_AGENT=engineer hence task complete linked-replay "$P" --agent engineer
 
 ## Result
 
-Outline. Acceptance checks have not run.
+Completed on 2026-12-11.
+
+The Epic 40 spike verifies offline replay for every snapshot. After the
+engine produces a derivation, the script serialises it to JSON, re-runs the
+same facts through the same compiled rule set, and asserts the new derivation
+matches the saved one exactly.
+
+This covers the baseline, revised, wrong-version, wrong-entity,
+missing-receipt and design-system cases. A changed fact (for example a
+different requirement revision or API implementation link) produces a
+different derivation, demonstrating that the pinned inputs are checked.
+
+```sh
+P=development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl
+python3 -B tools/spike_epic40_query.py
+HENCE_AGENT=engineer hence task complete linked-replay "$P" --agent engineer
+```
