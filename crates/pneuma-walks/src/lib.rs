@@ -79,7 +79,14 @@ pub fn derive_walk(place: Place, citations: u32, constraint: bool, adaptation: b
     out.push(core.step(Position::node(3)));
     let place = place.category();
     for category in place.lineage() {
-        out.extend([Position::node(0), Position::CONSTRAINT, Position::ADAPTATION].map(|p| category.step(p)));
+        out.extend(
+            [
+                Position::node(0),
+                Position::CONSTRAINT,
+                Position::ADAPTATION,
+            ]
+            .map(|p| category.step(p)),
+        );
         if category != place {
             out.push(category.step(Position::node(3)));
         }

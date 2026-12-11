@@ -285,7 +285,12 @@ impl Check {
 ///
 /// `constraint` and `adaptation` say whether the record has at least one constraint item and
 /// at least one adaptation item; one of each earns every centre pass.
-pub fn check_walk<S: AsRef<str>>(steps: &[S], open: &Open, constraint: bool, adaptation: bool) -> Verdict {
+pub fn check_walk<S: AsRef<str>>(
+    steps: &[S],
+    open: &Open,
+    constraint: bool,
+    adaptation: bool,
+) -> Verdict {
     run(
         steps.iter().map(|s| Step::parse(s.as_ref())),
         open,
@@ -299,7 +304,12 @@ pub fn check_walk<S: AsRef<str>>(steps: &[S], open: &Open, constraint: bool, ada
 /// is its lattice step; a number that is not a lattice prime is refused at
 /// its index with `not-in-dictionary`, unless an earlier step was refused
 /// first. The verdict is the same as for the walk written as steps.
-pub fn check_prime_walk(primes: &[u64], open: &Open, constraint: bool, adaptation: bool) -> Verdict {
+pub fn check_prime_walk(
+    primes: &[u64],
+    open: &Open,
+    constraint: bool,
+    adaptation: bool,
+) -> Verdict {
     run(
         primes.iter().map(|&p| Step::from_lattice_prime(p)),
         open,
@@ -311,7 +321,13 @@ pub fn check_prime_walk(primes: &[u64], open: &Open, constraint: bool, adaptatio
 
 /// R1 to R11 over a walk of parsed steps.
 pub fn check_steps(steps: &[Step], open: &Open, constraint: bool, adaptation: bool) -> Verdict {
-    run(steps.iter().copied().map(Some), open, constraint, adaptation, None)
+    run(
+        steps.iter().copied().map(Some),
+        open,
+        constraint,
+        adaptation,
+        None,
+    )
 }
 
 /// [`check_walk`] with one check left out, as if every step passed it. Only
@@ -368,7 +384,13 @@ impl State {
     }
 }
 
-fn run<I>(steps: I, open: &Open, constraint: bool, adaptation: bool, without: Option<Check>) -> Verdict
+fn run<I>(
+    steps: I,
+    open: &Open,
+    constraint: bool,
+    adaptation: bool,
+    without: Option<Check>,
+) -> Verdict
 where
     I: IntoIterator<Item = Option<Step>>,
 {

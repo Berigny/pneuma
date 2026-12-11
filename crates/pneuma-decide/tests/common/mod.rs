@@ -143,7 +143,11 @@ pub fn admissions_json(c: &Compiled, d: &Admissions) -> Value {
         .iter()
         .map(|g| {
             let mut gains = Vec::new();
-            for (name, n) in [("link", g.link), ("constraint", g.constraint), ("adaptation", g.adaptation)] {
+            for (name, n) in [
+                ("link", g.link),
+                ("constraint", g.constraint),
+                ("adaptation", g.adaptation),
+            ] {
                 gains.extend(std::iter::repeat_n(name, usize::try_from(n).unwrap()));
             }
             json!({"record": g.record, "gains": gains})

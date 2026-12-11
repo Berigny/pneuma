@@ -34,9 +34,9 @@ use common::{
 };
 use evidence_core::time::{self, Timestamp};
 use pneuma_grade::{
-    counted_grade, display, final_grade, intact_count, levels as levels_of, product, recall_state,
-    ticks, tier, constraint_and_adaptation, Counts, Factor, Grade, GradeError, History, IntactChecks, Item,
-    Level, Levels, RecallState, Standing, Windows,
+    constraint_and_adaptation, counted_grade, display, final_grade, intact_count,
+    levels as levels_of, product, recall_state, ticks, tier, Counts, Factor, Grade, GradeError,
+    History, IntactChecks, Item, Level, Levels, RecallState, Standing, Windows,
 };
 use pneuma_profile::{period_of, PERIOD_SECS};
 use pneuma_rules::{run, Atom, Param};

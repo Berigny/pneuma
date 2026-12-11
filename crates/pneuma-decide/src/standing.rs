@@ -51,7 +51,11 @@ pub fn thin_fact(g: &Graded) -> bool {
 /// named.
 fn grade_of(counts: &[u32; 9], adaptation: &[&str]) -> Grade {
     let named = |name: &str| COUNTS.iter().position(|c| *c == name).map(|i| counts[i]);
-    let adaptation: u64 = adaptation.iter().filter_map(|c| named(c)).map(u64::from).sum();
+    let adaptation: u64 = adaptation
+        .iter()
+        .filter_map(|c| named(c))
+        .map(u64::from)
+        .sum();
     counted_grade(&levels(&Counts {
         intact: counts[0],
         linked: counts[1],

@@ -79,7 +79,9 @@ impl Levels {
 
     /// The lowest of the three levels, which sets the counted grade.
     pub fn lowest(&self) -> Level {
-        self.intact.min(self.linked).min(self.constraint_and_adaptation)
+        self.intact
+            .min(self.linked)
+            .min(self.constraint_and_adaptation)
     }
 }
 
@@ -119,7 +121,12 @@ pub enum Factor {
 
 impl Factor {
     /// The four, in the order [`Counts`] lists them.
-    pub const ALL: [Factor; 4] = [Factor::Intact, Factor::Linked, Factor::Constraint, Factor::Adaptation];
+    pub const ALL: [Factor; 4] = [
+        Factor::Intact,
+        Factor::Linked,
+        Factor::Constraint,
+        Factor::Adaptation,
+    ];
 
     /// The factor's name, as section 1.1's table and the vectors write it.
     pub fn name(self) -> &'static str {

@@ -55,7 +55,8 @@ pub use error::GradeError;
 pub use grade::{counted_grade, tier, Grade};
 pub use history::{ticks, ticks_without, History};
 pub use level::{
-    intact_count, levels, constraint_and_adaptation, Counts, Factor, IntactChecks, Item, Level, Levels,
+    constraint_and_adaptation, intact_count, levels, Counts, Factor, IntactChecks, Item, Level,
+    Levels,
 };
 pub use standing::{final_grade, final_grade_without, FinalStep, Graded, Standing};
 pub use value::{product, Product};

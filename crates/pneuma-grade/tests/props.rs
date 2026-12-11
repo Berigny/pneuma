@@ -43,11 +43,13 @@ fn item() -> impl Strategy<Value = Item> {
 }
 
 fn counts(top: u32) -> impl Strategy<Value = Counts> {
-    (0..=top, 0..=top, 0..=top, 0..=top).prop_map(|(intact, linked, constraint, adaptation)| Counts {
-        intact,
-        linked,
-        constraint,
-        adaptation,
+    (0..=top, 0..=top, 0..=top, 0..=top).prop_map(|(intact, linked, constraint, adaptation)| {
+        Counts {
+            intact,
+            linked,
+            constraint,
+            adaptation,
+        }
     })
 }
 

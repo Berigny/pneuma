@@ -320,7 +320,12 @@ fn primes_and_the_prime_after_them() {
         [31, 37, 41, 53]
     );
     assert_eq!(
-        [Position::CONSTRAINT, Position::ADAPTATION, Position::node(0)].map(|p| text_actions.prime(p)),
+        [
+            Position::CONSTRAINT,
+            Position::ADAPTATION,
+            Position::node(0)
+        ]
+        .map(|p| text_actions.prime(p)),
         [661, 673, 677]
     );
     assert_eq!(Category::block(15).unwrap().prime(Position::node(0)), 883);

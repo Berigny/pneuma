@@ -175,7 +175,9 @@ fn rules_and_reasons_display_as_their_codes() {
     for case in &cases() {
         let verdict = match (&case.steps, &case.primes) {
             (Some(steps), _) => check_walk(steps, &case.open, case.constraint, case.adaptation),
-            (None, Some(primes)) => check_prime_walk(primes, &case.open, case.constraint, case.adaptation),
+            (None, Some(primes)) => {
+                check_prime_walk(primes, &case.open, case.constraint, case.adaptation)
+            }
             (None, None) => panic!("{}: no walk", case.name),
         };
         if let Verdict::Refused { rule, reason, .. } = verdict {
@@ -594,7 +596,13 @@ fn t13_removing_any_one_check_fails_a_vector() {
             .iter()
             .filter(|c| {
                 let steps = step_texts(c);
-                json(check_walk_without(&steps, &c.open, c.constraint, c.adaptation, check)) != c.expect
+                json(check_walk_without(
+                    &steps,
+                    &c.open,
+                    c.constraint,
+                    c.adaptation,
+                    check,
+                )) != c.expect
             })
             .count();
         report.push((check, failing));
@@ -607,7 +615,12 @@ fn t13_removing_any_one_check_fails_a_vector() {
     // With nothing removed, every vector passes.
     for c in &cases {
         assert_eq!(
-            json(check_walk(&step_texts(c), &c.open, c.constraint, c.adaptation)),
+            json(check_walk(
+                &step_texts(c),
+                &c.open,
+                c.constraint,
+                c.adaptation
+            )),
             c.expect,
             "{}",
             c.name
