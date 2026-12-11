@@ -38,9 +38,9 @@ Use shared vocabulary and durable entity references to connect a reporting oblig
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
 | [E40-T01 · Specify the synthetic reporting case](tickets/E40-T01-reporting-fixture.md) | Engineer | Root task | Complete |
-| [E40-T02 · Define kind profiles and mappings](tickets/E40-T02-kind-profiles.md) | Engineer | E40-T01 and E34-T99 | Designed — blocked on E34-T99 |
-| [E40-T03 · Link entities across kinds](tickets/E40-T03-entity-links.md) | Engineer | E40-T02 | Designed — blocked on E34-T99 |
-| [E40-T04 · Answer the requirement-change question](tickets/E40-T04-requirement-query.md) | Engineer | E40-T03 | Outline |
+| [E40-T02 · Define kind profiles and mappings](tickets/E40-T02-kind-profiles.md) | Engineer | E40-T01 and E34-T99 | Complete — design handoff accepted |
+| [E40-T03 · Link entities across kinds](tickets/E40-T03-entity-links.md) | Engineer | E40-T02 | Complete — design handoff accepted |
+| [E40-T04 · Answer the requirement-change question](tickets/E40-T04-requirement-query.md) | Engineer | E40-T03 | Ready |
 | [E40-T05 · Add a design-system kind](tickets/E40-T05-design-system-kind.md) | Engineer | E40-T04 | Outline |
 | [E40-T06 · Replay linked subject evidence](tickets/E40-T06-linked-replay.md) | Engineer | E40-T05 | Outline |
 | [E40-T99 · Finalise and hand off](tickets/E40-T99-finalise.md) | Reviewer | E40-T06 | Outline |

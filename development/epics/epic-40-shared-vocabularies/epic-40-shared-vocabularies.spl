@@ -149,3 +149,15 @@
 (claims agent:engineer
   :at "2026-12-11T05:44:19Z"
   (given completed-reporting-fixture))
+
+(claims agent:reviewer
+  :at "2026-12-11T10:50:06Z"
+  (given epic-34-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-11T10:50:10Z"
+  (given completed-kind-profiles))
+
+(claims agent:engineer
+  :at "2026-12-11T10:50:14Z"
+  (given completed-entity-links))

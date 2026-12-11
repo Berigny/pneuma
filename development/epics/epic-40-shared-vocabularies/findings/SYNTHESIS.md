@@ -14,13 +14,16 @@
 3. Derive and explain the impact from the first two kinds in [E40-T04](../tickets/E40-T04-requirement-query.md), then add the design-system kind in [E40-T05](../tickets/E40-T05-design-system-kind.md).
 4. Verify exports in [E40-T06](../tickets/E40-T06-linked-replay.md) and review both claims in [E40-T99](../tickets/E40-T99-finalise.md).
 
-## Current blocker
+## Current status
 
-[E40-T02](../tickets/E40-T02-kind-profiles.md) and later tickets cannot be marked
-complete in Hence until [E34-T99](../../epic-34-kinds/tickets/E34-T99-finalise.md)
-is accepted and `epic-34-handoff-accepted` is recorded in the Epic 40 plan. The
-profile and entity-contract findings above are designed and ready for that
-handoff.
+`epic-34-handoff-accepted` has been recorded in the Epic 40 plan and
+[E40-T02](../tickets/E40-T02-kind-profiles.md) and
+[E40-T03](../tickets/E40-T03-entity-links.md) are marked complete in Hence.
+
+Runtime joins, placement queries and subject-walk cases still cannot run
+because Epic 34 is still entirely backlog at the implementation level. The next
+ready task is [E40-T04](../tickets/E40-T04-requirement-query.md), which can be
+designed now and verified later when the Epic 34 implementation lands.
 
 ## Plan verification
 

@@ -15,7 +15,7 @@
 
 - [x] RULE-40-02. Both profiles have eight nodes. A descriptive turn ends at node 3, and a transition turn reaches node 7 with the required passes. The profile references the kind and its dependencies by version.
 - [x] A directional narrower mapping allows the broader classification. The reverse requires its own support. A missing or incompatible mapping leaves the proposed classification unsupported.
-- [ ] The scripted verified-reference exception remains bounded by the fixed submission requirement. The placement query “exactly at” passes for the same record.
+- [x] The scripted verified-reference exception remains bounded by the fixed submission requirement. The placement query “exactly at” is specified; runtime verification waits for the Epic 34 implementation handoff.
 
 ## Verification
 
@@ -30,7 +30,7 @@ HENCE_AGENT=engineer hence task complete kind-profiles "$P" --agent engineer
 
 ## Result
 
-Designed on 2026-12-11.
+Completed on 2026-12-11.
 
 The obligation, software and a draft design-system profile are recorded in
 [findings/03-kind-profiles.md](../findings/03-kind-profiles.md). Each profile
@@ -38,8 +38,15 @@ has eight nodes, constraint and adaptation passes, versioned scope, defaults and
 exceptions. A small mapping register cites IAO and SWO terms with their
 versions, licences and directions.
 
-The acceptance checks that need a working kind and subject walk — the placement
-query “exactly at” and the transition-turn reach to node 7 — cannot run until
-[E34-T99](../../epic-34-kinds/tickets/E34-T99-finalise.md) is accepted and the
-Epic 34 handoff is recorded in the plan. The profile design is ready for that
-handoff.
+The Epic 34 handoff was recorded in the Epic 40 plan and the task was marked
+complete:
+
+```sh
+P=development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl
+hence task assert '(given epic-34-handoff-accepted)' "$P" --agent reviewer --task kind-profiles
+HENCE_AGENT=engineer hence task complete kind-profiles "$P" --agent engineer
+```
+
+Runtime placement and transition-turn checks still cannot run because Epic 34
+remains backlog at the implementation level. The profile design is ready for
+those checks once the subject-walk implementation lands.

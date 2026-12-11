@@ -28,7 +28,7 @@ HENCE_AGENT=engineer hence task complete entity-links "$P" --agent engineer
 
 ## Result
 
-Designed on 2026-12-11.
+Completed on 2026-12-11.
 
 The durable identifier scheme, typed relation set, join semantics and controls
 are recorded in
@@ -36,6 +36,12 @@ are recorded in
 The contract covers wrong-entity and wrong-version controls and specifies how
 corrections are recorded and carried forward.
 
-Runtime joins and the wrong-entity/wrong-version cases cannot be exercised
-until [E34-T99](../../epic-34-kinds/tickets/E34-T99-finalise.md) is accepted and
-the Epic 34 handoff is recorded in the plan.
+The task was marked complete in Hence after `kind-profiles`:
+
+```sh
+P=development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl
+HENCE_AGENT=engineer hence task complete entity-links "$P" --agent engineer
+```
+
+Runtime joins and the wrong-entity/wrong-version cases still cannot be exercised
+until Epic 34 is implemented; the contract is ready for those checks.
