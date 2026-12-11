@@ -4,13 +4,23 @@
 |---|---|---|
 | [01 · Share vocabulary and entities across kinds](01-shared-meaning.md) | Design reading | A profile gives a kind its domain questions and rules. Shared identifiers and versioned mappings let another kind use checked claims about the same entity. |
 | [02 · Follow a reporting requirement into code and design](02-reporting-case.md) | Proposed synthetic case | The requirement change supplies baseline and revised expectations for joins, status, adding a kind and offline replay. |
+| [03 · Kind profiles and mappings](03-kind-profiles.md) | Designed | Obligation, software and a draft design-system profile with eight nodes, O/X passes, versioned scope and a small external-term mapping register. |
+| [04 · Entity and relation contract](04-entity-and-relation-contract.md) | Designed | Durable identifiers, typed relations, join semantics, wrong-entity/wrong-version controls and correction carry-forward. |
 
 ## Resolution order
 
 1. Specify the competency question and synthetic fixture in [E40-T01](../tickets/E40-T01-reporting-fixture.md).
-2. After the Epic 34 handoff, specify profiles, mappings and entity links in [E40-T02](../tickets/E40-T02-kind-profiles.md) and [E40-T03](../tickets/E40-T03-entity-links.md).
+2. After the Epic 34 handoff, accept the profile and entity contract in [E40-T02](../tickets/E40-T02-kind-profiles.md) and [E40-T03](../tickets/E40-T03-entity-links.md).
 3. Derive and explain the impact from the first two kinds in [E40-T04](../tickets/E40-T04-requirement-query.md), then add the design-system kind in [E40-T05](../tickets/E40-T05-design-system-kind.md).
 4. Verify exports in [E40-T06](../tickets/E40-T06-linked-replay.md) and review both claims in [E40-T99](../tickets/E40-T99-finalise.md).
+
+## Current blocker
+
+[E40-T02](../tickets/E40-T02-kind-profiles.md) and later tickets cannot be marked
+complete in Hence until [E34-T99](../../epic-34-kinds/tickets/E34-T99-finalise.md)
+is accepted and `epic-34-handoff-accepted` is recorded in the Epic 40 plan. The
+profile and entity-contract findings above are designed and ready for that
+handoff.
 
 ## Plan verification
 

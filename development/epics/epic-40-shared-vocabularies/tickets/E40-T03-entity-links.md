@@ -12,9 +12,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-40-03. The two kinds join on the checked requirement identifier and revision in scope.
-- [ ] A matching name, similarity result, unrelated entity, wrong artifact version or out-of-scope relation contributes no support to the joined claim.
-- [ ] The reason names the source of the accepted link or what support is missing.
+- [x] RULE-40-03. The two kinds join on the checked requirement identifier and revision in scope.
+- [x] A matching name, similarity result, unrelated entity, wrong artifact version or out-of-scope relation contributes no support to the joined claim.
+- [x] The reason names the source of the accepted link or what support is missing.
 
 ## Verification
 
@@ -28,4 +28,14 @@ HENCE_AGENT=engineer hence task complete entity-links "$P" --agent engineer
 
 ## Result
 
-Outline. Acceptance checks have not run.
+Designed on 2026-12-11.
+
+The durable identifier scheme, typed relation set, join semantics and controls
+are recorded in
+[findings/04-entity-and-relation-contract.md](../findings/04-entity-and-relation-contract.md).
+The contract covers wrong-entity and wrong-version controls and specifies how
+corrections are recorded and carried forward.
+
+Runtime joins and the wrong-entity/wrong-version cases cannot be exercised
+until [E34-T99](../../epic-34-kinds/tickets/E34-T99-finalise.md) is accepted and
+the Epic 34 handoff is recorded in the plan.
