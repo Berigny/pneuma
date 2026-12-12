@@ -43,3 +43,43 @@ Design 11 notes that the screen can miss a secret in an unfamiliar format ([desi
 ## Result
 
 Pending. Ticket verification not run.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:secret-screen"
+context = "epic-07"
+goal = "Screen every sealed stream for the six secret classes, keeping hashes and citations and leaving zero leftovers."
+path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
+
+[[claim]]
+id = "rule-07-05-classes"
+says = "The six classes' vectors and properties pass."
+artifacts = [{ path = "docs/contracts/screen.md", section = "1. The six classes" }, { path = "tools/ref/screen.py" }, { path = "tools/make_screen_vectors.py" }, { path = "spikes/vectors/screen/cases.json" }, { path = "crates/pneuma-screen/src/lib.rs" }, { path = "crates/pneuma-screen/tests/vectors.rs" }, { path = "crates/pneuma-screen/tests/props.rs" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "rule-07-05-hashes"
+says = "A 40-hex commit hash, a 64-hex SHA-256 and a record://sha256 citation are kept with zero leftovers."
+artifacts = [{ path = "docs/contracts/screen.md", section = "2. Placeholders, hashes and citations" }, { path = "spikes/vectors/screen/cases.json" }, { path = "crates/pneuma-screen/tests/vectors.rs" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "rule-07-05-no-secrets"
+says = "Nothing secret is kept, with zero leftovers."
+artifacts = [{ path = "docs/design.md", section = "Writing" }, { path = "docs/design.md", section = "11. Risks" }, { path = "docs/contracts/screen.md", section = "3. Redaction, leftovers and canary" }, { path = "crates/pneuma-screen/src/lib.rs" }, { path = "crates/pneuma-screen/tests/props.rs" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "rule-07-01-close"
+says = "Zero unexplained mutants, CI is green, and question 14's default is recorded in docs/decisions.md."
+artifacts = [{ path = "docs/contracts/screen.md", section = "Mutants" }, { path = "docs/contracts/screen.md", section = "Readings" }, { path = "docs/decisions.md" }]
+checks = []
+captured = []
+```
