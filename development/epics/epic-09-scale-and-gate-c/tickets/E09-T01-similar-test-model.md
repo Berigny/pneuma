@@ -40,4 +40,51 @@ The test model stays the correctness model. The real similarity model, its runti
 
 ## Result
 
-Pending. Ticket verification not run.
+In progress. Not closed: no CI run has passed on it yet.
+
+Built on branch `worktree-agent-a211fe4740304c1c7`, on 2026-12-13:
+
+1. **What was built.** The contract `docs/contracts/similar.md`; the reference `tools/ref/similar.py` and its tests; the generator `tools/make_similar_vectors.py`, writing `spikes/vectors/similar/model.json` (L1-L8) and `ties.json` (L9-L16); and `crates/pneuma-similar`: `Hundredths` and exact `hundredths`, the `SimilarityModel` trait, `TestModel` (64 buckets by SHA-256 of the label `pneuma-similar-test/1`, a zero byte and the word, modulo 64), brute-force `search` with ties by record id and the floor and limit as parameters, `query` with an empty list and a `model-failed` or `model-changed` notice, and in `src/adapter/` `build_beside`, `swap` (one rename of `current`), `open`, `erase` over every index folder, and the float score as hundredths. Nothing in the crate removes a file. It is registered in the workspace, `tools/vectors.toml` and the manifest test.
+2. **Readings.** The contract's "Readings" gives ten. The main ones: the test model counts the words of `pneuma-match`'s compare normalisation with no case folded, and the Python reference splits only ASCII text, by UAX #29's ASCII rows, checked against all 477 ASCII lines of `WordBreakTest.txt`, with the words of other text written by hand; a text with no words scores 0; an entry holds at most 2^24 words, so the hundredths stay exact in 128 bits, and the test model refuses more with `too-many-words`; each index lives in `similarity/<model hash>/<generation>/index`, with `current` naming it, and old generations stay until a later step prunes them; the adapter holds both the folder access and the float score. RULE-09-01 asks for the readings in `docs/decisions.md`; that entry is left to the review that closes this ticket.
+3. **Mutants, locally.** `cargo mutants -p pneuma-similar`: 179 mutants, 156 caught, 23 unviable, none missed, no timeouts, and no exclusions. An earlier run under heavy load found one test gap (`is_empty`), now killed; the contract's "Mutants" section gives both runs. A local run supports nothing by itself.
+4. RULE-09-02's guard was already in `pneuma-scan deps`, with its planted fixture (scan.md, S35); `deps` and `purity` find nothing with the crate in the workspace.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:similar-test-model"
+context = "epic-09"
+goal = "Give recall a similarity seam with an exact integer test model that no deciding crate can reach, which fails to an empty list and a notice and rebuilds beside the index that serves."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-09-02-03-reach-and-failure"
+says = "No deciding crate reaches pneuma-similar, and failure gives an empty list and a notice."
+artifacts = [{ path = "crates/pneuma-scan/src/deps.rs" }, { path = "crates/pneuma-scan/tests/deps.rs" }, { path = "docs/contracts/similar.md", section = "4. Failure" }, { path = "crates/pneuma-similar/src/index.rs" }, { path = "crates/pneuma-similar/tests/folders.rs" }, { path = "spikes/vectors/similar/ties.json" }]
+checks = [{ command = "cargo run --locked -p pneuma-scan -- deps", by = "local" }, { command = "cargo test --locked -p pneuma-scan --test deps", by = "local" }, { command = "cargo test --locked -p pneuma-similar", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-02-vectors-and-ties"
+says = "Vectors agree with Python, and ties break by id."
+artifacts = [{ path = "docs/contracts/similar.md", section = "3. Search" }, { path = "tools/ref/similar.py" }, { path = "tools/make_similar_vectors.py" }, { path = "spikes/vectors/similar/model.json" }, { path = "spikes/vectors/similar/ties.json" }, { path = "crates/pneuma-similar/src/model.rs" }, { path = "crates/pneuma-similar/src/hundredths.rs" }, { path = "crates/pneuma-similar/tests/vectors.rs" }, { path = "crates/pneuma-similar/tests/props.rs" }]
+checks = [{ command = "python3 -B tools/make_similar_vectors.py --check", by = "local" }, { command = "python3 -B tools/check_vectors.py", by = "local" }, { command = "cargo test --locked -p pneuma-similar", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-03-beside-and-swap"
+says = "A new index is built beside the old one and swapped in."
+artifacts = [{ path = "docs/contracts/similar.md", section = "5. Folders" }, { path = "crates/pneuma-similar/src/adapter/disk.rs" }, { path = "crates/pneuma-similar/src/folder.rs" }, { path = "crates/pneuma-similar/tests/folders.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-similar --test folders", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-01-close"
+says = "Zero unexplained mutants, and CI is green."
+artifacts = [{ path = "docs/contracts/similar.md", section = "Mutants" }, { path = ".cargo/mutants.toml" }]
+checks = [{ command = "cargo mutants -p pneuma-similar", by = "local" }]
+captured = []
+```
