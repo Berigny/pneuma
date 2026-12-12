@@ -48,7 +48,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-42-06"
 says = "Each claim names what would establish or defeat it, from the record's rules."
-artifacts = [{ path = "development/tools/plan_walk.py" }]
+artifacts = [{ path = "development/tools/plan_walk.py" }, { path = "development/ticket-records.md", section = "3. Rules and statuses" }, { path = "docs/design.md", section = "9. How decisions are made: the rule engine" }, { path = "docs/design.md", section = "10. Build phases" }]
 checks = []
 captured = []
 
