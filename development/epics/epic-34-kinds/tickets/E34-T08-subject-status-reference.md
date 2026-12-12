@@ -47,7 +47,19 @@ Synthetic records only. Use the conflict keys the contract names; declare each o
 
 ## Result
 
-Planned. Implementation verification has not run.
+Implemented on branch E34-T08 at commit 8c0fac5. Added `tools/ref/subject.py` with the assertion shape and the contract's first-matching classifier; moved `tools/spike_subject_walk.py` onto it; added `tools/ref/tests/test_subject.py`; added `tools/make_subject_vectors.py` writing `spikes/vectors/subject-walk/statuses.json` and `revisions.json`; and added `crates/pneuma-rules/tests/subject.rs` to compare Rust fates with the vectors.
+
+Vector cases by status (21 total): strictly-established 2, defeasibly-warranted 8, refuted 2, unresolved 2, defeated 2, unknown 3, not-applicable 1, fixed-conflict error 1.
+
+Hand checks run:
+- `python3.13 -B tools/spike_subject_walk.py > /dev/null` passed.
+- `python3.13 -B tools/make_subject_vectors.py --check` passed.
+- `python3.13 -B tools/check_vectors.py --claims-only` passed.
+- `python3.13 -B -m unittest discover -s tools/ref/tests -t tools -v -k subject` passed (11 tests).
+- `PATH="$HOME/.cargo/bin:$PATH" cargo test -p pneuma-rules --release` passed, including `subject.rs`.
+- `PATH="$HOME/.cargo/bin:$PATH" cargo run --locked -p pneuma-scan -- leak` reported no findings.
+
+The full `python3.13 -B -m unittest discover -s tools/ref/tests -t tools -v` run was in progress when this Result was written; CI will confirm it. `captured` is empty because no CI run has completed yet, so the record is not pinned.
 
 ## Record
 
@@ -63,14 +75,14 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-34-06"
 says = "Every status in the contract appears in at least one vector, each produced by the first matching condition, and an outranked, blocked or undecided head is never reported as unknown."
-artifacts = [{ path = "tools/ref/subject.py" }, { path = "spikes/vectors/subject/statuses.json" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }, { path = "docs/design.md", section = "Subject walks" }]
-checks = []
+artifacts = [{ path = "tools/ref/subject.py" }, { path = "spikes/vectors/subject-walk/statuses.json" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }, { path = "docs/design.md", section = "Subject walks" }]
+checks = [{ command = "python3.13 -B tools/spike_subject_walk.py > /dev/null", by = "local" }, { command = "python3.13 -B tools/make_subject_vectors.py --check", by = "local" }, { command = "python3.13 -B -m unittest discover -s tools/ref/tests -t tools", by = "local" }, { command = "python3.13 -B tools/check_vectors.py --claims-only", by = "local" }]
 captured = []
 
 [[claim]]
 id = "restoration-keeps-earlier-trace"
 says = "A restoration case shows a defeated claim warranted again, with the earlier trace kept."
-artifacts = [{ path = "tools/make_subject_vectors.py" }, { path = "spikes/vectors/subject/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "4. Portable evidence and revision" }, { path = "docs/contracts/subject-walk.md", section = "5. Conformance" }]
+artifacts = [{ path = "tools/make_subject_vectors.py" }, { path = "spikes/vectors/subject-walk/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "4. Portable evidence and revision" }, { path = "docs/contracts/subject-walk.md", section = "5. Conformance" }]
 checks = []
 captured = []
 
@@ -84,7 +96,7 @@ captured = []
 [[claim]]
 id = "rust-matches-reference-fates"
 says = "The Rust engine gives the same fate as the reference for every candidate in the subject vectors."
-artifacts = [{ path = "crates/pneuma-rules/tests/subject.rs" }, { path = "spikes/vectors/subject/statuses.json" }, { path = "spikes/vectors/subject/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }]
+artifacts = [{ path = "crates/pneuma-rules/tests/subject.rs" }, { path = "spikes/vectors/subject-walk/statuses.json" }, { path = "spikes/vectors/subject-walk/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }]
 checks = []
 captured = []
 ```
