@@ -52,3 +52,69 @@ Handoffs are whole-epic: Epics 02, 03, 04 and 07 each assert `epic-01-handoff-ac
 - Beside F0: the licence, decided on 2026-12-07 in `493f83c`, has been in main since that day, with CI green at `7da99aa` (run 47816222469). The merge `7af4f68` brought it into the F3 work, and CI run 48001745889 there passed 10 of 10 jobs ([finding 05](../findings/05-defaults-and-licence.md)).
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).
+
+## Record
+
+Baseline added 2026-12-12 by [E42-T08](../../epic-42-plan-with-own-logic/tickets/E42-T08-baseline-built-code.md): the epic's rules pinned at `7da99aa`, the commit the Result names, with the jobs of CI run 47816222469 that passed there. The Result above is unchanged. Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)).
+
+```record
+trace = "ticket-walk/0"
+subject = "task:finalise"
+context = "epic-01"
+goal = "Guards and plumbing: every guard fails its planted fixture while the repository passes."
+commit = "7da99aa15c57859246785294f5f32b70bf6aadee"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-01-01"
+says = "Each step closed with CI green and every generator's --check passing."
+artifacts = [{ path = "tools/check_vectors.py", sha256 = "416ecbcfc4e363b679be0857462d05a69b194fe1215e3768ade7f2cb8884e76a" }, { path = "tools/vectors.toml", sha256 = "f133564f731906e3beb276ad4c59ccd967dffc77b3ddb815d5cd6fb81771611b" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "vectors" }]
+
+[[claim]]
+id = "rule-01-01-mutants"
+says = "Zero unexplained mutants in the crates the epic touched. Mutants run in the mutants workflow, not in ci.yml, so no ci.yml run covers this."
+artifacts = [{ path = "tools/hand_mutants.toml", sha256 = "64a74c548edea5476b6862483f74d3f37b754ffbbf58d8749717d94329cc2744" }]
+
+[[claim]]
+id = "rule-01-02"
+says = "No library code in F0; every guard is proved on a planted fixture that fails while the repository passes."
+artifacts = [{ path = "crates/pneuma-scan/tests/leak.rs", sha256 = "f7c845652721f539739be712efc065d1b907830914ff850e7d553a3b972c4feb" }, { path = "crates/pneuma-scan/tests/primes.rs", sha256 = "b0973f919d65971238312ff859408a5da9ec19d2b063a2cca1bcca0f0a7f2f86" }, { path = "crates/pneuma-scan/tests/deletes.rs", sha256 = "691c3a3b0e22cfe4fd870541dcceff0e00af61c0a5d9c708241a09b1b468f9e7" }, { path = "crates/pneuma-scan/tests/purity.rs", sha256 = "6a53a5ddc1a444a3c1f97980e754b0e6563720387887398de5c5d983bc802bf5" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "scan" }]
+
+[[claim]]
+id = "rule-01-03"
+says = "The spike's release tests and vector files are kept as they were."
+artifacts = [{ path = "tools/make_codes_walks_vectors.py", sha256 = "b47fa0e30150a1d318ccf1cc32cea6f72164ae1bf1de88d01877ba2ee569767b" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "vectors" }, { run = "47816222469", job = "macos" }]
+
+[[claim]]
+id = "rule-01-04"
+says = "Every folder under spikes/vectors has one generator; an unclaimed folder fails."
+artifacts = [{ path = "tools/vectors.toml", sha256 = "f133564f731906e3beb276ad4c59ccd967dffc77b3ddb815d5cd6fb81771611b" }, { path = "tools/check_vectors.py", sha256 = "416ecbcfc4e363b679be0857462d05a69b194fe1215e3768ade7f2cb8884e76a" }]
+captured = [{ run = "47816222469", job = "vectors" }]
+
+[[claim]]
+id = "rule-01-05"
+says = "Internal terms and model names are refused in tracked files and commit messages."
+artifacts = [{ path = "crates/pneuma-scan/tests/leak.rs", sha256 = "f7c845652721f539739be712efc065d1b907830914ff850e7d553a3b972c4feb" }, { path = "crates/pneuma-scan/tests/names_and_commits.rs", sha256 = "b5247741321ad83a092e86cd22b587c550e19c2cf40352b8ae74363b4c508f2f" }, { path = "docs/contracts/scan.md", section = "6. Commit messages", sha256 = "14ec78ff72beb80c012b3875b61e5fa14ed95970addd70c249e5af59cbf05cd8" }]
+captured = [{ run = "47816222469", job = "scan" }, { run = "47816222469", job = "rust" }]
+
+[[claim]]
+id = "rule-01-06"
+says = "Word-to-prime maps, unmarked removals and impure crates are refused."
+artifacts = [{ path = "crates/pneuma-scan/tests/primes.rs", sha256 = "b0973f919d65971238312ff859408a5da9ec19d2b063a2cca1bcca0f0a7f2f86" }, { path = "crates/pneuma-scan/tests/deletes.rs", sha256 = "691c3a3b0e22cfe4fd870541dcceff0e00af61c0a5d9c708241a09b1b468f9e7" }, { path = "crates/pneuma-scan/tests/purity.rs", sha256 = "6a53a5ddc1a444a3c1f97980e754b0e6563720387887398de5c5d983bc802bf5" }]
+captured = [{ run = "47816222469", job = "scan" }, { run = "47816222469", job = "purity" }]
+
+[[claim]]
+id = "rule-01-07"
+says = "Release tests run with no network after a canary that fails to connect."
+artifacts = [{ path = ".github/workflows/ci.yml", sha256 = "cdc3e8e06aef4ca08635225e040f75e9631f17383309baea6342cc95431fe147" }, { path = "crates/pneuma-scan/tests/workflows.rs", sha256 = "d74cf35c2e5fa2fcad5ffa313cea0ebabc65981da3cab9fe4460b33611416b1a" }]
+captured = [{ run = "47816222469", job = "no-network" }]
+
+[[claim]]
+id = "rule-01-08"
+says = "The toolchain and its Unicode version are pinned and checked first in pinned jobs."
+artifacts = [{ path = "rust-toolchain.toml", sha256 = "30f620bf8acb906417a0ab713ed5ff94c509ee075aef720cca10bd98f5c5b5fc" }, { path = "tools/toolchain.py", sha256 = "a15763b290f1c913500964a713865de066fe3e5c0a360042aad50d783f8771ab" }]
+captured = [{ run = "47816222469", job = "rust" }]
+```

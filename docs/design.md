@@ -12,6 +12,7 @@ A free desktop app, like Obsidian in spirit, that keeps a signed, checkable reco
 - **Place in a category.** Categories are fixed sets of ten primes; a record's code is a product of primes anyone can re-derive.
 - **MCP for models.** Recall's exact half explains every hit and abstains when nothing fits; its similarity half adds labelled neighbours.
 - **Reasons on record.** Decisions with exceptions, such as which place is in force or whether a piece of evidence counts, run as versioned rules inside the app; each outcome says why and what would overturn it (section 9).
+- **Reason about subjects** (phase 3). A turn's subject is walked through an open kind's eight nodes. At each pass, constraint is what the pass requires and adaptation is what can give way within it (section 2). Outside ontologies, such as OWL, SHACL and SKOS modules, take part as pinned modules. Their reasoners and validators run outside the app, and only a captured report of a run counts (sections 4 and 9).
 
 It uses CER, the Rust evidence store (evidence/0 records, the store/0 signed log, coordinate/0 codes), unmodified; unlike CER's stated use, its store/0 holds real conversations (section 12). It borrows category, movement and grade rules from DSS, an earlier Python system, also unmodified. Sections 3, 4 and 5 list the departures from DSS.
 
@@ -186,7 +187,11 @@ Section 3's record walks climb the core's write path and hop outward only, so, w
 
 In phase 3, the harness infers a candidate subject and goal from a turn's prompt. It traces claims about that subject using the node positions of an open kind. Each pass through O (constraint) and X (adaptation) records the checked premises, applicable requirements and result of any default or exception, in the roles section 2 gives those words. Missing evidence leaves the relevant claim open and the inquiry can continue. Section 9 governs which claims a later rule can use.
 
-For a descriptive goal, S1 asks about Origin, Distinction, Relation and Manifestation at nodes 0–3. For a transition goal, S2 continues with Variation, Regulation, Coupling and Actualisation at nodes 4–7. Use the [subject walk contract](contracts/subject-walk.md) for these transitions. The ordered trace has its own version and stays separate from the record's placement codes, where node 3 has a role in “exactly at”.
+For a descriptive goal, the foundational frame asks about Origin, Distinction, Relation and Manifestation at nodes 0–3. For a transition goal, the transformative frame continues with Variation, Regulation, Coupling and Actualisation at nodes 4–7. Use the [subject walk contract](contracts/subject-walk.md) for these transitions. The ordered trace has its own version and stays separate from the record's placement codes, where node 3 has a role in “exactly at”.
+
+Each claim ends with one of six statuses: strictly established, defeasibly warranted, refuted, unresolved, defeated or unknown. Only a derivation from checked premises through fixed rules is strictly established.
+
+Terms from outside ontologies enter through a kind profile. The profile maps their predicates to node positions, never to primes or codes. A mapping set carries support only in the direction and at the strength its review allows. Their tools' captured reports are checked premises at O. Defaults, exceptions and outranking stay at X. The [ontology contract](contracts/ontology.md) fixes how.
 
 The tests assume Text+Actions open and Text+Images closed.
 
@@ -674,10 +679,19 @@ These are estimates in lines of Rust, for the first slice unless marked.
 
 The first slice adds about 6,200-10,900 lines of Rust, plus 250-350 JavaScript, 150-300 lines of rule text, the model runtime and the similarity model.
 
+### Built with its own logic
+
+The app's own development is planned and checked with the logic the app ships ([ticket records](../development/ticket-records.md)):
+
+- Every epic plan, written for the planning tool Hence, also runs as a rule set on the app's rule engine, and the two must agree.
+- Each ticket is walked as a subject. At O are the plan's requirements and pinned, checked artifacts. At X are the defaults that work is done, which a changed artifact, a dispute or an upstream block overturns.
+- A ticket's status is derived, never written. A check run by hand or by a model supports nothing. A claim is strictly established only by a CI run that GitHub's own record confirms passed at the pinned commit.
+- Every ticket opens with its record and closes by pinning it (AGENTS.md, "Tickets").
+
 ### Later phases
 
 - Phase 2: model-proposed pairs and trios, with the rule engine's eligibility, distinctness suggestion and reasoned rules; Codex, Cursor, Gemini CLI; claude.ai, ChatGPT and third-party audit-log imports; Windows and Linux; a Markdown mirror; similarity-proposed links in the idle pass; hints to models on what to try next, only if a test shows models use them.
-- Phase 3 adds kinds, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind. A [follow-on epic](../development/epics/epic-40-shared-vocabularies/README.md) uses versioned profiles, shared vocabulary and checked entity references across kinds.
+- Phase 3 adds kinds, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind. A [follow-on epic](../development/epics/epic-40-shared-vocabularies/README.md) uses versioned profiles, shared vocabulary and checked entity references across kinds. [External ontology modules](../development/epics/epic-41-external-ontologies/README.md) add pinned modules, curated mapping sets and captured tool reports, with replay from pinned bytes and no outside program or network in the app.
 - Phase 4: a relay for capture cards in claude.ai and ChatGPT.
 - Phase 5: sync with a merge rule for claims made on different machines; external checkpoint signing; key rotation.
 
@@ -701,6 +715,9 @@ These are the known ways the design can fail or mislead.
 - The distinctness bands are uncalibrated, and people judge definitions differently; reasoned rules keep judgements reopenable.
 - Screening cannot reliably catch personal data in names or definitions; sealing is the backstop.
 - Sync can fork claims made offline.
+- **"Constraint" can be misread as "cannot be defeated".** Constraint names what a pass requires, and a constraint item in the grade is admitted through default rules, so it can be defeated. Only a fixed rule's conclusion over checked premises cannot. Section 2 and the subject walk contract state both roles.
+- **An outside ontology can claim more than it should.** The routes are a mapping read against its direction, a mapping made by lexical or similarity matching, an inconsistent module, or an upper ontology treated as a rival hierarchy. Traversal follows each mapping's direction and review. Similarity-made mappings support nothing, inconsistent modules are refused when admitted, and projections name node positions only.
+- **An outside tool's report can be forged or pasted.** Only a captured run with pinned hashes counts. A changed input, a withdrawn tool version or a later disagreeing report overturns it. Capture depends on hooks or CI the person sets up; without them, tool reports only propose checks.
 
 ## 12. Decided and still to decide
 
@@ -725,7 +742,11 @@ Most decisions are made; ten items remain.
 | Codes; words; kinds | coordinate/0 decimal strings in every layer, every block a multiset family; words never primes; kinds in their parent's own dictionary (section 3) |
 | Category growth | Section 8: models propose, the app checks, the person picks every outcome, never by name |
 | CER | Unmodified; store/0's synthetic-or-public-data rule lifted for this vault as the app's own departure; the lattice and its rules are the app's own, tested against a pinned CER commit |
-| Subject walks | Phase 3; typed claims and versioned traces over kind nodes, replayed from recorded inputs |
+| Subject walks | Phase 3; typed claims and versioned traces over kind nodes, replayed from recorded inputs, with six statuses (section 4) |
+| Constraint and adaptation | Two roles, one name (2026-12-12). In the logic, constraint is what a pass requires and adaptation is what can give way within it. In the grade, they are the checked evidence and the person's later acts. Only a fixed rule's conclusion over checked premises is beyond defeat |
+| Outside tools' reports | Captured runs only (2026-12-12): the app runs no outside tool; a report counts only through a hook or CI capture with pinned hashes; one a model ran, wrote or pasted proposes a check |
+| External ontologies | Phase 3; native pinned modules, curated mapping sets and admitted reports. Traversal is fixed only for a reviewed exact or local-to-broader mapping, default while unreviewed, and absent otherwise. Inconsistent modules are refused ([ontology contract](contracts/ontology.md)) |
+| Building | Plans run on the app's own rule engine beside Hence and must agree; a ticket's closure is a derived status (section 10) |
 | Name | Pneuma, for the app and its repository. Profile ids: `pneuma/0`, `pneuma-lattice/0`, the kinds ids such as `pneuma-kinds-b12/0`, `pneuma-rules-<name>/<n>` and `pneuma-reason/0`. They follow coordinate/0's rule (a letter first, then lowercase letters, digits and hyphens, then /version with no leading zeros, and no dots) and are fixed before the first vault, since `pneuma/0` keys the profile data in every record and so is hashed into every record id |
 
 ### Still to decide

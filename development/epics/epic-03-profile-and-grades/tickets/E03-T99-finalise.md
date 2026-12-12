@@ -50,3 +50,63 @@ Handoffs are whole-epic: Epics 05, 06 and 07 assert `epic-03-handoff-accepted` o
 - Checked revisions: `fb6806b636bb1aeb1a78630da6fb69488a901fa8` for the verify round, and `7da99aa15c57859246785294f5f32b70bf6aadee` on origin/main.
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).
+
+## Record
+
+Baseline added 2026-12-12 by [E42-T08](../../epic-42-plan-with-own-logic/tickets/E42-T08-baseline-built-code.md): the epic's rules pinned at `7da99aa`, the commit the Result names, with the jobs of CI run 47816222469 that passed there. The Result above is unchanged. Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)).
+
+```record
+trace = "ticket-walk/0"
+subject = "task:finalise"
+context = "epic-03"
+goal = "Profile and grades: contracts, references, vectors and crates agree across Python, Rust and Node."
+commit = "7da99aa15c57859246785294f5f32b70bf6aadee"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-03-01"
+says = "Each step closed with CI green and the profile and grades generators' --check passing."
+artifacts = [{ path = "tools/make_profile_vectors.py", sha256 = "38452de73c5555144be5618d0babd3b9f46000f5ea9f38f7bb6739803fde2bb5" }, { path = "tools/make_grades_vectors.py", sha256 = "cf0d5be99beb4b48a03ef725970f1260eae5c7f9da638d5a78d5e988c4ccb6b0" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "vectors" }]
+
+[[claim]]
+id = "rule-03-01-mutants"
+says = "Zero unexplained mutants in the crates the epic touched. Mutants run in the mutants workflow, not in ci.yml, so no ci.yml run covers this."
+artifacts = [{ path = "tools/hand_mutants.toml", sha256 = "64a74c548edea5476b6862483f74d3f37b754ffbbf58d8749717d94329cc2744" }]
+
+[[claim]]
+id = "rule-03-02"
+says = "The profile and grades contracts and vectors come from the independent Python reference first."
+artifacts = [{ path = "docs/contracts/profile.md", sha256 = "147c6170388254bfaa2b8326354bac52077236c22627d8412ee8200f168c3a86" }, { path = "docs/contracts/grades.md", sha256 = "03f6fe29e03bf63fbf83afbc42ad13a48f565a11890709cc0fdafa032d7de05d" }, { path = "tools/ref/profile.py", sha256 = "b7f4338b47b02dbdeb7ee2bb5f3a216a01d300aa9bfefe1ebb4e75f7832de6ac" }, { path = "tools/ref/grades.py", sha256 = "04f5c3b70df80f1cb49f6c5e4e918346bb3471e55bb474b6f1c43db7cb290765" }]
+captured = [{ run = "47816222469", job = "vectors" }, { run = "47816222469", job = "rust" }]
+
+[[claim]]
+id = "rule-03-03"
+says = "Every number in profile data is a decimal string; wrong types are refused."
+artifacts = [{ path = "crates/pneuma-profile/tests/vectors.rs", sha256 = "b22ae7c0afc1ee0a556d4d219c65cb2ca741c8d0c5415f91a09bc76debebc69c" }]
+captured = [{ run = "47816222469", job = "rust" }]
+
+[[claim]]
+id = "rule-03-04"
+says = "Ids equal CER's compute_id, and ids and times agree in Python, Rust and Node."
+artifacts = [{ path = "crates/pneuma-profile/tests/node.rs", sha256 = "a6434b8eb8cb4bd2964435115d258b430ef68aac311491de2f1e87307d439fbf" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "node" }]
+
+[[claim]]
+id = "rule-03-05"
+says = "Integers and exact fractions only; no floats in pneuma-grade."
+artifacts = [{ path = "crates/pneuma-grade/tests/contract.rs", sha256 = "12ade84f5d7bafd71866e8a5855d85c2da8d51fb8175b9c1d75aab199feb4fbc" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "purity" }]
+
+[[claim]]
+id = "rule-03-06"
+says = "The grades contract's numbers and cases hold."
+artifacts = [{ path = "docs/contracts/grades.md", sha256 = "03f6fe29e03bf63fbf83afbc42ad13a48f565a11890709cc0fdafa032d7de05d" }, { path = "crates/pneuma-grade/tests/vectors.rs", sha256 = "f3e9f02c909c05ed7bde972f28020d311dc7ed0630958bcda30a37c5e7ceea3a" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "vectors" }]
+
+[[claim]]
+id = "rule-03-07"
+says = "The profile stays a draft until gate D; its removal seam and properties hold."
+artifacts = [{ path = "crates/pneuma-profile/tests/props.rs", sha256 = "2fe524f0dd0b70f1fd47f01e401640d24a9993b91ed3ca8aab64d76b26e81eb0" }, { path = "crates/pneuma-profile/tests/api.rs", sha256 = "82f9c909bf53b27affd02829a802f4fc8125c15d36be6af99df0421c3a25fe1c" }]
+captured = [{ run = "47816222469", job = "rust" }]
+```

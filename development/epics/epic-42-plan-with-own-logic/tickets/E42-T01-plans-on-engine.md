@@ -42,6 +42,7 @@ trace = "ticket-walk/0"
 subject = "task:plans-on-engine"
 context = "epic-42"
 goal = "Every epic plan runs on pneuma's rule engine and agrees with Hence."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]

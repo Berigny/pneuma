@@ -29,15 +29,25 @@ ticket as a subject (development/ticket-records.md). Plain code checks its
 pinned artifacts, pneuma's engine derives each claim's status, and the result
 is compared with Hence's completed-TASK.
 
+A record may name the commit it pins (a snapshot) and pin one section of a
+Markdown file. A claim may cite CI runs; plain code checks each against
+GitHub's own record of the run, through the gh client, unless --offline.
+
 Usage, from the repository root:
-    python3 -I development/tools/plan_walk.py [--hence PATH] [--strict] FILE.spl...
+    python3 -I development/tools/plan_walk.py [--hence PATH] [--strict] [--offline] FILE.spl...
     python3 -I development/tools/plan_walk.py --no-hence FILE.spl...   translate and run only
-    python3 -I development/tools/plan_walk.py --pin TICKET.md...      record artifact hashes
+    python3 -I development/tools/plan_walk.py --offline --emit DIR FILE.spl...
+                                       also write each run's rule set, facts and held
+                                       atoms for the Rust engine's test (plans.rs)
+    python3 -I development/tools/plan_walk.py [--at REV] --pin TICKET.md...
+                                       record artifact hashes, from REV if given
 Exit status 1 on any disagreement between the engines, a translation error or
-a malformed record; with --strict, also on a ticket to revisit.
+a malformed record; with --strict, also on a ticket to revisit or a capture
+GitHub's record refuses. A change since a snapshot's commit is a notice only.
 """
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -176,10 +186,14 @@ FOUNDATIONAL = ["0", "O", "X", "1", "2", "O", "X", "3"]
 TRANSFORMATIVE = FOUNDATIONAL + ["4", "O", "X", "5", "6", "O", "X", "7"]
 BLOCK = re.compile(r"^```record\n(.*?)^```", re.S | re.M)
 HEX = re.compile(r"[0-9a-f]{64}")
+SHA1 = re.compile(r"[0-9a-f]{40}")
+RUN = re.compile(r"[0-9]{1,20}")
 CLAIM = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 CHECKED = ["artifacts_pinned", "artifacts_match", "artifact_changed", "artifact_missing",
            "check_captured", "claim_disputed"]
 STATUS_ORDER = ["unknown", "defeated", "defeasibly-warranted", "strictly-established"]
+WORKFLOW = ".github/workflows/ci.yml"
 
 
 def ticket_file(plan, description):
@@ -194,8 +208,53 @@ def blocks(text):
     return [(m.start(1), m.end(1), m.group(1)) for m in BLOCK.finditer(text)]
 
 
+def git(*args):
+    out = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True)
+    return out.stdout if out.returncode == 0 else None
+
+
+def file_bytes(path, rev=None):
+    """A file's bytes in the working tree, or at a commit; None when absent."""
+    if rev is None:
+        f = ROOT / path
+        return f.read_bytes() if f.is_file() else None
+    return git("show", f"{rev}:{path}")
+
+
+def section_of(data, heading):
+    """The text from a Markdown heading to the next heading of its level or
+    higher, outside fenced code; None when the heading is absent or repeated."""
+    lines = data.decode("utf-8").splitlines(keepends=True)
+    fence, found, level, out = False, [], 0, []
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            fence = not fence
+        m = None if fence else HEADING.match(line)
+        if m and m.group(2) == heading:
+            found.append(i)
+    if len(found) != 1:
+        return None
+    level = len(HEADING.match(lines[found[0]]).group(1))
+    fence = False
+    for line in lines[found[0]:]:
+        if out and line.startswith("```"):
+            fence = not fence
+        m = None if fence or not out else HEADING.match(line)
+        if m and len(m.group(1)) <= level:
+            break
+        out.append(line)
+    return "".join(out).encode("utf-8")
+
+
+def artifact_hash(art, rev=None):
+    data = file_bytes(art["path"], rev)
+    if data is not None and art.get("section"):
+        data = section_of(data, art["section"])
+    return None if data is None else hashlib.sha256(data).hexdigest()
+
+
 def sha256_file(path):
-    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+    return artifact_hash({"path": path})
 
 
 def validate(record, task):
@@ -209,6 +268,9 @@ def validate(record, task):
             errs.append(f"{field} is required")
     if record.get("path") not in (FOUNDATIONAL, TRANSFORMATIVE):
         errs.append("path must be the foundational walk, or it followed by the transformative walk")
+    commit = record.get("commit")
+    if commit is not None and not (isinstance(commit, str) and SHA1.fullmatch(commit)):
+        errs.append("commit must be a full 40-digit commit id")
     claims = record.get("claim")
     if not isinstance(claims, list) or not claims:
         errs.append("at least one [[claim]] is required")
@@ -226,35 +288,141 @@ def validate(record, task):
                 errs.append(f"claim {cid}: an artifact needs a path")
             elif "sha256" in a and not HEX.fullmatch(str(a["sha256"])):
                 errs.append(f"claim {cid}: {a['path']} has a malformed sha256")
+            elif "section" in a and not isinstance(a["section"], str):
+                errs.append(f"claim {cid}: {a['path']} has a malformed section")
         for k in c.get("checks", []):
-            if not isinstance(k, dict) or not isinstance(k.get("command"), str):
-                errs.append(f"claim {cid}: a check needs a command")
-            elif k.get("by") != "local":
-                errs.append(f"claim {cid}: only local checks are read until CI capture is admitted")
+            if not isinstance(k, dict) or not isinstance(k.get("command"), str) or k.get("by") != "local":
+                errs.append(f"claim {cid}: a check needs a command and by = \"local\"")
+        for cap in c.get("captured", []):
+            if not isinstance(cap, dict) or not RUN.fullmatch(str(cap.get("run", ""))) \
+                    or not isinstance(cap.get("job"), str):
+                errs.append(f"claim {cid}: a capture needs a run id and a job")
+            elif commit is None:
+                errs.append(f"claim {cid}: a capture needs the record's commit")
     return errs
 
 
-def record_facts(record):
-    """Checked facts plain code reads from a record and the working tree."""
-    facts = []
+# ---- captured CI runs -------------------------------------------------------
+
+def job_names(commit):
+    """CI job keys and their display names, from the workflow at a commit."""
+    data = file_bytes(WORKFLOW, commit)
+    if data is None:
+        return {}
+    names, key, in_jobs = {}, None, False
+    for line in data.decode("utf-8").splitlines():
+        if line.startswith("jobs:"):
+            in_jobs = True
+            continue
+        if in_jobs and line and not line.startswith(" ") and not line.startswith("#"):
+            in_jobs = False
+        if not in_jobs:
+            continue
+        m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if m:
+            key = m.group(1)
+            names[key] = key
+            continue
+        m = re.match(r"^    name:\s*(.+?)\s*$", line)
+        if m and key and names[key] == key:
+            names[key] = m.group(1).strip("\"'")
+    return names
+
+
+def github_fetch():
+    """Read a CI run from GitHub's own record, through the gh client."""
+    url = (git("remote", "get-url", "origin") or b"").decode().strip()
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
+    if not m:
+        return None
+    repo, cache = m.group(1), {}
+
+    def fetch(run_id):
+        if run_id not in cache:
+            def api(path):
+                out = subprocess.run(["gh", "api", f"repos/{repo}/actions/runs/{run_id}{path}"],
+                                     capture_output=True, text=True)
+                if out.returncode:
+                    raise LookupError(out.stderr.strip().splitlines()[-1] if out.stderr.strip() else "gh failed")
+                return json.loads(out.stdout)
+            run = api("")
+            jobs = api("/jobs?per_page=100")
+            cache[run_id] = {"head_sha": run.get("head_sha"), "path": run.get("path", ""),
+                             "jobs": [{"name": j.get("name"), "conclusion": j.get("conclusion")}
+                                      for j in jobs.get("jobs", [])]}
+        return cache[run_id]
+    return fetch
+
+
+def verify_capture(cap, commit, fetch):
+    """None when GitHub's record shows the job passed at the commit, else why not."""
+    names = job_names(commit)
+    if cap["job"] not in names:
+        return f"job {cap['job']} is not in {WORKFLOW} at {commit[:7]}"
+    try:
+        run = fetch(str(cap["run"]))
+    except (LookupError, OSError) as e:
+        return f"run {cap['run']}: {e}"
+    if run["head_sha"] != commit:
+        return f"run {cap['run']} is at {str(run['head_sha'])[:7]}, not {commit[:7]}"
+    if not str(run.get("path", "")).startswith(WORKFLOW):
+        return f"run {cap['run']} is not the {WORKFLOW} workflow"
+    job = [j for j in run["jobs"] if j["name"] == names[cap["job"]]]
+    if len(job) != 1:
+        return f"run {cap['run']} has no single job named {names[cap['job']]!r}"
+    if job[0]["conclusion"] != "success":
+        return f"run {cap['run']}: job {cap['job']} concluded {job[0]['conclusion']}"
+    return None
+
+
+def captured_claims(record, fetch):
+    """The claims whose every capture GitHub's record confirms, notes, and
+    the number of claims with a capture GitHub's record refuses."""
+    ok, notes, refused = set(), [], 0
+    commit = record.get("commit")
+    for c in record["claim"]:
+        caps = c.get("captured", [])
+        if not caps:
+            continue
+        if fetch is None:
+            notes.append(f"{c['id']} capture not verified (offline)")
+            continue
+        why = [w for w in (verify_capture(cap, commit, fetch) for cap in caps) if w]
+        if why:
+            notes.append(f"{c['id']} capture refused: {'; '.join(why)}")
+            refused += 1
+        else:
+            ok.add(c["id"])
+    return ok, notes, refused
+
+
+# ---- the walk -----------------------------------------------------------------
+
+def record_facts(record, rev=None, captured=frozenset()):
+    """Checked facts plain code reads from a record, at a commit or in the
+    working tree, and the artifacts that differ from their pins."""
+    facts, differ = [], {}
     for c in record["claim"]:
         cid, arts = c["id"], c.get("artifacts", [])
-        pinned = arts and all("sha256" in a for a in arts)
-        if pinned:
+        if arts and all("sha256" in a for a in arts):
             facts.append(("artifacts_pinned", cid))
-            missing = [a for a in arts if not (ROOT / a["path"]).is_file()]
-            changed = [a for a in arts if a not in missing and sha256_file(a["path"]) != a["sha256"]]
+            now = [(a, artifact_hash(a, rev)) for a in arts]
+            missing = [a for a, h in now if h is None]
+            changed = [a for a, h in now if h is not None and h != a["sha256"]]
             if missing:
                 facts.append(("artifact_missing", cid))
             if changed:
                 facts.append(("artifact_changed", cid))
             if not missing and not changed:
                 facts.append(("artifacts_match", cid))
+                if cid in captured:
+                    facts.append(("check_captured", cid))
+            differ[cid] = [a["path"] + (f" \u00a7 {a['section']}" if a.get("section") else "")
+                           for a in missing + changed]
         if c.get("disputed"):
             facts.append(("claim_disputed", cid))
-        # Local checks are inferred: a model can run and report them. No
-        # check_captured fact is asserted until CI capture is admitted.
-    return facts
+        # Local checks are inferred: a model can run and report them.
+    return facts, differ
 
 
 def record_rules(task, claims):
@@ -280,10 +448,10 @@ def record_rules(task, claims):
     return "\n".join(lines) + "\n"
 
 
-def walk_ticket(task, record, plan_held):
+def walk_ticket(task, record, plan_held, rev=None, captured=frozenset(), sink=None):
     """Each claim's status and the ticket's, derived by pneuma's engine."""
     claims = [c["id"] for c in record["claim"]]
-    facts = record_facts(record)
+    facts, differ = record_facts(record, rev, captured)
     if f"ready-{task}" in plan_held or f"completed-{task}" in plan_held:
         facts.append(("plan_ready",))
     if f"upstream-blocked-{task}" in plan_held:
@@ -294,6 +462,9 @@ def walk_ticket(task, record, plan_held):
         raise Untranslatable(f"record rules lint {lints}")
     run = reason.run(reason.compile_set(rs), facts)
     held = set(run.held())
+    if sink is not None:
+        sink.append({"name": f"record-{task}", "rules": record_rules(task, claims),
+                     "facts": [list(f) for f in sorted(facts)], "held": [list(a) for a in run.held()]})
     fates = {}
     for st in run.trace:
         for cand in st["candidates"]:
@@ -306,15 +477,23 @@ def walk_ticket(task, record, plan_held):
         elif ("warranted", c) in held:
             status[c] = ("defeasibly-warranted", [])
         elif c in fates:
-            status[c] = ("defeated", fates[c])
+            status[c] = ("defeated", fates[c] + differ.get(c, []))
         else:
             status[c] = ("unknown", [])
     overall = min((s for s, _ in status.values()), key=STATUS_ORDER.index)
     return overall, status
 
 
-def check_records(plan, plan_held, hence_held, meta, strict):
-    """Lines to print and the number of problems, for every task with a record."""
+def describe(status):
+    return "; ".join(f"{c} {s}" + (f" by {', '.join(w)}" if w else "") for c, (s, w) in status.items())
+
+
+def check_records(plan, plan_held, hence_held, meta, strict, fetch=None, sink=None):
+    """Lines to print and the number of problems, for every task with a record.
+
+    A record with a commit is a snapshot: its as-of status is read at that
+    commit and compared with the plan. Its status now, in the working tree, is
+    a notice when it differs, never a failure; the snapshot keeps its statuses."""
     out, bad = [], 0
     tasks = sorted(k[len("task-"):] for k in meta if k.startswith("task-"))
     for task in tasks:
@@ -336,26 +515,48 @@ def check_records(plan, plan_held, hence_held, meta, strict):
             bad += 1
             continue
         errs = validate(record, task)
+        commit = record.get("commit")
+        if not errs and commit and git("cat-file", "-e", f"{commit}^{{commit}}") is None:
+            errs = [f"commit {commit[:7]} is not in this repository"]
         if errs:
             out += [f"error: {rel}: {e}" for e in errs]
             bad += 1
             continue
-        overall, status = walk_ticket(task, record, plan_held)
+        captured, notes, refused = captured_claims(record, fetch)
+        bad += refused if strict else 0
+        overall, status = walk_ticket(task, record, plan_held, commit, captured, sink)
+        at = f"as of {commit[:7]} " if commit else ""
         done = f"completed-{task}" in hence_held
         holds = overall in ("strictly-established", "defeasibly-warranted")
-        detail = "; ".join(f"{c} {s}" + (f" by {', '.join(w)}" if w else "") for c, (s, w) in status.items())
         if done == holds:
-            out.append(f"record: {rel}: {overall} ({detail})")
+            out.append(f"record: {rel}: {at}{overall} ({describe(status)})")
         else:
             verdict = "revisit" if done else "unrecorded"
             out.append(f"{verdict}: {rel}: plan says {'completed' if done else 'not completed'}, "
-                       f"record is {overall} ({detail})")
+                       f"record is {at}{overall} ({describe(status)})")
             bad += 1 if strict else 0
+        for n in notes:
+            out.append(f"  note: {n}")
+        if commit:
+            now, now_status = walk_ticket(task, record, plan_held, None, captured)
+            moved = {c: v for c, v in now_status.items() if v != status[c]}
+            if moved:
+                out.append(f"  changed since {commit[:7]}: now {now} ({describe(moved)})")
     return out, bad
 
 
-def pin(paths):
-    """Record the current hash of every artifact in each ticket's record block."""
+ART = re.compile(r'\{ path = "([^"]+)"(?:, section = "([^"]+)")?(?:, sha256 = "[0-9a-f]*")? \}')
+
+
+def pin(paths, at=None):
+    """Record each artifact's hash, from the working tree or from a commit,
+    in each ticket's record block; with a commit, write it into the record."""
+    commit = None
+    if at:
+        commit = (git("rev-parse", "--verify", f"{at}^{{commit}}") or b"").decode().strip()
+        if not SHA1.fullmatch(commit):
+            print(f"error: {at} is not a commit")
+            return 1
     for path in paths:
         p = Path(path)
         text = p.read_text(encoding="utf-8")
@@ -364,18 +565,32 @@ def pin(paths):
             print(f"error: {path}: expected one record block")
             return 1
         start, end, body = found[0]
+        missing = []
 
         def fill(m):
-            art = m.group(1)
-            return f'{{ path = "{art}", sha256 = "{sha256_file(art)}" }}'
+            art = {"path": m.group(1), "section": m.group(2)}
+            h = artifact_hash(art, commit)
+            if h is None:
+                missing.append(m.group(1) + (f" \u00a7 {m.group(2)}" if m.group(2) else ""))
+                return m.group(0)
+            sec = f', section = "{m.group(2)}"' if m.group(2) else ""
+            return f'{{ path = "{m.group(1)}"{sec}, sha256 = "{h}" }}'
 
-        new = re.sub(r'\{ path = "([^"]+)"(?:, sha256 = "[0-9a-f]*")? \}', fill, body)
+        new = ART.sub(fill, body)
+        if missing:
+            print(f"error: {path}: no such artifact at {at or 'the working tree'}: {', '.join(missing)}")
+            return 1
+        if commit:
+            if re.search(r'^commit = "[0-9a-f]*"$', new, re.M):
+                new = re.sub(r'^commit = "[0-9a-f]*"$', f'commit = "{commit}"', new, flags=re.M)
+            else:
+                new = re.sub(r"^(path = \[)", f'commit = "{commit}"\n\\1', new, count=1, flags=re.M)
         p.write_text(text[:start] + new + text[end:], encoding="utf-8")
-        print(f"pinned: {path}")
+        print(f"pinned: {path}" + (f" at {commit[:7]}" if commit else ""))
     return 0
 
 
-def pneuma_conclusions(path):
+def pneuma_conclusions(path, sink=None):
     facts, rules, prefers = read(path)
     name = re.sub(r"[^a-z0-9]+", "-", Path(path).stem.lower()).strip("-")
     text, clash = rule_set(name, facts, rules, prefers)
@@ -386,6 +601,9 @@ def pneuma_conclusions(path):
     cs = reason.compile_set(rs)
     given = [(f,) for f in sorted(facts - clash)]
     run = reason.run(cs, given)
+    if sink is not None:
+        sink.append({"name": name, "rules": text, "facts": [list(f) for f in given],
+                     "held": [list(a) for a in run.held()]})
     return {f for (f,) in given} | {a[0] for a in run.held()} | clash, read.meta
 
 
@@ -399,7 +617,8 @@ def hence_conclusions(path, hence):
 def main(argv):
     hence = os.path.expanduser("~/.local/bin/hence")
     use_hence = True
-    strict = False
+    strict = offline = False
+    at = pin_paths = emit = None
     paths = []
     it = iter(argv)
     for a in it:
@@ -409,14 +628,24 @@ def main(argv):
             use_hence = False
         elif a == "--strict":
             strict = True
+        elif a == "--offline":
+            offline = True
+        elif a == "--emit":
+            emit = Path(next(it))
+        elif a == "--at":
+            at = next(it)
         elif a == "--pin":
-            return pin(list(it))
+            pin_paths = list(it)
         else:
             paths.append(a)
+    if pin_paths is not None:
+        return pin(pin_paths, at)
+    fetch = None if offline else github_fetch()
     bad = 0
     for path in paths:
+        sink = [] if emit is not None else None
         try:
-            mine, meta = pneuma_conclusions(path)
+            mine, meta = pneuma_conclusions(path, sink)
         except (Untranslatable, reason.LoadError, reason.FactError, reason.RunError) as e:
             print(f"error: {path}: {e}")
             bad += 1
@@ -429,8 +658,12 @@ def main(argv):
         else:
             bad += 1
             print(f"differ: {path}: only pneuma {sorted(mine - theirs)}; only Hence {sorted(theirs - mine)}")
-        lines, n = check_records(path, mine, theirs, meta, strict)
+        lines, n = check_records(path, mine, theirs, meta, strict, fetch, sink)
         bad += n
+        if sink:
+            emit.mkdir(parents=True, exist_ok=True)
+            out = emit / (Path(path).stem + ".json")
+            out.write_text(json.dumps({"plan": str(path), "sets": sink}, indent=1) + "\n")
         for line in lines:
             print("  " + line)
     print(f"{len(paths)} plan(s), {bad} problem(s)")

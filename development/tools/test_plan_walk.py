@@ -5,6 +5,7 @@ Run from the repository root:
 No test calls Hence; agreement with Hence is checked by running plan_walk.
 """
 
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -97,12 +98,12 @@ class Records(unittest.TestCase):
         overall, status = self.status([{"id": "c", "says": "s",
                                          "artifacts": [{"path": self.repo_file, "sha256": "0" * 64}]}])
         self.assertEqual(overall, "defeated")
-        self.assertEqual(status["c"], ("defeated", ["artifact-changed"]))
+        self.assertEqual(status["c"], ("defeated", ["artifact-changed", self.repo_file]))
 
     def test_a_missing_artifact_defeats_the_claim(self):
         _, status = self.status([{"id": "c", "says": "s",
                                   "artifacts": [{"path": "no/such/file", "sha256": "0" * 64}]}])
-        self.assertEqual(status["c"], ("defeated", ["artifact-missing"]))
+        self.assertEqual(status["c"], ("defeated", ["artifact-missing", "no/such/file"]))
 
     def test_a_dispute_defeats_the_claim(self):
         _, status = self.status([{"id": "c", "says": "s", "disputed": "reviewer: criterion not met",
@@ -144,6 +145,162 @@ class Records(unittest.TestCase):
         self.assertTrue(plan_walk.validate(record([{"id": "c", "says": "s",
                                                     "checks": [{"command": "x", "by": "ci"}]}]), "a"))
         self.assertTrue(plan_walk.validate(record([{"id": "C", "says": "s"}]), "a"))
+
+
+DOC = """# Title
+
+## Alpha
+
+alpha text
+
+```sh
+# not a heading
+```
+
+### Alpha detail
+
+more
+
+## Beta
+
+beta text
+"""
+
+WORKFLOW = """name: ci
+on: push
+jobs:
+  rust:
+    name: fmt, clippy and tests
+    runs-on: ubuntu-latest
+  vectors:
+    runs-on: ubuntu-latest
+"""
+
+
+class Snapshots(unittest.TestCase):
+    """Commit and section pins and captured runs, in a throwaway repository."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.saved = plan_walk.ROOT
+        plan_walk.ROOT = self.root
+        g = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True,  # noqa: E731
+                                      capture_output=True)
+        g("init", "-q")
+        g("config", "user.email", "test@example.invalid")
+        g("config", "user.name", "test")
+        (self.root / ".github/workflows").mkdir(parents=True)
+        (self.root / ".github/workflows/ci.yml").write_text(WORKFLOW)
+        (self.root / "doc.md").write_text(DOC)
+        g("add", "-A")
+        g("commit", "-q", "-m", "first")
+        self.first = g("rev-parse", "HEAD").stdout.decode().strip()
+        (self.root / "doc.md").write_text(DOC.replace("beta text", "beta changed"))
+        g("commit", "-qam", "second")
+        self.second = g("rev-parse", "HEAD").stdout.decode().strip()
+
+    def tearDown(self):
+        plan_walk.ROOT = self.saved
+        self.tmp.cleanup()
+
+    def test_a_section_runs_to_the_next_heading_of_its_level(self):
+        sec = plan_walk.section_of(DOC.encode(), "Alpha").decode()
+        self.assertIn("# not a heading", sec)
+        self.assertIn("### Alpha detail", sec)
+        self.assertNotIn("Beta", sec)
+        self.assertIsNone(plan_walk.section_of(DOC.encode(), "Gamma"))
+
+    def test_a_section_pin_ignores_edits_elsewhere_in_its_file(self):
+        alpha = {"path": "doc.md", "section": "Alpha"}
+        beta = {"path": "doc.md", "section": "Beta"}
+        self.assertEqual(plan_walk.artifact_hash(alpha, self.first), plan_walk.artifact_hash(alpha, self.second))
+        self.assertNotEqual(plan_walk.artifact_hash(beta, self.first), plan_walk.artifact_hash(beta, self.second))
+        self.assertNotEqual(plan_walk.artifact_hash({"path": "doc.md"}, self.first),
+                            plan_walk.artifact_hash({"path": "doc.md"}, self.second))
+
+    def snapshot(self, section, captured=()):
+        art = {"path": "doc.md", "section": section}
+        art["sha256"] = plan_walk.artifact_hash(art, self.first)
+        return {"trace": plan_walk.TRACE, "subject": "task:a", "context": "x", "goal": "g",
+                "path": plan_walk.FOUNDATIONAL, "commit": self.first,
+                "claim": [{"id": "c", "says": "s", "artifacts": [art], "captured": list(captured)}]}
+
+    def test_a_snapshot_holds_as_of_its_commit_and_reports_change_since(self):
+        rec = self.snapshot("Beta")
+        self.assertEqual(plan_walk.validate(rec, "a"), [])
+        self.assertEqual(plan_walk.walk_ticket("a", rec, {"completed-a"}, self.first)[0], "defeasibly-warranted")
+        now, status = plan_walk.walk_ticket("a", rec, {"completed-a"}, None)
+        self.assertEqual(now, "defeated")
+        self.assertEqual(status["c"], ("defeated", ["artifact-changed", "doc.md \u00a7 Beta"]))
+        self.assertEqual(plan_walk.walk_ticket("a", self.snapshot("Alpha"), {"completed-a"}, None)[0],
+                         "defeasibly-warranted")
+
+    def test_job_names_come_from_the_workflow_at_the_commit(self):
+        self.assertEqual(plan_walk.job_names(self.first), {"rust": "fmt, clippy and tests", "vectors": "vectors"})
+
+    def run_record(self, head=None, conclusion="success", name="fmt, clippy and tests",
+                   path=".github/workflows/ci.yml"):
+        return lambda run_id: {"head_sha": head or self.first, "path": path,
+                               "jobs": [{"name": name, "conclusion": conclusion}]}
+
+    def test_a_confirmed_capture_strictly_establishes(self):
+        rec = self.snapshot("Alpha", [{"run": "7", "job": "rust"}])
+        ok, notes, refused = plan_walk.captured_claims(rec, self.run_record())
+        self.assertEqual((ok, notes, refused), ({"c"}, [], 0))
+        self.assertEqual(plan_walk.walk_ticket("a", rec, {"completed-a"}, self.first, ok)[0],
+                         "strictly-established")
+        self.assertEqual(plan_walk.walk_ticket("a", rec, {"completed-a"}, None, ok)[0], "strictly-established")
+
+    def test_a_capture_on_a_changed_artifact_establishes_only_the_snapshot(self):
+        rec = self.snapshot("Beta", [{"run": "7", "job": "rust"}])
+        ok, _, _ = plan_walk.captured_claims(rec, self.run_record())
+        self.assertEqual(plan_walk.walk_ticket("a", rec, {"completed-a"}, self.first, ok)[0],
+                         "strictly-established")
+        self.assertEqual(plan_walk.walk_ticket("a", rec, {"completed-a"}, None, ok)[0], "defeated")
+
+    def test_refused_captures_give_no_fact(self):
+        cases = {
+            "another commit": (self.run_record(head=self.second), "rust"),
+            "failed job": (self.run_record(conclusion="failure"), "rust"),
+            "unknown job": (self.run_record(), "nightly"),
+            "no such job in the run": (self.run_record(name="other"), "rust"),
+            "another workflow": (self.run_record(path=".github/workflows/mutants.yml"), "rust"),
+        }
+        for why, (fetch, job) in cases.items():
+            with self.subTest(why):
+                rec = self.snapshot("Alpha", [{"run": "7", "job": job}])
+                ok, notes, refused = plan_walk.captured_claims(rec, fetch)
+                self.assertEqual((ok, refused), (set(), 1))
+                self.assertIn("refused", notes[0])
+
+    def test_offline_verifies_nothing(self):
+        rec = self.snapshot("Alpha", [{"run": "7", "job": "rust"}])
+        ok, notes, refused = plan_walk.captured_claims(rec, None)
+        self.assertEqual((ok, refused), (set(), 0))
+        self.assertIn("offline", notes[0])
+
+    def test_a_claim_named_refused_is_not_a_refusal(self):
+        rec = self.snapshot("Alpha", [{"run": "7", "job": "rust"}])
+        rec["claim"][0]["id"] = "inconsistent-refused"
+        self.assertEqual(plan_walk.captured_claims(rec, None)[2], 0)
+
+    def test_a_capture_needs_a_commit(self):
+        rec = self.snapshot("Alpha", [{"run": "7", "job": "rust"}])
+        del rec["commit"]
+        self.assertTrue(plan_walk.validate(rec, "a"))
+
+    def test_pin_at_a_commit_writes_the_commit_and_its_hashes(self):
+        ticket = self.root / "t.md"
+        ticket.write_text('x\n\n```record\ntrace = "ticket-walk/0"\npath = ["0"]\n'
+                          'a = [{ path = "doc.md", section = "Beta" }]\n```\n')
+        self.assertEqual(plan_walk.pin([ticket], self.first[:7]), 0)
+        text = ticket.read_text()
+        self.assertIn(f'commit = "{self.first}"', text)
+        want = plan_walk.artifact_hash({"path": "doc.md", "section": "Beta"}, self.first)
+        self.assertIn(f'{{ path = "doc.md", section = "Beta", sha256 = "{want}" }}', text)
+        self.assertEqual(plan_walk.pin([ticket], self.second), 0)
+        self.assertEqual(ticket.read_text().count("commit = "), 1)
 
 
 if __name__ == "__main__":

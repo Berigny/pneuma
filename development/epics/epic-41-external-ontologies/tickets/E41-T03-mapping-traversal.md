@@ -52,23 +52,27 @@ trace = "ticket-walk/0"
 subject = "task:mapping-traversal"
 context = "epic-41"
 goal = "Mapping traversal gives support only where a mapping's direction and review allow."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-41-02"
 says = "No vector gives a claim more support than its mapping's direction and status allow; reverse, related and similarity-justified rows support nothing."
 artifacts = [{ path = "tools/ref/ontology.py", sha256 = "76eb1acd6bd525f5da9346d38cfdda43ba4609f38e3ba3661533fd3c9cb5c79f" }, { path = "tools/make_ontology_vectors.py", sha256 = "0633ea4e1cf5772f9f065b09bda080207a1c7477c3cdac30ae7d1f49015b4974" }, { path = "spikes/vectors/ontology/mappings.json", sha256 = "e156098b98b2311fd52cfe47ed32057a92895ef1091a7b1ab9170751583c5c1b" }]
+captured = [{ run = "48923717666", job = "vectors" }]
 checks = [{ command = "python3 -B tools/make_ontology_vectors.py --check", by = "local" }]
 
 [[claim]]
 id = "no-fraction-no-prime"
 says = "No generated rule or fact holds a decimal fraction, and no projection names a lattice prime or code."
 artifacts = [{ path = "spikes/vectors/ontology/projections.json", sha256 = "03936438b9d9f298f8a51ce571079fb4bca3fc0532364a55aadd8ee401a0c1a3" }, { path = "spikes/vectors/ontology/mappings.json", sha256 = "e156098b98b2311fd52cfe47ed32057a92895ef1091a7b1ab9170751583c5c1b" }]
+captured = [{ run = "48923717666", job = "scan" }, { run = "48923717666", job = "vectors" }]
 checks = [{ command = "cargo run -p pneuma-scan -- primes", by = "local" }]
 
 [[claim]]
 id = "rust-agrees"
 says = "Every generated set passes pneuma_rules::check and holds in Rust what the reference holds."
 artifacts = [{ path = "crates/pneuma-rules/tests/ontology.rs", sha256 = "5501a2e8ec12026c07bcc550c35df8fae494f6a98b525915908d248c74fbd482" }, { path = "tools/vectors.toml", sha256 = "1069739f35563991a2f01702379c37d98bd7e6296a4fdc243f7d353208399300" }]
+captured = [{ run = "48923717666", job = "rust" }]
 checks = [{ command = "cargo test -p pneuma-rules --release --test ontology", by = "local" }]
 ```

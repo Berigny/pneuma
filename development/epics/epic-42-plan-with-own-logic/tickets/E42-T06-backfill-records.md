@@ -2,9 +2,9 @@
 
 ## Summary
 
-**Role** engineer. **Target** a pinned record in every ticket whose task Hence has completed. **Depends on** [E42-T02](E42-T02-ticket-records.md).
+**Role** engineer. **Target** a pinned record in every ticket whose task Hence has completed. **Depends on** [E42-T08](E42-T08-baseline-built-code.md).
 
-[Finding 01](../findings/01-self-application.md).
+[Finding 01](../findings/01-self-application.md) and [finding 02](../findings/02-forward-plan.md).
 
 ## Tasks
 

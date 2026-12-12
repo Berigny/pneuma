@@ -51,6 +51,7 @@ trace = "ticket-walk/0"
 subject = "task:ontology-contract"
 context = "epic-41"
 goal = "Write the external ontology contract."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
@@ -61,11 +62,12 @@ artifacts = [{ path = "docs/contracts/ontology.md", sha256 = "30a4837885ed2e171f
 [[claim]]
 id = "linked"
 says = "The contract is linked from design 9's decision table, the subject walk contract and the contracts index."
-artifacts = [{ path = "docs/design.md", sha256 = "09bb62655bc577d3d492ffa6028ebda2b831f4d0744562d0e7eba00a61f1dace" }, { path = "docs/contracts/subject-walk.md", sha256 = "cdab68c1603d65513b2288aa643928b03468e4410c6df70961e9d69e01d1416b" }, { path = "docs/contracts/README.md", sha256 = "ecc615ab073313e9dcacbf29579115adcaf1db2033fcd00d69acd49c08027a07" }]
+artifacts = [{ path = "docs/design.md", section = "What it decides", sha256 = "f424516ce1414c33508799f85016f704b9300fb154b8a89f31265497dec9a81c" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope", sha256 = "2e7fa8bb556a7f650cad99588c5eb5ff3916df72d157100a8034f7b9bf9d0403" }, { path = "docs/contracts/README.md", sha256 = "ecc615ab073313e9dcacbf29579115adcaf1db2033fcd00d69acd49c08027a07" }]
 
 [[claim]]
 id = "scans-clean"
 says = "pneuma-scan leak and primes report nothing on the contract."
 artifacts = [{ path = "docs/contracts/ontology.md", sha256 = "30a4837885ed2e171f7eb8534ad99f2f427dee9006f2346c3f53df6a1af4a176" }]
+captured = [{ run = "48923717666", job = "scan" }]
 checks = [{ command = "cargo run -p pneuma-scan -- leak", by = "local" }, { command = "cargo run -p pneuma-scan -- primes", by = "local" }]
 ```

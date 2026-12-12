@@ -6,7 +6,8 @@ The tool is [`development/tools/plan_walk.py`](tools/plan_walk.py). It runs on t
 
 ```sh
 python3 -I development/tools/plan_walk.py development/epics/*/*.spl
-python3 -I development/tools/plan_walk.py --pin development/epics/epic-41-external-ontologies/tickets/E41-T03-*.md
+python3 -I development/tools/plan_walk.py --at HEAD --pin development/epics/epic-41-external-ontologies/tickets/E41-T03-*.md
+python3 -I development/tools/plan_walk.py --offline --strict development/epics/*/*.spl   # no GitHub lookups
 ```
 
 ## 1. Plans as rule sets
@@ -34,14 +35,22 @@ trace = "ticket-walk/0"
 subject = "task:mapping-traversal"
 context = "epic-41"
 goal = "Mapping traversal gives support only where direction and review allow."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-41-02"
 says = "No vector gives a claim more support than its mapping allows."
-artifacts = [{ path = "tools/ref/ontology.py", sha256 = "..." }]
+artifacts = [{ path = "tools/ref/ontology.py", sha256 = "..." },
+             { path = "docs/contracts/ontology.md", section = "3.2 Traversal", sha256 = "..." }]
 checks = [{ command = "python3 tools/check_vectors.py", by = "local" }]
+captured = [{ run = "48923717666", job = "vectors" }]
 ```
+
+- **`commit`** makes the record a snapshot: its pins are read from that commit. Without one, they are read from the working tree.
+- **`section`** pins one Markdown section: from the heading with that exact text to the next heading of the same or a higher level, outside fenced code. The heading must occur once in the file. An edit elsewhere in the file does not touch the pin.
+- **`checks`** are what was run by hand. They are recorded and support nothing.
+- **`captured`** cites CI runs by id and by job key from `.github/workflows/ci.yml`.
 
 The walk's positions, read for a ticket:
 
@@ -63,7 +72,8 @@ A ticket that changes how pneuma itself works, such as a decision, may continue 
 For each record, plain code asserts the following checked facts:
 
 - `artifacts_pinned(c)` when every artifact of claim `c` has a hash;
-- `artifacts_match(c)`, `artifact_changed(c)` or `artifact_missing(c)` from the working tree;
+- `artifacts_match(c)`, `artifact_changed(c)` or `artifact_missing(c)`, at the record's commit or from the working tree;
+- `check_captured(c)` when the artifacts match and GitHub's record confirms every cited run (below);
 - `claim_disputed(c)` when the claim has a `disputed` field.
 
 It also asserts `plan_ready` and `upstream_blocked` from the plan run. The engine runs one fixed and one default rule:
@@ -87,6 +97,14 @@ The ticket takes the weakest of its claims' statuses. It agrees with the plan wh
 
 Both are notices. With `--strict`, they are failures.
 
-**Checks are inferred.** A `checks` entry run by an agent or typed into the ticket is a report a model can write. Under the [decision of 2026-12-12](../docs/decisions.md), "Outside tools' reports: captured runs only", it supports nothing. No `check_captured` fact is asserted until CI capture of check results is admitted. So no ticket can be strictly established yet, and a closed ticket is at best defeasibly warranted. That is the honest status of this project's own work.
+**Checks are inferred.** A `checks` entry run by an agent or typed into the ticket is a report a model can write. Under the [decision of 2026-12-12](../docs/decisions.md), "Outside tools' reports: captured runs only", it supports nothing.
 
-**Snapshots.** `--pin` records the current hashes; it is the act that takes a snapshot when a ticket closes. A later change to a pinned artifact overturns the claim. To revisit it, re-run its checks and pin again, which derives a new snapshot. git keeps the earlier one, with its statuses as of its commit.
+**Captured runs.** A run counts only through GitHub's own record of it, which no model can write. For each `captured` entry, plain code reads the run and its jobs through the `gh` client and checks four things:
+- the run's head commit is the record's commit;
+- it is the `ci.yml` workflow;
+- the job key exists in that workflow at that commit;
+- the job with that key's name concluded `success`.
+
+Only when every citation holds, and the artifacts match, is `check_captured(c)` asserted. A typed report, a run on another commit, a failed or missing job, or an unknown key is refused and reported, and under `--strict` the refusal fails the check. With `--offline`, or without network, nothing is verified, captured claims stay defeasibly warranted, and the output says so. The job is the capture's unit: citing a job claims it runs the claim's checks, which a reviewer confirms.
+
+**Snapshots.** `--at REV --pin` takes a snapshot when a ticket closes. It writes REV's commit into the record and the hashes of the artifacts as they were there. The record's **as-of** status is read at that commit and compared with the plan. Its status **now** is read from the working tree; when it differs, it is a notice naming the claim and the changed artifact or section, never a failure. The snapshot keeps its statuses. To revisit a claim, re-run its checks, cite the new CI run and pin again at the new commit, which derives a new snapshot.

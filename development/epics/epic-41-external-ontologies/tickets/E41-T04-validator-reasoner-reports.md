@@ -46,21 +46,25 @@ trace = "ticket-walk/0"
 subject = "task:validator-reasoner-reports"
 context = "epic-41"
 goal = "Admit validator and reasoner reports under the captured-runs rule."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-41-04"
 says = "A value violation can defeat a default; an absence violation gives a scoped missing entry and never refutes."
 artifacts = [{ path = "tools/ref/ontology.py", sha256 = "76eb1acd6bd525f5da9346d38cfdda43ba4609f38e3ba3661533fd3c9cb5c79f" }, { path = "spikes/vectors/ontology/reports.json", sha256 = "f7dc8f5b397b003877a594e28ce5c564b65224091f64be3e8c66e7761b1de7a3" }]
+captured = [{ run = "48923717666", job = "vectors" }]
 checks = [{ command = "python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_ontology.py", by = "local" }]
 
 [[claim]]
 id = "inconsistent-refused"
 says = "An inconsistent module is refused at admission and never reaches a rule run as conflicting fixed facts."
 artifacts = [{ path = "spikes/vectors/ontology/reports.json", sha256 = "f7dc8f5b397b003877a594e28ce5c564b65224091f64be3e8c66e7761b1de7a3" }]
+captured = [{ run = "48923717666", job = "vectors" }]
 
 [[claim]]
 id = "inferred-supports-nothing"
 says = "An inferred report supports nothing, whatever it says."
 artifacts = [{ path = "spikes/vectors/ontology/reports.json", sha256 = "f7dc8f5b397b003877a594e28ce5c564b65224091f64be3e8c66e7761b1de7a3" }, { path = "crates/pneuma-rules/tests/ontology.rs", sha256 = "5501a2e8ec12026c07bcc550c35df8fae494f6a98b525915908d248c74fbd482" }]
+captured = [{ run = "48923717666", job = "vectors" }, { run = "48923717666", job = "rust" }]
 ```

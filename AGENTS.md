@@ -37,6 +37,12 @@ The first build has no account. The plan is [docs/auth.md](docs/auth.md). When t
 - When a check cannot run, refuse (503) rather than allow.
 - Every reflected value is escaped.
 
+## Tickets
+
+- Every new ticket opens with a record block ([development/ticket-records.md](development/ticket-records.md)): its origin, goal and one claim per acceptance criterion, unpinned until it closes. No status is written by hand; the rule engine derives it.
+- A ticket closes on a CI run that passed. Pin its record at that commit (`plan_walk.py --at <commit> --pin`), cite the run's jobs under `captured`, and run `plan_walk.py --strict`. A check run by hand or by an agent goes under `checks` and supports nothing.
+- Code with no record gets one when a ticket next changes it. Past Results are not rewritten.
+
 ## Commits
 
 - Plain subjects that say what changed. No model names in code or docs, and none in commit text beyond an attribution trailer.

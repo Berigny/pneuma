@@ -48,17 +48,18 @@ trace = "ticket-walk/0"
 subject = "task:admit-tool-reports"
 context = "epic-41"
 goal = "Decide when an outside tool's report counts as checked."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "decision-logged"
 says = "The decision log states the rule and why, dated 2026-12-12."
-artifacts = [{ path = "docs/decisions.md", sha256 = "82bc3a712031886b85f4ef4a4707c23376ea6e0c3947fceb194f6561e5c8f2e8" }]
+artifacts = [{ path = "docs/decisions.md", section = "2026-12-12", sha256 = "93397ed8441055b5bec5539eb61f6aaf4341481bb9c630b5cff8bdd6737c77df" }]
 
 [[claim]]
 id = "design-and-contract"
 says = "Design 9 and the subject walk contract say which reports are checked, which are inferred, and what overturns an admitted one."
-artifacts = [{ path = "docs/design.md", sha256 = "09bb62655bc577d3d492ffa6028ebda2b831f4d0744562d0e7eba00a61f1dace" }, { path = "docs/contracts/subject-walk.md", sha256 = "cdab68c1603d65513b2288aa643928b03468e4410c6df70961e9d69e01d1416b" }]
+artifacts = [{ path = "docs/design.md", section = "Inference proposes, determinism confirms", sha256 = "ed16ffd4210e006040a73fb69eae8e2ca2543d808e5a0ff5c2735964482fbd57" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope", sha256 = "2e7fa8bb556a7f650cad99588c5eb5ff3916df72d157100a8034f7b9bf9d0403" }]
 
 [[claim]]
 id = "epic-40-tests-classified"

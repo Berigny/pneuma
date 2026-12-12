@@ -4,7 +4,7 @@
 
 **Role** engineer. **Target** `kind:ticket/0` opened through Epic 34's kind process, with an eight-node profile for development tickets. **Depends on** [E42-T02](E42-T02-ticket-records.md) and `epic-34-handoff-accepted`.
 
-[Finding 01](../findings/01-self-application.md).
+[Finding 01](../findings/01-self-application.md) and [finding 02](../findings/02-forward-plan.md).
 
 ## Tasks
 

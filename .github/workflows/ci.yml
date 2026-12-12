@@ -188,6 +188,17 @@ jobs:
           grep -q 'spikes/vectors/unclaimed-self-test/: no generator' "$RUNNER_TEMP/job.txt"
       - name: Every generator in tools/vectors.toml, with --check
         run: python3 -B tools/check_vectors.py
+      # The project's own plans and ticket records on pneuma's engine
+      # (development/ticket-records.md). CI has no Hence, so this checks the
+      # translation, the records against each plan, and the Rust engine
+      # against the reference; agreement with Hence is checked on the owner's
+      # Mac. --offline: no GitHub lookups, so cited runs stay unverified here.
+      - name: Plans and ticket records on pneuma's engine
+        run: |
+          python3 -I -m unittest discover -s development/tools -p 'test_*.py' -v
+          python3 -I development/tools/plan_walk.py --no-hence --offline --strict --emit target/plan-sets development/epics/*/*.spl
+      - name: The same plans and records on the Rust engine
+        run: cargo test -p pneuma-rules --release --locked --test plans -- --ignored
 
   msrv:
     name: builds on the workspace's rust-version

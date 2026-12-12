@@ -44,6 +44,7 @@ trace = "ticket-walk/0"
 subject = "task:ticket-records"
 context = "epic-42"
 goal = "A ticket's closure is a status the engine derives from pinned, checked evidence."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
