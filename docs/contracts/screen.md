@@ -1,0 +1,292 @@
+# Screen: contract
+
+This contract fixes the secret screen of design 6 and foundation section 3.3's `pneuma-screen`: a local scan for keys, tokens and passwords run on every stream a capture seals before the blob is written. It declares six classes in a small grammar, not regular expressions, so the Python reference and the Rust crate agree exactly. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+
+**Sources.** Design section 6 ("Writing": the screen runs before sealing, the witness compare runs before it), foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal, mutants), 3.2 (dependencies), 3.3 (`pneuma-screen`), 4.2 (pure crates), 5.7 (the crate's tests), 7.1 (F4.3) and 12 (question 14); `docs/decisions.md`, "Defaults taken" of 2026-12-12 (question 14). No CER code is used.
+
+**Files.**
+
+| Path | What it holds |
+|---|---|
+| `tools/make_screen_vectors.py` | The generator. Before it writes anything it asserts the grammar's six classes, the placeholder exclusions, that redaction reaches a fixed point in at most 3 passes on every case except the pinned four-layer break, that a 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 hex>` citation are kept with zero leftovers, and that removing any one class changes some case. `--check` fails when a committed file differs from a fresh run, a case id below has no vector case, or the "Ablation" table does not match the reference. There are no checks against CER (`--cer`). |
+| `tools/ref/screen.py` | The reference: the declared grammar for the six classes, placeholder exclusions, `scan`, `redact` (fixed point, at most 3 passes), `leftovers` (looser lengths), `scan_without` and `VERSION`. Standard library only. |
+| `spikes/vectors/screen/cases.json` | S1-S21: a hit and a near miss per class, placeholder exclusions, a nested secret that needs a second pass, the four nested layers that break the 3-pass bound, hashes and citations kept, and a near miss caught only by leftovers. |
+| `crates/pneuma-screen/` | The crate (F4.3): a pure crate with `scan`, `redact`, `leftovers`, `scan_without`, `VERSION`, `Class`, `Pattern` and `Hit`. |
+| `crates/pneuma-screen/tests/vectors.rs` | Every vector case through the crate. |
+| `crates/pneuma-screen/tests/props.rs` | The properties of section 5 with `proptest`. |
+| `crates/pneuma-screen/tests/canary.rs` | A planted secret appears in no error, event or report. |
+
+Every offset and count in these files is a JSON string. Every secret-shaped input is carried as `utf8_hex`.
+
+## 1. The six classes
+
+Screen v1 has six classes, in a small declared grammar. A class is a match over bytes, not a regular expression, and the Rust crate and Python reference implement the same grammar. All literals are ASCII and case-sensitive unless stated. Spaces in grammars are literal U+0020.
+
+### 1.1 `private-key`
+
+A PEM-like private-key block.
+
+- A **header line** is a line that begins with `-----BEGIN ` and ends with ` PRIVATE KEY-----`.
+- A **footer line** is a line that begins with `-----END ` and ends with ` PRIVATE KEY-----`.
+- A hit starts at the first byte of a header line and ends at the last byte of the matching footer line, including any line-ending bytes that follow it.
+- If a header line has no matching footer line, the hit runs from the header's first byte to the end of the input.
+
+The text between the header and footer is not checked. The class exists to catch PEM-like private-key blocks in tool outputs, pastes and card text.
+
+### 1.2 `provider-key`
+
+A provider key with a literal prefix, a fixed character set and a length range.
+
+- The prefix is `sk-` or `sk-proj-`.
+- The body is one or more bytes from the set `[A-Za-z0-9_-]`.
+- The total length of the token, including the prefix, is between 32 and 64 bytes inclusive.
+
+A near miss is a token with the right prefix and characters but a length outside this range.
+
+### 1.3 `url-userinfo`
+
+A URL that carries a username and password in its userinfo.
+
+- The scheme is one of `http://`, `https://`, `ftp://`, `ftps://`, `ssh://`, `git://` or `sftp://`.
+- The userinfo is everything after `://` and before the next `@`.
+- The userinfo contains exactly one colon `:` that separates a non-empty username from a non-empty password.
+- The password may contain any byte except `@`, `/` and ASCII whitespace.
+
+A near miss is a URL-shaped string that lacks the colon, has an empty username or password, lacks `@`, or has no recognised scheme.
+
+### 1.4 `bearer`
+
+An authorisation bearer or basic value.
+
+- The literal is one of `Authorization: Bearer `, `Authorization: Basic `, `Bearer ` or `Basic `.
+- The value is a non-empty run of bytes from `[A-Za-z0-9+/=_-]`.
+- The value is between 8 and 1024 bytes inclusive.
+
+A near miss is a literal with a value that is too short, too long, or contains a byte outside the allowed set.
+
+### 1.5 `jwt`
+
+A JSON Web Token shape.
+
+- The token is three parts separated by two `.` bytes.
+- Each part is non-empty and contains only bytes from `[A-Za-z0-9_-]` (base64url, no padding).
+- The first part starts with `eyJ`.
+- The total length is at least 30 bytes.
+
+A near miss is a dot-separated triple that has padding `=`, an invalid character, a first part that does not start with `eyJ`, the wrong number of parts, or a total length below 30.
+
+### 1.6 `secret-assign`
+
+A key, token, secret or password assignment.
+
+- The name is one of the exact ASCII strings `key`, `token`, `secret` or `password`.
+- Optional U+0020 bytes may appear before and after an `=` or `:` assignment byte.
+- The value is at least 8 bytes long.
+- The value contains only bytes from `[A-Za-z0-9_!@#$%^&*+-/=.~]`.
+
+A near miss is an assignment with the wrong name, a value that is too short, or a value that contains a byte outside the allowed set.
+
+### 1.7 Scan order and overlaps
+
+`scan` returns every hit, sorted by length (shortest first), then by start byte. Overlapping hits are not both returned: after a hit is chosen, any later hit that overlaps it is skipped. This lets an inner secret be reported before the outer secret that contains it, so redacting the inner may leave the outer for the next pass (section 3).
+
+## 2. Placeholders, hashes and citations
+
+### 2.1 Placeholder exclusions
+
+A hit of any class is excluded when the bytes it would cover are one of the following placeholders:
+
+- A shell-style variable: a `$` followed by one or more bytes from `[A-Za-z0-9_]`.
+- An angle-bracket placeholder: a `<` followed by one or more printable ASCII bytes other than `>` or U+0020, followed by `>`.
+- A dummy word from the fixed list `example`, `dummy`, `test`, `fake`, `sample`, `placeholder`, `redacted`.
+
+The exclusion is applied to the whole hit. `password=example` is not a `secret-assign` hit because the value is a dummy word; `Bearer $TOKEN` is not a `bearer` hit because the value is a shell variable.
+
+### 2.2 What the screen keeps
+
+Per-class counts and the screen version are kept in the record's profile data. No fingerprint of a secret is kept anywhere else. The redacted bytes are what is sealed.
+
+### 2.3 Hashes and citations kept
+
+A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 lowercase hex>` citation are not hits of any class. They are kept unchanged with zero leftovers (S18-S20).
+
+## 3. Redaction, leftovers and canary
+
+### 3.1 `redact`
+
+`redact(b)` replaces each hit with the ASCII bytes `[redacted:<class>]`, where `<class>` is the class name, and repeats the scan on the new bytes until a pass finds no hit or until 3 passes have run. It returns:
+
+- `bytes`: the bytes after the last pass.
+- `counts`: the number of hits replaced per class, summed over all passes.
+- `passes`: the number of passes run.
+- `fixed`: true when the last pass found no hit, false otherwise.
+
+A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). Four nested layers break the 3-pass bound and are pinned by S17.
+
+### 3.2 `leftovers`
+
+`leftovers(b)` runs the same six classes on the redacted bytes, but with looser length ranges, and returns counts per class only. The looser ranges are:
+
+- `provider-key`: total length 20 to 128.
+- `bearer`: value length 4 to 2048.
+- `jwt`: total length 20 to 2048.
+- `secret-assign`: value length 4 to 2048.
+
+`private-key` and `url-userinfo` use the same ranges as `scan`. Leftovers are expected to be zero on every fully redacted vector. A near miss that only the looser lengths catch is counted in S21.
+
+### 3.3 Canary
+
+A planted secret appears in no error, event or report produced by the crate. The canary test builds scan results, a redaction, a leftover scan, and formatted error output, and searches each for the planted bytes.
+
+## 4. The crate's shape
+
+The crate as F4.3 builds it (foundation 3.3). Every enum has `ALL` in the order below and a `name` as the vectors and tables write it.
+
+```rust
+pub const VERSION: u32 = 1;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Class {
+    PrivateKey,
+    ProviderKey,
+    UrlUserinfo,
+    Bearer,
+    Jwt,
+    SecretAssign,
+}
+
+impl Class {
+    pub const ALL: &[Class];
+    pub fn name(&self) -> &'static str; // private-key, provider-key, ...
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pattern {
+    PrivateKey,
+    ProviderKey,
+    UrlUserinfo,
+    Bearer,
+    Jwt,
+    SecretAssign,
+    All,
+}
+
+impl Pattern {
+    pub const ALL: &[Pattern];
+    pub fn class(&self) -> Option<Class>;
+    pub fn name(&self) -> &'static str;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hit {
+    pub class: Class,
+    pub start: usize,
+    pub end: usize,
+}
+
+pub fn scan(b: &[u8]) -> Vec<Hit>;
+pub fn scan_without(b: &[u8], p: Pattern) -> Vec<Hit>;
+pub fn redact(b: &[u8]) -> Redacted;
+pub fn leftovers(b: &[u8]) -> BTreeMap<Class, u32>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Redacted {
+    pub bytes: Vec<u8>,
+    pub counts: BTreeMap<Class, u32>,
+    pub passes: u32,
+    pub fixed: bool,
+}
+```
+
+## Cases
+
+| Case | Input | Expected |
+|---|---|---|
+| S1 | A PEM private-key block with header and footer | One `private-key` hit, redacted to `[redacted:private-key]` |
+| S2 | A PEM header with a mismatched footer | No hit; the footer mismatch refuses it |
+| S3 | A provider key `sk-...` of length 48 | One `provider-key` hit |
+| S4 | A provider key of length 20 | No hit from `scan`; caught by `leftovers` |
+| S5 | A URL `https://user:password@host` | One `url-userinfo` hit |
+| S6 | A URL `https://user@host` with no password | No hit |
+| S7 | `Authorization: Bearer <token>` | One `bearer` hit |
+| S8 | `Authorization: Bearer x` (value too short) | No hit |
+| S9 | A JWT `eyJ...` | One `jwt` hit |
+| S10 | A dot-separated triple whose first part does not start `eyJ` | No hit |
+| S11 | `password=SecretValue123` | One `secret-assign` hit |
+| S12 | `password=short` (value too short) | No hit |
+| S13 | `password=$VAR` | No hit; the shell variable is excluded |
+| S14 | `token=<placeholder>` | No hit; the angle-bracket placeholder is excluded |
+| S15 | `key=example` | No hit; the dummy word is excluded |
+| S16 | A private-key block containing a JWT | One `jwt` hit; the outer `private-key` block is redacted on the second pass, so `redact` is fixed in 2 passes |
+| S17 | A private-key block containing a URL containing a secret-assign containing a JWT | Fixed is false after 3 passes; the outer `private-key` remains |
+| S18 | A 40-hex commit hash | No hit, zero leftovers |
+| S19 | A 64-hex SHA-256 | No hit, zero leftovers |
+| S20 | `record://sha256:<64 hex>` | No hit, zero leftovers |
+| S21 | A `secret-assign` value of length 5 | No `scan` hit; `leftovers` reports one `secret-assign` |
+
+## Claims
+
+| Claim | Recomputed | Verdict |
+|---|---|---|
+| The six classes match only the shapes in section 1 | each hit case returns one hit of the expected class and each near miss returns none | Confirmed |
+| Placeholders are not hits | S13-S15 return no hit | Confirmed |
+| A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256` citation are kept | S18-S20 return no hit and zero leftovers | Confirmed |
+| Redaction reaches a fixed point in at most 3 passes | S16 is fixed in 2 passes; S17 is not fixed after 3 | Confirmed |
+| No fingerprint of a secret is kept | every redacted output replaces hits with `[redacted:<class>]`; the canary test finds the planted secret in no output | Confirmed |
+
+## Conformance
+
+- **Envelope.** The file follows the envelope in [README.md](README.md).
+- **Decimal members.** `start`, `end`, `count`, `passes`, and the per-class counts are JSON strings. Lengths in inputs are strings when the envelope's rules require it.
+- **Byte offsets.** `start` and `end` are byte offsets into the decoded `utf8_hex` input.
+- **Carried as hex.** Every secret-shaped input is a `utf8_hex` carrier. Hashes and citations are also carried as hex when they appear beside secret-shaped text.
+
+## Ablation
+
+Every class is a rule-like part removed through `scan_without`.
+
+| Part | `ALL` list | Seam | A case that fails without it |
+|---|---|---|---|
+| `private-key` | `Pattern::ALL` | `scan_without` | S1 |
+| `provider-key` | `Pattern::ALL` | `scan_without` | S3 |
+| `url-userinfo` | `Pattern::ALL` | `scan_without` | S5 |
+| `bearer` | `Pattern::ALL` | `scan_without` | S7 |
+| `jwt` | `Pattern::ALL` | `scan_without` | S9 |
+| `secret-assign` | `Pattern::ALL` | `scan_without` | S11 |
+
+## Mutants
+
+### Hand list
+
+Changes that `Pattern::without` cannot make, each with the test that must fail.
+
+| File | Text | Replacement | Test that must fail |
+|---|---|---|---|
+| `crates/pneuma-screen/src/lib.rs` | private-key footer check | allow any footer line | `vectors::s2_private_key_mismatch_is_no_hit` |
+| `crates/pneuma-screen/src/lib.rs` | provider-key minimum length | 16 | `vectors::s4_provider_key_short_is_no_hit` |
+| `crates/pneuma-screen/src/lib.rs` | url-userinfo password forbidden bytes | allow space | `boundaries::url_userinfo_rejects_space_in_password` |
+| `crates/pneuma-screen/src/lib.rs` | bearer token character set | allow any printable | `boundaries::bearer_rejects_invalid_value_char` |
+| `crates/pneuma-screen/src/lib.rs` | jwt first part prefix | `ey` instead of `eyJ` | `boundaries::jwt_rejects_non_eyj_prefix` |
+| `crates/pneuma-screen/src/lib.rs` | secret-assign value minimum length | 4 | `vectors::s12_secret_assign_short_is_no_hit` |
+
+### cargo-mutants
+
+`cargo mutants -p pneuma-screen` with `.cargo/mutants.toml`.
+
+## How this was checked
+
+- `python3.13 tools/make_screen_vectors.py --check` asserts the grammar and writes the cases.
+- `python3.13 tools/check_vectors.py` runs every generator in the manifest.
+- `cargo test --locked -p pneuma-screen` runs the vector, property and canary tests.
+- `cargo mutants -p pneuma-screen` checks for unexplained mutants.
+
+## Readings
+
+1. **Secret-screen scope** (question 14). Design 6 says the screen runs on every stream a capture seals. Reading: the six classes of section 1, placeholder exclusions, per-class counts kept, leftovers counted with a `screen-leftovers` token, no fingerprint of a secret. No class for long hex runs, emails, IPs, phone numbers or decentralised ids, so commit hashes, content hashes and `record://sha256` citations are kept. Personal-data classes come later as a new screen version. Default taken on 2026-12-12 at F4.3 under the approval of recommended defaults on 2026-12-05.
+
+## Done when
+
+- `python3.13 tools/make_screen_vectors.py --check` passes, every case id above has a vector case, and the "Ablation" table matches the reference.
+- `cargo test --locked -p pneuma-screen` passes, including the properties and the canary.
+- `cargo mutants -p pneuma-screen` finds no unexplained mutants.
+- Question 14's default is recorded in `docs/decisions.md`.

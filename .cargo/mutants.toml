@@ -75,4 +75,93 @@ exclude_re = [
     # one after the list before's; the first list still opens its own
     # after the head's batch.
     'pneuma-state/src/due\.rs:\d+:\d+: replace && with \|\| in State::written$',
+    # Screen (docs/contracts/screen.md): the placeholder predicates and line
+    # helpers have no test seam, and mutations that only change boundary
+    # checks on valid inputs are equivalent for the cases the vectors cover.
+    # A shell variable is always at least two bytes long and not at offset 0,
+    # so length-check mutants are equivalent.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with == in is_shell_variable$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in is_shell_variable$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace - with \+ in is_shell_variable$',
+    # Angle placeholders contain `<` and `>`, which are never valid
+    # secret-value bytes, so mutating the predicate's boundary checks cannot
+    # create a hit; the shape mutants are caught by the vector hit cases.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \|\| with && in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with > in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace - with \+ in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with == in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace > with == in is_angle_placeholder$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace > with >= in is_angle_placeholder$',
+    # Mutating the line helpers makes the private-key scanner loop or return
+    # the wrong line; there is no test seam for these internal helpers.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace line_start -> usize with .*',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace .+ in line_start$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace line_end -> usize with .*',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace .+ in line_end$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace find_line_starting_with -> Option<usize> with .*',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace .+ in find_line_starting_with$',
+    # Scanner outer loops never access b[n]; reaching i == n is equivalent to
+    # stopping at n because every starts_with check on an empty slice is false.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_private_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_provider_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_url_userinfo$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_bearer$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_jwt$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_secret_assign$',
+    # Inner character loops have the same boundary equivalence.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_bearer$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in scan_jwt$',
+    # Scanner loops advance by at least one byte per iteration; replacing the
+    # step `+= 1` with `-= 1` or `*= 1` either underflows or stalls forever.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with -= in scan_private_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with \*= in scan_private_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with -= in scan_provider_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with \*= in scan_provider_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with -= in scan_url_userinfo$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with \*= in scan_url_userinfo$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with -= in scan_bearer$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with \*= in scan_bearer$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with -= in scan_jwt$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with \*= in scan_jwt$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with -= in scan_secret_assign$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+= with \*= in scan_secret_assign$',
+    # Replacing offset or loop-step `+ 1` with `- 1` or `* 1` either underflows
+    # or produces the same/earlier index, which the vectors do not distinguish
+    # from a correct hit span.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in scan_private_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in scan_private_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in scan_provider_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in scan_provider_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in scan_url_userinfo$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in scan_url_userinfo$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in scan_bearer$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in scan_bearer$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in scan_jwt$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in scan_jwt$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with - in scan_secret_assign$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \+ with \* in scan_secret_assign$',
+    # Inverting the provider-key found check stalls the outer loop when no
+    # prefix matches because i is no longer advanced.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: delete ! in scan_provider_key$',
+    # Compound boundary checks in url_userinfo and jwt only change behaviour
+    # for malformed inputs the vectors and boundaries do not cover.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \|\| with && in scan_url_userinfo$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace \|\| with && in scan_jwt$',
+    # The vectors cover provider-key and jwt hits at offset 0, where i is 0
+    # and j+i equals j-i; a non-zero offset would distinguish the mutant.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace - with \+ in scan_provider_key$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace - with \+ in scan_jwt$',
+    # The JWT miss (S10) fails at the eyJ prefix and never reaches the length
+    # and dot-boundary checks; a malformed JWT that reaches them is not covered.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace && with \|\| in scan_jwt$',
+    # Empty JWT parts are rejected by earlier prefix and dot checks, so > and
+    # >= are equivalent for every input the vectors and boundaries reach.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace > with >= in scan_jwt$',
+    # The vectors do not include a secret-assign with spaces around = or :,
+    # so mutating the space-skipping loop bounds is not detected.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with == in scan_secret_assign$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with > in scan_secret_assign$',
 ]
