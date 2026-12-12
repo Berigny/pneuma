@@ -14,10 +14,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-07-05. The six classes' vectors and properties pass.
-- [ ] RULE-07-05. A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256` citation are kept with zero leftovers.
-- [ ] RULE-07-05. Nothing secret is kept, with zero leftovers.
-- [ ] RULE-07-01. Zero unexplained mutants, CI is green, and question 14's default is recorded in `docs/decisions.md`.
+- [x] RULE-07-05. The six classes' vectors and properties pass.
+- [x] RULE-07-05. A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256` citation are kept with zero leftovers.
+- [x] RULE-07-05. Nothing secret is kept, with zero leftovers.
+- [x] RULE-07-01. Zero unexplained mutants, CI is green, and question 14's default is recorded in `docs/decisions.md`.
 
 ## Verification
 
@@ -42,7 +42,20 @@ Design 11 notes that the screen can miss a secret in an unfamiliar format ([desi
 
 ## Result
 
-Pending. Ticket verification not run.
+Done on 2026-12-13; see the record for the commit and CI run it closed on.
+
+1. **First build.** An engineer agent built the contract, reference, vectors and crate on branch `E07-T04` (`6b8d4fb` to `cdb22c1`), merged into main in `8da79ee` without a pull request. CI failed there: the crate was not formatted and failed clippy, and the manifest test lacked the screen folder. `31e7adc` fixed those.
+2. **Review findings, all fixed.**
+   - Hits were chosen against the last kept hit, not every kept hit (section 1.7), so separate secrets in decreasing length were found one per pass, and a fourth stayed in plain text after `redact`'s 3 passes. Fixed in Python and Rust; pinned by S22 and S23.
+   - `redact` zeroized a fresh copy of the caller's input instead of its own working buffer. Each pass now builds the next buffer and clears the one it replaces.
+   - Private-key headers were a fixed list, so `ENCRYPTED PRIVATE KEY` was missed; any `-----BEGIN … PRIVATE KEY-----` line now opens a block (S24). The footer must name the same kind, and Rust now strips every line-ending byte as Python does (S25).
+   - `scan` capped `secret-assign` values at 2048 bytes in both, and Python capped JWTs at 2048, though the contract sets no maximum (S48, S49). Rust took empty JWT parts as hits (S43, S44). Rust's `leftovers` had no JWT cap; it now has the contract's 2048.
+   - S13 to S15 passed only because their values were too short to hit; they now hold placeholders long enough to hit otherwise, and the generator asserts that. The contract says where each placeholder can stand, and that the first colon splits a URL's userinfo (S52).
+   - Dead code removed: `provider-key`'s placeholder check, which nothing can reach.
+3. **Mutants.** The first build excluded about 40 mutants, several of them test gaps. They are replaced by exclusions that hold, and the contract's "cargo-mutants" section records both runs: none missed and no timeouts with the exclusions. That run is local, so it supports nothing by itself; the pull request's `mutants` workflow ran over the changed lines and the hand list (named in the closing commit).
+4. Question 14's default is recorded in `docs/decisions.md`, from the first build.
+
+The engineer's verification steps are those above; their hand checks are not repeated in the record.
 
 ## Record
 

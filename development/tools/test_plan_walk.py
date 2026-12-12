@@ -419,23 +419,24 @@ class StatedOverturns(unittest.TestCase):
                                         "artifacts": [{"path": self.repo_file}]}])
         self.assertEqual(overall, "unknown")
         stated = status["c"][2]
-        self.assertIn("would become warranted", stated)
-        self.assertIn("artifacts pinned", stated)
+        self.assertIn("would become warranted if artifacts_pinned", stated)
         self.assertIn(self.repo_file, stated)
+        self.assertNotIn("plan_ready", stated)
 
     def test_unknown_not_ready_names_plan_ready(self):
         overall, status = self.status([{"id": "c", "says": "s",
                                         "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}],
                                       frozenset())
         self.assertEqual(overall, "unknown")
-        self.assertIn("plan_ready", status["c"][2])
+        self.assertEqual(status["c"][2], "would become warranted if plan_ready holds")
 
     def test_warranted_names_capture_and_overturns(self):
         overall, status = self.status([{"id": "c", "says": "s",
                                         "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}])
         self.assertEqual(overall, "defeasibly-warranted")
         stated = status["c"][2]
-        self.assertIn("check_captured", stated)
+        self.assertIn("would become strictly-established if check_captured holds", stated)
+        self.assertNotIn("artifacts_match", stated)
         self.assertIn("artifact-changed", stated)
         self.assertIn("claim-disputed", stated)
         self.assertIn("upstream-blocked", stated)
@@ -471,9 +472,20 @@ class StatedOverturns(unittest.TestCase):
         overall, status = plan_walk.walk_ticket("a", rec, {"completed-a"}, captured={"c"})
         self.assertEqual(overall, "strictly-established")
         stated = status["c"][2]
-        self.assertIn("would reopen", stated)
-        self.assertIn("check_captured refused", stated)
-        self.assertIn("artifact-changed", stated)
+        self.assertEqual(stated, "would reopen if any of artifacts_match, check_captured, plan_ready stops holding")
+
+    def test_conditions_come_from_the_rules(self):
+        """A body atom and an overturn condition added to the rules show without a code change."""
+        claims = [{"id": "c", "says": "s", "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}]
+        text = plan_walk.record_rules("a", ["c"])
+        text = text.replace('body = [["artifacts_pinned", "?c"], ["plan_ready"]]',
+                            'body = [["artifacts_pinned", "?c"], ["plan_ready"], ["claim_disputed", "?c"]]')
+        text += '\n[[overturn]]\nid = "late-review"\ntargets = ["warranted"]\nbody = [["plan_ready"]]\n'
+        run = plan_walk.reason.run(plan_walk.reason.compile_set(plan_walk.reason.parse_toml(text)), [])
+        stated = plan_walk.stated_overturns({"c": ("unknown", [])}, run, [], {}, claims)
+        self.assertEqual(stated["c"], "would become warranted if artifacts_pinned, claim_disputed and plan_ready hold")
+        stated = plan_walk.stated_overturns({"c": ("defeasibly-warranted", [])}, run, [], {}, claims)
+        self.assertIn("late-review", stated["c"])
 
 
 if __name__ == "__main__":

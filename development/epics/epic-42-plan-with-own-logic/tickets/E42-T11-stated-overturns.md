@@ -32,7 +32,11 @@ Design 9 ("each outcome says why and what would overturn it") and design 10; [de
 
 ## Result
 
-Not started.
+Done on 2026-12-12; see the record for the commit and CI run it closed on.
+
+1. An engineer agent built the first version on branch `E42-T11` (`1549dd9` to `a441930`), merged into main in `9d16533`: each claim's line in `plan_walk.py` gains what would change its status, and `--emit` carries it under `stated`. Review found that only the overturn conditions came from the rules; the conditions to become warranted or established, and to reopen, were fixed text in the checker (task 2).
+2. `stated_overturns` now reads every condition from the compiled rule set: the default rule that warrants a claim, the fixed rule that establishes it, and the overturn conditions that target the default rule. An established claim's text names the fixed rule's atoms, since no overturn condition targets the fixed rule. Plain code adds only the list of unpinned artifacts.
+3. `test_plan_walk.py`'s `StatedOverturns` covers each status, and `test_conditions_come_from_the_rules` adds a body atom and an overturn condition to the rules and finds both in the text with no code change. [Ticket records](../../../ticket-records.md) section 3 describes the stated text.
 
 ## Record
 

@@ -1593,10 +1593,8 @@ test = { package = "pneuma-state", target = "lib", name = "log::tests::a_time_be
 [[mutant]]
 name = "screen: a mismatched private-key footer is accepted"
 file = "crates/pneuma-screen/src/lib.rs"
-old = """                if !stripped.starts_with(footer_prefix) || !stripped.ends_with(b" PRIVATE KEY-----")
-                {"""
-new = """                if false
-                {"""
+old = "                if footer != kind {"
+new = "                if false {"
 test = { package = "pneuma-screen", target = "vectors", name = "s2_private_key_mismatch_is_no_hit" }
 
 [[mutant]]

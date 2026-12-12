@@ -496,67 +496,63 @@ def walk_ticket(task, record, plan_held, rev=None, captured=frozenset(), sink=No
 def stated_overturns(status, run, facts, differ, claims):
     """For each claim, a sentence saying what would change its status.
 
-    The text is built from the rule set's overturn conditions and the facts
-    plain code read, so a new overturn condition in record_rules() shows here
-    without a code change.
+    Every condition named is read from the record's rule set: the body of
+    the default rule that warrants a claim, the body of the fixed rule that
+    establishes it, and the overturn conditions that target the default
+    rule. A new body atom or overturn condition in record_rules() shows here
+    without a code change. Plain code adds only the detail of which
+    artifacts are unpinned.
     """
     facts_set = set(facts)
-    overturns = sorted(run.compiled.overturns_for.get("warranted", []),
-                       key=lambda o: o.id)
-    overturn_ids = [o.id for o in overturns]
+    rules = run.compiled.rules.values()
+    warrant = next(r for r in rules if r.kind == "default" and r.head[0] == "warranted")
+    establish = next(r for r in rules if r.kind == "fixed" and r.head[0] == "established")
+    overturns = sorted(run.compiled.overturns_for.get(warrant.id, []), key=lambda o: o.id)
     bodies = {o.id: o.body for o in overturns}
+    defeat = ", ".join(o.id for o in overturns) or "nothing"
     artifacts_of = {c["id"]: c.get("artifacts", []) for c in claims}
 
-    def lift_phrase(body, cid):
-        parts = []
-        for atom in body:
-            pred = atom[0].replace("_", " ")
-            if atom[1:] and atom[1] == "?c":
-                parts.append(f"not {pred} for {cid}")
-            elif atom[1:]:
-                parts.append(f"not {pred} for {', '.join(atom[1:])}")
-            else:
-                parts.append(f"not {pred}")
-        return " and ".join(parts) if len(parts) > 1 else parts[0] if parts else "it no longer holds"
+    def ground(atom, cid):
+        return tuple(cid if a == "?c" else a for a in atom)
+
+    def name(atom, cid):
+        pred = atom[0]
+        if pred == "artifacts_pinned":
+            unpinned = [a["path"] + (f" \u00a7 {a['section']}" if a.get("section") else "")
+                        for a in artifacts_of[cid] if "sha256" not in a]
+            if unpinned:
+                return f"{pred} ({', '.join(unpinned)})"
+        return pred
+
+    def missing(rule, cid):
+        return [name(atom, cid) for atom in rule.body if ground(atom, cid) not in facts_set]
+
+    def joined(names):
+        return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
     out = {}
     for cid, (state, why, *_) in status.items():
-        arts = artifacts_of[cid]
         if state == "unknown":
-            missing = []
-            if ("artifacts_pinned", cid) not in facts_set:
-                unpinned = [a["path"] + (f" \u00a7 {a['section']}" if a.get("section") else "")
-                            for a in arts if "sha256" not in a]
-                if unpinned:
-                    missing.append("artifacts pinned: " + ", ".join(unpinned))
-                elif arts:
-                    missing.append("artifacts pinned")
-                else:
-                    missing.append("artifacts listed and pinned")
-            if ("plan_ready",) not in facts_set:
-                missing.append("plan_ready")
-            if len(missing) == 1:
-                out[cid] = f"would become warranted if {missing[0]} holds"
-            else:
-                out[cid] = "would become warranted if " + ", and ".join(missing) + " hold"
+            gaps = missing(warrant, cid)
+            out[cid] = (f"would become warranted if {joined(gaps)} {'holds' if len(gaps) == 1 else 'hold'}"
+                        if gaps else "no condition of the warranting rule is missing")
         elif state == "defeasibly-warranted":
-            defeat = ", ".join(overturn_ids) or "nothing"
-            out[cid] = f"would become strictly-established if check_captured holds; would be defeated by {defeat}"
+            gaps = missing(establish, cid)
+            up = (f"would become strictly-established if {joined(gaps)} {'holds' if len(gaps) == 1 else 'hold'}"
+                  if gaps else "the establishing rule's body holds")
+            out[cid] = f"{up}; would be defeated by {defeat}"
         elif state == "defeated":
-            holding = [w for w in why if w in overturn_ids]
-            paths = differ.get(cid, [])
             parts = []
-            for oid in holding:
+            for oid in (w for w in why if w in bodies):
                 cond = f"{oid} holds"
-                if paths:
-                    cond += f" for {', '.join(paths)}"
-                parts.append(f"{cond}; lifts if {lift_phrase(bodies.get(oid, ()), cid)}")
+                if differ.get(cid):
+                    cond += f" for {', '.join(differ[cid])}"
+                lift = " and ".join(f"not {name(atom, cid)}" for atom in bodies[oid])
+                parts.append(f"{cond}; lifts if {lift}")
             out[cid] = "; ".join(parts) if parts else "no overturn condition applies"
-        elif state == "strictly-established":
-            defeat = ", ".join(overturn_ids) or "nothing"
-            out[cid] = f"would reopen if check_captured refused, or if {defeat} holds"
         else:
-            out[cid] = ""
+            out[cid] = ("would reopen if any of " + ", ".join(a[0] for a in establish.body)
+                        + " stops holding")
     return out
 
 
