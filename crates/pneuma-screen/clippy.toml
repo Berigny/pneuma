@@ -15,11 +15,10 @@
 # a program allows them in that file, with its reason.
 
 # This crate also refuses std's Unicode predicates and case maps
-# (foundation 3.3 and 4.2; docs/contracts/match.md, section 6): std's tables
-# follow the compiler's Unicode version, so a word count, a trim or a case
-# fold through them could change with a new release. Word boundaries come
-# from unicode-segmentation at a pinned version, and the crate compares
-# only the ASCII characters it names (CR, LF and U+0020).
+# (foundation 3.3 and 4.2): std's tables follow the compiler's Unicode
+# version, so a class that used them could change with a new release. The
+# screen's grammar names only ASCII bytes (docs/contracts/screen.md,
+# section 1), through the `is_ascii_*` predicates and byte literals.
 
 # This file replaces the workspace's clippy.toml, so it repeats its setting:
 # the workspace denies clippy::unwrap_used, and tests may unwrap.

@@ -123,9 +123,18 @@ JWT_MISS = b"abc.def.ghi"
 
 SECRET_ASSIGN_HIT = b"password=SecretValue123"
 SECRET_ASSIGN_SHORT = b"password=short"
-SECRET_ASSIGN_SHELL = b"password=$VAR"
-SECRET_ASSIGN_ANGLE = b"token=<placeholder>"
-SECRET_ASSIGN_DUMMY = b"key=example"
+# Each placeholder is long enough to hit if it were not a placeholder, so the
+# exclusion, not the length or a character, is what keeps it (asserted below).
+# `<` is not a secret-assign or bearer value byte, so an angle-bracket
+# placeholder can stand only as a URL password.
+SECRET_ASSIGN_SHELL = b"password=$DATABASE_PASSWORD"
+SECRET_ASSIGN_ANGLE = b"https://alice:<password>@example.com/"
+SECRET_ASSIGN_DUMMY = b"secret=placeholder"
+PLACEHOLDER_STAND_INS = (
+    (SECRET_ASSIGN_SHELL, b"password=xDATABASE_PASSWORD"),
+    (SECRET_ASSIGN_ANGLE, b"https://alice:xpasswordx@example.com/"),
+    (SECRET_ASSIGN_DUMMY, b"secret=placeholdr"),
+)
 SECRET_ASSIGN_LEFT = b"secret=abc12"
 
 COMMIT_HASH = b"a" * 40
@@ -148,6 +157,46 @@ FOUR_LAYERS = (
     + URL_IN_BLOCK
     + b"\n-----END RSA PRIVATE KEY-----\n"
 )
+
+
+# Separate secrets, longest first: each overlaps no other, so one scan finds
+# all four and one pass redacts them.
+SEPARATE_LONGEST_FIRST = b" ".join(b"password=" + b"v" * k for k in (20, 16, 12, 9))
+
+
+# Contract edges, each pinned by its own case.
+PEM_ENCRYPTED = (b"-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIE...\n"
+                 b"-----END ENCRYPTED PRIVATE KEY-----\n")
+PEM_BLANK_AFTER_FOOTER = b"intro\n" + PEM_BLOCK.rstrip(b"\n") + b"\r\n\n\nafter"
+PEM_NO_FOOTER = b"intro\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE..."
+PROVIDER_AT_OFFSET = b"use " + PROVIDER_KEY_48 + b" here"
+PROVIDER_SHORT_AT_OFFSET = b"y" * 20 + b"sk-abcdef"
+URL_EMPTY_USER = b"https://:SecretValue123@example.com"
+URL_EMPTY_PASSWORD = b"https://alice:@example.com"
+URL_SLASH_IN_USERINFO = b"https://example.com/a:SecretValue123@b"
+URL_SPACE_IN_PASSWORD = b"https://alice:Secret Value@example.com"
+URL_NO_AT = b"https://alice:SecretValue123"
+URL_SECOND_COLON = b"https://alice:pa:ss12@example.com"
+URL_ANGLE_UNCLOSED = b"https://alice:<abcd@example.com"
+URL_SPACE_IN_USERNAME = b"https://ali ce:SecretValue123@example.com"
+URL_TWO = b"see http://ann:pw1@h1 and ftp://bob:pw2@h2 ."
+URL_SHELL_TWO_BYTES = b"https://alice:$X@example.com"
+URL_DOLLAR_ALONE = b"https://alice:$@example.com"
+URL_ANGLE_EMPTY = b"https://alice:<>@example.com"
+URL_ANGLE_THREE = b"https://alice:<a>@example.com"
+URL_ANGLE_INNER_CLOSE = b"https://alice:<a>b>@example.com"
+URL_ANGLE_CONTROL = b"https://alice:<a\x1fb>@example.com"
+URL_ANGLE_DELETE = b"https://alice:<a\x7fb>@example.com"
+BEARER_DUMMY = b"Authorization: Bearer placeholder"
+JWT_EMPTY_MIDDLE = JWT_PART1 + b".." + JWT_PART3
+JWT_EMPTY_LAST = JWT_PART1 + b"." + JWT_PART2 + b"."
+JWT_ENDS_IN_FIRST = JWT_PART1 + JWT_PART2
+JWT_ENDS_IN_SECOND = JWT_PART1 + b"." + JWT_PART2
+JWT_SHORT_AT_OFFSET = b"x" * 30 + b"eyJa.b.c"
+JWT_LONG = JWT_PART1 + b"a" * 3000 + b"." + JWT_PART2 + b"." + JWT_PART3
+SECRET_LONG = b"password=" + b"v" * 3000
+SECRET_SPACES = b"password = hunter2hunter2 ; token :abcdefgh12 ; key: zz99zz99zz"
+SECRET_NO_ASSIGN = b"password is hunter2hunter2, key   , token =  "
 
 
 def build():
@@ -173,7 +222,50 @@ def build():
         no_hit("S19-sha256-kept", SHA256_HASH, "64-hex SHA-256"),
         no_hit("S20-citation-kept", CITATION, "record://sha256 citation"),
         leftovers_case("S21-leftovers-near-miss", SECRET_ASSIGN_LEFT, True, {"secret-assign": "1"}),
+        hits_for("S22-separate-longest-first", SEPARATE_LONGEST_FIRST),
+        redacted_case("S23-separate-redacted-in-one-pass", SEPARATE_LONGEST_FIRST, True, 1),
+        hits_for("S24-encrypted-private-key", PEM_ENCRYPTED),
+        hits_for("S25-blank-lines-after-footer", PEM_BLANK_AFTER_FOOTER),
+        hits_for("S26-private-key-no-footer", PEM_NO_FOOTER),
+        hits_for("S27-provider-key-at-offset", PROVIDER_AT_OFFSET),
+        no_hit("S28-provider-key-short-at-offset", PROVIDER_SHORT_AT_OFFSET, "9 bytes after 20"),
+        no_hit("S29-url-empty-username", URL_EMPTY_USER, "empty username"),
+        no_hit("S30-url-empty-password", URL_EMPTY_PASSWORD, "empty password"),
+        no_hit("S31-url-slash-in-userinfo", URL_SLASH_IN_USERINFO, "slash before the colon"),
+        no_hit("S32-url-space-in-password", URL_SPACE_IN_PASSWORD, "whitespace in the password"),
+        no_hit("S33-url-no-at", URL_NO_AT, "no @"),
+        hits_for("S34-two-urls-after-text", URL_TWO),
+        no_hit("S35-url-shell-variable-two-bytes", URL_SHELL_TWO_BYTES, "the shortest shell variable"),
+        hits_for("S36-url-dollar-alone", URL_DOLLAR_ALONE),
+        hits_for("S37-url-angle-empty", URL_ANGLE_EMPTY),
+        no_hit("S38-url-angle-three-bytes", URL_ANGLE_THREE, "the shortest angle placeholder"),
+        hits_for("S39-url-angle-inner-close", URL_ANGLE_INNER_CLOSE),
+        hits_for("S40-url-angle-control-byte", URL_ANGLE_CONTROL),
+        hits_for("S41-url-angle-delete-byte", URL_ANGLE_DELETE),
+        no_hit("S42-bearer-dummy-word", BEARER_DUMMY, "dummy word"),
+        no_hit("S43-jwt-empty-middle", JWT_EMPTY_MIDDLE, "empty second part"),
+        no_hit("S44-jwt-empty-last", JWT_EMPTY_LAST, "empty third part"),
+        no_hit("S45-jwt-ends-in-first-part", JWT_ENDS_IN_FIRST, "no dot before the end"),
+        no_hit("S46-jwt-ends-in-second-part", JWT_ENDS_IN_SECOND, "one dot before the end"),
+        no_hit("S47-jwt-short-at-offset", JWT_SHORT_AT_OFFSET, "8 bytes after 30"),
+        hits_for("S48-jwt-longer-than-2048", JWT_LONG),
+        hits_for("S49-secret-longer-than-2048", SECRET_LONG),
+        hits_for("S50-secret-spaces-around-assign", SECRET_SPACES),
+        no_hit("S51-secret-name-without-assign", SECRET_NO_ASSIGN, "no = or : after the name"),
+        hits_for("S52-url-second-colon", URL_SECOND_COLON),
+        hits_for("S53-url-angle-unclosed", URL_ANGLE_UNCLOSED),
+        hits_for("S54-url-space-in-username", URL_SPACE_IN_USERNAME),
     ]
+    # Each placeholder case would hit if its value were not a placeholder.
+    for kept, stand_in in PLACEHOLDER_STAND_INS:
+        assert not scan(kept) and scan(stand_in), f"{kept!r} is kept by its placeholder alone"
+    assert len(scan(SECRET_SPACES)) == 3, "S50 must find three assignments"
+    assert len(scan(URL_TWO)) == 2, "S34 must find both URLs"
+    for b in (PEM_ENCRYPTED, PEM_BLANK_AFTER_FOOTER, PEM_NO_FOOTER, URL_DOLLAR_ALONE, URL_ANGLE_EMPTY,
+              URL_ANGLE_INNER_CLOSE, URL_ANGLE_CONTROL, URL_SECOND_COLON, URL_ANGLE_UNCLOSED, URL_SPACE_IN_USERNAME, URL_ANGLE_DELETE, JWT_LONG, SECRET_LONG,
+              PROVIDER_AT_OFFSET):
+        assert len(scan(b)) == 1, f"{b[:40]!r} must give one hit"
+    assert len(scan(SEPARATE_LONGEST_FIRST)) == 4, "S22 must find all four secrets"
 
     # Assertions over the whole contract.
     assert scan(PEM_BLOCK), "S1 must hit"

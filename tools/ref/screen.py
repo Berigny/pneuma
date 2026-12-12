@@ -54,13 +54,10 @@ Hit = namedtuple("Hit", ["class_", "start", "end"])
 # ---------------------------------------------------------------------------
 # Character sets and constants
 
-_PRIVATE_KEY_HEADERS = (
-    b"-----BEGIN RSA PRIVATE KEY-----",
-    b"-----BEGIN DSA PRIVATE KEY-----",
-    b"-----BEGIN EC PRIVATE KEY-----",
-    b"-----BEGIN OPENSSH PRIVATE KEY-----",
-    b"-----BEGIN PRIVATE KEY-----",
-)
+# A header line begins with `-----BEGIN ` and ends with ` PRIVATE KEY-----`
+# (contract 1.1), so every kind of private key is caught, `ENCRYPTED` too.
+_HEADER_START = b"-----BEGIN "
+_KEY_END = b" PRIVATE KEY-----"
 
 _PROVIDER_PREFIXES = (b"sk-", b"sk-proj-")
 _PROVIDER_CHARS = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
@@ -86,7 +83,6 @@ _JWT_MIN = 30
 _SECRET_NAMES = (b"key", b"token", b"secret", b"password")
 _SECRET_VALUE_CHARS = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_!@#$%^&*+-/=.~")
 _SECRET_VALUE_MIN = 8
-_SECRET_VALUE_MAX = 2048
 
 _DUMMY_WORDS = {b"example", b"dummy", b"test", b"fake", b"sample", b"placeholder", b"redacted"}
 
@@ -95,6 +91,8 @@ _LEFT_PROVIDER_MAX = 128
 _LEFT_BEARER_MIN = 4
 _LEFT_BEARER_MAX = 2048
 _LEFT_JWT_MIN = 20
+_LEFT_JWT_MAX = 2048
+_LEFT_SECRET_VALUE_MAX = 2048
 _LEFT_SECRET_VALUE_MIN = 4
 
 
@@ -188,11 +186,10 @@ def _scan_private_key(b: bytes, loose: bool = False) -> list[Hit]:
         ls = _line_start(b, i)
         line_end = _line_end(b, ls)
         line = b[ls:line_end]
-        for header in _PRIVATE_KEY_HEADERS:
-            if line.startswith(header):
-                matched = header
-                i = ls
-                break
+        bare = line.rstrip(b"\r\n")
+        if bare.startswith(_HEADER_START) and bare.endswith(_KEY_END):
+            matched = bare
+            i = ls
         if matched is None:
             i += 1
             continue
@@ -216,7 +213,8 @@ def _scan_private_key(b: bytes, loose: bool = False) -> list[Hit]:
         else:
             footer_line_end = _line_end(b, footer_pos)
             footer_line = b[footer_pos:footer_line_end].rstrip(b"\r\n")
-            if not footer_line.startswith(footer_prefix) or not footer_line.endswith(b" PRIVATE KEY-----"):
+            # The footer names the same kind of key as the header (contract 1.1).
+            if footer_line != footer_prefix:
                 # A mismatched footer refuses the block.
                 i = footer_line_end
                 continue
@@ -238,8 +236,9 @@ def _scan_provider_key(b: bytes, pmin: int, pmax: int) -> list[Hit]:
                 while j < n and b[j] in _PROVIDER_CHARS:
                     j += 1
                 total = j - i
-                body = b[i + len(prefix):j]
-                if pmin <= total <= pmax and not _is_placeholder(b, i + len(prefix), j) and bytes(body) not in _DUMMY_WORDS:
+                # No placeholder fits the body's characters at this length, so
+                # none is checked (contract 2.1).
+                if pmin <= total <= pmax:
                     hits.append(Hit(Class.ProviderKey, i, j))
                 i = j
                 found = True
@@ -269,12 +268,13 @@ def _scan_url_userinfo(b: bytes) -> list[Hit]:
         userinfo_start = i + scheme_len
         userinfo_end = at
         userinfo = b[userinfo_start:userinfo_end]
-        # Exactly one colon separating non-empty username and password.
+        # The first colon separates a non-empty username and password; a
+        # later colon is part of the password (contract 1.3).
         colon = userinfo.find(b":")
         if colon == -1 or colon == 0 or colon == len(userinfo) - 1:
             i += 1
             continue
-        # No second colon and password has no forbidden bytes.
+        # No @ or / in the userinfo, and no forbidden byte in the password.
         if b"@" in userinfo or b"/" in userinfo:
             i += 1
             continue
@@ -315,7 +315,7 @@ def _scan_bearer(b: bytes, vmin: int, vmax: int) -> list[Hit]:
     return hits
 
 
-def _scan_jwt(b: bytes, jmin: int, jmax: int = 2048) -> list[Hit]:
+def _scan_jwt(b: bytes, jmin: int, jmax: int | None = None) -> list[Hit]:
     hits = []
     i = 0
     n = len(b)
@@ -343,13 +343,13 @@ def _scan_jwt(b: bytes, jmin: int, jmax: int = 2048) -> list[Hit]:
         while j < n and b[j] in _JWT_CHARS:
             j += 1
         total = j - i
-        if jmin <= total <= jmax and (dot1 - i) > 0 and (dot2 - dot1) > 1 and (j - dot2) > 1:
+        if jmin <= total and (jmax is None or total <= jmax) and (dot1 - i) > 0 and (dot2 - dot1) > 1 and (j - dot2) > 1:
             hits.append(Hit(Class.Jwt, i, j))
         i = j
     return hits
 
 
-def _scan_secret_assign(b: bytes, vmin: int, vmax: int = 2048) -> list[Hit]:
+def _scan_secret_assign(b: bytes, vmin: int, vmax: int | None = None) -> list[Hit]:
     hits = []
     i = 0
     n = len(b)
@@ -376,7 +376,7 @@ def _scan_secret_assign(b: bytes, vmin: int, vmax: int = 2048) -> list[Hit]:
         while j < n and b[j] in _SECRET_VALUE_CHARS:
             j += 1
         val_len = j - val_start
-        if vmin <= val_len <= vmax and not _is_placeholder(b, val_start, j):
+        if vmin <= val_len and (vmax is None or val_len <= vmax) and not _is_placeholder(b, val_start, j):
             hits.append(Hit(Class.SecretAssign, i, j))
         i = j
     return hits
@@ -405,11 +405,10 @@ def _choose_hits(raw: list[Hit]) -> list[Hit]:
     """
     raw = sorted(raw, key=lambda h: (h.end - h.start, h.start))
     out = []
-    last_end = -1
     for h in raw:
-        if h.start >= last_end:
+        # Skip a hit only when it overlaps a chosen one, wherever that lies.
+        if all(h.end <= o.start or h.start >= o.end for o in out):
             out.append(h)
-            last_end = h.end
     return out
 
 
@@ -450,8 +449,8 @@ def redact(b: bytes) -> dict:
             fixed = True
             break
         passes += 1
-        # Replace from the end so earlier offsets stay valid.
-        for h in reversed(hits):
+        # Replace from the last start back, so earlier offsets stay valid.
+        for h in sorted(hits, key=lambda h: h.start, reverse=True):
             label = f"[redacted:{h.class_.value}]".encode("ascii")
             counts[h.class_] += 1
             current[h.start:h.end] = label
@@ -465,8 +464,8 @@ def leftovers(b: bytes) -> dict[Class, int]:
     raw.extend(_scan_provider_key(b, _LEFT_PROVIDER_MIN, _LEFT_PROVIDER_MAX))
     raw.extend(_scan_url_userinfo(b))
     raw.extend(_scan_bearer(b, _LEFT_BEARER_MIN, _LEFT_BEARER_MAX))
-    raw.extend(_scan_jwt(b, _LEFT_JWT_MIN))
-    raw.extend(_scan_secret_assign(b, _LEFT_SECRET_VALUE_MIN))
+    raw.extend(_scan_jwt(b, _LEFT_JWT_MIN, _LEFT_JWT_MAX))
+    raw.extend(_scan_secret_assign(b, _LEFT_SECRET_VALUE_MIN, _LEFT_SECRET_VALUE_MAX))
     counts = {c: 0 for c in Class.ALL}
     for h in _choose_hits(raw):
         counts[h.class_] += 1

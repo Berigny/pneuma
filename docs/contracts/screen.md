@@ -29,7 +29,9 @@ A PEM-like private-key block.
 - A **header line** is a line that begins with `-----BEGIN ` and ends with ` PRIVATE KEY-----`.
 - A **footer line** is a line that begins with `-----END ` and ends with ` PRIVATE KEY-----`.
 - A hit starts at the first byte of a header line and ends at the last byte of the matching footer line, including any line-ending bytes that follow it.
-- If a header line has no matching footer line, the hit runs from the header's first byte to the end of the input.
+- The footer matches when it names the same kind of key as the header: the bytes between `-----END ` and the line's end equal those between `-----BEGIN ` and the header's end. Line-ending bytes are not part of either.
+- If no footer line follows the header, the hit runs from the header's first byte to the end of the input.
+- If the next footer line names another kind, the block is refused and is not a hit (S2); `leftovers` still counts its header.
 
 The text between the header and footer is not checked. The class exists to catch PEM-like private-key blocks in tool outputs, pastes and card text.
 
@@ -49,7 +51,7 @@ A URL that carries a username and password in its userinfo.
 
 - The scheme is one of `http://`, `https://`, `ftp://`, `ftps://`, `ssh://`, `git://` or `sftp://`.
 - The userinfo is everything after `://` and before the next `@`.
-- The userinfo contains exactly one colon `:` that separates a non-empty username from a non-empty password.
+- The first colon `:` in the userinfo separates a non-empty username from a non-empty password. A later colon is part of the password, so `user:pa:ss` is a hit.
 - The password may contain any byte except `@`, `/` and ASCII whitespace.
 
 A near miss is a URL-shaped string that lacks the colon, has an empty username or password, lacks `@`, or has no recognised scheme.
@@ -88,7 +90,7 @@ A near miss is an assignment with the wrong name, a value that is too short, or 
 
 ### 1.7 Scan order and overlaps
 
-`scan` returns every hit, sorted by length (shortest first), then by start byte. Overlapping hits are not both returned: after a hit is chosen, any later hit that overlaps it is skipped. This lets an inner secret be reported before the outer secret that contains it, so redacting the inner may leave the outer for the next pass (section 3).
+`scan` returns every hit, sorted by length (shortest first), then by start byte. Overlapping hits are not both returned: after a hit is chosen, any later hit that overlaps it is skipped. A hit that overlaps no chosen hit is returned wherever it lies, so separate secrets of different lengths are all found in one pass (S22). This lets an inner secret be reported before the outer secret that contains it, so redacting the inner may leave the outer for the next pass (section 3).
 
 ## 2. Placeholders, hashes and citations
 
@@ -100,7 +102,9 @@ A hit of any class is excluded when the bytes it would cover are one of the foll
 - An angle-bracket placeholder: a `<` followed by one or more printable ASCII bytes other than `>` or U+0020, followed by `>`.
 - A dummy word from the fixed list `example`, `dummy`, `test`, `fake`, `sample`, `placeholder`, `redacted`.
 
-The exclusion is applied to the whole hit. `password=example` is not a `secret-assign` hit because the value is a dummy word; `Bearer $TOKEN` is not a `bearer` hit because the value is a shell variable.
+The exclusion is applied to the value a hit would cover: the body of a `provider-key`, the password of a `url-userinfo`, and the value of a `bearer` or `secret-assign`. `secret=placeholder` is not a `secret-assign` hit because the value is a dummy word, and `password=$DATABASE_PASSWORD` is not one because the value is a shell variable.
+
+Not every placeholder can stand in every class. `<` is not a byte of a `secret-assign` or `bearer` value, `$` is not a byte of a `bearer` value, and no placeholder is made of `provider-key` body bytes at 32 bytes or more. So an angle-bracket placeholder can stand only as a URL password, and a `provider-key` never meets one. Each placeholder case is long enough to hit without its exclusion, and the generator asserts so.
 
 ### 2.2 What the screen keeps
 
@@ -121,7 +125,7 @@ A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 lowercase hex>
 - `passes`: the number of passes run.
 - `fixed`: true when the last pass found no hit, false otherwise.
 
-A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). Four nested layers break the 3-pass bound and are pinned by S17.
+Each pass replaces its hits in start order, and clears its own working copy once the next pass's bytes are built. A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). Four nested layers break the 3-pass bound and are pinned by S17.
 
 ### 3.2 `leftovers`
 
@@ -214,22 +218,55 @@ pub struct Redacted {
 | S10 | A dot-separated triple whose first part does not start `eyJ` | No hit |
 | S11 | `password=SecretValue123` | One `secret-assign` hit |
 | S12 | `password=short` (value too short) | No hit |
-| S13 | `password=$VAR` | No hit; the shell variable is excluded |
-| S14 | `token=<placeholder>` | No hit; the angle-bracket placeholder is excluded |
-| S15 | `key=example` | No hit; the dummy word is excluded |
+| S13 | `password=$DATABASE_PASSWORD` | No hit; the shell variable is excluded |
+| S14 | A URL whose password is `<password>` | No hit; the angle-bracket placeholder is excluded |
+| S15 | `secret=placeholder` | No hit; the dummy word is excluded |
 | S16 | A private-key block containing a JWT | One `jwt` hit; the outer `private-key` block is redacted on the second pass, so `redact` is fixed in 2 passes |
 | S17 | A private-key block containing a URL containing a secret-assign containing a JWT | Fixed is false after 3 passes; the outer `private-key` remains |
 | S18 | A 40-hex commit hash | No hit, zero leftovers |
 | S19 | A 64-hex SHA-256 | No hit, zero leftovers |
 | S20 | `record://sha256:<64 hex>` | No hit, zero leftovers |
 | S21 | A `secret-assign` value of length 5 | No `scan` hit; `leftovers` reports one `secret-assign` |
+| S22 | Four separate `secret-assign` hits, longest first | Four hits from one scan (section 1.7) |
+| S23 | S22's input through `redact` | Fixed in 1 pass |
+| S24 | An `ENCRYPTED PRIVATE KEY` block | One `private-key` hit |
+| S25 | A block whose footer is followed by blank lines | One hit, through the blank lines |
+| S26 | A header with no footer | One hit to the end of the input |
+| S27 | A provider key after other text | One `provider-key` hit |
+| S28 | A 9-byte provider-key shape after 20 bytes of text | No hit |
+| S29 | A URL with an empty username | No hit |
+| S30 | A URL with an empty password | No hit |
+| S31 | A URL with `/` before the colon | No hit |
+| S32 | A URL with a space in the password | No hit |
+| S33 | A URL with no `@` | No hit |
+| S34 | Two URLs after other text | Two hits |
+| S35 | A URL password `$X`, the shortest shell variable | No hit |
+| S36 | A URL password `$` | One hit; a lone `$` is not a placeholder |
+| S37 | A URL password `<>` | One hit; `<>` is not a placeholder |
+| S38 | A URL password `<a>`, the shortest angle placeholder | No hit |
+| S39 | A URL password `<a>b>` | One hit; a `>` inside is not allowed |
+| S40 | A URL password `<a`, U+001F, `b>` | One hit; a control byte is not allowed |
+| S41 | A URL password `<a`, U+007F, `b>` | One hit; DEL is not allowed |
+| S42 | `Authorization: Bearer placeholder` | No hit; the dummy word is excluded |
+| S43 | A JWT shape with an empty second part | No hit |
+| S44 | A JWT shape with an empty third part | No hit |
+| S45 | A JWT shape that ends in its first part | No hit |
+| S46 | A JWT shape that ends in its second part | No hit |
+| S47 | A JWT shape of 8 bytes after 30 bytes of text | No hit |
+| S48 | A JWT longer than 2048 bytes | One `jwt` hit; `scan` sets no maximum |
+| S49 | A `secret-assign` value longer than 2048 bytes | One `secret-assign` hit; `scan` sets no maximum |
+| S50 | Three assignments with spaces around `=` and `:` | Three hits |
+| S51 | Secret names with no `=` or `:` after them, and an assignment with no value at the end of the input | No hit |
+| S52 | A URL password with a second colon | One hit (section 1.3) |
+| S53 | A URL password `<abcd` with no closing `>` | One hit; not a placeholder |
+| S54 | A URL whose username holds a space | One hit; only the password's bytes are restricted |
 
 ## Claims
 
 | Claim | Recomputed | Verdict |
 |---|---|---|
 | The six classes match only the shapes in section 1 | each hit case returns one hit of the expected class and each near miss returns none | Confirmed |
-| Placeholders are not hits | S13-S15 return no hit | Confirmed |
+| Placeholders are not hits | S13-S15, S35, S38 and S42 return no hit, and each would hit with a non-placeholder value of the same length | Confirmed |
 | A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256` citation are kept | S18-S20 return no hit and zero leftovers | Confirmed |
 | Redaction reaches a fixed point in at most 3 passes | S16 is fixed in 2 passes; S17 is not fixed after 3 | Confirmed |
 | No fingerprint of a secret is kept | every redacted output replaces hits with `[redacted:<class>]`; the canary test finds the planted secret in no output | Confirmed |
@@ -271,7 +308,12 @@ Changes that `Pattern::without` cannot make, each with the test that must fail.
 
 ### cargo-mutants
 
-`cargo mutants -p pneuma-screen` with `.cargo/mutants.toml`.
+`cargo mutants -p pneuma-screen` with `.cargo/mutants.toml`, on 2026-12-13:
+
+- **With no screen exclusions**, after the fixes of section 1 and the vectors S22 to S54: 331 mutants, 257 caught, 14 unviable, 13 missed and 47 timeouts. Before those fixes the same run missed 58: placeholder vectors whose values were too short to hit in any case, untested URL and assignment edges, and dead code.
+- **Missed, then removed.** Six arithmetic mutants in the placeholder checks and the URL password slice shifted only over bytes that cannot change the result; those checks are now slice patterns with no arithmetic. Two were test gaps, now S51 and S53.
+- **Excluded, each with its reason.** Five outer-loop `<` to `<=` mutants are equivalent: at the end the slice is empty and matches nothing. The 47 timeouts are endless loops. The patterns also match 30 inner-loop mutants that the tests catch, as the exclusions say.
+- **With the exclusions:** 224 mutants, 210 caught, 14 unviable, none missed and no timeouts.
 
 ## How this was checked
 

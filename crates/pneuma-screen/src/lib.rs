@@ -129,13 +129,11 @@ pub struct Redacted {
 // ---------------------------------------------------------------------------
 // Constants
 
-const PRIVATE_KEY_HEADERS: &[&[u8]] = &[
-    b"-----BEGIN RSA PRIVATE KEY-----",
-    b"-----BEGIN DSA PRIVATE KEY-----",
-    b"-----BEGIN EC PRIVATE KEY-----",
-    b"-----BEGIN OPENSSH PRIVATE KEY-----",
-    b"-----BEGIN PRIVATE KEY-----",
-];
+// A header line begins with `-----BEGIN ` and ends with ` PRIVATE KEY-----`
+// (contract 1.1), so every kind of private key is caught, `ENCRYPTED` too.
+const HEADER_START: &[u8] = b"-----BEGIN ";
+const FOOTER_START: &[u8] = b"-----END ";
+const KEY_END: &[u8] = b" PRIVATE KEY-----";
 
 const PROVIDER_PREFIXES: &[&[u8]] = &[b"sk-", b"sk-proj-"];
 const PROVIDER_MIN: usize = 32;
@@ -164,7 +162,6 @@ const JWT_MIN: usize = 30;
 
 const SECRET_NAMES: &[&[u8]] = &[b"key", b"token", b"secret", b"password"];
 const SECRET_VALUE_MIN: usize = 8;
-const SECRET_VALUE_MAX: usize = 2048;
 
 const DUMMY_WORDS: &[&[u8]] = &[
     b"example",
@@ -182,7 +179,9 @@ const LEFT_PROVIDER_MAX: usize = 128;
 const LEFT_BEARER_MIN: usize = 4;
 const LEFT_BEARER_MAX: usize = 2048;
 const LEFT_JWT_MIN: usize = 20;
+const LEFT_JWT_MAX: usize = 2048;
 const LEFT_SECRET_VALUE_MIN: usize = 4;
+const LEFT_SECRET_VALUE_MAX: usize = 2048;
 
 // ---------------------------------------------------------------------------
 // Character predicates
@@ -236,27 +235,21 @@ const fn is_url_password_forbidden(b: u8) -> bool {
 // Placeholders
 
 fn is_shell_variable(b: &[u8], start: usize, end: usize) -> bool {
-    if end - start < 2 || b[start] != b'$' {
-        return false;
-    }
-    for &c in &b[start + 1..end] {
-        if !(c.is_ascii_alphanumeric() || c == b'_') {
-            return false;
+    match &b[start..end] {
+        [b'$', name @ ..] if !name.is_empty() => {
+            name.iter().all(|&c| c.is_ascii_alphanumeric() || c == b'_')
         }
+        _ => false,
     }
-    true
 }
 
 fn is_angle_placeholder(b: &[u8], start: usize, end: usize) -> bool {
-    if end - start < 3 || b[start] != b'<' || b[end - 1] != b'>' {
-        return false;
+    match &b[start..end] {
+        [b'<', inner @ .., b'>'] if !inner.is_empty() => inner
+            .iter()
+            .all(|&c| c != b'>' && c != b' ' && (0x20..=0x7E).contains(&c)),
+        _ => false,
     }
-    for &c in &b[start + 1..end - 1] {
-        if c == b'>' || c == b' ' || !(0x20..=0x7E).contains(&c) {
-            return false;
-        }
-    }
-    true
 }
 
 fn is_dummy_word(b: &[u8], start: usize, end: usize) -> bool {
@@ -273,14 +266,6 @@ fn is_placeholder(b: &[u8], start: usize, end: usize) -> bool {
 // ---------------------------------------------------------------------------
 // Line helpers
 
-fn line_start(b: &[u8], at: usize) -> usize {
-    let mut i = at;
-    while i > 0 && b[i - 1] != b'\n' && b[i - 1] != b'\r' {
-        i -= 1;
-    }
-    i
-}
-
 fn line_end(b: &[u8], at: usize) -> usize {
     let n = b.len();
     let mut i = at;
@@ -293,15 +278,24 @@ fn line_end(b: &[u8], at: usize) -> usize {
     i
 }
 
+/// A line without the line-ending bytes that `line_end` takes with it.
+fn bare_line(line: &[u8]) -> &[u8] {
+    let mut e = line.len();
+    while e > 0 && matches!(line[e - 1], b'\n' | b'\r') {
+        e -= 1;
+    }
+    &line[..e]
+}
+
+/// The start of the first line at or after the line start `start` that
+/// begins with `prefix`.
 fn find_line_starting_with(b: &[u8], start: usize, prefix: &[u8]) -> Option<usize> {
     let mut i = start;
-    let n = b.len();
-    while i < n {
-        let ls = line_start(b, i);
-        if b[ls..].starts_with(prefix) {
-            return Some(ls);
+    while i < b.len() {
+        if b[i..].starts_with(prefix) {
+            return Some(i);
         }
-        i = line_end(b, ls);
+        i = line_end(b, i);
     }
     None
 }
@@ -312,23 +306,16 @@ fn find_line_starting_with(b: &[u8], start: usize, prefix: &[u8]) -> Option<usiz
 fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
     let n = b.len();
     let mut hits = Vec::new();
+    // `i` is always the start of a line.
     let mut i = 0;
     while i < n {
-        let ls = line_start(b, i);
-        let le = line_end(b, ls);
-        let line = &b[ls..le];
-        let mut matched = None;
-        for &header in PRIVATE_KEY_HEADERS {
-            if line.starts_with(header) {
-                matched = Some(header);
-                break;
-            }
-        }
-        let Some(header) = matched else {
-            i += 1;
+        let le = line_end(b, i);
+        let header = bare_line(&b[i..le]);
+        if !header.starts_with(HEADER_START) || !header.ends_with(KEY_END) {
+            i = le;
             continue;
-        };
-        let start = ls;
+        }
+        let start = i;
         if loose {
             // In loose mode any private-key header line is a leftover hit.
             hits.push(Hit {
@@ -339,14 +326,8 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
             i = le;
             continue;
         }
-        let after_header = le;
-        let footer_prefix: &[u8] = &{
-            let mut v = Vec::with_capacity(header.len());
-            v.extend_from_slice(b"-----END ");
-            v.extend_from_slice(&header[b"-----BEGIN ".len()..]);
-            v
-        };
-        match find_line_starting_with(b, after_header, b"-----END ") {
+        let kind = &header[HEADER_START.len()..];
+        match find_line_starting_with(b, le, FOOTER_START) {
             None => {
                 // No footer: run to the end.
                 hits.push(Hit {
@@ -358,12 +339,8 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
             }
             Some(fp) => {
                 let fle = line_end(b, fp);
-                let footer_line = &b[fp..fle];
-                let stripped = footer_line.strip_suffix(b"\r\n").unwrap_or(footer_line);
-                let stripped = stripped.strip_suffix(b"\n").unwrap_or(stripped);
-                let stripped = stripped.strip_suffix(b"\r").unwrap_or(stripped);
-                if !stripped.starts_with(footer_prefix) || !stripped.ends_with(b" PRIVATE KEY-----")
-                {
+                let footer = &bare_line(&b[fp..fle])[FOOTER_START.len()..];
+                if footer != kind {
                     // Mismatched footer: refuse this block.
                     i = fle;
                     continue;
@@ -393,12 +370,9 @@ fn scan_provider_key(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
                     j += 1;
                 }
                 let total = j - i;
-                let body_start = i + prefix.len();
-                if min_len <= total
-                    && total <= max_len
-                    && !is_placeholder(b, body_start, j)
-                    && !is_dummy_word(b, body_start, j)
-                {
+                // No placeholder fits the body's characters at this length,
+                // so none is checked (contract 2.1).
+                if min_len <= total && total <= max_len {
                     hits.push(Hit {
                         class: Class::ProviderKey,
                         start: i,
@@ -452,12 +426,15 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
             i += 1;
             continue;
         }
-        let password = &userinfo[colon + 1..];
-        if password.iter().copied().any(is_url_password_forbidden) {
+        let pass_start = userinfo_start + colon + 1;
+        if b[pass_start..userinfo_end]
+            .iter()
+            .copied()
+            .any(is_url_password_forbidden)
+        {
             i += 1;
             continue;
         }
-        let pass_start = userinfo_start + colon + 1;
         if is_placeholder(b, pass_start, userinfo_end) {
             i += 1;
             continue;
@@ -467,7 +444,8 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
             start: i,
             end: at + 1,
         });
-        i = at + 1;
+        // The `@` starts no scheme, so the next search may begin on it.
+        i = at;
     }
     hits
 }
@@ -543,7 +521,8 @@ fn scan_jwt(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
             j += 1;
         }
         let total = j - i;
-        if min_len <= total && total <= max_len && dot1 > i && dot2 > dot1 && j > dot2 {
+        // The second and third parts are non-empty (contract 1.5).
+        if min_len <= total && total <= max_len && dot2 > dot1 + 1 && j > dot2 + 1 {
             hits.push(Hit {
                 class: Class::Jwt,
                 start: i,
@@ -609,12 +588,19 @@ fn choose_hits(mut raw: Vec<Hit>) -> Vec<Hit> {
         let lb = b.end - b.start;
         la.cmp(&lb).then_with(|| a.start.cmp(&b.start))
     });
+    // The chosen hits, start to end. They never overlap, so the chosen hit
+    // with the greatest start before `h.end` is the only one that could
+    // overlap `h`.
+    let mut chosen: BTreeMap<usize, usize> = BTreeMap::new();
     let mut out = Vec::new();
-    let mut last_end = 0usize;
     for h in raw {
-        if h.start >= last_end {
+        let clear = match chosen.range(..h.end).next_back() {
+            Some((_, &end)) => end <= h.start,
+            None => true,
+        };
+        if clear {
+            chosen.insert(h.start, h.end);
             out.push(h);
-            last_end = h.end;
         }
     }
     out
@@ -629,9 +615,7 @@ fn scan_classes(b: &[u8], classes: &[Class]) -> Vec<Hit> {
             Class::UrlUserinfo => raw.extend(scan_url_userinfo(b)),
             Class::Bearer => raw.extend(scan_bearer(b, BEARER_MIN, BEARER_MAX)),
             Class::Jwt => raw.extend(scan_jwt(b, JWT_MIN, usize::MAX)),
-            Class::SecretAssign => {
-                raw.extend(scan_secret_assign(b, SECRET_VALUE_MIN, SECRET_VALUE_MAX))
-            }
+            Class::SecretAssign => raw.extend(scan_secret_assign(b, SECRET_VALUE_MIN, usize::MAX)),
         }
     }
     choose_hits(raw)
@@ -671,15 +655,22 @@ pub fn redact(b: &[u8]) -> Redacted {
             break;
         }
         passes += 1;
-        for h in hits.iter().rev() {
-            let label = format!("[redacted:{}]", h.class.name());
-            let label_bytes = label.as_bytes();
-            current.splice(h.start..h.end, label_bytes.iter().copied());
+        let mut in_order = hits;
+        in_order.sort_by_key(|h| h.start);
+        let mut next = Vec::with_capacity(current.len());
+        let mut at = 0;
+        for h in &in_order {
+            next.extend_from_slice(&current[at..h.start]);
+            next.extend_from_slice(format!("[redacted:{}]", h.class.name()).as_bytes());
+            at = h.end;
             *counts.entry(h.class).or_insert(0) += 1;
         }
-        // Clear the working copy of the previous pass's bytes. The caller still
-        // holds `b`; this crate only promises to clear its own buffers.
-        zeroize::Zeroize::zeroize(&mut b.to_vec());
+        next.extend_from_slice(&current[at..]);
+        // This pass's working copy still holds the secrets just replaced.
+        // Clear it before it is dropped. The caller still holds `b`; this
+        // crate only promises to clear its own buffers.
+        zeroize::Zeroize::zeroize(&mut current);
+        current = next;
     }
     Redacted {
         bytes: current,
@@ -696,11 +687,11 @@ pub fn leftovers(b: &[u8]) -> BTreeMap<Class, u32> {
     raw.extend(scan_provider_key(b, LEFT_PROVIDER_MIN, LEFT_PROVIDER_MAX));
     raw.extend(scan_url_userinfo(b));
     raw.extend(scan_bearer(b, LEFT_BEARER_MIN, LEFT_BEARER_MAX));
-    raw.extend(scan_jwt(b, LEFT_JWT_MIN, usize::MAX));
+    raw.extend(scan_jwt(b, LEFT_JWT_MIN, LEFT_JWT_MAX));
     raw.extend(scan_secret_assign(
         b,
         LEFT_SECRET_VALUE_MIN,
-        SECRET_VALUE_MAX,
+        LEFT_SECRET_VALUE_MAX,
     ));
     let mut counts: BTreeMap<Class, u32> = Class::ALL.iter().map(|&c| (c, 0)).collect();
     for h in choose_hits(raw) {
