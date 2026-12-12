@@ -43,8 +43,61 @@ HENCE_AGENT=engineer hence task complete subject-status-reference development/ep
 
 ## Notes
 
-Synthetic records only. Use the conflict keys the contract names; declare each opposing assertion and its conflict in the rule text rather than inferring an opposite from a predicate name.
+Synthetic records only. Use the conflict keys the contract names; declare each opposing assertion and its conflict in the rule text rather than inferring an opposite from a predicate name. Governed by the [decisions](../../../../docs/decisions.md) of 2026-12-11 (subject walks) and 2026-12-12 (constraint and adaptation, and outside tools' reports).
 
 ## Result
 
-Planned. Implementation verification has not run.
+Implemented on branch E34-T08 at commit 9c21f37 (with this Result at the tip). Added `tools/ref/subject.py` with the assertion shape and the contract's first-matching classifier; moved `tools/spike_subject_walk.py` onto it; added `tools/ref/tests/test_subject.py`; added `tools/make_subject_vectors.py` writing `spikes/vectors/subject-walk/statuses.json` and `revisions.json`; and added `crates/pneuma-rules/tests/subject.rs` to compare Rust fates with the vectors.
+
+Vector cases by status (21 total): strictly-established 2, defeasibly-warranted 8, refuted 2, unresolved 2, defeated 2, unknown 3, not-applicable 1, fixed-conflict error 1.
+
+Hand checks run:
+- `python3.13 -B tools/spike_subject_walk.py > /dev/null` passed.
+- `python3.13 -B tools/make_subject_vectors.py --check` passed.
+- `python3.13 -B tools/check_vectors.py --claims-only` passed.
+- `python3.13 -B -m unittest discover -s tools/ref/tests -t tools -v -k subject` passed (11 tests).
+- `python3.13 -B -m unittest discover -s tools/ref/tests -t tools` passed (428 tests).
+- `PATH="$HOME/.cargo/bin:$PATH" cargo test -p pneuma-rules --release` passed, including `subject.rs`.
+- `PATH="$HOME/.cargo/bin:$PATH" cargo run --locked -p pneuma-scan -- leak` reported no findings.
+
+`captured` is empty because no CI run has completed yet, so the record is not pinned.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:subject-status-reference"
+context = "epic-34"
+goal = "Classify subject assertions by the contract's first-matching order, write checked subject vectors, and match Rust fates."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-34-06"
+says = "Every status in the contract appears in at least one vector, each produced by the first matching condition, and an outranked, blocked or undecided head is never reported as unknown."
+artifacts = [{ path = "tools/ref/subject.py" }, { path = "spikes/vectors/subject-walk/statuses.json" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }, { path = "docs/design.md", section = "Subject walks" }]
+checks = [{ command = "python3.13 -B tools/spike_subject_walk.py > /dev/null", by = "local" }, { command = "python3.13 -B tools/make_subject_vectors.py --check", by = "local" }, { command = "python3.13 -B -m unittest discover -s tools/ref/tests -t tools", by = "local" }, { command = "python3.13 -B tools/check_vectors.py --claims-only", by = "local" }, { command = "python3.13 -B -m unittest ref.tests.test_manifest ref.tests.test_subject", by = "local" }]
+captured = []
+
+[[claim]]
+id = "restoration-keeps-earlier-trace"
+says = "A restoration case shows a defeated claim warranted again, with the earlier trace kept."
+artifacts = [{ path = "tools/make_subject_vectors.py" }, { path = "spikes/vectors/subject-walk/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "4. Portable evidence and revision" }, { path = "docs/contracts/subject-walk.md", section = "5. Conformance" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "vectors-and-reference-tests"
+says = "check_vectors.py and the reference-tests job pass, and fail when the spike's rules or expected statuses are changed by hand."
+artifacts = [{ path = "tools/vectors.toml" }, { path = "tools/spike_subject_walk.py" }, { path = "tools/ref/tests/test_subject.py" }, { path = "tools/ref/tests/test_manifest.py" }, { path = "spikes/subject-walk.toml" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "rust-matches-reference-fates"
+says = "The Rust engine gives the same fate as the reference for every candidate in the subject vectors."
+artifacts = [{ path = "crates/pneuma-rules/tests/subject.rs" }, { path = "spikes/vectors/subject-walk/statuses.json" }, { path = "spikes/vectors/subject-walk/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }]
+checks = []
+captured = []
+```

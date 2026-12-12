@@ -1,0 +1,813 @@
+{
+  "about": "docs/contracts/subject-walk.md section 3",
+  "contract": "subject-walk",
+  "version": "1",
+  "cases": [
+    {
+      "name": "S1-strict",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-strict/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "p",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "r1",
+                  "kind": "fixed",
+                  "head": [
+                    "p",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "strictly-established"
+      }
+    },
+    {
+      "name": "S2-warranted",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-warranted/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "p",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "S3-blocked",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-blocked/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"fixed\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "y",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "blocked",
+                  "blocked_by": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "fixed",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "refuted"
+      }
+    },
+    {
+      "name": "S4-outranked",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-outranked/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"ry\", lower = \"rx\" },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "y",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "refuted"
+      }
+    },
+    {
+      "name": "S5-unresolved",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-unresolved/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [],
+          "undecided": [
+            {
+              "conflict": "xy",
+              "key": [
+                "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+              ],
+              "heads": [
+                [
+                  "x",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "rules": [
+                "rx",
+                "ry"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rx"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "xy",
+                  "key": [
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "heads": [
+                    [
+                      "x",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "y",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "rules": [
+                    "rx",
+                    "ry"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "status": "unresolved"
+      }
+    },
+    {
+      "name": "S6-defeated",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-defeated/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rx\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "o1"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeated"
+      }
+    },
+    {
+      "name": "S7-unknown",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-unknown/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": []
+      },
+      "expect": {
+        "run": {
+          "held": [],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "unknown"
+      }
+    },
+    {
+      "name": "S8-fixed-over-default",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-fixed-over-default/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rm\", kind = \"default\", head = [\"m\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"m\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "m",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "p",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "m"
+              ],
+              "candidates": [
+                {
+                  "rule": "rm",
+                  "kind": "default",
+                  "head": [
+                    "m",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "m",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "rp",
+                  "kind": "fixed",
+                  "head": [
+                    "p",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "m",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "S9-not-applicable",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-warranted/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "p",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "not-applicable"
+      }
+    },
+    {
+      "name": "S10-inferred-only",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-inferred-only/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"m\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "m",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "x",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "m",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "unknown"
+      }
+    }
+  ]
+}

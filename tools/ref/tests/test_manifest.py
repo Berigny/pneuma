@@ -41,6 +41,7 @@ class Repository(unittest.TestCase):
             "profile": "tools/make_profile_vectors.py",
             "reason": "tools/make_reason_vectors.py",
             "state": "tools/make_state_vectors.py",
+            "subject-walk": "tools/make_subject_vectors.py",
         })
         self.assertEqual(manifest.unclaimed(ROOT, folders), [])
         self.assertEqual(manifest.generators(folders),
@@ -48,7 +49,7 @@ class Repository(unittest.TestCase):
                           "tools/make_grades_vectors.py", "tools/make_match_vectors.py", "tools/make_ontology_vectors.py",
                           "tools/make_place_vectors.py",
                           "tools/make_profile_vectors.py", "tools/make_reason_vectors.py",
-                          "tools/make_state_vectors.py"])
+                          "tools/make_state_vectors.py", "tools/make_subject_vectors.py"])
 
 
 class Job(unittest.TestCase):
