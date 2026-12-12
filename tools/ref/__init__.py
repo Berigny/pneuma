@@ -32,6 +32,8 @@ One module per contract joins these as each contract lands:
     state     the log folded as of a seq: each record's items, grades,
               history, standing, place and links, and the events due
               (docs/contracts/state.md)
+    subject   subject assertion shape and the status classifier
+              (docs/contracts/subject-walk.md)
 """
 
 from pathlib import Path

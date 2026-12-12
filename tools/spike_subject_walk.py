@@ -1,9 +1,9 @@
-"""Run the synthetic subject walk against the existing reference rule engine."""
+"""Run the synthetic subject walk against the reference classifier."""
 
 import json
 from pathlib import Path
 
-from ref import reason
+from ref import reason, subject
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,36 +18,34 @@ STALL = ("stall_observed", TURN)
 SNAPSHOTS = {"10": (RERUN, POLICY), "11": (RERUN, POLICY, STALL)}
 
 
+def assertion(predicate, provenance="checked", evidence=(), conflict=None):
+    return subject.Assertion(
+        subject=TURN,
+        predicate=predicate,
+        args=(TURN,),
+        context="subject-spike",
+        conflict=conflict,
+        evidence=evidence,
+        provenance=provenance,
+    )
+
+
 def evaluate(rule_set, proposal, seq):
     checked = SNAPSHOTS[seq]
     transition = proposal["goal"] == "transition"
     inferred = (("change_proposed", TURN),) if transition else ()
-    result = reason.run(rule_set, (*checked, *inferred))
+    run_ = subject.run(rule_set, (*checked, *inferred))
 
-    def fixed_support(atom):
-        if tuple(atom) in checked:
-            return True
-        proof = reason.why(result, atom)
-        return bool(proof) and any(
-            rule["kind"] == "fixed" and all(fixed_support(premise) for premise in rule["body"])
-            for rule in proof.get("by", ())
-        )
-
-    def claim(predicate, rule):
-        atom = (predicate, TURN)
-        support = reason.why(result, atom)
-        if support:
-            status = "strictly-established" if fixed_support(atom) else "defeasibly-warranted"
+    def claim(predicate, rule_id, provenance="checked", evidence=(), conflict=None):
+        assertion_ = assertion(predicate, provenance, evidence, conflict)
+        status = subject.classify(run_, assertion_, rule_id=rule_id)
+        support = reason.why(run_, assertion_.atom())
+        if support is not None:
             return {"status": status, "why": support}
-        refusal = reason.why_not(result, rule, atom)
-        status = (
-            "defeated"
-            if any(candidate["fate"] == "overturned" for candidate in refusal.get("candidates", ()))
-            else "unknown"
-        )
+        refusal = reason.why_not(run_, rule_id, assertion_.atom())
         return {"status": status, "why_not": refusal}
 
-    claims = {"3": claim("rerun_completed", "record-checked-rerun")}
+    claims = {"3": claim("rerun_completed", "record-checked-rerun", evidence=(RERUN,))}
     passes = [
         {"from": "0", "to": "1", "O": {"current_timeout_seconds": "30"},
          "X": {"outcome": "no-applicable-adaptation"}},
@@ -56,8 +54,8 @@ def evaluate(rule_set, proposal, seq):
     ]
     if transition:
         claims.update({
-            "5": claim("recommend_override", "allow-scoped-override"),
-            "6": claim("report_recommendation", "report-result"),
+            "5": claim("recommend_override", "allow-scoped-override", evidence=(RERUN, POLICY)),
+            "6": claim("report_recommendation", "report-result", evidence=(RERUN, POLICY)),
             "7": {"status": "unknown", "missing": "observed adoption and normal operation"},
         })
         passes.extend([
@@ -73,7 +71,7 @@ def evaluate(rule_set, proposal, seq):
         "steps": S1 + S2 if transition else S1,
         "passes": passes,
         "claims": claims,
-        "derivation": result.to_json(),
+        "derivation": run_.to_json(),
     }
 
 
