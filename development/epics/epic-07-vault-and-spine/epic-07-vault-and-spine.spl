@@ -216,3 +216,7 @@
 (claims agent:reviewer
   :at "2026-12-12T06:55:05Z"
   (given epic-06-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-12T15:40:56Z"
+  (given completed-secret-screen))

@@ -42,7 +42,7 @@ Design 11 notes that the screen can miss a secret in an unfamiliar format ([desi
 
 ## Result
 
-Done on 2026-12-13; see the record for the commit and CI run it closed on.
+Done on 2026-12-13. Merged in `07f1352` from pull request #1; CI run 48991871242 passed 10 of 10 jobs there, and the record is pinned at that commit.
 
 1. **First build.** An engineer agent built the contract, reference, vectors and crate on branch `E07-T04` (`6b8d4fb` to `cdb22c1`), merged into main in `8da79ee` without a pull request. CI failed there: the crate was not formatted and failed clippy, and the manifest test lacked the screen folder. `31e7adc` fixed those.
 2. **Review findings, all fixed.**
@@ -52,7 +52,7 @@ Done on 2026-12-13; see the record for the commit and CI run it closed on.
    - `scan` capped `secret-assign` values at 2048 bytes in both, and Python capped JWTs at 2048, though the contract sets no maximum (S48, S49). Rust took empty JWT parts as hits (S43, S44). Rust's `leftovers` had no JWT cap; it now has the contract's 2048.
    - S13 to S15 passed only because their values were too short to hit; they now hold placeholders long enough to hit otherwise, and the generator asserts that. The contract says where each placeholder can stand, and that the first colon splits a URL's userinfo (S52).
    - Dead code removed: `provider-key`'s placeholder check, which nothing can reach.
-3. **Mutants.** The first build excluded about 40 mutants, several of them test gaps. They are replaced by exclusions that hold, and the contract's "cargo-mutants" section records both runs: none missed and no timeouts with the exclusions. That run is local, so it supports nothing by itself; the pull request's `mutants` workflow ran over the changed lines and the hand list (named in the closing commit).
+3. **Mutants.** The first build excluded about 40 mutants, several of them test gaps. They are replaced by exclusions that hold, and the contract's "cargo-mutants" section records both runs: none missed and no timeouts with the exclusions. That run is local, so it supports nothing by itself. On [pull request #1](https://github.com/Berigny/pneuma/pull/1), the `mutants` workflow's run 48988262609 tested the 79 mutants in the changed lines, 70 caught and 9 unviable, none missed, and killed all 204 hand mutants. The checker captures only `ci.yml` jobs, so that run is cited here, not in the record.
 4. Question 14's default is recorded in `docs/decisions.md`, from the first build.
 
 The engineer's verification steps are those above; their hand checks are not repeated in the record.
@@ -66,33 +66,34 @@ trace = "ticket-walk/0"
 subject = "task:secret-screen"
 context = "epic-07"
 goal = "Screen every sealed stream for the six secret classes, keeping hashes and citations and leaving zero leftovers."
+commit = "07f13521469defa47a3805ef3db4f7287d29b146"
 path = ["0", "O", "X", "1", "2", "O", "X", "3", "4", "O", "X", "5", "6", "O", "X", "7"]
 
 [[claim]]
 id = "rule-07-05-classes"
 says = "The six classes' vectors and properties pass."
-artifacts = [{ path = "docs/contracts/screen.md", section = "1. The six classes" }, { path = "tools/ref/screen.py" }, { path = "tools/make_screen_vectors.py" }, { path = "spikes/vectors/screen/cases.json" }, { path = "crates/pneuma-screen/src/lib.rs" }, { path = "crates/pneuma-screen/tests/vectors.rs" }, { path = "crates/pneuma-screen/tests/props.rs" }]
+artifacts = [{ path = "docs/contracts/screen.md", section = "1. The six classes", sha256 = "1a54c45b382d34296802cf1bcc23bac175d67b868a86d2f0478c961290a27e1c" }, { path = "tools/ref/screen.py", sha256 = "31a614538c59f1c6cdf8a033983cfbc7dfa05daaf80a5d8225a6edb7363f2214" }, { path = "tools/make_screen_vectors.py", sha256 = "62249b584d1d1d8a9a4fa59991894ba5bb30ff55a5ff603f288e4c2439c7b00c" }, { path = "spikes/vectors/screen/cases.json", sha256 = "acc0b7803de042fa1628ee0f0de1c5761f3684f99014a859acffda9c7aa2b2fb" }, { path = "crates/pneuma-screen/src/lib.rs", sha256 = "396067b51dc2c76c9af4c32c2406166c5fa4317383600b4e8d553d429a8c0d5a" }, { path = "crates/pneuma-screen/tests/vectors.rs", sha256 = "cb9af22ed9ae787b1d6c85846e9bc4b700364fc9fd71797ad9ea86a761feafdf" }, { path = "crates/pneuma-screen/tests/props.rs", sha256 = "d8f0505c0b85510031742f13bf447f29c418512cdf87d010cb1106a8f602fbfc" }]
 checks = []
-captured = []
+captured = [{ run = "48991871242", job = "vectors" }, { run = "48991871242", job = "rust" }]
 
 [[claim]]
 id = "rule-07-05-hashes"
 says = "A 40-hex commit hash, a 64-hex SHA-256 and a record://sha256 citation are kept with zero leftovers."
-artifacts = [{ path = "docs/contracts/screen.md", section = "2. Placeholders, hashes and citations" }, { path = "spikes/vectors/screen/cases.json" }, { path = "crates/pneuma-screen/tests/vectors.rs" }]
+artifacts = [{ path = "docs/contracts/screen.md", section = "2. Placeholders, hashes and citations", sha256 = "f87ac9c895161cdb6ac22199e57f46443b3e5080778c64e363f59995bb3c9b6d" }, { path = "spikes/vectors/screen/cases.json", sha256 = "acc0b7803de042fa1628ee0f0de1c5761f3684f99014a859acffda9c7aa2b2fb" }, { path = "crates/pneuma-screen/tests/vectors.rs", sha256 = "cb9af22ed9ae787b1d6c85846e9bc4b700364fc9fd71797ad9ea86a761feafdf" }]
 checks = []
-captured = []
+captured = [{ run = "48991871242", job = "vectors" }, { run = "48991871242", job = "rust" }]
 
 [[claim]]
 id = "rule-07-05-no-secrets"
 says = "Nothing secret is kept, with zero leftovers."
-artifacts = [{ path = "docs/design.md", section = "Writing" }, { path = "docs/design.md", section = "11. Risks" }, { path = "docs/contracts/screen.md", section = "3. Redaction, leftovers and canary" }, { path = "crates/pneuma-screen/src/lib.rs" }, { path = "crates/pneuma-screen/tests/props.rs" }]
+artifacts = [{ path = "docs/design.md", section = "Writing", sha256 = "21744afc4db7dbad89b234ccc78ce718616352052ef111a10c54964a4927958e" }, { path = "docs/design.md", section = "11. Risks", sha256 = "36e04d6004dd34585df2ca998ec5859194ede572c126ca35fd85bd7250fb42b5" }, { path = "docs/contracts/screen.md", section = "3. Redaction, leftovers and canary", sha256 = "ee82fd4c9be0546326cd8c557a77c5fccee94e92dda807aaf4e89235b5316677" }, { path = "crates/pneuma-screen/src/lib.rs", sha256 = "396067b51dc2c76c9af4c32c2406166c5fa4317383600b4e8d553d429a8c0d5a" }, { path = "crates/pneuma-screen/tests/props.rs", sha256 = "d8f0505c0b85510031742f13bf447f29c418512cdf87d010cb1106a8f602fbfc" }]
 checks = []
-captured = []
+captured = [{ run = "48991871242", job = "rust" }]
 
 [[claim]]
 id = "rule-07-01-close"
 says = "Zero unexplained mutants, CI is green, and question 14's default is recorded in docs/decisions.md."
-artifacts = [{ path = "docs/contracts/screen.md", section = "Mutants" }, { path = "docs/contracts/screen.md", section = "Readings" }, { path = "docs/decisions.md" }]
+artifacts = [{ path = "docs/contracts/screen.md", section = "Mutants", sha256 = "e51681d11d2f0c87356feea9df8c4fbe0e3577f95afcfbff4a01b753c762f5c3" }, { path = "docs/contracts/screen.md", section = "Readings", sha256 = "acd5f2543f8d17fc0163ab8ed3ed4ed204f4731be0948c68de002288fb1614f9" }, { path = "docs/decisions.md", sha256 = "c8176e0c23222d32888ad600d39f5f7f689488d2bd59e62b56f1b8ea686cc49d" }]
 checks = []
-captured = []
+captured = [{ run = "48991871242", job = "rust" }, { run = "48991871242", job = "vectors" }]
 ```

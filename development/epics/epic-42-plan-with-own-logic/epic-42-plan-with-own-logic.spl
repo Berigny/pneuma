@@ -439,3 +439,7 @@
 (claims agent:engineer
   :at "2026-12-12T06:33:23Z"
   (given completed-ticket-grades))
+
+(claims agent:engineer
+  :at "2026-12-12T15:40:56Z"
+  (given completed-stated-overturns))

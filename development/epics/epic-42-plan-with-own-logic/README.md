@@ -52,6 +52,6 @@ The project should be planned with the logic it ships. The epics are planned in 
 | [E42-T08 · Baseline built code from past CI runs](tickets/E42-T08-baseline-built-code.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) and [E42-T07](tickets/E42-T07-commit-section-pins.md) | Done |
 | [E42-T06 · Record every completed ticket](tickets/E42-T06-backfill-records.md) | engineer | [E42-T08](tickets/E42-T08-baseline-built-code.md) | Planned |
 | [E42-T10 · Cite a test, not only a job](tickets/E42-T10-ci-test-reports.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) and [E42-T04](tickets/E42-T04-rust-and-ci.md) | Planned |
-| [E42-T11 · Say what would change each claim](tickets/E42-T11-stated-overturns.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Planned |
+| [E42-T11 · Say what would change each claim](tickets/E42-T11-stated-overturns.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Done |
 | [E42-T12 · Grade each ticket toward the full score](tickets/E42-T12-ticket-grades.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Done |
 | [E42-T99 · Finalise and hand off](tickets/E42-T99-finalise.md) | reviewer | E42-T03 to E42-T12 | Outline |
