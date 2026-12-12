@@ -1,0 +1,497 @@
+//! Key custody, the key stores and the durability seam (contract sections 5
+//! and 6): at most two generations, the previous key opening its file until
+//! a change ends, a fault at each step, keys outside backup paths, and
+//! short keys refused.
+
+// Helpers outside #[test] functions unwrap as the tests do.
+#![allow(clippy::unwrap_used)]
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use common::*;
+use pneuma_vault::{
+    aead, create_keys, open_keys, resume, rotate, BlobId, FaultPoint, FileKeyStore, Key, KeyFile,
+    KeyStore, MemKeyStore, NoFaults, SeededEntropy, Step, SyncDurable, VaultError, KEYS, KEYS_NEXT,
+};
+use tempfile::TempDir;
+
+const RECOVERY: [u8; 32] = [7; 32];
+
+/// Stops a change after one step, as a crash would.
+struct StopAt(Step);
+
+impl FaultPoint for StopAt {
+    fn at(&mut self, step: Step) -> Result<(), VaultError> {
+        if step == self.0 {
+            return Err(VaultError::Io(std::io::ErrorKind::Interrupted));
+        }
+        Ok(())
+    }
+}
+
+/// A memory store, and a file store in a folder beside the vault's.
+fn stores(root: &Path, vault: &Path) -> Vec<Box<dyn KeyStore>> {
+    vec![
+        Box::new(MemKeyStore::new()),
+        Box::new(FileKeyStore::open(&root.join("kek"), &[vault], SyncDurable).unwrap()),
+    ]
+}
+
+/// A vault folder and its root, with `keys` at generation 1.
+fn vault(store: &mut dyn KeyStore) -> (TempDir, std::path::PathBuf, SeededEntropy) {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("vault");
+    std::fs::create_dir(&dir).unwrap();
+    let mut e = SeededEntropy::new(b"custody");
+    create_keys(&dir, store, &mut e, &SyncDurable, RECOVERY).unwrap();
+    (root, dir, e)
+}
+
+fn blob(n: u8) -> BlobId {
+    BlobId::from_bytes([n; 16])
+}
+
+/// Adds a data key, as a change's edit may.
+fn add_one(data: &mut BTreeMap<BlobId, Key>) {
+    data.insert(blob(1), Key::new(&[1; 32]).unwrap());
+}
+
+fn key_files(dir: &Path) -> Vec<&'static str> {
+    [KEYS, KEYS_NEXT]
+        .into_iter()
+        .filter(|n| dir.join(n).exists())
+        .collect()
+}
+
+/// Every store, every step: a change stopped there.
+fn each_stopped_change(mut check: impl FnMut(Step, &Path, &mut dyn KeyStore, &mut SeededEntropy)) {
+    for step in Step::ALL {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("vault");
+        std::fs::create_dir(&dir).unwrap();
+        for mut store in stores(root.path(), &dir) {
+            let _ = std::fs::remove_file(dir.join(KEYS));
+            let _ = std::fs::remove_file(dir.join(KEYS_NEXT));
+            let mut e = SeededEntropy::new(b"custody");
+            create_keys(&dir, store.as_mut(), &mut e, &SyncDurable, RECOVERY).unwrap();
+            let got = rotate(
+                &dir,
+                store.as_mut(),
+                &mut e,
+                &SyncDurable,
+                &mut StopAt(step),
+                add_one,
+            );
+            assert_eq!(
+                got.map(|_| ()),
+                Err(VaultError::Io(std::io::ErrorKind::Interrupted))
+            );
+            check(step, &dir, store.as_mut(), &mut e);
+        }
+    }
+}
+
+#[test]
+fn at_most_two_generations_at_every_step() {
+    each_stopped_change(|step, dir, store, _| {
+        let (gens, files): (Vec<u64>, Vec<&str>) = match step {
+            Step::NextWritten => (vec![1], vec![KEYS, KEYS_NEXT]),
+            Step::KekPut => (vec![1, 2], vec![KEYS, KEYS_NEXT]),
+            Step::OldDeleted => (vec![2], vec![KEYS, KEYS_NEXT]),
+            Step::Renamed => (vec![2], vec![KEYS]),
+        };
+        assert_eq!(store.generations().unwrap(), gens, "{step:?}");
+        assert_eq!(key_files(dir), files, "{step:?}");
+        if gens.len() == 2 {
+            let third = store.put(3, Key::new(&[3; 32]).unwrap());
+            assert_eq!(third, Err(VaultError::ThirdGeneration), "{step:?}");
+        }
+        resume(dir, store, &SyncDurable).unwrap();
+        let after = store.generations().unwrap();
+        assert_eq!(after.len(), 1, "{step:?}");
+        let left = if step == Step::NextWritten {
+            vec![KEYS, KEYS_NEXT]
+        } else {
+            vec![KEYS]
+        };
+        assert_eq!(key_files(dir), left, "{step:?}");
+    });
+}
+
+#[test]
+fn the_previous_key_opens_its_file_until_the_change_ends() {
+    each_stopped_change(|step, dir, store, _| {
+        let old = store.get(1).unwrap();
+        let file = std::fs::read(dir.join(KEYS)).unwrap();
+        match step {
+            Step::NextWritten | Step::KekPut => {
+                let kf = KeyFile::open(&file, 1, &old.expect("generation 1's key")).unwrap();
+                assert_eq!(kf.generation, 1, "{step:?}");
+                assert!(kf.data.is_empty(), "{step:?}");
+            }
+            Step::OldDeleted | Step::Renamed => assert!(old.is_none(), "{step:?}"),
+        }
+    });
+}
+
+#[test]
+fn a_fault_at_each_step_leaves_keys_that_open() {
+    each_stopped_change(|step, dir, store, e| {
+        let kf = open_keys(dir, store).unwrap();
+        let want = if step == Step::NextWritten { 1 } else { 2 };
+        assert_eq!(kf.generation, want, "{step:?}");
+        assert_eq!(kf.data.contains_key(&blob(1)), want == 2, "{step:?}");
+        resume(dir, store, &SyncDurable).unwrap();
+        assert_eq!(open_keys(dir, store).unwrap().generation, want, "{step:?}");
+        let next = rotate(dir, store, e, &SyncDurable, &mut NoFaults, |_| {}).unwrap();
+        assert_eq!(next.generation, want + 1, "{step:?}");
+        assert_eq!(store.generations().unwrap(), vec![want + 1], "{step:?}");
+        assert_eq!(key_files(dir), vec![KEYS], "{step:?}");
+        let opened = open_keys(dir, store).unwrap();
+        assert_eq!(opened.generation, want + 1, "{step:?}");
+        assert_eq!(opened.witness.as_bytes(), kf.witness.as_bytes(), "{step:?}");
+        assert_ne!(
+            opened.snapshot.as_bytes(),
+            kf.snapshot.as_bytes(),
+            "{step:?}"
+        );
+    });
+}
+
+#[test]
+fn a_rotation_keeps_keys_and_changes_the_snapshot_key() {
+    let mut store = MemKeyStore::new();
+    let (_root, dir, mut e) = vault(&mut store);
+    let first = open_keys(&dir, &store).unwrap();
+    let second = rotate(
+        &dir,
+        &mut store,
+        &mut e,
+        &SyncDurable,
+        &mut NoFaults,
+        add_one,
+    )
+    .unwrap();
+    for (a, b) in [
+        (&first.witness, &second.witness),
+        (&first.id, &second.id),
+        (&first.term, &second.term),
+    ] {
+        assert_eq!(a.as_bytes(), b.as_bytes());
+    }
+    assert_eq!(second.recovery, RECOVERY);
+    let third = rotate(&dir, &mut store, &mut e, &SyncDurable, &mut NoFaults, |d| {
+        d.remove(&blob(1));
+    })
+    .unwrap();
+    assert_eq!(third.generation, 3);
+    assert!(third.data.is_empty());
+    let read = open_keys(&dir, &store).unwrap();
+    assert_eq!(read.generation, 3);
+    assert_eq!(read.snapshot.as_bytes(), third.snapshot.as_bytes());
+}
+
+#[test]
+fn no_key_under_a_backup_path() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("vault");
+    std::fs::create_dir(&dir).unwrap();
+    for inside in [dir.join("kek"), dir.clone(), dir.join("a/b")] {
+        let got = FileKeyStore::open(&inside, &[dir.as_path()], SyncDurable).map(|_| ());
+        assert_eq!(got, Err(VaultError::UnderBackup), "{inside:?}");
+    }
+    #[cfg(unix)]
+    {
+        let link = root.path().join("link");
+        std::os::unix::fs::symlink(&dir, &link).unwrap();
+        let got = FileKeyStore::open(&link.join("kek"), &[dir.as_path()], SyncDurable).map(|_| ());
+        assert_eq!(got, Err(VaultError::UnderBackup));
+        let got = FileKeyStore::open(&dir.join("kek2"), &[link.as_path()], SyncDurable).map(|_| ());
+        assert_eq!(got, Err(VaultError::UnderBackup));
+    }
+    let other = root.path().join("other");
+    std::fs::create_dir(&other).unwrap();
+    let got = FileKeyStore::open(
+        &dir.join("kek3"),
+        &[other.as_path(), dir.as_path()],
+        SyncDurable,
+    );
+    assert_eq!(
+        got.map(|_| ()),
+        Err(VaultError::UnderBackup),
+        "the second backup path counts"
+    );
+
+    let mut store =
+        FileKeyStore::open(&root.path().join("kek"), &[dir.as_path()], SyncDurable).unwrap();
+    let mut e = SeededEntropy::new(b"backup");
+    let mut secrets: Vec<[u8; 32]> = Vec::new();
+    let remember = |kf: &KeyFile, store: &dyn KeyStore, secrets: &mut Vec<[u8; 32]>| {
+        secrets.push(*store.current().unwrap().1.as_bytes());
+        for k in [&kf.witness, &kf.id, &kf.term, &kf.snapshot]
+            .into_iter()
+            .chain(kf.data.values())
+        {
+            secrets.push(*k.as_bytes());
+        }
+    };
+    let kf = create_keys(&dir, &mut store, &mut e, &SyncDurable, RECOVERY).unwrap();
+    remember(&kf, &store, &mut secrets);
+    for _ in 0..2 {
+        let kf = rotate(
+            &dir,
+            &mut store,
+            &mut e,
+            &SyncDurable,
+            &mut NoFaults,
+            add_one,
+        )
+        .unwrap();
+        remember(&kf, &store, &mut secrets);
+    }
+    let files = files_under(&dir);
+    assert_eq!(files.len(), 1, "only the key file lies in the vault folder");
+    for (path, b) in &files {
+        for s in &secrets {
+            assert!(!contains(b, s), "{path:?} holds a key");
+        }
+    }
+    let held = files_under(&root.path().join("kek"));
+    assert_eq!(held.len(), 1, "one KEK file once the changes end");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for (path, _) in &held {
+            let mode = std::fs::metadata(path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "{path:?}");
+        }
+    }
+}
+
+#[test]
+fn short_keys_are_refused() {
+    for n in [0usize, 16, 31] {
+        assert_eq!(
+            Key::new(&vec![1; n]).map(|_| ()),
+            Err(VaultError::ShortKey),
+            "{n}"
+        );
+    }
+    assert_eq!(Key::new(&[1; 33]).map(|_| ()), Err(VaultError::LongKey));
+    assert_eq!(Key::new(&[1; 32]).unwrap().as_bytes(), &[1; 32]);
+
+    // A file store's KEK of 31 bytes.
+    let root = tempfile::tempdir().unwrap();
+    let store = FileKeyStore::open(root.path(), &[], SyncDurable).unwrap();
+    std::fs::write(root.path().join("kek-1"), [9u8; 31]).unwrap();
+    assert_eq!(store.get(1).map(|_| ()), Err(VaultError::ShortKey));
+    assert_eq!(store.current().map(|_| ()), Err(VaultError::ShortKey));
+    // A key file cannot hold a short key: each wrap is 72 bytes, so its
+    // key is 32 bytes whenever its tag matches.
+}
+
+#[test]
+fn a_key_file_built_by_hand_to_the_layout_opens() {
+    // Section 4.1's layout, written out here rather than by the crate.
+    let kek = Key::new(&[2; 32]).unwrap();
+    let mut head = b"pneuma-keys/0\0".to_vec();
+    head.extend(1u64.to_be_bytes());
+    let mut body = vec![0u8; 32];
+    for role in ["witness", "id", "term", "snapshot"] {
+        let mut aad = head.clone();
+        aad.extend(role.as_bytes());
+        aad.push(0);
+        let nonce = [5; 24];
+        body.extend(nonce);
+        body.extend(aead::seal(&kek, &nonce, &aad, &[4; 32]).unwrap());
+    }
+    body.extend(0u32.to_be_bytes());
+    let mut file = head.clone();
+    file.extend([6; 24]);
+    file.extend(aead::seal(&kek, &[6; 24], &head, &body).unwrap());
+    let kf = KeyFile::open(&file, 1, &kek).unwrap();
+    assert_eq!(kf.witness.as_bytes(), &[4; 32]);
+}
+
+#[test]
+fn each_store_keeps_the_custody_rules() {
+    let root = tempfile::tempdir().unwrap();
+    let vault = root.path().join("vault");
+    std::fs::create_dir(&vault).unwrap();
+    for mut store in stores(root.path(), &vault) {
+        let k = |b: u8| Key::new(&[b; 32]).unwrap();
+        assert_eq!(store.current().map(|_| ()), Err(VaultError::NoGeneration));
+        assert!(store.get(1).unwrap().is_none());
+        store.put(1, k(1)).unwrap();
+        assert_eq!(store.put(1, k(1)), Err(VaultError::StaleGeneration));
+        assert_eq!(store.put(0, k(1)), Err(VaultError::StaleGeneration));
+        assert_eq!(store.delete(1), Err(VaultError::DeleteNewest));
+        store.put(3, k(3)).unwrap();
+        assert_eq!(store.generations().unwrap(), vec![1, 3]);
+        assert_eq!(store.put(4, k(4)), Err(VaultError::ThirdGeneration));
+        assert_eq!(store.put(2, k(2)), Err(VaultError::StaleGeneration));
+        assert_eq!(store.delete(3), Err(VaultError::DeleteNewest));
+        let (g, key) = store.current().unwrap();
+        assert_eq!((g, *key.as_bytes()), (3, [3; 32]));
+        assert_eq!(store.get(1).unwrap().unwrap().as_bytes(), &[1; 32]);
+        store.delete(2).unwrap();
+        store.delete(1).unwrap();
+        store.delete(1).unwrap();
+        assert_eq!(store.generations().unwrap(), vec![3]);
+        store.put(4, k(4)).unwrap();
+        assert_eq!(store.generations().unwrap(), vec![3, 4]);
+    }
+}
+
+#[test]
+fn a_file_store_reads_only_its_own_names() {
+    let root = tempfile::tempdir().unwrap();
+    let mut store = FileKeyStore::open(root.path(), &[], SyncDurable).unwrap();
+    store.put(12, Key::new(&[1; 32]).unwrap()).unwrap();
+    for name in [
+        "kek-012",
+        "kek-+13",
+        "kek-x",
+        "kek-",
+        ".kek-14.tmp",
+        "other",
+        "kek-99999999999999999999",
+    ] {
+        std::fs::write(root.path().join(name), [1u8; 32]).unwrap();
+    }
+    let reopened = FileKeyStore::open(root.path(), &[], SyncDurable).unwrap();
+    assert_eq!(reopened.generations().unwrap(), vec![12]);
+    assert_eq!(reopened.current().unwrap().0, 12);
+    std::fs::write(root.path().join("kek-0"), [1u8; 32]).unwrap();
+    assert_eq!(reopened.generations().unwrap(), vec![0, 12]);
+    std::fs::remove_file(root.path().join("kek-0")).unwrap();
+    store.delete(0).unwrap();
+    // A delete that the system refuses is an error.
+    #[cfg(unix)]
+    {
+        std::fs::create_dir(root.path().join("kek-5")).unwrap();
+        std::fs::write(root.path().join("kek-5/x"), b"x").unwrap();
+        assert!(matches!(store.delete(5), Err(VaultError::Io(_))));
+        assert!(matches!(store.get(5), Err(VaultError::Io(_))));
+    }
+}
+
+#[test]
+fn every_write_syncs_its_file_then_its_folder() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("vault");
+    std::fs::create_dir(&dir).unwrap();
+    let rec = Recording::default();
+    let mut store = MemKeyStore::new();
+    let mut e = SeededEntropy::new(b"sync");
+    create_keys(&dir, &mut store, &mut e, &rec, RECOVERY).unwrap();
+    assert_eq!(rec.paths(), vec![dir.join(".keys.tmp"), dir.clone()]);
+    rotate(&dir, &mut store, &mut e, &rec, &mut NoFaults, |_| {}).unwrap();
+    assert_eq!(
+        rec.paths()[2..],
+        [dir.join(".keys.next.tmp"), dir.clone(), dir.clone()]
+    );
+
+    let kek_dir = root.path().join("kek");
+    let rec = Recording::default();
+    let mut files = FileKeyStore::open(&kek_dir, &[dir.as_path()], rec.clone()).unwrap();
+    files.put(1, Key::new(&[1; 32]).unwrap()).unwrap();
+    let kek_dir = std::fs::canonicalize(&kek_dir).unwrap();
+    assert_eq!(
+        rec.paths(),
+        vec![kek_dir.join(".kek-1.tmp"), kek_dir.clone()]
+    );
+    assert_eq!(std::fs::read(kek_dir.join("kek-1")).unwrap(), [1; 32]);
+    assert!(!kek_dir.join(".kek-1.tmp").exists());
+}
+
+#[test]
+fn create_keys_refuses_where_keys_exist() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let mut e = SeededEntropy::new(b"exists");
+    let mut held = MemKeyStore::new();
+    held.put(1, Key::new(&[1; 32]).unwrap()).unwrap();
+    let got = create_keys(dir, &mut held, &mut e, &SyncDurable, RECOVERY).map(|_| ());
+    assert_eq!(got, Err(VaultError::Exists));
+    for name in [KEYS, KEYS_NEXT] {
+        std::fs::write(dir.join(name), b"x").unwrap();
+        let got =
+            create_keys(dir, &mut MemKeyStore::new(), &mut e, &SyncDurable, RECOVERY).map(|_| ());
+        assert_eq!(got, Err(VaultError::Exists), "{name}");
+        std::fs::remove_file(dir.join(name)).unwrap();
+    }
+    create_keys(dir, &mut MemKeyStore::new(), &mut e, &SyncDurable, RECOVERY).unwrap();
+}
+
+#[test]
+fn open_keys_names_what_is_missing() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let mut store = MemKeyStore::new();
+    assert_eq!(
+        open_keys(dir, &store).map(|_| ()),
+        Err(VaultError::NoGeneration)
+    );
+    store.put(1, Key::new(&[1; 32]).unwrap()).unwrap();
+    assert_eq!(open_keys(dir, &store).map(|_| ()), Err(VaultError::Missing));
+
+    let mut other = MemKeyStore::new();
+    let mut e = SeededEntropy::new(b"missing");
+    create_keys(dir, &mut other, &mut e, &SyncDurable, RECOVERY).unwrap();
+    store.put(2, Key::new(&[2; 32]).unwrap()).unwrap();
+    assert_eq!(
+        open_keys(dir, &store).map(|_| ()),
+        Err(VaultError::WrongGeneration)
+    );
+    std::fs::rename(dir.join(KEYS), dir.join(KEYS_NEXT)).unwrap();
+    assert_eq!(
+        open_keys(dir, &store).map(|_| ()),
+        Err(VaultError::WrongGeneration)
+    );
+    // Generation 1's key file, under a store whose newest is 1 but whose key is another.
+    let mut wrong = MemKeyStore::new();
+    wrong.put(1, Key::new(&[1; 32]).unwrap()).unwrap();
+    assert_eq!(
+        open_keys(dir, &wrong).map(|_| ()),
+        Err(VaultError::OpenFailed)
+    );
+    // A key file that cannot be read is an error, not a missing file.
+    std::fs::remove_file(dir.join(KEYS_NEXT)).unwrap();
+    std::fs::create_dir(dir.join(KEYS)).unwrap();
+    assert!(matches!(open_keys(dir, &wrong), Err(VaultError::Io(_))));
+    // A key file of another format is refused, wherever it lies.
+    std::fs::remove_dir(dir.join(KEYS)).unwrap();
+    std::fs::write(dir.join(KEYS_NEXT), b"not a key file").unwrap();
+    assert_eq!(
+        open_keys(dir, &wrong).map(|_| ()),
+        Err(VaultError::BadFormat)
+    );
+}
+
+#[test]
+fn the_last_generation_has_no_next() {
+    let mut e = SeededEntropy::new(b"overflow");
+    let mut kf = KeyFile::create(&mut e, RECOVERY).unwrap();
+    kf.generation = u64::MAX - 1;
+    assert_eq!(kf.next(&mut e).unwrap().generation, u64::MAX);
+    kf.generation = u64::MAX;
+    assert_eq!(
+        kf.next(&mut e).map(|_| ()),
+        Err(VaultError::GenerationOverflow)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_sync_the_system_refuses_is_an_error() {
+    use pneuma_vault::Durable;
+    // No file system flushes a pipe: the system refuses, and the seam says so.
+    let (_read, write) = std::io::pipe().unwrap();
+    let pipe = std::fs::File::from(std::os::fd::OwnedFd::from(write));
+    assert!(pneuma_vault::sync_durable(&pipe).is_err());
+    assert!(SyncDurable.sync(&pipe, Path::new("pipe")).is_err());
+}
