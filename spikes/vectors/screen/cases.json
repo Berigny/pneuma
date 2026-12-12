@@ -1,0 +1,364 @@
+{
+  "about": "docs/contracts/screen.md section 1-3",
+  "contract": "screen",
+  "version": "1",
+  "cases": [
+    {
+      "name": "S1-private-key-hit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a4d4949452e2e2e0a2d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d0a"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "private-key",
+            "start": "0",
+            "end": "70"
+          }
+        ],
+        "without": {
+          "private-key": "0",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S2-private-key-mismatch",
+      "input": {
+        "bytes": {
+          "utf8_hex": "2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a4d4949452e2e2e0a2d2d2d2d2d454e44204f50454e5353482050524956415445204b45592d2d2d2d2d0a"
+        }
+      },
+      "expect": {
+        "hits": [],
+        "leftovers": {
+          "private-key": "1"
+        }
+      }
+    },
+    {
+      "name": "S3-provider-key-hit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "736b2d416231436432456633476834496a354b6c364d6e374f7038517239537430557631577832597a33"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "provider-key",
+            "start": "0",
+            "end": "42"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "0",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S4-provider-key-short",
+      "input": {
+        "bytes": {
+          "utf8_hex": "736b2d3132333435363738393031323334353637"
+        }
+      },
+      "expect": {
+        "hits": [],
+        "leftovers": {
+          "provider-key": "1"
+        }
+      }
+    },
+    {
+      "name": "S5-url-userinfo-hit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "68747470733a2f2f616c6963653a53656372657456616c7565313233406578616d706c652e636f6d2f70617468"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "url-userinfo",
+            "start": "0",
+            "end": "29"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "0",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S6-url-userinfo-no-password",
+      "input": {
+        "bytes": {
+          "utf8_hex": "68747470733a2f2f616c696365406578616d706c652e636f6d2f70617468",
+          "note": "no password in userinfo"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S7-bearer-hit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "417574686f72697a6174696f6e3a204265617265722064326868644756325a58493d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "bearer",
+            "start": "0",
+            "end": "34"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "0",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S8-bearer-short",
+      "input": {
+        "bytes": {
+          "utf8_hex": "417574686f72697a6174696f6e3a204265617265722078",
+          "note": "value too short"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S9-jwt-hit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "65794a68624763694f694a756232356c496e302e65794a7a645749694f6949784d6a4d6966512e63326c6e626d463064584a6c"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "jwt",
+            "start": "0",
+            "end": "51"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "0",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S10-jwt-miss",
+      "input": {
+        "bytes": {
+          "utf8_hex": "6162632e6465662e676869",
+          "note": "first part does not start eyJ"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S11-secret-assign-hit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "70617373776f72643d53656372657456616c7565313233"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "0",
+            "end": "23"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S12-secret-assign-short",
+      "input": {
+        "bytes": {
+          "utf8_hex": "70617373776f72643d73686f7274"
+        }
+      },
+      "expect": {
+        "hits": [],
+        "leftovers": {
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S13-shell-variable",
+      "input": {
+        "bytes": {
+          "utf8_hex": "70617373776f72643d24564152",
+          "note": "shell variable excluded"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S14-angle-placeholder",
+      "input": {
+        "bytes": {
+          "utf8_hex": "746f6b656e3d3c706c616365686f6c6465723e",
+          "note": "angle placeholder excluded"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S15-dummy-word",
+      "input": {
+        "bytes": {
+          "utf8_hex": "6b65793d6578616d706c65",
+          "note": "dummy word excluded"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S16-nested-secret",
+      "input": {
+        "bytes": {
+          "utf8_hex": "2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a65794a68624763694f694a756232356c496e302e65794a7a645749694f6949784d6a4d6966512e63326c6e626d463064584a6c0a2d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d0a"
+        }
+      },
+      "expect": {
+        "redacted": {
+          "bytes": {
+            "utf8_hex": "5b72656461637465643a707269766174652d6b65795d"
+          },
+          "counts": {
+            "private-key": "1",
+            "jwt": "1"
+          },
+          "passes": "2",
+          "fixed": true
+        }
+      }
+    },
+    {
+      "name": "S17-four-layers",
+      "input": {
+        "bytes": {
+          "utf8_hex": "2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a68747470733a2f2f757365723a746f6b656e3d65794a68624763694f694a756232356c496e302e65794a7a645749694f6949784d6a4d6966512e63326c6e626d463064584a6c40686f73740a2d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d0a"
+        }
+      },
+      "expect": {
+        "redacted": {
+          "bytes": {
+            "utf8_hex": "5b72656461637465643a707269766174652d6b65795d"
+          },
+          "counts": {
+            "private-key": "1",
+            "url-userinfo": "1",
+            "jwt": "1"
+          },
+          "passes": "3",
+          "fixed": false
+        }
+      }
+    },
+    {
+      "name": "S18-commit-hash-kept",
+      "input": {
+        "bytes": {
+          "utf8_hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161",
+          "note": "40-hex commit hash"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S19-sha256-kept",
+      "input": {
+        "bytes": {
+          "utf8_hex": "62626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+          "note": "64-hex SHA-256"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S20-citation-kept",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7265636f72643a2f2f7368613235363a62626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+          "note": "record://sha256 citation"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S21-leftovers-near-miss",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7365637265743d6162633132"
+        }
+      },
+      "expect": {
+        "hits": [],
+        "leftovers": {
+          "secret-assign": "1"
+        }
+      }
+    }
+  ]
+}
