@@ -41,6 +41,12 @@ Usage, from the repository root:
                                        atoms for the Rust engine's test (plans.rs)
     python3 -I development/tools/plan_walk.py [--at REV] --pin TICKET.md...
                                        record artifact hashes, from REV if given
+Each recorded ticket is also graded toward the full score
+(development/INITIATION.md, "Aim for the full score"): design 5's bands and
+lowest-level rule, from tools/ref/grades.py, over items counted from the
+record, git, the plans and GitHub's record. A grade is printed and emitted,
+never written and never a gate.
+
 Exit status 1 on any disagreement between the engines, a translation error or
 a malformed record; with --strict, also on a ticket to revisit or a capture
 GitHub's record refuses. A change since a snapshot's commit is a notice only.
@@ -58,7 +64,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from ref import reason  # noqa: E402
+from ref import grades, reason  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import spl_lint  # noqa: E402
@@ -488,7 +494,153 @@ def describe(status):
     return "; ".join(f"{c} {s}" + (f" by {', '.join(w)}" if w else "") for c, (s, w) in status.items())
 
 
-def check_records(plan, plan_held, hence_held, meta, strict, fetch=None, sink=None):
+# A ticket's grade (development/INITIATION.md, "Aim for the full score"):
+# design 5's bands and lowest-level rule, from tools/ref/grades.py, over items
+# counted from the record, git, the plans and GitHub's record. Each kind of
+# item below has a removal test; a grade is a notice and never a gate.
+ITEM_KINDS = (
+    ("intact", "valid"), ("intact", "plan-match"), ("intact", "pinned"),
+    ("intact", "pins-match"), ("intact", "commit"), ("intact", "result"),
+    ("linked", "contract-rule"), ("linked", "rule-section"), ("linked", "plan-dependency"),
+    ("linked", "decision"), ("linked", "later-ticket"),
+    ("constraint", "ci-job"),
+    ("adaptation", "merged"), ("adaptation", "completed"), ("adaptation", "handoff"),
+    ("adaptation", "built-on"),
+)
+RAISE = {
+    "intact": "pin every artifact, name the commit, keep the pins true and name the commit and run in the Result",
+    "linked": "name claims for the epic's contract rules, pin the design or contract sections that state them, and cite the decisions",
+    "constraint": "cite the CI jobs that check each claim",
+    "adaptation": "merge it, complete the task, and let the handoff and later tickets take it up",
+}
+
+
+def grade_items(inputs, without=None):
+    """The items of each factor, from gathered inputs. without: one kind of
+    ITEM_KINDS, the removal seam. A pin that does not match sets intact to
+    nothing, as a failed hash check does for a record (design 5)."""
+    if without is not None and without not in ITEM_KINDS:
+        raise ValueError(f"{without!r} is not an item kind")
+    items = {"intact": [], "linked": [], "constraint": [], "adaptation": []}
+
+    def add(factor, kind, things):
+        if (factor, kind) != without:
+            items[factor] += [(kind, x) for x in things]
+
+    add("intact", "valid", [True] if inputs["valid"] else [])
+    add("intact", "plan-match", [True] if inputs["plan_match"] else [])
+    add("intact", "pinned", [True] if inputs["pinned"] else [])
+    add("intact", "pins-match", [True] if inputs["pinned"] and not inputs["mismatch"] else [])
+    add("intact", "commit", [True] if inputs["commit"] else [])
+    add("intact", "result", [True] if inputs["result_names_run"] else [])
+    if inputs["mismatch"] and ("intact", "pins-match") != without:
+        items["intact"] = []
+    add("linked", "contract-rule", inputs["rule_claims"])
+    add("linked", "rule-section", inputs["rule_sections"])
+    add("linked", "plan-dependency", inputs["dependencies"])
+    add("linked", "decision", [True] if inputs["cites_decisions"] else [])
+    add("linked", "later-ticket", inputs["later_tickets"])
+    add("constraint", "ci-job", inputs["ci_jobs"])
+    add("adaptation", "merged", [True] if inputs["merged"] else [])
+    add("adaptation", "completed", [True] if inputs["completed"] else [])
+    add("adaptation", "handoff", [True] if inputs["handoff"] else [])
+    add("adaptation", "built-on", inputs["built_on"])
+    return items
+
+
+def ticket_grade(items, disputed):
+    """Counts, levels, grade and score with the reference grade functions. A
+    disputed claim marks a thin ticket disputed, as a standing contradiction
+    marks a thin record; its claim is defeated whatever the grade."""
+    counts = {k: len(v) for k, v in items.items()}
+    lv = grades.levels(counts)
+    counted = grades.counted_grade(lv)
+    final = grades.final_grade(counted, {"cap": False, "demoted": False,
+                                         "disputed": bool(disputed) and counted == "thin"})
+    lowest = min(range(3), key=lambda i: lv[i])
+    factor = grades.FACTORS[lowest]
+    if factor == "constraint_and_adaptation":
+        factor = "constraint" if counts["constraint"] <= counts["adaptation"] else "adaptation"
+    return {"counts": counts, "levels": list(lv), "grade": final["grade"],
+            "score": grades.score(lv), "full": lv == (3, 3, 3), "lowest": factor}
+
+
+def describe_grade(g):
+    c = g["counts"]
+    head = "full score" if g["full"] else f"lowest {g['lowest']}: {RAISE[g['lowest']]}"
+    return (f"grade: {g['grade']} (intact {c['intact']}, linked {c['linked']}, constraint {c['constraint']}, "
+            f"adaptation {c['adaptation']}; levels {'/'.join(map(str, g['levels']))}; score {g['score']}); {head}")
+
+
+def section_text(text, heading):
+    data = section_of(text.encode("utf-8"), heading)
+    return data.decode("utf-8") if data else ""
+
+
+def on_main(commit):
+    for ref in ("origin/main", "main"):
+        out = subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", commit, ref],
+                             capture_output=True)
+        if out.returncode in (0, 1) and git("rev-parse", "--verify", "--quiet", ref) is not None:
+            return out.returncode == 0
+    return False
+
+
+def handoff_asserted(epic):
+    pattern = re.compile(r"\(given epic-" + epic + r"-handoff-accepted\)")
+    for spl in (ROOT / "development" / "epics").glob("*/*.spl"):
+        text = "\n".join(l for l in spl.read_text(encoding="utf-8").splitlines()
+                         if not l.lstrip().startswith(";"))
+        if pattern.search(text):
+            return True
+    return False
+
+
+def grade_inputs(plan, task, ticket, record, status, hence_held, meta, commit):
+    """What the grade counts, read from the record, git, the plans and the
+    claims' derived statuses as of the record's commit."""
+    epic = (re.search(r"epic-(\d+)-", str(Path(plan).resolve().parent.name)) or [None, ""])[1]
+    text = ticket.read_text(encoding="utf-8")
+    _, differ = record_facts(record, commit)
+    claims = record["claim"]
+    arts = [a for c in claims for a in c.get("artifacts", [])]
+    _, rules, _ = read(plan)
+    ready = next((r for r in rules if r["head"] == f"ready-{task}"), {"body": []})
+    dependents = sorted({r["head"][len("ready-"):] for r in rules
+                         if r["head"].startswith("ready-") and f"completed-{task}" in r["body"]})
+    later = set()
+    for d in dependents:
+        f = ticket_file(plan, meta.get(f"task-{d}"))
+        if f is not None:
+            later.add(f.resolve())
+    for other in (ROOT / "development" / "epics").glob("*/tickets/*.md"):
+        if other.resolve() != ticket.resolve() and ticket.name in other.read_text(encoding="utf-8"):
+            later.add(other.resolve())
+    result = section_text(text, "Result")
+    runs = {str(cap["run"]) for c in claims for cap in c.get("captured", [])}
+    return {
+        "valid": True,
+        "plan_match": record.get("context") == f"epic-{epic}" and bool(record.get("goal")),
+        "pinned": all(c.get("artifacts") for c in claims) and all("sha256" in a for a in arts),
+        "mismatch": any(differ.get(c["id"]) for c in claims),
+        "commit": bool(commit),
+        "result_names_run": bool(commit) and commit[:7] in result and any(r in result for r in runs),
+        "rule_claims": [c["id"] for c in claims if c["id"].startswith(f"rule-{epic}-")],
+        "rule_sections": sorted({(a["path"], a["section"]) for a in arts if a.get("section")
+                                 and (a["path"] == "docs/design.md" or a["path"].startswith("docs/contracts/"))}),
+        "dependencies": [b for b in ready["body"] if b.startswith("completed-") or b.endswith("-handoff-accepted")],
+        "cites_decisions": "decisions.md" in text,
+        "later_tickets": sorted(str(f) for f in later),
+        "ci_jobs": sorted({(c["id"], cap["job"]) for c in claims if status[c["id"]][0] == "strictly-established"
+                           for cap in c.get("captured", [])}),
+        "merged": bool(commit) and on_main(commit),
+        "completed": f"completed-{task}" in hence_held,
+        "handoff": bool(epic) and handoff_asserted(epic),
+        "built_on": [d for d in dependents if f"completed-{d}" in hence_held],
+    }
+
+
+def check_records(plan, plan_held, hence_held, meta, strict, fetch=None, sink=None, grade_sink=None):
     """Lines to print and the number of problems, for every task with a record.
 
     A record with a commit is a snapshot: its as-of status is read at that
@@ -537,6 +689,11 @@ def check_records(plan, plan_held, hence_held, meta, strict, fetch=None, sink=No
             bad += 1 if strict else 0
         for n in notes:
             out.append(f"  note: {n}")
+        inputs = grade_inputs(plan, task, ticket, record, status, hence_held, meta, commit)
+        g = ticket_grade(grade_items(inputs), any(c.get("disputed") for c in record["claim"]))
+        out.append("  " + describe_grade(g))
+        if grade_sink is not None:
+            grade_sink.append({"ticket": str(rel), **g})
         if commit:
             now, now_status = walk_ticket(task, record, plan_held, None, captured)
             moved = {c: v for c, v in now_status.items() if v != status[c]}
@@ -658,12 +815,13 @@ def main(argv):
         else:
             bad += 1
             print(f"differ: {path}: only pneuma {sorted(mine - theirs)}; only Hence {sorted(theirs - mine)}")
-        lines, n = check_records(path, mine, theirs, meta, strict, fetch, sink)
+        graded = [] if emit is not None else None
+        lines, n = check_records(path, mine, theirs, meta, strict, fetch, sink, graded)
         bad += n
         if sink:
             emit.mkdir(parents=True, exist_ok=True)
             out = emit / (Path(path).stem + ".json")
-            out.write_text(json.dumps({"plan": str(path), "sets": sink}, indent=1) + "\n")
+            out.write_text(json.dumps({"plan": str(path), "sets": sink, "grades": graded}, indent=1) + "\n")
         for line in lines:
             print("  " + line)
     print(f"{len(paths)} plan(s), {bad} problem(s)")

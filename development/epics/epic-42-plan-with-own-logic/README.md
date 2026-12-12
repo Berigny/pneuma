@@ -10,7 +10,7 @@
 - E42-T08: Epics 01 to 03 have baselines, with 23 claims strictly established from CI run 47816222469.
 - E42-T04: plans and records run on the Rust engine in CI, first passing in run 48930349112.
 
-E42-T06 (records for the remaining completed tickets), E42-T10 and E42-T11 are next. E42-T05 waits for Epic 34. [Finding 01](findings/01-self-application.md) gives the case and what it found; [finding 02](findings/02-forward-plan.md) the plan from here and for past code.
+E42-T06 (records for the remaining completed tickets), E42-T10, E42-T11 and E42-T12 are next. E42-T05 waits for Epic 34. [Finding 01](findings/01-self-application.md) gives the case and what it found; [finding 02](findings/02-forward-plan.md) the plan from here and for past code.
 
 The project should be planned with the logic it ships. The epics are planned in Hence SPL. Epic 42 reads the same plans with pneuma's own rule engine and walks each ticket as a subject through the eight nodes. O passes hold the constraints: the plan's dependencies and the checked artifacts. X passes hold the adaptations: the defaults that work is done, which a changed artifact, a dispute or an upstream block overturns. Hence stays the plan's authority, and a disagreement between the two engines is a failure.
 
@@ -51,4 +51,5 @@ The project should be planned with the logic it ships. The epics are planned in 
 | [E42-T06 · Record every completed ticket](tickets/E42-T06-backfill-records.md) | engineer | [E42-T08](tickets/E42-T08-baseline-built-code.md) | Planned |
 | [E42-T10 · Cite a test, not only a job](tickets/E42-T10-ci-test-reports.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) and [E42-T04](tickets/E42-T04-rust-and-ci.md) | Planned |
 | [E42-T11 · Say what would change each claim](tickets/E42-T11-stated-overturns.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Planned |
-| [E42-T99 · Finalise and hand off](tickets/E42-T99-finalise.md) | reviewer | E42-T03 to E42-T11 | Outline |
+| [E42-T12 · Grade each ticket toward the full score](tickets/E42-T12-ticket-grades.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Planned |
+| [E42-T99 · Finalise and hand off](tickets/E42-T99-finalise.md) | reviewer | E42-T03 to E42-T12 | Outline |

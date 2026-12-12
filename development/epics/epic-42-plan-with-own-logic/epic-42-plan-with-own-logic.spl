@@ -191,19 +191,30 @@
   (and ready-stated-overturns agent-engineer-available)
   assign-to-stated-overturns-engineer)
 
+(given task-ticket-grades)
+(meta task-ticket-grades
+  (description "E42-T12 Grade each ticket toward the full score")
+  (acceptance "Each ticket's grade is counted from its items with the reference grade functions, printed with its lowest factor and never written; every item kind has a removal test."))
+(normally r-ready-ticket-grades
+  (and task-ticket-grades completed-ci-capture)
+  ready-ticket-grades)
+(normally r-assign-ticket-grades-engineer
+  (and ready-ticket-grades agent-engineer-available)
+  assign-to-ticket-grades-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E42-T99 Finalise and hand off")
   (acceptance "The rules and claims are reviewed with reproducible evidence and the handoff is recorded."))
 (normally r-ready-finalise
-  (and task-finalise completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-ci-test-reports completed-stated-overturns)
+  (and task-finalise completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-ci-test-reports completed-stated-overturns completed-ticket-grades)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-plans-on-engine completed-ticket-records completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-ci-test-reports completed-stated-overturns completed-finalise contract-rules-hold review-evidence-recorded claim-42-01-cleared claim-42-02-cleared)
+  (and completed-plans-on-engine completed-ticket-records completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-ci-test-reports completed-stated-overturns completed-ticket-grades completed-finalise contract-rules-hold review-evidence-recorded claim-42-01-cleared claim-42-02-cleared)
   epic-42-closure-ready)
 (meta r-closure
   (description "Epic 42 closes when plans run on both engines in CI, records cover every completed ticket, CI-captured checks are admitted, the ticket kind is open and both claims are cleared.")

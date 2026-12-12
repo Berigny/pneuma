@@ -303,5 +303,106 @@ class Snapshots(unittest.TestCase):
         self.assertEqual(ticket.read_text().count("commit = "), 1)
 
 
+FULL = {
+    "valid": True, "plan_match": True, "pinned": True, "mismatch": False, "commit": True,
+    "result_names_run": True, "rule_claims": ["rule-99-01"], "rule_sections": [("docs/design.md", "S")],
+    "dependencies": ["completed-z"], "cites_decisions": True, "later_tickets": ["t2"],
+    "ci_jobs": [("rule-99-01", "rust")], "merged": True, "completed": True, "handoff": True,
+    "built_on": ["b"],
+}
+
+
+class Grades(unittest.TestCase):
+    """A ticket's grade toward the full score, counted, never written."""
+
+    def counts(self, inputs, without=None):
+        return {k: len(v) for k, v in plan_walk.grade_items(inputs, without).items()}
+
+    def test_removing_any_item_kind_changes_a_count(self):
+        full = self.counts(FULL)
+        for factor, kind in plan_walk.ITEM_KINDS:
+            with self.subTest(kind=kind):
+                self.assertEqual(self.counts(FULL, (factor, kind))[factor], full[factor] - 1)
+
+    def test_a_mismatched_pin_sets_intact_to_nothing(self):
+        self.assertEqual(self.counts(dict(FULL, mismatch=True))["intact"], 0)
+        self.assertEqual(self.counts(FULL)["intact"], 6)
+
+    def test_an_empty_half_collapses_the_ticket(self):
+        for half, empty in (("constraint", {"ci_jobs": []}),
+                            ("adaptation", {"merged": False, "completed": False, "handoff": False, "built_on": []})):
+            with self.subTest(half=half):
+                g = plan_walk.ticket_grade(plan_walk.grade_items(dict(FULL, **empty)), False)
+                self.assertEqual((g["grade"], g["levels"][2], g["lowest"]), ("collapsed", 0, half))
+
+    def test_the_full_score_comes_only_with_uptake(self):
+        close = dict(FULL, rule_claims=["rule-99-01", "rule-99-02", "rule-99-03"],
+                     rule_sections=[("docs/design.md", "S"), ("docs/contracts/x.md", "T")],
+                     ci_jobs=[("rule-99-01", "rust"), ("rule-99-02", "vectors"), ("rule-99-03", "scan"),
+                              ("rule-99-03", "rust")],
+                     later_tickets=[], completed=False, handoff=False, built_on=[])
+        at_close = plan_walk.ticket_grade(plan_walk.grade_items(close), False)
+        self.assertEqual((at_close["grade"], at_close["full"]), ("established", False))
+        later = dict(close, later_tickets=["t2"], completed=True, handoff=True, built_on=["b"])
+        full = plan_walk.ticket_grade(plan_walk.grade_items(later), False)
+        self.assertEqual((full["grade"], full["full"], full["score"]), ("durable", True, 6 * 7 * 8))
+        self.assertIn("full score", plan_walk.describe_grade(full))
+
+    def test_a_dispute_marks_only_a_thin_ticket(self):
+        thin = dict(FULL, ci_jobs=[("c", "rust")], completed=False, handoff=False, built_on=[])
+        self.assertEqual(plan_walk.ticket_grade(plan_walk.grade_items(thin), True)["grade"], "disputed")
+        self.assertEqual(plan_walk.ticket_grade(plan_walk.grade_items(thin), False)["grade"], "thin")
+        self.assertEqual(plan_walk.ticket_grade(plan_walk.grade_items(FULL), True)["grade"], "established")
+
+    def test_an_unknown_item_kind_is_refused(self):
+        with self.assertRaises(ValueError):
+            plan_walk.grade_items(FULL, ("intact", "typed-by-hand"))
+
+
+class GradeInputs(unittest.TestCase):
+    """The grade's inputs read from a throwaway repository's plans and tickets."""
+
+    setUp = Snapshots.setUp
+    tearDown = Snapshots.tearDown
+    snapshot = Snapshots.snapshot
+
+    def test_inputs_come_from_the_record_git_and_the_plans(self):
+        g = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True,  # noqa: E731
+                                      capture_output=True)
+        g("branch", "-M", "main")
+        epic = self.root / "development/epics/epic-99-x"
+        (epic / "tickets").mkdir(parents=True)
+        plan = epic / "plan.spl"
+        plan.write_text(PLAN)
+        (self.root / "development/epics/epic-98-y").mkdir()
+        (self.root / "development/epics/epic-98-y/plan.spl").write_text(
+            "; (given epic-99-handoff-accepted) in a comment does not count\n"
+            "(claims agent:reviewer (given epic-99-handoff-accepted))\n")
+        rec = self.snapshot("Alpha", [{"run": "7", "job": "rust"}])
+        rec["context"] = "epic-99"
+        rec["claim"][0]["id"] = "rule-99-01"
+        ticket = epic / "tickets/E99-T01-a.md"
+        ticket.write_text(f"# E99-T01\n\n## Result\n\nDone at `{self.first[:7]}`, run 7.\n")
+        (epic / "tickets/E99-T02-b.md").write_text("Depends on [E99-T01](E99-T01-a.md).\n")
+        plan_walk.read(plan)
+        meta = plan_walk.read.meta
+        status = {"rule-99-01": ("strictly-established", [])}
+        got = plan_walk.grade_inputs(plan, "a", ticket, rec, status, {"completed-a", "completed-b"},
+                                     meta, self.first)
+        self.assertTrue(got["plan_match"] and got["pinned"] and got["commit"] and got["merged"])
+        self.assertFalse(got["mismatch"])
+        self.assertTrue(got["result_names_run"])
+        self.assertEqual(got["rule_claims"], ["rule-99-01"])
+        self.assertEqual(got["ci_jobs"], [("rule-99-01", "rust")])
+        self.assertEqual(got["built_on"], ["b"])
+        self.assertEqual(len(got["later_tickets"]), 1)
+        self.assertTrue(got["handoff"] and got["completed"])
+        self.assertFalse(got["cites_decisions"])
+        changed = plan_walk.grade_inputs(plan, "a", ticket, self.snapshot("Beta"), {"c": ("defeated", [])},
+                                         set(), meta, self.second)
+        self.assertTrue(changed["mismatch"])
+        self.assertFalse(changed["completed"])
+
+
 if __name__ == "__main__":
     unittest.main()

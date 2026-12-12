@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the rules and claims reviewed with reproducible evidence and the handoff recorded. **Depends on** E42-T03 to E42-T11.
+**Role** reviewer. **Target** the rules and claims reviewed with reproducible evidence and the handoff recorded. **Depends on** E42-T03 to E42-T12.
 
 [Finding 01](../findings/01-self-application.md) and [finding 02](../findings/02-forward-plan.md).
 

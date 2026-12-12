@@ -6,6 +6,95 @@ Read the ticket, the epic README, the epic contract and the claim register, then
 
 Before building, review the findings, resolve the decisions the ticket needs and agree its scope with the owner. Record scope changes in the epic before implementing them. The owner's decisions go in [docs/decisions.md](../docs/decisions.md), with their dates.
 
+## Work a ticket with its record
+
+pneuma is built with the logic it ships (design section 10, "Built with its own logic"). Each ticket is a subject: its record block is the ticket's evidence record, walked through the same eight positions and the same constraint and adaptation passes as a subject walk ([ticket records](ticket-records.md), [subject walk contract](../docs/contracts/subject-walk.md), [docs/proposed.md](../docs/proposed.md)). Any agent given a ticket, of any make, follows these steps. They also make the work checkable: each step leaves something in git or CI that a reviewer can read.
+
+### 1. Take one ticket that is ready
+
+A ticket is ready when the plan says so: `hence query explain ready-<task> <plan.spl>` concludes it, or the epic README lists it as next. Without Hence, `python3 -I development/tools/plan_walk.py --no-hence <plan.spl>` still runs the plan on pneuma's engine. Take one ticket. Do not start a ticket whose dependencies are open, and do not widen it to neighbouring tickets.
+
+### 2. Read before writing
+
+In this order: [AGENTS.md](../AGENTS.md); the ticket; the epic README, contract and claim register; the design sections and contracts the ticket links; and the [decisions](../docs/decisions.md) it cites. Where the ticket and the design disagree, the design wins: stop, and report the difference instead of choosing.
+
+### 3. Open the record first
+
+If the ticket has no record block, add one from the [template](ticket-template.md) before any code, in a commit of its own, so the history shows the claims came before the work. One `[[claim]]` per acceptance criterion; list as artifacts the files the work will change, with `section` for a part of a Markdown file. Leave the record unpinned: no `commit`, no `sha256` and no `captured`. Its status is then unknown, which is correct for open work.
+
+### 4. Walk the ticket through the ontology
+
+Fill the record and plan the work by position. Constraint is what a pass requires; adaptation is what can give way within it (design section 2).
+
+| Position | Ask | Where it goes |
+|---|---|---|
+| 0 Origin | Why does this ticket exist, and from what request? | `subject`, `context`, `goal`; the ticket's Notes |
+| O (constraint) | What must hold before the work: dependencies done, AGENTS.md rules, fixed rules in the design and contracts? | The plan's ready rule; checked, never assumed |
+| X (adaptation) | What may give way: defaults, exceptions, choices left open, the owner's decisions? | Scope agreed with the owner; `docs/decisions.md` |
+| 1 Distinction | What exactly is claimed delivered? | One `[[claim]]` per acceptance criterion |
+| 2 Relation | Which files, sections, tests and rules support each claim? | `artifacts`, and the tests that check them |
+| O (constraint) | What is checked: pinned hashes, and CI runs that GitHub's record confirms | `sha256` at close; `captured` |
+| X (adaptation) | What would overturn each claim: a changed artifact, a dispute, an upstream block | The overturn conditions; `disputed` if a claim proves false |
+| 3 Manifestation | What status follows? | Derived by `plan_walk.py`, never written |
+
+A ticket that changes how pneuma itself works, such as a new rule version or a decision, continues on the transformative path: 4 Variation (what alternatives were open), 5 Regulation (what rule or decision selected one), 6 Coupling (what else the change touches) and 7 Actualisation (where the change shows as stable: tests, vectors, a hash). Say these in the Result.
+
+### Aim for the full score
+
+Aim each ticket at the full score of design section 5: a faithful copy, well linked, checked and used. It never means correct, and it is never a gate. A ticket's record is graded like any record, on three factors. Each counts items; 1 or 2 items give level 1, 3 to 5 level 2, and 6 or more level 3. The lowest level sets the grade, so no factor makes up for another. A grade is counted by `plan_walk.py` ([E42-T12](epics/epic-42-plan-with-own-logic/tickets/E42-T12-ticket-grades.md)), never written.
+
+| Factor | One item per | What you do for it |
+|---|---|---|
+| Intact | Check passed: the record is valid; its subject, context and goal match the plan; every claim has artifacts and each is pinned; every pin matches at the commit; the record names its commit; the Result names that commit and a cited run. A pin that does not match sets intact to 0 | Pin every artifact at close, keep the pins true, and name the commit and run in the Result |
+| Linked | Link resolved: each claim named for its epic's contract rule; each artifact `section` in the design or a contract; each dependency in the task's ready rule; a citation of the decisions log; each later ticket that depends on it or cites it | Name each claim for the rule it serves and pin the section that states that rule |
+| Constraint-and-adaptation | Constraint: each CI job that GitHub's record confirms for a claim. Adaptation: the record's commit merged into main, Hence's completion of the task, the epic handoff's acceptance, and each later task completed on top of it. 0 if either half is empty | Cite every job that checks a claim; the uptake comes from the owner and later work |
+
+A ticket at close can reach intact and linked at level 3, with constraint from its CI jobs and adaptation from the merge, so it starts at established at best. Durable and the full score come only with uptake: the handoff and later tickets building on it. A disputed claim marks a thin ticket disputed, as a standing contradiction does a thin record; the claim itself is defeated either way. `plan_walk.py` prints each ticket's grade under its status, with its counts, its lowest factor and what would raise it. A revision should raise the lowest factor rather than polish the others: re-pin what changed, link a claim to the rule it serves, or add the capture that is missing.
+
+### 5. Keep the evidence classes apart
+
+- A check you ran yourself goes under `checks`. It is recorded and supports nothing.
+- Only a CI run on GitHub, confirmed by GitHub's own record at the pinned commit, goes under `captured`. Never paste a tool's output as evidence.
+- Never write a status, tick an acceptance box before CI passes, or edit a pinned record to make it pass. If a claim turns out false, add `disputed` with the reason and keep it.
+- Inferred stays inferred: a model's suggestion, a similarity match or a summary is never a checked fact (design section 9).
+- Use the plain words. Internal terms appear only in design section 2, and the leak scan refuses them elsewhere.
+
+### 6. Build, then close on CI
+
+Work on a branch named for the ticket and open a pull request; the owner merges it. Merge with a merge commit, never a squash or a rebase, so the commit a record pins stays in main's history. When CI passes on the commit to be pinned:
+
+```sh
+python3 -I development/tools/plan_walk.py --at <commit> --pin development/epics/epic-NN-*/tickets/ENN-TNN-*.md
+python3 -I development/tools/plan_walk.py --strict development/epics/*/*.spl
+cargo run --locked -p pneuma-scan -- leak
+```
+
+Then cite the run and its jobs under each claim's `captured`, and write the Result: the revision, the run, what was not run, and anything changed from the ticket. `hence task complete` runs on the owner's Mac (below); an agent without Hence leaves it to the owner and says so.
+
+### 7. How the work is judged
+
+A reviewer reads the git history and the record, not the agent's account of them:
+
+- the record came before the code, with one claim per criterion;
+- every claim is strictly established or defeasibly warranted at its pinned commit, from CI captures only, and `plan_walk.py --strict` reports no problem;
+- no status was written by hand, no hand check was cited as evidence, and no criterion was ticked before CI passed;
+- the design's rules held: no internal terms, no model names, no words mapped to primes, codes as decimal strings, and similarity never used as evidence;
+- the Result says what was not run, and any scope change is in the epic and `docs/decisions.md`;
+- the ticket's counted grade, and which factor is lowest.
+
+### Brief for an agent
+
+Paste this, with the ticket's path, to hand a ticket to an agent:
+
+```text
+Work ticket <path to ticket> in the pneuma repository. Follow development/INITIATION.md,
+"Work a ticket with its record", steps 1 to 7, and AGENTS.md. Open the record block before
+writing code, in its own commit. Walk the ticket through the positions in step 4, aim for the
+full score as "Aim for the full score" counts it, and keep the evidence classes in step 5 apart. Work on a branch named for the ticket and open a pull
+request; do not merge it. Report what CI ran, what was not run, and any place where the
+ticket and the design disagree.
+```
+
 ## Work the plan with Hence
 
 Hence runs on the owner's Mac. Run these commands from the epic directory, here Epic 07's. Replace the plan file, task name and closure literal for other epics.
@@ -51,7 +140,7 @@ Epics 18 to 22 wait for this Mac: they hold the phase 0 work that needs it, real
 
 ## Record work already done
 
-F0 to F2 are done. Every F3 step has been in main since the merge `7af4f68`, and the later fixes from the review of the state work (F3.5a to F3.6), `8272ec4` to `6c87ed4`, since `64bdc67`. The F3 milestone review is recorded, and its fixes, `6975414` to `ddd7fcc`, are committed on main but not yet pushed. The tickets of the work already done hold the evidence in their Results. Once every plan validates, run the commands in [backfill.md](backfill.md) once, in order, as [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) asks. Hence writes the time of recording as `:at`; the Result keeps the real dates and commits.
+F0 to F2 are done. Every F3 step has been in main since the merge `7af4f68`, and the later fixes from the review of the state work (F3.5a to F3.6), `8272ec4` to `6c87ed4`, since `64bdc67`. The F3 milestone review is recorded, and its fixes, `6975414` to `ddd7fcc`, are on main. The tickets of the work already done hold the evidence in their Results. Once every plan validates, run the commands in [backfill.md](backfill.md) once, in order, as [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) asks. Hence writes the time of recording as `:at`; the Result keeps the real dates and commits.
 
 ## The structural lint
 

@@ -23,6 +23,7 @@ rules:
   - RULE-42-04: "Strict establishment needs a check result captured by CI with the hashes of its inputs and output."
   - RULE-42-05: "A capture that names a test establishes its claim only when the cited job's report at the pinned commit shows that test passed."
   - RULE-42-06: "Every claim states what would establish it and what would defeat it, taken from the record's rules."
+  - RULE-42-07: "Each ticket's grade is counted with the vault's bands and lowest-level rule from its items, and never written or used as a gate."
 open_items: []
 handoff: "Provide plan_walk, the ticket records contract, the CI job, the ticket kind profile and records for every completed ticket."
 implementation_status:

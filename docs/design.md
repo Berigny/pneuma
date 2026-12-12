@@ -695,6 +695,7 @@ The app's own development is planned and checked with the logic the app ships ([
 - A ticket's status is derived, never written. A check run by hand or by a model supports nothing. A claim is strictly established only by a CI run that GitHub's own record confirms passed at the pinned commit.
 - CI writes a report of each job's tests, with the toolchain and the hashes of the vectors they read. A captured claim names its test, and plain code checks that the test passed in the cited job's report, not only that the job passed.
 - Each claim's status says what would change it: a warranted claim names the capture that would establish it and the overturn conditions that would defeat it.
+- Each ticket's record is graded with section 5's bands and lowest-level rule. Intact counts its checks passed, linked the rules, sections, decisions and later tickets it connects to, and constraint-and-adaptation its CI captures and its uptake: the merge, completion, handoff and later work. The full score is the aim for every ticket, counted and never written ([development/INITIATION.md](../development/INITIATION.md)).
 - Every ticket opens with its record and closes by pinning it (AGENTS.md, "Tickets").
 
 ### What a conformance claim covers
