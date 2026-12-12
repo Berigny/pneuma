@@ -208,3 +208,11 @@
 (claims agent:reviewer
   :at "2026-12-11T04:50:30Z"
   (given epic-03-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:05Z"
+  (given epic-04-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:05Z"
+  (given epic-06-handoff-accepted))

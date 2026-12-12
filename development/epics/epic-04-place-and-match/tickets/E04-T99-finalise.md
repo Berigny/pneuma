@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-04-01 to RULE-04-03. pneuma-place gives every type a default place and its overlap bands pass in Python and Rust whatever the sibling order, and pneuma-match part 1 passes every WordBreakTest case at the pinned Unicode version.
-- [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
-- [ ] The handoff is reproducible from pinned revisions and retained evidence.
+- [x] RULE-04-01 to RULE-04-03. pneuma-place gives every type a default place and its overlap bands pass in Python and Rust whatever the sibling order, and pneuma-match part 1 passes every WordBreakTest case at the pinned Unicode version.
+- [x] The reviewer records the evidence supporting the contract and the disposition of each claim.
+- [x] The handoff is reproducible from pinned revisions and retained evidence.
 
 ## Verification
 
@@ -52,3 +52,5 @@ Open. The F3 milestone review is recorded and its findings are fixed, but the fi
 5. The Hence step on the owner's Mac is pending: `why-not`, then [backfill.md](../../../backfill.md)'s block for Epics 04 to 06, then `plan validate` and `explain`, as Verification says.
 
 Checked revision: `e8cc170fc6251e6d71dbeeee6ea98d42b04f28a6` for the review; the fixes are on main past it.
+
+**Closed on 2026-12-12.** The milestone review's fixes, `6975414` to `ddd7fcc`, are on main, and CI run 48942257594 at `006cf90`, 10 of 10 jobs, holds them and everything since. backfill.md's block for Epics 04 to 06 ran on the owner's Mac at `006cf90` with Hence 0.7.0; every task was ready when completed, and `hence query explain epic-04-closure-ready` derives the closure. The reviewer facts asserted rest on this Result and the findings it cites. The run is recorded in [E18-T03](../../epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md).

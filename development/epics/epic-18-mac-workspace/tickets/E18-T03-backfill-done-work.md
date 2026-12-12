@@ -57,4 +57,6 @@ The backfill blocks for Epics 01, 02 and 03, and the handoff block for Epics 04 
 
 `hence query why-not epic-NN-closure-ready` for Epics 04 to 06 shows them blocked only on their own open tasks, the required handoffs (`epic-04-handoff-accepted` for Epic 05, `epic-05-handoff-accepted` for Epic 06), and their own closure facts (`completed-finalise`, `contract-rules-hold`, `review-evidence-recorded`, claims), exactly as expected while the last backfill block is deferred.
 
+**Epics 04 to 06 final-completion block: run on 2026-12-12** at `006cf90`, with Hence 0.7.0, on the owner's Mac. Its condition held: `6975414` to `ddd7fcc` are on main, and CI run 48942257594 at `006cf90`, 10 of 10 jobs, holds them. The block ran as written, each `task complete` behind the `ready` check, and no task was found unready. `hence query explain` derives `epic-04-closure-ready`, `epic-05-closure-ready` and `epic-06-closure-ready`, and the block asserted `epic-04-handoff-accepted` and `epic-06-handoff-accepted` in Epic 07's plan. Every plan then passed `hence plan validate --strict`, and `plan_walk.py --strict` found all 39 plans agreeing with Hence.
+
 Ticket marked complete with `HENCE_AGENT=reviewer hence task complete backfill-done-work development/epics/epic-18-mac-workspace/epic-18-mac-workspace.spl --agent reviewer`.

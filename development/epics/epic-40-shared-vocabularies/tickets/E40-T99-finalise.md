@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** independent verification and disposition of both claims. **Depends on** [E40-T06](E40-T06-linked-replay.md).
+**Role** reviewer. **Target** independent verification and disposition of both claims. **Depends on** [E40-T07](E40-T07-profile-data.md), [E40-T08](E40-T08-missing-entry.md) and [E40-T09](E40-T09-open-design-kind.md), which carry [finding 06](../findings/06-handoff-readiness.md)'s steps to close.
 
 ## Tasks
 

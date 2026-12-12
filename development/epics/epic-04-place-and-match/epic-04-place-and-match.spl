@@ -126,3 +126,35 @@
 (claims agent:reviewer
   :at "2026-12-11T04:50:30Z"
   (given epic-01-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-place-crate))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-overlap-bands))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-match-part-one))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given claim-04-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given claim-04-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-finalise))

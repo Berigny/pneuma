@@ -141,3 +141,43 @@
 (claims agent:reviewer
   :at "2026-12-11T04:50:30Z"
   (given epic-03-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given epic-05-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-decide-crate))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-state-reference-fold))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-state-fold))
+
+(claims agent:engineer
+  :at "2026-12-12T06:55:04Z"
+  (given completed-state-replay))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given claim-06-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:04Z"
+  (given claim-06-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-12T06:55:05Z"
+  (given completed-finalise))

@@ -10,10 +10,10 @@
   (id "PNEUMA-EPIC-40")
   (title "Shared vocabularies across kinds")
   (description "Follow a reporting requirement change through an obligation, an API and a design-system pattern, with checked links and offline replay.")
-  (version "0.1.0")
+  (version "0.2.0")
   (status "draft")
   (created "2026-12-11")
-  (updated "2026-12-11")
+  (updated "2026-12-12")
   (author "pneuma maintainers")
   (spec "development/epics/epic-40-shared-vocabularies/epic-40.contract.yaml"))
 
@@ -23,6 +23,10 @@
 
 ; Pending defaults make reviewer facts known to strict validation.
 (normally r-pending-epic-34-handoff-accepted agent-reviewer-available (not epic-34-handoff-accepted))
+; epic-34-handoff-accepted was recorded early, for E40-T02's design handoff (finding 06).
+; open-design-kind waits on epic-34-built-approved, recorded once E34-T99 is accepted
+; with E34-T01 and E34-T04 to E34-T06 built.
+(normally r-pending-epic-34-built-approved agent-reviewer-available (not epic-34-built-approved))
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
 (normally r-pending-claim-40-01-reviewed agent-reviewer-available (not claim-40-01-reviewed))
@@ -98,19 +102,52 @@
   (and ready-linked-replay agent-engineer-available)
   assign-to-linked-replay-engineer)
 
+(given task-profile-data)
+(meta task-profile-data
+  (description "E40-T07 Make the kind profiles versioned data")
+  (acceptance "Each kind's profile is versioned data that a run reads, and every snapshot names the profile id and hash it used."))
+(normally r-ready-profile-data
+  (and task-profile-data completed-linked-replay)
+  ready-profile-data)
+(normally r-assign-profile-data-engineer
+  (and ready-profile-data agent-engineer-available)
+  assign-to-profile-data-engineer)
+
+(given task-missing-entry)
+(meta task-missing-entry
+  (description "E40-T08 Record snapshot D's missing entry")
+  (acceptance "Snapshot D records a missing entry naming the declared inventory and read sequence, and its status stays unknown."))
+(normally r-ready-missing-entry
+  (and task-missing-entry completed-linked-replay)
+  ready-missing-entry)
+(normally r-assign-missing-entry-engineer
+  (and ready-missing-entry agent-engineer-available)
+  assign-to-missing-entry-engineer)
+
+(given task-open-design-kind)
+(meta task-open-design-kind
+  (description "E40-T09 Open the design-system kind through the kind process")
+  (acceptance "The design-system kind is opened through the kind process, reuses the same entities, and every earlier snapshot replays."))
+(normally r-ready-open-design-kind
+  (and task-open-design-kind completed-linked-replay epic-34-built-approved)
+  ready-open-design-kind)
+(normally r-assign-open-design-kind-engineer
+  (and ready-open-design-kind agent-engineer-available)
+  assign-to-open-design-kind-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E40-T99 Finalise and hand off")
   (acceptance "The reviewer reproduces the three-kind demo and offline results and records evidence for each contract rule and both claims."))
 (normally r-ready-finalise
-  (and task-finalise completed-linked-replay)
+  (and task-finalise completed-linked-replay completed-profile-data completed-missing-entry completed-open-design-kind)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-34-handoff-accepted completed-reporting-fixture completed-kind-profiles completed-entity-links completed-requirement-query completed-design-system-kind completed-linked-replay completed-finalise contract-rules-hold review-evidence-recorded claim-40-01-cleared claim-40-02-cleared)
+  (and epic-34-handoff-accepted completed-reporting-fixture completed-kind-profiles completed-entity-links completed-requirement-query completed-design-system-kind completed-linked-replay completed-profile-data completed-missing-entry completed-open-design-kind completed-finalise contract-rules-hold review-evidence-recorded claim-40-01-cleared claim-40-02-cleared)
   epic-40-closure-ready)
 (meta r-closure
   (description "Epic 40 closes when the three-kind case, offline replay and placement checks pass and both claims are cleared.")

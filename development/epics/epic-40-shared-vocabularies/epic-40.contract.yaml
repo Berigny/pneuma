@@ -1,5 +1,5 @@
 contract_id: epic-40-shared-vocabularies
-version: 0.1.0
+version: 0.2.0
 epic: PNEUMA-EPIC-40
 name: "Shared vocabularies across kinds"
 scope: "Use three kind profiles to trace a synthetic regulatory change through a reporting obligation, an API and a design-system pattern."

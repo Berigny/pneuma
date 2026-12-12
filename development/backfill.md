@@ -2,7 +2,7 @@
 
 2026-12-08
 
-F0 to F2 were built before these plans existed. Every F3 step has been in main since the merge `7af4f68`, and the later fixes from the review of the state work (F3.5a to F3.6), `8272ec4` to `6c87ed4`, since `64bdc67`. The F3 milestone review is recorded, and its fixes, `6975414` to `ddd7fcc`, are committed on main but not yet pushed. Hence knows a task is done only when it is completed in its plan, so the work already done is recorded once, on the owner's Mac, with the commands below. [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) holds the run and its Result.
+F0 to F2 were built before these plans existed. Every F3 step has been in main since the merge `7af4f68`, and the later fixes from the review of the state work (F3.5a to F3.6), `8272ec4` to `6c87ed4`, since `64bdc67`. The F3 milestone review is recorded, and its fixes, `6975414` to `ddd7fcc`, were pushed later; the block for Epics 04 to 06 ran on 2026-12-12 at `006cf90` ([E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md)). Hence knows a task is done only when it is completed in its plan, so the work already done is recorded once, on the owner's Mac, with the commands below. [E18-T03](epics/epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md) holds the run and its Result.
 
 Rules for the run:
 
