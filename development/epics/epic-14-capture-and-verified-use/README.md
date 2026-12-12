@@ -2,7 +2,7 @@
 
 **Status** Planned. Starts after acceptance of [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md); F8.2 also needs [E13-T99](../epic-13-quotes/tickets/E13-T99-finalise.md). Milestone F8 has not started.
 
-Widen capture to full turn close, adaptation events and taint sources, then add verified use and model-written records. F8.1a needs the spine, not gate C.
+Widen capture to full turn close, adaptation events and taint sources, session lineage and recorded gaps, then add verified use and model-written records. F8.1a needs the spine, not gate C.
 
 **Exit check** Capture in full and verified use pass their vectors and scenarios, delivering MVP (p), (l), (q), (s) and (j) and the write sides of (b) and (w).
 
@@ -46,8 +46,10 @@ Run quoting-turns: B reaches Durable at the full score, and an unused return cha
 | [E14-T01 · F8.1a Turn close in full: siblings, display copies, idle timeout and lateness](tickets/E14-T01-turn-close.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) | Planned |
 | [E14-T02 · F8.1b Adaptation events: automated prompts, pastes, cards and acts](tickets/E14-T02-adaptation-events.md) | engineer | [E14-T01](tickets/E14-T01-turn-close.md) | Planned |
 | [E14-T03 · F8.1c Taint sources: ToolUsed, taint_sources and taint events](tickets/E14-T03-taint-sources.md) | engineer | [E14-T01](tickets/E14-T01-turn-close.md) | Planned |
-| [E14-T04 · F8.2 Verified use at turn close, unused counts and outside-read](tickets/E14-T04-verified-use.md) | engineer | [E14-T02](tickets/E14-T02-adaptation-events.md), [E14-T03](tickets/E14-T03-taint-sources.md) and [E13-T99](../epic-13-quotes/tickets/E13-T99-finalise.md) | Planned |
+| [E14-T06 · Session lineage and reported facts](tickets/E14-T06-session-lineage.md) | engineer | [E14-T01](tickets/E14-T01-turn-close.md) | Planned |
+| [E14-T04 · F8.2 Verified use at turn close, unused counts and outside-read](tickets/E14-T04-verified-use.md) | engineer | [E14-T02](tickets/E14-T02-adaptation-events.md), [E14-T03](tickets/E14-T03-taint-sources.md), [E13-T99](../epic-13-quotes/tickets/E13-T99-finalise.md) and [E14-T06](tickets/E14-T06-session-lineage.md) | Planned |
 | [E14-T05 · F8.3 Model-written records, place claims, moves, retractions, standing and taint](tickets/E14-T05-model-written-records.md) | engineer | [E14-T04](tickets/E14-T04-verified-use.md) | Planned |
-| [E14-T99 · Finalise and hand off](tickets/E14-T99-finalise.md) | reviewer | [E14-T05](tickets/E14-T05-model-written-records.md) | Planned |
+| [E14-T07 · Capture settings and recorded gaps](tickets/E14-T07-capture-gaps.md) | engineer | [E14-T01](tickets/E14-T01-turn-close.md) | Planned |
+| [E14-T99 · Finalise and hand off](tickets/E14-T99-finalise.md) | reviewer | [E14-T05](tickets/E14-T05-model-written-records.md) and [E14-T07](tickets/E14-T07-capture-gaps.md) | Planned |
 
 Handoffs are whole-epic. F8.1a needs only F4.7 ([E07-T08](../epic-07-vault-and-spine/tickets/E07-T08-three-turns-spine.md)), the spine and not gate C. F8.2 needs F7.1 ([E13-T01](../epic-13-quotes/tickets/E13-T01-quote-check.md)). The plan waits for E07-T99 and E13-T99.

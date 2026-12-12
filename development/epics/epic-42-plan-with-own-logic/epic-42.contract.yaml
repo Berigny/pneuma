@@ -1,5 +1,5 @@
 contract_id: epic-42-plan-with-own-logic
-version: 0.2.0
+version: 0.3.0
 epic: PNEUMA-EPIC-42
 name: "Plan pneuma with its own logic"
 scope: "Read every epic plan with pneuma's rule engine beside Hence, and walk each ticket as a subject whose status the engine derives from pinned, checked evidence."
@@ -21,6 +21,8 @@ rules:
   - RULE-42-02: "A ticket's status is derived by the engine from checked facts and the plan run, never written by hand. A check a model ran or typed supports nothing."
   - RULE-42-03: "A record pins its artifacts by hash. A changed or missing artifact overturns the claim it supports, and the earlier snapshot keeps its statuses in git."
   - RULE-42-04: "Strict establishment needs a check result captured by CI with the hashes of its inputs and output."
+  - RULE-42-05: "A capture that names a test establishes its claim only when the cited job's report at the pinned commit shows that test passed."
+  - RULE-42-06: "Every claim states what would establish it and what would defeat it, taken from the record's rules."
 open_items: []
 handoff: "Provide plan_walk, the ticket records contract, the CI job, the ticket kind profile and records for every completed ticket."
 implementation_status:

@@ -1,5 +1,5 @@
 contract_id: epic-08-erasure-and-recovery
-version: 0.1.0
+version: 0.2.0
 epic: PNEUMA-EPIC-08
 name: "Erasure, recovery and the anchor file"
 scope: "Build key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints with the anchor file and offline export, and recovery. Record gate B before F6."
@@ -23,6 +23,7 @@ rules:
   - RULE-08-05: "Check the anchor file after growth and at equal size. Exports verify offline in a fresh process."
   - RULE-08-06: "Restore from the recovery secret alone, and never read the secret in a rotation. New crates pass the msrv and deny jobs."
   - RULE-08-07: "Record gate B in docs/decisions.md: with erasures interleaved, replay gives the written grades and byte re-checks report erased, blob-altered or blob-missing as they should. Otherwise write the amendment to design 5 and 6 for the owner before F6."
+  - RULE-08-08: "Re-apply, before any read, each erasure the anchor file lists that a restored log lacks, and say so; a restore with no later anchor is opened and said to be unchecked."
 open_items:
   - owner: "owner"
     decision: "Question 20, rebuilding the write-ahead log at erasure. Default: with readers closed, drop and reopen CER's writer, CER unchanged."

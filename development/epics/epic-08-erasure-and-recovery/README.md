@@ -48,6 +48,7 @@ Run erase-one: the canary text is gone from every file, the chain verifies and t
 | [E08-T04 · F5.3 Checkpoint, anchor file and offline export](tickets/E08-T04-checkpoint-and-export.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) | Planned |
 | [E08-T05 · F5.4 erase-one scenario, seeded erasures and gate B](tickets/E08-T05-erase-one-and-gate-b.md) | engineer | [E08-T03](tickets/E08-T03-erasure-canary.md) and [E08-T04](tickets/E08-T04-checkpoint-and-export.md) | Planned |
 | [E08-T06 · F5.5 Recovery key format and restore](tickets/E08-T06-recovery-key.md) | engineer | [E08-T02](tickets/E08-T02-erasure-steps.md) | Planned |
-| [E08-T99 · Finalise and hand off](tickets/E08-T99-finalise.md) | reviewer | [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) and [E08-T06](tickets/E08-T06-recovery-key.md) | Planned |
+| [E08-T07 · Erasure survives a restore](tickets/E08-T07-erasure-survives-restore.md) | engineer | [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) and [E08-T06](tickets/E08-T06-recovery-key.md) | Planned |
+| [E08-T99 · Finalise and hand off](tickets/E08-T99-finalise.md) | reviewer | [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md), [E08-T06](tickets/E08-T06-recovery-key.md) and [E08-T07](tickets/E08-T07-erasure-survives-restore.md) | Planned |
 
 Handoffs are whole-epic. F5.3 needs only F4.2b ([E07-T03](../epic-07-vault-and-spine/tickets/E07-T03-vault-reads.md)), but the plan waits for E07-T99.

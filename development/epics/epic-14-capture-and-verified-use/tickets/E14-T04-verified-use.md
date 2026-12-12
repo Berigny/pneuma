@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** engineer. **Target** `verified_uses`, `unused_counts` and `UseCheck::ALL` in `pneuma-capture`, `ScopeCounter` for `ExactIndex` in `pneuma-recall`, and the `quoting-turns` and `outside-read` scenarios. **Depends on** [E14-T02](E14-T02-adaptation-events.md), [E14-T03](E14-T03-taint-sources.md) and [E13-T99](../../epic-13-quotes/tickets/E13-T99-finalise.md).
+**Role** engineer. **Target** `verified_uses`, `unused_counts` and `UseCheck::ALL` in `pneuma-capture`, `ScopeCounter` for `ExactIndex` in `pneuma-recall`, and the `quoting-turns` and `outside-read` scenarios. **Depends on** [E14-T02](E14-T02-adaptation-events.md), [E14-T03](E14-T03-taint-sources.md), [E13-T99](../../epic-13-quotes/tickets/E13-T99-finalise.md) and [E14-T06](E14-T06-session-lineage.md).
 
 ## Tasks
 

@@ -262,7 +262,7 @@ Adaptation is inferred, never asked for per output. It counts these logged acts:
 - a reuse: the person opens the record in the app or attaches it to a prompt;
 - a later citation that quotes a span.
 
-A later citation counts once per citing session and only from a captured, untainted turn; one by id alone adds a link item only. Citations in model-written records and a model's recall or `get` calls add none. Other repeats count once per record per day.
+A later citation counts once per citing session and only from a captured, untainted turn; one by id alone adds a link item only. A session forked, resumed or continued from another counts with it as one citing session (section 6). Citations in model-written records and a model's recall or `get` calls add none. Other repeats count once per record per day.
 
 ### Example
 
@@ -359,11 +359,15 @@ Each write is one store/0 batch, all or nothing: the prompt if new, the turn's r
 
 Hook turns are written at turn close: a new prompt id, session end or an idle timeout (a setting). A closing prompt goes in the same batch, as the turn's next-prompt event. Capture cards are written when the tool call arrives.
 
+**Session lineage.** When a client's hook input names the session a new one was forked, resumed or continued from, the app records that parent. A session and the sessions descended from it form one family, and section 5's once-per-citing-session counts are per family, so a fork's copied history cannot count the same use twice. Where the client names no parent, each session counts alone and its record says the parent was not given.
+
+**Gaps are recorded.** Turning capture on or off for a project or a chat is an event. When a client's turn or prompt ids, or its transcript, show turns the app did not capture, turn close writes a `not-captured` event naming the gap and its likely cause: capture off, the app not running, or a hook lost. Lineage and `session://` show the gap. Nothing is inferred from it, and recall never reads it as an abstention.
+
 Every version of a reply (repeated Stops, rewinds, edits, alternate versions in an export) is its own record, linked as a sibling. The version carried forward gains the next prompt, so the others sit lower. A person's edit is a new record with the person as actor.
 
 The secret screen, a local scan for keys, tokens and passwords, redacts hits before writing, and the record says plainly that it was redacted. The witness is compared before redaction, so a match still counts.
 
-Checkpoints come once per idle-pass run (section 5); the person may also export an anchor file. Erasure destroys the blob key, re-wraps the key file, and deletes blobs, index rows and similarity index entries. It rebuilds both indexes and the write-ahead log, appends a tombstone and lists what remains.
+Checkpoints come once per idle-pass run (section 5); the person may also export an anchor file. Erasure destroys the blob key, re-wraps the key file, and deletes blobs, index rows and similarity index entries. It rebuilds both indexes and the write-ahead log, appends a tombstone and lists what remains. The anchor file lists every erasure's tombstone, and the erase screen offers a fresh anchor file. A vault restored from a backup made before an erasure is behind such an anchor: on opening it, the app re-applies each listed erasure from its tombstone, writes an event saying so, and only then reads. A backup restored without a later anchor file cannot be checked, and the app says so.
 
 ### Shown
 
@@ -404,6 +408,7 @@ Models write through these tools, and every write lands at once. Each result car
 
   A `capture_answer` record counts as a capture, not as model-written: it is the answer as shown, witnessed by its rendered hash.
 - `place {target: current | own-session record, category, also?}` returns `{claim_id, state: in_force | same_as_default | outranked | refused, why, why_not?}`, labelled "placed by a model". The person's claim outranks it (section 3).
+- `flag_turn {record, reason}` returns `{flag_id, why}`. A model flags one of its own session's turns as suspected injected content. The flag taints that session from the flagged turn on, as a tool read would (section 7). It never clears taint, lowers a grade or touches another session's records, so an injected flag can at most stop its own session's uses from counting.
 - `record_note`, `record_decision` and `record_supersession` cite records by quoted span or by id. They are written as the model's, at once and no higher than thin, as DSS caps ingested records (section 5). Only a verified quoted span adds a constraint item to the note itself; an id alone adds it a link item only, and the cited record gains nothing (section 5). A note may mark a citation `contradicts`. A supersession or contradiction acts on its target only while it stands (section 5).
 
 ## 7. Recall
@@ -447,7 +452,7 @@ Steps 1, 2 and 6 apply to `inferred[]` too. Each hit carries a short `why`, for 
 
 Quotes carry "verified means unaltered since recording, not correct"; inferred neighbours carry "similar; not evidence". Record codes in any tool result are decimal strings (section 3).
 
-**Taint.** Turns made after reading outside content are tainted: labelled and kept out of `brief://`; their uses and citations add nothing to other records, and they are never category evidence. A turn that receives a tainted record in `hits[]` or from `get` is tainted too, as is every record the model then writes. Returned text comes back as quoted data, with its taint label. Clearing taint is still to decide (section 12, item 7).
+**Taint.** Turns made after reading outside content are tainted: labelled and kept out of `brief://`; their uses and citations add nothing to other records, and they are never category evidence. A turn that receives a tainted record in `hits[]` or from `get` is tainted too, as is every record the model then writes. Returned text comes back as quoted data, with its taint label. A model's `flag_turn` taints its own session from the flagged turn (section 6). Only the person can clear a turn's taint. Clearing is the person's act and an overturn condition on that taint (section 9), so the turn's uses count from the next recount; clearing one turn leaves the taint it passed on until each receiving turn is cleared too.
 
 Other tools: `get`, `history`, `lineage`, `verify`, `places`; resources `record://`, `session://`, `brief://`, `map://places`. `get` can return a record that is not in recall, with its `why_not`.
 
@@ -604,6 +609,8 @@ These have no exceptions or precedence. They produce the facts rules read; rules
 
 **Checked facts** come from plain code over the log: byte and hash matches, verify results, counts, ages, taint and the person's acts. **Inferred facts** come from models and the similarity half, such as a neighbour, a model's place claim or the claims in a model-written record. Each is labelled with its source and model version.
 
+**Reported facts** come from a client's hook input that the app cannot check: a session id, a turn or prompt id, a parent session or the model's name. They key and link records, as the once-per-citing-session count does, but no rule concludes an evidence item from them alone, and tools show the model's name as reported by the client, never as attested. A fact a client did not give is recorded as not given, never filled in.
+
 **Tool reports.** The app runs no outside tool. A report from a reasoner, validator or test runner is checked only when a hook or CI capture of a run the person or CI started brings it in, with the tool's name and version and the hashes of its pinned inputs and output; plain code checks those bytes and hashes. A report a model ran, wrote, quoted or pasted is inferred. An admitted report is overturned when a pinned input changes, its tool version is withdrawn, or a later report from the same tool on the same inputs disagrees ([decisions](decisions.md), 2026-12-12; [ontology contract](contracts/ontology.md)).
 
 - No rule whose facts are all inferred may conclude an evidence item, a confirmed link, a hit, eligibility, a band or an opening. The rule checker rejects such a rule, and a test case checks it.
@@ -686,7 +693,15 @@ The app's own development is planned and checked with the logic the app ships ([
 - Every epic plan, written for the planning tool Hence, also runs as a rule set on the app's rule engine, and the two must agree.
 - Each ticket is walked as a subject. At O are the plan's requirements and pinned, checked artifacts. At X are the defaults that work is done, which a changed artifact, a dispute or an upstream block overturns.
 - A ticket's status is derived, never written. A check run by hand or by a model supports nothing. A claim is strictly established only by a CI run that GitHub's own record confirms passed at the pinned commit.
+- CI writes a report of each job's tests, with the toolchain and the hashes of the vectors they read. A captured claim names its test, and plain code checks that the test passed in the cited job's report, not only that the job passed.
+- Each claim's status says what would change it: a warranted claim names the capture that would establish it and the overturn conditions that would defeat it.
 - Every ticket opens with its record and closes by pinning it (AGENTS.md, "Tickets").
+
+### What a conformance claim covers
+
+The BCP-2026 draft, a protocol for keeping state in model runtimes within bounds, rates a deployment from 1 to 4 on impact, action authority, dependency and state sensitivity, and owes the controls of the highest rating. Read that way, the vault rates impact 2 (a person's own record, which they can correct), action authority 1 (it acts on nothing outside the vault), dependency 2 and state sensitivity 3 (it holds real conversations). So it owes the third level's controls: lineage across sessions and restores, consistency checks, and recovery that reconciles rather than guesses. Section 6's session lineage, recorded gaps and erasure re-applied after a restore are those controls.
+
+A claim that pneuma passes its checks names the build, the rule versions, the vectors' hashes and the CI run. It lists any check not run as not run, and says nothing about whether a model's words are true ([decisions](decisions.md), 2026-12-12).
 
 ### Later phases
 
@@ -708,20 +723,22 @@ These are the known ways the design can fail or mislead.
 - A capture can wait for one idle-pass batch, and a checkpoint re-hashes the whole log, so its cost grows with the vault; the batch size stays a starting value until the phase 0 spike sets it. Steady capture could starve the pass; the proposed daily fallback writes between captures. A confirmed link can still be wrong; relinking keeps every change and its reason.
 - Inferred lists match only on one machine, and the similarity model adds about 470 MB. It can surface near-misses, and its index entries can reveal content.
 - The rule engine can fail as DSS's did, through rules that decide nothing and silent order or logic bugs, and in other ways: inferred facts reaching counted conclusions, a new rule version moving grades the person has seen, reasons that leak content or cost model tokens, overturn conditions steered by injected content, and two copies of one rule drifting apart. Section 9's tests and guards answer each; idle-pass budgets pace re-runs after a version change.
-- Backups made before an erasure still hold content, and encryption cannot stop someone controlling the device.
+- Backups made before an erasure still hold content. Restoring one alongside a later anchor file re-applies the erasure (section 6); restoring one without it cannot be detected. Encryption cannot stop someone controlling the device.
 - The secret screen can miss a secret in an unfamiliar format, and recall can then pass it to another client's model; erasure removes it from the vault only.
 - The app sets aside CER store/0's synthetic-or-public-data rule for its own vault, without what CER's real-data gate (milestone `M5`) adds: keys bound to people, trusted time, copies off the machine, privacy operations and legal review; only the anchor file the person keeps detects a rebuilt store.
 - Injected content can steer a model's claims and proposals; taint labels, which pass to any turn that receives a tainted record, and the person's corrections reduce this.
 - The distinctness bands are uncalibrated, and people judge definitions differently; reasoned rules keep judgements reopenable.
 - Screening cannot reliably catch personal data in names or definitions; sealing is the backstop.
 - Sync can fork claims made offline.
+- **A client's reported ids can be wrong or missing.** A session's parent, turn ids and the model's name come from hook input the app cannot check. A missing parent makes a fork count as its own session; a wrong id can hide or invent a gap. Reported facts key and link records but never admit evidence alone (section 9).
+- **A model can flag turns so they stop counting.** `flag_turn` reaches only the model's own session and only adds taint, so at worst it stops that session's uses from counting, and the person can clear it.
 - **"Constraint" can be misread as "cannot be defeated".** Constraint names what a pass requires, and a constraint item in the grade is admitted through default rules, so it can be defeated. Only a fixed rule's conclusion over checked premises cannot. Section 2 and the subject walk contract state both roles.
 - **An outside ontology can claim more than it should.** The routes are a mapping read against its direction, a mapping made by lexical or similarity matching, an inconsistent module, or an upper ontology treated as a rival hierarchy. Traversal follows each mapping's direction and review. Similarity-made mappings support nothing, inconsistent modules are refused when admitted, and projections name node positions only.
 - **An outside tool's report can be forged or pasted.** Only a captured run with pinned hashes counts. A changed input, a withdrawn tool version or a later disagreeing report overturns it. Capture depends on hooks or CI the person sets up; without them, tool reports only propose checks.
 
 ## 12. Decided and still to decide
 
-Most decisions are made; ten items remain.
+Most decisions are made; nine items remain.
 
 ### Decided
 
@@ -735,7 +752,7 @@ Most decisions are made; ten items remain.
 | Regrading | Section 5: verified use during turns, the idle pass between them; similarity proposes, the rule engine confirms |
 | The rule engine | Section 9; first slice for placement, evidence, standing, recall eligibility and links; categories from phase 2 |
 | Model-written records; supersession and contradiction | Section 5: written no higher than thin; stand on the maker's own count, with only the person's own acts as adaptation for a model's; several drop a target one grade in all; a contradiction only marks a thin record disputed |
-| Taint; first turns; reply versions | Section 7's taint passes to receiving turns; first turns start thin at best; versions are siblings |
+| Taint; first turns; reply versions | Section 7's taint passes to receiving turns; a model may flag its own session's turns, and only the person clears taint (2026-12-12); first turns start thin at best; versions are siblings |
 | Pastes; capture cards | Pastes kept, matched only by another capture path; cards are captures, in the first slice if their phase 0 test passes (sections 5, 6) |
 | Placement | Section 3: labelled by source; the person's claim wins; models claim modes only in the first slice |
 | Recall | Section 7: the exact half decides hits; the similarity half is labelled, the same on one machine, never evidence |
@@ -747,6 +764,10 @@ Most decisions are made; ten items remain.
 | Outside tools' reports | Captured runs only (2026-12-12): the app runs no outside tool; a report counts only through a hook or CI capture with pinned hashes; one a model ran, wrote or pasted proposes a check |
 | External ontologies | Phase 3; native pinned modules, curated mapping sets and admitted reports. Traversal is fixed only for a reviewed exact or local-to-broader mapping, default while unreviewed, and absent otherwise. Inconsistent modules are refused ([ontology contract](contracts/ontology.md)) |
 | Building | Plans run on the app's own rule engine beside Hence and must agree; a ticket's closure is a derived status (section 10) |
+| Sessions and gaps | Forks, resumes and continuations named by the client count with their parent as one citing session; capture on and off and uncaptured turns are events (section 6, 2026-12-12) |
+| Erasure after a restore | The anchor file lists tombstones; a vault behind it re-applies each erasure before reading (section 6, 2026-12-12) |
+| Reported facts | A client's ids and model name are reported, not checked: they key and link, never admit evidence alone (section 9, 2026-12-12) |
+| Conformance claims | Name the build, rule versions, vector hashes and CI run, list what was not run, and owe the controls of the vault's rating (section 10, 2026-12-12) |
 | Name | Pneuma, for the app and its repository. Profile ids: `pneuma/0`, `pneuma-lattice/0`, the kinds ids such as `pneuma-kinds-b12/0`, `pneuma-rules-<name>/<n>` and `pneuma-reason/0`. They follow coordinate/0's rule (a letter first, then lowercase letters, digits and hyphens, then /version with no leading zeros, and no dots) and are fixed before the first vault, since `pneuma/0` keys the profile data in every record and so is hashed into every record id |
 
 ### Still to decide
@@ -757,7 +778,7 @@ Most decisions are made; ten items remain.
 4. **Distinctness bands.** In phase 2, on real overlaps: confirm 4/5 and 1/5; for a pair or trio, count each parent's share in turn or their union's; say whether to suggest anything when a sibling lies inside the candidate.
 5. **Abstain reasons.** Their order (proposed: out-of-scope, unknown-place, unknown-terms, none-verified, no-match).
 6. **Name.** Decided: pneuma (table above).
-7. **Clearing taint.** May the person clear a turn's taint? If so, that act is an overturn condition on it.
+7. **Clearing taint.** Decided: the person may clear it, and that act is an overturn condition on the taint (section 7).
 8. **Quote limits.** Calibrate the 12 words and the skip for spans found in three or more other records, by hand-labelling at least 300 reply and record pairs; zero false uses bounds the rate below 1% at 95% confidence. Calibrate the 0.01 similarity step too.
 9. **Idle-pass settings.** From the phase 0 spike: the idle time and daily run (proposed: 15 idle minutes, and daily at a time the person picks), batch size, each run's time budget and write cap, the daily fallback, and the turn-close idle timeout for hook turns (section 6).
 10. **Category budgets** (phase 2). Does the 12 count categories ever opened or open now, kinds included? Does a retired, aliased or dormant category free a place, and what else does dormancy change? Does a refusal or an idle-pass candidate use the daily budget? Does the cooldown cover one address or the vault? May the person tune budgets?

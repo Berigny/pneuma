@@ -12,6 +12,7 @@
 4. Build `session(id)`: the session's records in log order with grades and places.
 5. Return the refusals `out-of-scope` and `unknown-record` as values. Return ids, codes, grades, places and `why` tokens only, never record text.
 6. Write the view vectors, and record question 27's default or the owner's choice.
+7. Show each `not-captured` gap ([E14-T07](../../epic-14-capture-and-verified-use/tickets/E14-T07-capture-gaps.md)) in `session(id)` and `lineage` at its place in log order, with its cause, and a session's parent as reported ([E14-T06](../../epic-14-capture-and-verified-use/tickets/E14-T06-session-lineage.md)).
 
 ## Acceptance criteria
 
@@ -19,6 +20,7 @@
 - [ ] RULE-15-06. No view writes a use fact or returns record text.
 - [ ] MVP (b): `lineage` shows `supersede-chain`'s supersessions beside their targets, with whether each stands and its rule ids.
 - [ ] RULE-15-01. Zero unexplained mutants, CI is green, and question 27's default is recorded in `docs/decisions.md`.
+- [ ] RULE-15-06. `session` and `lineage` show gaps with their causes and a session's reported parent, and a gap is never shown as an abstention.
 
 ## Verification
 

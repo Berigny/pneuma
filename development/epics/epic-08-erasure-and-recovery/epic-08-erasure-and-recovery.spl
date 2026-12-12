@@ -20,10 +20,10 @@
   (id "PNEUMA-EPIC-08")
   (title "Erasure, recovery and the anchor file")
   (description "Build key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints with the anchor file and offline export, and recovery, then record gate B. Planned: milestone F5 has not started.")
-  (version "0.1.0")
+  (version "0.2.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-12")
   (author "pneuma maintainers")
   (spec "development/epics/epic-08-erasure-and-recovery/epic-08.contract.yaml"))
 
@@ -116,19 +116,30 @@
   (and ready-recovery-key agent-engineer-available)
   assign-to-recovery-key-engineer)
 
+(given task-erasure-survives-restore)
+(meta task-erasure-survives-restore
+  (description "E08-T07 Erasure survives a restore")
+  (acceptance "Opening a restored pre-erasure backup with a later anchor re-applies each listed erasure before any read; without an anchor the restore is said to be unchecked. The canary and anchor checks still pass."))
+(normally r-ready-erasure-survives-restore
+  (and task-erasure-survives-restore epic-07-handoff-accepted completed-erase-one-and-gate-b completed-recovery-key)
+  ready-erasure-survives-restore)
+(normally r-assign-erasure-survives-restore-engineer
+  (and ready-erasure-survives-restore agent-engineer-available)
+  assign-to-erasure-survives-restore-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E08-T99 Finalise and hand off")
   (acceptance "Erasure leaves only listed traces, exports verify offline, a restore works from the recovery secret alone, and gate B is recorded in docs/decisions.md. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence. Gate B's result is recorded in docs/decisions.md."))
 (normally r-ready-finalise
-  (and task-finalise epic-07-handoff-accepted completed-erase-one-and-gate-b completed-recovery-key)
+  (and task-finalise epic-07-handoff-accepted completed-erase-one-and-gate-b completed-recovery-key completed-erasure-survives-restore)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-07-handoff-accepted completed-key-file-rotation completed-erasure-steps completed-erasure-canary completed-checkpoint-and-export completed-erase-one-and-gate-b completed-recovery-key gate-b-recorded completed-finalise contract-rules-hold review-evidence-recorded claim-08-01-cleared claim-08-02-cleared claim-08-03-cleared)
+  (and epic-07-handoff-accepted completed-key-file-rotation completed-erasure-steps completed-erasure-canary completed-checkpoint-and-export completed-erase-one-and-gate-b completed-recovery-key gate-b-recorded completed-erasure-survives-restore completed-finalise contract-rules-hold review-evidence-recorded claim-08-01-cleared claim-08-02-cleared claim-08-03-cleared)
   epic-08-closure-ready)
 (meta r-closure
   (description "Epic 08 closes when every F5 task, gate B, the review facts and the three claims hold")

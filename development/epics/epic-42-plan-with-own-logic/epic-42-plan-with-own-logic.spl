@@ -13,7 +13,7 @@
   (id "PNEUMA-EPIC-42")
   (title "Plan pneuma with its own logic")
   (description "Read every epic plan with pneuma's rule engine beside Hence, and walk each ticket as a subject whose status the engine derives from pinned, checked evidence.")
-  (version "0.2.0")
+  (version "0.3.0")
   (status "active")
   (created "2026-12-12")
   (updated "2026-12-12")
@@ -169,19 +169,41 @@
   (and ready-records-at-open agent-reviewer-available)
   assign-to-records-at-open-reviewer)
 
+(given task-ci-test-reports)
+(meta task-ci-test-reports
+  (description "E42-T10 Cite a test, not only a job")
+  (acceptance "A capture naming a test is established only when that job's report at the pinned commit shows the test passed; a missing, expired or mismatched report never establishes a claim."))
+(normally r-ready-ci-test-reports
+  (and task-ci-test-reports completed-ci-capture completed-rust-and-ci)
+  ready-ci-test-reports)
+(normally r-assign-ci-test-reports-engineer
+  (and ready-ci-test-reports agent-engineer-available)
+  assign-to-ci-test-reports-engineer)
+
+(given task-stated-overturns)
+(meta task-stated-overturns
+  (description "E42-T11 Say what would change each claim")
+  (acceptance "Every claim's line names what would establish or defeat it, taken from the record's rules, with a test for each status."))
+(normally r-ready-stated-overturns
+  (and task-stated-overturns completed-ci-capture)
+  ready-stated-overturns)
+(normally r-assign-stated-overturns-engineer
+  (and ready-stated-overturns agent-engineer-available)
+  assign-to-stated-overturns-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E42-T99 Finalise and hand off")
   (acceptance "The rules and claims are reviewed with reproducible evidence and the handoff is recorded."))
 (normally r-ready-finalise
-  (and task-finalise completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open)
+  (and task-finalise completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-ci-test-reports completed-stated-overturns)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and completed-plans-on-engine completed-ticket-records completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-finalise contract-rules-hold review-evidence-recorded claim-42-01-cleared claim-42-02-cleared)
+  (and completed-plans-on-engine completed-ticket-records completed-ci-capture completed-rust-and-ci completed-ticket-kind completed-backfill-records completed-commit-section-pins completed-baseline-built-code completed-records-at-open completed-ci-test-reports completed-stated-overturns completed-finalise contract-rules-hold review-evidence-recorded claim-42-01-cleared claim-42-02-cleared)
   epic-42-closure-ready)
 (meta r-closure
   (description "Epic 42 closes when plans run on both engines in CI, records cover every completed ticket, CI-captured checks are admitted, the ticket kind is open and both claims are cleared.")

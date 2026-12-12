@@ -1,5 +1,5 @@
 contract_id: epic-14-capture-and-verified-use
-version: 0.1.0
+version: 0.2.0
 epic: PNEUMA-EPIC-14
 name: "Capture in full and verified use"
 scope: "Widen capture to full turn close, adaptation events and taint sources, then add verified use and model-written records. F8.1a needs the spine, not gate C."
@@ -21,8 +21,10 @@ rules:
   - RULE-14-02: "Write every capture to the signed log at its grade with no person action."
   - RULE-14-03: "Record an automated prompt as a non-person actor with no adaptation."
   - RULE-14-04: "Count a verified use only from a captured, untainted reply, once per citing session. A citation by id alone adds a link item only, and an unused return changes no grade."
-  - RULE-14-05: "Treat a changed taint-source list as a new rule version. A tainted record taints the receiving turn and changes no other record's grade or links."
+  - RULE-14-05: "Treat a changed taint-source list as a new rule version. A tainted record taints the receiving turn and changes no other record's grade or links. A model's flag taints only its own session and never clears taint; only the person's clearing, an overturn condition, lifts a turn's taint."
   - RULE-14-06: "Leave a turn's id and bytes unchanged by a place correction. A move of several records is one batch with one event per record."
+  - RULE-14-07: "Count once per session family where the client names a parent, say when it does not, and never admit evidence from reported facts alone."
+  - RULE-14-08: "Record capture going on and off and every gap the client's ids or transcript show, with its cause; a gap changes no grade, count or recall result."
 open_items: []
 handoff: "Provide `pneuma-capture` in full (turn close, adaptation events, taint sources, verified use and unused counts), recall's `ScopeCounter`, the write paths for model-written records, place claims, moves and retractions, the `pastes-and-siblings`, `outside-read`, `quoting-turns` and `supersede-chain` scenarios, the capture vectors, the `docs/decisions.md` entries for the readings F8 takes and the ticket Results at the checked revision to Epic 15."
 implementation_status:

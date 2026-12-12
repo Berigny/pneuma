@@ -17,10 +17,10 @@
   (id "PNEUMA-EPIC-14")
   (title "Capture in full and verified use")
   (description "Widen capture to full turn close, adaptation events and taint sources, then add verified use and model-written records. Planned: milestone F8 has not started.")
-  (version "0.1.0")
+  (version "0.2.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-12")
   (author "pneuma maintainers")
   (spec "development/epics/epic-14-capture-and-verified-use/epic-14.contract.yaml"))
 
@@ -84,7 +84,7 @@
   (description "E14-T04 F8.2 Verified use at turn close, unused counts and outside-read")
   (acceptance "quoting-turns (B Durable at the full score, A at levels (3, 2, 3), 192) and outside-read pass. MVP (q) and (s)."))
 (normally r-ready-verified-use
-  (and task-verified-use epic-07-handoff-accepted epic-13-handoff-accepted completed-adaptation-events completed-taint-sources)
+  (and task-verified-use epic-07-handoff-accepted epic-13-handoff-accepted completed-adaptation-events completed-taint-sources completed-session-lineage)
   ready-verified-use)
 (normally r-assign-verified-use-engineer
   (and ready-verified-use agent-engineer-available)
@@ -101,19 +101,41 @@
   (and ready-model-written-records agent-engineer-available)
   assign-to-model-written-records-engineer)
 
+(given task-session-lineage)
+(meta task-session-lineage
+  (description "E14-T06 Session lineage and reported facts")
+  (acceptance "The lineage vectors pass. A session family counts a use once, a missing parent is stated, and a rule on reported facts alone is rejected."))
+(normally r-ready-session-lineage
+  (and task-session-lineage epic-07-handoff-accepted completed-turn-close)
+  ready-session-lineage)
+(normally r-assign-session-lineage-engineer
+  (and ready-session-lineage agent-engineer-available)
+  assign-to-session-lineage-engineer)
+
+(given task-capture-gaps)
+(meta task-capture-gaps
+  (description "E14-T07 Capture settings and recorded gaps")
+  (acceptance "The gap vectors pass. Capture on and off and missed turns are events, and a gap changes no grade, count or recall result."))
+(normally r-ready-capture-gaps
+  (and task-capture-gaps epic-07-handoff-accepted completed-turn-close)
+  ready-capture-gaps)
+(normally r-assign-capture-gaps-engineer
+  (and ready-capture-gaps agent-engineer-available)
+  assign-to-capture-gaps-engineer)
+
 (given task-finalise)
 (meta task-finalise
   (description "E14-T99 Finalise and hand off")
   (acceptance "Capture in full and verified use pass their vectors and scenarios, delivering MVP (p), (l), (q), (s) and (j) and the write sides of (b) and (w). The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
-  (and task-finalise epic-07-handoff-accepted epic-13-handoff-accepted completed-model-written-records)
+  (and task-finalise epic-07-handoff-accepted epic-13-handoff-accepted completed-model-written-records completed-session-lineage completed-capture-gaps)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-07-handoff-accepted epic-13-handoff-accepted completed-turn-close completed-adaptation-events completed-taint-sources completed-verified-use completed-model-written-records completed-finalise contract-rules-hold review-evidence-recorded claim-14-01-cleared claim-14-02-cleared claim-14-03-cleared)
+  (and epic-07-handoff-accepted epic-13-handoff-accepted completed-turn-close completed-adaptation-events completed-taint-sources completed-verified-use completed-model-written-records completed-session-lineage completed-capture-gaps completed-finalise contract-rules-hold review-evidence-recorded claim-14-01-cleared claim-14-02-cleared claim-14-03-cleared)
   epic-14-closure-ready)
 (meta r-closure
   (description "Epic 14 closes when every F8 task, the review facts and the three claims hold")

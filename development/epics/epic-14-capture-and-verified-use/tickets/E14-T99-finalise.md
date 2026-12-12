@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E14-T05](E14-T05-model-written-records.md).
+**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E14-T05](E14-T05-model-written-records.md) and [E14-T07](E14-T07-capture-gaps.md).
 
 ## Tasks
 
