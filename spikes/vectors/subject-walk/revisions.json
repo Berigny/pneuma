@@ -1,0 +1,1315 @@
+{
+  "about": "docs/contracts/subject-walk.md section 3",
+  "contract": "subject-walk",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T1-describe-seq10",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]"
+        ],
+        "facts": [
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "strictly-established"
+      }
+    },
+    {
+      "name": "T2-change-seq10",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]"
+        ],
+        "facts": [
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "recommend_override",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "report_recommendation",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [
+                {
+                  "rule": "allow-scoped-override",
+                  "kind": "default",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "recommend_override",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "report_recommendation"
+              ],
+              "candidates": [
+                {
+                  "rule": "report-result",
+                  "kind": "fixed",
+                  "head": [
+                    "report_recommendation",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "report_recommendation",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "T2-report-seq10",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]"
+        ],
+        "facts": [
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "recommend_override",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "report_recommendation",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [
+                {
+                  "rule": "allow-scoped-override",
+                  "kind": "default",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "recommend_override",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "report_recommendation"
+              ],
+              "candidates": [
+                {
+                  "rule": "report-result",
+                  "kind": "fixed",
+                  "head": [
+                    "report_recommendation",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "report_recommendation",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "T3-change-seq11",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]"
+        ],
+        "facts": [
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "stall_observed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [
+                {
+                  "rule": "allow-scoped-override",
+                  "kind": "default",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "checked-stall"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeated"
+      }
+    },
+    {
+      "name": "T3-report-seq11",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]"
+        ],
+        "facts": [
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "stall_observed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [
+                {
+                  "rule": "allow-scoped-override",
+                  "kind": "default",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "checked-stall"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "unknown"
+      }
+    },
+    {
+      "name": "R1-restored",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-restore/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rx\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "x",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "R2-warranted",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-new-rival/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "x",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "x",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "R2-unresolved",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-new-rival/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [],
+          "undecided": [
+            {
+              "conflict": "xy",
+              "key": [
+                "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+              ],
+              "heads": [
+                [
+                  "x",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "rules": [
+                "rx",
+                "ry"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rx"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "xy",
+                  "key": [
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "heads": [
+                    [
+                      "x",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "y",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "rules": [
+                    "rx",
+                    "ry"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "status": "unresolved"
+      }
+    },
+    {
+      "name": "R3-fixed-conflict",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-fixed-conflict/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"fixed\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"r2\", kind = \"fixed\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "error": {
+          "code": "fixed-conflict",
+          "stage": 1,
+          "rules": [
+            "r1",
+            "r2"
+          ]
+        }
+      }
+    },
+    {
+      "name": "R4-coordinate-keeps-status",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-coordinate/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "p",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    },
+    {
+      "name": "R4-coordinate-revised",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-coordinate/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ]
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "p",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "p"
+              ],
+              "candidates": [
+                {
+                  "rule": "r1",
+                  "kind": "default",
+                  "head": [
+                    "p",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "p",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "status": "defeasibly-warranted"
+      }
+    }
+  ]
+}
