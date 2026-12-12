@@ -34,6 +34,9 @@ One module per contract joins these as each contract lands:
               (docs/contracts/state.md)
     subject   subject assertion shape and the status classifier
               (docs/contracts/subject-walk.md)
+    similar   the integer test model: ASCII words, buckets, entries, the
+              version, exact hundredths, search and the index file
+              (docs/contracts/similar.md)
 """
 
 from pathlib import Path
