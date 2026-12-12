@@ -1,0 +1,1083 @@
+{
+  "about": "docs/contracts/ontology.md section 3",
+  "contract": "ontology",
+  "version": "1",
+  "cases": [
+    {
+      "name": "N1-exact-up",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n1-exact-up/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"fixed\"",
+          "head = [\"x_document\", \"?e\"]",
+          "body = [[\"document_entity\", \"?e\"], [\"mapping_reviewed\", \"m1\"]]"
+        ],
+        "held": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N2-exact-down",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "external-to-local",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n2-exact-down/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"fixed\"",
+          "head = [\"document_entity\", \"?e\"]",
+          "body = [[\"x_document\", \"?e\"], [\"mapping_reviewed\", \"m1\"]]"
+        ],
+        "held": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N3-narrower-up",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "narrower",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n3-narrower-up/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"fixed\"",
+          "head = [\"x_document\", \"?e\"]",
+          "body = [[\"document_entity\", \"?e\"], [\"mapping_reviewed\", \"m1\"]]"
+        ],
+        "held": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N4-narrower-down",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "narrower",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "external-to-local",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": null,
+            "reason": "against-direction"
+          }
+        ],
+        "rules": null,
+        "held": null
+      }
+    },
+    {
+      "name": "N5-broader-down",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "broader",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "external-to-local",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n5-broader-down/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"fixed\"",
+          "head = [\"document_entity\", \"?e\"]",
+          "body = [[\"x_document\", \"?e\"], [\"mapping_reviewed\", \"m1\"]]"
+        ],
+        "held": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N6-related",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "related",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": null,
+            "reason": "related-match"
+          }
+        ],
+        "rules": null,
+        "held": null
+      }
+    },
+    {
+      "name": "N7-lexical",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:LexicalMatching",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": null,
+            "reason": "not-curated"
+          }
+        ],
+        "rules": null,
+        "held": null
+      }
+    },
+    {
+      "name": "N8-similarity",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:SemanticSimilarityThresholdMatching",
+            "reviewed": "yes",
+            "loss": [],
+            "confidence": "0.99"
+          },
+          {
+            "key": "m2",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": [],
+            "confidence": "0.99"
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m2"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": null,
+            "reason": "not-curated"
+          },
+          {
+            "key": "m2",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n8-similarity/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m2\"]",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m2\"",
+          "kind = \"fixed\"",
+          "head = [\"x_document\", \"?e\"]",
+          "body = [[\"document_entity\", \"?e\"], [\"mapping_reviewed\", \"m2\"]]"
+        ],
+        "held": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N9-unreviewed-disputed",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "no",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "before": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_curated",
+              "m1"
+            ]
+          ],
+          "disputed": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_curated",
+              "m1"
+            ],
+            [
+              "mapping_disputed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "default",
+            "reason": "curated-unreviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n9-unreviewed-disputed/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"default\"",
+          "head = [\"x_document\", \"?e\"]",
+          "body = [[\"document_entity\", \"?e\"], [\"mapping_curated\", \"m1\"]]",
+          "",
+          "[[overturn]]",
+          "id = \"dispute-m1\"",
+          "targets = [\"map-m1\"]",
+          "body = [[\"mapping_disputed\", \"m1\"]]"
+        ],
+        "held": {
+          "before": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ],
+          "disputed": []
+        }
+      }
+    },
+    {
+      "name": "N10-retracted-restored",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "reviewed": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ],
+          "retracted": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ],
+          "restored": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n10-retracted-restored/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"fixed\"",
+          "head = [\"x_document\", \"?e\"]",
+          "body = [[\"document_entity\", \"?e\"], [\"mapping_reviewed\", \"m1\"]]"
+        ],
+        "held": {
+          "reviewed": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ],
+          "retracted": [],
+          "restored": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N11-earlier-module",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/1",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": null,
+            "reason": "other-module-version"
+          }
+        ],
+        "rules": null,
+        "held": null
+      }
+    },
+    {
+      "name": "N12-requires-lost",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "narrower",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": [
+              "existential-restriction"
+            ]
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2",
+          "requires": [
+            "existential-restriction"
+          ]
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": null,
+            "reason": "projection-loss"
+          }
+        ],
+        "rules": null,
+        "held": null
+      }
+    },
+    {
+      "name": "N12-requires-kept",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "narrower",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": [
+              "existential-restriction"
+            ]
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "verdicts": [
+          {
+            "key": "m1",
+            "rule": "fixed",
+            "reason": "reviewed"
+          }
+        ],
+        "rules": [
+          "id = \"pneuma-rules-ontology-n12-requires-kept/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "mapping = [\"m1\"]",
+          "",
+          "[[predicate]]",
+          "name = \"document_entity\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_reviewed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_curated\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"mapping_disputed\"",
+          "args = [\"enum:mapping\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"map-m1\"",
+          "kind = \"fixed\"",
+          "head = [\"x_document\", \"?e\"]",
+          "body = [[\"document_entity\", \"?e\"], [\"mapping_reviewed\", \"m1\"]]"
+        ],
+        "held": {
+          "s": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "N13-unknown-predicate",
+      "input": {
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "close",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        }
+      },
+      "error": "bad-mapping"
+    }
+  ]
+}

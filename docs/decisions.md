@@ -2,6 +2,17 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-12
+
+- **Outside tools' reports: captured runs only.** The app runs no outside tool. A report from a reasoner, validator, test runner or similar tool is a checked fact only when it reaches the log through a path a model cannot write: a hook or CI capture of a run the person or CI started, carrying the tool's name and version and the hashes of its pinned inputs and its output. Plain code checks those bytes and hashes; the report's conclusions are taken as the pinned tool's and labelled with it. A report a model ran, wrote, quoted or pasted is inferred: it can propose a check and supports nothing. Every admitted report can be overturned when a pinned input changes, its tool version is withdrawn, or a later report from the same tool on the same inputs disagrees. Chosen over the app running a bundled tool, which would break "calls no outside program" and need a runtime, and over treating every report as inferred, which would leave a checked test run supporting nothing. [Epic 41 finding 01](../development/epics/epic-41-external-ontologies/findings/01-federation-review.md), X01 and X02 · [E41-T01](../development/epics/epic-41-external-ontologies/tickets/E41-T01-admit-tool-reports.md)
+
+- **Constraint and adaptation: two roles, one name.** The words keep both of their uses, and each use is stated. Chosen over making every constraint item a fixed conclusion, which would move the evidence set's exceptions out of the rule engine and change its hash and every grade id, and over separate words for the logic, which would drop the proposal's account of how requirements and exceptions relate. This choice matches the shipped rule sets and keeps every hash.
+  - **In the logic**, constraint is what a pass requires before anything follows: checked premises, fixed rules and admissibility checks, such as overturn conditions that read only checked evidence. Adaptation is what can give way within those requirements: default rules, their exceptions and outranking, and the person's later acts.
+  - **In the grade**, the constraint half is the checked evidence a centre pass requires, and the adaptation half is the person's later acts. The evidence set admits a constraint item through default rules, because admission has exceptions (tainted, model-written, already counted). So a constraint item can be defeated. Only a fixed rule's conclusion over checked premises cannot.
+  - Nothing in the code, the rule sets, the vectors or their hashes changes. The proposal, the design's words table and the subject walk contract say this.
+  - **Correction to the entry of 2026-12-11.** The rename kept every code and the id of every record but grades. It changed the evidence set's hash under `pneuma-rules-evidence/0`, the schema hash of `pneuma/grade@1`, the id of every grade event, and the names the vectors and refusals carry. No vault existed, so nothing stored changed. [Epic 06 finding 05](../development/epics/epic-06-decide-and-state/findings/05-rename-review.md) lists them.
+  [docs/proposed.md](proposed.md), sections 1 and 8 · [E34-T07](../development/epics/epic-34-kinds/tickets/E34-T07-constraint-adaptation-meaning.md) · [Epic 34 finding 03](../development/epics/epic-34-kinds/findings/03-ontology-integration.md)
+
 ## 2026-12-11
 
 - **Front-load the integrated ontology.** The subject ontology, subject-walk flow rules and defeasible logic from Phase 3 (Epic 34) are integrated into the design now rather than deferred. The existing record-walk centre halves previously called **Truth** and **Care** are renamed **Constraint** and **Adaptation** throughout the design and contracts. In the integrated view:
@@ -9,7 +20,7 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
   - **Adaptation** (was Care) is the centre half that records authorised exceptions and the person's later acts: the person kept or used the record.
   - The rule engine's fixed rules, default rules, overturn conditions and priorities express the ontology's defeasible logic.
   - Subject walks reuse the same eight kind positions but interpret them through the ontology's S1/S2 frame and O (constraint) → X (adaptation) passes.
-  The design.md words table and the subject-walk contract are updated first; the code, rule sets and vectors follow in a controlled migration so existing record ids, codes and hashes remain valid. [docs/proposed.md](proposed.md) · [docs/contracts/subject-walk.md](contracts/subject-walk.md) · [Epic 34](../development/epics/epic-34-kinds/README.md)
+  The design.md words table and the subject-walk contract are updated first; the code, rule sets and vectors follow in a controlled migration so existing record ids, codes and hashes remain valid (corrected on 2026-12-12: grade ids and two hashes changed). [docs/proposed.md](proposed.md) · [docs/contracts/subject-walk.md](contracts/subject-walk.md) · [Epic 34](../development/epics/epic-34-kinds/README.md)
 
 ## 2026-12-11
 

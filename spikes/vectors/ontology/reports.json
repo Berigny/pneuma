@@ -1,0 +1,714 @@
+{
+  "about": "docs/contracts/ontology.md section 4",
+  "contract": "ontology",
+  "version": "1",
+  "cases": [
+    {
+      "name": "H1-entailment",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:da13131b4194f0891f7bc52104f11b3294bbf7a8567643303b124c8d12177764",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        },
+        "snapshots": {
+          "before": [],
+          "after": [
+            [
+              "x_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "x_document",
+            "entity:RECEIPT-2026-Q1"
+          ]
+        ],
+        "missing": [],
+        "unsatisfiable": [],
+        "rules": [
+          "id = \"pneuma-rules-ontology-h1-entailment/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "",
+          "[[predicate]]",
+          "name = \"x_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"evidence_document\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"document-is-evidence\"",
+          "kind = \"fixed\"",
+          "head = [\"evidence_document\", \"?e\"]",
+          "body = [[\"x_document\", \"?e\"]]"
+        ],
+        "held": {
+          "before": [],
+          "after": [
+            [
+              "evidence_document",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "H2-model",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "model",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:da13131b4194f0891f7bc52104f11b3294bbf7a8567643303b124c8d12177764",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "inferred-path"
+    },
+    {
+      "name": "H2-paste",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "paste",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:da13131b4194f0891f7bc52104f11b3294bbf7a8567643303b124c8d12177764",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "inferred-path"
+    },
+    {
+      "name": "H3-unpinned",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:d62dc0881886c2fa28bdf0a221e8b12ab7acc41249fce0e960e5f30e813dba4b"
+          ],
+          "output_sha256": "sha256:da13131b4194f0891f7bc52104f11b3294bbf7a8567643303b124c8d12177764",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "input-not-pinned"
+    },
+    {
+      "name": "H4-hash",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:ab50391edf891842e593267549dd5e9c3c20012e97caebe6fb3255badd53e9b2",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "output-hash-mismatch"
+    },
+    {
+      "name": "H5-withdrawn",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:da13131b4194f0891f7bc52104f11b3294bbf7a8567643303b124c8d12177764",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [
+            "example-reasoner@1.0.0"
+          ],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "tool-withdrawn"
+    },
+    {
+      "name": "H6-disagrees",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "entailment",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:da13131b4194f0891f7bc52104f11b3294bbf7a8567643303b124c8d12177764",
+          "output": {
+            "entailments": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [
+            {
+              "tool": "example-reasoner",
+              "tool_version": "1.0.0",
+              "kind": "entailment",
+              "path": "hook-capture",
+              "inputs": [
+                "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+                "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+              ],
+              "output_sha256": "sha256:cae59faa5492ed0fa2df6803890b75795493046adcefc69839c0a6f539e2e3da",
+              "output": {
+                "entailments": [
+                  [
+                    "x_document",
+                    "entity:APPROVED-REF-42"
+                  ]
+                ]
+              }
+            }
+          ],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "report-disagrees"
+    },
+    {
+      "name": "H7-value-violation",
+      "input": {
+        "report": {
+          "tool": "example-validator",
+          "tool_version": "1.0.0",
+          "kind": "conformance",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:ec7fa6d58261f4748a4e99ad04ac3308ecf1677573b100c900187a5b00ab1117",
+          "output": {
+            "results": [
+              {
+                "focus": "entity:APPROVED-REF-42",
+                "path": "ex:issued",
+                "constraint": "datatype"
+              }
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        },
+        "snapshots": {
+          "before": [
+            [
+              "record_present",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "record_present",
+              "entity:APPROVED-REF-42"
+            ]
+          ],
+          "after": [
+            [
+              "record_present",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "record_present",
+              "entity:APPROVED-REF-42"
+            ],
+            [
+              "shape_violation",
+              "entity:APPROVED-REF-42"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "shape_violation",
+            "entity:APPROVED-REF-42"
+          ]
+        ],
+        "missing": [],
+        "unsatisfiable": [],
+        "rules": [
+          "id = \"pneuma-rules-ontology-h7-value-violation/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "",
+          "[[predicate]]",
+          "name = \"record_present\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"shape_violation\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"accepted\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"accept-record\"",
+          "kind = \"default\"",
+          "head = [\"accepted\", \"?e\"]",
+          "body = [[\"record_present\", \"?e\"]]",
+          "",
+          "[[overturn]]",
+          "id = \"shape-violation\"",
+          "targets = [\"accept-record\"]",
+          "body = [[\"shape_violation\", \"?e\"]]"
+        ],
+        "held": {
+          "before": [
+            [
+              "accepted",
+              "entity:APPROVED-REF-42"
+            ],
+            [
+              "accepted",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ],
+          "after": [
+            [
+              "accepted",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "H8-absence",
+      "input": {
+        "report": {
+          "tool": "example-validator",
+          "tool_version": "1.0.0",
+          "kind": "conformance",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:ee6d6e59c4e1fc950146a089bd6f00f875874a083c45ed9be28e37f273279b66",
+          "output": {
+            "results": [
+              {
+                "focus": "entity:APPROVED-REF-42",
+                "path": "ex:issuer",
+                "constraint": "min-count"
+              }
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        },
+        "snapshots": {
+          "before": [
+            [
+              "record_present",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "record_present",
+              "entity:APPROVED-REF-42"
+            ]
+          ],
+          "after": [
+            [
+              "record_present",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "record_present",
+              "entity:APPROVED-REF-42"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "facts": [],
+        "missing": [
+          {
+            "focus": "entity:APPROVED-REF-42",
+            "path": "ex:issuer",
+            "inventory": "inventory:synthetic-1",
+            "read_seq": "12"
+          }
+        ],
+        "unsatisfiable": [],
+        "rules": [
+          "id = \"pneuma-rules-ontology-h8-absence/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "",
+          "[limits]",
+          "max_facts = 64",
+          "max_candidates = 64",
+          "max_held = 64",
+          "",
+          "[enums]",
+          "entity = [\"entity:RECEIPT-2026-Q1\", \"entity:APPROVED-REF-42\"]",
+          "",
+          "[[predicate]]",
+          "name = \"record_present\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"shape_violation\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"checked\"",
+          "",
+          "[[predicate]]",
+          "name = \"accepted\"",
+          "args = [\"enum:entity\"]",
+          "origin = \"derived\"",
+          "",
+          "[[rule]]",
+          "id = \"accept-record\"",
+          "kind = \"default\"",
+          "head = [\"accepted\", \"?e\"]",
+          "body = [[\"record_present\", \"?e\"]]",
+          "",
+          "[[overturn]]",
+          "id = \"shape-violation\"",
+          "targets = [\"accept-record\"]",
+          "body = [[\"shape_violation\", \"?e\"]]"
+        ],
+        "held": {
+          "before": [
+            [
+              "accepted",
+              "entity:APPROVED-REF-42"
+            ],
+            [
+              "accepted",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ],
+          "after": [
+            [
+              "accepted",
+              "entity:APPROVED-REF-42"
+            ],
+            [
+              "accepted",
+              "entity:RECEIPT-2026-Q1"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "H9-inconsistent",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "consistency",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:82e8e91a16a761933f413054c651dce37f94bf7fbaae6942772245771bb689e0",
+          "output": {
+            "consistent": "no"
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "error": "module-inconsistent"
+    },
+    {
+      "name": "H10-unsatisfiable",
+      "input": {
+        "report": {
+          "tool": "example-reasoner",
+          "tool_version": "1.0.0",
+          "kind": "coherence",
+          "path": "hook-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:0ca51219c7b96dd79bc4101db5941a65bef3290126009406dd1908bbf5e5d1cc",
+          "output": {
+            "unsatisfiable": [
+              "ex:ImpossibleClass"
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        },
+        "claims": [
+          {
+            "key": "claim-uses-impossible",
+            "classes": [
+              "ex:ImpossibleClass"
+            ]
+          },
+          {
+            "key": "claim-uses-document",
+            "classes": [
+              "ex:Document"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [],
+        "missing": [],
+        "unsatisfiable": [
+          "ex:ImpossibleClass"
+        ],
+        "not_applicable": [
+          "claim-uses-impossible"
+        ]
+      }
+    },
+    {
+      "name": "H11-test-run",
+      "input": {
+        "report": {
+          "tool": "example-test-runner",
+          "tool_version": "1.0.0",
+          "kind": "test-run",
+          "path": "ci-capture",
+          "inputs": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "output_sha256": "sha256:a0f286ffecb22fbf8c19d05b73a07f15f3f39feeccd051d49bb590a6ec425b4c",
+          "output": {
+            "passed": [
+              [
+                "test_draft_ok",
+                "api:example/1.0.0"
+              ]
+            ]
+          }
+        },
+        "context": {
+          "pinned": [
+            "sha256:1bcc81c5c97fca0b07355b3c8c7e57bb48b4cab0dfc80245d80cda870837c9f9",
+            "sha256:f72d21a99027418153c605c70ae3e747155973763af9ed4a7bdc8b6dc252bbd7"
+          ],
+          "withdrawn": [],
+          "earlier": [],
+          "inventory": "inventory:synthetic-1",
+          "read_seq": "12"
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "test_draft_ok",
+            "api:example/1.0.0"
+          ]
+        ],
+        "missing": [],
+        "unsatisfiable": []
+      }
+    }
+  ]
+}

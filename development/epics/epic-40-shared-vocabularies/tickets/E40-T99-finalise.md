@@ -9,7 +9,8 @@
 1. Check RULE-40-01 through RULE-40-06 against the ticket Results and linked artifacts.
 2. From a fresh checkout at the checked revision, exercise the requirement-change question, adding the design-system kind, the wrong-version and missing-evidence cases, offline replay and the placement query.
 3. Review both claims and record any overturn facts with their evidence. Record remediation only after rerunning the relevant check.
-4. Hand off the profiles, mapping register, entity and relation contract, synthetic case, query output, verified exports and ticket Results.
+4. Dispose of items V01 to V03 of [Epic 41 finding 01](../../epic-41-external-ontologies/findings/01-federation-review.md#items-for-epic-40s-review): whether any external term affects a conclusion and is pinned, one direction convention in the mapping register, and the open `swo:is-version-of?` line.
+5. Hand off the profiles, mapping register, entity and relation contract, synthetic case, query output, verified exports and ticket Results.
 
 ## Acceptance criteria
 
@@ -42,4 +43,4 @@ remediation facts. Preserve the original finding with the recheck.
 
 ## Result
 
-Outline. Acceptance checks have not run.
+Outline. Acceptance checks have not run. A pre-review on 2026-12-12 ([finding 06](../findings/06-handoff-readiness.md)) found RULE-40-05 not met and RULE-40-02 and RULE-40-04 partial. The mapping register items V01 to V03 are corrected in [finding 03](../findings/03-kind-profiles.md).

@@ -55,6 +55,8 @@ Epic numbers 10 to 12 are not used: their ticket ids would match terms of design
 |---|---|---|
 | [34 · Kinds and subject walks](epic-34-kinds/README.md) | Accept E30-T99 | Kinds open, a new links-set version confirms shared-kind links, and an export replays the original and revised subject traces. |
 | [40 · Shared vocabularies across kinds](epic-40-shared-vocabularies/README.md) | Specify the synthetic case now. Accept E34-T99 before implementation. | An obligation, an API and a design-system pattern share checked entity references, explain a requirement change and replay offline. |
+| [41 · External ontology modules](epic-41-external-ontologies/README.md) | E41-T01 and E41-T02 now. Accept E40-T99 for the pinned-module case. | Epic 40's case runs with a pinned synthetic module, a curated mapping set and admitted reports, with traversal bound by mapping direction, and a changed fact and a revised module replay offline and are told apart. |
+| [42 · Plan pneuma with its own logic](epic-42-plan-with-own-logic/README.md) | E42-T03, E42-T04 and E42-T06 now. Accept E34-T99 for the ticket kind. | Every plan runs on pneuma's Rust engine in CI and agrees with Hence, every completed ticket has a pinned record whose status the engine derives, and CI-captured checks make claims strictly established. |
 
 ## Accounts · Before the first hosted part
 

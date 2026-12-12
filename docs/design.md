@@ -31,9 +31,9 @@ Internal terms appear only here. Everything else uses the plain alias, and a CI 
 | Edge cube E1-E12, "edges"; corner cube C1-C8 | Pair; Trio | Two adjacent modes blended, a route once open; three modes blended |
 | Next layer, child cube | Kind | A refinement nested in an open category |
 | Edge path; centroid, mediator | Route; Centre | An allowed hop between categories; positions 0 and 1, not a node |
-| Law (breath in, tree of knowledge, Daat); Grace (breath out, tree of life) | Constraint; Adaptation | Centre halves: checked evidence the bytes are the model's (constraint); the person's later acts that keep or use the record (adaptation) |
+| Law (breath in, tree of knowledge, Daat); Grace (breath out, tree of life) | Constraint; Adaptation | Centre halves: checked evidence the bytes are the model's (constraint); the person's later acts that keep or use the record (adaptation). In the rule engine and subject walks the same words name two roles: what a pass requires, being checked premises, fixed rules and admissibility checks (constraint), and what can give way within it, being default rules, exceptions, outranking and the person's acts (adaptation). A grade's constraint item is admitted by default rules and can be defeated; only a fixed rule's conclusion over checked premises cannot ([decisions](decisions.md), 2026-12-12) |
 | Breath | Centre pass | Constraint then adaptation, from a rest node to a step node |
-| S1 substrate; S2 substrate | Write path; Read path | Nodes 0-3; nodes 4-7 |
+| S1 substrate; S2 substrate | Write path; Read path | Nodes 0-3; nodes 4-7. In a subject walk, S1 and S2 name the frames those nodes carry: Origin, Distinction, Relation and Manifestation (foundational), then Variation, Regulation, Coupling and Actualisation (transformative), as in [proposed.md](proposed.md) |
 | Sink; Branch; Terminal | Rest node; Step node; Exit node | Node 0, 2, 4 or 6; node 1 or 5; node 3 or 7, the only way out |
 | Full rotation | Full round | All eight nodes visited since entry |
 | Novelty, Uniqueness, Connection, Action, Potential, Autonomy, Context, Mastery | Arrival, Draws on a record, Source verified, Write step, Query posed, Chosen by the index, Quoted with source, Returned | The core's nodes 0-7 (section 3) |
@@ -184,7 +184,7 @@ Section 3's record walks climb the core's write path and hop outward only, so, w
 
 ### Subject walks
 
-In phase 3, the harness infers a candidate subject and goal from a turn's prompt. It traces claims about that subject using the node positions of an open kind. Each pass through O (constraint) and X (adaptation) records the checked premises, applicable requirements and result of any default or exception. Missing evidence leaves the relevant claim open and the inquiry can continue. Section 9 governs which claims a later rule can use.
+In phase 3, the harness infers a candidate subject and goal from a turn's prompt. It traces claims about that subject using the node positions of an open kind. Each pass through O (constraint) and X (adaptation) records the checked premises, applicable requirements and result of any default or exception, in the roles section 2 gives those words. Missing evidence leaves the relevant claim open and the inquiry can continue. Section 9 governs which claims a later rule can use.
 
 For a descriptive goal, S1 asks about Origin, Distinction, Relation and Manifestation at nodes 0–3. For a transition goal, S2 continues with Variation, Regulation, Coupling and Actualisation at nodes 4–7. Use the [subject walk contract](contracts/subject-walk.md) for these transitions. The ordered trace has its own version and stays separate from the record's placement codes, where node 3 has a role in “exactly at”.
 
@@ -575,6 +575,7 @@ Rule text is plain TOML, a simple settings-file format, an estimated 150-300 lin
 | Distinctness suggestion (phase 2) | Overlap bands | One suggestion or none; the person decides | 8 |
 | A reasoned rule (phase 2) | The person's decision; later overlaps and siblings | A notice when its overturn condition holds; nothing else changes | 8 |
 | Subject assertions (phase 3) | Saved harness proposals; checked evidence; applicability and constraints for the subject and context | Status and derivation for each assertion, with prior results linked on revision | [Subject walk contract](contracts/subject-walk.md) |
+| External ontology traversal (phase 3) | Pinned modules; curated mapping sets and their review; admitted tool reports | A fixed or default rule per traversable mapping, or none with a reason; admitted facts, scoped missing entries and inapplicable classes | [Ontology contract](contracts/ontology.md) |
 
 The first five ship in the first slice. Hints to models on what to try next wait for phase 2 and a test showing models use them; they are never a gate.
 
@@ -597,6 +598,8 @@ These have no exceptions or precedence. They produce the facts rules read; rules
 ### Inference proposes, determinism confirms
 
 **Checked facts** come from plain code over the log: byte and hash matches, verify results, counts, ages, taint and the person's acts. **Inferred facts** come from models and the similarity half, such as a neighbour, a model's place claim or the claims in a model-written record. Each is labelled with its source and model version.
+
+**Tool reports.** The app runs no outside tool. A report from a reasoner, validator or test runner is checked only when a hook or CI capture of a run the person or CI started brings it in, with the tool's name and version and the hashes of its pinned inputs and output; plain code checks those bytes and hashes. A report a model ran, wrote, quoted or pasted is inferred. An admitted report is overturned when a pinned input changes, its tool version is withdrawn, or a later report from the same tool on the same inputs disagrees ([decisions](decisions.md), 2026-12-12; [ontology contract](contracts/ontology.md)).
 
 - No rule whose facts are all inferred may conclude an evidence item, a confirmed link, a hit, eligibility, a band or an opening. The rule checker rejects such a rule, and a test case checks it.
 - Similarity scores never enter a rule; they only order results. Nor do a model's claimed outcome, counts or overlaps: the app computes its own.

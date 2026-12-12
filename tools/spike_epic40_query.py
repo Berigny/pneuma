@@ -6,14 +6,21 @@ through the obligation, software and design-system kinds. It is entirely
 synthetic: every identifier, revision, API release, pattern version and test is
 invented for the fixture.
 
+Test results enter as CI-captured test-run reports admitted under
+docs/contracts/ontology.md section 4 (the decision of 2026-12-12: captured runs
+only). A pasted report is refused and supports nothing. Each snapshot's inputs
+are pinned by hash, so replay detects an altered input and reports an erased
+report as unavailable (RULE-40-06).
+
 Run with Python 3.11 or later:
     python3 -B tools/spike_epic40_query.py
 """
 
+import copy
 import json
 from pathlib import Path
 
-from ref import reason
+from ref import canon, ontology, reason
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +46,9 @@ def snapshot_facts(name, *, revision, api, implements, draft_ok,
                    receipt=None, exception=None, refused=False,
                    wrong_entity=False, pattern_version=None,
                    pattern_guidance=None):
-    """Build the checked facts for one synthetic snapshot."""
+    """Build one synthetic snapshot: its inventory facts, and the test atoms
+    its CI-captured test-run report states as passed."""
+    tests = []
     facts = [
         atom("snapshot_requirement", name, revision),
         atom("snapshot_api", name, api),
@@ -51,22 +60,22 @@ def snapshot_facts(name, *, revision, api, implements, draft_ok,
         facts.append(atom("revision_revised", revision))
 
     if draft_ok:
-        facts.append(atom("test_draft_ok", api))
+        tests.append(atom("test_draft_ok", api))
 
     if receipt is not None:
-        facts.append(atom("test_submit_receipt", api, receipt))
+        tests.append(atom("test_submit_receipt", api, receipt))
         if receipt == RECEIPT:
             facts.append(atom("is_receipt", receipt))
         if wrong_entity:
             facts.append(atom("same_name_wrong_entity", receipt))
 
     if exception is not None:
-        facts.append(atom("test_submit_exception", api, exception))
+        tests.append(atom("test_submit_exception", api, exception))
         if exception == APPROVED_REF:
             facts.append(atom("is_approved_reference", exception))
 
     if refused:
-        facts.append(atom("test_submit_refused", api))
+        tests.append(atom("test_submit_refused", api))
 
     if pattern_version is not None:
         facts.append(atom("snapshot_pattern", name, pattern_version))
@@ -75,7 +84,19 @@ def snapshot_facts(name, *, revision, api, implements, draft_ok,
         elif pattern_guidance == "required":
             facts.append(atom("pattern_guidance_required", pattern_version))
 
-    return tuple(facts)
+    return tuple(facts), tuple(tests)
+
+
+def test_report(api, tests, path="ci-capture"):
+    """The test-run report for an API release, captured from CI unless a
+    path says otherwise. Its one input is the pinned release artifact."""
+    output = {"passed": [list(t) for t in tests]}
+    return {"tool": "example-test-runner", "tool_version": "1.0.0", "kind": "test-run", "path": path,
+            "inputs": [artifact_hash(api)], "output_sha256": ontology.output_hash(output), "output": output}
+
+
+def artifact_hash(api):
+    return ontology.sha256(f"synthetic release artifact {api}\n")
 
 
 SNAPSHOTS = {
@@ -154,7 +175,31 @@ SNAPSHOTS = {
         exception=APPROVED_REF,
         refused=True,
     ),
+    "pasted-tests": snapshot_facts(
+        "pasted-tests",
+        revision=REVISED_REV,
+        api=API_REVISED,
+        implements=REVISED_REV,
+        draft_ok=True,
+        receipt=RECEIPT,
+        exception=APPROVED_REF,
+        refused=True,
+    ),
 }
+
+API = {
+    "A": API_BASELINE,
+    "B": API_REVISED,
+    "C": API_REVISED,
+    "D": API_REVISED,
+    "wrong-version": API_BASELINE,
+    "wrong-entity": API_REVISED,
+    "missing-receipt": API_REVISED,
+    "pasted-tests": API_REVISED,
+}
+
+# How each snapshot's test report reached the log.
+PATHS = {name: "paste" if name == "pasted-tests" else "ci-capture" for name in SNAPSHOTS}
 
 
 EXPECTED = {
@@ -200,7 +245,41 @@ EXPECTED = {
         "design_system": None,
         "reason": "the default receipt submission case has no checked evidence",
     },
+    "pasted-tests": {
+        "obligation": None,
+        "software": False,
+        "design_system": None,
+        "reason": "the test report was pasted, so it is inferred and supports nothing",
+    },
 }
+
+
+def bundle(name):
+    """A snapshot's pinned inputs: its inventory facts with their hash, and
+    its test report."""
+    inventory, tests = SNAPSHOTS[name]
+    inv = sorted(list(f) for f in inventory)
+    return {"snapshot": name, "inventory": inv, "inventory_sha256": canon.digest(inv),
+            "pinned": [artifact_hash(API[name])], "report": test_report(API[name], tests, PATHS[name])}
+
+
+def facts_of(saved):
+    """The facts a saved bundle gives: its inventory and whatever its report
+    admits. Returns (facts, admission), where admission is "admitted", a
+    refusal code, "altered-input" or "unavailable"."""
+    if canon.digest(saved["inventory"]) != saved["inventory_sha256"]:
+        return None, "altered-input"
+    rep = saved["report"]
+    if rep.get("erased"):
+        return None, "unavailable"
+    if ontology.output_hash(rep["output"]) != rep["output_sha256"]:
+        return None, "altered-input"
+    inventory = tuple(tuple(f) for f in saved["inventory"])
+    try:
+        admitted = ontology.admit(rep, {"pinned": saved["pinned"]})
+    except ontology.Refused as e:
+        return inventory, e.code
+    return inventory + tuple(tuple(f) for f in admitted["facts"]), "admitted"
 
 
 def status(run, snapshot, api):
@@ -239,20 +318,16 @@ def main():
     compiled = reason.compile_set(reason.parse_toml(rule_set))
 
     results = {}
-    for name, facts in SNAPSHOTS.items():
+    for name in SNAPSHOTS:
+        saved = bundle(name)
+        facts, admission = facts_of(saved)
+        require(admission == ("inferred-path" if PATHS[name] == "paste" else "admitted"),
+                f"{name}: test report {admission}")
         run = reason.run(compiled, facts)
-        api = {
-            "A": API_BASELINE,
-            "B": API_REVISED,
-            "C": API_REVISED,
-            "D": API_REVISED,
-            "wrong-version": API_BASELINE,
-            "wrong-entity": API_REVISED,
-            "missing-receipt": API_REVISED,
-        }[name]
         results[name] = {
-            "facts": facts,
-            "status": status(run, name, api),
+            "bundle": saved,
+            "admission": admission,
+            "status": status(run, name, API[name]),
             "derivation": run.to_json(),
         }
 
@@ -266,11 +341,25 @@ def main():
         require(actual["software_satisfies"] == expected["software"], f"{name}: software status mismatch")
         require(actual["design_system"] == expected["design_system"], f"{name}: design-system status mismatch")
 
-    # Replay check (E40-T06): a saved result round-trips through JSON.
+    # Replay check (E40-T06): a saved bundle, read back from JSON, gives the
+    # same derivation.
     for name, saved in results.items():
-        replayed = reason.run(compiled, saved["facts"])
+        bundle_ = json.loads(json.dumps(saved["bundle"]))
+        facts, _ = facts_of(bundle_)
+        replayed = reason.run(compiled, facts)
         require(json.loads(json.dumps(replayed.to_json())) == json.loads(json.dumps(saved["derivation"])),
                 f"{name}: replay changed the derivation")
+
+    # Altered and erased inputs (RULE-40-06): each is detected before any run.
+    altered = copy.deepcopy(results["B"]["bundle"])
+    altered["inventory"][0][1] = "C"
+    require(facts_of(altered) == (None, "altered-input"), "an altered inventory fact was not detected")
+    forged = copy.deepcopy(results["B"]["bundle"])
+    forged["report"]["output"]["passed"].append(["test_submit_refused", API_BASELINE])
+    require(facts_of(forged) == (None, "altered-input"), "an altered test report was not detected")
+    erased = copy.deepcopy(results["B"]["bundle"])
+    erased["report"] = {"erased": True, "output_sha256": erased["report"]["output_sha256"]}
+    require(facts_of(erased) == (None, "unavailable"), "an erased report was not reported unavailable")
 
     print(json.dumps(results, indent=2))
 

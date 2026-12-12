@@ -1,0 +1,246 @@
+; PNEUMA-EPIC-41
+; External ontology modules.
+; admit-tool-reports and ontology-contract are root tasks with their no-deps
+; facts. pinned-module-case also needs epic-40-handoff-accepted, asserted after
+; accepting E40-T99 and linking its Result.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold,
+; review-evidence-recorded and the claim review facts when the checks support
+; them. Record the named overturn fact if a claim's check fails.
+; Record a remediation-verified fact only after the reviewer checks the fix.
+
+(meta plan
+  (id "PNEUMA-EPIC-41")
+  (title "External ontology modules")
+  (description "Admit pinned external ontology modules, curated mappings and outside tools' reports into subject walks, with direction-bound traversal and offline replay.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-12")
+  (updated "2026-12-12")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-41-external-ontologies/epic-41.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-admit-tool-reports)
+(given no-deps-ontology-contract)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-epic-40-handoff-accepted agent-reviewer-available (not epic-40-handoff-accepted))
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-41-01-reviewed agent-reviewer-available (not claim-41-01-reviewed))
+(normally r-pending-mapping-overreach agent-reviewer-available (not mapping-overreach))
+(normally r-pending-claim-41-01-remediation-verified agent-reviewer-available (not claim-41-01-remediation-verified))
+(normally r-pending-claim-41-02-reviewed agent-reviewer-available (not claim-41-02-reviewed))
+(normally r-pending-module-replay-ambiguous agent-reviewer-available (not module-replay-ambiguous))
+(normally r-pending-claim-41-02-remediation-verified agent-reviewer-available (not claim-41-02-remediation-verified))
+; Hence's propagation rules for completed tasks read these failure facts;
+; the defaults keep them false until recorded.
+(normally r-pending-failed-admit-tool-reports agent-reviewer-available (not failed-admit-tool-reports))
+(normally r-pending-failed-mapping-traversal agent-reviewer-available (not failed-mapping-traversal))
+(normally r-pending-failed-ontology-contract agent-reviewer-available (not failed-ontology-contract))
+(normally r-pending-failed-validator-reasoner-reports agent-reviewer-available (not failed-validator-reasoner-reports))
+(normally r-pending-permanently-failed-admit-tool-reports agent-reviewer-available (not permanently-failed-admit-tool-reports))
+(normally r-pending-permanently-failed-mapping-traversal agent-reviewer-available (not permanently-failed-mapping-traversal))
+(normally r-pending-permanently-failed-ontology-contract agent-reviewer-available (not permanently-failed-ontology-contract))
+(normally r-pending-permanently-failed-validator-reasoner-reports agent-reviewer-available (not permanently-failed-validator-reasoner-reports))
+(normally r-pending-stale-v1-admit-tool-reports agent-reviewer-available (not stale-v1-admit-tool-reports))
+(normally r-pending-stale-v1-mapping-traversal agent-reviewer-available (not stale-v1-mapping-traversal))
+(normally r-pending-stale-v1-ontology-contract agent-reviewer-available (not stale-v1-ontology-contract))
+(normally r-pending-stale-v1-validator-reasoner-reports agent-reviewer-available (not stale-v1-validator-reasoner-reports))
+(normally r-pending-timeout-v1-admit-tool-reports agent-reviewer-available (not timeout-v1-admit-tool-reports))
+(normally r-pending-timeout-v1-mapping-traversal agent-reviewer-available (not timeout-v1-mapping-traversal))
+(normally r-pending-timeout-v1-ontology-contract agent-reviewer-available (not timeout-v1-ontology-contract))
+(normally r-pending-timeout-v1-validator-reasoner-reports agent-reviewer-available (not timeout-v1-validator-reasoner-reports))
+(normally r-pending-upstream-blocked-admit-tool-reports agent-reviewer-available (not upstream-blocked-admit-tool-reports))
+(normally r-pending-upstream-blocked-ontology-contract agent-reviewer-available (not upstream-blocked-ontology-contract))
+
+(given task-admit-tool-reports)
+(meta task-admit-tool-reports
+  (description "E41-T01 Decide when a tool's report counts as checked")
+  (acceptance "The owner's admission rule is recorded and carried into design section 9 and the subject walk contract."))
+(normally r-ready-admit-tool-reports
+  (and task-admit-tool-reports no-deps-admit-tool-reports)
+  ready-admit-tool-reports)
+(normally r-assign-admit-tool-reports-reviewer
+  (and ready-admit-tool-reports agent-reviewer-available)
+  assign-to-admit-tool-reports-reviewer)
+
+(given task-ontology-contract)
+(meta task-ontology-contract
+  (description "E41-T02 Write the external ontology contract")
+  (acceptance "docs/contracts/ontology.md defines modules, mapping sets, reports, admission, projections and replay with no outside program or network."))
+(normally r-ready-ontology-contract
+  (and task-ontology-contract no-deps-ontology-contract)
+  ready-ontology-contract)
+(normally r-assign-ontology-contract-engineer
+  (and ready-ontology-contract agent-engineer-available)
+  assign-to-ontology-contract-engineer)
+
+(given task-mapping-traversal)
+(meta task-mapping-traversal
+  (description "E41-T03 Write mapping traversal and projection in the reference")
+  (acceptance "Reference rules and vectors bind traversal to mapping direction and status and refuse similarity-justified mappings."))
+(normally r-ready-mapping-traversal
+  (and task-mapping-traversal completed-ontology-contract)
+  ready-mapping-traversal)
+(normally r-assign-mapping-traversal-engineer
+  (and ready-mapping-traversal agent-engineer-available)
+  assign-to-mapping-traversal-engineer)
+
+(given task-validator-reasoner-reports)
+(meta task-validator-reasoner-reports
+  (description "E41-T04 Admit validator and reasoner reports")
+  (acceptance "Reference admission and vectors cover value and absence violations, entailments and inconsistent modules."))
+(normally r-ready-validator-reasoner-reports
+  (and task-validator-reasoner-reports completed-admit-tool-reports completed-ontology-contract)
+  ready-validator-reasoner-reports)
+(normally r-assign-validator-reasoner-reports-engineer
+  (and ready-validator-reasoner-reports agent-engineer-available)
+  assign-to-validator-reasoner-reports-engineer)
+
+(given task-pinned-module-case)
+(meta task-pinned-module-case
+  (description "E41-T05 Run Epic 40's case with a pinned module")
+  (acceptance "Epic 40's case runs with a pinned module and replays a changed fact and a revised module offline, told apart by hashes."))
+(normally r-ready-pinned-module-case
+  (and task-pinned-module-case epic-40-handoff-accepted completed-mapping-traversal completed-validator-reasoner-reports)
+  ready-pinned-module-case)
+(normally r-assign-pinned-module-case-engineer
+  (and ready-pinned-module-case agent-engineer-available)
+  assign-to-pinned-module-case-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E41-T99 Finalise and hand off")
+  (acceptance "The rules and claims are reviewed with reproducible evidence and the handoff is recorded."))
+(normally r-ready-finalise
+  (and task-finalise completed-pinned-module-case)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-admit-tool-reports completed-ontology-contract completed-mapping-traversal completed-validator-reasoner-reports completed-pinned-module-case completed-finalise contract-rules-hold review-evidence-recorded claim-41-01-cleared claim-41-02-cleared)
+  epic-41-closure-ready)
+(meta r-closure
+  (description "Epic 41 closes when admission, the contract, traversal, report admission and the pinned-module case have evidence and both claims are cleared.")
+  (justification "docs/design.md sections 3 and 9, docs/contracts/subject-walk.md and findings/01-federation-review.md"))
+
+(normally r-claim-41-01-reviewed
+  claim-41-01-reviewed
+  claim-41-01-cleared)
+(normally d-mapping-overreach
+  mapping-overreach
+  (not claim-41-01-cleared))
+(meta d-mapping-overreach
+  (description "A traversal gives more support than its mapping's direction and status allow.")
+  (justification "AGENTS.md makes similarity no evidence, and findings/01-federation-review.md X04 and X05 bind traversal to direction and status"))
+(normally r-claim-41-01-remediated
+  (and claim-41-01-reviewed claim-41-01-remediation-verified)
+  claim-41-01-cleared)
+(prefer d-mapping-overreach r-claim-41-01-reviewed)
+(prefer r-claim-41-01-remediated d-mapping-overreach)
+
+(normally r-claim-41-02-reviewed
+  claim-41-02-reviewed
+  claim-41-02-cleared)
+(normally d-module-replay-ambiguous
+  module-replay-ambiguous
+  (not claim-41-02-cleared))
+(meta d-module-replay-ambiguous
+  (description "A replay needs a tool run or network, or cannot name which pinned input changed.")
+  (justification "design section 9 and MVP check (f) forbid outside programs and network, and findings/01-federation-review.md X09 asks replay to tell inputs apart"))
+(normally r-claim-41-02-remediated
+  (and claim-41-02-reviewed claim-41-02-remediation-verified)
+  claim-41-02-cleared)
+(prefer d-module-replay-ambiguous r-claim-41-02-reviewed)
+(prefer r-claim-41-02-remediated d-module-replay-ambiguous)
+
+(claims agent:reviewer
+  :at "2026-12-12T02:56:44Z"
+  (given claim-v1-admit-tool-reports)
+  (normally r-cl-state-v1-admit-tool-reports claim-v1-admit-tool-reports state-claimed-v1-admit-tool-reports)
+  (normally r-cl-chain-v1-admit-tool-reports state-claimed-v1-admit-tool-reports claimed-admit-tool-reports)
+)
+
+;; Propagation rules: failures in 'admit-tool-reports' block downstream tasks
+(normally r-propagate-validator-reasoner-reports-from-admit-tool-reports-failed failed-admit-tool-reports upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-admit-tool-reports-permanently-failed permanently-failed-admit-tool-reports upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-admit-tool-reports-stale-v1 stale-v1-admit-tool-reports upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-admit-tool-reports-timeout-v1 timeout-v1-admit-tool-reports upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-admit-tool-reports-blocked upstream-blocked-admit-tool-reports upstream-blocked-validator-reasoner-reports)
+
+;; Transitive propagation: upstream-blocked cascades through dependency chain
+(normally r-propagate-pinned-module-case-from-validator-reasoner-reports-blocked upstream-blocked-validator-reasoner-reports upstream-blocked-pinned-module-case)
+(normally r-propagate-finalise-from-pinned-module-case-blocked upstream-blocked-pinned-module-case upstream-blocked-finalise)
+
+(claims agent:reviewer
+  :at "2026-12-12T02:56:44Z"
+  (given completed-admit-tool-reports))
+
+(claims agent:engineer
+  :at "2026-12-12T02:56:44Z"
+  (given claim-v1-ontology-contract)
+  (normally r-cl-state-v1-ontology-contract claim-v1-ontology-contract state-claimed-v1-ontology-contract)
+  (normally r-cl-chain-v1-ontology-contract state-claimed-v1-ontology-contract claimed-ontology-contract)
+)
+
+;; Propagation rules: failures in 'ontology-contract' block downstream tasks
+(normally r-propagate-mapping-traversal-from-ontology-contract-failed failed-ontology-contract upstream-blocked-mapping-traversal)
+(normally r-propagate-mapping-traversal-from-ontology-contract-permanently-failed permanently-failed-ontology-contract upstream-blocked-mapping-traversal)
+(normally r-propagate-mapping-traversal-from-ontology-contract-stale-v1 stale-v1-ontology-contract upstream-blocked-mapping-traversal)
+(normally r-propagate-mapping-traversal-from-ontology-contract-timeout-v1 timeout-v1-ontology-contract upstream-blocked-mapping-traversal)
+(normally r-propagate-mapping-traversal-from-ontology-contract-blocked upstream-blocked-ontology-contract upstream-blocked-mapping-traversal)
+(normally r-propagate-validator-reasoner-reports-from-ontology-contract-failed failed-ontology-contract upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-ontology-contract-permanently-failed permanently-failed-ontology-contract upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-ontology-contract-stale-v1 stale-v1-ontology-contract upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-ontology-contract-timeout-v1 timeout-v1-ontology-contract upstream-blocked-validator-reasoner-reports)
+(normally r-propagate-validator-reasoner-reports-from-ontology-contract-blocked upstream-blocked-ontology-contract upstream-blocked-validator-reasoner-reports)
+
+;; Transitive propagation: upstream-blocked cascades through dependency chain
+(normally r-propagate-pinned-module-case-from-mapping-traversal-blocked upstream-blocked-mapping-traversal upstream-blocked-pinned-module-case)
+
+(claims agent:engineer
+  :at "2026-12-12T02:56:44Z"
+  (given completed-ontology-contract))
+
+(claims agent:engineer
+  :at "2026-12-12T02:56:44Z"
+  (given claim-v1-mapping-traversal)
+  (normally r-cl-state-v1-mapping-traversal claim-v1-mapping-traversal state-claimed-v1-mapping-traversal)
+  (normally r-cl-chain-v1-mapping-traversal state-claimed-v1-mapping-traversal claimed-mapping-traversal)
+)
+
+;; Propagation rules: failures in 'mapping-traversal' block downstream tasks
+(normally r-propagate-pinned-module-case-from-mapping-traversal-failed failed-mapping-traversal upstream-blocked-pinned-module-case)
+(normally r-propagate-pinned-module-case-from-mapping-traversal-permanently-failed permanently-failed-mapping-traversal upstream-blocked-pinned-module-case)
+(normally r-propagate-pinned-module-case-from-mapping-traversal-stale-v1 stale-v1-mapping-traversal upstream-blocked-pinned-module-case)
+(normally r-propagate-pinned-module-case-from-mapping-traversal-timeout-v1 timeout-v1-mapping-traversal upstream-blocked-pinned-module-case)
+
+(claims agent:engineer
+  :at "2026-12-12T02:56:44Z"
+  (given completed-mapping-traversal))
+
+(claims agent:engineer
+  :at "2026-12-12T02:56:44Z"
+  (given claim-v1-validator-reasoner-reports)
+  (normally r-cl-state-v1-validator-reasoner-reports claim-v1-validator-reasoner-reports state-claimed-v1-validator-reasoner-reports)
+  (normally r-cl-chain-v1-validator-reasoner-reports state-claimed-v1-validator-reasoner-reports claimed-validator-reasoner-reports)
+)
+
+;; Propagation rules: failures in 'validator-reasoner-reports' block downstream tasks
+(normally r-propagate-pinned-module-case-from-validator-reasoner-reports-failed failed-validator-reasoner-reports upstream-blocked-pinned-module-case)
+(normally r-propagate-pinned-module-case-from-validator-reasoner-reports-permanently-failed permanently-failed-validator-reasoner-reports upstream-blocked-pinned-module-case)
+(normally r-propagate-pinned-module-case-from-validator-reasoner-reports-stale-v1 stale-v1-validator-reasoner-reports upstream-blocked-pinned-module-case)
+(normally r-propagate-pinned-module-case-from-validator-reasoner-reports-timeout-v1 timeout-v1-validator-reasoner-reports upstream-blocked-pinned-module-case)
+
+(claims agent:engineer
+  :at "2026-12-12T02:56:44Z"
+  (given completed-validator-reasoner-reports))

@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-42-01
+    epic: PNEUMA-EPIC-42
+    kind: default
+    status: open
+    confidence: medium
+    text: "pneuma's engine and Hence conclude the same positive literals on every plan in development/epics."
+    evidence_refs:
+      - findings/01-self-application.md
+    overturn_conditions:
+      - text: "A plan on which the two engines differ, or a plan form the translation skips."
+        mitigating_ticket: E42-T04
+    spl_overturn_rule: d-engines-disagree
+    tickets: [E42-T01, E42-T04, E42-T99]
+  - id: CLAIM-42-02
+    epic: PNEUMA-EPIC-42
+    kind: default
+    status: open
+    confidence: medium
+    text: "A completed ticket's record shows the evidence it closed on, and a change to that evidence turns the ticket to revisit."
+    evidence_refs:
+      - findings/01-self-application.md
+    overturn_conditions:
+      - text: "A changed or missing pinned artifact leaves a ticket's status unchanged, or a status can be written by hand."
+        mitigating_ticket: E42-T02
+    spl_overturn_rule: d-record-silent
+    tickets: [E42-T02, E42-T03, E42-T06, E42-T99]

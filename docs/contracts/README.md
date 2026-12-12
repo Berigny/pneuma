@@ -22,7 +22,11 @@ The spike's files stay where they are. The files directly in `spikes/vectors/` a
 
 The Phase 3 [subject walk contract](subject-walk.md) has its own
 [synthetic spike](../spikes/subject-walk.md) and belongs to
-[Epic 34](../../development/epics/epic-34-kinds/README.md).
+[Epic 34](../../development/epics/epic-34-kinds/README.md). The Phase 3
+[ontology contract](ontology.md), for external ontology modules, mappings and
+the admitted reports of outside tools, belongs to
+[Epic 41](../../development/epics/epic-41-external-ontologies/README.md); its
+vectors are `spikes/vectors/ontology/`.
 
 ## Envelope
 

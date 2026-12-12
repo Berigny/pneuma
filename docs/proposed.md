@@ -14,7 +14,10 @@ descriptions are currently warranted.
 This ontology is integrated with the Pneuma design. The record-walk centre halves
 previously called *Truth* and *Care* are now named **Constraint** and
 **Adaptation**: Constraint is the checked-evidence half (the model's bytes and
-verified sources), Adaptation is the person's-later-acts half. The subject walk
+verified sources), Adaptation is the person's-later-acts half. In the logic the
+same words name two roles: constraint is what a pass requires, and adaptation
+is what can give way within it (section 8). The grade's halves are one
+instance of each. The subject walk
 reuses the same eight kind positions but interprets them through S1/S2 and the
 O (constraint) → X (adaptation) passes described here.
 
@@ -29,8 +32,7 @@ or developmental capacity.
 
 An **assertion** contains:
 
-
-
+```text
 Assertion = ⟨
   subject,
   predicate,
@@ -38,7 +40,7 @@ Assertion = ⟨
   ontological_coordinate,
   evidence_and_provenance
 ⟩
-
+```
 
 Every assertion receives its status through derivation, not classification.
 
@@ -51,10 +53,9 @@ Every assertion receives its status through derivation, not classification.
 | 2 | **Relation** | Connections, dependencies, participation or belonging |
 | 3 | **Manifestation** | Observable condition, expression, behaviour, instantiation or record |
 
-
-
+```text
 S1(C) = ⟨Origin, Distinction, Relation, Manifestation⟩
-
+```
 
 S1 is universal as a frame of enquiry, not as a requirement for complete
 knowledge. Any position may contain assertions that are unknown, disputed or
@@ -64,11 +65,10 @@ defeated. Assertions across positions may support, constrain or defeat one anoth
 
 S2 describes second-order operations upon an S1 configuration:
 
-
-
+```text
 S1: C at a particular context or time
 S2: C₀ → C₁ under specified conditions
-
+```
 
 | Position | Dimension | Higher-order question |
 |---|---|---|
@@ -108,47 +108,42 @@ A well-formed S2 assertion identifies:
 
 A reasoning state contains:
 
-
-
+```text
 Theory = ⟨Assertions, FixedRules, DefaultRules, OverturnConditions, Priorities⟩
-
+```
 
 ### Fixed rules
 
-
-
+```text
 A → q
-
+```
 
 If `A` is strictly established, `q` necessarily follows. Fixed rules express
 invariants and non-defeasible consequences.
 
 ### Default rules
 
-
-
+```text
 B ⇒ q
-
+```
 
 If `B` holds, `q` ordinarily follows unless an overturn condition applies or
 an applicable conflicting rule outranks it.
 
 ### Overturn conditions
 
-
-
+```text
 C ⇝ q
-
+```
 
 An overturn condition blocks or qualifies a conclusion without necessarily establishing
 its negation.
 
 ### Priorities
 
-
-
+```text
 r₁ > r₂
-
+```
 
 Rule `r₁` takes precedence over `r₂` where both are applicable and in conflict.
 
@@ -200,14 +195,24 @@ No closed-world assumption applies:
 
 | Principle | Function within the logic |
 |---|---|
-| **Constraint** | Establishes fixed rules, invariants and admissibility |
-| **Adaptation** | Enables explicit exceptions, recovery and revision |
+| **Constraint** | Sets what a pass requires: checked premises, fixed rules and admissibility checks |
+| **Adaptation** | Gives way within those requirements: default rules, exceptions, priorities, recovery and revision |
 
-Constraint defines what cannot be defeated within the current governing theory.
+Within constraint, only a fixed rule's conclusion over checked premises cannot
+be defeated within the current governing theory. A requirement admitted
+through a default rule holds unless one of its overturn conditions applies.
 
 Adaptation operates through represented default rules, exceptions and
 priorities. Authorised adaptation has explicit conditions and an examinable
 derivation.
+
+In the record walk's grade, the constraint half is the checked evidence a
+centre pass requires: the bytes are the model's and the source is verified.
+The evidence rules admit each item through a default rule, because admission
+has exceptions (tainted, model-written, already counted), so a constraint item
+can be defeated. The adaptation half is the person's later acts, which keep or
+use the record. Both halves are one instance of the roles above; neither makes
+a grade item a fixed conclusion.
 
 Constraint and adaptation govern the reasoning pass shared by the nodes.
 

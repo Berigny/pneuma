@@ -25,3 +25,16 @@ claims:
         mitigating_ticket: E34-T05
     spl_overturn_rule: d-subject-replay-mismatch
     tickets: [E34-T05, E34-T06, E34-T99]
+  - id: CLAIM-34-03
+    epic: PNEUMA-EPIC-34
+    kind: default
+    status: open
+    confidence: medium
+    text: "The Rust subject walk gives the same status and the same O and X passes as the reference on every subject vector."
+    evidence_refs:
+      - findings/03-ontology-integration.md
+    overturn_conditions:
+      - text: "A subject vector's status or pass differs between the Rust walk and the reference."
+        mitigating_ticket: E34-T04
+    spl_overturn_rule: d-subject-status-mismatch
+    tickets: [E34-T08, E34-T09, E34-T04, E34-T99]

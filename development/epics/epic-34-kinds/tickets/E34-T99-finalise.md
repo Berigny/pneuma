@@ -2,21 +2,21 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E34-T02](E34-T02-shared-kind-links.md) and [E34-T03](E34-T03-record-cards.md).
+**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E34-T02](E34-T02-shared-kind-links.md), [E34-T03](E34-T03-record-cards.md), [E34-T07](E34-T07-constraint-adaptation-meaning.md) and [E34-T10](E34-T10-status-built-ins.md).
 
 ## Tasks
 
-1. Check each RULE-34 condition against the ticket Results and their evidence.
+1. Check each RULE-34 condition against the ticket Results and their evidence, and the disposition of each item in [finding 03](../findings/03-ontology-integration.md).
 2. Independently exercise the exit check on a fresh checkout at the checked revision.
 3. Check that every shared-kind link in the evidence has an event naming its links-set version.
 4. Replay the descriptive and transition cases from the exported synthetic turn. Verify the later defeat, the original warranted result and the placement result for “exactly at”.
 5. Record outstanding items with owners and follow-up tickets.
-6. Review both claims and hand off the kinds, shared-kind link events, subject traces, replay evidence, inline record cards and ticket Results.
+6. Review the three claims and hand off the kinds, shared-kind link events, subject traces, replay evidence, inline record cards and ticket Results.
 7. On the owner's Mac, record the facts with Hence and validate the plan.
 
 ## Acceptance criteria
 
-- [ ] RULE-34-01 to RULE-34-05. The kind, link, subject trace, replay and card cases pass.
+- [ ] RULE-34-01 to RULE-34-07. The kind, link, subject trace, status, pass, replay and card cases pass.
 - [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
 - [ ] The handoff is reproducible from pinned revisions and retained evidence.
 
@@ -31,6 +31,7 @@ hence task assert '(given contract-rules-hold)' "$P" --agent reviewer --task fin
 hence task assert '(given review-evidence-recorded)' "$P" --agent reviewer --task finalise
 hence task assert '(given claim-34-01-reviewed)' "$P" --agent reviewer --task finalise
 hence task assert '(given claim-34-02-reviewed)' "$P" --agent reviewer --task finalise
+hence task assert '(given claim-34-03-reviewed)' "$P" --agent reviewer --task finalise
 HENCE_AGENT=reviewer hence task complete finalise "$P" --agent reviewer
 hence plan validate "$P" --strict
 hence plan board "$P"

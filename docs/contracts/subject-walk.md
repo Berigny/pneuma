@@ -8,7 +8,11 @@ The record-walk centre halves previously called *Truth* and *Care* are now
 **Constraint** and **Adaptation** in the design. The subject walk's O
 (constraint) and X (adaptation) passes use the same names: O records the
 checked requirements and premises, X records the evaluation of a default or
-exception within those requirements.
+exception within those requirements. These are the roles the
+[decision of 2026-12-12](../decisions.md) gives the words: constraint is what a
+pass requires, and adaptation is what can give way within it. Only a fixed
+rule's conclusion over checked premises is beyond defeat; a requirement
+admitted through a default rule, like a grade's constraint item, is not.
 
 ## 1. Input and scope
 
@@ -16,6 +20,11 @@ During the turn the harness proposes a subject, a context, a goal and typed
 assertions, with source references. The prompt reference supports the recorded
 interpretation of the request. Checked evidence about the subject comes from
 admitted sources, with any quote or tool evidence checked by plain code.
+Tool evidence is a captured report of a run the person or CI started, with the
+tool's version and the hashes of its pinned inputs and output (design §9,
+"Tool reports"). A report a model ran, wrote or pasted is inferred.
+External ontology modules, mappings and reports follow the
+[ontology contract](ontology.md).
 Similarity may suggest a source. A model proposal, including a proposed
 coordinate, retains its inferred provenance. An assertion about the world
 requires checked support to be established or warranted.

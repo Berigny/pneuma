@@ -1,0 +1,28 @@
+contract_id: epic-41-external-ontologies
+version: 0.1.0
+epic: PNEUMA-EPIC-41
+name: "External ontology modules"
+scope: "Admit pinned external ontology modules, curated mapping sets and outside tools' reports into subject walks, with traversal bound by mapping direction and status, and offline replay."
+goals:
+  - "External ontologies stay native and pinned; their tools' admitted reports are checked premises at O."
+  - "A replay tells a changed fact from a revised module or mapping set from pinned hashes alone."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/contracts/subject-walk.md"
+  - "../../../docs/proposed.md"
+  - "../../../AGENTS.md"
+entry_requirements:
+  - "E41-T01 and E41-T02 are root tasks with their no-deps facts. E41-T05 needs epic-40-handoff-accepted."
+  - "Modules, mapping sets and reports in tests are synthetic, with fictional IRIs. CER stays at the pinned commit and is not changed."
+rules:
+  - RULE-41-01: "The app runs no outside tool and opens no network connection. Reasoners, validators and extraction run outside it; it admits their pinned reports."
+  - RULE-41-02: "Traversal across a mapping is fixed only for an exact or local-to-broader mapping that is curated and reviewed, default while unreviewed, and absent for a reverse, related or similarity-justified mapping. Confidence values never enter a rule."
+  - RULE-41-03: "Entailments and validation results enter as checked facts about an admitted report, never as rules. Projections name node positions, never lattice primes or codes."
+  - RULE-41-04: "A value violation may defeat a default; an absence violation gives a missing entry scoped to its inventory; an inconsistent module is refused at admission."
+  - RULE-41-05: "Export pins module bytes, mapping sets and reports with their versions, licences and hashes. Replay verifies them and reruns rules without any tool."
+open_items: []
+handoff: "Provide the ontology contract, the admission rule, the reference and vectors, the extended case and ticket Results."
+implementation_status:
+  scope: active
+  ticket_acceptance: "E41-T01 to E41-T04 complete on 2026-12-12; E41-T05 blocked on epic-40-handoff-accepted."
+  hence_validation: "Version 0.1.0 passes strict validation with Hence 0.7.0 on macOS. It reports 72 missing-source warnings."

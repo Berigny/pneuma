@@ -73,7 +73,10 @@ def literals(expr):
 ROLES = {'engineer', 'reviewer'}
 EXTERNAL = [r'^epic-\d\d-handoff-accepted$', r'^claim-\d\d-\d\d-(reviewed|remediation-verified)$',
             r'^contract-rules-hold$', r'^review-evidence-recorded$', r'^stretch-[a-z0-9-]+-selected$',
-            r'^[a-z0-9-]+-approved$', r'^gate-[a-d]-(holds|recorded|amended)$']
+            r'^[a-z0-9-]+-approved$', r'^gate-[a-d]-(holds|recorded|amended)$',
+            # Facts Hence's own propagation rules read, which it appends when a
+            # task completes: a recorded failure, timeout or staleness of an upstream task.
+            r'^(failed|permanently-failed|stale-v\d+|timeout-v\d+|upstream-blocked)-[a-z0-9-]+$']
 
 def lint(path, root=None, profile='hence'):
     errs, warns = [], []

@@ -1,0 +1,89 @@
+{
+  "about": "docs/contracts/ontology.md section 5",
+  "contract": "ontology",
+  "version": "1",
+  "cases": [
+    {
+      "name": "J1-moved",
+      "input": {
+        "projections": [
+          {
+            "document_entity": "0",
+            "x_document": "1"
+          },
+          {
+            "document_entity": "0",
+            "x_document": "2"
+          }
+        ],
+        "rows": [
+          {
+            "key": "m1",
+            "local": "document_entity",
+            "predicate": "exact",
+            "external": "ex:Document",
+            "external_name": "x_document",
+            "module": "mod:synthetic-docs/2",
+            "justification": "semapv:ManualMappingCuration",
+            "reviewed": "yes",
+            "loss": []
+          }
+        ],
+        "query": {
+          "direction": "local-to-external",
+          "module": "mod:synthetic-docs/2"
+        },
+        "snapshots": {
+          "s": [
+            [
+              "document_entity",
+              "entity:RECEIPT-2026-Q1"
+            ],
+            [
+              "mapping_reviewed",
+              "m1"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "held": [
+          {
+            "s": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          },
+          {
+            "s": [
+              [
+                "x_document",
+                "entity:RECEIPT-2026-Q1"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "J2-prime",
+      "input": {
+        "projection": {
+          "document_entity": "11"
+        }
+      },
+      "error": "bad-node"
+    },
+    {
+      "name": "J2-code",
+      "input": {
+        "projection": {
+          "document_entity": "b0.p2"
+        }
+      },
+      "error": "bad-node"
+    }
+  ]
+}

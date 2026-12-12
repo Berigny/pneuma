@@ -14,7 +14,7 @@ From the repository root with Python 3.11 or later:
 python3 -B tools/spike_epic40_query.py
 ```
 
-The script reads the rule set in `spikes/epic40-query.toml`, runs seven
+The script reads the rule set in `spikes/epic40-query.toml`, runs eight
 synthetic snapshots through the engine, checks the expected outcomes and
 verifies that every saved derivation replays unchanged.
 
@@ -45,6 +45,7 @@ reference engine without bending the kind system.
 | wrong-version | not satisfied | not satisfies | n/a | Baseline API is not linked to the revised requirement. |
 | wrong-entity | not satisfied | not satisfies | n/a | Receipt test names `entity:UNRELATED-RECEIPT`, not a verified receipt. |
 | missing-receipt | not satisfied | not satisfies | n/a | Default receipt case has no checked evidence. |
+| pasted-tests | not satisfied | not satisfies | n/a | The test report was pasted, so it is inferred and admits nothing. |
 
 ## Controls exercised
 
@@ -63,6 +64,21 @@ The script serialises each run's derivation to JSON, re-runs the engine with
 the same facts and compares the new derivation to the saved one. Every
 snapshot reproduces exactly, including the wrong-version, wrong-entity and
 missing-evidence cases.
+
+## Test reports, altered inputs and erasure (revised 2026-12-12)
+
+The software kind's test results now enter as CI-captured test-run reports,
+admitted under the [ontology contract](../../../../docs/contracts/ontology.md)
+§4 and the decision of 2026-12-12 (captured runs only). An eighth snapshot,
+`pasted-tests`, carries the same tests as B in a pasted report: it is refused
+as `inferred-path`, and neither the software nor the obligation result holds.
+The first seven snapshots give the same results as before the change.
+
+Each snapshot's inputs are pinned: its inventory facts by their canonical
+hash, and its test report by its output hash and its pinned input. Replay
+reads the bundle back from JSON and checks it before running. A changed
+inventory fact or a changed report output is `altered-input`, and an erased
+report is `unavailable`. Either is reported before any rule runs (RULE-40-06).
 
 ## Relation to the design artifacts
 

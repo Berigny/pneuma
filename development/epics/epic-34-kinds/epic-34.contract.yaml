@@ -1,5 +1,5 @@
 contract_id: epic-34-kinds
-version: 0.2.0
+version: 0.3.0
 epic: PNEUMA-EPIC-34
 name: "Kinds and subject walks"
 scope: "Open kinds in their parents' dictionaries, confirm shared-kind links, derive and replay subject walks, and show inline record cards."
@@ -9,8 +9,9 @@ goals:
 governed_by:
   - "../../../docs/design.md"
   - "../../../docs/contracts/subject-walk.md"
+  - "../../../docs/proposed.md"
 entry_requirements:
-  - "A reviewer accepts E30-T99 and records epic-30-handoff-accepted. E34-T01 is the root task inside this plan, with its no-deps fact."
+  - "A reviewer accepts E30-T99 and records epic-30-handoff-accepted. E34-T01 is the root task inside this plan, with its no-deps fact. E34-T07, E34-T08, E34-T09 and E34-T10 need no entry fact."
   - "Tests use synthetic records only. CER stays at the pinned commit and is not changed."
 rules:
   - RULE-34-01: "Put kinds in their parent's own dictionary, with 26 slots per open category and depth 3."
@@ -18,12 +19,17 @@ rules:
   - RULE-34-03: "Check subject transitions and carry assertion status and support forward. Keep the placement product independent of the subject trace."
   - RULE-34-04: "Seal subject evidence and replay each version offline from its saved input, facts and rule set."
   - RULE-34-05: "Derive and revise subject traces from the turn, expose their lineage and show their current status and reason on the card."
+  - RULE-34-06: "Classify each applicable subject claim by the contract's first-matching order, with one reference and its vectors, and make the Rust walk match them."
+  - RULE-34-07: "Derive every O and X pass from the rule run and a pass map, and refuse a rule that consumes an undeclared or later predicate."
 open_items:
   - owner: "engineer"
     decision: "Choose the portable schema version under the profile rules."
     ticket: E34-T05
+  - owner: "owner"
+    decision: "Confirm a new engine id for status built-ins, with shipped sets kept on pneuma-reason/0."
+    ticket: E34-T10
 handoff: "Provide kinds, versioned shared-kind links, subject traces and revisions, the verified export, inline record cards and ticket Results."
 implementation_status:
   scope: draft
   ticket_acceptance: not run
-  hence_validation: "Version 0.2.0 passes strict validation with Hence 0.7.0 on Linux. It reports 30 missing-source warnings."
+  hence_validation: "Version 0.3.0 passes strict validation with Hence 0.7.0 on macOS. It reports 44 missing-source warnings."

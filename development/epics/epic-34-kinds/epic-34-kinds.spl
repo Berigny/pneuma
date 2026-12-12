@@ -3,6 +3,9 @@
 ; Assert epic-30-handoff-accepted after accepting E30-T99 and linking its
 ; Result. kinds-dictionaries is the root task inside this plan, with its no-deps
 ; fact.
+; constraint-adaptation-meaning and subject-status-reference are roots too, with
+; their no-deps facts, and need no entry fact. derive-passes and
+; status-built-ins follow subject-status-reference.
 ; Subject rules lead to replay, turn integration and record cards.
 ; Complete a task with hence task complete only after its checks have evidence.
 ; Never write the claims blocks by hand.
@@ -16,16 +19,18 @@
   (id "PNEUMA-EPIC-34")
   (title "Kinds and subject walks")
   (description "Open kinds, confirm shared-kind links, derive and replay subject walks, and show inline record cards.")
-  (version "0.2.0")
+  (version "0.3.0")
   (status "active")
   (created "2026-12-08")
-  (updated "2026-12-11")
+  (updated "2026-12-12")
   (author "pneuma maintainers")
   (spec "development/epics/epic-34-kinds/epic-34.contract.yaml"))
 
 (given agent-engineer-available)
 (given agent-reviewer-available)
 (given no-deps-kinds-dictionaries)
+(given no-deps-constraint-adaptation-meaning)
+(given no-deps-subject-status-reference)
 
 ; Pending facts. A reviewer records each with
 ;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
@@ -40,6 +45,16 @@
 (normally r-pending-claim-34-02-reviewed agent-reviewer-available (not claim-34-02-reviewed))
 (normally r-pending-subject-replay-mismatch agent-reviewer-available (not subject-replay-mismatch))
 (normally r-pending-claim-34-02-remediation-verified agent-reviewer-available (not claim-34-02-remediation-verified))
+(normally r-pending-claim-34-03-reviewed agent-reviewer-available (not claim-34-03-reviewed))
+(normally r-pending-subject-status-mismatch agent-reviewer-available (not subject-status-mismatch))
+(normally r-pending-claim-34-03-remediation-verified agent-reviewer-available (not claim-34-03-remediation-verified))
+; Hence's propagation rules for completed constraint-adaptation-meaning read
+; these failure facts; the defaults keep them false until recorded.
+(normally r-pending-failed-constraint-adaptation-meaning agent-reviewer-available (not failed-constraint-adaptation-meaning))
+(normally r-pending-permanently-failed-constraint-adaptation-meaning agent-reviewer-available (not permanently-failed-constraint-adaptation-meaning))
+(normally r-pending-stale-v1-constraint-adaptation-meaning agent-reviewer-available (not stale-v1-constraint-adaptation-meaning))
+(normally r-pending-timeout-v1-constraint-adaptation-meaning agent-reviewer-available (not timeout-v1-constraint-adaptation-meaning))
+(normally r-pending-upstream-blocked-constraint-adaptation-meaning agent-reviewer-available (not upstream-blocked-constraint-adaptation-meaning))
 
 (given task-kinds-dictionaries)
 (meta task-kinds-dictionaries
@@ -63,12 +78,56 @@
   (and ready-shared-kind-links agent-engineer-available)
   assign-to-shared-kind-links-engineer)
 
+(given task-constraint-adaptation-meaning)
+(meta task-constraint-adaptation-meaning
+  (description "E34-T07 Settle what constraint and adaptation mean in the logic")
+  (acceptance "The owner's choice is recorded, and the proposal, design and contract give constraint and adaptation one meaning."))
+(normally r-ready-constraint-adaptation-meaning
+  (and task-constraint-adaptation-meaning no-deps-constraint-adaptation-meaning)
+  ready-constraint-adaptation-meaning)
+(normally r-assign-constraint-adaptation-meaning-reviewer
+  (and ready-constraint-adaptation-meaning agent-reviewer-available)
+  assign-to-constraint-adaptation-meaning-reviewer)
+
+(given task-subject-status-reference)
+(meta task-subject-status-reference
+  (description "E34-T08 Write the subject status reference and its vectors")
+  (acceptance "A reference classifies every contract status in first-matching order, its vectors are checked in CI, and the Rust engine's fates match them."))
+(normally r-ready-subject-status-reference
+  (and task-subject-status-reference no-deps-subject-status-reference)
+  ready-subject-status-reference)
+(normally r-assign-subject-status-reference-engineer
+  (and ready-subject-status-reference agent-engineer-available)
+  assign-to-subject-status-reference-engineer)
+
+(given task-derive-passes)
+(meta task-derive-passes
+  (description "E34-T09 Derive the O and X passes from the rule run")
+  (acceptance "Every O and X pass is derived from the run and a pass map, and undeclared consumption is refused."))
+(normally r-ready-derive-passes
+  (and task-derive-passes completed-subject-status-reference)
+  ready-derive-passes)
+(normally r-assign-derive-passes-engineer
+  (and ready-derive-passes agent-engineer-available)
+  assign-to-derive-passes-engineer)
+
+(given task-status-built-ins)
+(meta task-status-built-ins
+  (description "E34-T10 Let a rule read a claim's status from an earlier stage")
+  (acceptance "Status built-ins request checks without support, under a confirmed new engine id, with shipped sets unchanged."))
+(normally r-ready-status-built-ins
+  (and task-status-built-ins completed-subject-status-reference)
+  ready-status-built-ins)
+(normally r-assign-status-built-ins-engineer
+  (and ready-status-built-ins agent-engineer-available)
+  assign-to-status-built-ins-engineer)
+
 (given task-subject-rules)
 (meta task-subject-rules
   (description "E34-T04 Add subject transitions and rules")
   (acceptance "S1 and S2 carry status and support across their transitions, including checked defeat, without changing placement queries."))
 (normally r-ready-subject-rules
-  (and task-subject-rules completed-kinds-dictionaries)
+  (and task-subject-rules completed-kinds-dictionaries completed-subject-status-reference completed-derive-passes)
   ready-subject-rules)
 (normally r-assign-subject-rules-engineer
   (and ready-subject-rules agent-engineer-available)
@@ -110,20 +169,20 @@
 (given task-finalise)
 (meta task-finalise
   (description "E34-T99 Finalise and hand off")
-  (acceptance "Kind opening, shared-kind links, subject transitions, offline replay and record cards pass. The reviewer records the evidence and the disposition of both claims."))
+  (acceptance "Kind opening, shared-kind links, subject statuses and passes, subject transitions, offline replay and record cards pass. The reviewer records the evidence and the disposition of the three claims."))
 (normally r-ready-finalise
-  (and task-finalise epic-30-handoff-accepted completed-shared-kind-links completed-record-cards)
+  (and task-finalise epic-30-handoff-accepted completed-shared-kind-links completed-record-cards completed-constraint-adaptation-meaning completed-status-built-ins)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-30-handoff-accepted completed-kinds-dictionaries completed-shared-kind-links completed-subject-rules completed-subject-replay completed-subject-turn completed-record-cards completed-finalise contract-rules-hold review-evidence-recorded claim-34-01-cleared claim-34-02-cleared)
+  (and epic-30-handoff-accepted completed-kinds-dictionaries completed-shared-kind-links completed-constraint-adaptation-meaning completed-subject-status-reference completed-derive-passes completed-status-built-ins completed-subject-rules completed-subject-replay completed-subject-turn completed-record-cards completed-finalise contract-rules-hold review-evidence-recorded claim-34-01-cleared claim-34-02-cleared claim-34-03-cleared)
   epic-34-closure-ready)
 (meta r-closure
-  (description "Epic 34 closes when kind opening, shared-kind links, subject revision and replay, and record cards have evidence and both claims are cleared.")
-  (justification "docs/design.md sections 3, 4, 9 and 10, and docs/contracts/subject-walk.md"))
+  (description "Epic 34 closes when kind opening, shared-kind links, subject statuses, passes, revision and replay, and record cards have evidence and the three claims are cleared.")
+  (justification "docs/design.md sections 3, 4, 9 and 10, docs/contracts/subject-walk.md and docs/proposed.md"))
 
 (normally r-claim-34-01-reviewed
   (and claim-34-01-reviewed)
@@ -154,3 +213,36 @@
   claim-34-02-cleared)
 (prefer d-subject-replay-mismatch r-claim-34-02-reviewed)
 (prefer r-claim-34-02-remediated d-subject-replay-mismatch)
+
+(normally r-claim-34-03-reviewed
+  claim-34-03-reviewed
+  claim-34-03-cleared)
+(normally d-subject-status-mismatch
+  subject-status-mismatch
+  (not claim-34-03-cleared))
+(meta d-subject-status-mismatch
+  (description "A subject vector's status or pass differs between the Rust walk and the reference.")
+  (justification "docs/contracts/subject-walk.md section 3 fixes the status order, and findings/03-ontology-integration.md makes the reference the oracle"))
+(normally r-claim-34-03-remediated
+  (and claim-34-03-reviewed claim-34-03-remediation-verified)
+  claim-34-03-cleared)
+(prefer d-subject-status-mismatch r-claim-34-03-reviewed)
+(prefer r-claim-34-03-remediated d-subject-status-mismatch)
+
+(claims agent:reviewer
+  :at "2026-12-12T02:26:58Z"
+  (given claim-v1-constraint-adaptation-meaning)
+  (normally r-cl-state-v1-constraint-adaptation-meaning claim-v1-constraint-adaptation-meaning state-claimed-v1-constraint-adaptation-meaning)
+  (normally r-cl-chain-v1-constraint-adaptation-meaning state-claimed-v1-constraint-adaptation-meaning claimed-constraint-adaptation-meaning)
+)
+
+;; Propagation rules: failures in 'constraint-adaptation-meaning' block downstream tasks
+(normally r-propagate-finalise-from-constraint-adaptation-meaning-failed failed-constraint-adaptation-meaning upstream-blocked-finalise)
+(normally r-propagate-finalise-from-constraint-adaptation-meaning-permanently-failed permanently-failed-constraint-adaptation-meaning upstream-blocked-finalise)
+(normally r-propagate-finalise-from-constraint-adaptation-meaning-stale-v1 stale-v1-constraint-adaptation-meaning upstream-blocked-finalise)
+(normally r-propagate-finalise-from-constraint-adaptation-meaning-timeout-v1 timeout-v1-constraint-adaptation-meaning upstream-blocked-finalise)
+(normally r-propagate-finalise-from-constraint-adaptation-meaning-blocked upstream-blocked-constraint-adaptation-meaning upstream-blocked-finalise)
+
+(claims agent:reviewer
+  :at "2026-12-12T02:26:58Z"
+  (given completed-constraint-adaptation-meaning))

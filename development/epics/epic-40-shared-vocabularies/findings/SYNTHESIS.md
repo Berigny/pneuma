@@ -6,7 +6,8 @@
 | [02 · Follow a reporting requirement into code and design](02-reporting-case.md) | Proposed synthetic case | The requirement change supplies baseline and revised expectations for joins, status, adding a kind and offline replay. |
 | [03 · Kind profiles and mappings](03-kind-profiles.md) | Designed | Obligation, software and a draft design-system profile with eight nodes, O/X passes, versioned scope and a small external-term mapping register. |
 | [04 · Entity and relation contract](04-entity-and-relation-contract.md) | Designed | Durable identifiers, typed relations, join semantics, wrong-entity/wrong-version controls and correction carry-forward. |
-| [05 · Epic 40 shared-vocabulary spike](05-epic40-spike.md) | Implemented | A runnable reference-engine spike covering the requirement-change query, design-system kind and offline replay. |
+| [05 · Epic 40 shared-vocabulary spike](05-epic40-spike.md) | Implemented; revised 2026-12-12 | A runnable reference-engine spike covering the requirement-change query, design-system kind and offline replay. Test results now enter as admitted CI-captured reports, and replay detects altered and erased inputs. |
+| [06 · Handoff readiness](06-handoff-readiness.md) | Pre-review, 2026-12-12 | RULE-40-05 is not met and RULE-40-02 and RULE-40-04 are partial until Epic 34 builds kinds and the subject walk. `epic-40-handoff-accepted` should not be recorded yet. |
 
 ## Resolution order
 

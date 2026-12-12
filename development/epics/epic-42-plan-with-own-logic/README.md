@@ -1,0 +1,39 @@
+# Epic 42 · Plan pneuma with its own logic
+
+**Status** In progress. E42-T01 and E42-T02 are done: every plan runs on pneuma's engine and agrees with Hence, and tickets carry record blocks whose status the engine derives. [Finding 01](findings/01-self-application.md) gives the case and what it found.
+
+The project should be planned with the logic it ships. The epics are planned in Hence SPL. Epic 42 reads the same plans with pneuma's own rule engine and walks each ticket as a subject through the eight nodes. O passes hold the constraints: the plan's dependencies and the checked artifacts. X passes hold the adaptations: the defaults that work is done, which a changed artifact, a dispute or an upstream block overturns. Hence stays the plan's authority, and a disagreement between the two engines is a failure.
+
+**Exit check** Every plan runs on pneuma's Rust engine in CI and agrees with Hence. Every completed ticket has a pinned record. A ticket's check results captured by CI make its claims strictly established, and a changed artifact turns a closed ticket to revisit.
+
+**Entry** E42-T01 and E42-T02 need no entry fact. E42-T05 needs `epic-34-handoff-accepted`, recorded after accepting [E34-T99](../epic-34-kinds/tickets/E34-T99-finalise.md), which includes E34-T01's kinds.
+
+**Handoff** Provide `plan_walk`, the [ticket records contract](../../ticket-records.md), the CI job, the ticket kind profile and records for every completed ticket.
+
+## Reuse from earlier work
+
+| Earlier work | What Epic 42 reuses |
+|---|---|
+| [Rule engine](../../../docs/contracts/reason.md) | Fixed and default rules, overturn conditions, the checker and the trace's fates. |
+| [Subject walk contract](../../../docs/contracts/subject-walk.md) | The eight nodes, O and X passes, and the five statuses. |
+| [E41-T01](../epic-41-external-ontologies/tickets/E41-T01-admit-tool-reports.md) | Captured runs only: a check a model ran or typed supports nothing. |
+| [spl_lint](../../tools/spl_lint.py) | The SPL reader. |
+
+## Planning artifacts
+
+- [Contract](epic-42.contract.yaml)
+- [Hence SPL plan](epic-42-plan-with-own-logic.spl)
+- [Claim register](claim-register.yaml)
+- [Findings synthesis](findings/SYNTHESIS.md)
+
+## Tickets
+
+| Ticket | Role | Depends on | Status |
+|---|---|---|---|
+| [E42-T01 · Run every plan on pneuma's engine](tickets/E42-T01-plans-on-engine.md) | engineer | None | Done |
+| [E42-T02 · Walk tickets as subjects with record blocks](tickets/E42-T02-ticket-records.md) | engineer | [E42-T01](tickets/E42-T01-plans-on-engine.md) | Done |
+| [E42-T03 · Admit check results captured by CI](tickets/E42-T03-ci-capture.md) | engineer | [E42-T02](tickets/E42-T02-ticket-records.md) | Planned |
+| [E42-T04 · Run plans on the Rust engine in CI](tickets/E42-T04-rust-and-ci.md) | engineer | [E42-T01](tickets/E42-T01-plans-on-engine.md) | Planned |
+| [E42-T05 · Open a ticket kind through the kind process](tickets/E42-T05-ticket-kind.md) | engineer | [E42-T02](tickets/E42-T02-ticket-records.md) and Epic 34's kinds | Waiting on E34-T01 |
+| [E42-T06 · Record every completed ticket](tickets/E42-T06-backfill-records.md) | engineer | [E42-T02](tickets/E42-T02-ticket-records.md) | Planned |
+| [E42-T99 · Finalise and hand off](tickets/E42-T99-finalise.md) | reviewer | E42-T03 to E42-T06 | Outline |

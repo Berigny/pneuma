@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-41-01
+    epic: PNEUMA-EPIC-41
+    kind: default
+    status: open
+    confidence: medium
+    text: "No traversal across a mapping gives a claim more support than the mapping's direction and status allow."
+    evidence_refs:
+      - findings/01-federation-review.md
+    overturn_conditions:
+      - text: "A vector or case derives support across a reverse, related or similarity-justified mapping, or fixed support across an unreviewed one."
+        mitigating_ticket: E41-T03
+    spl_overturn_rule: d-mapping-overreach
+    tickets: [E41-T03, E41-T05, E41-T99]
+  - id: CLAIM-41-02
+    epic: PNEUMA-EPIC-41
+    kind: default
+    status: open
+    confidence: medium
+    text: "An offline replay tells a changed case fact from a revised module or mapping set using pinned hashes alone."
+    evidence_refs:
+      - findings/01-federation-review.md
+    overturn_conditions:
+      - text: "A replay needs a tool run or network, or cannot name which pinned input changed."
+        mitigating_ticket: E41-T05
+    spl_overturn_rule: d-module-replay-ambiguous
+    tickets: [E41-T02, E41-T05, E41-T99]

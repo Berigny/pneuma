@@ -7,7 +7,7 @@ max_candidates = 128
 max_held = 128
 
 [enums]
-snapshot = ["A", "B", "C", "D", "wrong-version", "wrong-entity", "missing-receipt"]
+snapshot = ["A", "B", "C", "D", "wrong-version", "wrong-entity", "missing-receipt", "pasted-tests"]
 revision = ["rev:REOR-EVIDENCE-001/1.0", "rev:REOR-EVIDENCE-001/2.0"]
 api = ["api:reor-api/1.2.0", "api:reor-api/1.3.0"]
 entity = ["entity:RECEIPT-2026-Q1", "entity:APPROVED-REF-42", "entity:UNRELATED-RECEIPT"]

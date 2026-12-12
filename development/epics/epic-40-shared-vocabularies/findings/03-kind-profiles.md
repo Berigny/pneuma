@@ -126,7 +126,12 @@ goal reaches node 7.
 
 Mappings connect the predicates used in the profiles to a small set of external
 terms. They are directional: a narrower term supports a broader classification;
-the reverse needs its own evidence.
+the reverse needs its own evidence. Every direction word is read from the local
+term, as the [ontology contract](../../../../docs/contracts/ontology.md) §3.1
+fixes: "narrower" means the local term is narrower than the external one. The
+register below states the same pairs from the external side, so its
+"broader" names the external term's role (corrected 2026-12-12, Epic 41
+finding 01, V02).
 
 | Local predicate | Broader external term | Direction | Rationale |
 |---|---|---|---|
@@ -136,7 +141,7 @@ the reverse needs its own evidence.
 | `test-run` | `iao:information-content-entity` | narrower | A test run report is an information content entity. |
 | `document-entity` | `iao:document` | narrower | A receipt or reference document is a document. |
 | `pattern-version` | `iao:information-content-entity` | narrower | A pattern version's guidance is an information content entity. |
-| `implements-revision` | `swo:is-version-of`? | none adopted locally | Relation is app-owned; external term cited only for orientation. |
+| `implements-revision` | `swo:is-version-of` | reference only | Relation is app-owned; the external term is cited only for orientation and enters no rule. |
 
 Adopted terms keep their external identifier, version and licence in the
 mapping register. Reference-only terms are not baked into rules; they only
@@ -152,8 +157,12 @@ orient a reader.
 | SWO | `swo:0000045` software version | 1.7 | CC BY 4.0 | `software-version` | broader | yes |
 | SWO | `swo:0000002` software entity | 1.7 | CC BY 4.0 | `software-entity` | broader | reference only |
 
-Source content used during derivation is pinned in the fixture; the register
-records the version and licence so a replay can locate the same term.
+No external term affects a conclusion of the spike: `spikes/epic40-query.toml`
+reads only local predicates, and no IAO or SWO content is pinned in the
+repository. The term ids and versions above have not been checked against the
+sources. A term that comes to affect a conclusion is pinned as a module under
+the [ontology contract](../../../../docs/contracts/ontology.md) §2, and is
+traversed only as its §3.2 allows (Epic 41 finding 01, V01).
 
 ---
 
