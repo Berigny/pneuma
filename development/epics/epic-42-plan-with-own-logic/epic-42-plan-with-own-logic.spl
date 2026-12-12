@@ -38,6 +38,11 @@
 (normally r-pending-claim-42-02-remediation-verified agent-reviewer-available (not claim-42-02-remediation-verified))
 ; Hence's propagation rules for completed tasks read these failure facts;
 ; the defaults keep them false until recorded.
+(normally r-pending-failed-ticket-grades agent-reviewer-available (not failed-ticket-grades))
+(normally r-pending-permanently-failed-ticket-grades agent-reviewer-available (not permanently-failed-ticket-grades))
+(normally r-pending-stale-v1-ticket-grades agent-reviewer-available (not stale-v1-ticket-grades))
+(normally r-pending-timeout-v1-ticket-grades agent-reviewer-available (not timeout-v1-ticket-grades))
+(normally r-pending-upstream-blocked-ticket-grades agent-reviewer-available (not upstream-blocked-ticket-grades))
 (normally r-pending-failed-rust-and-ci agent-reviewer-available (not failed-rust-and-ci))
 (normally r-pending-permanently-failed-rust-and-ci agent-reviewer-available (not permanently-failed-rust-and-ci))
 (normally r-pending-stale-v1-rust-and-ci agent-reviewer-available (not stale-v1-rust-and-ci))
@@ -416,3 +421,21 @@
 (claims agent:engineer
   :at "2026-12-12T04:33:52Z"
   (given completed-rust-and-ci))
+
+(claims agent:engineer
+  :at "2026-12-12T06:33:23Z"
+  (given claim-v1-ticket-grades)
+  (normally r-cl-state-v1-ticket-grades claim-v1-ticket-grades state-claimed-v1-ticket-grades)
+  (normally r-cl-chain-v1-ticket-grades state-claimed-v1-ticket-grades claimed-ticket-grades)
+)
+
+;; Propagation rules: failures in 'ticket-grades' block downstream tasks
+(normally r-propagate-finalise-from-ticket-grades-failed failed-ticket-grades upstream-blocked-finalise)
+(normally r-propagate-finalise-from-ticket-grades-permanently-failed permanently-failed-ticket-grades upstream-blocked-finalise)
+(normally r-propagate-finalise-from-ticket-grades-stale-v1 stale-v1-ticket-grades upstream-blocked-finalise)
+(normally r-propagate-finalise-from-ticket-grades-timeout-v1 timeout-v1-ticket-grades upstream-blocked-finalise)
+(normally r-propagate-finalise-from-ticket-grades-blocked upstream-blocked-ticket-grades upstream-blocked-finalise)
+
+(claims agent:engineer
+  :at "2026-12-12T06:33:23Z"
+  (given completed-ticket-grades))
