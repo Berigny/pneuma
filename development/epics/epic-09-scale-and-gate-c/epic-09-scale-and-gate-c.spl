@@ -140,3 +140,7 @@
   claim-09-02-cleared)
 (prefer d-similarity-boundary-unproven r-claim-09-02-reviewed)
 (prefer r-claim-09-02-remediated d-similarity-boundary-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-12T19:10:07Z"
+  (given epic-04-handoff-accepted))

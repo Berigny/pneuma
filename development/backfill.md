@@ -161,4 +161,4 @@ hence task assert '(given epic-04-handoff-accepted)' "$P" --agent reviewer
 hence task assert '(given epic-06-handoff-accepted)' "$P" --agent reviewer
 ```
 
-Epics 09 and 13 take the epic-04 handoff when they start. From then on, each handoff is asserted as its successor's first ticket starts, as [INITIATION.md](INITIATION.md) describes.
+Epic 09's plan took the epic-04 handoff on 2026-12-13, so its first ticket, [E09-T01](epics/epic-09-scale-and-gate-c/tickets/E09-T01-similar-test-model.md), shows as ready; Epic 13 takes it when it starts. From then on, each handoff is asserted as its successor's first ticket starts, as [INITIATION.md](INITIATION.md) describes.

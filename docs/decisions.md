@@ -2,6 +2,10 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-13
+
+- **Records may cite the mutants workflow.** A capture may name a `mutants.yml` run. It is established only when every shard passed on content matching the claim's pins and the run mutated something in the claim's files. A pull request's run counts for the merge commit when the two hold the same bytes for every pinned file. Chosen over naming such runs only in a ticket's Result, where E07-T04's mutants evidence sits today, and over starting the whole-workspace run by hand at each pinned commit. ([E42-T13](../development/epics/epic-42-plan-with-own-logic/tickets/E42-T13-mutants-capture.md))
+
 ## 2026-12-12
 
 - **Bounded continuity: seven additions from the BCP-2026 draft.** A review of the draft against the design found most of its discipline already here: inference proposes and checked evidence decides, the six statuses, fixed and default rules with overturn conditions, outranking and stages, replay independent of order, captured tool reports only, and tombstones. Seven things were missing; each is now in the design.

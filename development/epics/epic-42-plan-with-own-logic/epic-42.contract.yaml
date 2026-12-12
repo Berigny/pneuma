@@ -1,5 +1,5 @@
 contract_id: epic-42-plan-with-own-logic
-version: 0.3.0
+version: 0.4.0
 epic: PNEUMA-EPIC-42
 name: "Plan pneuma with its own logic"
 scope: "Read every epic plan with pneuma's rule engine beside Hence, and walk each ticket as a subject whose status the engine derives from pinned, checked evidence."
@@ -24,6 +24,7 @@ rules:
   - RULE-42-05: "A capture that names a test establishes its claim only when the cited job's report at the pinned commit shows that test passed."
   - RULE-42-06: "Every claim states what would establish it and what would defeat it, taken from the record's rules."
   - RULE-42-07: "Each ticket's grade is counted with the vault's bands and lowest-level rule from its items, and never written or used as a gate."
+  - RULE-42-08: "A capture from the mutants workflow establishes its claim only when every shard, or the hand list, passed at the pinned commit or an ancestor whose bytes match every pin of the claim, and its reports show mutants tested in the claim's files. The capture's scope, a pull request's changed lines or the whole workspace, is printed with it."
 open_items: []
 handoff: "Provide plan_walk, the ticket records contract, the CI job, the ticket kind profile and records for every completed ticket."
 implementation_status:
