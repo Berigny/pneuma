@@ -96,7 +96,7 @@ jobs:
         run: cargo test --workspace --locked --release
 
   # The Apple paths compile and run: the workspace checked, then the spike's
-  # tests. F4.1 and F4.2a add pneuma-vault's tests here and F4.7 the spine;
+  # tests, then pneuma-vault's (F4.1; F4.2a adds more) and from F4.7 the spine;
   # there is no network namespace on macOS (docs/contracts/ci.md, section 9).
   macos:
     name: workspace check and the spike's tests on macOS
@@ -120,6 +120,9 @@ jobs:
         run: cargo check --workspace --all-targets --locked
       - name: The spike's tests (debug, Node round trip included)
         run: cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth
+      # F4.1: the vault's syncs, renames and key files on Apple's path.
+      - name: The vault's tests
+        run: cargo test --locked -p pneuma-vault
 
   # The codes round trip, and the profile's vectors through CER's JavaScript
   # reference at the pinned commit (docs/contracts/profile.md, section 12).

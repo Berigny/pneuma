@@ -34,6 +34,10 @@ One module per contract joins these as each contract lands:
               (docs/contracts/state.md)
     subject   subject assertion shape and the status classifier
               (docs/contracts/subject-walk.md)
+    xchacha   ChaCha20, HChaCha20, Poly1305 and their two AEADs, for the
+              vault's vectors (docs/contracts/vault.md, section 1)
+    vault     the blob and key-file layouts, the seeded stream and the
+              witness and content hashes (docs/contracts/vault.md)
 """
 
 from pathlib import Path

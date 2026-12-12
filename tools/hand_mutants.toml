@@ -1631,3 +1631,27 @@ file = "crates/pneuma-screen/src/lib.rs"
 old = "const SECRET_VALUE_MIN: usize = 8;"
 new = "const SECRET_VALUE_MIN: usize = 4;"
 test = { package = "pneuma-screen", target = "vectors", name = "s12_secret_assign_short_is_no_hit" }
+
+# Vault (docs/contracts/vault.md, "Mutants"): changes that drop a part of an
+# AAD, which cargo-mutants cannot make, each against the vectors.
+
+[[mutant]]
+name = "vault: a blob's AAD leaves out its record id"
+file = "crates/pneuma-vault/src/blob.rs"
+old = "    aad.extend_from_slice(record.as_str().as_bytes());"
+new = "    aad.extend_from_slice(b\"\");"
+test = { package = "pneuma-vault", target = "vectors", name = "blob_vectors_reproduce_from_their_seed" }
+
+[[mutant]]
+name = "vault: a data key's wrap leaves its blob id out of the AAD"
+file = "crates/pneuma-vault/src/keyfile.rs"
+old = "    aad.extend_from_slice(blob);"
+new = "    aad.extend_from_slice(b\"\");"
+test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }
+
+[[mutant]]
+name = "vault: a wrap leaves its role out of the AAD"
+file = "crates/pneuma-vault/src/keyfile.rs"
+old = "    aad.extend_from_slice(role.as_bytes());"
+new = "    aad.extend_from_slice(b\"\");"
+test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }

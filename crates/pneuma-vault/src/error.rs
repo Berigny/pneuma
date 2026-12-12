@@ -1,0 +1,115 @@
+//! The crate's one error type, with stable kebab-case codes (foundation
+//! 4.7). A message carries a code and, for a file error, the kind of the
+//! system's error; never a key, a path's contents or a blob's bytes.
+
+use std::io;
+
+/// Why the vault refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum VaultError {
+    /// A key shorter than 32 bytes.
+    #[error("short-key")]
+    ShortKey,
+    /// A key longer than 32 bytes.
+    #[error("long-key")]
+    LongKey,
+    /// A file that does not begin with its format id and a zero byte.
+    #[error("bad-format")]
+    BadFormat,
+    /// A file or plaintext whose lengths do not fit its layout.
+    #[error("bad-layout")]
+    BadLayout,
+    /// A tag that does not match: a wrong key, nonce or AAD, or altered
+    /// bytes.
+    #[error("open-failed")]
+    OpenFailed,
+    /// A blob file whose header names another blob id.
+    #[error("wrong-blob")]
+    WrongBlob,
+    /// A key file of another generation than the one asked for, or no key
+    /// file of the store's newest generation.
+    #[error("wrong-generation")]
+    WrongGeneration,
+    /// A generation after the largest a key file can hold.
+    #[error("generation-overflow")]
+    GenerationOverflow,
+    /// A key store that holds no generation.
+    #[error("no-generation")]
+    NoGeneration,
+    /// A key put into a store that already holds two generations.
+    #[error("third-generation")]
+    ThirdGeneration,
+    /// A key put at a generation not after the store's newest.
+    #[error("stale-generation")]
+    StaleGeneration,
+    /// A delete of the store's newest generation.
+    #[error("delete-newest")]
+    DeleteNewest,
+    /// A file key store inside a backup path.
+    #[error("under-backup")]
+    UnderBackup,
+    /// Keys created where a key file or a key already exists.
+    #[error("exists")]
+    Exists,
+    /// No key file where one is needed.
+    #[error("missing")]
+    Missing,
+    /// The system's randomness failed.
+    #[error("entropy")]
+    Entropy,
+    /// A file operation failed, with the system's kind of error.
+    #[error("io: {0:?}")]
+    Io(io::ErrorKind),
+}
+
+impl VaultError {
+    /// One error of each code, in the contract's order ("Conformance").
+    pub const ALL: [VaultError; 17] = [
+        VaultError::ShortKey,
+        VaultError::LongKey,
+        VaultError::BadFormat,
+        VaultError::BadLayout,
+        VaultError::OpenFailed,
+        VaultError::WrongBlob,
+        VaultError::WrongGeneration,
+        VaultError::GenerationOverflow,
+        VaultError::NoGeneration,
+        VaultError::ThirdGeneration,
+        VaultError::StaleGeneration,
+        VaultError::DeleteNewest,
+        VaultError::UnderBackup,
+        VaultError::Exists,
+        VaultError::Missing,
+        VaultError::Entropy,
+        VaultError::Io(io::ErrorKind::Other),
+    ];
+
+    /// The stable code.
+    pub fn code(&self) -> &'static str {
+        match self {
+            VaultError::ShortKey => "short-key",
+            VaultError::LongKey => "long-key",
+            VaultError::BadFormat => "bad-format",
+            VaultError::BadLayout => "bad-layout",
+            VaultError::OpenFailed => "open-failed",
+            VaultError::WrongBlob => "wrong-blob",
+            VaultError::WrongGeneration => "wrong-generation",
+            VaultError::GenerationOverflow => "generation-overflow",
+            VaultError::NoGeneration => "no-generation",
+            VaultError::ThirdGeneration => "third-generation",
+            VaultError::StaleGeneration => "stale-generation",
+            VaultError::DeleteNewest => "delete-newest",
+            VaultError::UnderBackup => "under-backup",
+            VaultError::Exists => "exists",
+            VaultError::Missing => "missing",
+            VaultError::Entropy => "entropy",
+            VaultError::Io(_) => "io",
+        }
+    }
+}
+
+impl From<io::Error> for VaultError {
+    fn from(err: io::Error) -> VaultError {
+        VaultError::Io(err.kind())
+    }
+}
