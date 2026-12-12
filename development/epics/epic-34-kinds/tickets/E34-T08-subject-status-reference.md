@@ -24,10 +24,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-34-06. Every status in the contract appears in at least one vector, each produced by the first matching condition. An `outranked`, `blocked` or `undecided` head is never reported as unknown.
-- [ ] A restoration case shows a defeated claim warranted again, with the earlier trace kept.
-- [ ] `python3 tools/check_vectors.py` and the reference-tests job pass, and fail when the spike's rules or the expected statuses are changed by hand.
-- [ ] The Rust engine gives the same fate as the reference for every candidate in the subject vectors.
+- [x] RULE-34-06. Every status in the contract appears in at least one vector, each produced by the first matching condition. An `outranked`, `blocked` or `undecided` head is never reported as unknown.
+- [x] A restoration case shows a defeated claim warranted again, with the earlier trace kept.
+- [x] `python3 tools/check_vectors.py` and the reference-tests job pass, and fail when the spike's rules or the expected statuses are changed by hand.
+- [x] The Rust engine gives the same fate as the reference for every candidate in the subject vectors.
 
 ## Verification
 
@@ -46,6 +46,15 @@ HENCE_AGENT=engineer hence task complete subject-status-reference development/ep
 Synthetic records only. Use the conflict keys the contract names; declare each opposing assertion and its conflict in the rule text rather than inferring an opposite from a predicate name. Governed by the [decisions](../../../../docs/decisions.md) of 2026-12-11 (subject walks) and 2026-12-12 (constraint and adaptation, and outside tools' reports).
 
 ## Result
+
+**Done on 2026-12-12.** Merged into main in `2336b5c`. CI then failed at `8da79ee` for reasons outside this ticket (the screen crate's format and lints, and the manifest test's missing screen folder), fixed in `31e7adc`, where GitHub Actions CI run 48968171591 passed 10 of 10 jobs. The record is pinned at `31e7adc`: the first three claims cite the run's `vectors` job (reference tests, which run `test_subject.py`, and every generator with `--check`), and the Rust claim cites its `rust` job (`cargo test --workspace`, which runs `crates/pneuma-rules/tests/subject.rs`). The task is completed in Epic 34's plan.
+
+Two points from review:
+
+- The vectors are in `spikes/vectors/subject-walk/`, not the `spikes/vectors/subject/` that task 3 names, matching the contract's name. `31e7adc` corrected the generator's docstring to say so.
+- The third criterion's "fail when changed by hand" rests on `make_subject_vectors.py --check` regenerating the vectors from the spike's rules, so a hand edit to either side gives a mismatch. No test edits them to show it.
+
+The engineer's report follows.
 
 Implemented on branch E34-T08 at commit 9c21f37 (with this Result at the tip). Added `tools/ref/subject.py` with the assertion shape and the contract's first-matching classifier; moved `tools/spike_subject_walk.py` onto it; added `tools/ref/tests/test_subject.py`; added `tools/make_subject_vectors.py` writing `spikes/vectors/subject-walk/statuses.json` and `revisions.json`; and added `crates/pneuma-rules/tests/subject.rs` to compare Rust fates with the vectors.
 
@@ -71,33 +80,34 @@ trace = "ticket-walk/0"
 subject = "task:subject-status-reference"
 context = "epic-34"
 goal = "Classify subject assertions by the contract's first-matching order, write checked subject vectors, and match Rust fates."
+commit = "31e7adc3ab1fa7613ca327ae8c7a54c7d92586d2"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-34-06"
 says = "Every status in the contract appears in at least one vector, each produced by the first matching condition, and an outranked, blocked or undecided head is never reported as unknown."
-artifacts = [{ path = "tools/ref/subject.py" }, { path = "spikes/vectors/subject-walk/statuses.json" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }, { path = "docs/design.md", section = "Subject walks" }]
+artifacts = [{ path = "tools/ref/subject.py", sha256 = "d1827e5d90f1b4affad227da4f9da47d82a23d5838cfc181c4f7ca3ff421377a" }, { path = "spikes/vectors/subject-walk/statuses.json", sha256 = "bd344e3b9c31ae1037dcc0e6063a9f74ba24d14f8383079b32018c877952b55d" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope", sha256 = "2e7fa8bb556a7f650cad99588c5eb5ff3916df72d157100a8034f7b9bf9d0403" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward", sha256 = "8c3cde1f882d31c94e3ab730b4728cc4049f392d24a124d4d7ec7f5c634b3b0f" }, { path = "docs/design.md", section = "Subject walks", sha256 = "f159fafcfdaef882e12412e7a5f408d87f4444655d21acb2033a2df34c5dcfe1" }]
 checks = [{ command = "python3.13 -B tools/spike_subject_walk.py > /dev/null", by = "local" }, { command = "python3.13 -B tools/make_subject_vectors.py --check", by = "local" }, { command = "python3.13 -B -m unittest discover -s tools/ref/tests -t tools", by = "local" }, { command = "python3.13 -B tools/check_vectors.py --claims-only", by = "local" }, { command = "python3.13 -B -m unittest ref.tests.test_manifest ref.tests.test_subject", by = "local" }]
-captured = []
+captured = [{ run = "48968171591", job = "vectors" }]
 
 [[claim]]
 id = "restoration-keeps-earlier-trace"
 says = "A restoration case shows a defeated claim warranted again, with the earlier trace kept."
-artifacts = [{ path = "tools/make_subject_vectors.py" }, { path = "spikes/vectors/subject-walk/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "4. Portable evidence and revision" }, { path = "docs/contracts/subject-walk.md", section = "5. Conformance" }]
+artifacts = [{ path = "tools/make_subject_vectors.py", sha256 = "d4069bde86945ec97fc85a5837079036f884148459061c35fddaf062e98c809d" }, { path = "spikes/vectors/subject-walk/revisions.json", sha256 = "208ce0e465585c98dc43ce31997d139be49be60d0f4ba94015ee555c063a2788" }, { path = "docs/contracts/subject-walk.md", section = "4. Portable evidence and revision", sha256 = "f9b6cc7e16782d7ed281fbadf6a0241a93aebc25a490189ac6027c496775c211" }, { path = "docs/contracts/subject-walk.md", section = "5. Conformance", sha256 = "34cad1abbefb9e4454d424fb2b28d417b2ce301f5f1ef5103ecc5f56d614b722" }]
 checks = []
-captured = []
+captured = [{ run = "48968171591", job = "vectors" }]
 
 [[claim]]
 id = "vectors-and-reference-tests"
 says = "check_vectors.py and the reference-tests job pass, and fail when the spike's rules or expected statuses are changed by hand."
-artifacts = [{ path = "tools/vectors.toml" }, { path = "tools/spike_subject_walk.py" }, { path = "tools/ref/tests/test_subject.py" }, { path = "tools/ref/tests/test_manifest.py" }, { path = "spikes/subject-walk.toml" }]
+artifacts = [{ path = "tools/vectors.toml", sha256 = "552bd5d6424f11c15e50c839b3dc48d04f2d665d0ffa51d568e938e6998d0cbe" }, { path = "tools/spike_subject_walk.py", sha256 = "b334a350cfe53346248966b2d912ac79265cbd7a5d68c70b6a5921efcc6907f8" }, { path = "tools/ref/tests/test_subject.py", sha256 = "6b892d6a9ccc3a0fffd569b2e96989c66ee10872e4978911b2adeef6b2ff410c" }, { path = "tools/ref/tests/test_manifest.py", sha256 = "c9bfe272dc125c6bf3d88229a2ba0325551f7ad584afed01a103a4a0ca49c594" }, { path = "spikes/subject-walk.toml", sha256 = "b89dc3f6500e4b515d5730f0c3686832f5d576322dac3712c3f0b0acc3bd2a53" }]
 checks = []
-captured = []
+captured = [{ run = "48968171591", job = "vectors" }]
 
 [[claim]]
 id = "rust-matches-reference-fates"
 says = "The Rust engine gives the same fate as the reference for every candidate in the subject vectors."
-artifacts = [{ path = "crates/pneuma-rules/tests/subject.rs" }, { path = "spikes/vectors/subject-walk/statuses.json" }, { path = "spikes/vectors/subject-walk/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }]
+artifacts = [{ path = "crates/pneuma-rules/tests/subject.rs", sha256 = "2047a934978638455f1e6658ad328203f06e8eefa76a92f71ea5157c91f6f0a3" }, { path = "spikes/vectors/subject-walk/statuses.json", sha256 = "bd344e3b9c31ae1037dcc0e6063a9f74ba24d14f8383079b32018c877952b55d" }, { path = "spikes/vectors/subject-walk/revisions.json", sha256 = "208ce0e465585c98dc43ce31997d139be49be60d0f4ba94015ee555c063a2788" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward", sha256 = "8c3cde1f882d31c94e3ab730b4728cc4049f392d24a124d4d7ec7f5c634b3b0f" }]
 checks = []
-captured = []
+captured = [{ run = "48968171591", job = "rust" }]
 ```

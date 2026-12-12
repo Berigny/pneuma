@@ -246,3 +246,7 @@
 (claims agent:reviewer
   :at "2026-12-12T02:26:58Z"
   (given completed-constraint-adaptation-meaning))
+
+(claims agent:engineer
+  :at "2026-12-12T11:34:40Z"
+  (given completed-subject-status-reference))

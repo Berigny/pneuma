@@ -50,7 +50,7 @@ Open a kind under an open category and show a link it confirms, with its event.
 | [E34-T05 · Seal and replay subject evidence](tickets/E34-T05-subject-replay.md) | engineer | [E34-T04](tickets/E34-T04-subject-rules.md) | Planned |
 | [E34-T06 · Run the subject walk during a turn](tickets/E34-T06-subject-turn.md) | engineer | [E34-T05](tickets/E34-T05-subject-replay.md) | Planned |
 | [E34-T07 · Settle what constraint and adaptation mean in the logic](tickets/E34-T07-constraint-adaptation-meaning.md) | reviewer | None (owner's decision) | Done |
-| [E34-T08 · Write the subject status reference and its vectors](tickets/E34-T08-subject-status-reference.md) | engineer | None | Planned |
+| [E34-T08 · Write the subject status reference and its vectors](tickets/E34-T08-subject-status-reference.md) | engineer | None | Done |
 | [E34-T09 · Derive the O and X passes from the rule run](tickets/E34-T09-derive-passes.md) | engineer | [E34-T08](tickets/E34-T08-subject-status-reference.md) | Planned |
 | [E34-T10 · Let a rule read a claim's status from an earlier stage](tickets/E34-T10-status-built-ins.md) | engineer | [E34-T08](tickets/E34-T08-subject-status-reference.md) | Planned |
 | [E34-T99 · Finalise and hand off](tickets/E34-T99-finalise.md) | reviewer | [E34-T02](tickets/E34-T02-shared-kind-links.md), [E34-T03](tickets/E34-T03-record-cards.md), [E34-T07](tickets/E34-T07-constraint-adaptation-meaning.md) and [E34-T10](tickets/E34-T10-status-built-ins.md) | Outline |
