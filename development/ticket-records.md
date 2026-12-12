@@ -90,6 +90,8 @@ Each claim takes the subject walk's statuses:
 | defeated | the default was overturned; the condition is named |
 | unknown | no pinned support |
 
+**Each claim says what would change it.** Its line names, from the record's rule set, the missing conditions of the rule that would raise it and the overturn conditions that would lower it: an unknown claim, the default rule's body atoms that do not hold, with any unpinned artifacts; a warranted claim, the fixed rule's missing atoms and the overturn conditions that target the default rule; a defeated claim, the condition that holds and what would lift it; an established claim, the fixed rule's atoms whose loss would reopen it. A new atom or overturn condition shows without a change to the checker, and `--emit` carries the same text.
+
 The ticket takes the weakest of its claims' statuses. It agrees with the plan when Hence's `completed-TASK` holds exactly when the ticket is strictly established or defeasibly warranted. Otherwise:
 
 - `revisit` means the plan says completed but the record no longer supports it;
