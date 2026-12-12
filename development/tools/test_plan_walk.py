@@ -98,17 +98,17 @@ class Records(unittest.TestCase):
         overall, status = self.status([{"id": "c", "says": "s",
                                          "artifacts": [{"path": self.repo_file, "sha256": "0" * 64}]}])
         self.assertEqual(overall, "defeated")
-        self.assertEqual(status["c"], ("defeated", ["artifact-changed", self.repo_file]))
+        self.assertEqual(status["c"][:2], ("defeated", ["artifact-changed", self.repo_file]))
 
     def test_a_missing_artifact_defeats_the_claim(self):
         _, status = self.status([{"id": "c", "says": "s",
                                   "artifacts": [{"path": "no/such/file", "sha256": "0" * 64}]}])
-        self.assertEqual(status["c"], ("defeated", ["artifact-missing", "no/such/file"]))
+        self.assertEqual(status["c"][:2], ("defeated", ["artifact-missing", "no/such/file"]))
 
     def test_a_dispute_defeats_the_claim(self):
         _, status = self.status([{"id": "c", "says": "s", "disputed": "reviewer: criterion not met",
                                   "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}])
-        self.assertEqual(status["c"], ("defeated", ["claim-disputed"]))
+        self.assertEqual(status["c"][:2], ("defeated", ["claim-disputed"]))
 
     def test_an_upstream_block_defeats_every_claim(self):
         overall, _ = self.status([{"id": "c", "says": "s",
@@ -232,7 +232,7 @@ class Snapshots(unittest.TestCase):
         self.assertEqual(plan_walk.walk_ticket("a", rec, {"completed-a"}, self.first)[0], "defeasibly-warranted")
         now, status = plan_walk.walk_ticket("a", rec, {"completed-a"}, None)
         self.assertEqual(now, "defeated")
-        self.assertEqual(status["c"], ("defeated", ["artifact-changed", "doc.md \u00a7 Beta"]))
+        self.assertEqual(status["c"][:2], ("defeated", ["artifact-changed", "doc.md \u00a7 Beta"]))
         self.assertEqual(plan_walk.walk_ticket("a", self.snapshot("Alpha"), {"completed-a"}, None)[0],
                          "defeasibly-warranted")
 
@@ -402,6 +402,78 @@ class GradeInputs(unittest.TestCase):
                                          set(), meta, self.second)
         self.assertTrue(changed["mismatch"])
         self.assertFalse(changed["completed"])
+
+
+class StatedOverturns(unittest.TestCase):
+    """Each claim's line says what would change its status."""
+
+    def setUp(self):
+        self.repo_file = "development/tools/plan_walk.py"
+        self.digest = plan_walk.sha256_file(self.repo_file)
+
+    def status(self, claims, plan_held=frozenset({"completed-a"})):
+        return plan_walk.walk_ticket("a", record(claims), set(plan_held))
+
+    def test_unknown_unpinned_names_artifacts_to_pin(self):
+        overall, status = self.status([{"id": "c", "says": "s",
+                                        "artifacts": [{"path": self.repo_file}]}])
+        self.assertEqual(overall, "unknown")
+        stated = status["c"][2]
+        self.assertIn("would become warranted", stated)
+        self.assertIn("artifacts pinned", stated)
+        self.assertIn(self.repo_file, stated)
+
+    def test_unknown_not_ready_names_plan_ready(self):
+        overall, status = self.status([{"id": "c", "says": "s",
+                                        "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}],
+                                      frozenset())
+        self.assertEqual(overall, "unknown")
+        self.assertIn("plan_ready", status["c"][2])
+
+    def test_warranted_names_capture_and_overturns(self):
+        overall, status = self.status([{"id": "c", "says": "s",
+                                        "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}])
+        self.assertEqual(overall, "defeasibly-warranted")
+        stated = status["c"][2]
+        self.assertIn("check_captured", stated)
+        self.assertIn("artifact-changed", stated)
+        self.assertIn("claim-disputed", stated)
+        self.assertIn("upstream-blocked", stated)
+
+    def test_defeated_changed_names_condition_and_lift(self):
+        _, status = self.status([{"id": "c", "says": "s",
+                                  "artifacts": [{"path": self.repo_file, "sha256": "0" * 64}]}])
+        stated = status["c"][2]
+        self.assertIn("artifact-changed holds", stated)
+        self.assertIn("lifts if", stated)
+
+    def test_defeated_disputed_names_condition_and_lift(self):
+        _, status = self.status([{"id": "c", "says": "s", "disputed": "reviewer: criterion not met",
+                                  "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}])
+        stated = status["c"][2]
+        self.assertIn("claim-disputed holds", stated)
+        self.assertIn("lifts if", stated)
+
+    def test_upstream_blocked_names_condition_and_lift(self):
+        overall, status = self.status([{"id": "c", "says": "s",
+                                        "artifacts": [{"path": self.repo_file, "sha256": self.digest}]}],
+                                      {"completed-a", "upstream-blocked-a"})
+        self.assertEqual(overall, "defeated")
+        stated = status["c"][2]
+        self.assertIn("upstream-blocked holds", stated)
+        self.assertIn("lifts if", stated)
+
+    def test_established_names_reopen_conditions(self):
+        pinned = [{"path": self.repo_file, "sha256": self.digest}]
+        rec = {"trace": plan_walk.TRACE, "subject": "task:a", "context": "epic-99", "goal": "g",
+               "path": plan_walk.FOUNDATIONAL, "claim": [{"id": "c", "says": "s", "artifacts": pinned,
+                                                            "captured": [{"run": "1", "job": "rust"}]}]}
+        overall, status = plan_walk.walk_ticket("a", rec, {"completed-a"}, captured={"c"})
+        self.assertEqual(overall, "strictly-established")
+        stated = status["c"][2]
+        self.assertIn("would reopen", stated)
+        self.assertIn("check_captured refused", stated)
+        self.assertIn("artifact-changed", stated)
 
 
 if __name__ == "__main__":
