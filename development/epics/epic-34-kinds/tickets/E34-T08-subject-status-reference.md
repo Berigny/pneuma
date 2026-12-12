@@ -43,8 +43,48 @@ HENCE_AGENT=engineer hence task complete subject-status-reference development/ep
 
 ## Notes
 
-Synthetic records only. Use the conflict keys the contract names; declare each opposing assertion and its conflict in the rule text rather than inferring an opposite from a predicate name.
+Synthetic records only. Use the conflict keys the contract names; declare each opposing assertion and its conflict in the rule text rather than inferring an opposite from a predicate name. Governed by the [decisions](../../../../docs/decisions.md) of 2026-12-11 (subject walks) and 2026-12-12 (constraint and adaptation, and outside tools' reports).
 
 ## Result
 
 Planned. Implementation verification has not run.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:subject-status-reference"
+context = "epic-34"
+goal = "Classify subject assertions by the contract's first-matching order, write checked subject vectors, and match Rust fates."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-34-06"
+says = "Every status in the contract appears in at least one vector, each produced by the first matching condition, and an outranked, blocked or undecided head is never reported as unknown."
+artifacts = [{ path = "tools/ref/subject.py" }, { path = "spikes/vectors/subject/statuses.json" }, { path = "docs/contracts/subject-walk.md", section = "1. Input and scope" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }, { path = "docs/design.md", section = "Subject walks" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "restoration-keeps-earlier-trace"
+says = "A restoration case shows a defeated claim warranted again, with the earlier trace kept."
+artifacts = [{ path = "tools/make_subject_vectors.py" }, { path = "spikes/vectors/subject/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "4. Portable evidence and revision" }, { path = "docs/contracts/subject-walk.md", section = "5. Conformance" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "vectors-and-reference-tests"
+says = "check_vectors.py and the reference-tests job pass, and fail when the spike's rules or expected statuses are changed by hand."
+artifacts = [{ path = "tools/vectors.toml" }, { path = "tools/spike_subject_walk.py" }, { path = "tools/ref/tests/test_subject.py" }, { path = "tools/ref/tests/test_manifest.py" }, { path = "spikes/subject-walk.toml" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "rust-matches-reference-fates"
+says = "The Rust engine gives the same fate as the reference for every candidate in the subject vectors."
+artifacts = [{ path = "crates/pneuma-rules/tests/subject.rs" }, { path = "spikes/vectors/subject/statuses.json" }, { path = "spikes/vectors/subject/revisions.json" }, { path = "docs/contracts/subject-walk.md", section = "3. Derivation and carry-forward" }]
+checks = []
+captured = []
+```
