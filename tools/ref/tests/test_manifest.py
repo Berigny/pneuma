@@ -40,6 +40,7 @@ class Repository(unittest.TestCase):
             "place": "tools/make_place_vectors.py",
             "profile": "tools/make_profile_vectors.py",
             "reason": "tools/make_reason_vectors.py",
+            "screen": "tools/make_screen_vectors.py",
             "state": "tools/make_state_vectors.py",
             "subject-walk": "tools/make_subject_vectors.py",
         })
@@ -48,7 +49,7 @@ class Repository(unittest.TestCase):
                          ["tools/make_codes_walks_vectors.py", "tools/make_decide_vectors.py",
                           "tools/make_grades_vectors.py", "tools/make_match_vectors.py", "tools/make_ontology_vectors.py",
                           "tools/make_place_vectors.py",
-                          "tools/make_profile_vectors.py", "tools/make_reason_vectors.py",
+                          "tools/make_profile_vectors.py", "tools/make_reason_vectors.py", "tools/make_screen_vectors.py",
                           "tools/make_state_vectors.py", "tools/make_subject_vectors.py"])
 
 

@@ -5,12 +5,21 @@
 use pneuma_screen::{leftovers, scan, Class};
 
 fn no_hit(bytes: &[u8]) {
-    assert!(scan(bytes).is_empty(), "expected no hits for {:?}", std::str::from_utf8(bytes));
+    assert!(
+        scan(bytes).is_empty(),
+        "expected no hits for {:?}",
+        std::str::from_utf8(bytes)
+    );
 }
 
 fn one_hit(bytes: &[u8], class: Class) {
     let hits = scan(bytes);
-    assert_eq!(hits.len(), 1, "expected one hit for {:?}", std::str::from_utf8(bytes));
+    assert_eq!(
+        hits.len(),
+        1,
+        "expected one hit for {:?}",
+        std::str::from_utf8(bytes)
+    );
     assert_eq!(hits[0].class, class);
 }
 
@@ -97,12 +106,18 @@ fn provider_key_body_hyphen_is_allowed() {
 
 #[test]
 fn jwt_body_underscore_is_allowed() {
-    one_hit(b"eyJ_bGciOiJub25lIn0.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl", Class::Jwt);
+    one_hit(
+        b"eyJ_bGciOiJub25lIn0.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl",
+        Class::Jwt,
+    );
 }
 
 #[test]
 fn jwt_body_hyphen_is_allowed() {
-    one_hit(b"eyJ-bGciOiJub25lIn0.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl", Class::Jwt);
+    one_hit(
+        b"eyJ-bGciOiJub25lIn0.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl",
+        Class::Jwt,
+    );
 }
 
 #[test]

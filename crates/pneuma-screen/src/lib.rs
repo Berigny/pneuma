@@ -207,14 +207,29 @@ const fn is_secret_value_char(b: u8) -> bool {
     b.is_ascii_alphanumeric()
         || matches!(
             b,
-            b'_' | b'!' | b'@' | b'#' | b'$' | b'%' | b'^' | b'&' | b'*' | b'+' | b'-' | b'/'
-                | b'=' | b'.' | b'~'
+            b'_' | b'!'
+                | b'@'
+                | b'#'
+                | b'$'
+                | b'%'
+                | b'^'
+                | b'&'
+                | b'*'
+                | b'+'
+                | b'-'
+                | b'/'
+                | b'='
+                | b'.'
+                | b'~'
         )
 }
 
 #[inline]
 const fn is_url_password_forbidden(b: u8) -> bool {
-    matches!(b, b'@' | b'/' | b' ' | b'\t' | b'\n' | b'\r' | b'\x0c' | b'\x0b')
+    matches!(
+        b,
+        b'@' | b'/' | b' ' | b'\t' | b'\n' | b'\r' | b'\x0c' | b'\x0b'
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +252,7 @@ fn is_angle_placeholder(b: &[u8], start: usize, end: usize) -> bool {
         return false;
     }
     for &c in &b[start + 1..end - 1] {
-        if c == b'>' || c == b' ' || c < 0x20 || c > 0x7E {
+        if c == b'>' || c == b' ' || !(0x20..=0x7E).contains(&c) {
             return false;
         }
     }
@@ -246,7 +261,7 @@ fn is_angle_placeholder(b: &[u8], start: usize, end: usize) -> bool {
 
 fn is_dummy_word(b: &[u8], start: usize, end: usize) -> bool {
     let slice = &b[start..end];
-    DUMMY_WORDS.iter().any(|w| *w == slice)
+    DUMMY_WORDS.contains(&slice)
 }
 
 fn is_placeholder(b: &[u8], start: usize, end: usize) -> bool {
@@ -309,10 +324,10 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
                 break;
             }
         }
-        if matched.is_none() {
+        let Some(header) = matched else {
             i += 1;
             continue;
-        }
+        };
         let start = ls;
         if loose {
             // In loose mode any private-key header line is a leftover hit.
@@ -324,7 +339,6 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
             i = le;
             continue;
         }
-        let header = matched.unwrap();
         let after_header = le;
         let footer_prefix: &[u8] = &{
             let mut v = Vec::with_capacity(header.len());
@@ -348,8 +362,7 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
                 let stripped = footer_line.strip_suffix(b"\r\n").unwrap_or(footer_line);
                 let stripped = stripped.strip_suffix(b"\n").unwrap_or(stripped);
                 let stripped = stripped.strip_suffix(b"\r").unwrap_or(stripped);
-                if !stripped.starts_with(&footer_prefix)
-                    || !stripped.ends_with(b" PRIVATE KEY-----")
+                if !stripped.starts_with(footer_prefix) || !stripped.ends_with(b" PRIVATE KEY-----")
                 {
                     // Mismatched footer: refuse this block.
                     i = fle;
@@ -460,12 +473,8 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
 }
 
 fn find_at(b: &[u8], start: usize) -> Option<usize> {
-    for i in start..b.len() {
-        if b[i] == b'@' {
-            return Some(i);
-        }
-    }
-    None
+    let at = b.get(start..)?.iter().position(|&c| c == b'@')?;
+    Some(start + at)
 }
 
 fn scan_bearer(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
@@ -490,10 +499,7 @@ fn scan_bearer(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
             j += 1;
         }
         let val_len = j - val_start;
-        if min_len <= val_len
-            && val_len <= max_len
-            && !is_placeholder(b, val_start, j)
-        {
+        if min_len <= val_len && val_len <= max_len && !is_placeholder(b, val_start, j) {
             hits.push(Hit {
                 class: Class::Bearer,
                 start: i,
@@ -537,12 +543,7 @@ fn scan_jwt(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
             j += 1;
         }
         let total = j - i;
-        if min_len <= total
-            && total <= max_len
-            && dot1 > i
-            && dot2 > dot1
-            && j > dot2
-        {
+        if min_len <= total && total <= max_len && dot1 > i && dot2 > dot1 && j > dot2 {
             hits.push(Hit {
                 class: Class::Jwt,
                 start: i,
@@ -587,10 +588,7 @@ fn scan_secret_assign(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
             j += 1;
         }
         let val_len = j - val_start;
-        if min_len <= val_len
-            && val_len <= max_len
-            && !is_placeholder(b, val_start, j)
-        {
+        if min_len <= val_len && val_len <= max_len && !is_placeholder(b, val_start, j) {
             hits.push(Hit {
                 class: Class::SecretAssign,
                 start: i,
@@ -631,7 +629,9 @@ fn scan_classes(b: &[u8], classes: &[Class]) -> Vec<Hit> {
             Class::UrlUserinfo => raw.extend(scan_url_userinfo(b)),
             Class::Bearer => raw.extend(scan_bearer(b, BEARER_MIN, BEARER_MAX)),
             Class::Jwt => raw.extend(scan_jwt(b, JWT_MIN, usize::MAX)),
-            Class::SecretAssign => raw.extend(scan_secret_assign(b, SECRET_VALUE_MIN, SECRET_VALUE_MAX)),
+            Class::SecretAssign => {
+                raw.extend(scan_secret_assign(b, SECRET_VALUE_MIN, SECRET_VALUE_MAX))
+            }
         }
     }
     choose_hits(raw)
@@ -646,11 +646,15 @@ pub fn scan(b: &[u8]) -> Vec<Hit> {
 ///
 /// `Pattern::All` removes every class and returns an empty list.
 pub fn scan_without(b: &[u8], p: Pattern) -> Vec<Hit> {
-    if p == Pattern::All {
+    // Only `Pattern::All` has no class.
+    let Some(omitted) = p.class() else {
         return Vec::new();
-    }
-    let omitted = p.class().unwrap();
-    let classes: Vec<Class> = Class::ALL.iter().copied().filter(|c| *c != omitted).collect();
+    };
+    let classes: Vec<Class> = Class::ALL
+        .iter()
+        .copied()
+        .filter(|c| *c != omitted)
+        .collect();
     scan_classes(b, &classes)
 }
 
@@ -671,7 +675,7 @@ pub fn redact(b: &[u8]) -> Redacted {
             let label = format!("[redacted:{}]", h.class.name());
             let label_bytes = label.as_bytes();
             current.splice(h.start..h.end, label_bytes.iter().copied());
-            *counts.get_mut(&h.class).unwrap() += 1;
+            *counts.entry(h.class).or_insert(0) += 1;
         }
         // Clear the working copy of the previous pass's bytes. The caller still
         // holds `b`; this crate only promises to clear its own buffers.
@@ -693,10 +697,14 @@ pub fn leftovers(b: &[u8]) -> BTreeMap<Class, u32> {
     raw.extend(scan_url_userinfo(b));
     raw.extend(scan_bearer(b, LEFT_BEARER_MIN, LEFT_BEARER_MAX));
     raw.extend(scan_jwt(b, LEFT_JWT_MIN, usize::MAX));
-    raw.extend(scan_secret_assign(b, LEFT_SECRET_VALUE_MIN, SECRET_VALUE_MAX));
+    raw.extend(scan_secret_assign(
+        b,
+        LEFT_SECRET_VALUE_MIN,
+        SECRET_VALUE_MAX,
+    ));
     let mut counts: BTreeMap<Class, u32> = Class::ALL.iter().map(|&c| (c, 0)).collect();
     for h in choose_hits(raw) {
-        *counts.get_mut(&h.class).unwrap() += 1;
+        *counts.entry(h.class).or_insert(0) += 1;
     }
     counts
 }

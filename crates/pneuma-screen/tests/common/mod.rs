@@ -56,7 +56,8 @@ pub fn count(v: &Value) -> usize {
         text == "0" || (!text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit())),
         "{text} is not a decimal count"
     );
-    text.parse().unwrap_or_else(|_| panic!("{text} is not a usize"))
+    text.parse()
+        .unwrap_or_else(|_| panic!("{text} is not a usize"))
 }
 
 /// A counts object as the vectors write it: class names to decimal strings,
@@ -85,12 +86,15 @@ pub fn bytes(v: &Value) -> Vec<u8> {
             .as_array()
             .expect("a repeat list")
             .iter()
-            .map(|pair| {
+            .flat_map(|pair| {
                 let unit = bytes(&pair[0]);
                 let times = count(&pair[1]);
-                unit.iter().cycle().take(unit.len() * times).copied().collect::<Vec<u8>>()
+                unit.iter()
+                    .cycle()
+                    .take(unit.len() * times)
+                    .copied()
+                    .collect::<Vec<u8>>()
             })
-            .flatten()
             .collect();
     }
     let hex = v["utf8_hex"].as_str().expect("a utf8_hex carrier");

@@ -1593,8 +1593,7 @@ test = { package = "pneuma-state", target = "lib", name = "log::tests::a_time_be
 [[mutant]]
 name = "screen: a mismatched private-key footer is accepted"
 file = "crates/pneuma-screen/src/lib.rs"
-old = """                if !stripped.starts_with(&footer_prefix)
-                    || !stripped.ends_with(b" PRIVATE KEY-----")
+old = """                if !stripped.starts_with(footer_prefix) || !stripped.ends_with(b" PRIVATE KEY-----")
                 {"""
 new = """                if false
                 {"""
@@ -1610,8 +1609,8 @@ test = { package = "pneuma-screen", target = "vectors", name = "s4_provider_key_
 [[mutant]]
 name = "screen: a url-userinfo password may contain space"
 file = "crates/pneuma-screen/src/lib.rs"
-old = "    matches!(b, b'@' | b'/' | b' ' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c' | b'\\x0b')"
-new = "    matches!(b, b'@' | b'/' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c' | b'\\x0b')"
+old = "        b'@' | b'/' | b' ' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c' | b'\\x0b'"
+new = "        b'@' | b'/' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c' | b'\\x0b'"
 test = { package = "pneuma-screen", target = "boundaries", name = "url_userinfo_rejects_space_in_password" }
 
 [[mutant]]

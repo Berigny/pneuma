@@ -5,7 +5,7 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::*;
-use pneuma_screen::{scan, scan_without, redact, leftovers, Class, Hit, Pattern};
+use pneuma_screen::{leftovers, redact, scan, scan_without, Class, Hit, Pattern};
 use serde_json::Value;
 
 fn class_by_name(name: &str) -> Class {
@@ -79,9 +79,17 @@ fn every_case() {
         if let Some(red) = expect.get("redacted") {
             let got = redact(&input);
             assert_eq!(got.bytes, bytes(&red["bytes"]), "{n}: redacted bytes");
-            assert_eq!(got.counts, expected_counts(&red["counts"]), "{n}: redacted counts");
+            assert_eq!(
+                got.counts,
+                expected_counts(&red["counts"]),
+                "{n}: redacted counts"
+            );
             assert_eq!(got.passes, count(&red["passes"]) as u32, "{n}: passes");
-            assert_eq!(got.fixed, red["fixed"].as_bool().expect("fixed"), "{n}: fixed");
+            assert_eq!(
+                got.fixed,
+                red["fixed"].as_bool().expect("fixed"),
+                "{n}: fixed"
+            );
         }
 
         if let Some(left) = expect.get("leftovers") {
@@ -95,7 +103,11 @@ fn every_case() {
 fn scan_without_all_returns_empty() {
     for case in cases() {
         let input = bytes(&case["input"]["bytes"]);
-        assert!(scan_without(&input, Pattern::All).is_empty(), "{}", name(&case));
+        assert!(
+            scan_without(&input, Pattern::All).is_empty(),
+            "{}",
+            name(&case)
+        );
     }
 }
 
@@ -103,7 +115,9 @@ fn scan_without_all_returns_empty() {
 fn every_hit_changes_without_its_class() {
     for case in cases() {
         let n = name(&case);
-        let Some(hits) = case["expect"].get("hits") else { continue };
+        let Some(hits) = case["expect"].get("hits") else {
+            continue;
+        };
         let input = bytes(&case["input"]["bytes"]);
         for h in expected_hits(hits) {
             let p = match h.class {
@@ -129,37 +143,55 @@ fn every_hit_changes_without_its_class() {
 #[test]
 fn s1_private_key_hit() {
     let case = case_named("S1-private-key-hit");
-    assert_eq!(scan(&bytes(&case["input"]["bytes"])), expected_hits(&case["expect"]["hits"]));
+    assert_eq!(
+        scan(&bytes(&case["input"]["bytes"])),
+        expected_hits(&case["expect"]["hits"])
+    );
 }
 
 #[test]
 fn s3_provider_key_hit() {
     let case = case_named("S3-provider-key-hit");
-    assert_eq!(scan(&bytes(&case["input"]["bytes"])), expected_hits(&case["expect"]["hits"]));
+    assert_eq!(
+        scan(&bytes(&case["input"]["bytes"])),
+        expected_hits(&case["expect"]["hits"])
+    );
 }
 
 #[test]
 fn s5_url_userinfo_hit() {
     let case = case_named("S5-url-userinfo-hit");
-    assert_eq!(scan(&bytes(&case["input"]["bytes"])), expected_hits(&case["expect"]["hits"]));
+    assert_eq!(
+        scan(&bytes(&case["input"]["bytes"])),
+        expected_hits(&case["expect"]["hits"])
+    );
 }
 
 #[test]
 fn s7_bearer_hit() {
     let case = case_named("S7-bearer-hit");
-    assert_eq!(scan(&bytes(&case["input"]["bytes"])), expected_hits(&case["expect"]["hits"]));
+    assert_eq!(
+        scan(&bytes(&case["input"]["bytes"])),
+        expected_hits(&case["expect"]["hits"])
+    );
 }
 
 #[test]
 fn s9_jwt_hit() {
     let case = case_named("S9-jwt-hit");
-    assert_eq!(scan(&bytes(&case["input"]["bytes"])), expected_hits(&case["expect"]["hits"]));
+    assert_eq!(
+        scan(&bytes(&case["input"]["bytes"])),
+        expected_hits(&case["expect"]["hits"])
+    );
 }
 
 #[test]
 fn s11_secret_assign_hit() {
     let case = case_named("S11-secret-assign-hit");
-    assert_eq!(scan(&bytes(&case["input"]["bytes"])), expected_hits(&case["expect"]["hits"]));
+    assert_eq!(
+        scan(&bytes(&case["input"]["bytes"])),
+        expected_hits(&case["expect"]["hits"])
+    );
 }
 
 #[test]

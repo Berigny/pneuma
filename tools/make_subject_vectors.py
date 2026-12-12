@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate spikes/vectors/subject/ from docs/contracts/subject-walk.md.
+"""Generate spikes/vectors/subject-walk/ from docs/contracts/subject-walk.md.
 
 Each vector case is a synthetic rule set, the facts for one snapshot, the
 reference engine's run, and the status the classifier derives. The Rust test
