@@ -25,5 +25,5 @@ open_items: []
 handoff: "Provide plan_walk, the ticket records contract, the CI job, the ticket kind profile and records for every completed ticket."
 implementation_status:
   scope: active
-  ticket_acceptance: "E42-T01, T02, T03, T07, T08 and T09 complete on 2026-12-12; T04 built, waiting for its CI run."
+  ticket_acceptance: "E42-T01 to T04 and T07 to T09 complete on 2026-12-12; T04 first passed in CI run 48930349112."
   hence_validation: "Version 0.2.0 passes strict validation with Hence 0.7.0 on macOS."

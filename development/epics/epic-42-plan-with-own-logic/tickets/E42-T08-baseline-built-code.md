@@ -43,10 +43,12 @@ trace = "ticket-walk/0"
 subject = "task:baseline-built-code"
 context = "epic-42"
 goal = "Every finished epic of built code has a baseline record established from a verified past run."
+commit = "ca3765ea16ccbf1be4510662c0031ac48f06a2bc"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "baselines"
 says = "E01-T99, E02-T99 and E03-T99 carry baseline records pinned at 7da99aa citing CI run 47816222469."
 artifacts = [{ path = "development/epics/epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md", section = "Record", sha256 = "12bc5d6239f5798b5e111889c8f4bc4efc3a4aa969c1fa4520007ed5d8c8f37a" }, { path = "development/epics/epic-02-rule-engine/tickets/E02-T99-finalise.md", section = "Record", sha256 = "b04ffe21f86a20eacea34aa09dea8f49318b2848b7f9f4d224d1f8f11e798abe" }, { path = "development/epics/epic-03-profile-and-grades/tickets/E03-T99-finalise.md", section = "Record", sha256 = "e33d9ff6544a8000f0709feaa2172bd736e01cc89fa65cd51b3b61891a359490" }]
+captured = [{ run = "48930349112", job = "vectors" }]
 ```

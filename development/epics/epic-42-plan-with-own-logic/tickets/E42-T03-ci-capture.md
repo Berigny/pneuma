@@ -47,16 +47,19 @@ trace = "ticket-walk/0"
 subject = "task:ci-capture"
 context = "epic-42"
 goal = "Only a run GitHub's record confirms at the pinned commit makes a claim strictly established."
+commit = "ca3765ea16ccbf1be4510662c0031ac48f06a2bc"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-42-04"
 says = "A claim is strictly established only with a run that GitHub's record confirms at the pinned commit."
 artifacts = [{ path = "development/tools/plan_walk.py", sha256 = "60af4105ce4dfa47d0b41af2d7d3631edb241d39cc30dd6d47d5b4cf7461755a" }]
+captured = [{ run = "48930349112", job = "vectors" }]
 
 [[claim]]
 id = "refusals"
 says = "A typed report, a run on another commit, a failed job or an unknown job gives no check_captured fact."
 artifacts = [{ path = "development/tools/test_plan_walk.py", sha256 = "12e4e7eae558c7c646a95a715a340a0acaf1f97a47b250c7d0edc1b8c2f1aeba" }]
+captured = [{ run = "48930349112", job = "vectors" }]
 checks = [{ command = "python3 -I -m unittest discover -s development/tools -p test_*.py", by = "local" }]
 ```

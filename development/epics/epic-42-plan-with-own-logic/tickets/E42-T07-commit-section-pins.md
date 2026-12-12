@@ -46,12 +46,14 @@ trace = "ticket-walk/0"
 subject = "task:commit-section-pins"
 context = "epic-42"
 goal = "A record's as-of status depends only on its commit, and a section pin ignores edits elsewhere."
+commit = "ca3765ea16ccbf1be4510662c0031ac48f06a2bc"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-42-03-snapshot"
 says = "A snapshot's as-of status depends only on its commit; a section pin ignores edits elsewhere in its file."
 artifacts = [{ path = "development/tools/plan_walk.py", sha256 = "60af4105ce4dfa47d0b41af2d7d3631edb241d39cc30dd6d47d5b4cf7461755a" }, { path = "development/tools/test_plan_walk.py", sha256 = "12e4e7eae558c7c646a95a715a340a0acaf1f97a47b250c7d0edc1b8c2f1aeba" }]
+captured = [{ run = "48930349112", job = "vectors" }]
 checks = [{ command = "python3 -I -m unittest discover -s development/tools -p test_*.py", by = "local" }]
 
 [[claim]]

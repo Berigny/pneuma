@@ -42,6 +42,7 @@ trace = "ticket-walk/0"
 subject = "task:records-at-open"
 context = "epic-42"
 goal = "Every ticket opens with its record and closes by pinning it at a passing CI run."
+commit = "ca3765ea16ccbf1be4510662c0031ac48f06a2bc"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]

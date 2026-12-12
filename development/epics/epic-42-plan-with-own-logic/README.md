@@ -8,8 +8,9 @@
 - E42-T03: CI runs are confirmed through GitHub's record.
 - E42-T09: every ticket opens with its record.
 - E42-T08: Epics 01 to 03 have baselines, with 23 claims strictly established from CI run 47816222469.
+- E42-T04: plans and records run on the Rust engine in CI, first passing in run 48930349112.
 
-E42-T04 is built and waits for its own CI run. [Finding 01](findings/01-self-application.md) gives the case and what it found; [finding 02](findings/02-forward-plan.md) the plan from here and for past code.
+E42-T06 (records for the remaining completed tickets) is next. E42-T05 waits for Epic 34. [Finding 01](findings/01-self-application.md) gives the case and what it found; [finding 02](findings/02-forward-plan.md) the plan from here and for past code.
 
 The project should be planned with the logic it ships. The epics are planned in Hence SPL. Epic 42 reads the same plans with pneuma's own rule engine and walks each ticket as a subject through the eight nodes. O passes hold the constraints: the plan's dependencies and the checked artifacts. X passes hold the adaptations: the defaults that work is done, which a changed artifact, a dispute or an upstream block overturns. Hence stays the plan's authority, and a disagreement between the two engines is a failure.
 
@@ -44,7 +45,7 @@ The project should be planned with the logic it ships. The epics are planned in 
 | [E42-T07 · Pin records to a commit and a section](tickets/E42-T07-commit-section-pins.md) | engineer | [E42-T02](tickets/E42-T02-ticket-records.md) | Done |
 | [E42-T03 · Admit check results captured by CI](tickets/E42-T03-ci-capture.md) | engineer | [E42-T07](tickets/E42-T07-commit-section-pins.md) | Done |
 | [E42-T09 · Start a ticket's record when it opens](tickets/E42-T09-records-at-open.md) | reviewer | [E42-T02](tickets/E42-T02-ticket-records.md) | Done |
-| [E42-T04 · Run plans on the Rust engine in CI](tickets/E42-T04-rust-and-ci.md) | engineer | [E42-T01](tickets/E42-T01-plans-on-engine.md) | Built; waits for its CI run |
+| [E42-T04 · Run plans on the Rust engine in CI](tickets/E42-T04-rust-and-ci.md) | engineer | [E42-T01](tickets/E42-T01-plans-on-engine.md) | Done |
 | [E42-T05 · Open a ticket kind through the kind process](tickets/E42-T05-ticket-kind.md) | engineer | [E42-T02](tickets/E42-T02-ticket-records.md) and Epic 34's kinds | Waiting on E34-T01 |
 | [E42-T08 · Baseline built code from past CI runs](tickets/E42-T08-baseline-built-code.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) and [E42-T07](tickets/E42-T07-commit-section-pins.md) | Done |
 | [E42-T06 · Record every completed ticket](tickets/E42-T06-backfill-records.md) | engineer | [E42-T08](tickets/E42-T08-baseline-built-code.md) | Planned |
