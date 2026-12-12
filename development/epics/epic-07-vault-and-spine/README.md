@@ -1,6 +1,6 @@
 # Epic 07 · Vault and spine
 
-**Status** Planned. Milestone F4 has not started. [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) and [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) are ready in this plan: the epic-01 and epic-03 handoffs were asserted by [backfill.md](../../backfill.md), and the epic-04 and epic-06 handoffs on 2026-12-12 once F3 closed. The other steps wait for the F3 epics, 04 and 06.
+**Status** In progress. [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) and [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) are done. [E07-T02](tickets/E07-T02-vault-writes.md) (F4.2a) is next: every handoff it needs, from Epics 01, 03, 04 and 06, is asserted.
 
 Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. F4.1 and F4.3 can start before F3 is accepted; the rest waits for it.
 
@@ -41,7 +41,7 @@ Run three-turns on SqliteLog: A Thin, B Established, C Thin, and one changed byt
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E07-T01 · F4.1 pneuma-vault core: formats, seams and custody](tickets/E07-T01-vault-core.md) | engineer | [E03-T99](../epic-03-profile-and-grades/tickets/E03-T99-finalise.md) and [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | Planned |
+| [E07-T01 · F4.1 pneuma-vault core: formats, seams and custody](tickets/E07-T01-vault-core.md) | engineer | [E03-T99](../epic-03-profile-and-grades/tickets/E03-T99-finalise.md) and [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | Done |
 | [E07-T02 · F4.2a pneuma-vault writes: init, rule-set records, batches and durable commits](tickets/E07-T02-vault-writes.md) | engineer | [E07-T01](tickets/E07-T01-vault-core.md) and [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) | Planned |
 | [E07-T03 · F4.2b pneuma-vault reads: idempotency map, fact log, blob state, hit verification and export](tickets/E07-T03-vault-reads.md) | engineer | [E07-T02](tickets/E07-T02-vault-writes.md) | Planned |
 | [E07-T04 · F4.3 pneuma-screen with contract and vectors](tickets/E07-T04-secret-screen.md) | engineer | [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | Done |

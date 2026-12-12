@@ -220,3 +220,7 @@
 (claims agent:engineer
   :at "2026-12-12T15:40:56Z"
   (given completed-secret-screen))
+
+(claims agent:engineer
+  :at "2026-12-12T21:59:39Z"
+  (given completed-vault-core))
