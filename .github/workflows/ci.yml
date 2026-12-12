@@ -158,6 +158,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Ticket records are snapshots of earlier commits, which
+          # plan_walk reads with git show (development/ticket-records.md).
+          fetch-depth: 0
       # Pinned like the rust job, so a generator that runs Rust runs the
       # same release.
       - name: The pinned toolchain, from rust-toolchain.toml

@@ -28,6 +28,8 @@ HENCE_AGENT=engineer hence task complete rust-and-ci development/epics/epic-42-p
 
 Built on 2026-12-12; not closed. `plan_walk --emit target/plan-sets` writes each plan's and each record's rule set, and `crates/pneuma-rules/tests/plans.rs` (ignored by default) holds the same atoms in Rust for all 39 plans and 6 records, locally. The `vectors` job in `ci.yml` now runs the tool's tests, `plan_walk --no-hence --offline --strict --emit` and the Rust test. `tools/check_workflow.py`, `toolchain.py jobs` and the workflow test pass. Closure waits for that job to pass on GitHub, under E42-T09's rule.
 
+CI run 48929438774 at `708e894` failed this step. The `vectors` job's checkout was shallow, so the nine records pinned at `7da99aa` and `0808b92` reported their commits missing; the other nine jobs passed. The job now fetches full history. A shallow clone reproduces the nine errors locally, and a full clone gives none.
+
 
 ## Record
 
