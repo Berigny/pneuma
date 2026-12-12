@@ -1,0 +1,621 @@
+{
+  "about": "docs/contracts/similar.md sections 3 and 4",
+  "contract": "similar",
+  "version": "1",
+  "cases": [
+    {
+      "name": "L9-ties-by-id",
+      "input": {
+        "entries": [
+          {
+            "id": "r9",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "r10",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "a",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "B",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "r1",
+            "text": "the cat sat on the mat"
+          }
+        ],
+        "query": "the cat sat on the mat",
+        "floor": 0,
+        "limit": 5
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "B",
+            "hundredths": 100
+          },
+          {
+            "id": "a",
+            "hundredths": 100
+          },
+          {
+            "id": "r1",
+            "hundredths": 100
+          },
+          {
+            "id": "r10",
+            "hundredths": 100
+          },
+          {
+            "id": "r9",
+            "hundredths": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "L10-order",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 0,
+        "limit": 10
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "g-same",
+            "hundredths": 100
+          },
+          {
+            "id": "g-high",
+            "hundredths": 86
+          },
+          {
+            "id": "g-high-2",
+            "hundredths": 86
+          },
+          {
+            "id": "g-mid",
+            "hundredths": 75
+          },
+          {
+            "id": "g-low",
+            "hundredths": 22
+          },
+          {
+            "id": "g-none",
+            "hundredths": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "L11-floor-at-a-score",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 75,
+        "limit": 10
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "g-same",
+            "hundredths": 100
+          },
+          {
+            "id": "g-high",
+            "hundredths": 86
+          },
+          {
+            "id": "g-high-2",
+            "hundredths": 86
+          },
+          {
+            "id": "g-mid",
+            "hundredths": 75
+          }
+        ]
+      }
+    },
+    {
+      "name": "L11-floor-full",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 100,
+        "limit": 10
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "g-same",
+            "hundredths": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "L11-floor-one",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 1,
+        "limit": 10
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "g-same",
+            "hundredths": 100
+          },
+          {
+            "id": "g-high",
+            "hundredths": 86
+          },
+          {
+            "id": "g-high-2",
+            "hundredths": 86
+          },
+          {
+            "id": "g-mid",
+            "hundredths": 75
+          },
+          {
+            "id": "g-low",
+            "hundredths": 22
+          }
+        ]
+      }
+    },
+    {
+      "name": "L12-limit-zero",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 0,
+        "limit": 0
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "L12-limit-two",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 0,
+        "limit": 2
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "g-same",
+            "hundredths": 100
+          },
+          {
+            "id": "g-high",
+            "hundredths": 86
+          }
+        ]
+      }
+    },
+    {
+      "name": "L12-default-limit",
+      "input": {
+        "entries": [
+          {
+            "id": "g-low",
+            "text": "qa qe qf qg qh"
+          },
+          {
+            "id": "g-high",
+            "text": "qa qb qc"
+          },
+          {
+            "id": "g-mid",
+            "text": "qa qb qd qe"
+          },
+          {
+            "id": "g-same",
+            "text": "qa qb qc qd"
+          },
+          {
+            "id": "g-none",
+            "text": "qe"
+          },
+          {
+            "id": "g-high-2",
+            "text": "qa qb qc"
+          }
+        ],
+        "query": "qa qb qc qd",
+        "floor": 0,
+        "limit": 5
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "g-same",
+            "hundredths": 100
+          },
+          {
+            "id": "g-high",
+            "hundredths": 86
+          },
+          {
+            "id": "g-high-2",
+            "hundredths": 86
+          },
+          {
+            "id": "g-mid",
+            "hundredths": 75
+          },
+          {
+            "id": "g-low",
+            "hundredths": 22
+          }
+        ]
+      }
+    },
+    {
+      "name": "L13-empty-query",
+      "input": {
+        "entries": [
+          {
+            "id": "r9",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "r10",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "a",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "B",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "r1",
+            "text": "the cat sat on the mat"
+          }
+        ],
+        "query": "",
+        "floor": 0,
+        "limit": 3
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "B",
+            "hundredths": 0
+          },
+          {
+            "id": "a",
+            "hundredths": 0
+          },
+          {
+            "id": "r1",
+            "hundredths": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "L13-empty-query-floor-one",
+      "input": {
+        "entries": [
+          {
+            "id": "r9",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "r10",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "a",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "B",
+            "text": "the cat sat on the mat"
+          },
+          {
+            "id": "r1",
+            "text": "the cat sat on the mat"
+          }
+        ],
+        "query": "",
+        "floor": 1,
+        "limit": 5
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "L13-empty-index",
+      "input": {
+        "entries": [],
+        "query": "qa qb qc qd",
+        "floor": 0,
+        "limit": 5
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "L14-model-fails",
+      "input": {
+        "entries": [
+          {
+            "id": "y",
+            "text": "two three"
+          },
+          {
+            "id": "x",
+            "text": "one two"
+          }
+        ],
+        "query": "one two three four",
+        "floor": 0,
+        "limit": 5,
+        "max_words": "3"
+      },
+      "expect": {
+        "hits": [],
+        "notice": "model-failed",
+        "why": "too-many-words"
+      }
+    },
+    {
+      "name": "L14-model-takes-the-limit",
+      "input": {
+        "entries": [
+          {
+            "id": "y",
+            "text": "two three"
+          },
+          {
+            "id": "x",
+            "text": "one two"
+          }
+        ],
+        "query": "one two three",
+        "floor": 0,
+        "limit": 5,
+        "max_words": "3"
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "x",
+            "hundredths": 81
+          },
+          {
+            "id": "y",
+            "hundredths": 81
+          }
+        ]
+      }
+    },
+    {
+      "name": "L15-model-changed",
+      "input": {
+        "entries": [
+          {
+            "id": "y",
+            "text": "two three"
+          },
+          {
+            "id": "x",
+            "text": "one two"
+          }
+        ],
+        "query": "one two",
+        "floor": 0,
+        "limit": 5,
+        "max_words": "3",
+        "query_max_words": "4"
+      },
+      "expect": {
+        "hits": [],
+        "notice": "model-changed"
+      }
+    },
+    {
+      "name": "L16-entry-skipped",
+      "input": {
+        "entries": [
+          {
+            "id": "long",
+            "text": "one two three four"
+          },
+          {
+            "id": "short",
+            "text": "one two"
+          }
+        ],
+        "query": "one two",
+        "floor": 0,
+        "limit": 5,
+        "max_words": "3"
+      },
+      "expect": {
+        "hits": [
+          {
+            "id": "short",
+            "hundredths": 100
+          }
+        ],
+        "skipped": [
+          {
+            "id": "long",
+            "error": "too-many-words"
+          }
+        ]
+      }
+    }
+  ]
+}

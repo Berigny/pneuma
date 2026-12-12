@@ -483,6 +483,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-similar"
+version = "0.1.0"
+dependencies = [
+ "pneuma-match",
+ "proptest",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "pneuma-state"
 version = "0.1.0"
 dependencies = [

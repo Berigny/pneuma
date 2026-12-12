@@ -16,6 +16,7 @@ members = [
     "crates/pneuma-decide",
     "crates/pneuma-state",
     "crates/pneuma-screen",
+    "crates/pneuma-similar",
 ]
 
 [workspace.package]
@@ -39,6 +40,7 @@ pneuma-profile = { path = "crates/pneuma-profile" }
 pneuma-grade = { path = "crates/pneuma-grade" }
 pneuma-place = { path = "crates/pneuma-place" }
 pneuma-decide = { path = "crates/pneuma-decide" }
+pneuma-match = { path = "crates/pneuma-match" }
 
 hmac = "0.13"
 proptest = "1"
