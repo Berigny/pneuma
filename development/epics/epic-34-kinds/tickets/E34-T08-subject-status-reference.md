@@ -47,7 +47,7 @@ Synthetic records only. Use the conflict keys the contract names; declare each o
 
 ## Result
 
-Implemented on branch E34-T08 at commit 9c21f37. Added `tools/ref/subject.py` with the assertion shape and the contract's first-matching classifier; moved `tools/spike_subject_walk.py` onto it; added `tools/ref/tests/test_subject.py`; added `tools/make_subject_vectors.py` writing `spikes/vectors/subject-walk/statuses.json` and `revisions.json`; and added `crates/pneuma-rules/tests/subject.rs` to compare Rust fates with the vectors.
+Implemented on branch E34-T08 at commit 9c21f37 (with this Result at the tip). Added `tools/ref/subject.py` with the assertion shape and the contract's first-matching classifier; moved `tools/spike_subject_walk.py` onto it; added `tools/ref/tests/test_subject.py`; added `tools/make_subject_vectors.py` writing `spikes/vectors/subject-walk/statuses.json` and `revisions.json`; and added `crates/pneuma-rules/tests/subject.rs` to compare Rust fates with the vectors.
 
 Vector cases by status (21 total): strictly-established 2, defeasibly-warranted 8, refuted 2, unresolved 2, defeated 2, unknown 3, not-applicable 1, fixed-conflict error 1.
 
@@ -56,10 +56,11 @@ Hand checks run:
 - `python3.13 -B tools/make_subject_vectors.py --check` passed.
 - `python3.13 -B tools/check_vectors.py --claims-only` passed.
 - `python3.13 -B -m unittest discover -s tools/ref/tests -t tools -v -k subject` passed (11 tests).
+- `python3.13 -B -m unittest discover -s tools/ref/tests -t tools` passed (428 tests).
 - `PATH="$HOME/.cargo/bin:$PATH" cargo test -p pneuma-rules --release` passed, including `subject.rs`.
 - `PATH="$HOME/.cargo/bin:$PATH" cargo run --locked -p pneuma-scan -- leak` reported no findings.
 
-The full `python3.13 -B -m unittest discover -s tools/ref/tests -t tools -v` run was in progress when this Result was written; CI will confirm it. `captured` is empty because no CI run has completed yet, so the record is not pinned.
+`captured` is empty because no CI run has completed yet, so the record is not pinned.
 
 ## Record
 
