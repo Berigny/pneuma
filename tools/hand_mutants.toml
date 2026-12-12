@@ -1586,3 +1586,51 @@ file = "crates/pneuma-state/src/log.rs"
 old = "const LAST: (i64, u32) = (253_402_300_799, 999_999_999);"
 new = "const LAST: (i64, u32) = (253_402_300_800, 0);"
 test = { package = "pneuma-state", target = "lib", name = "log::tests::a_time_before_1970_or_past_9999_is_refused" }
+
+# Screen (docs/contracts/screen.md, "Mutants"): changes that removing a class
+# through scan_without cannot make, each against a per-case or boundary test.
+
+[[mutant]]
+name = "screen: a mismatched private-key footer is accepted"
+file = "crates/pneuma-screen/src/lib.rs"
+old = """                if !stripped.starts_with(&footer_prefix)
+                    || !stripped.ends_with(b" PRIVATE KEY-----")
+                {"""
+new = """                if false
+                {"""
+test = { package = "pneuma-screen", target = "vectors", name = "s2_private_key_mismatch_is_no_hit" }
+
+[[mutant]]
+name = "screen: a provider key is a hit at 16 bytes"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "const PROVIDER_MIN: usize = 32;"
+new = "const PROVIDER_MIN: usize = 16;"
+test = { package = "pneuma-screen", target = "vectors", name = "s4_provider_key_short_is_no_hit" }
+
+[[mutant]]
+name = "screen: a url-userinfo password may contain space"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "    matches!(b, b'@' | b'/' | b' ' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c' | b'\\x0b')"
+new = "    matches!(b, b'@' | b'/' | b'\\t' | b'\\n' | b'\\r' | b'\\x0c' | b'\\x0b')"
+test = { package = "pneuma-screen", target = "boundaries", name = "url_userinfo_rejects_space_in_password" }
+
+[[mutant]]
+name = "screen: a bearer value may contain any byte"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "        while j < n && is_bearer_char(b[j]) {"
+new = "        while j < n {"
+test = { package = "pneuma-screen", target = "boundaries", name = "bearer_rejects_invalid_value_char" }
+
+[[mutant]]
+name = "screen: a jwt needs only an ey prefix"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "        if !b[i..].starts_with(b\"eyJ\") {"
+new = "        if !b[i..].starts_with(b\"ey\") {"
+test = { package = "pneuma-screen", target = "boundaries", name = "jwt_rejects_non_eyj_prefix" }
+
+[[mutant]]
+name = "screen: a secret-assign value is a hit at 4 bytes"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "const SECRET_VALUE_MIN: usize = 8;"
+new = "const SECRET_VALUE_MIN: usize = 4;"
+test = { package = "pneuma-screen", target = "vectors", name = "s12_secret_assign_short_is_no_hit" }
