@@ -6,6 +6,20 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 - **Records may cite the mutants workflow.** A capture may name a `mutants.yml` run. It is established only when every shard passed on content matching the claim's pins and the run mutated something in the claim's files. A pull request's run counts for the merge commit when the two hold the same bytes for every pinned file. Chosen over naming such runs only in a ticket's Result, where E07-T04's mutants evidence sits today, and over starting the whole-workspace run by hand at each pinned commit. ([E42-T13](../development/epics/epic-42-plan-with-own-logic/tickets/E42-T13-mutants-capture.md))
 
+### Readings of the similarity crate
+
+Found at F9.1 ([E09-T01](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T01-similar-test-model.md)): readings of the foundation where it is silent, recorded as RULE-09-01 asks. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/similar.md](contracts/similar.md), "Readings".
+
+- **The test model's words** are `pneuma-match`'s compare normalisation with no case folded. The Python reference splits only ASCII text, by UAX #29's ASCII rows, checked against all 477 ASCII lines of `WordBreakTest.txt`.
+- **Buckets** take the digest as a big-endian number modulo 64, so the low six bits of its last byte.
+- **A text with no words** scores 0 hundredths.
+- **At most 2^24 words** per entry, so the hundredths stay exact in 128 bits. The test model refuses more with `too-many-words`.
+- **Another model version** is refused with the notice `model-changed`, since its entries cannot be compared with the index's.
+- **A record with no entry** is skipped and listed by a build, never failing it, and is never listed in `inferred[]`.
+- **Folders.** Each index is in `similarity/<model hash>/<generation>/index`, with `current` naming it. `swap` is one rename and returns the index it switched to.
+- **Old generations stay.** Erasure rewrites every one, and pruning them is left to a later step.
+- **The adapter** holds both the folder access and the float score, which reaches the rest only as hundredths.
+
 ## 2026-12-12
 
 - **Bounded continuity: seven additions from the BCP-2026 draft.** A review of the draft against the design found most of its discipline already here: inference proposes and checked evidence decides, the six statuses, fixed and default rules with overturn conditions, outranking and stages, replay independent of order, captured tool reports only, and tombstones. Seven things were missing; each is now in the design.
