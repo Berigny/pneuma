@@ -15,6 +15,7 @@ members = [
     "crates/pneuma-match",
     "crates/pneuma-decide",
     "crates/pneuma-state",
+    "crates/pneuma-screen",
 ]
 
 [workspace.package]
