@@ -17,6 +17,7 @@ members = [
     "crates/pneuma-state",
     "crates/pneuma-screen",
     "crates/pneuma-similar",
+    "crates/pneuma-vault",
 ]
 
 [workspace.package]
