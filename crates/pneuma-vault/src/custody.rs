@@ -1,0 +1,154 @@
+//! Key custody (contract section 6): the key file `keys` in the vault
+//! folder, its key-encryption key in the key store, and the change from one
+//! generation to the next, during which the previous key still opens its
+//! file and no more than two generations exist.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use crate::blob::BlobId;
+use crate::durable::{read_if_any, rename, write_file, Durable};
+use crate::entropy::Entropy;
+use crate::error::VaultError;
+use crate::key::Key;
+use crate::keyfile::{KeyFile, RECOVERY_LEN};
+use crate::store::KeyStore;
+
+/// The key file's name in the vault folder.
+pub const KEYS: &str = "keys";
+
+/// The next generation's key file, while a change is under way.
+pub const KEYS_NEXT: &str = "keys.next";
+
+/// The steps of a change of generation, in order. A fault point stops after
+/// any of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// The next generation's key file is written as `keys.next`.
+    NextWritten,
+    /// Its key-encryption key is in the key store, beside the previous one.
+    KekPut,
+    /// The previous generation's key is deleted: the change has ended.
+    OldDeleted,
+    /// `keys.next` is renamed over `keys`.
+    Renamed,
+}
+
+impl Step {
+    /// The steps, in order.
+    pub const ALL: [Step; 4] = [
+        Step::NextWritten,
+        Step::KekPut,
+        Step::OldDeleted,
+        Step::Renamed,
+    ];
+}
+
+/// The seam tests use to stop a change after a step, as a crash would.
+pub trait FaultPoint {
+    /// Called after each step; an error stops the change there.
+    fn at(&mut self, step: Step) -> Result<(), VaultError>;
+}
+
+/// No faults: every change runs to its end.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoFaults;
+
+impl FaultPoint for NoFaults {
+    fn at(&mut self, _step: Step) -> Result<(), VaultError> {
+        Ok(())
+    }
+}
+
+/// Create generation 1: draw its key-encryption key, then the key file's
+/// keys, write `keys`, then put the key-encryption key in the store.
+/// `exists` when the store holds a generation or the folder a key file.
+pub fn create_keys(
+    dir: &Path,
+    store: &mut dyn KeyStore,
+    e: &mut dyn Entropy,
+    d: &dyn Durable,
+    recovery: [u8; RECOVERY_LEN],
+) -> Result<KeyFile, VaultError> {
+    if !store.generations()?.is_empty()
+        || read_if_any(&dir.join(KEYS))?.is_some()
+        || read_if_any(&dir.join(KEYS_NEXT))?.is_some()
+    {
+        return Err(VaultError::Exists);
+    }
+    let kek = Key::draw(e)?;
+    let keys = KeyFile::create(e, recovery)?;
+    write_file(dir, KEYS, &keys.seal(&kek, e)?, d)?;
+    store.put(keys.generation, kek)?;
+    Ok(keys)
+}
+
+/// Open the key file of the store's newest generation: `keys.next` if a
+/// change has put its key, otherwise `keys`. `missing` when there is no key
+/// file, `wrong-generation` when neither is of that generation.
+pub fn open_keys(dir: &Path, store: &dyn KeyStore) -> Result<KeyFile, VaultError> {
+    let (generation, kek) = store.current()?;
+    let mut found = false;
+    for name in [KEYS_NEXT, KEYS] {
+        if let Some(file) = read_if_any(&dir.join(name))? {
+            if KeyFile::generation_of(&file)? == generation {
+                return KeyFile::open(&file, generation, &kek);
+            }
+            found = true;
+        }
+    }
+    Err(if found {
+        VaultError::WrongGeneration
+    } else {
+        VaultError::Missing
+    })
+}
+
+/// Finish a change that a crash cut short: with two generations held, the
+/// next file was written before its key was put, so delete the previous
+/// key; then rename a `keys.next` of the newest generation over `keys`. A
+/// `keys.next` whose key was never put is left for the next change to
+/// overwrite.
+pub fn resume(dir: &Path, store: &mut dyn KeyStore, d: &dyn Durable) -> Result<(), VaultError> {
+    let held = store.generations()?;
+    if let [previous, _] = held[..] {
+        store.delete(previous)?;
+    }
+    let next = dir.join(KEYS_NEXT);
+    if let Some(file) = read_if_any(&next)? {
+        if KeyFile::generation_of(&file)? == store.current()?.0 {
+            rename(dir, &next, &dir.join(KEYS), d)?;
+        }
+    }
+    Ok(())
+}
+
+/// Change to the next generation: finish any cut change, open the current
+/// key file, draw a new key-encryption key, then the next generation's
+/// snapshot key, let `edit` change its data keys (as an erasure removes
+/// one), and take the steps of [`Step`] in order, calling `faults` after
+/// each. Until the previous key is deleted it still opens `keys`, and the
+/// store never holds more than two generations.
+pub fn rotate(
+    dir: &Path,
+    store: &mut dyn KeyStore,
+    e: &mut dyn Entropy,
+    d: &dyn Durable,
+    faults: &mut dyn FaultPoint,
+    edit: impl FnOnce(&mut BTreeMap<BlobId, Key>),
+) -> Result<KeyFile, VaultError> {
+    resume(dir, store, d)?;
+    let current = open_keys(dir, store)?;
+    let kek = Key::draw(e)?;
+    let mut next = current.next(e)?;
+    edit(&mut next.data);
+    write_file(dir, KEYS_NEXT, &next.seal(&kek, e)?, d)?;
+    faults.at(Step::NextWritten)?;
+    store.put(next.generation, kek)?;
+    faults.at(Step::KekPut)?;
+    store.delete(current.generation)?;
+    faults.at(Step::OldDeleted)?;
+    rename(dir, &dir.join(KEYS_NEXT), &dir.join(KEYS), d)?;
+    faults.at(Step::Renamed)?;
+    Ok(next)
+}
