@@ -1,0 +1,34 @@
+[package]
+name = "pneuma-verify"
+description = "The thin verifier of design 5 and 10: a vault or an export checked by CER's verifiers, the profile and its log rules, the blobs, the codes and the written grade events, recomputed as of a seq; and pneuma-verify-export, which checks an export in a fresh process with no keys."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+# CER at the pinned commit: its verifiers, an export's files, and the line
+# and entry forms the checks read (foundation 3.2).
+evidence-core.workspace = true
+evidence-log.workspace = true
+evidence-store.workspace = true
+# The shipped rule sets the fold replays the grade events under.
+pneuma-decide.workspace = true
+pneuma-codes.workspace = true
+pneuma-lattice.workspace = true
+pneuma-profile.workspace = true
+pneuma-state.workspace = true
+pneuma-vault.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile = "3"
+
+[[bin]]
+name = "pneuma-verify-export"
+path = "src/bin/pneuma-verify-export.rs"
+
+[lints]
+workspace = true

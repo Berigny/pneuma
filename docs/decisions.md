@@ -2,6 +2,23 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-14
+
+### Readings of the thin verifier
+
+Found at F4.6 ([E07-T07](../development/epics/epic-07-vault-and-spine/tickets/E07-T07-thin-verify.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/verify.md](contracts/verify.md), "Readings".
+
+- **Signing between checkpoints** (question 24, for F4.6): the recommended default is taken under the approval of recommended defaults on 2026-12-05. Entries since the newest checkpoint stay hash-chained and unsigned until the next one; the verifier reports their count as the unsigned tail, never as a finding, and each finished idle-pass run will write a checkpoint (F10.1). The tail is the seq checked less the newest checkpoint's size, so a checkpoint's own two lines are in it. The alternative, a signature per capture batch, stays open to the owner before the first vault.
+- **The checks** are `verify_vault(vault, as_of)` and `verify_export(dir)`, each giving a report or, only when the source cannot be read at all, an error; each has its own removal seam in place of the foundation's one `verify_without`.
+- **Dependencies, a departure**: beyond foundation 3.2's list, the crate names `pneuma-decide` for the shipped rule sets, `pneuma-lattice` for the dictionaries, and CER's `evidence-core` and `evidence-log`, already in its tree; it does not yet name `pneuma-walks` or a rules crate.
+- **Blob findings**: no blob file is `blob-missing`; a blob id with no data key, `decrypt-failed`; a file that does not open as its record's, or two files, `blob-altered`, as spine check 9 asks of one changed byte; one that opens to another plaintext, `hash-mismatch`. The vault gives the reason as `Vault::blob_detail`, its four states unchanged.
+- **The fold over a vault, a change to the state contract**: `pneuma-state` took only seq head + 1, and a vault's fact log skips the seqs of CER's own lines, so its fold refused every vault. It now takes any seq after the head ([contracts/state.md](contracts/state.md), reading 54), in the crate, the Python reference and the vectors.
+- **An item the fold refuses** is `profile-invalid` naming the refusal's code and left out, and the fold runs again, so the findings after it are still found. The log rules of the profile contract, section 5.1, are `profile-invalid` naming the field.
+- **The full verifier's codes** that `pneuma-state` already gives, `decay-mismatch`, `demotion-mismatch`, `rule-replay-mismatch` and `rule-set-unshipped`, are listed in the report as deferred, and a report that lists any has not passed.
+- **Codes**: in a vault, which stores none, a placed record's codes must derive; in an export, `pneuma.json`'s codes must equal the walk rule's, named as the codes crate names them, with a kinds dictionary's code under the name, a colon and its profile.
+- **Findings that follow from another** are reported as found, not traced to a cause; a line CER refuses is reported once, by CER, and is not folded.
+- **No vector file yet**: the thin verifier's planted edits need keys and blobs that only its tests write; F10.3 adds `spikes/vectors/verify/`.
+
 ## 2026-12-13
 
 - **Categories that earn their place by use.** [Proposed growth](proposed-growth.md) is accepted into the design. A candidate that is mutually exclusive under stricter automatic bands opens without the person, on probation, and stays only if paired use beats the parent's records by 6 to 5, two-thirds of independent sessions agree, and its records move toward durable no slower than the parent's. A captured semantic assessment can only retire it, the person's act outranks every rule, and every other outcome is still the person's to pick. Saturation is marked per category at two-thirds and one-third of records gained, and steers growth below and never past the caps. The first slice is compared with built-in memory and a plain memory server, and real chats measure how much reuse is verbatim. Chosen over keeping every opening for the person, which stalls the categories when the person does not review, and over learned tree models, which fit a given tree and cannot be replayed (design 8, 10, 11, 12). Tickets: [E30-T05](../development/epics/epic-30-categories/tickets/E30-T05-probation.md), [E30-T06](../development/epics/epic-30-categories/tickets/E30-T06-record-tree.md), [E29-T06](../development/epics/epic-29-first-slice-acceptance/tickets/E29-T06-memory-comparison.md).

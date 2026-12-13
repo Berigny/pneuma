@@ -628,6 +628,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-verify"
+version = "0.1.0"
+dependencies = [
+ "evidence-core",
+ "evidence-log",
+ "evidence-store",
+ "pneuma-codes",
+ "pneuma-decide",
+ "pneuma-lattice",
+ "pneuma-profile",
+ "pneuma-state",
+ "pneuma-vault",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "pneuma-walks"
 version = "0.1.0"
 dependencies = [

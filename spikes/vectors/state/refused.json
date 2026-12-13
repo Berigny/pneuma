@@ -4,18 +4,18 @@
   "version": "1",
   "cases": [
     {
-      "name": "Q1-seq-gap",
+      "name": "Q1-seq-repeat",
       "input": {
         "log": [
           {
             "seq": "1",
             "received_at": "2026-12-05T09:00:01.000Z",
-            "id": "sha256:a95482b2d3a0c9059c4f080dd67d6c268d9b5d15b7424ba93028df8c983d096d",
+            "id": "sha256:fab4f1c1bad6cfce0055b34c4e5992c53e0be02f700895502c51a9bf4d36ea87",
             "record": {
               "kind": "setting",
               "subject": {
                 "type": "scope",
-                "key": "a4b3bc58f50abc4d846df9692f7573e8"
+                "key": "257ea42ea9931713ca505270f3f25ca4"
               },
               "content": {
                 "inline": {
@@ -37,21 +37,21 @@
           {
             "seq": "2",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:00a36efd5118016615f8897c28fa7af087af6d12f0412eaa4206831f0709d551",
+            "id": "sha256:5ea8a5d6abb1e97ca3dd7c1f8cd01376ffe07a69a352a03289250c2c75b428b9",
             "record": {
               "kind": "prompt",
               "subject": {
                 "type": "self",
-                "key": "e0b049d6daa4ff8b0759f9e570e083a9"
+                "key": "ecb5e6eabd25df3acf6e06a145afa6a1"
               },
               "content": {
-                "hash": "sha256:409b15fd78e34e9d3f67747081425f11a033b2653d720f9a40157e91600aad00"
+                "hash": "sha256:e652de9a956df3caf361e3761c2604506250815b1235f5af7673f7a7fa9cdfa1"
               },
               "data": {
                 "client": "claude-code",
-                "scope": "a4b3bc58f50abc4d846df9692f7573e8",
-                "session": "a536502db6431be9cb3e8c0fdc71b517",
-                "turn": "f59ddd8e9d3fe596941e7f7e6092c5fe",
+                "scope": "257ea42ea9931713ca505270f3f25ca4",
+                "session": "87260ccabba9285d3e96cd5f66a81ecc",
+                "turn": "d143e5984d8d49903cb9c2e5b1bc444f",
                 "origin": "person",
                 "labels": [
                   "actor",
@@ -92,24 +92,24 @@
           {
             "seq": "3",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0",
+            "id": "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713",
             "record": {
               "kind": "turn",
               "subject": {
                 "type": "self",
-                "key": "6895beae281649f66bc4c5c04b01c97d"
+                "key": "628d29cf62935507f6802746cccbae5a"
               },
               "content": {
-                "hash": "sha256:8d7518b498a017096b10ee2871ccf8fcb3b4aa85588df40a7d32f292e3337180"
+                "hash": "sha256:c5bb0bc2bc0be0bfeef29964572b6ebb1dbaa1f1daca562928a2ad562a92a6f8"
               },
               "data": {
                 "client": "claude-code",
-                "scope": "a4b3bc58f50abc4d846df9692f7573e8",
-                "session": "a536502db6431be9cb3e8c0fdc71b517",
-                "turn": "73fd18a858720ffbe8c3d2531d53d72c",
+                "scope": "257ea42ea9931713ca505270f3f25ca4",
+                "session": "87260ccabba9285d3e96cd5f66a81ecc",
+                "turn": "5cec25317c191ae06e6a0dee4e3ad6d2",
                 "path": "hook-stop",
                 "prompt": [
-                  "sha256:00a36efd5118016615f8897c28fa7af087af6d12f0412eaa4206831f0709d551"
+                  "sha256:5ea8a5d6abb1e97ca3dd7c1f8cd01376ffe07a69a352a03289250c2c75b428b9"
                 ],
                 "previous": [],
                 "labels": [
@@ -151,12 +151,12 @@
           {
             "seq": "4",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:d7d93a41348aee0bff18aa8eece1fbd45fe0bb0532211ca5aaf2fed059e1fc5b",
+            "id": "sha256:44aa1999a71ebb13fa2cc6650e8d743366bedd8cf4d1069f1bfa0f3d698dfb8a",
             "record": {
               "kind": "witness",
               "subject": {
                 "type": "record",
-                "key": "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0"
+                "key": "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713"
               },
               "actor": {
                 "kind": "service",
@@ -166,7 +166,7 @@
               "prev": [],
               "content": {
                 "inline": {
-                  "copy": "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0"
+                  "copy": "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713"
                 }
               },
               "data": {
@@ -182,12 +182,12 @@
           {
             "seq": "5",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:2d568b312f10b98e4d5774b0522b95cc4668c8646419cfb038bcbc587fd2a4ff",
+            "id": "sha256:97f8202454ce293df406c4cf34c7ea77565ef25e252c28621d385cb971c8ced1",
             "record": {
               "kind": "place-claim",
               "subject": {
                 "type": "record",
-                "key": "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0"
+                "key": "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713"
               },
               "actor": {
                 "kind": "service",
@@ -209,12 +209,12 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:03.000Z",
-            "id": "sha256:9dc19810db5132243ad6895b0e0c5e91cc2309aed0b1a167812374401a4382f3",
+            "id": "sha256:7e160b29fef38fec7f38d2eb0091c1bb50dcb8448b8af8c1c2a5d09698947dad",
             "record": {
               "kind": "grade",
               "subject": {
                 "type": "record",
-                "key": "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0"
+                "key": "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713"
               },
               "actor": {
                 "kind": "service",
@@ -270,21 +270,21 @@
           {
             "seq": "7",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:73d4f08e1592ded327d0579ef0c08bd673f4c5719c798d1e70276635d0c813fd",
+            "id": "sha256:ba5a58394c10a250f2d2edc01158462aa31a9d30af04d0c05d09493cc77efa86",
             "record": {
               "kind": "prompt",
               "subject": {
                 "type": "self",
-                "key": "475c82fe81a8cab7d3c04e417f6146d2"
+                "key": "8f303475160ebaf7c890dcad390671e9"
               },
               "content": {
-                "hash": "sha256:e41534115b22f0f1aa20ad24a851dbc0706fba51e9189f0e6c6591f2d4dfbdb2"
+                "hash": "sha256:9d0b7f48caef9ece334d3c280241c905db5065cbc97096eded41289f13fac715"
               },
               "data": {
                 "client": "claude-code",
-                "scope": "a4b3bc58f50abc4d846df9692f7573e8",
-                "session": "a536502db6431be9cb3e8c0fdc71b517",
-                "turn": "e711e88e016d946ad3d69b48eb582e0b",
+                "scope": "257ea42ea9931713ca505270f3f25ca4",
+                "session": "87260ccabba9285d3e96cd5f66a81ecc",
+                "turn": "0f6f39279c28194f95f5eec6e48f9e9a",
                 "origin": "person",
                 "labels": [
                   "actor",
@@ -325,16 +325,16 @@
           {
             "seq": "8",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:d4bebb5342600f68ad89bcb60dfcd31fbc0876dfd4fe427b4b0bde4257fff201",
+            "id": "sha256:03f6d3d4da172143680a1772166d35346b250c5acc57390f2331089a48a37a47",
             "record": {
               "kind": "next-prompt",
               "subject": {
                 "type": "record",
-                "key": "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0"
+                "key": "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713"
               },
               "content": {
                 "inline": {
-                  "prompt": "sha256:73d4f08e1592ded327d0579ef0c08bd673f4c5719c798d1e70276635d0c813fd"
+                  "prompt": "sha256:ba5a58394c10a250f2d2edc01158462aa31a9d30af04d0c05d09493cc77efa86"
                 }
               },
               "data": {},
@@ -349,27 +349,27 @@
           {
             "seq": "9",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:37165b97da9ef2665b9279f40bb11ca92275a3cc98f038da4c5e77617eca3d34",
+            "id": "sha256:71c8447b91c21728cbd90e3e8107554db1e33f062b762fde6a268a5f19d04970",
             "record": {
               "kind": "turn",
               "subject": {
                 "type": "self",
-                "key": "16ae190c3a218a876279cc22787a056f"
+                "key": "819e577c90e590a8fefc75ec9086e68b"
               },
               "content": {
-                "hash": "sha256:58d1110188254f02e240a40c8e4f2c93da1a821ac92229635827c17a283a4065"
+                "hash": "sha256:ec3ce091c45e310992fd36cd1a73e2bf5a0f754b89eec5c8d31854657387b579"
               },
               "data": {
                 "client": "claude-code",
-                "scope": "a4b3bc58f50abc4d846df9692f7573e8",
-                "session": "a536502db6431be9cb3e8c0fdc71b517",
-                "turn": "cb984bd8e90725951eaf2e503f2eb882",
+                "scope": "257ea42ea9931713ca505270f3f25ca4",
+                "session": "87260ccabba9285d3e96cd5f66a81ecc",
+                "turn": "c8b4af4d4dbb30dac0caeba632e921c2",
                 "path": "hook-stop",
                 "prompt": [
-                  "sha256:73d4f08e1592ded327d0579ef0c08bd673f4c5719c798d1e70276635d0c813fd"
+                  "sha256:ba5a58394c10a250f2d2edc01158462aa31a9d30af04d0c05d09493cc77efa86"
                 ],
                 "previous": [
-                  "sha256:b54074a7c5343d5b74133b2ccd2febbde8da06ffc4d3d59a98fd37a286b360a0"
+                  "sha256:65fb8f842e1a7d8da70d40f837460f40883cd51c948706e21eb3b4e5b45fe713"
                 ],
                 "labels": [
                   "actor",
@@ -410,12 +410,12 @@
           {
             "seq": "10",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:8b3e15c886a29089bc3672087af0bd14997f05ca9c0a884d02ba8aa0cf954c15",
+            "id": "sha256:1e6dc4a248ebeb13381a79f1ed2ceaa71b80d7f7f2c367036a443c3d2ad4765f",
             "record": {
               "kind": "witness",
               "subject": {
                 "type": "record",
-                "key": "sha256:37165b97da9ef2665b9279f40bb11ca92275a3cc98f038da4c5e77617eca3d34"
+                "key": "sha256:71c8447b91c21728cbd90e3e8107554db1e33f062b762fde6a268a5f19d04970"
               },
               "actor": {
                 "kind": "service",
@@ -425,7 +425,7 @@
               "prev": [],
               "content": {
                 "inline": {
-                  "copy": "sha256:37165b97da9ef2665b9279f40bb11ca92275a3cc98f038da4c5e77617eca3d34"
+                  "copy": "sha256:71c8447b91c21728cbd90e3e8107554db1e33f062b762fde6a268a5f19d04970"
                 }
               },
               "data": {
@@ -441,12 +441,12 @@
           {
             "seq": "11",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:c3416e60fd3cf72d4dac82712e068d17b7136c8f70636c4796551bf5952037fa",
+            "id": "sha256:de694a67d33f8731e0de79db0d7b51d3c7f5e27e9510d140e9bd79832459f603",
             "record": {
               "kind": "place-claim",
               "subject": {
                 "type": "record",
-                "key": "sha256:37165b97da9ef2665b9279f40bb11ca92275a3cc98f038da4c5e77617eca3d34"
+                "key": "sha256:71c8447b91c21728cbd90e3e8107554db1e33f062b762fde6a268a5f19d04970"
               },
               "actor": {
                 "kind": "service",
@@ -468,12 +468,12 @@
           {
             "seq": "12",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:3860050b8bd4d7fdf9f2385ce033933e9b517443a2772bd00fd0e953542e29c6",
+            "id": "sha256:e0a789ac0119964a99388b45fcba8555bd9313bdb15bd585baa75e8f2e46a850",
             "record": {
               "kind": "grade",
               "subject": {
                 "type": "record",
-                "key": "sha256:37165b97da9ef2665b9279f40bb11ca92275a3cc98f038da4c5e77617eca3d34"
+                "key": "sha256:71c8447b91c21728cbd90e3e8107554db1e33f062b762fde6a268a5f19d04970"
               },
               "actor": {
                 "kind": "service",
@@ -527,14 +527,14 @@
             }
           },
           {
-            "seq": "14",
+            "seq": "12",
             "received_at": "2026-12-05T09:00:10.000Z",
-            "id": "sha256:74460e8e46950645585f8af84f52f503652891f038e4c9d7c82743948a4bd7d6",
+            "id": "sha256:d56612c7217e8b59c2c9d3f9d0f530e7861c675e2360e802970ef4e2e6b25981",
             "record": {
               "kind": "taint",
               "subject": {
                 "type": "session",
-                "key": "a536502db6431be9cb3e8c0fdc71b517"
+                "key": "87260ccabba9285d3e96cd5f66a81ecc"
               },
               "content": {
                 "inline": {

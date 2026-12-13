@@ -18,9 +18,9 @@ use evidence_log::VerifyOptions;
 use evidence_store::{verify_export_dir, CheckpointInfo, LogRead, MemLog, Receipt, SqliteLog};
 use pneuma_profile::{FactLog, Kind, RecordId, Seq};
 use pneuma_vault::{
-    aead, blob_folder, witness_hash, BatchStep, BlobState, CaptureBatch, HitCheck, IdemKey, Key,
-    Ledger, OpenCheck, RecordCodes, Vault, VaultError, Written, BLOBS, BLOB_FORMAT, EXPORT_FILE,
-    IDEM_FILE, STORE,
+    aead, blob_folder, witness_hash, BatchStep, BlobDetail, BlobState, CaptureBatch, HitCheck,
+    IdemKey, Key, Ledger, OpenCheck, RecordCodes, Vault, VaultError, Written, BLOBS, BLOB_FORMAT,
+    EXPORT_FILE, IDEM_FILE, STORE,
 };
 
 /// 2^1024, in decimal.
@@ -397,12 +397,21 @@ fn blob_states_on<L: Ledger>() {
     let (turn, blob) = &batch.blobs[1];
     let (state, bytes) = v.open_blob(turn).unwrap();
     assert_eq!(state, BlobState::Live);
+    assert_eq!(v.blob_detail(turn).unwrap(), BlobDetail::Live);
     assert_eq!(bytes.unwrap().as_slice(), b"synthetic text 1.1");
     // Not a blob record, or not held.
     let witness = id(&batch.records[2]);
     assert_eq!(v.open_blob(&witness).err(), Some(VaultError::UnknownRecord));
+    assert_eq!(
+        v.blob_detail(&witness).err(),
+        Some(VaultError::UnknownRecord)
+    );
     let unknown = RecordId::parse(&format!("sha256:{}", "ab".repeat(32))).unwrap();
     assert_eq!(v.open_blob(&unknown).err(), Some(VaultError::UnknownRecord));
+    assert_eq!(
+        v.blob_detail(&unknown).err(),
+        Some(VaultError::UnknownRecord)
+    );
     assert_eq!(
         v.verify_hit(&unknown).err(),
         Some(VaultError::UnknownRecord)
@@ -411,7 +420,8 @@ fn blob_states_on<L: Ledger>() {
     let folder = blob_folder(&rig.dir(), turn);
     let path = folder.join(blob.id.to_hex());
     let file = fs::read(&path).unwrap();
-    let altered = |v: &Vault<L>| {
+    let altered = |v: &Vault<L>, detail: BlobDetail| {
+        assert_eq!(v.blob_detail(turn).unwrap(), detail);
         assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Altered, None));
         assert_eq!(
             v.verify_hit(turn).unwrap(),
@@ -422,11 +432,11 @@ fn blob_states_on<L: Ledger>() {
     let mut changed = file.clone();
     *changed.last_mut().unwrap() ^= 1;
     fs::write(&path, &changed).unwrap();
-    altered(&v);
+    altered(&v, BlobDetail::Unopened);
     // Another record's blob under this one's name.
     let other = fs::read(blob_folder(&rig.dir(), prompt).join(prompt_blob.id.to_hex())).unwrap();
     fs::write(&path, &other).unwrap();
-    altered(&v);
+    altered(&v, BlobDetail::Unopened);
     // Another plaintext sealed as this record's, under its blob id and data
     // key: it opens, but does not hash to the record's content.
     let plain = v
@@ -443,12 +453,12 @@ fn blob_states_on<L: Ledger>() {
         .extend_from_slice(&aead::seal(&blob.key, &nonce, &aad, &plain.encode().unwrap()).unwrap());
     assert!(pneuma_vault::open_blob(&forged, &blob.id, turn, &blob.key).is_ok());
     fs::write(&path, &forged).unwrap();
-    altered(&v);
+    altered(&v, BlobDetail::OtherContent);
     fs::write(&path, &file).unwrap();
     // A second blob file beside it.
     let second = folder.join(prompt_blob.id.to_hex());
     fs::write(&second, &file).unwrap();
-    altered(&v);
+    altered(&v, BlobDetail::Several);
     fs::remove_file(&second).unwrap(); // DELETE-OK(test: undo)
                                        // A file that is not a blob file is not one.
     fs::write(folder.join("notes"), b"x").unwrap();
@@ -458,13 +468,16 @@ fn blob_states_on<L: Ledger>() {
     let renamed = folder.join("00".repeat(16));
     fs::rename(&path, &renamed).unwrap();
     assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Missing, None));
+    assert_eq!(v.blob_detail(turn).unwrap(), BlobDetail::NoKey);
     fs::rename(&renamed, &path).unwrap();
     assert_eq!(v.open_blob(turn).unwrap().0, BlobState::Live);
     // No blob file, then no folder.
     fs::remove_file(blob_folder(&rig.dir(), prompt).join(prompt_blob.id.to_hex())).unwrap(); // DELETE-OK(test: a lost blob)
     assert_eq!(v.open_blob(prompt).unwrap(), (BlobState::Missing, None));
+    assert_eq!(v.blob_detail(prompt).unwrap(), BlobDetail::NoFile);
     fs::remove_dir_all(blob_folder(&rig.dir(), prompt)).unwrap(); // DELETE-OK(test: a lost blob)
     assert_eq!(v.open_blob(prompt).unwrap(), (BlobState::Missing, None));
+    assert_eq!(v.blob_detail(prompt).unwrap(), BlobDetail::NoFile);
     assert_eq!(
         v.verify_hit(prompt).unwrap(),
         HitCheck::Blob(BlobState::Missing)
@@ -484,6 +497,7 @@ fn blob_states_on<L: Ledger>() {
                                                                // after a reopen.
     v.append_events(&[erasure(turn)]).unwrap();
     assert_eq!(v.open_blob(turn).unwrap(), (BlobState::Erased, None));
+    assert_eq!(v.blob_detail(turn).unwrap(), BlobDetail::Erased);
     assert_eq!(
         v.verify_hit(turn).unwrap(),
         HitCheck::Blob(BlobState::Erased)
