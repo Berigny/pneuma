@@ -1,6 +1,6 @@
 # Epic 07 · Vault and spine
 
-**Status** In progress. [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) and [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) are done. [E07-T02](tickets/E07-T02-vault-writes.md) (F4.2a) is next: every handoff it needs, from Epics 01, 03, 04 and 06, is asserted.
+**Status** In progress. [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) and [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) are done. [E07-T02](tickets/E07-T02-vault-writes.md) (F4.2a) is done too. [E07-T03](tickets/E07-T03-vault-reads.md) (F4.2b) is next.
 
 Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. F4.1 and F4.3 can start before F3 is accepted; the rest waits for it.
 
@@ -42,7 +42,7 @@ Run three-turns on SqliteLog: A Thin, B Established, C Thin, and one changed byt
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
 | [E07-T01 · F4.1 pneuma-vault core: formats, seams and custody](tickets/E07-T01-vault-core.md) | engineer | [E03-T99](../epic-03-profile-and-grades/tickets/E03-T99-finalise.md) and [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | Done |
-| [E07-T02 · F4.2a pneuma-vault writes: init, rule-set records, batches and durable commits](tickets/E07-T02-vault-writes.md) | engineer | [E07-T01](tickets/E07-T01-vault-core.md) and [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) | Planned |
+| [E07-T02 · F4.2a pneuma-vault writes: init, rule-set records, batches and durable commits](tickets/E07-T02-vault-writes.md) | engineer | [E07-T01](tickets/E07-T01-vault-core.md) and [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) | Done |
 | [E07-T03 · F4.2b pneuma-vault reads: idempotency map, fact log, blob state, hit verification and export](tickets/E07-T03-vault-reads.md) | engineer | [E07-T02](tickets/E07-T02-vault-writes.md) | Planned |
 | [E07-T04 · F4.3 pneuma-screen with contract and vectors](tickets/E07-T04-secret-screen.md) | engineer | [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | Done |
 | [E07-T05 · F4.4 pneuma-capture thin: hook events to one batch](tickets/E07-T05-thin-capture.md) | engineer | [E07-T03](tickets/E07-T03-vault-reads.md), [E07-T04](tickets/E07-T04-secret-screen.md), [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) and [E04-T99](../epic-04-place-and-match/tickets/E04-T99-finalise.md) | Planned |
