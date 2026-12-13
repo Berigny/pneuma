@@ -18,6 +18,8 @@ members = [
     "crates/pneuma-screen",
     "crates/pneuma-similar",
     "crates/pneuma-vault",
+    "crates/pneuma-capture",
+    "crates/pneuma-recall",
     "crates/pneuma-verify",
 ]
 
@@ -44,9 +46,10 @@ pneuma-grade = { path = "crates/pneuma-grade" }
 pneuma-place = { path = "crates/pneuma-place" }
 pneuma-decide = { path = "crates/pneuma-decide" }
 pneuma-match = { path = "crates/pneuma-match" }
-pneuma-codes = { path = "crates/pneuma-codes" }
+pneuma-screen = { path = "crates/pneuma-screen" }
 pneuma-state = { path = "crates/pneuma-state" }
 pneuma-vault = { path = "crates/pneuma-vault" }
+pneuma-codes = { path = "crates/pneuma-codes" }
 
 hmac = "0.13"
 proptest = "1"

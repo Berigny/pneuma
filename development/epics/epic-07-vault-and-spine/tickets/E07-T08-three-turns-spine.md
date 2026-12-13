@@ -42,6 +42,8 @@ The spine stays green from F4.7 on (RULE-07-08). MVP (c), (d) and (p) rest on it
 
 CLAIM-07-01 is tested here.
 
+Check 7's place at the core was settled at F4.5 ([E07-T06](E07-T06-thin-recall.md); [recall.md](../../../../docs/contracts/recall.md), reading 1): the query is not refused, it abstains `unknown-place` with no hit and nothing checked. The spine test checks that through the tool, beside `cites: "17"` refused with `cites-above-16`. `crates/pneuma-recall/tests/spine.rs` asks checks 7 to 9 of the state contract's scripted spine log through `recall`, with a stub verifier for check 9; this ticket asks them of the real vault.
+
 ## Result
 
 Pending. Ticket verification not run.

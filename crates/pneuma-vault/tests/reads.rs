@@ -170,6 +170,35 @@ fn redelivery_on<L: Ledger>() {
         Some(witness_hash(&witness, b"one reply"))
     );
     assert_eq!(v.witness_of(&mixed.blobs[0].0), None);
+
+    // The capturer's reads (section 9.2): the record a key names, a key
+    // under the key file's id key, and the witness hash under its witness
+    // key.
+    assert_eq!(
+        v.holder(&idem(2, 0)).map(|r| r.as_str().to_string()),
+        Some(written[0].reference.clone())
+    );
+    assert_eq!(v.holder(&idem(2, 1)), Some(one.blobs[0].0.clone()));
+    assert_eq!(v.holder(&idem(9, 9)), None);
+    assert_eq!(
+        v.witness_hash(b"one reply"),
+        witness_hash(&witness, b"one reply")
+    );
+    let parts = pneuma_profile::IdemParts::Prompt {
+        client: "claude-code",
+        session: b"s1",
+        prompt: b"t1",
+    };
+    let text = pneuma_profile::idem_key(rig.keys().id.as_bytes(), &parts).unwrap();
+    assert_eq!(v.idem_key(&parts).unwrap(), IdemKey::parse(&text).unwrap());
+    let empty = pneuma_profile::IdemParts::Turn {
+        client: "claude-code",
+        session: b"s1",
+        turn: b"t1",
+        path: "hook-stop",
+        delivery: pneuma_profile::Delivery::Witness(b"short"),
+    };
+    assert_eq!(v.idem_key(&empty).err(), Some(VaultError::Record));
 }
 
 #[test]

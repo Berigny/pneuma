@@ -46,4 +46,51 @@ Gate C times recall first with this thin exact half ([E09-T03](../../epic-09-sca
 
 ## Result
 
-Pending. Ticket verification not run.
+In progress, on 2026-12-14. Wrote `docs/contracts/recall.md`, its reference `tools/ref/recall.py`, the generator `tools/make_recall_vectors.py` and 56 vector cases in `spikes/vectors/recall/` (terms, index, refusals, queries, use facts), checked by the vectors job through `tools/vectors.toml`. Built `crates/pneuma-recall`, thin: `terms`, term normaliser v1 over the text view, and `TermId`, keyed by the vault's term key, which `Vault::term_key()` now lends out; `ExactIndex`, rebuilt from the log one item at a time under each record's client and scope, dropping an erased record's rows, with a canonical ASCII form whose header carries the normaliser, text-view and lowercasing versions; the refusals (`limit-zero`, `limit-above-20`, `bad-cites`, `cites-above-16`) and the `cites?` parameter; the place, includes and cites filters, checked against the codes' divisibility tests; the tier order with the record id last; each hit checked through the vault in order until the limit pass; abstention and skips through the recall set; `why` tokens with no query text; and a `use` record with ids only. Reading 42 is settled: a place at the core is not refused, it abstains `unknown-place` through the recall set with no hit and nothing checked, recorded in decide.md's "Open questions" and reading 42, the contract's reading 1, `docs/decisions.md` and a note in [E07-T08](E07-T08-three-turns-spine.md). Questions 10 and 18's defaults, and the contract's seventeen readings in brief, are in `docs/decisions.md`, 2026-12-14. `tests/spine.rs` asks checks 7 to 9 of the state contract's scripted spine log through `recall`, with a stub verifier; `tests/parts.rs` checks a real vault's `verify_hit` as the verifier and its blobs as the text source. A local `cargo mutants -p pneuma-recall` tested 142 mutants: 103 caught, 39 unviable, none missed and no timeouts, after a second run of the first run's five misses and three timeouts, explained in the contract's "cargo-mutants" section. Not yet closed: criterion 3 waits for the spine test, `cargo test -p pneuma-synth --test spine`, which arrives with E07-T08 (F4.7), and no CI run has passed on it.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:thin-recall"
+context = "epic-07"
+goal = "Answer a query from an exact index of keyed term ids in the caller's scope, filtered, ordered and checked through the vault, abstaining through the recall set, refusing only the query's own numbers, and writing use facts that hold ids and never words."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-07-07-use-facts"
+says = "Use facts never contain query words."
+artifacts = [{ path = "docs/contracts/recall.md", section = "7. Use facts" }, { path = "crates/pneuma-recall/src/recall.rs" }, { path = "tools/ref/recall.py" }, { path = "spikes/vectors/recall/use.json" }, { path = "crates/pneuma-recall/tests/props.rs" }, { path = "crates/pneuma-recall/tests/spine.rs" }, { path = "crates/pneuma-recall/tests/vectors.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-recall --test props a_use_fact_holds_no_query_word", by = "local" }, { command = "cargo test --locked -p pneuma-recall --test spine check_7_use_facts", by = "local" }, { command = "cargo test --locked -p pneuma-recall --test vectors use_facts", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-07-unknown-terms"
+says = "Unknown terms leave the index byte-identical."
+artifacts = [{ path = "docs/contracts/recall.md", section = "2.4 Lookup" }, { path = "crates/pneuma-recall/src/index.rs" }, { path = "tools/ref/recall.py" }, { path = "spikes/vectors/recall/index.json" }, { path = "crates/pneuma-recall/tests/props.rs" }, { path = "crates/pneuma-recall/tests/spine.rs" }, { path = "crates/pneuma-recall/tests/vectors.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-recall --test props a_lookup_leaves_the_index_as_it_was", by = "local" }, { command = "cargo test --locked -p pneuma-recall --test spine check_7_an_unknown_word", by = "local" }, { command = "cargo test --locked -p pneuma-recall --test vectors index_bytes_and_lookups", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-06-spine-recall"
+says = "The spine's recall checks (7-9) pass once F4.7 lands, each hit verified on read."
+artifacts = [{ path = "docs/contracts/recall.md", section = "4. Order, checks and `why`" }, { path = "crates/pneuma-recall/src/answer.rs" }, { path = "crates/pneuma-recall/src/recall.rs" }, { path = "crates/pneuma-recall/tests/spine.rs" }, { path = "crates/pneuma-recall/tests/parts.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-recall --test spine", by = "local" }, { command = "cargo test --locked -p pneuma-recall --test parts the_vault_checks_each_hit", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-01-mutants-and-defaults"
+says = "Zero unexplained mutants, CI is green, and the defaults of questions 10 and 18 are recorded in docs/decisions.md."
+artifacts = [{ path = "docs/contracts/recall.md", section = "Mutants" }, { path = "docs/decisions.md", section = "2026-12-14" }, { path = "crates/pneuma-recall/src/lib.rs" }, { path = "tools/make_recall_vectors.py" }, { path = "tools/ref/tests/test_recall.py" }]
+checks = [{ command = "cargo mutants -p pneuma-recall", by = "local" }, { command = "cargo test --locked -p pneuma-recall", by = "local" }, { command = "python3 -B tools/make_recall_vectors.py --check", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-01-reading-42"
+says = "Reading 42 is settled: decide.md and the spine test record whether a place at the core is refused or abstains, and with which code, and the query returns no hit."
+artifacts = [{ path = "docs/contracts/decide.md", section = "Open questions" }, { path = "docs/contracts/recall.md", section = "Readings" }, { path = "spikes/vectors/recall/queries.json" }, { path = "crates/pneuma-recall/tests/spine.rs" }, { path = "development/epics/epic-07-vault-and-spine/tickets/E07-T08-three-turns-spine.md" }]
+checks = [{ command = "cargo test --locked -p pneuma-recall --test spine check_7_a_place_at_the_core", by = "local" }, { command = "python3 -B tools/make_recall_vectors.py --check", by = "local" }]
+captured = []
+```

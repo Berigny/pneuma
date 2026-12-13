@@ -303,6 +303,8 @@ The map holds, for each live blob record, the idempotency keys its blob's plaint
 
 `Vault::lookup(keys)` finds the first of the keys the map holds and returns the receipts of the batch that wrote its record, or None. The capturer calls it before it seals a blob, and a prompt's key decides whether the prompt is new (foundation 3.3, "Idempotency"). `write_capture` looks up each blob's keys itself (section 8.1, step 3), so a delivery that reaches it anyway writes nothing twice. A batch is `Written::Already` when every blob record in it has a held key; it carries the receipts of the batch that wrote the record the last blob's key names. A batch with some blob records held and some not is refused with `partly-held`, writing nothing: the capturer builds a batch from what `lookup` found new (reading 22). Otherwise the batch is written and is `Written::New`.
 
+Three reads serve the capturer, which never sees the key file ([capture.md](capture.md), section 4.3): `Vault::holder(key)` gives the record the map holds for a key, so a batch names a held prompt by its id; `Vault::idem_key(parts)` gives a capture's key under the key file's id key (the profile's `idem_key`, `record` when the profile refuses its parts); and `Vault::witness_hash(bytes)` gives the keyed witness hash under its witness key, for a blob's plaintext and a key's `witness` delivery.
+
 A batch's receipts are read back from the log: every entry, attestations and CER's own included, whose `received_at` is its record's, which no other batch shares (section 8.3), each as a CER `Receipt` with `duplicate: true` (reading 23). `Written::receipts` and `Written::into_receipts` give them either way.
 
 ### 9.3 The file and its rebuild
@@ -333,7 +335,7 @@ A crash between a blob's sync and `commit` leaves an orphan blob and no row, sin
 
 | Test | What it checks |
 |---|---|
-| `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing` | The same capture again, and the same delivery sealed again with fresh salts: `Written::Already` with the original receipts as duplicates, no blob file, the head unchanged, nothing synced; a prompt delivered twice the same; `lookup` of held, unheld and no keys; two stops of one turn with different bytes: two records; a held prompt with a new turn, in either order: `partly-held`, nothing written; `witness_of` a live record and an unwritten one. |
+| `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing` | The same capture again, and the same delivery sealed again with fresh salts: `Written::Already` with the original receipts as duplicates, no blob file, the head unchanged, nothing synced; a prompt delivered twice the same; `lookup` of held, unheld and no keys; two stops of one turn with different bytes: two records; a held prompt with a new turn, in either order: `partly-held`, nothing written; `witness_of` a live record and an unwritten one; `holder` of two held keys and an unheld one, `idem_key` against the profile's under the key file's id key, and refused for a short witness hash, and `witness_hash` against the key file's witness key. |
 | `reads::a_crash_between_the_blob_s_sync_and_commit_leaves_one_record` | A stop after `KeysWritten`, then a reopen: no row, no orphan; the same delivery: one record and its two blobs; then `Written::Already`. |
 | `reads::a_crash_after_commit_with_the_map_s_file_lost_returns_the_original_receipts` | `seal_map` syncs the file and the folder; a stop after `Committed`, the file removed, a reopen: the delivery, also sealed again, returns the original receipts and writes nothing. A file from before the batch is read and the rest rebuilt past its seq: a key whose blob is lost since is still held from the file, and not from a rebuild without it. |
 | `reads::a_map_file_that_does_not_open_at_a_seq_the_log_holds_is_rebuilt` | A file with a key row no blob holds is read at the seq of the record or the head; one at a seq past the head, with a trailing byte, cut short, of another role, or under another key is ignored and the map rebuilt. |
@@ -343,6 +345,8 @@ A crash between a blob's sync and `commit` leaves an orphan blob and no row, sin
 ### 10.1 The fact log
 
 `Vault::facts()` is a `pneuma_profile::MemFactLog`, which is a `FactLog`, held in memory: every pneuma record the log holds, by seq, with its entry's `received_at`. The vault reads every line at start-up and the new lines after each batch it writes, in chunks of 1024 (reading 24). A line gives a record when its entry parses, its object row is there, CER's object check accepts the stored bytes with the entry's ref as their id, and the profile check accepts the object. So CER's own objects (the genesis's and checkpoints') are not in it, and an object whose stored bytes are edited is left out (reading 25). Tombstones (`pneuma/erasure@1`) are read on the way, for blob states.
+
+`Vault::term_key()` is the key file's term key, the one key the vault lends out: recall keys its term ids with it ([recall.md](recall.md), section 1.3), and nothing writes it anywhere (F4.5).
 
 ### 10.2 Blob states
 

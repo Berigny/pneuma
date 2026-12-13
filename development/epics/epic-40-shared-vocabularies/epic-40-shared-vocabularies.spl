@@ -214,3 +214,7 @@
 (claims agent:engineer
   :at "2026-12-13T14:06:33Z"
   (given completed-profile-data))
+
+(claims agent:engineer
+  :at "2026-12-13T21:58:43Z"
+  (given completed-missing-entry))

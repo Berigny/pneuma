@@ -1,0 +1,39 @@
+[package]
+name = "pneuma-recall"
+description = "The exact half of recall, thin (design 7): term ids over the text view, an exact index rebuilt from the log, the place, includes and cites filters, the tier order, abstention through the recall set, hit verification through the vault, refusals and use facts that hold ids only."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# evidence-core is in this crate's tree through the profile already; it is
+# named for the recall set's batch, a JSON value (docs/contracts/recall.md,
+# section 5). The similarity half, the sealed snapshot and the views join at
+# F9 with pneuma-similar, pneuma-codes and pneuma-depth (foundation 3.2).
+[dependencies]
+evidence-core.workspace = true
+hmac.workspace = true
+pneuma-decide.workspace = true
+pneuma-grade.workspace = true
+pneuma-lattice.workspace = true
+pneuma-match.workspace = true
+pneuma-profile.workspace = true
+pneuma-state.workspace = true
+pneuma-vault.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+# The tests read the vectors and the state contract's scripted spine, check
+# the filters against the codes' divisibility tests, and run a vault on a
+# memory log in a throwaway folder. None is a normal dependency
+# (foundation 3.2).
+[dev-dependencies]
+evidence-store.workspace = true
+pneuma-codes.workspace = true
+proptest.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true

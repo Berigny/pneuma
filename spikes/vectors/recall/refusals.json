@@ -1,0 +1,134 @@
+{
+  "about": "docs/contracts/recall.md section 3.2",
+  "contract": "recall",
+  "version": "1",
+  "cases": [
+    {
+      "name": "F1-limit-zero",
+      "input": {
+        "limit": "0"
+      },
+      "expect": {
+        "refused": [
+          "limit-zero"
+        ]
+      }
+    },
+    {
+      "name": "F2-limit-above-20",
+      "input": {
+        "limit": "21"
+      },
+      "expect": {
+        "refused": [
+          "limit-above-20"
+        ]
+      }
+    },
+    {
+      "name": "F3-limit-and-cites-in-range",
+      "input": {
+        "limit": "20",
+        "cites": "16"
+      },
+      "expect": {
+        "refused": []
+      }
+    },
+    {
+      "name": "F3-cites-zero",
+      "input": {
+        "limit": "1",
+        "cites": "0"
+      },
+      "expect": {
+        "refused": []
+      }
+    },
+    {
+      "name": "F4-cites-above-16",
+      "input": {
+        "limit": "20",
+        "cites": "17"
+      },
+      "expect": {
+        "refused": [
+          "cites-above-16"
+        ]
+      }
+    },
+    {
+      "name": "F4-cites-huge",
+      "input": {
+        "limit": "20",
+        "cites": "99999999999999999999999"
+      },
+      "expect": {
+        "refused": [
+          "cites-above-16"
+        ]
+      }
+    },
+    {
+      "name": "F5-bad-cites-leading-zero",
+      "input": {
+        "limit": "20",
+        "cites": "02"
+      },
+      "expect": {
+        "refused": [
+          "bad-cites"
+        ]
+      }
+    },
+    {
+      "name": "F5-bad-cites-empty",
+      "input": {
+        "limit": "20",
+        "cites": ""
+      },
+      "expect": {
+        "refused": [
+          "bad-cites"
+        ]
+      }
+    },
+    {
+      "name": "F5-bad-cites-sign",
+      "input": {
+        "limit": "20",
+        "cites": "+1"
+      },
+      "expect": {
+        "refused": [
+          "bad-cites"
+        ]
+      }
+    },
+    {
+      "name": "F5-bad-cites-letters",
+      "input": {
+        "limit": "20",
+        "cites": "two"
+      },
+      "expect": {
+        "refused": [
+          "bad-cites"
+        ]
+      }
+    },
+    {
+      "name": "F6-every-refusal-in-order",
+      "input": {
+        "limit": "21",
+        "cites": "17"
+      },
+      "expect": {
+        "refused": [
+          "limit-above-20",
+          "cites-above-16"
+        ]
+      }
+    }
+  ]
+}

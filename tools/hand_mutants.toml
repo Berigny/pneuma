@@ -1692,3 +1692,35 @@ after = 'id = "record-timeout"'
 old = 'kind = "fixed"'
 new = 'kind = "default"'
 test = { package = "pneuma-rules", target = "subject", name = "the_spike_rule_file_decides_the_timeout_vectors" }
+
+# Thin capture (docs/contracts/capture.md, "Mutants"): the screen's place
+# before sealing and the bytes the witness reads, which cargo-mutants
+# cannot move.
+
+[[mutant]]
+name = "capture: leftovers read the bytes as delivered"
+file = "crates/pneuma-capture/src/streams.rs"
+old = "ScreenCounts::add(&mut counts.leftovers, &leftovers(&r.bytes));"
+new = "ScreenCounts::add(&mut counts.leftovers, &leftovers(s.bytes));"
+test = { package = "pneuma-capture", target = "capture", name = "every_stream_is_screened_before_it_is_sealed" }
+
+[[mutant]]
+name = "capture: a stream is stored unscreened"
+file = "crates/pneuma-capture/src/streams.rs"
+old = "            bytes: r.bytes,"
+new = "            bytes: s.bytes.to_vec(),"
+test = { package = "pneuma-capture", target = "capture", name = "every_stream_is_screened_before_it_is_sealed" }
+
+[[mutant]]
+name = "capture: the blob's witness hash reads the stored parts"
+file = "crates/pneuma-capture/src/capturer.rs"
+old = "witness: self.vault.witness_hash(&t.bytes),"
+new = "witness: self.vault.witness_hash(&body),"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+[[mutant]]
+name = "capture: every display copy is a witness"
+file = "crates/pneuma-capture/src/capturer.rs"
+old = "if same_text(&stop.bytes, &display.bytes) =>"
+new = "if same_text(&stop.bytes, &stop.bytes) =>"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }

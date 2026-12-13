@@ -32,6 +32,7 @@ class Repository(unittest.TestCase):
         folders = manifest.load(ROOT)
         self.assertEqual(folders, {
             ".": "tools/make_codes_walks_vectors.py",
+            "capture": "tools/make_capture_vectors.py",
             "decide": "tools/make_decide_vectors.py",
             "dictionaries": "tools/make_codes_walks_vectors.py",
             "grades": "tools/make_grades_vectors.py",
@@ -40,6 +41,7 @@ class Repository(unittest.TestCase):
             "place": "tools/make_place_vectors.py",
             "profile": "tools/make_profile_vectors.py",
             "reason": "tools/make_reason_vectors.py",
+            "recall": "tools/make_recall_vectors.py",
             "screen": "tools/make_screen_vectors.py",
             "similar": "tools/make_similar_vectors.py",
             "state": "tools/make_state_vectors.py",
@@ -48,10 +50,12 @@ class Repository(unittest.TestCase):
         })
         self.assertEqual(manifest.unclaimed(ROOT, folders), [])
         self.assertEqual(manifest.generators(folders),
-                         ["tools/make_codes_walks_vectors.py", "tools/make_decide_vectors.py",
+                         ["tools/make_codes_walks_vectors.py", "tools/make_capture_vectors.py",
+                          "tools/make_decide_vectors.py",
                           "tools/make_grades_vectors.py", "tools/make_match_vectors.py", "tools/make_ontology_vectors.py",
                           "tools/make_place_vectors.py",
-                          "tools/make_profile_vectors.py", "tools/make_reason_vectors.py", "tools/make_screen_vectors.py",
+                          "tools/make_profile_vectors.py", "tools/make_reason_vectors.py",
+                          "tools/make_recall_vectors.py", "tools/make_screen_vectors.py",
                           "tools/make_similar_vectors.py", "tools/make_state_vectors.py", "tools/make_subject_vectors.py",
                           "tools/make_vault_vectors.py"])
 
