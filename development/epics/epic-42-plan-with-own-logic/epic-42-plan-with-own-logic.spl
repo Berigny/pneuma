@@ -454,3 +454,7 @@
 (claims agent:engineer
   :at "2026-12-12T15:40:56Z"
   (given completed-stated-overturns))
+
+(claims agent:engineer
+  :at "2026-12-13T12:52:27Z"
+  (given completed-ci-test-reports))

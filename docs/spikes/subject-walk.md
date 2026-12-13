@@ -18,6 +18,15 @@ progress and finished in 42 seconds. The policy permits a job-specific
 | Consider the override at sequence 10 | S2 reaches node 7. The override is warranted at node 5, the result keeps that strength through a fixed reporting rule at node 6, and adoption is unknown at node 7. |
 | Revisit the override at sequence 11 | The checked stall defeats the recommendation. Reporting loses its premise. The earlier checked rerun remains established. |
 
+The pass map beside the rules,
+[`spikes/subject-walk.passes.toml`](../../spikes/subject-walk.passes.toml),
+puts the timeout rule in the pass from node 0, the checked rerun in the pass
+from node 2, the override and its overturn condition in the pass from node 4,
+and the report and observed adoption in the pass from node 6. Every O and X
+record is derived from the run, that map and the snapshot's facts
+(`tools/ref/passes.py`). The pass from node 6 names observed adoption as its
+gap, and the walk still reaches node 7.
+
 Replay reads the saved proposal and fact snapshot again and checks the entire
 result. The spike exercises the order of the node markers and how existing
 rule traces carry support across nodes. It uses in-memory synthetic

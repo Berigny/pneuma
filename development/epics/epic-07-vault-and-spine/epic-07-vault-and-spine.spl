@@ -224,3 +224,7 @@
 (claims agent:engineer
   :at "2026-12-12T21:59:39Z"
   (given completed-vault-core))
+
+(claims agent:engineer
+  :at "2026-12-13T12:52:27Z"
+  (given completed-vault-writes))

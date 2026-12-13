@@ -52,6 +52,31 @@ Found at F4.2b ([E07-T03](../development/epics/epic-07-vault-and-spine/tickets/E
 - **An export's codes come from the caller**, checked as decimal strings below 2^1024 for held records, and are written with the rule-set records as `pneuma.json` beside CER's files.
 - **Export retries, offline checks and checkpoints** are F5.3's; an export to a folder that exists is CER's `S_EXISTS`.
 
+### Readings of the kind profiles as data
+
+Found at [E40-T07](../development/epics/epic-40-shared-vocabularies/tickets/E40-T07-profile-data.md): readings where the epic's sources are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in the ticket's Result.
+
+- **A profile's hash** is the sha256 of its file's bytes, pinned in `profiles.toml` beside the files. A file whose bytes differ is refused, so a change is a new version in a new file.
+- **O requirements** are finding 03's "Fixed" lines, and **X** its defaults and exceptions. Each names the rules that realise it, checked only to exist. `draft-satisfies` stays a default rule although finding 03 calls the draft case fixed; no rule text changed.
+- **A kind's result is read through its profile's statuses.** The spike's output now names each kind's status, or null.
+- **Every snapshot names all three profiles and the rule set**, by id and sha256.
+- **Terms.** Each term belongs to the profiles whose nodes name its local predicate. `swo:0000002` is used by no profile. `swo:is-version-of` has no register row, so its version and licence are recorded as unrecorded. No term affects a conclusion, which the run checks.
+- **Task 5's new version is made in the run and in tests, not committed.**
+- **The spike runs in CI as a test** in the `vectors` job, so a claim can cite its id ([contracts/ci.md](contracts/ci.md), reading 48).
+
+### Readings of the derived passes
+
+Found at [E34-T09](../development/epics/epic-34-kinds/tickets/E34-T09-derive-passes.md): readings where the ticket, the subject walk contract and the proposal are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. The contract's section 2 states the map and its check.
+
+- **The pass map** is `spikes/subject-walk.passes.toml`, beside the rule set. It names the set by id, lists the four passes in walk order, and gives each its rules, overturn conditions and declared reads. A spike trace records the set's id and hash and the map's SHA-256.
+- **What a pass may read.** Checked facts, and its own conclusions. An earlier pass's conclusion, or an inferred fact such as the harness's proposal, only when the pass declares it: an inferred fact is not a checked fact. A later pass's conclusion is refused even when declared. Overturn conditions are checked as rules are.
+- **One pass each.** Every rule and overturn condition is in exactly one pass, an overturn condition is in the pass of the rules it targets, and a predicate is concluded in one pass only.
+- **Heads are about the subject.** A rule in the map takes the walk's subject as its head's first argument and has no other variable there, so "why not" can be asked of one ground head.
+- **O** lists the checked facts that fit a body atom of the pass's rules or overturn conditions with the subject bound, the fixed-rule conclusions held, and as gaps the rules whose "why not" is a missing premise. Its `reports` list is empty until Epic 41 admits outside tools' reports.
+- **X** lists each candidate of a default rule of the pass, with its fate and status. "No default or exception in the pass" is read as none with a candidate in the run, so it records `no-applicable-adaptation`; a default with no candidate shows as a gap at O.
+- **O and X under the decision of 2026-12-12.** An overturn condition's checked premise is listed at O, as checked evidence the pass reads, and its effect on the default at X. A fixed rule over a default premise is held at O and keeps the default's strength, so a conclusion at O is not therefore beyond defeat.
+- **The spike's rules.** Two fixed rules replace hand-written passes: the recorded timeout in the pass from node 0, with the 30-second limit as a `count`, and observed adoption in the pass from node 6, whose missing premise is the gap at node 7. The report rule is in the pass from node 6, which starts at Coupling. The set keeps the id `pneuma-rules-subject-spike/0`, since it is a spike's set that no vault holds; its hash changes.
+
 ### Defaults taken
 
 Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.

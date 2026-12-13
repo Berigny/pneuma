@@ -3,7 +3,6 @@
 import unittest
 
 from ref import reason, subject
-from ref import ROOT as REPO_ROOT
 
 
 TURN = "sha256:" + "1" * 64
@@ -223,11 +222,10 @@ class Spike(unittest.TestCase):
 
     def test_timeout_case(self):
         import spike_subject_walk as spike
-        text = (REPO_ROOT / "spikes" / "subject-walk.toml").read_text(encoding="utf-8")
-        compiled = reason.compile_set(reason.parse_toml(text))
-        description = spike.evaluate(compiled, spike.DESCRIBE, "10")
-        before = spike.evaluate(compiled, spike.CHANGE, "10")
-        after = spike.evaluate(compiled, spike.CHANGE, "11")
+        compiled, pass_map = spike.load()
+        description = spike.evaluate(compiled, pass_map, spike.DESCRIBE, "10")
+        before = spike.evaluate(compiled, pass_map, spike.CHANGE, "10")
+        after = spike.evaluate(compiled, pass_map, spike.CHANGE, "11")
         self.assertEqual(description["claims"]["3"]["status"], "strictly-established")
         self.assertEqual(before["claims"]["5"]["status"], "defeasibly-warranted")
         self.assertEqual(before["claims"]["6"]["status"], "defeasibly-warranted")

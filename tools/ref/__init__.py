@@ -34,6 +34,8 @@ One module per contract joins these as each contract lands:
               (docs/contracts/state.md)
     subject   subject assertion shape and the status classifier
               (docs/contracts/subject-walk.md)
+    passes    the pass map, its check, and each pass's O and X derived
+              from a run (docs/contracts/subject-walk.md, section 2)
     similar   the integer test model: ASCII words, buckets, entries, the
               version, exact hundredths, search and the index file
               (docs/contracts/similar.md)

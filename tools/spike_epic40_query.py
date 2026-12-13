@@ -12,12 +12,22 @@ only). A pasted report is refused and supports nothing. Each snapshot's inputs
 are pinned by hash, so replay detects an altered input and reports an erased
 report as unavailable (RULE-40-06).
 
+Each kind's profile is versioned data (E40-T07): a TOML file under the epic's
+fixtures/profiles/, its bytes pinned by sha256 in profiles.toml there. A run
+reads the profiles, refuses one whose bytes differ from its pin, checks each
+against the rule set, and reads each kind's result through its profile. Every
+snapshot names the id and sha256 of each profile it used and of the rule set,
+and replays under those versions. A changed profile is a new version beside
+the old one, so an old snapshot still replays to its old result.
+
 Run with Python 3.11 or later:
     python3 -B tools/spike_epic40_query.py
 """
 
 import copy
 import json
+import re
+import tomllib
 from pathlib import Path
 
 from ref import canon, ontology, reason
@@ -25,6 +35,16 @@ from ref import canon, ontology, reason
 
 ROOT = Path(__file__).resolve().parents[1]
 RULE_SET_PATH = ROOT / "spikes" / "epic40-query.toml"
+PROFILE_DIR = ROOT / "development" / "epics" / "epic-40-shared-vocabularies" / "fixtures" / "profiles"
+INDEX_NAME = "profiles.toml"
+INDEX_FORMAT = "pneuma-epic40-profiles/0"
+PROFILE_FORMAT = "pneuma-epic40-profile/0"
+KINDS = ("obligation", "software", "design-system")
+NODES = tuple(str(n) for n in range(8))
+# The arguments a profile's status atom may take, read from the snapshot.
+STATUS_ARGS = ("snapshot", "api")
+VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+FILE_NAME = re.compile(r"[a-z0-9][a-z0-9.-]*\.toml")
 
 REQUIREMENT = "req:REOR-EVIDENCE-001"
 BASELINE_REV = "rev:REOR-EVIDENCE-001/1.0"
@@ -202,65 +222,255 @@ API = {
 PATHS = {name: "paste" if name == "pasted-tests" else "ci-capture" for name in SNAPSHOTS}
 
 
+
+
 EXPECTED = {
     "A": {
         "obligation": "satisfied",
-        "software": False,
-        "design_system": None,
+        "software": None,
+        "design-system": None,
         "reason": "baseline revision permits submission without evidence",
     },
     "B": {
         "obligation": "satisfied",
-        "software": True,
-        "design_system": "review-needed",
+        "software": "satisfied",
+        "design-system": "review-needed",
         "reason": "revised API passes all cases, but the old pattern guidance is stale",
     },
     "C": {
         "obligation": "satisfied",
-        "software": True,
-        "design_system": "satisfied",
+        "software": "satisfied",
+        "design-system": "satisfied",
         "reason": "revised API passes all cases and the corrected pattern guidance matches",
     },
     "D": {
         "obligation": "satisfied",
-        "software": True,
-        "design_system": None,
+        "software": "satisfied",
+        "design-system": None,
         "reason": "revised API passes all cases; pattern evidence omitted so design-system status is unknown",
     },
     "wrong-version": {
         "obligation": None,
-        "software": False,
-        "design_system": None,
+        "software": None,
+        "design-system": None,
         "reason": "baseline API release is not linked to the revised requirement revision",
     },
     "wrong-entity": {
         "obligation": None,
-        "software": False,
-        "design_system": None,
+        "software": None,
+        "design-system": None,
         "reason": "the receipt test names an entity that is not a verified receipt",
     },
     "missing-receipt": {
         "obligation": None,
-        "software": False,
-        "design_system": None,
+        "software": None,
+        "design-system": None,
         "reason": "the default receipt submission case has no checked evidence",
     },
     "pasted-tests": {
         "obligation": None,
-        "software": False,
-        "design_system": None,
+        "software": None,
+        "design-system": None,
         "reason": "the test report was pasted, so it is inferred and supports nothing",
     },
 }
 
 
-def bundle(name):
-    """A snapshot's pinned inputs: its inventory facts with their hash, and
-    its test report."""
+class Refused(Exception):
+    """A profile, an index or a rule set the run will not read."""
+
+    def __init__(self, code, detail):
+        super().__init__(f"{code}: {detail}")
+        self.code = code
+        self.detail = detail
+
+
+# --- The rule set and the profiles, as data --------------------------------
+
+
+def load_rules(path=RULE_SET_PATH):
+    """The rule set: its id, the sha256 of its bytes, its text and its
+    compiled form."""
+    data = path.read_bytes()
+    text = data.decode("utf-8")
+    rule_set = reason.parse_toml(text)
+    return {"id": rule_set.id, "sha256": canon.sha256_hex(data), "text": text,
+            "set": rule_set, "compiled": reason.compile_set(rule_set)}
+
+
+def _text(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
+def check_profile(profile, rules):
+    """Every problem of a parsed profile against the rule set, as text. A
+    profile with none is one the run can read."""
+    problems = []
+    rule_set = rules["set"]
+    rule_ids = {r.id for r in rule_set.rules} | {o.id for o in rule_set.overturns}
+    derived = {p.name: len(p.args) for p in rule_set.predicates if p.origin == "derived"}
+    predicates = {p.name for p in rule_set.predicates}
+
+    if profile.get("format") != PROFILE_FORMAT:
+        problems.append(f"format is not {PROFILE_FORMAT}")
+    kind, version = profile.get("kind"), profile.get("version")
+    if kind not in KINDS:
+        problems.append(f"kind {kind!r} is not one of {', '.join(KINDS)}")
+    if not isinstance(version, str) or not VERSION.fullmatch(version):
+        problems.append(f"version {version!r} is not MAJOR.MINOR.PATCH")
+    if profile.get("id") != f"pneuma-epic40-{kind}/{version}":
+        problems.append(f"id {profile.get('id')!r} does not name its kind and version")
+    if not _text(profile.get("kind_address")):
+        problems.append("no kind_address")
+    scope = profile.get("scope")
+    if not isinstance(scope, dict) or not _text(scope.get("in")) or not _text(scope.get("out")):
+        problems.append("scope needs in and out")
+
+    # Eight nodes, 0 to 7 in order, each with its question and both passes.
+    nodes = profile.get("node")
+    if not isinstance(nodes, list) or tuple(n.get("node") for n in nodes) != NODES:
+        problems.append("nodes are not 0 to 7 in order")
+    else:
+        for n in nodes:
+            for key in ("name", "question", "constraint", "adaptation"):
+                if not _text(n.get(key)):
+                    problems.append(f"node {n['node']} has no {key}")
+
+    # The O pass's requirements, the X pass's defaults and exceptions.
+    for key in ("requirement", "default", "exception"):
+        entries = profile.get(key)
+        if not isinstance(entries, list) or not entries:
+            problems.append(f"no {key}")
+            continue
+        for e in entries:
+            if not _text(e.get("says")):
+                problems.append(f"a {key} says nothing")
+            names = e.get("rules")
+            if not isinstance(names, list):
+                problems.append(f"a {key} has no list of rules")
+                continue
+            for r in names:
+                if r not in rule_ids:
+                    problems.append(f"{key} names {r!r}, which is not in {rule_set.id}")
+    evidence = profile.get("evidence")
+    if not isinstance(evidence, list) or not all(_text(e) for e in evidence):
+        problems.append("evidence is not a list of text")
+
+    # How a run reads the kind's result.
+    statuses = profile.get("status")
+    if not isinstance(statuses, list) or not statuses:
+        problems.append("no status")
+    else:
+        names = [s.get("name") for s in statuses]
+        if len(set(names)) != len(names) or not all(_text(n) for n in names):
+            problems.append("status names are not distinct")
+        for s in statuses:
+            atom, args = s.get("atom"), s.get("args")
+            if atom not in derived:
+                problems.append(f"status {s.get('name')!r} reads {atom!r}, which {rule_set.id} does not derive")
+            elif not isinstance(args, list) or len(args) != derived[atom] or any(a not in STATUS_ARGS for a in args):
+                problems.append(f"status {s.get('name')!r} gives {atom} the wrong arguments")
+    if "why_not" in profile and profile["why_not"] not in {r.id for r in rule_set.rules}:
+        problems.append(f"why_not names {profile['why_not']!r}, which is not a rule of {rule_set.id}")
+
+    # External terms: each affects no conclusion, or is pinned as a module.
+    for t in profile.get("term", []):
+        for key in ("local", "external", "label", "source", "source_version", "licence", "direction", "adopted"):
+            if not _text(t.get(key)):
+                problems.append(f"a term has no {key}")
+        if t.get("affects") == "none":
+            # Affecting nothing is checked, not taken on trust: no rule may
+            # read the term, by its id or by a predicate named for it.
+            label = str(t.get("label", "")).replace(" ", "_")
+            if str(t.get("external")) in rules["text"] or label in predicates:
+                problems.append(f"term {t.get('external')} is marked as affecting nothing, but {rule_set.id} reads it")
+        elif t.get("affects") == "conclusion":
+            module = t.get("module")
+            if not isinstance(module, dict) or not _text(module.get("module")) or not _text(module.get("sha256")):
+                problems.append(f"term {t.get('external')} affects a conclusion and is not pinned to a module")
+        else:
+            problems.append(f"term {t.get('external')} says neither affects = none nor conclusion")
+    return problems
+
+
+def read_profile(data, rules):
+    """One profile from its bytes: its id, kind, sha256, text and data.
+    Raises Refused when the profile cannot be read or fails its checks."""
+    try:
+        text = data.decode("utf-8")
+        profile = tomllib.loads(text)
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        raise Refused("bad-profile", f"not TOML: {e}") from None
+    problems = check_profile(profile, rules)
+    if problems:
+        raise Refused("bad-profile", f"{profile.get('id')}: {problems[0]}")
+    return {"id": profile["id"], "kind": profile["kind"], "sha256": canon.sha256_hex(data),
+            "text": text, "profile": profile}
+
+
+def load_profiles(rules, directory=PROFILE_DIR):
+    """Every profile version the index pins, and the version each kind's new
+    snapshots use. Returns (library, current): {id: profile} and {kind: id}.
+
+    A file whose bytes differ from the sha256 the index pins is refused: a
+    changed profile is a new version, in a new file with a new entry."""
+    index = tomllib.loads((directory / INDEX_NAME).read_text(encoding="utf-8"))
+    if index.get("format") != INDEX_FORMAT:
+        raise Refused("bad-index", f"format is not {INDEX_FORMAT}")
+    library = {}
+    for entry in index.get("profile", []):
+        name = entry.get("path", "")
+        if not FILE_NAME.fullmatch(name) or name == INDEX_NAME:
+            raise Refused("bad-index", f"path {name!r} is not a profile file in {directory.name}/")
+        data = (directory / name).read_bytes()
+        if canon.sha256_hex(data) != entry.get("sha256"):
+            raise Refused("profile-changed",
+                          f"{name}: its bytes differ from the sha256 the index pins; a changed profile is a new version")
+        profile = read_profile(data, rules)
+        if profile["id"] != entry.get("id") or profile["id"] in library:
+            raise Refused("bad-index", f"{name}: id {profile['id']!r} is not the index's {entry.get('id')!r}, or repeats")
+        library[profile["id"]] = profile
+    current = index.get("current", {})
+    if set(current) != set(KINDS):
+        raise Refused("bad-index", "current does not name one version for each kind")
+    for kind, pid in current.items():
+        if pid not in library or library[pid]["kind"] != kind:
+            raise Refused("bad-index", f"current {kind} is {pid!r}, which is not a {kind} profile in the index")
+    return library, dict(current)
+
+
+def new_version(profile, version, edits, rules):
+    """A new version of a profile: its text with the version moved and each
+    (old, new) edit made once. The result is read and checked as a file is."""
+    old = profile["profile"]["version"]
+    text = profile["text"]
+    for before, after in ((f'id = "{profile["id"]}"', f'id = "{profile["id"].rsplit("/", 1)[0]}/{version}"'),
+                          (f'version = "{old}"', f'version = "{version}"'), *edits):
+        if text.count(before) != 1:
+            raise Refused("bad-edit", f"{before!r} does not occur once in {profile['id']}")
+        text = text.replace(before, after)
+    return read_profile(text.encode("utf-8"), rules)
+
+
+# --- Snapshots ---------------------------------------------------------------
+
+
+def named(profiles):
+    """The id and sha256 of each profile, in kind order: what a snapshot
+    records and a result says it used."""
+    return [{"kind": k, "id": profiles[k]["id"], "sha256": profiles[k]["sha256"]} for k in KINDS]
+
+
+def bundle(name, profiles, rules):
+    """A snapshot's pinned inputs: its inventory facts with their hash, its
+    test report, and the id and sha256 of each profile and of the rule set
+    it is read under."""
     inventory, tests = SNAPSHOTS[name]
     inv = sorted(list(f) for f in inventory)
     return {"snapshot": name, "inventory": inv, "inventory_sha256": canon.digest(inv),
-            "pinned": [artifact_hash(API[name])], "report": test_report(API[name], tests, PATHS[name])}
+            "pinned": [artifact_hash(API[name])], "report": test_report(API[name], tests, PATHS[name]),
+            "rule_set": {"id": rules["id"], "sha256": rules["sha256"]},
+            "profiles": named(profiles)}
 
 
 def facts_of(saved):
@@ -282,30 +492,69 @@ def facts_of(saved):
     return inventory + tuple(tuple(f) for f in admitted["facts"]), "admitted"
 
 
-def status(run, snapshot, api):
-    sw = ("software_satisfies", snapshot, api)
-    obl = ("obligation_satisfied", snapshot)
-    ds_sat = ("design_system_satisfied", snapshot)
-    ds_rev = ("design_system_review_needed", snapshot)
-    ds_unk = ("design_system_unknown", snapshot)
+def status(run, saved, profiles):
+    """Each kind's result, read through its profile: the first status whose
+    atom holds, else None, with the profile's why_not rule explained."""
+    api = next((f[2] for f in saved["inventory"] if f[0] == "snapshot_api"), None)
+    args = {"snapshot": saved["snapshot"], "api": api}
+    out = {"why_not": {}}
+    for kind in KINDS:
+        profile = profiles[kind]["profile"]
+        out[kind] = None
+        for s in profile["status"]:
+            if all(args[a] is not None for a in s["args"]) \
+                    and reason.why(run, (s["atom"], *(args[a] for a in s["args"]))):
+                out[kind] = s["name"]
+                break
+        first = profile["status"][0]
+        if out[kind] is None and "why_not" in profile and all(args[a] is not None for a in first["args"]):
+            head = (first["atom"], *(args[a] for a in first["args"]))
+            out["why_not"][kind] = reason.why_not(run, profile["why_not"], head)
+    return out
 
-    design_system = None
-    if reason.why(run, ds_sat):
-        design_system = "satisfied"
-    elif reason.why(run, ds_rev):
-        design_system = "review-needed"
-    elif reason.why(run, ds_unk):
-        design_system = "unknown"
 
-    return {
-        "software_satisfies": bool(reason.why(run, sw)),
-        "obligation_satisfied": bool(reason.why(run, obl)),
-        "design_system": design_system,
-        "software_why_not": reason.why_not(run, "software-satisfies", sw)
-            if not reason.why(run, sw) else None,
-        "obligation_why_not": reason.why_not(run, "revised-obligation", obl)
-            if not reason.why(run, obl) else None,
-    }
+def read(saved, facts, admission, profiles, rules):
+    """A result: the profiles it used, the admission, each kind's status and
+    the derivation."""
+    run = reason.run(rules["compiled"], facts)
+    return {"profiles": named(profiles), "admission": admission,
+            "status": status(run, saved, profiles), "derivation": run.to_json()}
+
+
+def replay(saved, library, rules, use=None):
+    """Replay a saved snapshot offline. Each profile is the version the
+    snapshot recorded, unless use ({kind: id}) names another; the result says
+    which it used. Returns (result, code): "replayed", or the reason nothing
+    ran: "altered-rules", "no-profile", "unavailable-profile",
+    "altered-profile", "altered-input" or "unavailable"."""
+    use = use or {}
+    if saved.get("rule_set") != {"id": rules["id"], "sha256": rules["sha256"]}:
+        return None, "altered-rules"
+    recorded = {p.get("kind"): p for p in saved.get("profiles", [])}
+    if sorted(recorded) != sorted(KINDS) or len(saved["profiles"]) != len(KINDS):
+        return None, "no-profile"
+    profiles = {}
+    for kind in KINDS:
+        pid = use.get(kind, recorded[kind]["id"])
+        profile = library.get(pid)
+        if profile is None or profile["kind"] != kind:
+            return None, "unavailable-profile"
+        if pid == recorded[kind]["id"] and profile["sha256"] != recorded[kind]["sha256"]:
+            return None, "altered-profile"
+        profiles[kind] = profile
+    facts, admission = facts_of(saved)
+    if facts is None:
+        return None, admission
+    return read(saved, facts, admission, profiles, rules), "replayed"
+
+
+def terms_unread(library, bundles):
+    """The external terms no snapshot names: every term marked as affecting
+    nothing must appear in no fact. Returns the ids that do appear."""
+    seen = {str(a) for b in bundles for f in b["inventory"] for a in f[1:]}
+    seen |= {str(a) for b in bundles for f in b["report"].get("output", {}).get("passed", []) for a in f[1:]}
+    return sorted({t["external"] for p in library.values() for t in p["profile"].get("term", [])
+                   if t["affects"] == "none" and t["external"] in seen})
 
 
 def require(condition, message):
@@ -313,42 +562,44 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def plain(value):
+    """A value as it reads back from JSON."""
+    return json.loads(json.dumps(value))
+
+
 def main():
-    rule_set = RULE_SET_PATH.read_text(encoding="utf-8")
-    compiled = reason.compile_set(reason.parse_toml(rule_set))
+    rules = load_rules()
+    library, current = load_profiles(rules)
+    profiles = {kind: library[current[kind]] for kind in KINDS}
 
     results = {}
     for name in SNAPSHOTS:
-        saved = bundle(name)
+        saved = bundle(name, profiles, rules)
         facts, admission = facts_of(saved)
         require(admission == ("inferred-path" if PATHS[name] == "paste" else "admitted"),
                 f"{name}: test report {admission}")
-        run = reason.run(compiled, facts)
-        results[name] = {
-            "bundle": saved,
-            "admission": admission,
-            "status": status(run, name, API[name]),
-            "derivation": run.to_json(),
-        }
+        results[name] = {"bundle": saved, **read(saved, facts, admission, profiles, rules)}
 
     # Conformance checks
     for name, expected in EXPECTED.items():
         actual = results[name]["status"]
-        if expected["obligation"] == "satisfied":
-            require(actual["obligation_satisfied"], f"{name}: obligation should be satisfied")
-        else:
-            require(not actual["obligation_satisfied"], f"{name}: obligation should not be satisfied")
-        require(actual["software_satisfies"] == expected["software"], f"{name}: software status mismatch")
-        require(actual["design_system"] == expected["design_system"], f"{name}: design-system status mismatch")
+        for kind in KINDS:
+            require(actual[kind] == expected[kind], f"{name}: {kind} is {actual[kind]}, not {expected[kind]}")
 
-    # Replay check (E40-T06): a saved bundle, read back from JSON, gives the
-    # same derivation.
-    for name, saved in results.items():
-        bundle_ = json.loads(json.dumps(saved["bundle"]))
-        facts, _ = facts_of(bundle_)
-        replayed = reason.run(compiled, facts)
-        require(json.loads(json.dumps(replayed.to_json())) == json.loads(json.dumps(saved["derivation"])),
-                f"{name}: replay changed the derivation")
+    # Every snapshot names the id and sha256 of each profile it used (E40-T07).
+    for name, result in results.items():
+        require(result["bundle"]["profiles"] == named(profiles) == result["profiles"],
+                f"{name}: the snapshot does not name the profiles it used")
+    require(terms_unread(library, [r["bundle"] for r in results.values()]) == [],
+            "an external term marked as affecting nothing is named by a snapshot")
+
+    # Replay check (E40-T06, E40-T07): a saved bundle, read back from JSON,
+    # replays under the profiles and rule set it recorded to the same result.
+    for name, result in results.items():
+        replayed, code = replay(plain(result["bundle"]), library, rules)
+        require(code == "replayed", f"{name}: replay refused, {code}")
+        require(plain(replayed) == plain({k: v for k, v in result.items() if k != "bundle"}),
+                f"{name}: replay changed the result")
 
     # Altered and erased inputs (RULE-40-06): each is detected before any run.
     altered = copy.deepcopy(results["B"]["bundle"])
@@ -361,7 +612,37 @@ def main():
     erased["report"] = {"erased": True, "output_sha256": erased["report"]["output_sha256"]}
     require(facts_of(erased) == (None, "unavailable"), "an erased report was not reported unavailable")
 
-    print(json.dumps(results, indent=2))
+    # A changed profile is a new version (E40-T07, task 5). The synthetic
+    # 0.2.0 of the design-system profile reads stale guidance as contradicting
+    # the requirement. Snapshot B replays under the 0.1.0 it recorded to its
+    # old result, and under 0.2.0 to a result that names 0.2.0.
+    old = profiles["design-system"]
+    new = new_version(old, "0.2.0", [('name = "review-needed"', 'name = "contradicts"')], rules)
+    both = {**library, new["id"]: new}
+    saved_b = plain(results["B"]["bundle"])
+    as_recorded, code = replay(saved_b, both, rules)
+    require(code == "replayed" and as_recorded["status"]["design-system"] == "review-needed"
+            and as_recorded["profiles"] == saved_b["profiles"], "B does not replay to its old result under 0.1.0")
+    under_new, code = replay(saved_b, both, rules, use={"design-system": new["id"]})
+    require(code == "replayed" and under_new["status"]["design-system"] == "contradicts",
+            "B under the new profile does not give the new reading")
+    require({"kind": "design-system", "id": new["id"], "sha256": new["sha256"]} in under_new["profiles"]
+            and under_new["profiles"] != saved_b["profiles"], "B under the new profile does not say which it used")
+    # The same id with other bytes is not that version: replay refuses it.
+    in_place = read_profile(old["text"].replace('name = "review-needed"', 'name = "contradicts"').encode("utf-8"), rules)
+    require(replay(saved_b, {**library, old["id"]: in_place}, rules) == (None, "altered-profile"),
+            "a profile changed in place was not detected")
+    require(replay(saved_b, {k: v for k, v in library.items() if k != old["id"]}, rules)
+            == (None, "unavailable-profile"), "a missing profile version was not reported unavailable")
+
+    print(json.dumps({
+        "rule_set": {"id": rules["id"], "sha256": rules["sha256"]},
+        "profiles": named(profiles),
+        "snapshots": results,
+        "new_version": {"profile": {"id": new["id"], "sha256": new["sha256"]},
+                        "B_as_recorded": as_recorded["status"], "B_under_new": under_new["status"],
+                        "B_under_new_profiles": under_new["profiles"]},
+    }, indent=2))
 
 
 if __name__ == "__main__":

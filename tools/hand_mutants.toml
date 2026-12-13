@@ -1673,3 +1673,22 @@ file = "crates/pneuma-vault/src/gate.rs"
 old = "std::thread::sleep(CLOCK_PAUSE);"
 new = "std::thread::sleep(Duration::ZERO);"
 test = { package = "pneuma-vault", target = "clock", name = "a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing" }
+
+# The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
+# rules the derived passes added, each against the test that runs the
+# timeout vectors from spikes/subject-walk.toml itself.
+
+[[mutant]]
+name = "subject spike: actualisation needs no observed adoption"
+file = "spikes/subject-walk.toml"
+old = 'body = [["recommend_override", "?turn"], ["override_adoption_observed", "?turn"]]'
+new = 'body = [["recommend_override", "?turn"]]'
+test = { package = "pneuma-rules", target = "subject", name = "the_spike_rule_file_decides_the_timeout_vectors" }
+
+[[mutant]]
+name = "subject spike: the recorded timeout made a default rule"
+file = "spikes/subject-walk.toml"
+after = 'id = "record-timeout"'
+old = 'kind = "fixed"'
+new = 'kind = "default"'
+test = { package = "pneuma-rules", target = "subject", name = "the_spike_rule_file_decides_the_timeout_vectors" }
