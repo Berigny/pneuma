@@ -31,7 +31,10 @@ is compared with Hence's completed-TASK.
 
 A record may name the commit it pins (a snapshot) and pin one section of a
 Markdown file. A claim may cite CI runs; plain code checks each against
-GitHub's own record of the run, through the gh client, unless --offline.
+GitHub's own record of the run, through the gh client, unless --offline. A
+citation may name a test: plain code then reads the job's test report, an
+artifact of the run (docs/contracts/ci.md, section 12), checks it against the
+sha256 GitHub's record gives it, and finds the test there with result ok.
 
 Usage, from the repository root:
     python3 -I development/tools/plan_walk.py [--hence PATH] [--strict] [--offline] FILE.spl...
@@ -53,12 +56,14 @@ GitHub's record refuses. A change since a snapshot's commit is a notice only.
 """
 
 import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 import sys
 import tomllib
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -305,6 +310,10 @@ def validate(record, task):
                 errs.append(f"claim {cid}: a capture needs a run id and a job")
             elif commit is None:
                 errs.append(f"claim {cid}: a capture needs the record's commit")
+            elif "test" in cap and not (isinstance(cap["test"], str) and cap["test"].strip()):
+                errs.append(f"claim {cid}: a capture's test must name a test")
+            elif "report" in cap and not ("test" in cap and HEX.fullmatch(str(cap["report"]))):
+                errs.append(f"claim {cid}: a capture's report is the sha256 of the report that holds its test")
     return errs
 
 
@@ -336,28 +345,124 @@ def job_names(commit):
 
 
 def github_fetch():
-    """Read a CI run from GitHub's own record, through the gh client."""
+    """Read a CI run from GitHub's own record, through the gh client. A run's
+    artifacts are listed when first asked for, and an artifact's bytes are
+    downloaded only when read."""
     url = (git("remote", "get-url", "origin") or b"").decode().strip()
     m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
     if not m:
         return None
-    repo, cache = m.group(1), {}
+    repo, cache, listed = m.group(1), {}, {}
+
+    def gh(path):
+        out = subprocess.run(["gh", "api", f"repos/{repo}/actions/{path}"], capture_output=True)
+        if out.returncode:
+            err = out.stderr.decode("utf-8", "replace").strip()
+            raise LookupError(err.splitlines()[-1] if err else "gh failed")
+        return out.stdout
+
+    def api(path):
+        return json.loads(gh(path))
+
+    def artifacts(run_id):
+        if run_id not in listed:
+            found = api(f"runs/{run_id}/artifacts?per_page=100").get("artifacts", [])
+            listed[run_id] = [{"name": a.get("name"), "expired": a.get("expired"), "digest": a.get("digest"),
+                               "zip": lambda aid=a.get("id"): gh(f"artifacts/{aid}/zip")} for a in found]
+        return listed[run_id]
 
     def fetch(run_id):
         if run_id not in cache:
-            def api(path):
-                out = subprocess.run(["gh", "api", f"repos/{repo}/actions/runs/{run_id}{path}"],
-                                     capture_output=True, text=True)
-                if out.returncode:
-                    raise LookupError(out.stderr.strip().splitlines()[-1] if out.stderr.strip() else "gh failed")
-                return json.loads(out.stdout)
-            run = api("")
-            jobs = api("/jobs?per_page=100")
+            run = api(f"runs/{run_id}")
+            jobs = api(f"runs/{run_id}/jobs?per_page=100")
             cache[run_id] = {"head_sha": run.get("head_sha"), "path": run.get("path", ""),
                              "jobs": [{"name": j.get("name"), "conclusion": j.get("conclusion")}
-                                      for j in jobs.get("jobs", [])]}
+                                      for j in jobs.get("jobs", [])],
+                             "artifacts": lambda: artifacts(run_id)}
         return cache[run_id]
     return fetch
+
+
+# A job's test report (docs/contracts/ci.md, section 12): one JSON file in an
+# artifact of the run named for the job.
+REPORT_FORMAT = "pneuma-test-report/0"
+REPORT_FILE = "test-report.json"
+REPORT_LIMIT = 64 << 20
+# Results that say a test did not run: libtest's ignored, unittest's skipped.
+NOT_RUN = ("ignored", "skipped")
+
+
+class Unverified(str):
+    """Why a capture could not be checked, when that is not a refusal: the
+    artifact it needs has expired, as each one does when the repository's
+    retention ends. The claim is then warranted at best, never established."""
+
+
+def report_name(job):
+    return f"test-report-{job}"
+
+
+def run_artifact(cap, run, name):
+    """(bytes, None) for the run's one artifact `name` when its bytes match
+    the sha256 GitHub's record gives it, else (None, why not)."""
+    try:
+        found = [a for a in run["artifacts"]() if a.get("name") == name]
+    except (LookupError, OSError, ValueError) as e:
+        return None, f"run {cap['run']}: its artifacts were not read: {e}"
+    if len(found) != 1:
+        return None, f"run {cap['run']} has no single artifact {name}"
+    art = found[0]
+    if art.get("expired"):
+        return None, Unverified(f"run {cap['run']}: artifact {name} has expired, so it shows nothing")
+    digest = str(art.get("digest") or "")
+    if not (digest.startswith("sha256:") and HEX.fullmatch(digest[len("sha256:"):])):
+        return None, f"run {cap['run']}: GitHub's record gives artifact {name} no sha256"
+    try:
+        data = art["zip"]()
+    except (LookupError, OSError) as e:
+        return None, f"run {cap['run']}: artifact {name} was not read: {e}"
+    if hashlib.sha256(data).hexdigest() != digest[len("sha256:"):]:
+        return None, f"run {cap['run']}: artifact {name} does not match the sha256 GitHub's record gives it"
+    return data, None
+
+
+def verify_test(cap, run):
+    """None when the job's report in the run shows the named test passed,
+    else why not."""
+    name = report_name(cap["job"])
+    data, why = run_artifact(cap, run, name)
+    if why:
+        return why
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            info = z.getinfo(REPORT_FILE)
+            if info.file_size > REPORT_LIMIT:
+                raise ValueError("too large")
+            raw = z.read(info)
+        report = json.loads(raw.decode("utf-8"))
+    except (zipfile.BadZipFile, KeyError, ValueError, UnicodeDecodeError):
+        return f"run {cap['run']}: artifact {name} holds no {REPORT_FILE} that reads"
+    if "report" in cap and hashlib.sha256(raw).hexdigest() != cap["report"]:
+        return f"run {cap['run']}: the report in {name} is not the one the record pins by its sha256"
+    if not isinstance(report, dict) or report.get("format") != REPORT_FORMAT:
+        return f"run {cap['run']}: the report in {name} is not {REPORT_FORMAT}"
+    if report.get("job") != cap["job"]:
+        return f"run {cap['run']}: the report in {name} is job {report.get('job')!r}'s, not {cap['job']}'s"
+    if str(report.get("run")) != str(cap["run"]):
+        return f"run {cap['run']}: the report in {name} is from run {report.get('run')}"
+    tests = report.get("tests") if isinstance(report.get("tests"), list) else []
+    results = [t.get("result") for t in tests if isinstance(t, dict) and t.get("id") == cap["test"]]
+    if not results:
+        return f"run {cap['run']}: job {cap['job']}'s report has no test {cap['test']}"
+    # A test the job ran more than once, as the rust job runs the debug and
+    # release builds, passed when every run that was not skipped passed.
+    ran = [r for r in results if r not in NOT_RUN]
+    if not ran:
+        return f"run {cap['run']}: in job {cap['job']}'s report, test {cap['test']} never ran"
+    if any(r != "ok" for r in ran):
+        bad = ", ".join(sorted({str(r) for r in ran} - {"ok"}))
+        return f"run {cap['run']}: in job {cap['job']}'s report, test {cap['test']} is {bad}, not ok"
+    return None
 
 
 def verify_capture(cap, commit, fetch):
@@ -378,12 +483,15 @@ def verify_capture(cap, commit, fetch):
         return f"run {cap['run']} has no single job named {names[cap['job']]!r}"
     if job[0]["conclusion"] != "success":
         return f"run {cap['run']}: job {cap['job']} concluded {job[0]['conclusion']}"
+    if "test" in cap:
+        return verify_test(cap, run)
     return None
 
 
 def captured_claims(record, fetch):
     """The claims whose every capture GitHub's record confirms, notes, and
-    the number of claims with a capture GitHub's record refuses."""
+    the number of claims with a capture GitHub's record refuses. A capture
+    whose report has expired is not verified, which is no refusal."""
     ok, notes, refused = set(), [], 0
     commit = record.get("commit")
     for c in record["claim"]:
@@ -394,9 +502,12 @@ def captured_claims(record, fetch):
             notes.append(f"{c['id']} capture not verified (offline)")
             continue
         why = [w for w in (verify_capture(cap, commit, fetch) for cap in caps) if w]
-        if why:
-            notes.append(f"{c['id']} capture refused: {'; '.join(why)}")
+        hard = [w for w in why if not isinstance(w, Unverified)]
+        if hard:
+            notes.append(f"{c['id']} capture refused: {'; '.join(hard)}")
             refused += 1
+        elif why:
+            notes.append(f"{c['id']} capture not verified: {'; '.join(why)}")
         else:
             ok.add(c["id"])
     return ok, notes, refused

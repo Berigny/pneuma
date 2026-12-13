@@ -282,7 +282,7 @@ def step(j, **how):
 
 RUST_STEPS = [s for s in tc.cargo_steps(FLOWS[tc.CI]["jobs"]["rust"])]
 CLIPPY = "cargo clippy --workspace --all-targets --locked -- -D warnings"
-SPIKE = "cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth"
+SPIKE = tc.REPORTED + "cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth"
 
 
 def plant_rust_toolchain(f):
@@ -475,7 +475,7 @@ class Jobs(unittest.TestCase):
         self.assertFails(f, "job stable: its Cargo steps are not the rust job's")
         f = flows()
         j = job(f, "stable")
-        del j["steps"][at(j, run="cargo test --workspace --locked --release")]
+        del j["steps"][at(j, run=tc.REPORTED + "cargo test --workspace --locked --release")]
         self.assertFails(f, "job stable: its Cargo steps are not the rust job's")
         f = flows()
         job(f, "rust")["steps"].append({"name": "Docs", "run": "cargo doc --workspace --locked"})
@@ -569,7 +569,7 @@ class Jobs(unittest.TestCase):
         j["steps"].insert(at(j, run=tc.CHECK), tests)
         self.assertFails(f, "no step after the check runs the tests of pneuma-lattice")
         # The spike's tests split over two steps, and later crates beside
-        # them, still pass.
+        # them, still pass, with the test report's prefix or without it.
         f = flows()
         j = job(f, "macos")
         step(j, run=SPIKE)["run"] = "cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-vault"
@@ -597,7 +597,10 @@ class Jobs(unittest.TestCase):
         )
         for (path, name), run in tc.GUARDS.items():
             where = f"{path}: job {name}"
-            self.assertTrue(run.startswith("python3 -B -m unittest discover -s tools/"), run)
+            # In ci.yml each is kept for the job's test report (section 12).
+            bare = run.removeprefix(tc.REPORTED) if path == tc.CI else run
+            self.assertTrue(bare.startswith("python3 -B -m unittest discover -s tools/"), run)
+            self.assertEqual(run.startswith(tc.REPORTED), path == tc.CI, run)
             # Removed, changed, or after another command.
             f = flows()
             j = job(f, name, path)

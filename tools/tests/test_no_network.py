@@ -438,6 +438,23 @@ class Workflow(unittest.TestCase):
         named = insert_after(TEXT, FETCH_STEP, "      - name: list\n        run: echo cargos mycargo\n")
         self.assertEqual(cw.check(named), [])
 
+    def test_j52_only_the_report_s_upload_runs_outside_after_the_tests(self):
+        upload, write = "name: test-report-no-network", "tools/test_report.py write"
+        # The repository's job: the report written in the namespace, then
+        # kept by the upload action, the one step outside it.
+        self.assertEqual(cw.check(TEXT), [])
+        lines, spans = job_steps(TEXT)
+        a, b = spans[find(TEXT, write)]
+        self.assertIn(SHELL_LINE, "".join(lines[a:b]))
+        self.assertFails(move_after(TEXT, upload, CANARY_STEP), "(Keep the test report) runs outside the namespace")
+        self.assertFails(edit(TEXT, write, SHELL_LINE, ""), "(The test report) runs outside the namespace")
+        self.assertFails(edit(TEXT, upload, "        with:\n", "        run: echo kept\n        with:\n"),
+                         "(Keep the test report) runs outside the namespace")
+        self.assertFails(edit(TEXT, upload, "actions/upload-artifact@", "actions/cache@"),
+                         "(Keep the test report) runs outside the namespace")
+        # With no step that runs the tests, nothing outside is let through.
+        self.assertFails(remove(TEXT, TESTS_STEP), "(Keep the test report) runs outside the namespace")
+
     def test_j16_a_step_or_job_that_may_be_skipped_or_soft_fails(self):
         for needle, name in ((CANARY_STEP, "canary"), (FETCH_STEP, None), (OPEN_STEP, None), (TESTS_STEP, None)):
             for key in ("if: false", "continue-on-error: true"):
@@ -471,7 +488,12 @@ class Workflow(unittest.TestCase):
             planted = TEXT.replace("    name: fmt, clippy and tests\n", f"    name: fmt, clippy and tests\n    {key}\n")
             self.assertFails(planted, f"job rust has {key.split(':')[0]}")
         self.assertFails(TEXT.replace("  rust:\n", "  rust-later:\n"), "0 steps of job rust run")
-        self.assertEqual(cw.GUARD, "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v")
+        self.assertEqual(
+            cw.GUARD,
+            "python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v",
+        )
+        # The toolchain tests run without the report's prefix fail too.
+        self.assertFails(TEXT.replace(GUARD_LINE, GUARD_LINE.replace(cw.REPORTED, "")), "0 steps of job rust run")
 
     def test_j17_each_rule_alone_catches_one_planted_fault(self):
         caught = set()
@@ -602,12 +624,12 @@ class Reader(unittest.TestCase):
 class Contract(unittest.TestCase):
     def test_j26_every_case_has_a_test_and_every_test_a_case(self):
         from ref import cases
-        from tests import test_hand_mutants, test_toolchain
+        from tests import test_hand_mutants, test_test_report, test_toolchain
 
         ids = cases.case_ids((ROOT / "docs" / "contracts" / "ci.md").read_text(encoding="utf-8"))
         loader = unittest.TestLoader()
         named = set()
-        for module in (sys.modules[__name__], test_hand_mutants, test_toolchain):
+        for module in (sys.modules[__name__], test_hand_mutants, test_toolchain, test_test_report):
             for value in vars(module).values():
                 if isinstance(value, type) and issubclass(value, unittest.TestCase):
                     named.update(loader.getTestCaseNames(value))

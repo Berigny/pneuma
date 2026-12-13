@@ -239,16 +239,20 @@ PLANT_IF = f"inputs.{PLANT_INPUT}"
 PLANT_RUN = "exit 1"
 CHECK = "cargo check --workspace --all-targets --locked"
 SPIKE = ("pneuma-lattice", "pneuma-walks", "pneuma-codes", "pneuma-depth")
-SPIKE_TESTS = re.compile(r"cargo test --locked((?: -p [a-z0-9-]+)+)")
+# The prefix that keeps a command's output for the job's test report
+# (section 12): the command runs as before, with its own exit status.
+REPORTED = "python3 -I tools/test_report.py run "
+SPIKE_TESTS = re.compile(r"(?:" + re.escape(REPORTED) + r")?cargo test --locked((?: -p [a-z0-9-]+)+)")
 
 # The steps that run each tool's own tests, by workflow and job: each is its
 # job's third command, right after the pin's check, so the tools' rules run
-# before anything else in those jobs (section 10, reading 40).
+# before anything else in those jobs (section 10, reading 40). In ci.yml each
+# is kept for the job's test report (section 12).
 TESTS = "python3 -B -m unittest discover -s tools/tests -t tools -p {} -v"
 GUARDS = {
-    (CI, "rust"): TESTS.format("test_toolchain.py"),
-    (CI, "no-network"): TESTS.format("test_no_network.py"),
-    (CI, "vectors"): "python3 -B -m unittest discover -s tools/ref/tests -t tools -v",
+    (CI, "rust"): REPORTED + TESTS.format("test_toolchain.py"),
+    (CI, "no-network"): REPORTED + TESTS.format("test_no_network.py"),
+    (CI, "vectors"): REPORTED + "python3 -B -m unittest discover -s tools/ref/tests -t tools -v",
     (MUTANTS, "hand-mutants"): TESTS.format("test_hand_mutants.py"),
 }
 
