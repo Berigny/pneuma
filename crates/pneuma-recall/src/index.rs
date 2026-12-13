@@ -1,0 +1,258 @@
+//! The exact index (contract, section 2): each record's term ids under the
+//! scope its record names, rebuilt from the log one item at a time, kept
+//! in memory, and written as bytes that the sealed snapshot of F9.1a will
+//! carry.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use pneuma_match::{Form, TEXT_VIEW_VERSION};
+use pneuma_profile::{Content, Data, FactLog, Kind, LogItem, RecordId, Seq};
+use pneuma_vault::Key;
+
+use crate::error::RecallError;
+use crate::terms::{record_terms, TermId, NORMALISER};
+
+/// The first line of the index's bytes.
+pub const INDEX_FORMAT: &str = "pneuma-exact-index/0";
+
+/// The kinds the index holds: the graded records, each with a blob
+/// (contract, section 2.1).
+pub const INDEXED: [Kind; 4] = [Kind::Turn, Kind::Note, Kind::Decision, Kind::Supersession];
+
+/// The read scope a record belongs to and a caller searches by default:
+/// its client and its project scope key (design 7, step 1). It is the
+/// first part of every index key, so a lookup never reaches another
+/// scope's rows.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Scope {
+    /// The client, as the profile names it.
+    pub client: String,
+    /// The project's scope key, 32 lowercase hex digits.
+    pub scope: String,
+}
+
+/// Where the index reads a record's redacted text: its parts, each a text
+/// or a JSON payload, in order. None when the record has no text to read.
+pub trait TextSource {
+    /// The record's parts.
+    fn parts(&self, record: &RecordId) -> Result<Option<Vec<(Form, String)>>, RecallError>;
+}
+
+/// A text source in memory, for tests and scripted vaults.
+#[derive(Clone, Debug, Default)]
+pub struct MemTexts(BTreeMap<RecordId, Vec<(Form, String)>>);
+
+impl MemTexts {
+    /// An empty source.
+    pub fn new() -> MemTexts {
+        MemTexts::default()
+    }
+
+    /// Give `record` these parts.
+    pub fn insert(&mut self, record: RecordId, parts: Vec<(Form, String)>) {
+        self.0.insert(record, parts);
+    }
+}
+
+impl TextSource for MemTexts {
+    fn parts(&self, record: &RecordId) -> Result<Option<Vec<(Form, String)>>, RecallError> {
+        Ok(self.0.get(record).cloned())
+    }
+}
+
+/// What the index keeps of a record it holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Doc {
+    /// Its seq.
+    pub seq: Seq,
+    /// Its kind.
+    pub kind: Kind,
+    /// Its capture path, for a turn.
+    pub path: Option<String>,
+    /// Its read scope.
+    pub scope: Scope,
+}
+
+/// The exact index: every held record, and for each scope and term id the
+/// records holding that term. Kept in memory and rebuilt from the log.
+#[derive(Clone)]
+pub struct ExactIndex {
+    key: Key,
+    seq: Seq,
+    docs: BTreeMap<RecordId, Doc>,
+    postings: BTreeMap<Scope, BTreeMap<TermId, BTreeSet<RecordId>>>,
+}
+
+impl PartialEq for ExactIndex {
+    fn eq(&self, other: &ExactIndex) -> bool {
+        self.bytes() == other.bytes()
+    }
+}
+
+impl Eq for ExactIndex {}
+
+impl std::fmt::Debug for ExactIndex {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExactIndex")
+            .field("seq", &self.seq)
+            .field("docs", &self.docs.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl ExactIndex {
+    /// An empty index under the vault's term key, before seq 1.
+    pub fn new(key: &Key) -> ExactIndex {
+        ExactIndex {
+            key: key.clone(),
+            seq: Seq(0),
+            docs: BTreeMap::new(),
+            postings: BTreeMap::new(),
+        }
+    }
+
+    /// The index of a log's items up to seq `at`, applied one at a time.
+    pub fn rebuild(
+        log: &dyn FactLog,
+        at: Seq,
+        texts: &dyn TextSource,
+        key: &Key,
+    ) -> Result<ExactIndex, RecallError> {
+        let mut ix = ExactIndex::new(key);
+        for item in log.upto(at) {
+            ix.apply(item, texts)?;
+        }
+        Ok(ix)
+    }
+
+    /// Apply the next log item (section 2.2): a record of an indexed kind
+    /// with a blob is held under its scope with its distinct terms, and an
+    /// erasure takes its record's rows out. `seq-order` for an item at or
+    /// before the last one applied, and nothing changes.
+    pub fn apply(&mut self, item: &LogItem, texts: &dyn TextSource) -> Result<(), RecallError> {
+        if item.seq <= self.seq {
+            return Err(RecallError::SeqOrder);
+        }
+        let r = &item.record;
+        if r.kind == Kind::Erasure {
+            if let Some(id) = RecordId::parse(&r.subject.key) {
+                self.drop_record(&id);
+            }
+        } else if let (true, Content::Blob { .. }, Some(client), Some(scope)) = (
+            INDEXED.contains(&r.kind),
+            &r.content,
+            text_of(&r.data, "client"),
+            text_of(&r.data, "scope"),
+        ) {
+            let scope = Scope {
+                client: client.to_string(),
+                scope: scope.to_string(),
+            };
+            let parts = texts.parts(&item.id)?.unwrap_or_default();
+            let borrowed: Vec<(Form, &str)> = parts.iter().map(|(f, t)| (*f, t.as_str())).collect();
+            let terms: BTreeSet<String> = record_terms(&borrowed).into_iter().collect();
+            if !terms.is_empty() {
+                let rows = self.postings.entry(scope.clone()).or_default();
+                for term in terms {
+                    rows.entry(TermId::of(&self.key, &term))
+                        .or_default()
+                        .insert(item.id.clone());
+                }
+            }
+            self.docs.insert(
+                item.id.clone(),
+                Doc {
+                    seq: item.seq,
+                    kind: r.kind,
+                    path: text_of(&r.data, "path").map(str::to_string),
+                    scope,
+                },
+            );
+        }
+        self.seq = item.seq;
+        Ok(())
+    }
+
+    /// Take a record and its rows out.
+    fn drop_record(&mut self, id: &RecordId) {
+        let Some(doc) = self.docs.remove(id) else {
+            return;
+        };
+        if let Some(rows) = self.postings.get_mut(&doc.scope) {
+            rows.retain(|_, ids| {
+                ids.remove(id);
+                !ids.is_empty()
+            });
+            if rows.is_empty() {
+                self.postings.remove(&doc.scope);
+            }
+        }
+    }
+
+    /// The last seq applied, 0 before the first.
+    pub fn seq(&self) -> Seq {
+        self.seq
+    }
+
+    /// A held record.
+    pub fn doc(&self, id: &RecordId) -> Option<&Doc> {
+        self.docs.get(id)
+    }
+
+    /// A term's id under this index's key.
+    pub fn term_id(&self, term: &str) -> TermId {
+        TermId::of(&self.key, term)
+    }
+
+    /// The records of `scope` holding the term, or none when the scope
+    /// holds no such term. Nothing is created by a lookup.
+    pub fn lookup(&self, scope: &Scope, term: &TermId) -> Option<&BTreeSet<RecordId>> {
+        self.postings.get(scope)?.get(term)
+    }
+
+    /// The index as bytes (section 2.3): the format line, the normaliser
+    /// and text view versions, the Unicode version of std's lowercasing
+    /// (`char::UNICODE_VERSION`), the last seq, each held record in id order,
+    /// and each scope's term ids in order with the records holding each.
+    /// ASCII, every line ending in LF; no word appears, only term ids.
+    pub fn bytes(&self) -> Vec<u8> {
+        let (major, minor, update) = char::UNICODE_VERSION;
+        let mut out = format!(
+            "{INDEX_FORMAT}\nnormaliser {NORMALISER}\ntext-view {TEXT_VIEW_VERSION}\n\
+             lowercase {major}.{minor}.{update}\nseq {}\n",
+            self.seq.0
+        );
+        for (id, d) in &self.docs {
+            out.push_str(&format!(
+                "doc {} {} {} {} {} {}\n",
+                id.as_str(),
+                d.seq.0,
+                d.kind.name(),
+                d.path.as_deref().unwrap_or("-"),
+                d.scope.client,
+                d.scope.scope
+            ));
+        }
+        for (scope, rows) in &self.postings {
+            for (term, ids) in rows {
+                out.push_str(&format!(
+                    "term {} {} {}",
+                    scope.client,
+                    scope.scope,
+                    term.to_hex()
+                ));
+                for id in ids {
+                    out.push(' ');
+                    out.push_str(id.as_str());
+                }
+                out.push('\n');
+            }
+        }
+        out.into_bytes()
+    }
+}
+
+/// A text member of profile data.
+fn text_of<'a>(data: &'a Data, field: &str) -> Option<&'a str> {
+    data.get(field).and_then(Data::as_text)
+}

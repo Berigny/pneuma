@@ -1,0 +1,86 @@
+{
+  "about": "docs/contracts/recall.md section 7",
+  "contract": "recall",
+  "version": "1",
+  "cases": [
+    {
+      "name": "U1-hits",
+      "input": {
+        "caller": {
+          "client": "claude-code",
+          "scope": "fcec1af98b54a6067d64de15f93a8566",
+          "session": "7b7507c419c586a5dc06ada9c36aa1d9"
+        },
+        "now": "2026-12-14T10:00:00Z",
+        "hits": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+          "sha256:559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        ]
+      },
+      "expect": {
+        "id": "sha256:d21d4fda840dbcc0e8b4de9a69660135b766ec10a517f9d58d878ae25bc98735",
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-14T10:00:00.000Z\",\"content\":{\"hash\":\"sha256:338a4a61f483d7b28045e05e28934d1305f0aa0bfa7779a89e6c867692643b94\",\"inline\":{\"call\":\"recall\",\"client\":\"claude-code\",\"hits\":[\"sha256:559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd\",\"sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c\"],\"inferred\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:d21d4fda840dbcc0e8b4de9a69660135b766ec10a517f9d58d878ae25bc98735\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:b44b1b45e7b86006d1bf14f35e963f7ffb630e6c7db6467b066663b8635d7462\",\"ref\":\"pneuma/use@1\"},\"subject\":{\"key\":\"7b7507c419c586a5dc06ada9c36aa1d9\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}"
+      }
+    },
+    {
+      "name": "U2-abstained",
+      "input": {
+        "caller": {
+          "client": "claude-code",
+          "scope": "fcec1af98b54a6067d64de15f93a8566",
+          "session": "7b7507c419c586a5dc06ada9c36aa1d9"
+        },
+        "now": "2026-12-14T10:00:00Z",
+        "hits": []
+      },
+      "expect": {
+        "id": "sha256:ad0dbc55c98026952f22f9a126c1bdce9945191254593e87693e8d14e27dc305",
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-14T10:00:00.000Z\",\"content\":{\"hash\":\"sha256:1de5c109772b2860eca41b292ed348778a66b51c52dd1abd5b95e2c17060dd88\",\"inline\":{\"call\":\"recall\",\"client\":\"claude-code\",\"hits\":[],\"inferred\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:ad0dbc55c98026952f22f9a126c1bdce9945191254593e87693e8d14e27dc305\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:b44b1b45e7b86006d1bf14f35e963f7ffb630e6c7db6467b066663b8635d7462\",\"ref\":\"pneuma/use@1\"},\"subject\":{\"key\":\"7b7507c419c586a5dc06ada9c36aa1d9\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}"
+      }
+    },
+    {
+      "name": "U3-at-truncated",
+      "input": {
+        "caller": {
+          "client": "claude-code",
+          "scope": "fcec1af98b54a6067d64de15f93a8566",
+          "session": "7b7507c419c586a5dc06ada9c36aa1d9"
+        },
+        "now": "2026-12-14T10:00:00.123456789Z",
+        "hits": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      },
+      "expect": {
+        "id": "sha256:a95f7df6f809008adbf5a43ffecdb1f7e61c022590e3bb1ebf82ebe69ef00b3d",
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-14T10:00:00.123Z\",\"content\":{\"hash\":\"sha256:f43ce7ccc23a0056ef8ef3d3a24f23591b68b43451774cae83deba1881f454ae\",\"inline\":{\"call\":\"recall\",\"client\":\"claude-code\",\"hits\":[\"sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c\"],\"inferred\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:a95f7df6f809008adbf5a43ffecdb1f7e61c022590e3bb1ebf82ebe69ef00b3d\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:b44b1b45e7b86006d1bf14f35e963f7ffb630e6c7db6467b066663b8635d7462\",\"ref\":\"pneuma/use@1\"},\"subject\":{\"key\":\"7b7507c419c586a5dc06ada9c36aa1d9\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}"
+      }
+    },
+    {
+      "name": "U4-bad-client",
+      "input": {
+        "caller": {
+          "client": "vim",
+          "scope": "fcec1af98b54a6067d64de15f93a8566",
+          "session": "7b7507c419c586a5dc06ada9c36aa1d9"
+        },
+        "now": "2026-12-14T10:00:00Z",
+        "hits": []
+      },
+      "error": "bad-caller"
+    },
+    {
+      "name": "U4-bad-session",
+      "input": {
+        "caller": {
+          "client": "claude-code",
+          "scope": "fcec1af98b54a6067d64de15f93a8566",
+          "session": "not-a-session"
+        },
+        "now": "2026-12-14T10:00:00Z",
+        "hits": []
+      },
+      "error": "bad-caller"
+    }
+  ]
+}

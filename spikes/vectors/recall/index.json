@@ -1,0 +1,620 @@
+{
+  "about": "docs/contracts/recall.md section 2",
+  "contract": "recall",
+  "version": "1",
+  "cases": [
+    {
+      "name": "I1-one-turn",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "Alpha beta alpha"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 1",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 a2029d2f833313eeb941a6ad76cd6d65 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 d42978d788cd50d80c3f00cf59ec1354 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        ]
+      }
+    },
+    {
+      "name": "I2-scopes-apart",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "shared word"
+              ]
+            ]
+          },
+          {
+            "seq": "2",
+            "id": "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+            "kind": "turn",
+            "data": {
+              "client": "codex-cli",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "shared other"
+              ]
+            ]
+          },
+          {
+            "seq": "3",
+            "id": "sha256:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "shared"
+              ]
+            ]
+          }
+        ],
+        "lookups": [
+          {
+            "client": "claude-code",
+            "scope": "fcec1af98b54a6067d64de15f93a8566",
+            "text": "shared other"
+          },
+          {
+            "client": "codex-cli",
+            "scope": "fcec1af98b54a6067d64de15f93a8566",
+            "text": "shared other"
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 3",
+          "doc sha256:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6 3 turn hook-stop claude-code 0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop codex-cli fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term claude-code 0f1e2d3c4b5a69788796a5b4c3d2e1f0 dae49bd3e2e0452e0f05772a4f234712 sha256:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 4795bc8d46a580953d52b15a942e3737 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 dae49bd3e2e0452e0f05772a4f234712 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term codex-cli fcec1af98b54a6067d64de15f93a8566 dae49bd3e2e0452e0f05772a4f234712 sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+          "term codex-cli fcec1af98b54a6067d64de15f93a8566 e76d0c0ecba8252734ea305309af992f sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+        ],
+        "lookups": [
+          {
+            "terms": [
+              {
+                "term": "shared",
+                "records": [
+                  "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+                ]
+              },
+              {
+                "term": "other",
+                "records": null
+              }
+            ]
+          },
+          {
+            "terms": [
+              {
+                "term": "shared",
+                "records": [
+                  "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+                ]
+              },
+              {
+                "term": "other",
+                "records": [
+                  "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "I3-kinds",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "turn words"
+              ]
+            ]
+          },
+          {
+            "seq": "2",
+            "id": "sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9",
+            "kind": "note",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "note words"
+              ]
+            ]
+          },
+          {
+            "seq": "3",
+            "id": "sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4",
+            "kind": "decision",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "decision words"
+              ]
+            ]
+          },
+          {
+            "seq": "4",
+            "id": "sha256:043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89",
+            "kind": "supersession",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "supersession words"
+              ]
+            ]
+          },
+          {
+            "seq": "5",
+            "id": "sha256:0bfe935e70c321c7ca3afc75ce0d0ca2f98b5422e008bb31c00c6d7f1f1c0ad6",
+            "kind": "use",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566"
+            },
+            "blob": false
+          },
+          {
+            "seq": "6",
+            "id": "sha256:2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": false,
+            "parts": [
+              [
+                "text",
+                "inline turn"
+              ]
+            ]
+          },
+          {
+            "seq": "7",
+            "id": "sha256:a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa",
+            "kind": "turn",
+            "data": {
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "no client"
+              ]
+            ]
+          },
+          {
+            "seq": "8",
+            "id": "sha256:148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940",
+            "kind": "prompt",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "prompt words"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 8",
+          "doc sha256:043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89 4 supersession - claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4 3 decision - claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9 2 note - claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 161e3fffbf20fbd022a9014f7f1bae84 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 9e7b967b1dee13a05f3fe49ee1d11886 sha256:043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 a270343e78154d594577fbd5a99e37ad sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 b98eab812d9ba606bc5d4b8272135d64 sha256:043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89 sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4 sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 d189fff61c41bf3871b8156a38442326 sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4"
+        ]
+      }
+    },
+    {
+      "name": "I4-erasure",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "only here and shared"
+              ]
+            ]
+          },
+          {
+            "seq": "2",
+            "id": "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "shared"
+              ]
+            ]
+          },
+          {
+            "seq": "3",
+            "id": "sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea",
+            "kind": "erasure",
+            "data": {},
+            "blob": false,
+            "erases": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+          },
+          {
+            "seq": "4",
+            "id": "sha256:252f10c83610ebca1a059c0bae8255eba2f95be4d1d7bcfa89d7248a82d9f111",
+            "kind": "erasure",
+            "data": {},
+            "blob": false,
+            "erases": "sha256:8b11afc1918a1d97c40601824cfa50104e316ca6246f87b3f7131095c55feafe"
+          }
+        ],
+        "lookups": [
+          {
+            "client": "claude-code",
+            "scope": "fcec1af98b54a6067d64de15f93a8566",
+            "text": "only shared"
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 4",
+          "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 dae49bd3e2e0452e0f05772a4f234712 sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+        ],
+        "lookups": [
+          {
+            "terms": [
+              {
+                "term": "only",
+                "records": null
+              },
+              {
+                "term": "shared",
+                "records": [
+                  "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "I5-no-text",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "--- ..."
+              ]
+            ]
+          },
+          {
+            "seq": "2",
+            "id": "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 2",
+          "doc sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d 2 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566"
+        ]
+      }
+    },
+    {
+      "name": "I6-unknown-term-lookup",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "known words here"
+              ]
+            ]
+          }
+        ],
+        "lookups": [
+          {
+            "client": "claude-code",
+            "scope": "fcec1af98b54a6067d64de15f93a8566",
+            "text": "unknown"
+          },
+          {
+            "client": "claude-code",
+            "scope": "fcec1af98b54a6067d64de15f93a8566",
+            "text": "known unknown KNOWN"
+          },
+          {
+            "client": "codex-cli",
+            "scope": "fcec1af98b54a6067d64de15f93a8566",
+            "text": "known"
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 1",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn hook-stop claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 a11e8c8036c9a1aa0cf4656479f70ea6 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 b98eab812d9ba606bc5d4b8272135d64 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 dc15393fdd08e79111f505ceef0a2dbb sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        ],
+        "lookups": [
+          {
+            "terms": [
+              {
+                "term": "unknown",
+                "records": null
+              }
+            ]
+          },
+          {
+            "terms": [
+              {
+                "term": "known",
+                "records": [
+                  "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+                ]
+              },
+              {
+                "term": "unknown",
+                "records": null
+              }
+            ]
+          },
+          {
+            "terms": [
+              {
+                "term": "known",
+                "records": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "I7-paste-path",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "1",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "paste"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "pasted words"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "lines": [
+          "pneuma-exact-index/0",
+          "normaliser pneuma-terms/1",
+          "text-view pneuma-text-view/0",
+          "lowercase 18.0.0",
+          "seq 1",
+          "doc sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb 1 turn paste claude-code fcec1af98b54a6067d64de15f93a8566",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 b98eab812d9ba606bc5d4b8272135d64 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+          "term claude-code fcec1af98b54a6067d64de15f93a8566 fe56ae41d43b5b9adecf4121a7557fc3 sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+        ]
+      }
+    },
+    {
+      "name": "I8-seq-order",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "items": [
+          {
+            "seq": "2",
+            "id": "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "x"
+              ]
+            ]
+          },
+          {
+            "seq": "2",
+            "id": "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+            "kind": "turn",
+            "data": {
+              "client": "claude-code",
+              "scope": "fcec1af98b54a6067d64de15f93a8566",
+              "path": "hook-stop"
+            },
+            "blob": true,
+            "parts": [
+              [
+                "text",
+                "y"
+              ]
+            ]
+          }
+        ]
+      },
+      "error": "seq-order"
+    }
+  ]
+}

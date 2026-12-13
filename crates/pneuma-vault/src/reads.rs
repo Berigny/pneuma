@@ -22,6 +22,7 @@ use crate::durable::{read_if_any, write_file};
 use crate::error::VaultError;
 use crate::hits::{Hits, OpenCheck};
 use crate::idem::{IdemMap, IDEM_FILE};
+use crate::key::Key;
 use crate::keyfile::KeyFile;
 use crate::ledger::Ledger;
 use crate::vault::{blob_folder, Vault};
@@ -172,6 +173,13 @@ impl<L: Ledger> Vault<L> {
     /// What the open-time check found.
     pub fn open_check(&self) -> &OpenCheck {
         &self.hits.check
+    }
+
+    /// The key file's term key, under which recall keys its term ids
+    /// (contract section 10; foundation 3.3, `pneuma-recall`, "Term ids").
+    /// Only recall's index reads it; it is never written anywhere else.
+    pub fn term_key(&self) -> &Key {
+        &self.keys.term
     }
 
     /// The receipts of the batch that wrote the record the first held key
