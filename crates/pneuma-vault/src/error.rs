@@ -82,11 +82,23 @@ pub enum VaultError {
     /// CER refused, with its code: `S_STALE_HEADS` among them.
     #[error("store: {0}")]
     Store(&'static str),
+    /// A capture whose blob records are held already, by their
+    /// idempotency keys, for some and not for others.
+    #[error("partly-held")]
+    PartlyHeld,
+    /// A record id the log holds no object of, or, for a blob, no blob
+    /// record of.
+    #[error("unknown-record")]
+    UnknownRecord,
+    /// An export's code that is not a canonical decimal below 2^1024, with
+    /// an empty name, or of a record the log does not hold.
+    #[error("bad-code")]
+    BadCode,
 }
 
 impl VaultError {
     /// One error of each code, in the contract's order ("Conformance").
-    pub const ALL: [VaultError; 23] = [
+    pub const ALL: [VaultError; 26] = [
         VaultError::ShortKey,
         VaultError::LongKey,
         VaultError::BadFormat,
@@ -110,6 +122,9 @@ impl VaultError {
         VaultError::Record,
         VaultError::ForeignFile,
         VaultError::Store("S_IO"),
+        VaultError::PartlyHeld,
+        VaultError::UnknownRecord,
+        VaultError::BadCode,
     ];
 
     /// The stable code.
@@ -138,6 +153,9 @@ impl VaultError {
             VaultError::Record => "record",
             VaultError::ForeignFile => "foreign-file",
             VaultError::Store(_) => "store",
+            VaultError::PartlyHeld => "partly-held",
+            VaultError::UnknownRecord => "unknown-record",
+            VaultError::BadCode => "bad-code",
         }
     }
 }

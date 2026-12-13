@@ -1,6 +1,6 @@
 # Vault: contract
 
-This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design section 6 ("Writing", "Erasure"); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies and the delete guard), 3.3 (`pneuma-vault`: the blob, the key file, recovery's public key and the seams), 4.3 (the pinned crates), 5.8 (the crate's tests) and 7.1 (F4.1); [profile.md](profile.md) section 9, for the idempotency key the blob carries and the keyed witness hash it leaves to this step; [scan.md](scan.md) section 12, for the delete guard. RFC 8439 section 2.8.2 and draft-irtf-cfrg-xchacha-03 appendix A.3.1 for the AEAD vectors. Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, and Ayva `packages/evidence/dss_evidence/activity_peo.py:31` for the minimum key length, as foundation 3.3 cites them; no Ayva code is used. No CER code is used in part 1.
 
@@ -22,6 +22,9 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `crates/pneuma-vault/tests/writes.rs` | The init, open, rule-set, batch, duplicate, stale-heads, sweep, fault-point, retry and durability tests of sections 7.4 and 8.7. |
 | `crates/pneuma-vault/tests/clock.rs` | The batch-time tests of section 8.7. |
 | `crates/pneuma-vault/tests/common/writes.rs` | Synthetic records, rule sets and seams for the write tests. |
+| `crates/pneuma-vault/src/idem.rs`, `hits.rs`, `reads.rs` | Part 2's second half: the idempotency map and its snapshot file, the open-time check, and the reads (the fact log, blob states, hit checks and export). |
+| `crates/pneuma-vault/tests/reads.rs` | The idempotency, crash, map-file, fact-log, blob-state, hit-verification and export tests of sections 9.5, 10.3, 11.3 and 12.2. |
+| `crates/pneuma-vault/tests/common/reads.rs` | `Edited`, a log whose reads give edited lines and objects, as edited rows of `log.db` would; deliveries built from chosen idempotency keys; tombstones; and the helpers that edit a copy of `log.db`. |
 
 Every generation is a JSON string. Keys, nonces, ids and files are lowercase hex; texts are `utf8_hex` carriers.
 
@@ -231,14 +234,15 @@ The caller builds each blob's plaintext with `Vault::plain` (a fresh salt, and t
 
 1. Seals every record (`pneuma_profile::seal`; `record` when the profile refuses one).
 2. Checks the blobs: every blob record of the batch has exactly one blob, which opens as its record's under its data key and whose plaintext's hash is its `content.hash`, and every blob is a blob record's; `blob-mismatch` otherwise.
-3. Opens the batch past the last batch's `received_at` (section 8.3).
-4. Writes each blob in its record's folder (the folder made and `blobs/` synced if it is new; the file to a temporary name, synced, renamed, the folder synced), with the retry rule of section 8.6.
-5. Writes the key file again at its generation with the batch's data keys (`blob-differs` when a blob id already holds another key), unless it holds them all.
-6. Commits the records, in batch order, as one CER `commit`: all or nothing.
-7. Syncs `store/log.db-wal` (section 8.4).
-8. Returns CER's receipts, one per record, in batch order.
+3. Looks up each blob's idempotency keys in the map (section 9.2): when every blob record of the batch has a held key, returns `Written::Already` with the original receipts and writes nothing; when only some have, refuses with `partly-held`.
+4. Opens the batch past the last batch's `received_at` (section 8.3).
+5. Writes each blob in its record's folder (the folder made and `blobs/` synced if it is new; the file to a temporary name, synced, renamed, the folder synced), with the retry rule of section 8.6.
+6. Writes the key file again at its generation with the batch's data keys (`blob-differs` when a blob id already holds another key), unless it holds them all.
+7. Commits the records, in batch order, as one CER `commit`: all or nothing. The map takes the batch's rows from the plaintexts it checked, and the vault reads the new lines (sections 9.1, 10.1 and 11.1).
+8. Syncs `store/log.db-wal` (section 8.4).
+9. Returns `Written::New` with CER's receipts, one per record, in batch order.
 
-A batch with no record writes nothing and reads no clock.
+A batch with no record writes nothing, reads no clock and returns `Written::New` with no receipt.
 
 ### 8.2 Events
 
@@ -260,7 +264,7 @@ At every start-up, `init`'s included, `sweep` reads `blobs/`: a record folder wh
 
 `FaultPoint::batch(step)` is called after each `BatchStep`, in order: `BlobWritten` (after each blob), `KeysWritten`, `Committed` and `Synced`; an error stops the batch there, as a crash would. Rule-set and event batches have no blob, so they reach only the last two. A stop before `Committed` leaves orphan blobs and data keys, which the next start-up sweeps; a stop after it leaves a committed batch.
 
-A retry that finds a blob already written for its record succeeds only if the bytes are identical, and writes nothing for it; another blob in the record's folder, or other bytes under its name, give `blob-differs` (foundation 3.3, "Retries"; Ayva `packages/evidence/dss_evidence/activity_ledger.py:55-70`). So the same batch run again after any stop succeeds: before `Committed` it writes what is missing, after it CER gives every record's receipt as a duplicate.
+A retry that finds a blob already written for its record succeeds only if the bytes are identical, and writes nothing for it; another blob in the record's folder, or other bytes under its name, give `blob-differs` (foundation 3.3, "Retries"; Ayva `packages/evidence/dss_evidence/activity_ledger.py:55-70`). So the same batch run again after any stop succeeds: before `Committed` it writes what is missing; after it the map holds the batch's keys, and the batch gets `Written::Already` with its receipts, writing and syncing nothing (section 9.2).
 
 ### 8.7 Tests
 
@@ -273,7 +277,7 @@ A retry that finds a blob already written for its record succeeds only if the by
 | `writes::a_deterministic_event_run_again_is_a_duplicate_and_success` | The same events again: success, `duplicate: true`, the original seqs and times, the head unchanged; a capture's witness run again beside a new event is a duplicate and the new one is written. |
 | `writes::stale_heads_give_s_stale_heads_never_a_fork` | A setting replacing one already replaced, and a first setting of a scope that has one: `store: S_STALE_HEADS`, nothing written; the change of the current head is written; two witnesses of one record are not compared. |
 | `writes::a_blob_belongs_to_its_record_in_its_batch` | A blob record with no blob, a blob with no record, two records' blobs exchanged, a blob over another plaintext, a blob given twice: `blob-mismatch`; a record the profile refuses: `record`; empty batches write nothing. |
-| `writes::a_fault_at_each_step_of_a_batch_leaves_a_vault_that_opens_and_verifies` | A stop at each `BatchStep`, then a reopen: `verify_log`, and on `SqliteLog` `verify_store`, report nothing; before `Committed` no blob or data key is left, after it each blob opens; the same batch again succeeds, as duplicates with only the log synced once committed. |
+| `writes::a_fault_at_each_step_of_a_batch_leaves_a_vault_that_opens_and_verifies` | A stop at each `BatchStep`, then a reopen: `verify_log`, and on `SqliteLog` `verify_store`, report nothing; before `Committed` no blob or data key is left, after it each blob opens; the same batch again succeeds, once committed as `Written::Already` with its original receipts and nothing synced. |
 | `writes::a_crash_at_each_step_leaves_a_sqlite_vault_that_opens_from_its_folder` | The same, with the writer dropped and the vault opened from its folder. |
 | `writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys` | Orphans from a stop after `KeysWritten` and a temporary file beside a live blob are removed, with the orphans' data keys; folders that are not a record's are left; the syncs are counted. |
 | `writes::retries_succeed_only_on_identical_bytes` | After a stop, the same batch writes only what is missing; a blob sealed again for its record, a blob file altered on disk, and a blob id under another data key: `blob-differs`; a key that does not open its blob: `blob-mismatch`; identical bytes: success. |
@@ -286,6 +290,122 @@ A retry that finds a blob already written for its record succeeds only if the by
 | `clock::a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing` | 100 readings at or behind the last batch's millisecond: `clock-behind` after at least 100 pauses, with no entry, blob or time written; the batch tried again writes at the next reading. |
 | `clock::a_reopened_vault_opens_past_the_last_batch_in_its_log` | A `SqliteLog` vault opened from its folder reads the last batch's time from its log and waits past it. |
 | `clock::a_batch_waits_at_most_100_readings_1_ms_apart` | `CLOCK_READS` and `CLOCK_PAUSE` are the numbers above. |
+
+## 9. The idempotency map
+
+Part 2's second half begins here, written for step F4.2b: the idempotency map (this section), the fact log and blob states (section 10), hit verification (section 11) and export (section 12). Its sources are foundation 3.3 (`pneuma-vault`: "Idempotency", "Reads", "Hit verification", "Export"), 5.8 ("Idempotency", "Hit verification") and 7.1 (F4.2b); [profile.md](profile.md) section 9, for the idempotency keys; and CER at the pinned commit, used unchanged: `LogRead` (CER `crates/evidence-store/src/api.rs`), `prove::inclusion` (`prove.rs:157`), `export` and `verify_export_dir` (`export.rs:101`), and the line and entry forms of `crates/evidence-log`.
+
+### 9.1 What it holds
+
+The map holds, for each live blob record, the idempotency keys its blob's plaintext carries, each naming that record, and the record's keyed witness hash (section 3.1). A key two records carry names the first. It is held in memory and kept up to date through the log's head: after each `commit` it takes the batch's rows from the plaintexts the batch checked, and after each start-up it holds every live record's rows (section 9.3). `Vault::witness_of(record)` gives a record's witness hash, for erasure's matching copies (part 3).
+
+### 9.2 Lookup and `Written`
+
+`Vault::lookup(keys)` finds the first of the keys the map holds and returns the receipts of the batch that wrote its record, or None. The capturer calls it before it seals a blob, and a prompt's key decides whether the prompt is new (foundation 3.3, "Idempotency"). `write_capture` looks up each blob's keys itself (section 8.1, step 3), so a delivery that reaches it anyway writes nothing twice. A batch is `Written::Already` when every blob record in it has a held key; it carries the receipts of the batch that wrote the record the last blob's key names. A batch with some blob records held and some not is refused with `partly-held`, writing nothing: the capturer builds a batch from what `lookup` found new (reading 22). Otherwise the batch is written and is `Written::New`.
+
+A batch's receipts are read back from the log: every entry, attestations and CER's own included, whose `received_at` is its record's, which no other batch shares (section 8.3), each as a CER `Receipt` with `duplicate: true` (reading 23). `Written::receipts` and `Written::into_receipts` give them either way.
+
+### 9.3 The file and its rebuild
+
+`Vault::seal_map()` writes the map to `idem` in the vault folder, through the durable seam (a temporary name, synced, renamed, the folder synced): the snapshot format `pneuma-snapshot/0`, which the index snapshots of F9.1a share (reading 20):
+
+| Bytes | What they hold |
+|---|---|
+| 17 | `pneuma-snapshot/0` |
+| 1 | 0 |
+| n | the role, `idem` |
+| 1 | 0 |
+| 8 | the last seq the map has read, big-endian |
+| 24 | a fresh nonce |
+| rest | the body sealed with XChaCha20-Poly1305 under the key file's snapshot key, with the bytes before the nonce as AAD |
+
+The body is a four-byte big-endian count of key rows, each a 32-byte idempotency key and the 32 bytes of the record id's digest; then a four-byte count of witness rows, each a record's 32 digest bytes and its 32-byte witness hash; then nothing. The vault never seals the map by itself: its caller seals it beside the index snapshot, at the end of an idle pass and after an erasure (reading 21).
+
+At each start-up the vault opens `idem` if it is there. A file that is not this format, holds another role, does not open under the current snapshot key, has a body of another layout, or names a seq past the log's head, is ignored, and the map is rebuilt from the first entry. Then every line after the file's seq is read (section 10.1), and each blob record among them whose blob is live (section 10.2) gives its rows from its plaintext. An erased or missing blob gives none. The file is never removed or rewritten by the start-up.
+
+### 9.4 The crash cases
+
+A crash between a blob's sync and `commit` leaves an orphan blob and no row, since rows are taken only after `commit`; the next start-up sweeps the orphan (section 8.5), and the same delivery writes one record. A crash after `commit` leaves a record whose blob is live; the next start-up reads it past the file's seq, or from the first entry when the file is lost, and the same delivery returns the original receipts.
+
+### 9.5 Tests
+
+`tests/reads.rs`, each on `MemLog` and `SqliteLog`:
+
+| Test | What it checks |
+|---|---|
+| `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing` | The same capture again, and the same delivery sealed again with fresh salts: `Written::Already` with the original receipts as duplicates, no blob file, the head unchanged, nothing synced; a prompt delivered twice the same; `lookup` of held, unheld and no keys; two stops of one turn with different bytes: two records; a held prompt with a new turn, in either order: `partly-held`, nothing written; `witness_of` a live record and an unwritten one. |
+| `reads::a_crash_between_the_blob_s_sync_and_commit_leaves_one_record` | A stop after `KeysWritten`, then a reopen: no row, no orphan; the same delivery: one record and its two blobs; then `Written::Already`. |
+| `reads::a_crash_after_commit_with_the_map_s_file_lost_returns_the_original_receipts` | `seal_map` syncs the file and the folder; a stop after `Committed`, the file removed, a reopen: the delivery, also sealed again, returns the original receipts and writes nothing. A file from before the batch is read and the rest rebuilt past its seq: a key whose blob is lost since is still held from the file, and not from a rebuild without it. |
+| `reads::a_map_file_that_does_not_open_at_a_seq_the_log_holds_is_rebuilt` | A file with a key row no blob holds is read at the seq of the record or the head; one at a seq past the head, with a trailing byte, cut short, of another role, or under another key is ignored and the map rebuilt. |
+
+## 10. The fact log and blobs
+
+### 10.1 The fact log
+
+`Vault::facts()` is a `pneuma_profile::MemFactLog`, which is a `FactLog`, held in memory: every pneuma record the log holds, by seq, with its entry's `received_at`. The vault reads every line at start-up and the new lines after each batch it writes, in chunks of 1024 (reading 24). A line gives a record when its entry parses, its object row is there, CER's object check accepts the stored bytes with the entry's ref as their id, and the profile check accepts the object. So CER's own objects (the genesis's and checkpoints') are not in it, and an object whose stored bytes are edited is left out (reading 25). Tombstones (`pneuma/erasure@1`) are read on the way, for blob states.
+
+### 10.2 Blob states
+
+`Vault::open_blob(record)` gives a blob record's `BlobState` and, when it is `Live`, its redacted bytes, cleared when dropped. `unknown-record` when the fact log holds no blob record of that id. In order:
+
+1. `Erased` when a tombstone in the log names the record as its subject, whether its blob is there or not.
+2. `Missing` when the record's folder is not there, holds no file named as a blob id, or its blob id has no data key in the key file.
+3. `Altered` when the folder holds more than one blob file, or its one blob file does not open as its record's under its data key, or its plaintext does not hash to the record's `content.hash`.
+4. Otherwise `Live`.
+
+A file in the folder whose name is not a blob id is not a blob file and is ignored (reading 26).
+
+### 10.3 Tests
+
+`tests/reads.rs`, each on `MemLog` and `SqliteLog`:
+
+| Test | What it checks |
+|---|---|
+| `reads::the_fact_log_holds_every_pneuma_record_with_its_seq_and_time` | The six rule sets at init; after a capture and an event, every pneuma record the log's lines hold, with its seq and `received_at`, and none of CER's own; `by_id`; the same after a reopen. |
+| `reads::a_blob_is_live_erased_missing_or_altered` | A live blob's bytes; `unknown-record` for an unheld record and a record with no blob; `Altered` for a changed byte, another record's blob under this one's name, another plaintext sealed as this record's under its blob id and data key, and a second blob file; a file that is not a blob file ignored; `Missing` for a blob id with no data key, no blob file and no folder; a file in place of the folder: `io`; `Erased` once a tombstone names the record, with its blob still there, and after a reopen. `verify_hit` gives the same states. |
+
+## 11. Hit verification
+
+### 11.1 The open-time check
+
+At start-up the vault takes the log's newest checkpoint and calls `prove::inclusion(log, 1, size)` once, which reads every leaf up to the checkpoint's size, checks that they give the root of its checkpoint row and its signed object, and checks the signature. Any refusal leaves every entry that checkpoint covers unverified; with no checkpoint there is nothing to cover. The entries after it, the unsigned tail, are checked along the chain as the lines are read: each entry's `prev` must be the hash of the entry before it, or the log id for the first entry of the log, and the last entry's hash must be the head's entry hash. A line whose entry does not parse breaks the chain there. At the first link that fails both of its entries and every later one are unverified (reading 27). The entries each batch adds after start-up are checked the same way as they are read. The vault keeps each entry's verdict and each object entry's seq by ref (reading 28). `Vault::open_check()` reports the checkpoint's size, whether its root held, the seq at which the chain broke, if it did, and the length of the tail.
+
+### 11.2 One hit
+
+`Vault::verify_hit(record)` gives `HitCheck`, in order:
+
+1. `unknown-record` when no object entry the vault could parse names the record.
+2. `Unverified` when its entry is not verified.
+3. `ObjectAltered` when its object's stored bytes, read again, do not pass CER's object check with that id, or the profile check.
+4. For a blob record, `Blob(state)` when its blob is not `Live` (section 10.2).
+5. Otherwise `Verified`.
+
+No proof is run per hit: one object read, and for a blob record one blob read, one decryption and one hash of the plaintext.
+
+### 11.3 Tests
+
+`tests/reads.rs`. The tests on both logs read the vault's log through `Edited` (`tests/common/reads.rs`), whose lines, objects and leaf hashes give the text of the log with chosen edits made, as rows of `log.db` edited in place would; the two `SqliteLog` tests edit the bytes of a copy of `log.db` itself.
+
+| Test | What it checks |
+|---|---|
+| `reads::an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_check` | After two captures, a checkpoint and a third capture, every hit is verified. An edited object: that record's hit is `ObjectAltered`, before and after a reopen, every other hit verified, and the record is not in the fact log. An entry the checkpoint covers edited: the root fails, every record it covers is `Unverified`, the tail verified. A tail entry edited: from it on, `Unverified`. The checkpoint's entry, first of the tail, with its `prev` edited: the entry before it stays verified. The last entry edited: it alone. An entry that does not parse: its record `unknown-record`, from the entry before it on `Unverified`. Unedited, a batch after the reopen is checked along the chain. |
+| `reads::with_no_checkpoint_entries_are_checked_along_the_chain_from_the_first` | No checkpoint: every entry is the tail; the first entry's `prev` edited: every hit `Unverified`; a turn's entry edited: from it on. |
+| `reads::an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit` | On `SqliteLog`, a hex digit of a turn's content hash changed in a closed copy of `log.db`: the copy opens, its root holds, that turn's hit is `ObjectAltered` and every other hit verified. |
+| `reads::an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check` | On `SqliteLog`, a digit of a covered entry's `received_at` changed in a closed copy of `log.db`: the root fails, every record the checkpoint covers is `Unverified`, and the tail is verified. |
+
+## 12. Export
+
+### 12.1 The export
+
+`Vault::export(out, codes)` checks the codes first: every record must be in the fact log, every name non-empty, and every code a coordinate/0 decimal string, `0` or digits with no leading zero, below 2^1024; `bad-code` otherwise, before anything is written. The vault derives no code, so its caller passes each record's codes by name (reading 29). Then CER's `export` writes `out`, which must not exist (`store: S_EXISTS`), with CER's default segment size, and the vault writes `pneuma.json` beside CER's files through the durable seam: canonical JSON, `{"codes", "profile", "rules", "size"}`, where `profile` is `pneuma/0`, `size` the export's size as a decimal string, `codes` one `{"codes": {name: code}, "record"}` per record in record-id order, and `rules` one `{"hash", "record", "seq", "set"}` per rule-set record at or before `size`, in seq order, `seq` a decimal string. `verify_export_dir` reads CER's files and ignores `pneuma.json`, and the blobs are not exported, so their checks stay the vault's. `ExportInfo` returns CER's manifest and the two counts. An export cut short, and one written again, are part 3's (reading 30).
+
+### 12.2 Tests
+
+`tests/reads.rs`, on `MemLog` and `SqliteLog`:
+
+| Test | What it checks |
+|---|---|
+| `reads::an_export_is_cer_s_with_codes_and_rule_sets_beside_it` | `verify_export_dir` finds nothing; the manifest's size is the head; `pneuma.json` holds the profile, size, the codes as given, `0` and 2^1024 - 1 among them, and the six rule-set records, as canonical JSON, synced last; the empty string, `00`, `01`, `1a`, `-1`, 2^1024 and a longer code, an empty name and an unheld record: `bad-code`, with nothing written; an existing folder: `store: S_EXISTS`. |
 
 ## Cases
 
@@ -348,14 +468,21 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Retries succeed only on identical bytes | `writes::retries_succeed_only_on_identical_bytes` and the retries after every fault point | Confirmed for blobs; exports and anchor files are part 3's |
 | Under a clock that repeats, steps back or moves less than a millisecond, no two batches share a `received_at` | Section 8.7's `clock` tests | Confirmed |
 | The orphan sweep removes a blob left by a crash before `commit` | `writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys` and the fault-point tests | Confirmed |
+| A second delivery of a turn, and of its prompt, returns the original receipts, creates no blob file and leaves the head unchanged; two stops with different bytes give two records (F4.2b) | `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing`, on both logs | Confirmed |
+| A crash between the blob's sync and `commit`, then the same delivery, gives one record and no orphan | `reads::a_crash_between_the_blob_s_sync_and_commit_leaves_one_record`, on both logs | Confirmed |
+| A crash after `commit` with the map's file lost, then the same delivery, returns the original receipts | `reads::a_crash_after_commit_with_the_map_s_file_lost_returns_the_original_receipts`, on both logs | Confirmed |
+| After erasure, a delivery keyed by a client event id returns the original receipt marked erased | Not checked: erasure is part 3's (F5.1b) | Open |
+| An object row edited in a copy of `log.db` fails that record's hits and leaves every other hit verified | `reads::an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit` on `SqliteLog`, and the same through `Edited` on both logs | Confirmed |
+| An edited entry fails the open-time root check for the records its checkpoint covers; with no checkpoint, entries are checked along the chain from the first | `reads::an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check`, `reads::an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_check` and `reads::with_no_checkpoint_entries_are_checked_along_the_chain_from_the_first` | Confirmed |
 
 ## Conformance
 
 - **Files and envelope.** Each file under `spikes/vectors/vault/` follows the envelope in [README.md](README.md). `aead.json`: `input` is `{aead, key, nonce, aad, plaintext}` to `{ciphertext, tag}`, or `{aead, key, nonce, aad, sealed}` to an error. `blob.json`: `{seed, witness_key, record, witness, idem_keys, redacted}` to `{salt, witness_hash, plaintext, content_hash, blob_id, data_key, nonce, file}`; `{file, blob_id, record, data_key}` or `{witness_key, witness}` to an error. `keys.json`: `{seed, recovery, data}` or, for V23, `{file, generation, kek, seed, drop}`, to `{generation, kek, witness_key, id_key, term_key, snapshot_key, recovery, data, body, file}`; `{file, generation, kek}` to an error.
-- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`.
+- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`, `partly-held`, `unknown-record`, `bad-code`.
   The generator passes the same list from `tools/ref/vault.py`, checks this line against it, and the crate's test checks it against `VaultError::ALL`. `io` carries the system's kind of error; no message carries a key, a path's contents or a blob's bytes.
   `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file` and `store` are part 2's, and no vector carries them; `store` carries CER's code (`store: S_STALE_HEADS`), never CER's detail, which may name a path (reading 19).
-- **Decimal members.** None beyond the envelope's: `generation` is a decimal string.
+  `partly-held`, `unknown-record` and `bad-code` are part 2's second half, and no vector carries them either.
+- **Decimal members.** None beyond the envelope's: `generation` is a decimal string. An export's `pneuma.json` holds `size`, each rule-set record's `seq` and every code as decimal strings (section 12.1).
 - **Byte for byte.** Every sealed file, body, plaintext, key, id, nonce and hash is compared as bytes; the content hash as its text.
 - **Carried as text or hex.** Witness and redacted bytes and the published plaintext are `utf8_hex` carriers; everything else that is bytes is plain lowercase hex. The keys are synthetic, drawn from seeds that are SHA-256 of fixed labels.
 
@@ -401,13 +528,26 @@ Part 2, on 2026-12-13, with the same configuration:
 
 The first run of part 2, of the same 322 mutants, missed three, each a test gap and none excluded: the match guards that take a missing folder for an empty store (`only_names`), a folder that exists for one made (`make_dirs`), and a missing blob folder for one to make (`write_blob`), each replaced with `true`. No test made the system refuse those calls another way. `writes::a_store_that_is_not_a_folder_is_refused` and `writes::a_folder_the_system_refuses_is_an_io_error` now do, and the second run, after them, gave the row above.
 
+Part 2's second half, on 2026-12-14, with the same configuration and one exclusion:
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-vault` | 470 | 1 | 368 | 102 | 0 | 0 |
+
+The first run of the second half, of 478 mutants, missed four and timed out on four, and none was left unexplained; the second run, after the changes below, gave the row above, with nothing missed:
+
+- `IdemMap::holds` returning `false` is equivalent, and `.cargo/mutants.toml` excludes it: it only spares the vault opening again, after a commit, the blob of a record whose rows the map has just taken, and that blob gives the same rows.
+- The match guards in `read_blob` that take a missing folder for `Missing` and a plaintext's hash for its record's, each replaced with `true`: test gaps. `reads::a_blob_is_live_erased_missing_or_altered` now puts a file where a folder should be (`io`) and seals another plaintext as the record's under its own blob id and data key (`Altered`).
+- `>` to `>=` in `batch_of`'s walk back, and the four timeouts, steps of the walks in `follow` and `batch_of` that could stall (`+` to `-` or `*`, `-=` to `/=`, `+=` to `*=`): both walks now run over ranges, which have no step to change, and a seq the log does not hold gives no receipt.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.
 - `python3 -B -m unittest discover -s tools/ref/tests -t tools` runs `test_xchacha.py` (RFC 8439 section 2.8.2, the draft's sections 2.2.1 and A.3.1) and `test_vault.py` (the layouts and their refusals).
 - `cargo test --locked -p pneuma-vault` reproduces every vector from its seed and checks every refusal, and runs the custody, store, durability and property tests; the `macos` job runs them on Apple's path.
 - `cargo test --locked -p pneuma-vault --test writes --test clock` runs part 2's tests on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only.
-- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons.
+- `cargo test --locked -p pneuma-vault --test reads` runs part 2's second half on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only; the hit tests edit the log's text through `Edited`, and two edit a closed copy of a `SqliteLog`'s `log.db`.
+- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons; the reads remove nothing.
 - `cargo mutants -p pneuma-vault` checks for unexplained mutants.
 
 ## Readings
@@ -432,6 +572,18 @@ The first run of part 2, of the same 322 mutants, missed three, each a test gap 
 17. **What the sweep removes.** Foundation 3.3 deletes "a blob no record names". Reading: the folder of a record the log does not hold, with its files, and in a held record's folder only the temporary files a cut write leaves; then the removed blobs' data keys are dropped from the key file at its own generation. This is not an erasure: nothing an orphan sealed ever reached the log, so no tombstone is written and the key file's generation does not change.
 18. **The key file per batch.** A capture's data key must be in the key file before its record is committed, or a crash between would leave a record whose blob nothing opens. Reading: the key file is written again at its generation, under the same KEK with fresh nonces, after the batch's blobs and before its `commit`, and only when it lacks one of the batch's data keys; the generation changes only in a change of section 6.
 19. **CER's refusals.** CER's errors carry a detail that may name a path. Reading: every CER error is `store`, carrying CER's code (`S_STALE_HEADS`, `S_NOT_A_STORE`, `S_IO`), so no message carries a path, a key or a blob's bytes.
+
+20. **The map's file.** Foundation 3.3 seals the map "beside the index snapshot under the snapshot key" and rebuilds it "past its header's seq", and names no layout. Reading: the map is a snapshot of its own, `idem` in the vault folder, in a format the index snapshots of F9.1a can share: `pneuma-snapshot/0`, a role, the seq, a nonce, and the body sealed under the snapshot key with the header as AAD (section 9.3). The role is in the AAD, so one snapshot's file cannot be passed off as another's. F9.1a may fix the format another way; the map's file is derived and is rebuilt from the blobs when it does not open.
+21. **When the map is sealed.** No index snapshot exists before F9.1a, and foundation 3.3 says the map is sealed beside it. Reading: the vault seals the map only when its caller calls `Vault::seal_map`, at the end of an idle pass and after an erasure; between, the rows of later batches are only in memory, and a start-up reads them from the blobs past the file's seq. A file that does not open, or names a seq past the head (a log restored from an older copy), is ignored and the map is rebuilt from the first entry; it is never removed by a read.
+22. **A batch some of whose blobs are held.** Foundation 3.3 returns a hit's receipts and writes nothing, and decides "the prompt if new" by the prompt's key, but `write_capture` is given a whole batch. Reading: `Vault::lookup` is how the capturer decides, before it seals a blob; in `write_capture`, a batch whose every blob record has a held key is `Written::Already`, with the receipts of the batch of the record the last blob's key names (a capture's turn), and a batch with some held and some not is `partly-held`, writing nothing, so `Written` is never half new.
+23. **The original receipts.** Foundation 3.3 reads a hit's receipts "back from the log". Reading: the receipts of every entry with the record's `received_at`, which section 8.3 makes the batch's alone, rebuilt from each stored entry (its kind, ref, seq, hash and time) with `duplicate: true`, as CER marks a receipt that wrote nothing. A retry of a committed capture is now `Written::Already`, read back from the map and log, and syncs nothing, where part 2's first half had CER give duplicates and synced the log.
+24. **The fact log.** Foundation 3.3 exposes `facts()` as a `FactLog`. Reading: a `pneuma_profile::MemFactLog` the vault holds in memory, read whole at start-up and on after each batch it writes, and `facts()` returns a reference to it; the vault's own reads are what keep it current, so there is no error to return.
+25. **Records that fail their checks.** A line whose entry does not parse, whose object row is missing, or whose stored bytes do not pass CER's object check with its ref or the profile check, cannot give a record. Reading: it is left out of the fact log and the start-up goes on; its hit check reports it (`unknown-record`, `Unverified` or `ObjectAltered`), so damage to one record does not stop the vault from opening.
+26. **Blob states.** Foundation 3.3 names the four states and says only that `Erased` means a tombstone exists. Reading: a tombstone naming the record as its subject is `Erased` whatever the folder holds; no folder, no blob file, or a blob id with no data key is `Missing`, since the key file is the other half of the blob; more than one blob file, or one that does not open as its record's or hash to its `content.hash`, is `Altered`. Names in the folder that are not blob ids are not blob files: the sweep removes them at the next start-up.
+27. **Where the chain breaks.** Foundation 3.3 checks the entries after the checkpoint "along the entries' hash chain from it". Reading: a link joins two entries, and a failed link cannot say which of them changed, so both are unverified, and every entry after them, since the chain no longer ties them to the checkpoint. The first entry of the tail links to the last covered entry as stored, or to the log id; the last entry links to the head's entry hash, which CER keeps apart from the entries. Any refusal of `prove::inclusion` (a root that differs, a signature that fails, a checkpoint object missing, a read that fails) leaves every covered entry unverified, and the tail is checked as before.
+28. **What the check keeps.** Foundation 3.3 keeps "every entry's leaf hash in memory". Reading, a departure: once `prove::inclusion` has passed or failed, a leaf hash is never read again, and a hit needs only its entry's verdict and the ref the entry names. So the vault keeps one verdict per entry and each object entry's seq by its ref, and per hit checks the object's stored bytes against that ref (section 11.2). The owner may restore the leaf hashes if a later step reads them, at 32 bytes an entry.
+29. **The codes an export carries.** Foundation 3.3 exports "each record's codes by name as decimal strings and the rule-set records", and the vault derives no code and depends on no crate that does. Reading: the caller passes each record's codes by name; the vault checks each is a coordinate/0 decimal string below 2^1024 for a record it holds (`bad-code`), and writes them with the rule-set records the export holds as `pneuma.json` beside CER's files (section 12.1). Rule-set records are listed by id, seq, set and hash, since CER's segments hold their objects whole.
+30. **What export leaves to part 3.** Foundation 3.3's retries succeed on an export "already written" with identical bytes, and step F5.3 owns the export with codes and rule sets, checked offline by `pneuma-verify`. Reading: part 2 gives the export its form (section 12.1); an export to a folder that exists is CER's `S_EXISTS`, and a cut export is left for its caller to remove. Retries with identical bytes, the offline check and the anchor file are F5.3's ([E08-T04](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)). Part 2 writes no checkpoint either: the tests write one through the log, and the vault reads it at its next start-up.
 
 ## Done when
 

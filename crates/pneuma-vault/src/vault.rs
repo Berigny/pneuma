@@ -1,7 +1,9 @@
-//! The vault's writes (contract sections 7 and 8): init and open over a CER
+//! The vault's writes (contract sections 7 to 9): init and open over a CER
 //! log, rule-set records, write batches with their blobs and data keys,
-//! the durable sync after each commit, and the start-up sweep.
+//! the idempotency lookup before each capture, the durable sync after each
+//! commit, and the start-up sweep.
 
+use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -10,7 +12,8 @@ use evidence_core::json;
 use evidence_log::SubjectKey;
 use evidence_store::{Clock, Item, LogRead, Receipt, Signer};
 use pneuma_profile::{
-    seal, Content, Data, Kind, PrevForm, Record, RecordId, Seq, Timestamp, PROFILE, SYSTEM,
+    seal, Content, Data, Kind, MemFactLog, PrevForm, Record, RecordId, Seq, Timestamp, PROFILE,
+    SYSTEM,
 };
 
 use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
@@ -19,6 +22,8 @@ use crate::durable::{read_if_any, write_file, Durable};
 use crate::entropy::Entropy;
 use crate::error::VaultError;
 use crate::gate::Gate;
+use crate::hits::Hits;
+use crate::idem::IdemMap;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 use crate::store::KeyStore;
@@ -57,6 +62,34 @@ pub struct CaptureBatch {
     pub records: Vec<Record>,
 }
 
+/// What a write batch did (contract section 9.2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Written {
+    /// The batch was written: CER's receipts, one per record, in batch
+    /// order.
+    New(Vec<Receipt>),
+    /// Every blob record of the batch is held already, by an idempotency
+    /// key: the receipts of the batch that wrote the last of them, read
+    /// back from the log, each with `duplicate: true`. Nothing was written.
+    Already(Vec<Receipt>),
+}
+
+impl Written {
+    /// The receipts, either way.
+    pub fn receipts(&self) -> &[Receipt] {
+        match self {
+            Written::New(r) | Written::Already(r) => r,
+        }
+    }
+
+    /// The receipts, either way, owned.
+    pub fn into_receipts(self) -> Vec<Receipt> {
+        match self {
+            Written::New(r) | Written::Already(r) => r,
+        }
+    }
+}
+
 /// The folder that holds a record's blob: `blobs/` and the 64 hex digits of
 /// its id.
 pub fn blob_folder(dir: &Path, record: &RecordId) -> PathBuf {
@@ -65,14 +98,22 @@ pub fn blob_folder(dir: &Path, record: &RecordId) -> PathBuf {
 }
 
 /// The one ingester: the vault folder, its CER log, its keys and its
-/// seams.
+/// seams, and what it reads from the log, kept in memory as each batch
+/// lands: the idempotency map, the open-time check's verdicts, the fact
+/// log and the records erased.
 pub struct Vault<L: Ledger> {
-    dir: PathBuf,
-    log: L,
+    pub(crate) dir: PathBuf,
+    pub(crate) log: L,
     gate: Gate,
-    keys: KeyFile,
-    seams: Seams,
+    pub(crate) keys: KeyFile,
+    pub(crate) seams: Seams,
     last: Timestamp,
+    pub(crate) map: IdemMap,
+    pub(crate) hits: Hits,
+    pub(crate) facts: MemFactLog,
+    pub(crate) erased: BTreeSet<RecordId>,
+    /// The next seq to read into memory.
+    pub(crate) next: u64,
 }
 
 impl<L: Ledger> Vault<L> {
@@ -154,8 +195,14 @@ impl<L: Ledger> Vault<L> {
             keys,
             seams,
             last,
+            map: IdemMap::default(),
+            hits: Hits::default(),
+            facts: MemFactLog::new(),
+            erased: BTreeSet::new(),
+            next: 1,
         };
         vault.sweep()?;
+        vault.load()?;
         vault.write_rules(rules)?;
         Ok(vault)
     }
@@ -202,11 +249,14 @@ impl<L: Ledger> Vault<L> {
         seal_blob(self.seams.entropy.as_mut(), plain, record)
     }
 
-    /// Write a capture as one batch (contract section 8.1): its blobs, its
-    /// data keys, then one `commit` of its records, then `sync_durable` on
-    /// the log's write-ahead log, and only then its receipts, one per
-    /// record in batch order.
-    pub fn write_capture(&mut self, batch: &CaptureBatch) -> Result<Vec<Receipt>, VaultError> {
+    /// Write a capture as one batch (contract sections 8.1 and 9.2): its
+    /// blobs' idempotency keys looked up first, and when every blob record
+    /// is held, the original receipts with nothing written; otherwise its
+    /// blobs, its data keys, then one `commit` of its records, then
+    /// `sync_durable` on the log's write-ahead log, and only then its
+    /// receipts, one per record in batch order. `partly-held` when some
+    /// blob records are held and others not.
+    pub fn write_capture(&mut self, batch: &CaptureBatch) -> Result<Written, VaultError> {
         self.write(&batch.blobs, &batch.records)
     }
 
@@ -216,7 +266,7 @@ impl<L: Ledger> Vault<L> {
     /// event already held gives its receipt with `duplicate: true`, which
     /// is success. A blob record is refused: it comes with its blob.
     pub fn append_events(&mut self, events: &[Record]) -> Result<Vec<Receipt>, VaultError> {
-        self.write(&[], events)
+        self.write(&[], events).map(Written::into_receipts)
     }
 
     /// One write batch.
@@ -224,14 +274,17 @@ impl<L: Ledger> Vault<L> {
         &mut self,
         blobs: &[(RecordId, SealedBlob)],
         records: &[Record],
-    ) -> Result<Vec<Receipt>, VaultError> {
+    ) -> Result<Written, VaultError> {
         let sealed = records
             .iter()
             .map(Sealed::of)
             .collect::<Result<Vec<Sealed>, VaultError>>()?;
-        check_blobs(blobs, records, &sealed)?;
+        let plains = check_blobs(blobs, records, &sealed)?;
         if sealed.is_empty() {
-            return Ok(Vec::new());
+            return Ok(Written::New(Vec::new()));
+        }
+        if let Some(receipts) = self.held(&plains)? {
+            return Ok(Written::Already(receipts));
         }
         self.gate.open_past(Some(self.last))?;
         for (record, blob) in blobs {
@@ -253,13 +306,33 @@ impl<L: Ledger> Vault<L> {
         if let Some(new) = receipts.iter().find(|r| !r.duplicate) {
             self.last = parse_time(&new.received_at)?;
         }
+        for (record, plain) in &plains {
+            self.map.add(record, plain);
+        }
+        self.follow()?;
         self.seams.faults.batch(BatchStep::Committed)?;
         if let Some(wal) = self.log.wal() {
             let f = File::open(&wal)?;
             self.seams.durable.sync(&f, &wal)?;
         }
         self.seams.faults.batch(BatchStep::Synced)?;
-        Ok(receipts)
+        Ok(Written::New(receipts))
+    }
+
+    /// The receipts of the batch that wrote the batch's blob records, when
+    /// each has an idempotency key the map holds: those of the record the
+    /// last one's key names. None when none is held; `partly-held` when
+    /// some are and some are not.
+    fn held(&self, plains: &[(RecordId, BlobPlain)]) -> Result<Option<Vec<Receipt>>, VaultError> {
+        let found: Vec<&RecordId> = plains
+            .iter()
+            .filter_map(|(_, plain)| plain.idem.iter().find_map(|key| self.map.get(key)))
+            .collect();
+        match found.last() {
+            None => Ok(None),
+            Some(record) if found.len() == plains.len() => self.batch_of(record).map(Some),
+            Some(_) => Err(VaultError::PartlyHeld),
+        }
     }
 
     /// Put each blob's data key in the key file, written again only when
@@ -452,13 +525,14 @@ fn parse_time(text: &str) -> Result<Timestamp, VaultError> {
 
 /// Every blob record of the batch has exactly one blob, which opens as its
 /// record's and whose plaintext is its content; every blob belongs to one
-/// of them. `blob-mismatch` otherwise.
+/// of them. `blob-mismatch` otherwise. Returns each blob record's id and
+/// plaintext, in batch order.
 fn check_blobs(
     blobs: &[(RecordId, SealedBlob)],
     records: &[Record],
     sealed: &[Sealed],
-) -> Result<(), VaultError> {
-    let mut matched = 0;
+) -> Result<Vec<(RecordId, BlobPlain)>, VaultError> {
+    let mut plains = Vec::new();
     for (record, Sealed { id, .. }) in records.iter().zip(sealed) {
         let Content::Blob { hash } = &record.content else {
             continue;
@@ -472,12 +546,12 @@ fn check_blobs(
         if plain.content_hash()? != *hash {
             return Err(VaultError::BlobMismatch);
         }
-        matched += 1;
+        plains.push((id.clone(), plain));
     }
-    if matched != blobs.len() {
+    if plains.len() != blobs.len() {
         return Err(VaultError::BlobMismatch);
     }
-    Ok(())
+    Ok(plains)
 }
 
 /// Write a blob in its record's folder, the folder first if need be. A

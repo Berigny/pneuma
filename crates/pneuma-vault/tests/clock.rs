@@ -60,7 +60,7 @@ fn distinct_on<L: Ledger>() {
     let mut batches = vec![text(t(0, 1_000_000))];
     for n in 1..=3 {
         let batch = capture(&mut v, n);
-        let receipts = v.write_capture(&batch).unwrap();
+        let receipts = v.write_capture(&batch).unwrap().into_receipts();
         assert!(receipts
             .iter()
             .all(|r| r.received_at == receipts[0].received_at));
@@ -118,7 +118,7 @@ fn refused_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<L>(clock.clone());
     let batch = capture(&mut v, 1);
-    v.write_capture(&batch).unwrap();
+    v.write_capture(&batch).unwrap().into_receipts();
     let at = head(v.log());
     let last = v.last_received();
     let next = capture(&mut v, 2);
@@ -131,7 +131,7 @@ fn refused_on<L: Ledger>() {
     assert_eq!(v.last_received(), last);
     assert_eq!(blob_files(&rig.dir()).len(), 2);
     // Tried again, it writes at the clock's next millisecond.
-    let receipts = v.write_capture(&next).unwrap();
+    let receipts = v.write_capture(&next).unwrap().into_receipts();
     assert_eq!(receipts[0].received_at, text(t(5, 1_000_000)));
     assert_eq!(clock.remaining(), 0);
 }
@@ -157,7 +157,7 @@ fn a_reopened_vault_opens_past_the_last_batch_in_its_log() {
     let rig = Rig::new();
     let mut v = rig.init::<SqliteLog>(clock.clone());
     let batch = capture(&mut v, 1);
-    v.write_capture(&batch).unwrap();
+    v.write_capture(&batch).unwrap().into_receipts();
     drop(v);
     let mut v = pneuma_vault::Vault::<SqliteLog>::open(
         &rig.dir(),
