@@ -8,7 +8,7 @@ A free desktop app, like Obsidian in spirit, that keeps a signed, checkable reco
 
 - **Copy, never retype.** Replies are copied from bytes on the machine, so the model writes once.
 - **Write at once, graded.** Every capture enters the signed log at once, graded by its evidence (section 5).
-- **Adaptation is inferred.** The project setting and the person's later acts count as adaptation (formerly care). No output waits for approval; only opening a new category waits for the person (section 8).
+- **Adaptation is inferred.** The project setting and the person's later acts count as adaptation (formerly care). No output waits for approval, not even a new category: a clearly distinct one opens on probation and stays only if use earns it, and the person may decide any category at any time (section 8).
 - **Place in a category.** Categories are fixed sets of ten primes; a record's code is a product of primes anyone can re-derive.
 - **MCP for models.** Recall's exact half explains every hit and abstains when nothing fits; its similarity half adds labelled neighbours.
 - **Reasons on record.** Decisions with exceptions, such as which place is in force or whether a piece of evidence counts, run as versioned rules inside the app; each outcome says why and what would overturn it (section 9).
@@ -26,7 +26,7 @@ Internal terms appear only here. Everything else uses the plain alias, and a CI 
 
 | Internal term | Plain alias | Meaning |
 |---|---|---|
-| Cube, ten-prime set | Category | A centre plus eight nodes; open once usable (modes from install, others by the person's decision) |
+| Cube, ten-prime set | Category | A centre plus eight nodes; open once usable (modes from install, others by the person's decision or on probation) |
 | Kernel, K0; face cube, M1-M6 | Core; Mode | Category 0, the write and recall steps; a single-medium category |
 | M1 verbal, M2 visual, M3 auditory, M4 spatial, M5 olfactory, M6 behavioral | Text, Images, Sound, Motion, Measurements, Actions | The six modes, in order |
 | Edge cube E1-E12, "edges"; corner cube C1-C8 | Pair; Trio | Two adjacent modes blended, a route once open; three modes blended |
@@ -337,7 +337,7 @@ A confirmed link adds one link item to each record, once per pair. A shared mode
 
 **Reproducible.** On the same log seq, rule version, similarity model version and period, the idle pass writes the same events, and a re-run writes nothing new (section 9). A pass keeps the seq and period it started at until it finishes, across runs; records written meanwhile wait for the next pass. Once similarity proposes links (phase 2), the run report lists the pairs and model version, and a re-run reads them from the log.
 
-**Budgets and safety.** The idle pass never opens a category; it may only raise a candidate for the person (section 8). It never counts a model-written record's citation toward the cited record, or a tainted record as evidence, and never deletes content. Each run has a time budget and a write cap and writes whole batches. These and the batch size are settings measured in phase 0, never rule inputs: they decide where a run stops, never what an event says. A run that stops early resumes at the next idle time. If no run has finished in a day, the scheduled run writes between captures instead of pausing (proposed), so steady capture cannot starve it. The viewer shows the last run report: the seq and period it ran as of, its counts, what it left undone and why it stopped.
+**Budgets and safety.** The idle pass never opens a category; it may only raise a candidate (section 8). It never counts a model-written record's citation toward the cited record, or a tainted record as evidence, and never deletes content. Each run has a time budget and a write cap and writes whole batches. These and the batch size are settings measured in phase 0, never rule inputs: they decide where a run stops, never what an event says. A run that stops early resumes at the next idle time. If no run has finished in a day, the scheduled run writes between captures instead of pausing (proposed), so steady capture cannot starve it. The viewer shows the last run report: the seq and period it ran as of, its counts, what it left undone and why it stopped.
 
 **Where this comes from.** As in CER's note `docs/enrichment.md`, use counts only from recorded uses, never routine reads, and background passes run at a stated log position, within budgets, with a run report. Unlike it, recall writes a use fact, a verified use can raise a recall tier, similarity and joint use may propose links, and the person's copying or attaching, never an approval, lets a model's supersession stand. DSS instead tagged every retrieved record, used or not, and up to 12 neighbours with the turn's words (`orchestrator.py`). Section 11 says how the rules limit the feedback loop.
 
@@ -464,7 +464,7 @@ A returned record that the session's captured, untainted reply then quotes or ci
 
 ## 8. How a new category earns primes
 
-Pairs, trios and kinds open under one rule: recurrence makes a candidate eligible, distinctness warrants primes, and the person decides. This is the one decision that waits for the person, because it decides meanings, not outputs. Budgets keep it rare. A [proposal](proposed-growth.md) would let a candidate that is clearly mutually exclusive open without the person, on probation, and keep it only if its use beats the categories already open; until the owner accepts it, this section holds. Category claims come in phase 2 and kinds in phase 3; from then the rule engine checks eligibility, makes the distinctness suggestion and holds each decision's overturn condition (section 9).
+Pairs, trios and kinds open under one rule: recurrence makes a candidate eligible, distinctness warrants primes, and either the person decides or use does. A candidate that is clearly mutually exclusive opens without the person, on probation, and stays only if its use beats the categories already open; every other outcome is the person's to pick. Nothing waits for the person, and the person's act outranks every rule here. Budgets keep openings rare. [Proposed growth](proposed-growth.md), accepted on 2026-12-13, gives the reasons and sources. Category claims come in phase 2 and kinds in phase 3; from then the rule engine checks eligibility, makes the distinctness suggestion and holds each decision's overturn condition (section 9).
 
 Every category carries a **definition** (at most 280 characters), a **scope note** (in and out) and **aliases** (other words for it). All are sealed and shreddable.
 
@@ -524,15 +524,53 @@ Each decision is logged as an evidence/0 record on the changed category, with wh
 
 Reopening is a new decision, and positions are never renumbered or reused. A category later found to overlap is retired, its records pointing to the survivor, or made an alias of it.
 
+### Opening on probation
+
+A candidate opens on probation when all of these hold:
+
+1. It passes step 1's eligibility, unchanged.
+2. Its records pass step 2's test as mutually exclusive under stricter automatic bands, in whole counts: at most 1/9 of the smaller count shared with every sibling (9 × shared ≤ the smaller); covering at most 3/5 of its parent (5 × |C| ≤ 3 × |parent|); and holding at least twice step 1's record count.
+3. No standing overturn condition names an earlier candidate over the same records.
+4. The period's budget for automatic openings is not spent.
+
+Same as, refinement and partial overlap still need the person, and so do pairs and trios with Motion or Measurements, which defaults never reach. A model drafts the definition, scope note and aliases. They are sealed and shreddable like every definition, but they are a label, not evidence, and the person may edit them at any time.
+
+A probationary category takes its position or slot at once, as a default rule, "this category stands", with the overturn conditions below. Its records keep their place in the parent as well; retiring it moves them back by an event, and its slot stays dormant, never reused. Probation lasts 7 periods. With too little to judge at the end it is extended once, then retired.
+
+### Leaving probation by use
+
+A category exists to bring the right records nearer, so that they are used more and move toward the full score. Every count comes from logged facts, in whole numbers.
+
+- **Paired use.** In each recall that returns both a probationary record and a record sharing only the parent, plain code counts which one the captured, untainted reply verifiably used, once per citing session. Both answer the same query, so the comparison controls for how hard it was. The category passes when its share beats the parent-only share by 6 to 5 (5 × used_k × returned_p ≥ 6 × used_p × returned_k), over at least 20 such recalls.
+- **Agreement across sessions.** Each session with a paired recall votes once: for the category when its own counts meet 6:5, against it otherwise. A forked, resumed or continued session votes with its parent (section 6). Of n votes, at least 4, with k for it: 3 × k ≥ 2 × n agrees to keep it, 3 × k ≤ n agrees against it, and anything between is too little to judge. None, a third, two-thirds and all are the only thresholds. Each category's votes are its own sessions', never composed from its parent's.
+- **Movement.** The share of its records whose lowest level rose in the window is no lower than the share among the parent's other records.
+- **The person's acts.** Placements into it count for it and moves out of it against it. A claim, rename, merge or retirement by the person ends probation either way.
+- **The semantic assessment.** A pinned evaluation asks whether the definition restates a sibling's, and whether, given the definition, held-out members can be picked from among sibling records. The app runs no model for it: a client's model answers through an MCP tool, in a turn a hook captures, and the answers are counted as a captured report (section 9). It can only retire a category, never open or keep one.
+
+It is kept when paired use, agreement and movement pass and no overturn condition holds. It is retired when paired use or movement fails, the sessions agree against it, or the assessment defeats it. Either outcome is an event naming the counts, the rule version and the model version. A kept category keeps its overturn conditions, and the idle pass raises it again if paired use later falls below parity.
+
+### Saturation
+
+A category is saturated when the records it gains stop adding anything. A gained record adds something when, by the window's end, a captured reply verifiably used it, its lowest level rose, or it began a new branch of the category's record tree. Of g records gained, at or above a floor, with a adding nothing: saturated when 3 × a ≥ 2 × g, clear when 3 × a ≤ g, unchanged in between. A parent with all six kind slots open or dormant is full. Each change of mark is an event naming its counts and rule version; the mark sets no grade, order or score.
+
+- Under a saturated category the idle pass raises the record tree's eligible branches as candidate kinds first. With none, the category is exhausted rather than too broad, and the pass raises nothing there until the mark clears.
+- Under a full parent or at the third level, growth goes to siblings elsewhere, never deeper.
+- A saturated category's record count counts toward nothing: not toward keeping it, its parent's paired use or a budget. A probationary one saturated at its window's end is judged as it stands, never extended.
+- Opening or retiring a category moves no record's level or score, since no level item counts a placement (section 5). Placement alone cannot pass the movement test, and the full score means the same however far the categories grow.
+
+### Candidates from the record tree
+
+Models and the idle pass propose. The idle pass also builds a record tree under each open category: an ultrametric clustering of its eligible records over their term ids, linear in the record count, with no seed and no floats, ties broken by record id, such as Baire-metric clustering. It is derived, rebuilt from the log, and erasure removes a record from it. Each branch that passes step 1 is a candidate defined by its record set, never by its words, and goes through the same steps as a model's proposal.
+
 ### The uncovered count
 
 A record is uncovered when it sits at a category that has kinds but fits none of them. It is also uncovered when its "also" modes have no open pair or trio (the unmet pair count). An "also" mode opposite one of the place's modes never counts as unmet, since no pair or trio can hold both; a kind of either mode is how such records gain a closer category.
 
-The viewer's map, never `map://places`, shows unmet pair counts per closed pair or trio and uncovered counts per parent, with how many step 1 would count. A rising count signals a search for a new category through steps 1-4. The idle pass keeps the counts current and may raise a candidate, never open one (section 5).
+The viewer's map, never `map://places`, shows unmet pair counts per closed pair or trio and uncovered counts per parent, with how many step 1 would count. A rising count signals a search for a new category through steps 1-4. The idle pass keeps the counts current and may raise a candidate, never open one (section 5); only the rule engine opens one, on probation.
 
 ### Category tools
 
-Models propose categories through three tools; opening or retiring one stays the person's act, in the app.
+Models propose categories through three tools. Opening or retiring one is the person's act, in the app, or the rule engine's under probation (above); a model never opens one.
 
 - `open_category {address, name ≤ 40, definition ≤ 280, scope {in, out}, aliases[], evidence[], counter_examples?[], closest?[], claimed_outcome, node_names?}` returns `{proposal_id, state: pending | refused, why, why_not?}`.
   - `closest` lists siblings the model compared; `claimed_outcome` is exclusive, refinement_of X, same_as X or partial_overlap.
@@ -547,7 +585,7 @@ Budgets per vault: 1 proposal a day, 3 pending, 2 renames in 30 days, a 30-day c
 
 The repository's agent instructions state this rule, and CI enforces it.
 
-> A prime stands for a category, never for a word, label, id, hash or record. A new prime needs a distinct candidate and a person's decision. If you are about to map words to primes, stop and ask.
+> A prime stands for a category, never for a word, label, id, hash or record. A new prime needs a distinct candidate, and either a person's decision or a probation it survives by use. If you are about to map words to primes, stop and ask.
 
 ### Lesson from DSS
 
@@ -584,6 +622,9 @@ Rule text is plain TOML, a simple settings-file format, an estimated 150-300 lin
 | Category eligibility (phase 2) | Section 8's step 1 checks and counts | Pending, or refused with every reason; refusal codes are the overturn conditions | 8 |
 | Distinctness suggestion (phase 2) | Overlap bands | One suggestion or none; the person decides | 8 |
 | A reasoned rule (phase 2) | The person's decision; later overlaps and siblings | A notice when its overturn condition holds; nothing else changes | 8 |
+| Opening on probation (phase 2) | Eligibility; the automatic bands; standing overturn conditions; the budget | Opened on probation, or left for the person with every reason | 8 |
+| Leaving probation (phase 2) | Paired use; votes by session; movement; the person's acts; a captured semantic report | Kept, extended once or retired, naming the counts and versions | 8 |
+| Saturation (phase 2) | Records gained and what each added; open and dormant slots | Saturated, clear or full; steers the idle pass only | 8 |
 | Subject assertions (phase 3) | Saved harness proposals; checked evidence; applicability and constraints for the subject and context | Status and derivation for each assertion, with prior results linked on revision | [Subject walk contract](contracts/subject-walk.md) |
 | External ontology traversal (phase 3) | Pinned modules; curated mapping sets and their review; admitted tool reports | A fixed or default rule per traversable mapping, or none with a reason; admitted facts, scoped missing entries and inapplicable classes | [Ontology contract](contracts/ontology.md) |
 
@@ -615,8 +656,8 @@ These have no exceptions or precedence. They produce the facts rules read; rules
 
 - No rule whose facts are all inferred may conclude an evidence item, a confirmed link, a hit, eligibility, a band or an opening. The rule checker rejects such a rule, and a test case checks it.
 - Similarity scores never enter a rule; they only order results. Nor do a model's claimed outcome, counts or overlaps: the app computes its own.
-- No model output overrides a rule's conclusion. No rule opens or retires a category; that stays the person's act.
-- Overturn conditions read only evidence a model cannot write, so injected content cannot trip them; checks on a model's own proposal (section 8's refusal codes) can only refuse that proposal.
+- No model output overrides a rule's conclusion. A rule opens a category only on probation, under section 8's automatic bands, and retires one only when probation fails; every other opening and retirement is the person's act, and the person's act outranks both.
+- Overturn conditions read only evidence a model cannot write, so injected content cannot trip them; checks on a model's own proposal (section 8's refusal codes) can only refuse that proposal. The one exception is section 8's semantic assessment, a captured model report from an untainted turn: it can only retire a category, which moves no level, so the most injected content can do through it is return records to their parent.
 
 ### Lesson from DSS
 
@@ -671,6 +712,8 @@ The slice's rule sets are section 9's first five. Regrading ships too: verified 
 
 (x) Every regrade, place and refusal event names its rule set and version. (y) Shuffling rules and facts changes no conclusion.
 
+**Worth its weight.** Before phase 2, scripted synthetic chats in throwaway projects run each task three ways: with pneuma, with the client's built-in memory and project instructions, and with a plain Markdown memory server. The record states, against a criterion written before the run, whether the right earlier decision was recalled, a superseded one avoided and an erased item kept gone, and what each cost in tokens and steps. If pneuma does not beat the plain server on superseded and erased items, the owner revisits the first slice's scope before phase 2.
+
 ### Sizes
 
 These are estimates in lines of Rust, for the first slice unless marked.
@@ -706,8 +749,8 @@ A claim that pneuma passes its checks names the build, the rule versions, the ve
 
 ### Later phases
 
-- Phase 2: model-proposed pairs and trios, with the rule engine's eligibility, distinctness suggestion and reasoned rules; Codex, Cursor, Gemini CLI; claude.ai, ChatGPT and third-party audit-log imports; Windows and Linux; a Markdown mirror; similarity-proposed links in the idle pass; hints to models on what to try next, only if a test shows models use them.
-- Phase 3 adds kinds, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind. A [follow-on epic](../development/epics/epic-40-shared-vocabularies/README.md) uses versioned profiles, shared vocabulary and checked entity references across kinds. [External ontology modules](../development/epics/epic-41-external-ontologies/README.md) add pinned modules, curated mapping sets and captured tool reports, with replay from pinned bytes and no outside program or network in the app.
+- Phase 2: model-proposed pairs and trios, with the rule engine's eligibility, distinctness suggestion and reasoned rules; openings on probation, the record tree and saturation marks; Codex, Cursor, Gemini CLI; claude.ai, ChatGPT and third-party audit-log imports; Windows and Linux; a Markdown mirror; similarity-proposed links in the idle pass; hints to models on what to try next, only if a test shows models use them.
+- Phase 3 adds kinds, which open and leave probation under the same rule, subject walks with replayable evidence and revision, inline record cards, and links confirmed by a shared kind. A [follow-on epic](../development/epics/epic-40-shared-vocabularies/README.md) uses versioned profiles, shared vocabulary and checked entity references across kinds. [External ontology modules](../development/epics/epic-41-external-ontologies/README.md) add pinned modules, curated mapping sets and captured tool reports, with replay from pinned bytes and no outside program or network in the app.
 - Phase 4: a relay for capture cards in claude.ai and ChatGPT.
 - Phase 5: sync with a merge rule for claims made on different machines; external checkpoint signing; key rotation.
 
@@ -728,7 +771,8 @@ These are the known ways the design can fail or mislead.
 - The secret screen can miss a secret in an unfamiliar format, and recall can then pass it to another client's model; erasure removes it from the vault only.
 - The app sets aside CER store/0's synthetic-or-public-data rule for its own vault, without what CER's real-data gate (milestone `M5`) adds: keys bound to people, trusted time, copies off the machine, privacy operations and legal review; only the anchor file the person keeps detects a rebuilt store.
 - Injected content can steer a model's claims and proposals; taint labels, which pass to any turn that receives a tainted record, and the person's corrections reduce this.
-- The distinctness bands are uncalibrated, and people judge definitions differently; reasoned rules keep judgements reopenable.
+- The distinctness bands are uncalibrated, and people judge definitions differently; reasoned rules keep judgements reopenable. Automatic openings could clutter the map with categories nobody wanted; stricter bands, a budget, probation by use and the person's outranking act bound this.
+- **Verified use may undercount.** It counts exact spans and ids only. If replies mostly paraphrase, the exact half stays sparse and probation's counts thin; item 2's labelling measures this.
 - Screening cannot reliably catch personal data in names or definitions; sealing is the backstop.
 - Sync can fork claims made offline.
 - **A client's reported ids can be wrong or missing.** A session's parent, turn ids and the model's name come from hook input the app cannot check. A missing parent makes a fork count as its own session; a wrong id can hide or invent a gap. Reported facts key and link records but never admit evidence alone (section 9).
@@ -758,7 +802,7 @@ Most decisions are made; nine items remain.
 | Placement | Section 3: labelled by source; the person's claim wins; models claim modes only in the first slice |
 | Recall | Section 7: the exact half decides hits; the similarity half is labelled, the same on one machine, never evidence |
 | Codes; words; kinds | coordinate/0 decimal strings in every layer, every block a multiset family; words never primes; kinds in their parent's own dictionary (section 3) |
-| Category growth | Section 8: models propose, the app checks, the person picks every outcome, never by name |
+| Category growth | Section 8: models and the record tree propose, the app checks; a clearly distinct candidate opens on probation and stays by use and agreement across sessions, the person picks every other outcome and outranks every rule, never by name (2026-12-13) |
 | CER | Unmodified; store/0's synthetic-or-public-data rule lifted for this vault as the app's own departure; the lattice and its rules are the app's own, tested against a pinned CER commit |
 | Subject walks | Phase 3; typed claims and versioned traces over kind nodes, replayed from recorded inputs, with six statuses (section 4) |
 | Constraint and adaptation | Two roles, one name (2026-12-12). In the logic, constraint is what a pass requires and adaptation is what can give way within it. In the grade, they are the checked evidence and the person's later acts. Only a fixed rule's conclusion over checked premises is beyond defeat |
@@ -774,14 +818,14 @@ Most decisions are made; nine items remain.
 ### Still to decide
 
 1. **Counting checks.** Check section 5's counting by replay, synthetic until real chats exist: the share of records at each grade at write, after one period and after 30 days, for first, middle and last turns. May a reply's own verified citations make it durable at write? Three quoting citations and a next prompt do.
-2. **Decay calibration.** On real chats collected under a rule version with the longest candidate setting, replay periods of 1, 4 and 7 days with 2, 3 and 4 fade ticks, and keep the shortest setting under which at least 95% of the records later replies cite were still in recall; that becomes a new rule version.
+2. **Decay calibration.** On real chats collected under a rule version with the longest candidate setting, replay periods of 1, 4 and 7 days with 2, 3 and 4 fade ticks, and keep the shortest setting under which at least 95% of the records later replies cite were still in recall; that becomes a new rule version. From the same chats, the person labels at least 200 pairs of a reply and a record it was returned, as reused verbatim, cited by id, paraphrased or not used, committing only the counts. If paraphrase is more than half of the reuse, a plain-code reuse check, such as an ordered run of rare term ids, becomes a design question before phase 2 closes; similarity never counts.
 3. **The similarity model.** Pick it in the phase 0 spike: multilingual-e5-small (MIT licence, 384 numbers per entry) against paraphrase-multilingual-MiniLM-L12-v2. Set the `inferred[]` floor, and whether an 8-bit form will do.
-4. **Distinctness bands.** In phase 2, on real overlaps: confirm 4/5 and 1/5; for a pair or trio, count each parent's share in turn or their union's; say whether to suggest anything when a sibling lies inside the candidate.
+4. **Distinctness bands.** In phase 2, on real overlaps: confirm 4/5 and 1/5; for a pair or trio, count each parent's share in turn or their union's; say whether to suggest anything when a sibling lies inside the candidate. Calibrate too the automatic bands (1/9, 3/5, twice the count), the 6:5 use margin, the 20-recall and 4-session floors, the 7-period window and the saturation window and floor; the thirds stay fixed.
 5. **Abstain reasons.** Their order (proposed: out-of-scope, unknown-place, unknown-terms, none-verified, no-match).
 6. **Name.** Decided: pneuma (table above).
 7. **Clearing taint.** Decided: the person may clear it, and that act is an overturn condition on the taint (section 7).
 8. **Quote limits.** Calibrate the 12 words and the skip for spans found in three or more other records, by hand-labelling at least 300 reply and record pairs; zero false uses bounds the rate below 1% at 95% confidence. Calibrate the 0.01 similarity step too.
 9. **Idle-pass settings.** From the phase 0 spike: the idle time and daily run (proposed: 15 idle minutes, and daily at a time the person picks), batch size, each run's time budget and write cap, the daily fallback, and the turn-close idle timeout for hook turns (section 6).
-10. **Category budgets** (phase 2). Does the 12 count categories ever opened or open now, kinds included? Does a retired, aliased or dormant category free a place, and what else does dormancy change? Does a refusal or an idle-pass candidate use the daily budget? Does the cooldown cover one address or the vault? May the person tune budgets?
+10. **Category budgets** (phase 2). Does the 12 count categories ever opened or open now, kinds included? Does a retired, aliased, dormant or probation-retired category free a place, how large is the period's budget for automatic openings, and what else does dormancy change? Does a refusal or an idle-pass candidate use the daily budget? Does the cooldown cover one address or the vault? May the person tune budgets?
 11. **Motion and Measurements formats.** Should defaults read listed formats, such as GPX or GeoJSON as Motion and JUnit XML as Measurements? Until then only placements reach them.
 

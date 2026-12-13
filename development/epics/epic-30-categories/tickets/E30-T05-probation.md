@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** engineer. **Target** a new version of the distinctness set with automatic bands, and a probation set that keeps or retires a category from its use, both with cases. **Depends on** [E30-T02](E30-T02-category-rule-sets.md) and the owner's acceptance of [proposed growth](../../../../docs/proposed-growth.md) into design 8 (`growth-proposal-approved`).
+**Role** engineer. **Target** a new version of the distinctness set with automatic bands, and a probation set that keeps or retires a category from its use, both with cases. **Depends on** [E30-T02](E30-T02-category-rule-sets.md) and `growth-proposal-approved`, asserted on 2026-12-13 when the owner accepted [proposed growth](../../../../docs/proposed-growth.md) into design 8.
 
 ## Tasks
 
@@ -67,7 +67,7 @@ HENCE_AGENT=engineer hence task complete probation development/epics/epic-30-cat
 
 ## Notes
 
-[Proposed growth](../../../../docs/proposed-growth.md), section 1, gives the rule and its starting values. [E30-T04](E30-T04-distinctness-calibration.md) calibrates them. Until the owner accepts the proposal, design 8's step 3 and RULE-30-01 hold, and this ticket does not start.
+Design 8's "Opening on probation", "Leaving probation by use" and "Saturation" give the rule and its starting values; [proposed growth](../../../../docs/proposed-growth.md), section 1, gives the reasons. [E30-T04](E30-T04-distinctness-calibration.md) calibrates them.
 
 The score stays display-only (design 5). Movement reads the counted items the score is made of, never the score.
 
@@ -91,21 +91,21 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-30-04-open"
 says = "Only an eligible candidate that is mutually exclusive under the automatic bands opens without the person, and only on probation."
-artifacts = [{ path = "docs/proposed-growth.md", section = "1.2 When a candidate opens without the person" }]
+artifacts = [{ path = "docs/design.md", section = "Opening on probation" }]
 checks = []
 captured = []
 
 [[claim]]
 id = "rule-30-04-keep"
 says = "Probation ends from counted paired use, movement and exposure; the semantic report can only defeat; the person's act outranks."
-artifacts = [{ path = "docs/proposed-growth.md", section = "1.4 Leaving probation by use" }]
+artifacts = [{ path = "docs/design.md", section = "Leaving probation by use" }]
 checks = []
 captured = []
 
 [[claim]]
 id = "rule-30-04-agree"
 says = "Keeping needs two-thirds of independent sessions to agree, counted on the category's own sessions; saturated volume counts toward nothing; opening moves no level."
-artifacts = [{ path = "docs/proposed-growth.md", section = "1.4 Leaving probation by use" }, { path = "docs/proposed-growth.md", section = "1.5 Saturation" }]
+artifacts = [{ path = "docs/design.md", section = "Leaving probation by use" }, { path = "docs/design.md", section = "Saturation" }]
 checks = []
 captured = []
 

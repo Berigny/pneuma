@@ -1,6 +1,6 @@
 # Categories that earn their place by use
 
-**Status.** Proposed on 2026-12-13, following the owner's direction that a genuinely distinct new category or kind should open without waiting for the person. [design.md](design.md) section 8 still governs until this is accepted into it; the tickets named below wait on that acceptance. Where this proposal and the design disagree, the design wins.
+**Status.** Accepted on 2026-12-13. Proposed the same day, following the owner's direction that a genuinely distinct new category or kind should open without waiting for the person, and accepted by the owner into [design.md](design.md): section 8 holds the rule, sections 10 to 12 the comparison, the verbatim measure and the parameters still to calibrate. This note keeps the reasons and sources. Where it and the design disagree, the design wins.
 
 This proposal covers three bottlenecks the design does not yet name. Section 4 lists the others raised in the same review, which the design already acknowledges and plans for.
 

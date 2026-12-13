@@ -14,10 +14,10 @@ entry_requirements:
   - "Tests use synthetic records only. E30-T04 reads real overlaps only as the owner agrees, and commits counts and the new rule version, never records or text."
   - "CER stays at the pinned commit and is not changed."
 rules:
-  - RULE-30-01: "Let models propose, the app check and the person pick every outcome, never by name (design 8). Once the owner accepts docs/proposed-growth.md, RULE-30-04 governs the one outcome that opens without the person."
+  - RULE-30-01: "Let models and the record tree propose, the app check, and the person pick every outcome but the one RULE-30-04 opens on probation, never by name; the person's act outranks every rule (design 8)."
   - RULE-30-02: "Write category decisions as rule sets that pass the checker, removal and shuffle, like the first five."
   - RULE-30-03: "Keep the budgets of design 8 until design 12 item 10 is decided: one proposal a day, three pending, two renames in 30 days, a 30-day cooldown and twelve categories beyond the modes."
-  - RULE-30-04: "Open a candidate without the person only when it is eligible and mutually exclusive under the automatic bands, and only on probation. Keep it only when counted paired use beats parent-only records by 6 to 5, at least two-thirds of independent sessions agree (counted on its own sessions, never composed), and its movement toward durable is no lower than the parent's; a captured semantic report can only defeat; the person's act outranks (docs/proposed-growth.md, section 1)."
+  - RULE-30-04: "Open a candidate without the person only when it is eligible and mutually exclusive under the automatic bands, and only on probation. Keep it only when counted paired use beats parent-only records by 6 to 5, at least two-thirds of independent sessions agree (counted on its own sessions, never composed), and its movement toward durable is no lower than the parent's; a captured semantic report can only defeat; the person's act outranks (design 8, accepted from docs/proposed-growth.md on 2026-12-13)."
   - RULE-30-05: "Raise candidates from a deterministic, seedless, integer record tree that replays from the log; a candidate is a record set, never a word, and the idle pass opens nothing. Mark saturation per category at two-thirds and one-third of records gained in whole counts; it steers the pass, sets no grade, and saturated volume compensates nothing."
 open_items:
   - owner: "owner"
@@ -29,9 +29,6 @@ open_items:
   - owner: "owner"
     decision: "Design 12 item 4, distinctness bands on real overlaps, and item 11, Motion and Measurements formats."
     ticket: E30-T04
-  - owner: "owner"
-    decision: "Accept docs/proposed-growth.md into design 8, or reject it; until then E30-T05 and E30-T06 do not start, and the automatic bands, use margin and probation window are calibrated with E30-T04 once they do."
-    ticket: E30-T05
 handoff: "Provide the category claims and their tools, the eligibility, distinctness suggestion and reasoned-rule sets with their cases, `Open` built from logged decisions, rule sets loaded from the vault, the calibrated bands as a new rule version, and the ticket Results at the checked revision to Epic 34."
 implementation_status:
   scope: draft

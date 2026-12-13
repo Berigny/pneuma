@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** engineer. **Target** a deterministic record tree under each open category, built by the idle pass, whose branches are proposed as candidates. **Depends on** [E30-T02](E30-T02-category-rule-sets.md) and the owner's acceptance of [proposed growth](../../../../docs/proposed-growth.md) into design 8 (`growth-proposal-approved`).
+**Role** engineer. **Target** a deterministic record tree under each open category, built by the idle pass, whose branches are proposed as candidates. **Depends on** [E30-T02](E30-T02-category-rule-sets.md) and `growth-proposal-approved`, asserted on 2026-12-13 when the owner accepted [proposed growth](../../../../docs/proposed-growth.md) into design 8.
 
 ## Tasks
 
@@ -71,14 +71,14 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-30-05-tree"
 says = "The record tree is deterministic, seedless and integer, replays from the log, and agrees in Python and Rust."
-artifacts = [{ path = "docs/proposed-growth.md", section = "1.1 Where candidates come from" }]
+artifacts = [{ path = "docs/design.md", section = "Candidates from the record tree" }]
 checks = []
 captured = []
 
 [[claim]]
 id = "rule-30-05-saturation"
 says = "Saturation is marked per category from logged facts at two-thirds and one-third in whole counts, holds in between, and steers the pass below and never past the caps."
-artifacts = [{ path = "docs/proposed-growth.md", section = "1.5 Saturation" }]
+artifacts = [{ path = "docs/design.md", section = "Saturation" }]
 checks = []
 captured = []
 

@@ -11,8 +11,8 @@
 ; shown. Record a remediation-verified fact only after the reviewer checks the
 ; fix.
 ; The successor plan (epic 34) asserts epic-30-handoff-accepted.
-; probation and record-tree also need growth-proposal-approved, asserted when
-; the owner accepts docs/proposed-growth.md into design 8.
+; probation and record-tree also need growth-proposal-approved, asserted on
+; 2026-12-13 when the owner accepted docs/proposed-growth.md into design 8.
 
 (meta plan
   (id "PNEUMA-EPIC-30")
@@ -139,3 +139,7 @@
   claim-30-01-cleared)
 (prefer d-category-decision-unproven r-claim-30-01-reviewed)
 (prefer r-claim-30-01-remediated d-category-decision-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-13T01:29:29Z"
+  (given growth-proposal-approved))

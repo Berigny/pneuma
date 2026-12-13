@@ -43,7 +43,7 @@ HENCE_AGENT=engineer hence task complete memory-comparison development/epics/epi
 
 ## Notes
 
-[Proposed growth](../../../../docs/proposed-growth.md), section 3. The design argues pneuma's guarantees, but sets no test of their daily value against what clients already ship and no point at which the plan would change. This ticket supplies both.
+Design 10, "Worth its weight", accepted from [proposed growth](../../../../docs/proposed-growth.md), section 3, on 2026-12-13. The design argued pneuma's guarantees but set no test of their daily value against what clients already ship, and no point at which the plan would change. This ticket supplies both.
 
 The tasks test what pneuma claims to do better: supersession, erasure and checked recall. They do not test general helpfulness. [AGENTS.md](../../../../AGENTS.md#data) allows only synthetic data.
 
@@ -65,7 +65,7 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-29-05-criterion"
 says = "The criterion is committed before the first run, and the result is judged against it."
-artifacts = [{ path = "docs/proposed-growth.md", section = "3. Show the strict guarantees are worth their weight" }]
+artifacts = [{ path = "docs/design.md", section = "MVP checks" }]
 checks = []
 captured = []
 
