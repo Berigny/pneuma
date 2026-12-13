@@ -210,3 +210,7 @@
 (claims agent:engineer
   :at "2026-12-11T12:26:08Z"
   (given completed-linked-replay))
+
+(claims agent:engineer
+  :at "2026-12-13T14:06:33Z"
+  (given completed-profile-data))

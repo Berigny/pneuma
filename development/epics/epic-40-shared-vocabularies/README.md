@@ -43,7 +43,7 @@ Use shared vocabulary and durable entity references to connect a reporting oblig
 | [E40-T04 · Answer the requirement-change question](tickets/E40-T04-requirement-query.md) | Engineer | E40-T03 | Complete |
 | [E40-T05 · Add a design-system kind](tickets/E40-T05-design-system-kind.md) | Engineer | E40-T04 | Complete |
 | [E40-T06 · Replay linked subject evidence](tickets/E40-T06-linked-replay.md) | Engineer | E40-T05 | Complete |
-| [E40-T07 · Make the kind profiles versioned data](tickets/E40-T07-profile-data.md) | Engineer | [E40-T06](tickets/E40-T06-linked-replay.md) | Planned |
+| [E40-T07 · Make the kind profiles versioned data](tickets/E40-T07-profile-data.md) | Engineer | [E40-T06](tickets/E40-T06-linked-replay.md) | Done |
 | [E40-T08 · Record snapshot D's missing entry](tickets/E40-T08-missing-entry.md) | Engineer | [E40-T06](tickets/E40-T06-linked-replay.md) | Planned |
 | [E40-T09 · Open the design-system kind through the kind process](tickets/E40-T09-open-design-kind.md) | Engineer | [E40-T06](tickets/E40-T06-linked-replay.md) and Epic 34's kinds and subject walk | Waiting on Epic 34 |
 | [E40-T99 · Finalise and hand off](tickets/E40-T99-finalise.md) | Reviewer | [E40-T07](tickets/E40-T07-profile-data.md), [E40-T08](tickets/E40-T08-missing-entry.md) and [E40-T09](tickets/E40-T09-open-design-kind.md) | Waiting on E40-T07 to E40-T09 |
