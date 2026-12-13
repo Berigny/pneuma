@@ -50,14 +50,14 @@ class Contract(unittest.TestCase):
     def test_the_tables_name_x1_to_x22_and_a_case_per_lint(self):
         for n in range(1, 23):
             self.assertIn(f"X{n}", self.ids)
-        for n in range(1, len(reason.LINTS) + 1):
-            self.assertIn(f"L{n}", self.ids)
+        for lint in reason.LINTS:
+            self.assertIn(f"L{gen.lint_number(lint)}", self.ids)
 
     def test_each_lint_row_names_its_lint_in_all_order(self):
         found = rows(self.text, "L")
-        for n, lint in enumerate(reason.LINTS, 1):
+        for lint in reason.LINTS:
             with self.subTest(lint):
-                self.assertEqual(found[f"L{n}"][-1], f"`{lint}`")
+                self.assertEqual(found[f"L{gen.lint_number(lint)}"][-1], f"`{lint}`")
 
     def test_each_load_and_fact_code_has_its_row(self):
         found = rows(self.text, "P")
@@ -150,7 +150,7 @@ class Coverage(unittest.TestCase):
 
     def test_a_lint_only_in_the_contract_fails_check(self):
         self.main([], self.without())
-        last = "| `unranked-conflict` |"
+        last = "| `overturn-reads-status` |"
         line = next(line for line in CONTRACT.read_text(encoding="utf-8").splitlines() if line.startswith(last))
         self.edited(line, line + "\n| `orphan-lint` | something new | the rule |")
         status, err = self.main(["--check"], self.without())
@@ -479,7 +479,7 @@ class Loading(unittest.TestCase):
         self.assertNotEqual(reason.digest(a), reason.digest(b))
 
     def test_every_code_found_is_listed_in_all_order(self):
-        lines = gen.edit(gen.GOOD, 'engine = "pneuma-reason/0"', 'engine = "pneuma-reason/1"')
+        lines = gen.edit(gen.GOOD, 'engine = "pneuma-reason/0"', 'engine = "pneuma-reason/2"')
         lines = gen.edit(lines, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-P/0"')
         with self.assertRaises(reason.LoadError) as caught:
             load(lines + ['oops = 1'])
@@ -624,6 +624,90 @@ class Engine(unittest.TestCase):
                 rest = reason.check(rs, without=lint)
                 self.assertNotIn(lint, [f["lint"] for f in rest])
                 self.assertEqual(len(rest), 2)
+
+
+# The shipped sets of rules/, each with the id and hash it had before
+# pneuma-reason/1 (contract, reading 71); crates/pneuma-decide pins the same.
+SHIPPED = {
+    "place": "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa",
+    "evidence": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637",
+    "standing": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66",
+    "recall": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+    "links": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf",
+    "decay": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
+}
+
+
+class StatusBuiltIns(unittest.TestCase):
+    """pneuma-reason/1's requests and status built-ins (contract 1.4, 2.2
+    and 4.4, readings 68 to 72)."""
+
+    def test_each_shipped_set_keeps_its_engine_id_and_hash(self):
+        found = sorted(path.stem for path in (ROOT / "rules").glob("*.toml"))
+        self.assertEqual(found, sorted(SHIPPED))
+        for name, digest in SHIPPED.items():
+            with self.subTest(name):
+                rs = reason.parse_toml((ROOT / "rules" / f"{name}.toml").read_text(encoding="utf-8"))
+                self.assertEqual((rs.id, rs.engine), (f"pneuma-rules-{name}/0", reason.ENGINE))
+                self.assertEqual(reason.digest(rs), digest)
+                self.assertEqual(reason.check(rs), [])
+
+    def test_each_engine_runs_the_set_that_names_it(self):
+        old, new = load(gen.X32_LINES), load(gen.X32)
+        self.assertEqual((old.engine, new.engine), (reason.ENGINE, reason.ENGINE_STATUS))
+        self.assertNotEqual(reason.digest(old), reason.digest(new))
+        facts = [["a", "t1"]]
+        self.assertEqual(reason.run(reason.compile_set(old), facts).to_json(),
+                         reason.run(reason.compile_set(new), facts).to_json())
+
+    def test_only_the_second_engine_reads_a_status_or_a_request(self):
+        body = gen.with_rule(["a", "?t"], ["unknown:p", "?t"])
+        with self.assertRaises(reason.LoadError) as caught:
+            load(body)
+        self.assertEqual(caught.exception.codes, ["bad-atom"])
+        rs = load(gen.on_status(body))
+        self.assertEqual(rs.rules[0].body, (("a", "?t"), ("unknown:p", "?t")))
+        request = gen.edit(gen.GOOD, gen.P_LINE, gen.P_LINE.replace('"derived"', '"request"'))
+        self.assertRaises(reason.LoadError, load, request)
+        self.assertEqual(load(gen.on_status(request)).predicates[3].origin, "request")
+
+    def test_a_request_supports_neither_the_claim_nor_its_opposite(self):
+        cs = reason.compile_set(load(gen.X30))
+        r = reason.run(cs, [["asked", "t1", "one"]])
+        self.assertEqual(r.held(), [("check", "t1", "one"), ("check", "t4", "two")])
+        for claim in (["claim", "t1", "one"], ["claim", "t1", "two"], ["unknown:claim", "t1", "one"]):
+            self.assertIsNone(reason.why(r, claim))
+        self.assertEqual(cs.stage, {"claim": 1, "check": 2})
+
+    def test_a_status_is_read_in_first_matching_order(self):
+        cs = reason.compile_set(load(gen.X31))
+        seen = reason.Seen([{
+            "candidates": [{"head": ["q", "t1", "one"]}, {"head": ["p", "t1", "one"]}, {"head": ["q", "t2", "two"]}],
+            "held": [["q", "t1", "one"]],
+            "undecided": [{"conflict": "pq", "key": ["t1"]}, {"conflict": "pq", "key": ["t2"]}],
+        }])
+        for atom, want in (
+                (("unresolved:q", "t1", "one"), False),  # held
+                (("unknown:q", "t1", "one"), False),
+                (("unresolved:p", "t1", "two"), False),  # a held opposite
+                (("unknown:p", "t1", "two"), False),
+                (("unresolved:q", "t1", "two"), True),  # its key undecided
+                (("unresolved:q", "t2", "one"), True),
+                (("unknown:q", "t2", "one"), False),
+                (("unknown:q", "t3", "one"), True),  # nothing either way
+                (("unresolved:q", "t3", "one"), False),
+                (("unknown:q", "t2", "two"), False)):  # a candidate
+            with self.subTest(atom):
+                self.assertEqual(reason.status_holds(cs, atom, seen), want)
+
+    def test_a_status_built_in_is_tested_once_its_variables_are_bound(self):
+        cs = reason.compile_set(load(gen.X30))
+        rule = cs.rules["rc"]
+        self.assertEqual([a[0] for a in rule.body], ["asked", "unknown:claim"])
+        r = reason.run(cs, [["asked", "t1", "one"], ["asked", "t2", "one"], ["fa", "t2"]])
+        # rc forms one binding for each asked claim that is unknown, and rd
+        # its start: 1 at stage 1 (ra), then 1 + 1 at stage 2.
+        self.assertEqual(r.formed, 3)
 
 
 if __name__ == "__main__":

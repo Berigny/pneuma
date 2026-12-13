@@ -136,6 +136,133 @@ new = """{
         }"""
 test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
 
+# The status built-ins of pneuma-reason/1 (E34-T10; contract 2.2 and 4.4,
+# readings 68 to 70): each refusal of the checker and the loader dropped,
+# and each condition of the two built-ins dropped. The lint fixtures L1,
+# L15 to L17, the load cases P9, P11 and P13 and the cases X30 and X31 must
+# then fail.
+
+[[mutant]]
+name = "a rule that is not a request may read a claim's status"
+file = "crates/pneuma-rules/src/check.rs"
+old = 'if !request(r.head.predicate()) && r.body.iter().any(&reads_status) {'
+new = 'if false && !request(r.head.predicate()) && r.body.iter().any(&reads_status) {'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a request read is not a claim's status"
+file = "crates/pneuma-rules/src/check.rs"
+old = 'atom.status().is_some() || sources(atom, &rs.conflicts).into_iter().any(&request)'
+new = 'atom.status().is_some()'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a conflict may join a request to a claim"
+file = "crates/pneuma-rules/src/check.rs"
+old = 'if ps.iter().any(|p| request(p)) && ps.iter().any(|p| !request(p)) {'
+new = 'if false && ps.iter().any(|p| request(p)) && ps.iter().any(|p| !request(p)) {'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a status built-in may read a stage not earlier than its rule's"
+file = "crates/pneuma-rules/src/check.rs"
+old = '.any(|(_, claim)| after.contains(&classes.find(claim)));'
+new = '.any(|(_, claim)| false && after.contains(&classes.find(claim)));'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a status built-in's stage is judged without status edges"
+file = "crates/pneuma-rules/src/check.rs"
+old = 'for (source, targets) in &dependency_graph(rs) {'
+new = 'for (source, targets) in &graph(rs, false) {'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "the loop lint counts status edges"
+file = "crates/pneuma-rules/src/check.rs"
+old = 'let edges = graph(rs, false);'
+new = 'let edges = graph(rs, true);'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "an overturn condition may read a claim's status"
+file = "crates/pneuma-rules/src/check.rs"
+old = 'if o.body.iter().any(&reads_status) {'
+new = 'if false && o.body.iter().any(&reads_status) {'
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a status built-in may read a claim no conflict names"
+file = "crates/pneuma-rules/src/check.rs"
+old = "&& named.contains(claim)"
+new = "&& !claim.is_empty()"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a status built-in is read under pneuma-reason/0"
+file = "crates/pneuma-rules/src/load.rs"
+old = '(_, Some((_, claim))) if !head && reads == Engine::Reason1 => is_name(claim),'
+new = '(_, Some((_, claim))) if !head => is_name(claim),'
+test = { package = "pneuma-rules", target = "vectors", name = "every_load_case_gives_its_codes" }
+
+[[mutant]]
+name = "a request is read under pneuma-reason/0"
+file = "crates/pneuma-rules/src/load.rs"
+old = 'let request_on_zero = origin == Some(Origin::Request) && reads != Engine::Reason1;'
+new = 'let request_on_zero = false;'
+test = { package = "pneuma-rules", target = "vectors", name = "every_load_case_gives_its_codes" }
+
+[[mutant]]
+name = "a status built-in's variable need not be bound"
+file = "crates/pneuma-rules/src/load.rs"
+old = """    if unbound {
+"""
+new = """    if false && unbound {
+"""
+test = { package = "pneuma-rules", target = "vectors", name = "every_load_case_gives_its_codes" }
+
+[[mutant]]
+name = "a claim with a candidate may be unknown"
+file = "crates/pneuma-rules/src/run.rs"
+old = 'Status::Unknown => !seen.heads.contains(&claim) && !opposite && !undecided,'
+new = 'Status::Unknown => !opposite && !undecided,'
+test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
+
+[[mutant]]
+name = "a claim with a held opposite may be unknown"
+file = "crates/pneuma-rules/src/run.rs"
+old = 'Status::Unknown => !seen.heads.contains(&claim) && !opposite && !undecided,'
+new = 'Status::Unknown => !seen.heads.contains(&claim) && !undecided,'
+test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
+
+[[mutant]]
+name = "a claim whose key is undecided may be unknown"
+file = "crates/pneuma-rules/src/run.rs"
+old = 'Status::Unknown => !seen.heads.contains(&claim) && !opposite && !undecided,'
+new = 'Status::Unknown => !seen.heads.contains(&claim) && !opposite,'
+test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
+
+[[mutant]]
+name = "a held claim may be unresolved"
+file = "crates/pneuma-rules/src/run.rs"
+old = 'Status::Unresolved => !seen.held.contains(&claim) && !opposite && undecided,'
+new = 'Status::Unresolved => !opposite && undecided,'
+test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
+
+[[mutant]]
+name = "a claim with a held opposite may be unresolved"
+file = "crates/pneuma-rules/src/run.rs"
+old = 'Status::Unresolved => !seen.held.contains(&claim) && !opposite && undecided,'
+new = 'Status::Unresolved => !seen.held.contains(&claim) && undecided,'
+test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
+
+[[mutant]]
+name = "a claim whose key is not undecided may be unresolved"
+file = "crates/pneuma-rules/src/run.rs"
+old = 'Status::Unresolved => !seen.held.contains(&claim) && !opposite && undecided,'
+new = 'Status::Unresolved => !seen.held.contains(&claim) && !opposite,'
+test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
+
 # The repair of a removal the checker refuses, shared by the shipped-set
 # and decide tests in crates/pneuma-rules/tests/common/mod.rs
 # (docs/contracts/reason.md, reading 62): a conflict left unranked may stay

@@ -242,6 +242,49 @@ fn rules_holds_the_six_sets_and_each_passes_the_checker() {
     }
 }
 
+/// Each shipped set's hash before `pneuma-reason/1` (contract, reading
+/// 71); `pneuma-decide`'s `SHIPPED` pins the same.
+const HASHES: [(&str, &str); 6] = [
+    (
+        "decay",
+        "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
+    ),
+    (
+        "evidence",
+        "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637",
+    ),
+    (
+        "links",
+        "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf",
+    ),
+    (
+        "place",
+        "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa",
+    ),
+    (
+        "recall",
+        "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+    ),
+    (
+        "standing",
+        "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66",
+    ),
+];
+
+#[test]
+fn each_shipped_set_keeps_its_engine_id_and_hash() {
+    // E34-T10: the status built-ins come under a new engine, and every
+    // shipped set stays on pneuma-reason/0 with the id and hash it had.
+    assert_eq!(HASHES.map(|(name, _)| name), SETS);
+    for (name, want) in HASHES {
+        let rs = load(name);
+        assert_eq!(rs.engine(), "pneuma-reason/0", "{name}");
+        assert_eq!(rs.engine_kind(), pneuma_rules::Engine::Reason0, "{name}");
+        assert_eq!(rs.id(), format!("pneuma-rules-{name}/0"));
+        assert_eq!(hash(&rs), want, "{name}");
+    }
+}
+
 #[test]
 fn each_case_holds_what_the_design_says() {
     let mut reasons = BTreeSet::new();

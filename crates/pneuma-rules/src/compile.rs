@@ -96,7 +96,8 @@ fn stages(rs: &RuleSet) -> BTreeMap<String, u32> {
         .collect();
     let mut by_class: BTreeMap<String, u32> =
         derived.iter().map(|p| (classes.find(p), 1)).collect();
-    // The checker's loop and conflict-across-stages lints leave the classes
+    // The checker's loop, conflict-across-stages and status-not-earlier
+    // lints leave the classes
     // no cycle, so no chain of reads has as many links as there are
     // classes, and that many passes settle every stage. Every pass runs, so
     // the work is finite whatever the set holds; a set has few classes.

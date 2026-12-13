@@ -181,7 +181,7 @@ fn every_lint_fixture_gives_its_lints_and_passes_without_them() {
                 assert_eq!(findings_json(&check_without(&rs, lint)), entry["lints"]);
             }
         } else {
-            // L1-L12: the fixture gives its lint and no other, and passes the
+            // L1-L12 and L15-L17: the fixture gives its lint and no other, and passes the
             // checker with that lint left out.
             assert_eq!(lints.len(), 1, "{}: {lints:?}", name(case));
             let lint = *lints.first().unwrap();

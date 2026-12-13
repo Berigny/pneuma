@@ -2,6 +2,20 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-14
+
+### Readings of the status built-ins
+
+Found at [E34-T10](../development/epics/epic-34-kinds/tickets/E34-T10-status-built-ins.md): readings where the ticket, the subject walk contract and the proposal are silent. The owner confirmed the engine id `pneuma-reason/1` on 2026-12-14; the rest are the plan's readings, not the owner's decisions, and the owner may change any of them. The rules contract states them as readings 68 to 72 ([contracts/reason.md](contracts/reason.md)).
+
+- **Two built-ins under a new engine.** `["unknown:<predicate>", arg...]` and `["unresolved:<predicate>", arg...]`, in bodies only, under `pneuma-reason/1`; a set runs under the engine it names, and under `pneuma-reason/0` a status built-in is still `bad-atom`. The six sets under `rules/` stay on `pneuma-reason/0` with their ids and hashes, which tests in Rust and Python pin.
+- **A registered claim** is an atom of a derived predicate that some rule concludes and some conflict names, since the subject walk gives a claim and its opposite matching conflict keys. A status built-in of any other predicate is `unknown-predicate`.
+- **The status read.** From the claim's completed earlier stage, in the subject walk's first-matching order: held, a held opposite, its key undecided (unresolved), any candidate, and unknown when there is none. A claim with no candidate whose key is undecided between others is unresolved, not unknown.
+- **A test, as a comparison is.** A status built-in binds nothing, so another atom of its body binds its variables (`unbound-comparison` otherwise), and a join tests it once they are bound. Why gives `null` for its atom, and why not lists it as missing when it fails.
+- **Requests for a check** are a fourth origin, `request`, under `pneuma-reason/1` only: concluded by rules, never counted or model-writable. Only a rule concluding a request may read a claim's status, directly, through another request or through the undecided key of a conflict over requests; no conflict joins a request to a claim; and no overturn condition reads any of them (`status-outside-request`, `overturn-reads-status`). So a status never supports a claim, its opposite, an evidence item, a link, a hit, eligibility, a band or an opening; plain code reads the held requests. A new origin, not a flag, leaves every `pneuma-reason/0` set's hash as it was.
+- **Earlier stages.** A status built-in adds an edge to the stages; `status-not-earlier` refuses one whose claim shares its rule's class or is reached from it, and `loop` and `conflict-across-stages` leave those edges out, so each cycle has one code.
+- **The new lints' fixtures** are L15 to L17, since L13 and L14 already name cases of several lints and of the edges.
+
 ## 2026-12-13
 
 - **Categories that earn their place by use.** [Proposed growth](proposed-growth.md) is accepted into the design. A candidate that is mutually exclusive under stricter automatic bands opens without the person, on probation, and stays only if paired use beats the parent's records by 6 to 5, two-thirds of independent sessions agree, and its records move toward durable no slower than the parent's. A captured semantic assessment can only retire it, the person's act outranks every rule, and every other outcome is still the person's to pick. Saturation is marked per category at two-thirds and one-third of records gained, and steers growth below and never past the caps. The first slice is compared with built-in memory and a plain memory server, and real chats measure how much reuse is verbatim. Chosen over keeping every opening for the person, which stalls the categories when the person does not review, and over learned tree models, which fit a given tree and cannot be replayed (design 8, 10, 11, 12). Tickets: [E30-T05](../development/epics/epic-30-categories/tickets/E30-T05-probation.md), [E30-T06](../development/epics/epic-30-categories/tickets/E30-T06-record-tree.md), [E29-T06](../development/epics/epic-29-first-slice-acceptance/tickets/E29-T06-memory-comparison.md).

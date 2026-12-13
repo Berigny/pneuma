@@ -15,7 +15,7 @@ use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Serialize, Serializer};
 use sha2::{Digest, Sha256};
 
-use crate::set::{Atom, ConflictForm, Limit, RuleSet, ENGINE_ID};
+use crate::set::{Atom, ConflictForm, Limit, RuleSet};
 use crate::Param;
 
 /// A JSON value: what the normalised set is made of. It holds no float
@@ -259,7 +259,7 @@ pub fn normalise(rs: &RuleSet) -> Json {
     );
     map([
         ("id", str(&rs.id)),
-        ("engine", str(ENGINE_ID)),
+        ("engine", str(rs.engine())),
         ("enums", Json::Map(enums)),
         ("params", Json::Map(params)),
         ("predicates", by_id(predicates)),

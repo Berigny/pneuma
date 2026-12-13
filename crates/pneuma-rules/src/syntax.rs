@@ -17,6 +17,12 @@ pub(crate) const SAFE_INT: i64 = (1 << 53) - 1;
 pub(crate) const COMPARISONS: [&str; 2] = ["at-least", "below"];
 /// The prefix of the built-in that reads an undecided key.
 pub(crate) const UNDECIDED: &str = "undecided:";
+/// The prefix of the status built-in that reads whether a claim was
+/// unknown (`pneuma-reason/1`).
+pub(crate) const UNKNOWN: &str = "unknown:";
+/// The prefix of the status built-in that reads whether a claim was
+/// unresolved (`pneuma-reason/1`).
+pub(crate) const UNRESOLVED: &str = "unresolved:";
 /// The values of the kind `mode`.
 pub(crate) const MODES: [&str; 6] = [
     "Text",
