@@ -7,6 +7,11 @@ max_candidates = 32
 max_held = 32
 
 [[predicate]]
+name = "timed_out_at_limit"
+args = ["record", "count"]
+origin = "checked"
+
+[[predicate]]
 name = "rerun_progresses_and_completes"
 args = ["record"]
 origin = "checked"
@@ -22,10 +27,20 @@ args = ["record"]
 origin = "checked"
 
 [[predicate]]
+name = "override_adoption_observed"
+args = ["record"]
+origin = "checked"
+
+[[predicate]]
 name = "change_proposed"
 args = ["record"]
 origin = "inferred"
 model_writable = true
+
+[[predicate]]
+name = "timeout_recorded"
+args = ["record"]
+origin = "derived"
 
 [[predicate]]
 name = "rerun_completed"
@@ -41,6 +56,17 @@ origin = "derived"
 name = "report_recommendation"
 args = ["record"]
 origin = "derived"
+
+[[predicate]]
+name = "override_actualised"
+args = ["record"]
+origin = "derived"
+
+[[rule]]
+id = "record-timeout"
+kind = "fixed"
+head = ["timeout_recorded", "?turn"]
+body = [["timed_out_at_limit", "?turn", "?seconds"]]
 
 [[rule]]
 id = "record-checked-rerun"
@@ -64,3 +90,9 @@ id = "report-result"
 kind = "fixed"
 head = ["report_recommendation", "?turn"]
 body = [["recommend_override", "?turn"]]
+
+[[rule]]
+id = "observe-adoption"
+kind = "fixed"
+head = ["override_actualised", "?turn"]
+body = [["recommend_override", "?turn"], ["override_adoption_observed", "?turn"]]

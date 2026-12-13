@@ -53,6 +53,23 @@ identifies its S1 configuration, the possible transformation, its conditions
 and locus, evidence references and what can overturn it. Actualisation
 requires observed adoption or operation as specified by the claim.
 
+A pass map beside the rule set names, for each pass (0 to 1, 2 to 3, 4 to 5
+and 6 to 7), the rules and overturn conditions that serve it and the
+predicates it reads that are neither checked facts nor its own conclusions:
+an earlier pass's conclusions and inferred facts such as the proposal. The
+map is the app's data, not rule text, so the rule set's id and hash do not
+depend on it. Plain code checks it before a walk: each rule and overturn
+condition is in one pass, an overturn condition is in its target's pass, and
+a rule that reads an undeclared predicate from an earlier pass, or any
+predicate from a later pass, is refused with its id. Each pass's O and X are
+then derived from the run, the map and the facts at the sequence, never
+written by hand. O lists the checked premises present, the fixed-rule
+conclusions held and each gap, named by "why not" as a rule's missing body
+atoms, with room for admitted outside tools' reports. X lists each default
+rule with a candidate, its fate, the overturn condition or outranking rule
+involved and the resulting status, or records no applicable adaptation.
+The Python reference is `tools/ref/passes.py`.
+
 The transition checker uses an ordered trace and the resolved kind address.
 Record positions and O/X markers in that trace. Any exported coordinate code
 uses coordinate/0 decimal strings. Subject trace steps do not enter the

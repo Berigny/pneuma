@@ -1,0 +1,41 @@
+# The pass map of spikes/subject-walk.toml (docs/contracts/subject-walk.md,
+# section 2). For each pass of the walk, the rules and overturn conditions
+# that serve it, and the predicates it may read that are neither checked
+# facts nor its own conclusions: an earlier pass's conclusions, and inferred
+# facts such as the harness's proposal. The map is the app's own data, read
+# by tools/ref/passes.py; it is not rule text, so the rule set's id and hash
+# do not depend on it.
+
+set = "pneuma-rules-subject-spike/0"
+
+# 0 Origin to 1 Distinction: the timeout as recorded.
+[[pass]]
+from = "0"
+to = "1"
+rules = ["record-timeout"]
+overturns = []
+reads = []
+
+# 2 Relation to 3 Manifestation: the checked rerun.
+[[pass]]
+from = "2"
+to = "3"
+rules = ["record-checked-rerun"]
+overturns = []
+reads = []
+
+# 4 Variation to 5 Regulation: the scoped override and what overturns it.
+[[pass]]
+from = "4"
+to = "5"
+rules = ["allow-scoped-override"]
+overturns = ["checked-stall"]
+reads = ["change_proposed", "rerun_completed"]
+
+# 6 Coupling to 7 Actualisation: the report, and observed adoption.
+[[pass]]
+from = "6"
+to = "7"
+rules = ["observe-adoption", "report-result"]
+overturns = []
+reads = ["recommend_override"]
