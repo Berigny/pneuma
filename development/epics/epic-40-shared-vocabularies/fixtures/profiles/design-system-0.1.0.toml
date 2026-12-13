@@ -1,0 +1,122 @@
+# The design-system kind's profile, version 0.1.0 (Epic 40, E40-T07).
+# Synthetic: written for the Epic 40 case. Its bytes are pinned by their
+# sha256 in profiles.toml; a change is a new version in a new file.
+
+format = "pneuma-epic40-profile/0"
+id = "pneuma-epic40-design-system/0.1.0"
+kind = "design-system"
+version = "0.1.0"
+# Symbolic, until Epic 34's kind process opens the kind (E40-T09).
+kind_address = "kind:design-system/0"
+
+# The checked artifacts that support the kind's passes.
+evidence = [
+  "Pattern version and its guidance text (fixture).",
+  "A story or render checked for the pinned pattern version.",
+]
+
+[scope]
+in = "UI patterns, their pattern versions, rendered guidance and stories, for the reporting obligation."
+out = "API behaviour."
+
+# Eight nodes, each with its constraint pass (O) and adaptation pass (X).
+[[node]]
+node = "0"
+name = "Origin"
+question = "What pattern is being reviewed?"
+constraint = "The pattern is declared in the inventory."
+adaptation = "The pattern resolves to a durable subject key."
+
+[[node]]
+node = "1"
+name = "Distinction"
+question = "Which pattern version and guidance revision are checked?"
+constraint = "A pattern version is pinned for the snapshot."
+adaptation = "The version is the one linked to the API release."
+
+[[node]]
+node = "2"
+name = "Relation"
+question = "Which requirement revision does the pattern support?"
+constraint = "A typed link names the requirement revision."
+adaptation = "The link is verified by the pattern catalog."
+
+[[node]]
+node = "3"
+name = "Manifestation"
+question = "What UI behaviour does the guidance describe?"
+constraint = "The guidance text or rendered artifact is pinned."
+adaptation = "The behaviour concerns evidence at submission."
+
+[[node]]
+node = "4"
+name = "Variation"
+question = "How does this version differ from the baseline version?"
+constraint = "Both versions are pinned."
+adaptation = "The change is in whether evidence is optional or required."
+
+[[node]]
+node = "5"
+name = "Regulation"
+question = "What fixed requirement must the pattern communicate?"
+constraint = "Fixed requirement text demands a verified reference at submission."
+adaptation = "The pattern guidance either supports or contradicts it."
+
+[[node]]
+node = "6"
+name = "Coupling"
+question = "Which rendered artifact or story verifies the guidance?"
+constraint = "A story, render or equivalent artifact is declared."
+adaptation = "The artifact is checked for the pinned pattern version."
+
+[[node]]
+node = "7"
+name = "Actualisation"
+question = "Does the checked guidance match the requirement?"
+constraint = "The artifact supports the requirement or a correction is observed."
+adaptation = "The result is established for the pinned version."
+
+# The O pass's requirements, the X pass's defaults and its exceptions. Each
+# names the rules of spikes/epic40-query.toml that realise it; an entry no
+# rule realises yet names none.
+[[requirement]]
+says = "The requirement revision governs, not the pattern's own older guidance."
+rules = ["design-system-stale"]
+
+[[default]]
+says = "Pattern guidance must match the fixed requirement at submission."
+rules = ["design-system-satisfied"]
+
+[[exception]]
+says = "A documented variant with an explicit override is allowed if it still leads to a verified reference."
+rules = []
+
+# How a run reads this kind's result: the first status whose atom holds.
+[[status]]
+name = "satisfied"
+atom = "design_system_satisfied"
+args = ["snapshot"]
+
+[[status]]
+name = "review-needed"
+atom = "design_system_review_needed"
+args = ["snapshot"]
+
+[[status]]
+name = "unknown"
+atom = "design_system_unknown"
+args = ["snapshot"]
+
+# External terms, from finding 03's mapping register. Direction is read from
+# the local term. None affects a conclusion: no rule or fact reads it.
+[[term]]
+local = "pattern-version"
+external = "iao:0000030"
+label = "information content entity"
+source = "IAO"
+source_version = "2020-08-24"
+licence = "CC BY 4.0"
+direction = "narrower"
+adopted = "yes"
+source_checked = "no"
+affects = "none"

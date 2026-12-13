@@ -87,3 +87,16 @@ The spike uses the durable identifiers and relation contract from
 the kind profiles from [03-kind-profiles.md](03-kind-profiles.md). It shows
 that the profiles and contract can be turned into a checked, replayable rule
 set.
+
+## Profiles as data (E40-T07)
+
+The run reads each kind's profile from its versioned file under
+[`fixtures/profiles/`](../fixtures/profiles/), refuses a file whose bytes differ
+from the sha256 that `profiles.toml` pins, checks each profile against the rule
+set (eight nodes, each entry's rules, each status's atom, each external term),
+and reads each kind's result through its profile's statuses. Every snapshot
+names the id and sha256 of each profile and of the rule set it was read under,
+and replay uses those versions. A synthetic 0.2.0 of the design-system profile,
+made in the run, shows a changed profile as a new version: snapshot B replays
+under 0.1.0 to `review-needed`, and under 0.2.0 to `contradicts`, naming 0.2.0.
+CI's `vectors` job runs the spike through `tools/tests/test_spike_epic40_query.py`.

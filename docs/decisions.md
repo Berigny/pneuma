@@ -36,6 +36,18 @@ Found at F4.2a ([E07-T02](../development/epics/epic-07-vault-and-spine/tickets/E
 - **The key file** is written again at its generation before each batch's commit that brings new data keys.
 - **CER's refusals** are `store` with CER's code only.
 
+### Readings of the kind profiles as data
+
+Found at [E40-T07](../development/epics/epic-40-shared-vocabularies/tickets/E40-T07-profile-data.md): readings where the epic's sources are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in the ticket's Result.
+
+- **A profile's hash** is the sha256 of its file's bytes, pinned in `profiles.toml` beside the files. A file whose bytes differ is refused, so a change is a new version in a new file.
+- **O requirements** are finding 03's "Fixed" lines, and **X** its defaults and exceptions. Each names the rules that realise it, checked only to exist. `draft-satisfies` stays a default rule although finding 03 calls the draft case fixed; no rule text changed.
+- **A kind's result is read through its profile's statuses.** The spike's output now names each kind's status, or null.
+- **Every snapshot names all three profiles and the rule set**, by id and sha256.
+- **Terms.** Each term belongs to the profiles whose nodes name its local predicate. `swo:0000002` is used by no profile. `swo:is-version-of` has no register row, so its version and licence are recorded as unrecorded. No term affects a conclusion, which the run checks.
+- **Task 5's new version is made in the run and in tests, not committed.**
+- **The spike runs in CI as a test** in the `vectors` job, so a claim can cite its id ([contracts/ci.md](contracts/ci.md), reading 48).
+
 ### Defaults taken
 
 Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.
