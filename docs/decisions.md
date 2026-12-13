@@ -2,6 +2,30 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-14
+
+### Readings of the thin capture
+
+Found at F4.4 ([E07-T05](../development/epics/epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/capture.md](contracts/capture.md), "Readings".
+
+- **A tool's content** is carried by `ToolUse` and stored, screened, as the turn's `tool-use` and `tool-result` parts; the log never holds it. This departs from foundation 3.3's sketch, whose `ToolUse` has no content, so that its "Streams" and spine check 12 can screen each tool's input and output, and so that B's default place reads Actions.
+- **The stored parts** of a blob are laid out per part as a kind byte, a form byte and a four-byte length. Recall reads the same layout from the contract, since it cannot depend on capture.
+- **Grade inputs, not a grade record.** A capture batch holds the facts the fold counts and no grade event, as design 6 says; foundation 3.3's vault paragraph lists "the grade record". Each capture's grade is read from the fold as soon as its batch lands; due grade events are the idle pass's (F8).
+- **The fold is numbered from 1.** `pneuma-state` folds each item one seq above its head, and the vault's fact log leaves out CER's genesis lines, so the capturer folds the log's records numbered from 1 in log order. The spine and recall meet the same gap; a state reading letting the fold start at the log's first record would replace this.
+- **`build_batch` returns records**, pure, from the closed turn and the shipped sets; the capturer seals each blob once, as the vault's reading 10 asks. This departs from the sketch's `build_batch(state, t, keys) -> CaptureBatch`.
+- **One turn id per open turn.** A stop, display copy or tool use of another turn id, or a second stop or display copy with other bytes, is refused with `later-step`: siblings and late deliveries are F8's. So are pastes, cards, acts and taint sources' tools, refused rather than written untainted.
+- **The display copy.** One equal to the stop after the witness normalisation, over the bytes before the screen, is a witness; one that differs is its own `display-hook` turn with its own place and a `display-differs` check on the reply; one with no stop is the reply.
+- **Keys.** A prompt is keyed by its event id, else its turn id; a reply by its event id, else the keyed witness hash of its bytes. The reply's key decides whether the batch was written, else the prompt's. The vault gains `holder`, `idem_key` and `witness_hash`, so no key leaves it.
+- **Random keys and salts** come from the capturer's own entropy seam in a fixed order, and session and turn keys are kept in memory only until F8.
+- **Times.** The capturer reads its clock once per written batch for the `at` of its captures; derived events take the deterministic `at` of the head before the batch.
+- **A prompt alone** is written with no `next-prompt`, and does not change the reply carried forward.
+
+### Defaults taken
+
+Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.
+
+- **Distinct batch times** (question 28, for F4.4; taken for the vault at F4.2a, and recorded at F3.6 on 2026-12-08): the capturer writes each closed turn as one batch through the vault, which opens each batch past the last batch's `received_at`, so two captures under a `ScriptClock` that repeats a reading, and two whose next reading falls in the same millisecond as the last batch's, are two write batches to `pneuma-state`. The tests are in [contracts/capture.md](contracts/capture.md), section 6. The question's alternative, a batch marker in the profile at gate D, would remove this criterion; the owner may still choose it before the profile freezes.
+
 ## 2026-12-13
 
 - **Categories that earn their place by use.** [Proposed growth](proposed-growth.md) is accepted into the design. A candidate that is mutually exclusive under stricter automatic bands opens without the person, on probation, and stays only if paired use beats the parent's records by 6 to 5, two-thirds of independent sessions agree, and its records move toward durable no slower than the parent's. A captured semantic assessment can only retire it, the person's act outranks every rule, and every other outcome is still the person's to pick. Saturation is marked per category at two-thirds and one-third of records gained, and steers growth below and never past the caps. The first slice is compared with built-in memory and a plain memory server, and real chats measure how much reuse is verbatim. Chosen over keeping every opening for the person, which stalls the categories when the person does not review, and over learned tree models, which fit a given tree and cannot be replayed (design 8, 10, 11, 12). Tickets: [E30-T05](../development/epics/epic-30-categories/tickets/E30-T05-probation.md), [E30-T06](../development/epics/epic-30-categories/tickets/E30-T06-record-tree.md), [E29-T06](../development/epics/epic-29-first-slice-acceptance/tickets/E29-T06-memory-comparison.md).

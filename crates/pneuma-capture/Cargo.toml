@@ -1,0 +1,35 @@
+[package]
+name = "pneuma-capture"
+description = "Client-neutral capture, thin: hook events, a turn closed by the next prompt or the session's end, the secret screen on every stream it seals, the display-hook witness, the default place and grade inputs, and one write batch through the vault's idempotency lookup."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# Foundation 3.2: capture reads the vault, the fold, the shipped sets, the
+# witness compare, the screen, placement and the profile. CER's clock seam
+# and its millisecond form give a capture's `at` (profile contract, section
+# 2.1); CER is used unchanged at its pinned commit.
+[dependencies]
+evidence-log.workspace = true
+evidence-store.workspace = true
+pneuma-decide.workspace = true
+pneuma-match.workspace = true
+pneuma-place.workspace = true
+pneuma-profile.workspace = true
+pneuma-screen.workspace = true
+pneuma-state.workspace = true
+pneuma-vault.workspace = true
+thiserror.workspace = true
+zeroize = "1.9"
+
+# The tests read the vectors and open the key file their vaults wrote.
+[dev-dependencies]
+evidence-core.workspace = true
+pneuma-grade.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true
