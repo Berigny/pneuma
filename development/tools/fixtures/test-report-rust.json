@@ -1,0 +1,72 @@
+{
+ "attempt": "1",
+ "commands": [
+  {
+   "command": "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v",
+   "exit": 0,
+   "kind": "unittest",
+   "tests": 1
+  },
+  {
+   "command": "cargo test --workspace --locked",
+   "exit": 0,
+   "kind": "libtest",
+   "tests": 3
+  },
+  {
+   "command": "cargo test --workspace --locked --release",
+   "exit": 0,
+   "kind": "libtest",
+   "tests": 3
+  }
+ ],
+ "commit": "0000000000000000000000000000000000000000",
+ "event": "push",
+ "format": "pneuma-test-report/0",
+ "job": "rust",
+ "run": "7",
+ "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+ "tests": [
+  {
+   "command": 0,
+   "id": "tests.test_toolchain.Jobs.test_j33_the_repository_s_jobs_pass",
+   "result": "ok"
+  },
+  {
+   "command": 1,
+   "id": "pneuma-x::vectors::t1_every_vector_reads",
+   "result": "ok"
+  },
+  {
+   "command": 1,
+   "id": "pneuma-x::vectors::t2_all_pairs",
+   "result": "ignored"
+  },
+  {
+   "command": 1,
+   "id": "pneuma-x::lib::walk::tests::a_hop_is_refused",
+   "result": "ok"
+  },
+  {
+   "command": 2,
+   "id": "pneuma-x::vectors::t1_every_vector_reads",
+   "result": "ok"
+  },
+  {
+   "command": 2,
+   "id": "pneuma-x::vectors::t2_all_pairs",
+   "result": "ok"
+  },
+  {
+   "command": 2,
+   "id": "pneuma-x::lib::walk::tests::a_hop_is_refused",
+   "result": "failed"
+  }
+ ],
+ "vectors": [
+  {
+   "path": "spikes/vectors/walks.json",
+   "sha256": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+  }
+ ]
+}

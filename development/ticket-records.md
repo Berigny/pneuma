@@ -50,7 +50,7 @@ captured = [{ run = "48923717666", job = "vectors" }]
 - **`commit`** makes the record a snapshot: its pins are read from that commit. Without one, they are read from the working tree.
 - **`section`** pins one Markdown section: from the heading with that exact text to the next heading of the same or a higher level, outside fenced code. The heading must occur once in the file. An edit elsewhere in the file does not touch the pin.
 - **`checks`** are what was run by hand. They are recorded and support nothing.
-- **`captured`** cites CI runs by id and by job key from `.github/workflows/ci.yml`.
+- **`captured`** cites CI runs by id and by job key from `.github/workflows/ci.yml`. A citation may also name a test the job ran, `{ run = "...", job = "rust", test = "pneuma-scan::workflows::j45_each_tool_s_tests_run_in_their_job" }`, and may pin the job's report by its sha256, `report = "..."` (section 3, "Cited tests").
 
 The walk's positions, read for a ticket:
 
@@ -107,7 +107,17 @@ Both are notices. With `--strict`, they are failures.
 - the job key exists in that workflow at that commit;
 - the job with that key's name concluded `success`.
 
-Only when every citation holds, and the artifacts match, is `check_captured(c)` asserted. A typed report, a run on another commit, a failed or missing job, or an unknown key is refused and reported, and under `--strict` the refusal fails the check. With `--offline`, or without network, nothing is verified, captured claims stay defeasibly warranted, and the output says so. The job is the capture's unit: citing a job claims it runs the claim's checks, which a reviewer confirms.
+Only when every citation holds, and the artifacts match, is `check_captured(c)` asserted. A typed report, a run on another commit, a failed or missing job, or an unknown key is refused and reported, and under `--strict` the refusal fails the check. With `--offline`, or without network, nothing is verified, captured claims stay defeasibly warranted, and the output says so. A citation without a test keeps the job as its unit: citing a job claims it runs the claim's checks, which a reviewer confirms.
+
+**Cited tests.** A passing job does not show that a given test ran in it. Each CI job that runs tests keeps a report of them as a run artifact, `test-report-<job>` ([CI contract](../docs/contracts/ci.md), section 12): the job key, `rustc -V`, the sha256 of the vector files, and each test with its result, read from libtest's and unittest's own output. A Rust test's id is `package::target::name`, the target `lib` for a library's unit tests, `doc` for its doc tests, else the test binary's name; a Python test's id is its full dotted name, such as `test_plan_walk.TestCaptures.test_offline_verifies_no_test`. When a citation names a test, plain code goes on, after the four checks above, to:
+
+- find the run's one artifact named for the job, through `gh`, as it reads the run;
+- download it and compare its bytes with the sha256 GitHub's record gives the artifact;
+- read `test-report.json` from it, and, when the citation pins `report`, compare the file's sha256 with that pin;
+- check that the report is `pneuma-test-report/0`, of the cited job and of the cited run;
+- find the test by its id, and require that every run of it that was not skipped passed, and that one did: a test the debug build ignores and the release build passes holds.
+
+A citation that holds strictly establishes the claim, as a job's citation does. A missing artifact, bytes unlike GitHub's sha256, a report of another job or run, a report pin that differs, a missing test, a test that failed, errored or never ran: each is refused, with a note saying which, and the claim is defeasibly warranted at best. A report that has expired is not refused, since every report expires when the repository's retention ends, 90 days for this repository: its claim is defeasibly warranted, with a note that nothing was verified, and `--strict` does not fail on it. With `--offline`, nothing is fetched and the note says the capture was not verified. The report's `commit` is not compared with the record's, since a pull request's run records its merge commit; the run's head commit is, as above.
 
 **Snapshots.** `--at REV --pin` takes a snapshot when a ticket closes. It writes REV's commit into the record and the hashes of the artifacts as they were there. The record's **as-of** status is read at that commit and compared with the plan. Its status **now** is read from the working tree; when it differs, it is a notice naming the claim and the changed artifact or section, never a failure. The snapshot keeps its statuses. To revisit a claim, re-run its checks, cite the new CI run and pin again at the new commit, which derives a new snapshot.
 

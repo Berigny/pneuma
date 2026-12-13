@@ -48,15 +48,31 @@ jobs:
           rustc -V
           python3 -B tools/toolchain.py check
       - name: The toolchain tool's tests, with the rules for the jobs that use the pin
-        run: python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v
+      - name: The test report tool's tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_test_report.py -v
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests (debug, Node round trip included)
-        run: cargo test --workspace --locked
+        run: python3 -I tools/test_report.py run cargo test --workspace --locked
       - name: Tests (release, all pairs of paths and every record)
-        run: cargo test --workspace --locked --release
+        run: python3 -I tools/test_report.py run cargo test --workspace --locked --release
+      # The job's test report, kept as a run artifact for as long as the
+      # repository allows (docs/contracts/ci.md, section 12).
+      - name: The test report
+        if: always()
+        run: python3 -I tools/test_report.py write --vectors
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-rust
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
   # An early warning: the rust job's checks on the newest stable release. A
   # failure here shows on the run but fails neither the run nor any job, and
@@ -91,9 +107,9 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests (debug, Node round trip included)
-        run: cargo test --workspace --locked
+        run: python3 -I tools/test_report.py run cargo test --workspace --locked
       - name: Tests (release, all pairs of paths and every record)
-        run: cargo test --workspace --locked --release
+        run: python3 -I tools/test_report.py run cargo test --workspace --locked --release
 
   # The Apple paths compile and run: the workspace checked, then the spike's
   # tests, then pneuma-vault's (F4.1; F4.2a adds more) and from F4.7 the spine;
@@ -119,10 +135,24 @@ jobs:
       - name: Check every crate and target
         run: cargo check --workspace --all-targets --locked
       - name: The spike's tests (debug, Node round trip included)
-        run: cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth
+        run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth
       # F4.1: the vault's syncs, renames and key files on Apple's path.
       - name: The vault's tests
-        run: cargo test --locked -p pneuma-vault
+        run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-vault
+      # The job's test report, kept as a run artifact for as long as the
+      # repository allows (docs/contracts/ci.md, section 12).
+      - name: The test report
+        if: always()
+        run: python3 -I tools/test_report.py write --vectors
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-macos
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
   # The codes round trip, and the profile's vectors through CER's JavaScript
   # reference at the pinned commit (docs/contracts/profile.md, section 12).
@@ -177,7 +207,7 @@ jobs:
           rustc -V
           python3 -B tools/toolchain.py check
       - name: Reference package tests
-        run: python3 -B -m unittest discover -s tools/ref/tests -t tools -v
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/ref/tests -t tools -v
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.
@@ -202,10 +232,24 @@ jobs:
       # Mac. --offline: no GitHub lookups, so cited runs stay unverified here.
       - name: Plans and ticket records on pneuma's engine
         run: |
-          python3 -I -m unittest discover -s development/tools -p 'test_*.py' -v
+          python3 -I tools/test_report.py run python3 -I -m unittest discover -s development/tools -p 'test_*.py' -v
           python3 -I development/tools/plan_walk.py --no-hence --offline --strict --emit target/plan-sets development/epics/*/*.spl
       - name: The same plans and records on the Rust engine
-        run: cargo test -p pneuma-rules --release --locked --test plans -- --ignored
+        run: python3 -I tools/test_report.py run cargo test -p pneuma-rules --release --locked --test plans -- --ignored
+      # The job's test report, kept as a run artifact for as long as the
+      # repository allows (docs/contracts/ci.md, section 12).
+      - name: The test report
+        if: always()
+        run: python3 -I tools/test_report.py write --vectors
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-vectors
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
   msrv:
     name: builds on the workspace's rust-version
@@ -265,7 +309,21 @@ jobs:
       - name: Pure crates' sources, roots and cargo tree -e normal
         run: cargo run --locked -p pneuma-scan -- purity
       - name: Each guard fails on its planted fixtures
-        run: cargo test --locked -p pneuma-scan --test deps --test purity
+        run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-scan --test deps --test purity
+      # The job's test report, kept as a run artifact for as long as the
+      # repository allows (docs/contracts/ci.md, section 12).
+      - name: The test report
+        if: always()
+        run: python3 -I tools/test_report.py write
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-purity
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
   no-network:
     name: release tests with no network
@@ -289,7 +347,7 @@ jobs:
       # file: it fails if the canary step is missing, leaves the namespace,
       # or no longer comes before the tests.
       - name: The workflow test, and the canary's and namespace's own tests
-        run: python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v
       - name: Fetch every dependency while the network is there
         run: cargo fetch --locked
       # Fails if unshare or nsenter is missing or no namespace can be made.
@@ -305,7 +363,28 @@ jobs:
           # Cargo run by a test, as pneuma-scan's tests run it, stays offline
           # too.
           CARGO_NET_OFFLINE: "true"
-        run: cargo test --workspace --locked --offline --release
+        run: python3 -I tools/test_report.py run cargo test --workspace --locked --offline --release
+      # The job's test report, written in the namespace and kept as a run
+      # artifact, the one step after the tests outside it (docs/contracts/ci.md,
+      # sections 3.1 and 12).
+      - name: The test report
+        if: always()
+        shell: bash tools/offline.sh enter {0}
+        # sudo, which enters the namespace on GitHub's runners, drops the
+        # environment, so the run's own values come in the script's text.
+        run: |
+          export GITHUB_JOB=no-network GITHUB_RUN_ID=${{ github.run_id }} GITHUB_RUN_ATTEMPT=${{ github.run_attempt }}
+          export GITHUB_SHA=${{ github.sha }} GITHUB_EVENT_NAME=${{ github.event_name }}
+          python3 -I tools/test_report.py write --vectors
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-no-network
+          path: target/test-report.json
+          if-no-files-found: error
+          retention-days: 90
+          overwrite: true
 
   scan:
     name: internal terms, model names, commit messages, primes, removals and rule sets

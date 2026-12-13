@@ -15,17 +15,17 @@ const GUARDS: [(&str, &str, &str); 4] = [
     (
         CI,
         "rust",
-        "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v",
+        "python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v",
     ),
     (
         CI,
         "no-network",
-        "python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v",
+        "python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v",
     ),
     (
         CI,
         "vectors",
-        "python3 -B -m unittest discover -s tools/ref/tests -t tools -v",
+        "python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/ref/tests -t tools -v",
     ),
     (
         MUTANTS,

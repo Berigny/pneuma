@@ -25,12 +25,18 @@ OPEN = "bash tools/offline.sh open"
 SHELL = "bash tools/offline.sh enter {0}"
 CANARY = "canary"
 CANARY_RUN = "python3 -B tools/canary.py"
-TESTS = "cargo test --workspace --locked --offline --release"
+# The prefix that keeps a command's output for the job's test report
+# (docs/contracts/ci.md, section 12); the command runs as before.
+REPORTED = "python3 -I tools/test_report.py run "
+TESTS = REPORTED + "cargo test --workspace --locked --offline --release"
 RECORD = ("PNEUMA_OFFLINE_DIR", "PNEUMA_OFFLINE_MODE")
 # The rust job's step that runs the toolchain tests, whose rules require
 # this job's own workflow test: each of the two jobs keeps the other's.
 GUARD_JOB = "rust"
-GUARD = "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v"
+GUARD = REPORTED + "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v"
+# The action that keeps the job's test report: the one kind of step that may
+# run outside the namespace after it opens, and only after every test step.
+UPLOAD = "actions/upload-artifact@"
 
 
 # --- A reader of the YAML this repository writes ------------------------
@@ -359,17 +365,26 @@ def rule_tests(doc, job, steps):
     return out
 
 
+def uploads(step):
+    """The step only uses the action that keeps an artifact: it runs no
+    command of its own."""
+    return str(step.get("uses", "")).startswith(UPLOAD) and "run" not in step and "shell" not in step
+
+
 def rule_inside(doc, job, steps):
-    """No step after the namespace opens runs outside it."""
+    """No step after the namespace opens runs outside it, but the upload of
+    the test report after every step that runs the tests."""
     if steps is None:
         return []
     first_open = index_of(steps, opens)
     if not first_open:
         return []
+    tests = index_of(steps, runs_tests)
+    last = tests[-1] if tests else len(steps)
     return [
         f"{label(i, s)} runs outside the namespace after it opens"
         for i, s in enumerate(steps)
-        if i > first_open[0] and not opens(s) and not inside(s)
+        if i > first_open[0] and not opens(s) and not inside(s) and not (uploads(s) and i > last)
     ]
 
 

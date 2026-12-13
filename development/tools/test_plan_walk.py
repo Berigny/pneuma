@@ -5,10 +5,14 @@ Run from the repository root:
 No test calls Hence; agreement with Hence is checked by running plan_walk.
 """
 
+import hashlib
+import io
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -301,6 +305,122 @@ class Snapshots(unittest.TestCase):
         self.assertIn(f'{{ path = "doc.md", section = "Beta", sha256 = "{want}" }}', text)
         self.assertEqual(plan_walk.pin([ticket], self.second), 0)
         self.assertEqual(ticket.read_text().count("commit = "), 1)
+
+
+# A test report as the rust job writes and keeps it (docs/contracts/ci.md,
+# section 12), recorded for these tests; its runs and tests are synthetic.
+REPORT = (Path(__file__).resolve().parent / "fixtures" / "test-report-rust.json").read_bytes()
+
+
+def zipped(report=REPORT, name="test-report.json"):
+    """The artifact's bytes, as upload-artifact zips one file."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(name, report)
+    return buf.getvalue()
+
+
+def artifact(data=None, name="test-report-rust", expired=False, digest=None):
+    data = zipped() if data is None else data
+    return {"name": name, "expired": expired,
+            "digest": digest if digest is not None else "sha256:" + hashlib.sha256(data).hexdigest(),
+            "zip": lambda: data}
+
+
+def edited(**changes):
+    report = json.loads(REPORT)
+    report.update(changes)
+    return json.dumps(report).encode()
+
+
+class TestCaptures(unittest.TestCase):
+    """A capture that names a test, checked against the job's recorded report."""
+
+    setUp = Snapshots.setUp
+    tearDown = Snapshots.tearDown
+    snapshot = Snapshots.snapshot
+
+    def fetch(self, *artifacts, conclusion="success"):
+        def unread():
+            raise AssertionError("a capture without a test read the artifacts")
+        listed = (lambda: list(artifacts)) if artifacts != (None,) else unread
+        return lambda run_id: {"head_sha": self.first, "path": ".github/workflows/ci.yml",
+                               "jobs": [{"name": "fmt, clippy and tests", "conclusion": conclusion}],
+                               "artifacts": listed}
+
+    def capture(self, fetch, test="pneuma-x::vectors::t1_every_vector_reads", **more):
+        cap = {"run": "7", "job": "rust", **({"test": test} if test else {}), **more}
+        rec = self.snapshot("Alpha", [cap])
+        self.assertEqual(plan_walk.validate(rec, "a"), [])
+        ok, notes, refused = plan_walk.captured_claims(rec, fetch)
+        status = plan_walk.walk_ticket("a", rec, {"completed-a"}, self.first, ok)[0]
+        return status, notes, refused
+
+    def test_the_test_found_passed_strictly_establishes(self):
+        for test in ("pneuma-x::vectors::t1_every_vector_reads",
+                     "tests.test_toolchain.Jobs.test_j33_the_repository_s_jobs_pass",
+                     # Ignored in the debug build, passed in the release build.
+                     "pneuma-x::vectors::t2_all_pairs"):
+            with self.subTest(test=test):
+                self.assertEqual(self.capture(self.fetch(artifact()), test), ("strictly-established", [], 0))
+
+    def test_the_record_may_pin_the_report_by_its_sha256(self):
+        good = hashlib.sha256(REPORT).hexdigest()
+        self.assertEqual(self.capture(self.fetch(artifact()), report=good), ("strictly-established", [], 0))
+        status, notes, refused = self.capture(self.fetch(artifact()), report="0" * 64)
+        self.assertEqual((status, refused), ("defeasibly-warranted", 1))
+        self.assertIn("not the one the record pins", notes[0])
+
+    def test_refused_reports_and_tests_never_establish(self):
+        cases = {
+            "the test missing": (artifact(), "pneuma-x::vectors::t9_no_such_test", "has no test"),
+            "the test failed": (artifact(), "pneuma-x::lib::walk::tests::a_hop_is_refused", "is failed, not ok"),
+            "a report from another job": (artifact(zipped(edited(job="vectors"))), None, "is job 'vectors''s, not rust's"),
+            "a report from another run": (artifact(zipped(edited(run="8"))), None, "is from run 8"),
+            "no report": (artifact(name="test-report-vectors"), None, "has no single artifact test-report-rust"),
+            "bytes unlike GitHub's sha256": (artifact(digest="sha256:" + "0" * 64), None, "does not match the sha256"),
+            "no sha256 in GitHub's record": (artifact(digest=""), None, "no sha256"),
+            "no report file in the artifact": (artifact(zipped(name="other.json")), None, "holds no test-report.json"),
+            "another format": (artifact(zipped(edited(format="other/0"))), None, "is not pneuma-test-report/0"),
+        }
+        for why, (art, test, piece) in cases.items():
+            with self.subTest(why):
+                status, notes, refused = self.capture(self.fetch(art), test or "pneuma-x::vectors::t1_every_vector_reads")
+                self.assertEqual((status, refused), ("defeasibly-warranted", 1))
+                self.assertIn("capture refused", notes[0])
+                self.assertIn(piece, notes[0])
+
+    def test_a_test_that_never_ran_is_refused(self):
+        report = edited(tests=[{"command": 1, "id": "pneuma-x::vectors::t2_all_pairs", "result": "ignored"}])
+        status, notes, refused = self.capture(self.fetch(artifact(zipped(report))), "pneuma-x::vectors::t2_all_pairs")
+        self.assertEqual((status, refused), ("defeasibly-warranted", 1))
+        self.assertIn("never ran", notes[0])
+
+    def test_an_expired_report_is_unverified_not_refused(self):
+        status, notes, refused = self.capture(self.fetch(artifact(expired=True)))
+        self.assertEqual((status, refused), ("defeasibly-warranted", 0))
+        self.assertIn("capture not verified", notes[0])
+        self.assertIn("artifact test-report-rust has expired", notes[0])
+
+    def test_a_failed_job_is_refused_before_its_report_is_read(self):
+        status, notes, refused = self.capture(self.fetch(None, conclusion="failure"))
+        self.assertEqual((status, refused), ("defeasibly-warranted", 1))
+        self.assertIn("concluded failure", notes[0])
+
+    def test_a_capture_without_a_test_reads_no_report(self):
+        self.assertEqual(self.capture(self.fetch(None), test=None), ("strictly-established", [], 0))
+
+    def test_offline_verifies_no_test(self):
+        status, notes, refused = self.capture(None)
+        self.assertEqual((status, refused), ("defeasibly-warranted", 0))
+        self.assertIn("not verified (offline)", notes[0])
+
+    def test_a_test_and_a_report_pin_must_be_well_formed(self):
+        for cap in ({"test": ""}, {"test": 3}, {"report": "0" * 64},
+                    {"test": "x", "report": "abc"}):
+            with self.subTest(cap=cap):
+                rec = self.snapshot("Alpha", [{"run": "7", "job": "rust", **cap}])
+                self.assertTrue(plan_walk.validate(rec, "a"))
 
 
 FULL = {

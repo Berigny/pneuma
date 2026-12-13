@@ -35,7 +35,14 @@ Design 10, "Built with its own logic"; [decisions](../../../../docs/decisions.md
 
 ## Result
 
-Not started.
+In progress, on 2026-12-13.
+
+- `tools/test_report.py` runs each test command in CI behind a prefix, `python3 -I tools/test_report.py run`, that passes its output through, keeps a copy and exits with the command's own status, and then writes `target/test-report.json`: the job key, `rustc -V`, the sha256 of every file under `spikes/vectors/` in the jobs whose tests read them, each command with its exit status, and each test with its result, read from libtest's plain output and unittest's verbose output. Its tests are J47 to J51 of the [CI contract](../../../../docs/contracts/ci.md), section 12.
+- The `rust`, `macos`, `vectors`, `purity` and `no-network` jobs write the report with `if: always()` and keep it as the artifact `test-report-<job>`, through `actions/upload-artifact` pinned by its full commit, for 90 days, the most this public repository allows. `scan`, `msrv`, `deny` and `node` run no libtest or unittest tests, and `stable` keeps none. The workflow test lets the upload, and only it, run outside the namespace after the tests (J52); the tool rules, J43 to J45, and their Rust test take the prefixed commands.
+- `development/tools/plan_walk.py` takes `captured = [{ run, job, test }]`, with an optional `report` sha256. It reads the job's artifact through `gh`, checks its bytes against the sha256 GitHub's record gives it, then the report's format, job key and run, and finds the test with result `ok`. A missing artifact, mismatched bytes or report, another job's or run's report, or a test missing, failed or never run is refused with a note. An expired report is noted as not verified, not refused. A capture without `test` is checked as before, and `--offline` verifies nothing. [Ticket records](../../../ticket-records.md), section 3, "Cited tests", documents it.
+- Tests in `development/tools/test_plan_walk.py`, over a recorded synthetic report (`development/tools/fixtures/test-report-rust.json`): the test found, missing, failed or never run; a report expired, from another job or run, in another format or with no report file; no artifact; bytes unlike GitHub's sha256; the report pinned by its sha256; a failed job; offline.
+
+Not yet closed: no CI run has passed on it.
 
 ## Record
 
@@ -51,14 +58,17 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 [[claim]]
 id = "rule-42-05"
 says = "A named test must pass in the cited job's report at the pinned commit."
-artifacts = [{ path = "development/tools/plan_walk.py" }, { path = "development/ticket-records.md" }]
+artifacts = [{ path = "development/tools/plan_walk.py" }, { path = "development/ticket-records.md" },
+             { path = "tools/test_report.py" }, { path = ".github/workflows/ci.yml" },
+             { path = "docs/contracts/ci.md", section = "12. Test reports" }]
 checks = []
 captured = []
 
 [[claim]]
 id = "report-refusals"
 says = "A missing, expired or mismatched report never establishes a claim."
-artifacts = [{ path = "development/tools/test_plan_walk.py" }]
+artifacts = [{ path = "development/tools/test_plan_walk.py" }, { path = "development/tools/fixtures/test-report-rust.json" },
+             { path = "tools/tests/test_test_report.py" }]
 checks = []
 captured = []
 ```

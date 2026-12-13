@@ -1,6 +1,6 @@
 # CI: contract
 
-This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and that belong to no crate. From F0.5: the `no-network` job, which runs the release tests inside one network namespace with no network after a step named `canary` shows that nothing can connect; the workflow test, which keeps that order in `.github/workflows/ci.yml`; the `mutants` workflow, which runs cargo-mutants over the workspace on demand and over a pull request's changes; and the hand-mutant runner with its list. From F0.6: `rust-toolchain.toml`, which pins an exact Rust release and records its `char::UNICODE_VERSION`; the check every pinned job runs against it; the `stable` job, which runs the `rust` job's checks on the newest release as an early warning that cannot fail the run; the `macos` job; and the rules that keep those jobs in shape. It implements the Linux half of design section 10's MVP check (f), "No network connections", and foundation sections 2.5 and 4.5 as planned there and in section 7.1's F0.5 and F0.6 rows. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and that belong to no crate. From F0.5: the `no-network` job, which runs the release tests inside one network namespace with no network after a step named `canary` shows that nothing can connect; the workflow test, which keeps that order in `.github/workflows/ci.yml`; the `mutants` workflow, which runs cargo-mutants over the workspace on demand and over a pull request's changes; and the hand-mutant runner with its list. From F0.6: `rust-toolchain.toml`, which pins an exact Rust release and records its `char::UNICODE_VERSION`; the check every pinned job runs against it; the `stable` job, which runs the `rust` job's checks on the newest release as an early warning that cannot fail the run; the `macos` job; and the rules that keep those jobs in shape. From E42-T10: the test report each job that runs tests writes and keeps as a run artifact (section 12). It implements the Linux half of design section 10's MVP check (f), "No network connections", and foundation sections 2.5 and 4.5 as planned there and in section 7.1's F0.5 and F0.6 rows. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design sections 1 ("no network use") and 10 (MVP check (f)); foundation sections 2.5 (cargo-mutants and the hand list), 4.5 (the `no-network` and `mutants` jobs), 4.6 (`tools/hand_mutants.py` and its list), 7.1 (F0.5) and 12 (question 22, the mutation policy); `docs/decisions.md`, "Defaults taken" (the mutation policy); `docs/spikes/codes-and-walks.md`, section 9.2 and reading 8, which leaves to this step how the nightly job counts a timeout; [scan.md](scan.md), reading 40, on Cargo run by a test in a job with no network. For F0.6: foundation sections 3.3 (`pneuma-recall`: `char::UNICODE_VERSION` is part of the term index's identity, checked against "the value recorded beside the pinned toolchain"), 4.5 ("Toolchain", and the `rust`, `stable` and `macos` rows), 4.6 (`rust-toolchain.toml`), 5.10, 7.1 (F0.6) and 7.3 (risk 6: a floating toolchain changes std's Unicode tables without a commit); rustup's stable channel on 2026-12-06. Ayva `deploy/ubuntu/appdeploy/tests/mutate_sealed_drop.py:26-40` for the hand list's shape: each entry names one change, the exact text to replace, which must occur once, its replacement, and the test that must then fail, and a surviving mutant fails the run. No Ayva code is copied. CER is used only as a repository to fetch (section 11).
 
@@ -23,10 +23,13 @@ This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and th
 | `.github/workflows/ci.yml`, jobs `stable` and `macos` | The early warning (section 8) and the macOS job (section 9). |
 | `tools/tests/test_toolchain.py` | The tests of sections 6 to 10. |
 | `crates/pneuma-scan/tests/workflows.rs` | J45, which `cargo test` runs (section 10). |
+| `tools/test_report.py` | The test report: a command's output kept, and the report written from it (section 12). |
+| `.github/workflows/ci.yml`, jobs `rust`, `macos`, `vectors`, `purity`, `no-network` | The jobs that write and keep a test report (section 12). |
+| `tools/tests/test_test_report.py` | The tests of section 12. |
 | `.github/workflows/ci.yml` and `mutants.yml`, `env` | The fetch of CER's private repository (section 11). |
 | `.github/workflows/cer-access.yml` | A check, run by hand, of what the token can see of CER's repository (section 11). |
 
-There is no generator, Python reference or vector folder: every case is a test of a tool, on the repository and on planted faults. Each case id names the Python tests whose names begin with `test_` and the id in lower case: J9 is `test_j9_the_canary_step_removed_fails`; J45 names Rust tests that begin with `j45_`. J26 checks that every id below has a test and every test an id. CI runs each test file in its own job, as its third command (section 10): `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network` and `test_hand_mutants.py` in `hand-mutants`, each by `python3 -B -m unittest discover -s tools/tests -t tools -p <file> -v`. All of them run together, from the repository's root, with `python3 -B -m unittest discover -s tools/tests -t tools`. Standard library only, Python 3.13 in CI.
+There is no generator, Python reference or vector folder: every case is a test of a tool, on the repository and on planted faults. Each case id names the Python tests whose names begin with `test_` and the id in lower case: J9 is `test_j9_the_canary_step_removed_fails`; J45 names Rust tests that begin with `j45_`. J26 checks that every id below has a test and every test an id. CI runs each test file in its own job, as its third command (section 10): `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network` and `test_hand_mutants.py` in `hand-mutants`, each by `python3 -B -m unittest discover -s tools/tests -t tools -p <file> -v`, which in `ci.yml` the test report's prefix keeps for the job's report (section 12); `test_test_report.py` runs the same way in `rust`, as its fourth command. All of them run together, from the repository's root, with `python3 -B -m unittest discover -s tools/tests -t tools`. Standard library only, Python 3.13 in CI.
 
 ## 1. The no-network job
 
@@ -35,13 +38,14 @@ There is no generator, Python reference or vector folder: every case is a test o
 The job runs on every push and pull request, on `ubuntu-latest`:
 
 1. checkout, the pinned toolchain and its check (section 7), Python 3.13 and Node 22, which the codes round trip runs when it is there, as in the `rust` job;
-2. `python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v`: the workflow test and the tests of sections 1 and 2, so the job checks its own shape before it runs;
+2. `python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_no_network.py -v`: the workflow test and the tests of sections 1 and 2, so the job checks its own shape before it runs, their output kept for the job's test report (section 12);
 3. `cargo fetch --locked`, the one step that uses the network;
 4. `bash tools/offline.sh open`, which makes one namespace with no network;
 5. `canary`: `python3 -B tools/canary.py`, inside the namespace;
-6. `cargo test --workspace --locked --offline --release`, inside the same namespace, with `CARGO_NET_OFFLINE=true`, so that Cargo run by a test, as `pneuma-scan`'s tests run it, stays offline too.
+6. `python3 -I tools/test_report.py run cargo test --workspace --locked --offline --release`, inside the same namespace, with `CARGO_NET_OFFLINE=true`, so that Cargo run by a test, as `pneuma-scan`'s tests run it, stays offline too;
+7. `python3 -I tools/test_report.py write --vectors`, inside the namespace, with the job key and the run's id, attempt, commit and event set in the script's own text (reading 47), then the upload of the report, the one step after the tests outside it (section 12). Both run with `if: always()`, so a failed run keeps its report too.
 
-Steps 5 and 6 name `bash tools/offline.sh enter {0}` as their shell. GitHub writes each step's script to a file and runs that line with the file's path for `{0}`, so `offline.sh` runs the script inside the namespace that step 4 opened. A step that fails ends the job, so a canary that connects stops it before the tests run. The tests build inside the namespace as well, so nothing they compile can reach the network either.
+Steps 5 to 7 name `bash tools/offline.sh enter {0}` as their shell. GitHub writes each step's script to a file and runs that line with the file's path for `{0}`, so `offline.sh` runs the script inside the namespace that step 4 opened. A step that fails ends the job, so a canary that connects stops it before the tests run. The tests build inside the namespace as well, so nothing they compile can reach the network either.
 
 ### 1.2 The namespace
 
@@ -91,11 +95,11 @@ It fails, exit 1, when either succeeds, and when either fails another way, since
 | `rule_fetch` | A step outside the namespace runs exactly `cargo fetch --locked`, before the namespace opens. |
 | `rule_open` | Exactly one step runs exactly `bash tools/offline.sh open`, outside the namespace; no `env` of the workflow, the job or a step sets `PNEUMA_OFFLINE_DIR` or `PNEUMA_OFFLINE_MODE`. |
 | `rule_canary` | Exactly one step is named `canary`. It runs exactly `python3 -B tools/canary.py`, in the namespace, after the namespace opens and before the first step that runs `cargo test`. |
-| `rule_tests` | A step runs exactly `cargo test --workspace --locked --offline --release`, and every step that runs `cargo test` is in the namespace. |
-| `rule_inside` | Every step after the namespace opens is in it. |
+| `rule_tests` | A step runs exactly `python3 -I tools/test_report.py run cargo test --workspace --locked --offline --release`, and every step that runs `cargo test` is in the namespace. |
+| `rule_inside` | Every step after the namespace opens is in it, but a step that only uses `actions/upload-artifact`, with no `run` or `shell`, after every step that runs `cargo test`: the upload of the test report, which runs no command and comes after every test. |
 | `rule_before` | Before the namespace opens, no step runs Cargo but the fetch. |
 | `rule_unconditional` | The fetch, the open, the canary and every step that runs `cargo test` carry no `if` and no `continue-on-error`, so none can be skipped or fail softly. |
-| `rule_guard` | The `rust` job, with no `if` and no `continue-on-error`, has exactly one step that runs exactly `python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v`, with no `if`, `continue-on-error` or `shell`. Those tests hold `rule_guards` (section 10), which requires this job's own workflow test, so neither step can be dropped while the other runs. |
+| `rule_guard` | The `rust` job, with no `if` and no `continue-on-error`, has exactly one step that runs exactly `python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py -v`, with no `if`, `continue-on-error` or `shell`. Those tests hold `rule_guards` (section 10), which requires this job's own workflow test, so neither step can be dropped while the other runs. |
 
 `check(text, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). Exit 2 is a usage error.
 
@@ -116,7 +120,8 @@ Python's standard library has no YAML reader, and a third-party one would be the
 - **J16.** `if` or `continue-on-error` on the fetch, the open, the canary or the test step, `if` on the job, a macOS or Windows runner, a workflow without `pull_request`, and a job renamed each fail.
 - **J17.** Each rule in `RULES` alone catches one planted fault: with it removed, that fault passes.
 - **J18.** The reader reads a sample of every form it takes into the values shown in the test, a comment after a plain scalar and an empty `|` block among them, refuses each form listed in 3.2 with its message, and reads both workflow files.
-- **J44.** The `rust` job's toolchain tests removed, changed, given twice, with `if`, `continue-on-error` or a `shell` of their own, the job with `if` or `continue-on-error`, or the job renamed, each fail.
+- **J44.** The `rust` job's toolchain tests removed, changed, given twice, without the test report's prefix, with `if`, `continue-on-error` or a `shell` of their own, the job with `if` or `continue-on-error`, or the job renamed, each fail.
+- **J52.** The repository's `no-network` job writes its report in the namespace and uploads it after the tests. The upload moved before the tests, given a `run`, or replaced by another action, the write step taken out of the namespace, and the upload with no step that runs the tests before it, each fail.
 - **J19.** The script names the file and each problem, reports a file it cannot read with its line, and exits 2 on bad arguments.
 
 ## 4. The mutants workflow
@@ -272,7 +277,7 @@ The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, 
 `macos` runs on `macos-latest`, on every push and pull request, with no `if` and no `continue-on-error`: it is a pinned job (section 7), so its rustc is checked against the pin as on Linux. After the pin and its check, and Python 3.13 and Node 22, so the codes round trip runs:
 
 1. `cargo check --workspace --all-targets --locked`;
-2. after it, `cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth`: the spike's tests in a debug build, where the all-pairs depth test stays ignored as in any debug run.
+2. after it, `cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth`: the spike's tests in a debug build, where the all-pairs depth test stays ignored as in any debug run. The test report's prefix may stand before it (section 12), and in `ci.yml` does.
 
 Neither step has `if` or `continue-on-error`. There is no network namespace. F4.1 and F4.2a add `pneuma-vault`'s tests to this job and F4.7 the spine; a later `cargo test` step, or more crates in this one, leave the rule satisfied.
 
@@ -292,13 +297,13 @@ Neither step has `if` or `continue-on-error`. There is no network namespace. F4.
 | `rule_stable` | `stable` runs, on the newest release, the `rust` job's Cargo steps and the report (section 8.1). |
 | `rule_stable_soft` | `stable` cannot fail the run, nothing needs it, and a manual run can plant a failure in it (section 8.2). |
 | `rule_macos` | `macos` runs on `macos-latest`, checks the workspace and then runs the spike's tests (section 9.1). |
-| `rule_guards` | Each tool's own tests run in their job as its third command, right after the pin's check: `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network`, the reference package's tests in `vectors` and `test_hand_mutants.py` in `hand-mutants` (`GUARDS`), each step exactly that command with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two. |
+| `rule_guards` | Each tool's own tests run in their job as its third command, right after the pin's check: `test_toolchain.py` in `rust`, `test_no_network.py` in `no-network`, the reference package's tests in `vectors` and `test_hand_mutants.py` in `hand-mutants` (`GUARDS`), each step exactly that command with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two. In `ci.yml` the command is the test report's prefix, `python3 -I tools/test_report.py run`, then the tests (section 12). |
 
 `check_flows(flows, rules)` runs any subset of `RULES`, so the test can remove each rule (Ablation). The `rust` job runs these tests, J33 among them, before its Cargo steps, as the `no-network` job runs its workflow test first. The two keep each other: `rule_guards` requires the workflow test's step and its own, and the workflow test's `rule_guard` requires the toolchain tests' step. A change that drops both at once is caught by J45, a Rust test that `cargo test` runs in the `rust`, `stable` and `no-network` jobs, which reads both workflows' text and requires each step of `GUARDS`, exactly, with no `if`, `continue-on-error` or `shell`, in a job with neither of the first two.
 
 - **J39.** `ci.yml` without `pull_request`, or without `push`, fails.
 - **J40.** Each rule in `RULES` alone catches one planted fault: with it removed, that fault passes.
-- **J43.** `GUARDS` is the four steps above. Each removed, changed, after another command, with `if`, `continue-on-error` or a `shell`, its job with `if` or `continue-on-error`, or its job removed, fails.
+- **J43.** `GUARDS` is the four steps above, the three in `ci.yml` with the test report's prefix and the one in `mutants.yml` without it. Each removed, changed, after another command, with `if`, `continue-on-error` or a `shell`, its job with `if` or `continue-on-error`, or its job removed, fails.
 - **J45.** On the repository, each step of `GUARDS` stands in its job; each removed, changed, with `if`, `continue-on-error` or a `shell`, its job with `if` or `continue-on-error`, or its job renamed, fails; each job and its tests are named in `tools/toolchain.py`.
 - **J41.** `jobs` names each file and problem: a pin with a floating channel and a `stable` job that may fail the run; a workflow it cannot read, with the line; a workflow that is missing.
 
@@ -314,6 +319,50 @@ The rewrite holds for every git command in every job, so the `node` job's own fe
 `.github/workflows/cer-access.yml`, run by hand from the Actions tab, prints which account the token in `PAT11` belongs to, whether it is fine-grained or classic, its expiry, and whether the API and git can read CER's repository, and never the token. A token of another account answers HTTP 404 from the API and `Write access to repository not granted` from git.
 
 There is no test of its own: a run that cannot fetch CER fails every job that runs Cargo, and that is the check. The rewrite was tried here with a host that does not exist in place of github.com: `git ls-remote` and `cargo fetch` with `CARGO_NET_GIT_FETCH_WITH_CLI` both went to that host for CER's address, and `git ls-remote` went to github.com for this repository's.
+
+## 12. Test reports
+
+A captured claim names a CI job; a passing job does not show which tests ran in it. Each job that runs tests therefore keeps a report of them, which `development/tools/plan_walk.py` reads when a ticket's record names a test ([ticket records](../../development/ticket-records.md), section 3; design section 10; [decisions](../decisions.md), 2026-12-12, "Tickets cite tests, not just jobs").
+
+### 12.1 Which jobs
+
+The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, `macos`, `vectors`, `purity` and `no-network` (`REPORTING` in `tools/test_report.py`). `scan` runs `pneuma-scan`'s checks but no test; `msrv` only checks the build; `deny` runs cargo-deny; `node` runs Node scripts, which are neither libtest nor unittest; none writes one. `stable` runs the `rust` job's Cargo steps with the same prefix, as section 8 requires, but keeps no report: its release is not the pin and its result cannot fail the run, so a capture should not rest on it. `mutants.yml` keeps its own `mutants.out` reports (section 4), which E42-T13 reads.
+
+### 12.2 Keeping a command's output
+
+In those jobs, every command that runs tests is run through `python3 -I tools/test_report.py run COMMAND...`: `cargo test` in each of its forms, and `python3 -B -m unittest discover` for the tools' tests, the reference package's tests and the planning tools' tests. The prefix runs the command with its output and errors on one stream, passes that stream through to the job's log as it comes, keeps a copy in `target/test-report/command-<n>.log` with a line for it in `target/test-report/commands.jsonl` (its arguments, exit status and log), and exits with the command's own exit status: 128 plus the signal's number for a command a signal ended, 127 for one that could not start. No pipe stands between the command and the step's shell, so the step fails exactly when the command does. The command's text after the prefix is unchanged. The rules of sections 3 and 10 compare the commands they name with the prefix, exactly; the `macos` rule takes the spike's tests with it or without it (section 9.1).
+
+### 12.3 The report
+
+After the tests, `python3 -I tools/test_report.py write`, with `--vectors` in `rust`, `macos`, `vectors` and `no-network`, writes `target/test-report.json`:
+
+| Key | What it holds |
+|---|---|
+| `format` | `pneuma-test-report/0`. |
+| `job` | The job key, from `GITHUB_JOB`; `--job KEY` names one where that is not set. |
+| `run`, `attempt`, `commit`, `event` | `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_SHA` and `GITHUB_EVENT_NAME`, as text; null outside CI. |
+| `rustc` | What `rustc -V` prints in the job: the pin, which section 7 checks; null when rustc does not answer. |
+| `vectors` | With `--vectors`, `{ path, sha256 }` for every file under `spikes/vectors/`, sorted by path: the vector files the job's tests can read, as the checkout holds them. Without it, empty. |
+| `commands` | For each command kept, in order: `command`, its arguments joined as a shell would quote them; `exit`; `kind`, `unittest` when an argument is `unittest`, else `libtest`; and `tests`, how many tests were read from it. |
+| `tests` | For each test read: `id`, `result` and `command`, the index of the command that ran it. A test run twice, as the debug and release builds run it, is listed twice. |
+
+**Ids.** A libtest test's id is `package::target::name`. Cargo's `Running` line names the source and the test binary; the package is the folder the pinned release builds the binary in, `target/<profile>/build/<package>/<hash>/out/`, and in the older `deps/` layout the package whose `Cargo.toml` sits above the source its dep-info file names (`?` when neither says). The target is `lib` for `src/lib.rs`, else the binary's name without its hash; a `Doc-tests` line gives the crate with `-` for `_`, and the target `doc`. The name is libtest's, without ` - should panic`. A unittest test's id is its full dotted name, as `tests.test_toolchain.Jobs.test_j33_...`; before Python 3.11, whose verbose output stops at the class, the method's name is added.
+
+**Results.** libtest's `ok`, `FAILED` and `ignored` give `ok`, `failed` and `ignored`; unittest's `ok`, `FAIL`, `ERROR`, `skipped`, `expected failure` and `unexpected success` give `ok`, `failed`, `error`, `skipped`, `expected-failure` and `unexpected-success`. A failing subtest fails its test. A test whose line is split by output from a process it started takes the next line that is only a result; one that never gets a result is `unknown`. Lines in libtest's account of its failures and after unittest's line of `=`, which quote the tests' own output, are not read. Colour codes are removed first.
+
+`write` exits 0 once the report is written, whatever the tests' results, 1 when it cannot be written and 2 on a usage error or with no job key. It runs with `if: always()`, so a failed job keeps its report too; in `no-network` it runs in the namespace (section 1.1).
+
+### 12.4 The artifact
+
+`actions/upload-artifact`, pinned by its full commit (v7.0.2), keeps `target/test-report.json` as the run artifact `test-report-<job>`, zipped, with `if: always()`, `if-no-files-found: error`, `overwrite: true`, so a job run again replaces its report as GitHub's record replaces the job, and `retention-days: 90`, the longest a public repository allows; the action takes the repository's own limit where that is shorter. GitHub's record gives each artifact the sha256 of its zip, which plan_walk checks against the bytes it downloads.
+
+### 12.5 Tests
+
+- **J47.** cargo test's output, coloured, with a library's unit tests, two packages' integration tests of one name, a doc test, a test that should panic, `ok`, `FAILED` and `ignored`, a result split by a stray line, and a failure's quoted output, gives each test's id and result, and no test from the quote. A binary in the older layout is placed by its dep-info file, or `?`.
+- **J48.** unittest's verbose output gives each result above, a docstring's line, a failing subtest, a split result, a test with no result as `unknown`, and the older bracketed name; a real unittest run, through `run`, reads back.
+- **J49.** `run` passes output and errors through on one stream, keeps a copy, and exits 0, 3, 143 for a command ended by SIGTERM and 127 for one that cannot start, each kept in `commands.jsonl`; `main` without a command, or with an unknown one, exits 2 with the usage line.
+- **J50.** `write` gives every key of 12.3, the vectors only with `--vectors`, each command's exit status, kind and count, and each test with its command; `--job` names the job; no job key, or an unknown or incomplete argument, exits 2; a job that kept no command writes empty lists.
+- **J51.** In `ci.yml`, each job of `REPORTING` runs every `cargo test` and `unittest` command with the prefix, writes the report after its last test with `if: always()`, and uploads it after that as `test-report-<job>`, with the action pinned by a full commit and the settings of 12.4; no other job uploads one.
 
 ## Cases
 
@@ -346,7 +395,7 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J23 | Lists with each problem, an `after` with each problem among them, and files that are not lists | Every problem with its entry, exit 2, nothing run; a repeated text after a single `after` is no problem |
 | J24 | Two entries on one file; new, ignored and stale files; entries with `after` | The checkout unchanged; the copy put back; only the files Git keeps; the change at the first `old` after `after` |
 | J25 | Names that select some entries and none; `--check`; bad timeouts and options on a list that reads | The selection; exit 2; nothing run; exit 2 with the usage line, nothing run |
-| J26 | This table and the three test files | Every id has a test, and every test an id |
+| J26 | This table and the four test files | Every id has a test, and every test an id |
 | J27 | The repository's pin; pins with each problem | Reads; every problem reported |
 | J28 | A stand-in rustc of the pinned release and Unicode version, then of others | Exit 0 with both lines; exit 1 naming the pinned and found values |
 | J29 | A rustc with no release line, a probe that does not build, prints no version or exits non-zero, no rustc; a pin with a problem | Exit 2 for each; exit 1 with no rustc run |
@@ -367,6 +416,12 @@ Every named case, one row each. Each id names the Python tests whose names begin
 | J44 | The `rust` job's toolchain tests removed, changed, twice, soft or with a shell; the job soft or renamed | Each fails |
 | J45 | The workflows' text, through `cargo test`; each step of `GUARDS` removed, changed or soft, its job soft or renamed | No problem on the repository; each fault fails |
 | J46 | `close` with nothing, a stale record, an empty folder, a folder holding anything else, a link | Exit 0 and removed for the first three; exit 1 and kept whole for the rest |
+| J47 | cargo test's output with each result, layout, split line and quoted failure | Each test's id and result; nothing from the quote |
+| J48 | unittest's verbose output with each result, a subtest, a split line; a real run | Each test's id and result |
+| J49 | `run` with commands that pass, fail, are ended by a signal or cannot start; bad arguments | Output passed through and kept; the command's exit status; exit 2 |
+| J50 | `write` with and without `--vectors` and a job key; bad arguments; nothing kept | Every key; exit 2; empty lists |
+| J51 | The jobs of `ci.yml` | The jobs that run tests keep and upload their report; no other job does |
+| J52 | The `no-network` job's report steps moved, changed or taken out of the namespace | Each fails; the repository's passes |
 
 ## Claims
 
@@ -434,6 +489,14 @@ For F1.4, which adds `after` to the hand list, on 2026-12-06:
 
 - `python3 -B -m unittest discover -s tools/tests -t tools`, J23 and J24 with the `after` cases among them; `python3 -B tools/hand_mutants.py --check` and `python3 -B tools/hand_mutants.py` on the repository's list: the sample and the rule engine's four entries killed, each by its own case. A check outside the runner put each entry's change into `conformance.json` and found that only its named case changed.
 
+For E42-T10, the test report, on 2026-12-13:
+
+- `python3 -B -m unittest discover -s tools/tests -t tools`: J47 to J52 and every earlier case, on macOS, where J1 and J22 fail as before (no `unshare`, and `/private/var` for `/var`); `cargo test -p pneuma-scan --test workflows` (J45) with the prefixed steps.
+- `tools/test_report.py run` over `cargo test --locked -p pneuma-codes -p pneuma-walks` with the pinned release: 38 tests read, each `ok` with its package and target, as many as libtest printed. Over the report tool's own tests, its 11 tests.
+- `development/tools/plan_walk.py`'s download of a run's artifact through `gh`, on a `mutants.out` artifact of run 49031551390: the bytes matched the sha256 GitHub's record gives it.
+- Both workflow files read through this repository's reader and through Ruby's YAML library.
+- Not run: the jobs on GitHub's runners, so the first artifacts `test-report-<job>`, their upload with the prefix inside the namespace, and the action's retention are first seen in the first run after a push.
+
 ## Readings
 
 Where the design or the plan is unclear or silent, and the reading taken. Question 22 of foundation section 12, the mutation policy, is taken as a default (`docs/decisions.md`, "Defaults taken"); the rest are this step's own readings.
@@ -483,6 +546,15 @@ F0.6 takes no default of foundation section 12; these are its own readings.
 40. **Where the rules run.** Reading: `tools/toolchain.py jobs` runs through the toolchain tests (J33) in the `rust` job, before its Cargo steps, as the `no-network` job runs its own workflow test first. A test that is not run proves nothing, so each tool's tests are themselves required: `rule_guards` keeps every job's tools' tests as its third command, the workflow test's `rule_guard` keeps the toolchain tests that hold `rule_guards`, and J45, a Rust test, keeps all four from `cargo test`, which the `rust`, `stable` and `no-network` jobs all run, so dropping the tools' tests unseen would take dropping the workspace's tests from all three as well. The vectors job's reference-package tests join the three the plan names, as the same kind of step.
 41. **One copy of a repeated line** (F1.4). Foundation 2.5's hand list names a file, a text and its replacement, and this contract held the text to one occurrence. A vector file repeats a rule set's lines in every case built from that set, and a hand mutant on rule text must change one named case. Reading: an optional `after`, a text that occurs once in the file, such as the case's `"name"` line; the change goes at the first occurrence of `old` after it. An entry without `after` keeps the rule of one occurrence, so a mutant still names exactly one place, and `--check` reports each entry that does not.
 
+E42-T10 takes no default of foundation section 12; these are its own readings.
+
+42. **Plain output, not JSON.** libtest's JSON output needs `-Z unstable-options`, which the pinned release refuses. Reading: the report is read from libtest's plain output and unittest's verbose output, which both releases print in the shapes 12.3 reads, and a line it cannot read leaves a test out of the report, so a capture that names it is refused rather than taken.
+43. **A prefix, not a pipe.** A pipe into `tee` would hide the command's exit status from a step that does not set `pipefail`, and GitHub's default shell does not. Reading: a prefix that runs the command itself and exits with its status, so every step fails exactly as it did, and its text names the command whole.
+44. **Which vector files the job read.** The jobs do not trace their reads. Reading: every file under `spikes/vectors/`, in the jobs whose tests read them, `rust`, `macos`, `vectors` and `no-network`; `purity`'s tests read fixtures of their own.
+45. **The upload in the no-network job.** An action runs in the runner, not in the namespace, and needs the network. Reading: the write step runs in the namespace, and the upload is the one step allowed outside it after the open, only after every test step and only as an action with no command of its own.
+46. **How long a report is kept.** Reading: 90 days, the most a public repository allows, which the action lowers to the repository's own limit; when it expires, a capture that names a test is no longer verified (ticket records, section 3).
+47. **The run's values in the namespace.** On GitHub's runners the namespace is entered through `sudo`, which drops the environment whatever `--preserve-env` asks, so `GITHUB_JOB` and the run's values never reach a step inside it, and the first run on the runners wrote no report. Reading: the `no-network` write step sets `GITHUB_JOB`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_SHA` and `GITHUB_EVENT_NAME` in its own script, from expressions GitHub fills in before the script runs, so the report carries them in either way of entering the namespace.
+
 ## Done when
 
 - `python3 -B -m unittest discover -s tools/tests -t tools` passes every case above but J45, which `cargo test -p pneuma-scan --test workflows` passes.
@@ -495,4 +567,5 @@ F0.6 takes no default of foundation section 12; these are its own readings.
 - Every rule for the jobs that use the pin fails a case when removed (J40).
 - `stable` runs on every push and pull request and cannot fail the run; a manual run with `stable_fails` shows its failure leaving the run passing, once.
 - `macos` checks the workspace and runs the spike's tests on `macos-latest`, on every push and pull request.
+- Each job of 12.1 writes `target/test-report.json` and keeps it as `test-report-<job>`, and a step that runs tests fails exactly when its command does (J47 to J52).
 - Every reading has a default.
