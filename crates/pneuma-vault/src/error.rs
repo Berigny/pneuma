@@ -1,6 +1,7 @@
 //! The crate's one error type, with stable kebab-case codes (foundation
 //! 4.7). A message carries a code and, for a file error, the kind of the
-//! system's error; never a key, a path's contents or a blob's bytes.
+//! system's error, and for CER's refusal its code; never a key, a path's
+//! contents or a blob's bytes.
 
 use std::io;
 
@@ -60,11 +61,32 @@ pub enum VaultError {
     /// A file operation failed, with the system's kind of error.
     #[error("io: {0:?}")]
     Io(io::ErrorKind),
+    /// The clock stayed at or before the last batch's `received_at` for
+    /// every reading the vault waits for.
+    #[error("clock-behind")]
+    ClockBehind,
+    /// A retry found a blob already written for its record with other
+    /// bytes, or another blob in its record's folder.
+    #[error("blob-differs")]
+    BlobDiffers,
+    /// A batch's blob whose record is not in the batch or whose plaintext
+    /// is not its record's content, or a blob record with no blob.
+    #[error("blob-mismatch")]
+    BlobMismatch,
+    /// A record the profile refuses, or a rule-set record that is not one.
+    #[error("record")]
+    Record,
+    /// A file in `store/` that CER does not write.
+    #[error("foreign-file")]
+    ForeignFile,
+    /// CER refused, with its code: `S_STALE_HEADS` among them.
+    #[error("store: {0}")]
+    Store(&'static str),
 }
 
 impl VaultError {
     /// One error of each code, in the contract's order ("Conformance").
-    pub const ALL: [VaultError; 17] = [
+    pub const ALL: [VaultError; 23] = [
         VaultError::ShortKey,
         VaultError::LongKey,
         VaultError::BadFormat,
@@ -82,6 +104,12 @@ impl VaultError {
         VaultError::Missing,
         VaultError::Entropy,
         VaultError::Io(io::ErrorKind::Other),
+        VaultError::ClockBehind,
+        VaultError::BlobDiffers,
+        VaultError::BlobMismatch,
+        VaultError::Record,
+        VaultError::ForeignFile,
+        VaultError::Store("S_IO"),
     ];
 
     /// The stable code.
@@ -104,7 +132,21 @@ impl VaultError {
             VaultError::Missing => "missing",
             VaultError::Entropy => "entropy",
             VaultError::Io(_) => "io",
+            VaultError::ClockBehind => "clock-behind",
+            VaultError::BlobDiffers => "blob-differs",
+            VaultError::BlobMismatch => "blob-mismatch",
+            VaultError::Record => "record",
+            VaultError::ForeignFile => "foreign-file",
+            VaultError::Store(_) => "store",
         }
+    }
+}
+
+impl From<evidence_store::StoreError> for VaultError {
+    /// `store`, with CER's code; CER's detail, which may name a path, is
+    /// dropped.
+    fn from(err: evidence_store::StoreError) -> VaultError {
+        VaultError::Store(err.code_str())
     }
 }
 

@@ -44,10 +44,43 @@ impl Step {
     ];
 }
 
-/// The seam tests use to stop a change after a step, as a crash would.
+/// The steps of a write batch, in order (contract section 8). A fault
+/// point stops after any of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BatchStep {
+    /// One of the batch's blobs is written and synced, in its record's
+    /// folder; called after each.
+    BlobWritten,
+    /// The key file holds the batch's data keys.
+    KeysWritten,
+    /// CER has committed the batch.
+    Committed,
+    /// `store/log.db-wal` is synced: the receipts are about to be
+    /// returned.
+    Synced,
+}
+
+impl BatchStep {
+    /// The steps, in order.
+    pub const ALL: [BatchStep; 4] = [
+        BatchStep::BlobWritten,
+        BatchStep::KeysWritten,
+        BatchStep::Committed,
+        BatchStep::Synced,
+    ];
+}
+
+/// The seam tests use to stop a change or a batch after a step, as a crash
+/// would.
 pub trait FaultPoint {
-    /// Called after each step; an error stops the change there.
+    /// Called after each step of a change; an error stops the change there.
     fn at(&mut self, step: Step) -> Result<(), VaultError>;
+
+    /// Called after each step of a write batch; an error stops the batch
+    /// there. No fault by default.
+    fn batch(&mut self, _step: BatchStep) -> Result<(), VaultError> {
+        Ok(())
+    }
 }
 
 /// No faults: every change runs to its end.
@@ -76,6 +109,19 @@ pub fn create_keys(
     {
         return Err(VaultError::Exists);
     }
+    write_new_keys(dir, store, e, d, recovery)
+}
+
+/// Draw generation 1's KEK and keys, write `keys` over whatever is there,
+/// then put the KEK: [`create_keys`] once it has checked, and `init` over a
+/// key file whose KEK an init cut short never put (contract section 7).
+pub(crate) fn write_new_keys(
+    dir: &Path,
+    store: &mut dyn KeyStore,
+    e: &mut dyn Entropy,
+    d: &dyn Durable,
+    recovery: [u8; RECOVERY_LEN],
+) -> Result<KeyFile, VaultError> {
     let kek = Key::draw(e)?;
     let keys = KeyFile::create(e, recovery)?;
     write_file(dir, KEYS, &keys.seal(&kek, e)?, d)?;
@@ -151,4 +197,21 @@ pub fn rotate(
     rename(dir, &dir.join(KEYS_NEXT), &dir.join(KEYS), d)?;
     faults.at(Step::Renamed)?;
     Ok(next)
+}
+
+/// Write `keys` again at its own generation, as a batch adds data keys or
+/// the start-up sweep drops an orphan's: sealed under the store's key of
+/// that generation, which must be its newest (`wrong-generation`).
+pub(crate) fn rewrite_keys(
+    dir: &Path,
+    keys: &KeyFile,
+    store: &dyn KeyStore,
+    e: &mut dyn Entropy,
+    d: &dyn Durable,
+) -> Result<(), VaultError> {
+    let (generation, kek) = store.current()?;
+    if generation != keys.generation {
+        return Err(VaultError::WrongGeneration);
+    }
+    write_file(dir, KEYS, &keys.seal(&kek, e)?, d)
 }

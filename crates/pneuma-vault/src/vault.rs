@@ -1,0 +1,523 @@
+//! The vault's writes (contract sections 7 and 8): init and open over a CER
+//! log, rule-set records, write batches with their blobs and data keys,
+//! the durable sync after each commit, and the start-up sweep.
+
+use std::fs::{self, File};
+use std::io;
+use std::path::{Path, PathBuf};
+
+use evidence_core::json;
+use evidence_log::SubjectKey;
+use evidence_store::{Clock, Item, LogRead, Receipt, Signer};
+use pneuma_profile::{
+    seal, Content, Data, Kind, PrevForm, Record, RecordId, Seq, Timestamp, PROFILE, SYSTEM,
+};
+
+use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
+use crate::custody::{open_keys, resume, rewrite_keys, write_new_keys, BatchStep, FaultPoint};
+use crate::durable::{read_if_any, write_file, Durable};
+use crate::entropy::Entropy;
+use crate::error::VaultError;
+use crate::gate::Gate;
+use crate::keyfile::{KeyFile, RECOVERY_LEN};
+use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
+use crate::store::KeyStore;
+use crate::sweep::sweep;
+
+/// CER's folder in the vault folder: CER's files only.
+pub const STORE: &str = "store";
+
+/// The blobs' folder in the vault folder: `blobs/<record>/<blob id>`.
+pub const BLOBS: &str = "blobs";
+
+/// The seams a vault writes through (foundation 3.3, "Seams").
+pub struct Seams {
+    /// Where each generation's key-encryption key is kept.
+    pub keys: Box<dyn KeyStore>,
+    /// Where salts, ids, keys and nonces come from.
+    pub entropy: Box<dyn Entropy>,
+    /// Every sync, the log's write-ahead log after each commit included.
+    pub durable: Box<dyn Durable>,
+    /// Where tests stop a batch or a change, as a crash would.
+    pub faults: Box<dyn FaultPoint>,
+}
+
+/// The rule-set records of the shipped sets, read at a seq whose
+/// `received_at` is the time given: `pneuma_decide::Shipped::records`.
+pub type RuleRecords<'a> = &'a dyn Fn(Seq, Timestamp) -> Vec<Record>;
+
+/// One capture's write batch: its blobs, each sealed for its record, and
+/// every record of the batch in batch order, the blob records among them
+/// (foundation 3.3, "One batch per capture").
+#[derive(Debug, Default)]
+pub struct CaptureBatch {
+    /// Each blob record's id and its sealed blob.
+    pub blobs: Vec<(RecordId, SealedBlob)>,
+    /// The records, in batch order.
+    pub records: Vec<Record>,
+}
+
+/// The folder that holds a record's blob: `blobs/` and the 64 hex digits of
+/// its id.
+pub fn blob_folder(dir: &Path, record: &RecordId) -> PathBuf {
+    let digits = record.as_str().strip_prefix("sha256:").unwrap_or("");
+    dir.join(BLOBS).join(digits)
+}
+
+/// The one ingester: the vault folder, its CER log, its keys and its
+/// seams.
+pub struct Vault<L: Ledger> {
+    dir: PathBuf,
+    log: L,
+    gate: Gate,
+    keys: KeyFile,
+    seams: Seams,
+    last: Timestamp,
+}
+
+impl<L: Ledger> Vault<L> {
+    /// Create a vault in `dir` (contract section 7.1): `store/` must hold
+    /// nothing but what a killed CER init leaves (`exists` otherwise). The
+    /// key file comes first, then the log, then the start-up of
+    /// [`Vault::open`], which writes every rule set as a record.
+    #[allow(clippy::too_many_arguments)]
+    pub fn init(
+        dir: &Path,
+        mut seams: Seams,
+        clock: Box<dyn Clock>,
+        name: &str,
+        signer: &dyn Signer,
+        recovery: [u8; RECOVERY_LEN],
+        rules: RuleRecords<'_>,
+    ) -> Result<Vault<L>, VaultError> {
+        fs::create_dir_all(dir)?;
+        let store = dir.join(STORE);
+        if only_names(&store, &INIT_LEFTOVERS)?.is_err() {
+            return Err(VaultError::Exists);
+        }
+        init_keys(dir, &mut seams, recovery)?;
+        make_dirs(dir, seams.durable.as_ref())?;
+        let gate = Gate::new(clock);
+        gate.open_past(None)?;
+        let log = L::create(&store, name, signer, gate.clock())?;
+        Vault::start(dir.to_path_buf(), seams, gate, log, rules)
+    }
+
+    /// Open the vault in `dir` (contract section 7.2): `foreign-file` when
+    /// `store/` holds a name CER does not write; then the log, and the
+    /// start-up: a change of key generation a crash cut short is finished,
+    /// the key file opened, orphan blobs swept and any rule set whose hash
+    /// the log does not hold written, in one batch.
+    pub fn open(
+        dir: &Path,
+        seams: Seams,
+        clock: Box<dyn Clock>,
+        rules: RuleRecords<'_>,
+    ) -> Result<Vault<L>, VaultError> {
+        let store = dir.join(STORE);
+        only_names(&store, &STORE_FILES)?.map_err(|()| VaultError::ForeignFile)?;
+        let gate = Gate::new(clock);
+        let log = L::open(&store, gate.clock())?;
+        Vault::start(dir.to_path_buf(), seams, gate, log, rules)
+    }
+
+    /// Close the log's writer and open the vault again, as [`Vault::open`]
+    /// does, with the same seams and clock.
+    pub fn reopen(self, rules: RuleRecords<'_>) -> Result<Vault<L>, VaultError> {
+        let Vault {
+            dir,
+            log,
+            gate,
+            seams,
+            ..
+        } = self;
+        let store = dir.join(STORE);
+        only_names(&store, &STORE_FILES)?.map_err(|()| VaultError::ForeignFile)?;
+        let log = log.reopen(&store, gate.clock())?;
+        Vault::start(dir, seams, gate, log, rules)
+    }
+
+    fn start(
+        dir: PathBuf,
+        mut seams: Seams,
+        gate: Gate,
+        log: L,
+        rules: RuleRecords<'_>,
+    ) -> Result<Vault<L>, VaultError> {
+        resume(&dir, seams.keys.as_mut(), seams.durable.as_ref())?;
+        let keys = open_keys(&dir, seams.keys.as_ref())?;
+        let last = head_received(&log)?;
+        let mut vault = Vault {
+            dir,
+            log,
+            gate,
+            keys,
+            seams,
+            last,
+        };
+        vault.sweep()?;
+        vault.write_rules(rules)?;
+        Ok(vault)
+    }
+
+    /// The vault folder.
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// The log, for reading.
+    pub fn log(&self) -> &L {
+        &self.log
+    }
+
+    /// The `received_at` of the last batch, which the next must pass.
+    pub fn last_received(&self) -> Timestamp {
+        self.last
+    }
+
+    /// A blob's plaintext: a fresh salt drawn from the entropy, and the
+    /// witness bytes hashed under the key file's witness key.
+    pub fn plain(
+        &mut self,
+        witness: &[u8],
+        idem: Vec<IdemKey>,
+        redacted: &[u8],
+    ) -> Result<BlobPlain, VaultError> {
+        BlobPlain::new(
+            self.seams.entropy.as_mut(),
+            &self.keys.witness,
+            witness,
+            idem,
+            redacted,
+        )
+    }
+
+    /// Seal a record's plaintext as its blob, once: a retry of the batch
+    /// passes the same sealed blob, so its bytes are identical.
+    pub fn seal_blob(
+        &mut self,
+        plain: &BlobPlain,
+        record: &RecordId,
+    ) -> Result<SealedBlob, VaultError> {
+        seal_blob(self.seams.entropy.as_mut(), plain, record)
+    }
+
+    /// Write a capture as one batch (contract section 8.1): its blobs, its
+    /// data keys, then one `commit` of its records, then `sync_durable` on
+    /// the log's write-ahead log, and only then its receipts, one per
+    /// record in batch order.
+    pub fn write_capture(&mut self, batch: &CaptureBatch) -> Result<Vec<Receipt>, VaultError> {
+        self.write(&batch.blobs, &batch.records)
+    }
+
+    /// Append events as one batch (contract section 8.2): a kind that
+    /// replaces its `prev` is appended only if its subject and lane's heads
+    /// are exactly its `prev`, so a race gives `store: S_STALE_HEADS`; an
+    /// event already held gives its receipt with `duplicate: true`, which
+    /// is success. A blob record is refused: it comes with its blob.
+    pub fn append_events(&mut self, events: &[Record]) -> Result<Vec<Receipt>, VaultError> {
+        self.write(&[], events)
+    }
+
+    /// One write batch.
+    fn write(
+        &mut self,
+        blobs: &[(RecordId, SealedBlob)],
+        records: &[Record],
+    ) -> Result<Vec<Receipt>, VaultError> {
+        let sealed = records
+            .iter()
+            .map(Sealed::of)
+            .collect::<Result<Vec<Sealed>, VaultError>>()?;
+        check_blobs(blobs, records, &sealed)?;
+        if sealed.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.gate.open_past(Some(self.last))?;
+        for (record, blob) in blobs {
+            write_blob(&self.dir, record, blob, self.seams.durable.as_ref())?;
+            self.seams.faults.batch(BatchStep::BlobWritten)?;
+        }
+        if !blobs.is_empty() {
+            self.add_data_keys(blobs)?;
+            self.seams.faults.batch(BatchStep::KeysWritten)?;
+        }
+        let items: Vec<Item<'_>> = sealed
+            .iter()
+            .map(|s| Item::Object {
+                bytes: &s.bytes,
+                if_heads: s.heads.as_deref(),
+            })
+            .collect();
+        let receipts = self.log.commit(&items)?;
+        if let Some(new) = receipts.iter().find(|r| !r.duplicate) {
+            self.last = parse_time(&new.received_at)?;
+        }
+        self.seams.faults.batch(BatchStep::Committed)?;
+        if let Some(wal) = self.log.wal() {
+            let f = File::open(&wal)?;
+            self.seams.durable.sync(&f, &wal)?;
+        }
+        self.seams.faults.batch(BatchStep::Synced)?;
+        Ok(receipts)
+    }
+
+    /// Put each blob's data key in the key file, written again only when
+    /// one is new; `blob-differs` when a blob id already holds another key.
+    fn add_data_keys(&mut self, blobs: &[(RecordId, SealedBlob)]) -> Result<(), VaultError> {
+        let mut next = self.keys.clone();
+        let mut added = false;
+        for (_, blob) in blobs {
+            match next.data.get(&blob.id) {
+                Some(key) if key.as_bytes() == blob.key.as_bytes() => {}
+                Some(_) => return Err(VaultError::BlobDiffers),
+                None => {
+                    next.data.insert(blob.id, blob.key.clone());
+                    added = true;
+                }
+            }
+        }
+        if added {
+            self.rewrite(next)?;
+        }
+        Ok(())
+    }
+
+    /// Write the key file with these keys, then hold them.
+    fn rewrite(&mut self, keys: KeyFile) -> Result<(), VaultError> {
+        rewrite_keys(
+            &self.dir,
+            &keys,
+            self.seams.keys.as_ref(),
+            self.seams.entropy.as_mut(),
+            self.seams.durable.as_ref(),
+        )?;
+        self.keys = keys;
+        Ok(())
+    }
+
+    /// The start-up sweep, then the orphans' data keys dropped from the
+    /// key file.
+    fn sweep(&mut self) -> Result<(), VaultError> {
+        let removed = sweep(
+            &self.dir.join(BLOBS),
+            &self.log,
+            self.seams.durable.as_ref(),
+        )?;
+        let mut next = self.keys.clone();
+        let mut dropped = false;
+        for id in removed {
+            dropped |= next.data.remove(&id).is_some();
+        }
+        if dropped {
+            self.rewrite(next)?;
+        }
+        Ok(())
+    }
+
+    /// Write, in one batch, the record of every rule set whose hash the
+    /// log does not hold, read at the head.
+    fn write_rules(&mut self, rules: RuleRecords<'_>) -> Result<(), VaultError> {
+        let head = self.log.head()?;
+        let mut missing = Vec::new();
+        for record in rules(Seq(head.seq), self.last) {
+            if !self.holds_rule_set(&record)? {
+                missing.push(record);
+            }
+        }
+        self.write(&[], &missing).map(|_| ())
+    }
+
+    /// Whether the log holds a rule-set record of this record's set and
+    /// hash: one of the heads of its subject in the rule-set lane, whose
+    /// profile data names the same hash. `record` when it is not a rule-set
+    /// record with a hash.
+    fn holds_rule_set(&self, record: &Record) -> Result<bool, VaultError> {
+        let hash = match (record.kind, record.data.get("hash").and_then(Data::as_text)) {
+            (Kind::Rules, Some(hash)) => hash,
+            _ => return Err(VaultError::Record),
+        };
+        let subject = SubjectKey {
+            system: SYSTEM.to_string(),
+            r#type: record.subject.kind.name().to_string(),
+            key: record.subject.key.clone(),
+        };
+        for id in self.log.heads(&subject, Kind::Rules.lane())? {
+            let held = self.log.object(&id)?.ok_or(VaultError::Store("S_IO"))?;
+            let value =
+                json::parse(held.bytes.as_bytes()).map_err(|_| VaultError::Store("S_IO"))?;
+            let found = value
+                .get("ext")
+                .and_then(|ext| ext.get(PROFILE))
+                .and_then(|data| data.get("hash"))
+                .and_then(json::Value::as_str);
+            if found == Some(hash) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// A record of a batch, sealed: its id, its canonical bytes, and for a kind
+/// that replaces its `prev`, the heads its subject and lane must have.
+struct Sealed {
+    id: RecordId,
+    bytes: Vec<u8>,
+    heads: Option<Vec<String>>,
+}
+
+impl Sealed {
+    /// `record` when the profile refuses it.
+    fn of(record: &Record) -> Result<Sealed, VaultError> {
+        let (id, bytes) = seal(record).map_err(|_| VaultError::Record)?;
+        let heads = (record.kind.prev() == PrevForm::Replaces)
+            .then(|| record.prev.iter().map(|p| p.as_str().to_string()).collect());
+        Ok(Sealed { id, bytes, heads })
+    }
+}
+
+/// `Ok(Ok(()))` when `dir` is absent or holds only these names, `Ok(Err(()))`
+/// when it holds another.
+fn only_names(dir: &Path, names: &[&str]) -> Result<Result<(), ()>, VaultError> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Ok(())),
+        Err(err) => return Err(err.into()),
+    };
+    for entry in entries {
+        let name = entry?.file_name();
+        if !names.iter().any(|n| name.to_str() == Some(n)) {
+            return Ok(Err(()));
+        }
+    }
+    Ok(Ok(()))
+}
+
+/// The key file for a new vault: the one an init cut short left, if the
+/// key store opens it; a new one when the store holds no key, written over
+/// any key file there, which seals nothing since the vault has no log
+/// (contract section 7.1).
+fn init_keys(
+    dir: &Path,
+    seams: &mut Seams,
+    recovery: [u8; RECOVERY_LEN],
+) -> Result<KeyFile, VaultError> {
+    match open_keys(dir, seams.keys.as_ref()) {
+        Err(VaultError::NoGeneration) => write_new_keys(
+            dir,
+            seams.keys.as_mut(),
+            seams.entropy.as_mut(),
+            seams.durable.as_ref(),
+            recovery,
+        ),
+        found => found,
+    }
+}
+
+/// `store/` and `blobs/`, each created if absent, then the vault folder
+/// synced once if either was.
+fn make_dirs(dir: &Path, d: &dyn Durable) -> Result<(), VaultError> {
+    let mut made = false;
+    for name in [STORE, BLOBS] {
+        match fs::create_dir(dir.join(name)) {
+            Ok(()) => made = true,
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(err) => return Err(err.into()),
+        }
+    }
+    if made {
+        d.sync(&File::open(dir)?, dir)?;
+    }
+    Ok(())
+}
+
+/// The `received_at` of the log's last entry.
+fn head_received(log: &dyn LogRead) -> Result<Timestamp, VaultError> {
+    let head = log.head()?;
+    let lines = log.lines(head.seq, 1)?;
+    let (_, line) = lines.first().ok_or(VaultError::Store("S_IO"))?;
+    let value = json::parse(line.as_bytes()).map_err(|_| VaultError::Store("S_IO"))?;
+    let text = value
+        .get("entry")
+        .and_then(|e| e.get("received_at"))
+        .and_then(json::Value::as_str)
+        .ok_or(VaultError::Store("S_IO"))?;
+    parse_time(text)
+}
+
+fn parse_time(text: &str) -> Result<Timestamp, VaultError> {
+    evidence_core::time::parse(text).map_err(|_| VaultError::Store("S_IO"))
+}
+
+/// Every blob record of the batch has exactly one blob, which opens as its
+/// record's and whose plaintext is its content; every blob belongs to one
+/// of them. `blob-mismatch` otherwise.
+fn check_blobs(
+    blobs: &[(RecordId, SealedBlob)],
+    records: &[Record],
+    sealed: &[Sealed],
+) -> Result<(), VaultError> {
+    let mut matched = 0;
+    for (record, Sealed { id, .. }) in records.iter().zip(sealed) {
+        let Content::Blob { hash } = &record.content else {
+            continue;
+        };
+        let mut mine = blobs.iter().filter(|(r, _)| r == id);
+        let (Some((_, blob)), None) = (mine.next(), mine.next()) else {
+            return Err(VaultError::BlobMismatch);
+        };
+        let plain =
+            open_blob(&blob.file, &blob.id, id, &blob.key).map_err(|_| VaultError::BlobMismatch)?;
+        if plain.content_hash()? != *hash {
+            return Err(VaultError::BlobMismatch);
+        }
+        matched += 1;
+    }
+    if matched != blobs.len() {
+        return Err(VaultError::BlobMismatch);
+    }
+    Ok(())
+}
+
+/// Write a blob in its record's folder, the folder first if need be. A
+/// retry that finds the blob already written succeeds only if its bytes
+/// are identical, writing nothing; another blob in the folder, or other
+/// bytes, give `blob-differs`.
+fn write_blob(
+    dir: &Path,
+    record: &RecordId,
+    blob: &SealedBlob,
+    d: &dyn Durable,
+) -> Result<(), VaultError> {
+    let blobs = dir.join(BLOBS);
+    let folder = blob_folder(dir, record);
+    let name = blob.id.to_hex();
+    if let Some(found) = read_if_any(&folder.join(&name))? {
+        return if found == blob.file {
+            Ok(())
+        } else {
+            Err(VaultError::BlobDiffers)
+        };
+    }
+    match fs::read_dir(&folder) {
+        Ok(entries) => {
+            for entry in entries {
+                if entry?
+                    .file_name()
+                    .to_str()
+                    .and_then(BlobId::parse)
+                    .is_some()
+                {
+                    return Err(VaultError::BlobDiffers);
+                }
+            }
+        }
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            fs::create_dir(&folder)?;
+            d.sync(&File::open(&blobs)?, &blobs)?;
+        }
+        Err(err) => return Err(err.into()),
+    }
+    write_file(&folder, &name, &blob.file, d)
+}

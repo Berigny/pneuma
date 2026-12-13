@@ -46,4 +46,51 @@ The orphan sweep removes files. `pneuma-scan deletes` allows that only there, in
 
 ## Result
 
-Pending. Ticket verification not run.
+In progress, on 2026-12-13. Built part 2's first half of `docs/contracts/vault.md` (sections 7 and 8) and, in `crates/pneuma-vault`, `Vault::init`, `open` and `reopen` over CER's `MemLog` and `SqliteLog` (`Ledger`), the rule-set records written at init and again at an open only for a new hash, `write_capture` and `append_events` as one `commit` each, with `if_heads` for kinds that replace their `prev`, the batch clock that opens each batch past the last batch's `received_at` or refuses with `clock-behind`, `sync_durable` on `store/log.db-wal` after each commit and before any receipt, `FaultPoint::batch` at each `BatchStep`, the start-up sweep of orphan blobs and their data keys, and retries that succeed only on identical bytes. CER is a new dependency at its pinned commit, unchanged. The vault takes rule-set records from its caller, so it does not depend on the rule engine. Six error codes are added: `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file` and `store`. The contract records eleven readings (9 to 19), among them that a blob lies in a folder named by its record id, `blobs/<record>/<blob id>`, which departs from the foundation's flat layout; `docs/decisions.md` lists them and takes question 25's default. The tests in `tests/writes.rs` and `tests/clock.rs` run on both logs. A local `cargo mutants -p pneuma-vault` tested 322 mutants: 236 caught, 86 unviable, none missed and no timeouts, with no exclusions; the first run's three misses were test gaps, closed as the contract's "cargo-mutants" section says. Two hand mutants of the batch clock are in `tools/hand_mutants.toml`, and all five of the vault's are killed. Not yet closed: no CI run has passed on it.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:vault-writes"
+context = "epic-07"
+goal = "Open the vault over a CER log, write rule sets and every batch whole, past the last batch's time and durable before its receipt, and leave a vault that opens after a stop at any step."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-07-03-batches"
+says = "Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on MemLog and SqliteLog."
+artifacts = [{ path = "docs/contracts/vault.md", section = "7. Init and open" }, { path = "docs/contracts/vault.md", section = "8. Batches" }, { path = "crates/pneuma-vault/src/vault.rs" }, { path = "crates/pneuma-vault/src/ledger.rs" }, { path = "crates/pneuma-vault/src/sweep.rs" }, { path = "crates/pneuma-vault/tests/writes.rs" }, { path = "crates/pneuma-vault/tests/common/writes.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test writes", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- deletes", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-03-durable"
+says = "The counting seam shows sync_durable before every receipt."
+artifacts = [{ path = "docs/contracts/vault.md", section = "8.4 Durable after commit" }, { path = "crates/pneuma-vault/src/vault.rs" }, { path = "crates/pneuma-vault/tests/writes.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test writes sync_durable", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-03-retries"
+says = "Retries succeed only on identical bytes."
+artifacts = [{ path = "docs/contracts/vault.md", section = "8.6 Fault points and retries" }, { path = "crates/pneuma-vault/src/vault.rs" }, { path = "crates/pneuma-vault/tests/writes.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test writes retries", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-09-times"
+says = "Under a clock that repeats, steps back or moves less than a millisecond, no two batches share a received_at."
+artifacts = [{ path = "docs/contracts/vault.md", section = "8.3 Batch times" }, { path = "crates/pneuma-vault/src/gate.rs" }, { path = "crates/pneuma-vault/tests/clock.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test clock", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-07-01-close"
+says = "Zero unexplained mutants, CI is green, and question 25's default is recorded in docs/decisions.md."
+artifacts = [{ path = "docs/contracts/vault.md", section = "Mutants" }, { path = "docs/contracts/vault.md", section = "Readings" }, { path = "docs/decisions.md", section = "2026-12-13" }, { path = ".cargo/mutants.toml" }, { path = "tools/hand_mutants.toml" }]
+checks = [{ command = "cargo mutants -p pneuma-vault", by = "local" }, { command = "python3 -B tools/hand_mutants.py vault:", by = "local" }]
+captured = []
+```

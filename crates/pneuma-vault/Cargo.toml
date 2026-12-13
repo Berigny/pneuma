@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-vault"
-description = "The vault of design 6: sealed blobs, the key file, the key store and the seams for entropy and durable writes."
+description = "The vault of design 6: sealed blobs, the key file, the key store, the seams for entropy and durable writes, and the writes over CER: init and open, rule-set records and batches."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,11 @@ license.workspace = true
 # never reaches the system's randomness itself: every nonce and key comes
 # through the Entropy seam.
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+# CER at the pinned commit: the store, its items and receipts, and the
+# evidence/0 values and clock rules the vault reads (foundation 3.2).
+evidence-core.workspace = true
+evidence-log.workspace = true
+evidence-store.workspace = true
 getrandom = "0.4.3"
 hmac.workspace = true
 pneuma-profile.workspace = true
@@ -19,7 +24,11 @@ sha2.workspace = true
 thiserror.workspace = true
 zeroize = { version = "1.9", features = ["derive"] }
 
+# The tests write the shipped rule sets, and one with a changed hash, as
+# their records; the vault takes the records from its caller.
 [dev-dependencies]
+pneuma-decide.workspace = true
+pneuma-rules.workspace = true
 proptest.workspace = true
 serde_json.workspace = true
 tempfile = "3"

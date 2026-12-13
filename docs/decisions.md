@@ -21,6 +21,27 @@ Found at F9.1 ([E09-T01](../development/epics/epic-09-scale-and-gate-c/tickets/E
 - **Old generations stay.** Erasure rewrites every one, and pruning them is left to a later step.
 - **The adapter** holds both the folder access and the float score, which reaches the rest only as hundredths.
 
+### Readings of the vault's writes
+
+Found at F4.2a ([E07-T02](../development/epics/epic-07-vault-and-spine/tickets/E07-T02-vault-writes.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/vault.md](contracts/vault.md), "Readings", 9 to 19.
+
+- **Where a record's blob lies.** No record names its blob, so each blob lies in a folder named by its record id, `blobs/<record>/<blob id>`, and the sweep asks the log for that record. This departs from the foundation's flat `blobs/<random id>`; a map beside the log, or record ids in the key file, would keep the flat layout.
+- **The caller seals each blob once** with the vault's keys and passes it in the batch, so a retry passes identical bytes.
+- **Heads are compared** for kinds whose `prev` replaces; a kind whose `prev` is always empty cannot fork and is appended with no comparison.
+- **A batch waits for its clock** at most 100 readings, 1 ms apart, then refuses with `clock-behind`, writing nothing.
+- **A log in memory** has no file to sync after its commit.
+- **Rule-set records come from the caller**, so the vault does not depend on the rule engine; a set's hash is held when a head of its subject in the rule-set lane names it.
+- **An init cut short** is taken over: a key file whose key the store holds is kept, one whose key was never put is replaced, and what a killed CER init leaves in `store/` is CER's to remove. `open` finishes rule sets a cut init missed, and refuses any name in `store/` that CER does not write.
+- **The sweep** removes an orphan's folder and its data keys, and a cut write's temporary files, without a tombstone or a new generation.
+- **The key file** is written again at its generation before each batch's commit that brings new data keys.
+- **CER's refusals** are `store` with CER's code only.
+
+### Defaults taken
+
+Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.
+
+- **Durable writes on macOS** (question 25, for F4.2a): `sync_durable` on `store/log.db-wal`, opened read-only, after each `commit` and before any receipt, with CER unchanged; blobs and the key file go through the same seam. A counting seam shows the sync last before every receipt of a SQLite vault. Its cost per batch on a Mac's disk is not yet measured: the `macos` job runs the tests, not a timing. The reading is in [contracts/vault.md](contracts/vault.md), section 8.4.
+
 ## 2026-12-12
 
 - **Bounded continuity: seven additions from the BCP-2026 draft.** A review of the draft against the design found most of its discipline already here: inference proposes and checked evidence decides, the six statuses, fixed and default rules with overturn conditions, outranking and stages, replay independent of order, captured tool reports only, and tombstones. Seven things were missing; each is now in the design.

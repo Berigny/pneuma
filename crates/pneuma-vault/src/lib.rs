@@ -16,8 +16,25 @@
 //! - [`create_keys`], [`open_keys`], [`rotate`] and [`resume`] keep custody
 //!   of the key file across a change of generation (section 6).
 //!
-//! Writes, the idempotency map, erasure, recovery, checkpoints, the anchor
-//! file and export are later steps (F4.2 and F5); they append sections to
+//!
+//! Part 2 (step F4.2a) adds the writes:
+//!
+//! - [`Vault`] is the one ingester over a CER log, a [`Ledger`]: `SqliteLog`
+//!   in `store/`, or `MemLog` for tests. [`Vault::init`] and
+//!   [`Vault::open`] write each shipped rule set as a rule-set record when
+//!   the log does not hold its hash, and sweep orphan blobs at start-up
+//!   (sections 7 and 8.5).
+//! - [`Vault::write_capture`] writes a [`CaptureBatch`] as one batch: its
+//!   blobs, its data keys, one `commit`, `sync_durable` on the log's
+//!   write-ahead log, then the receipts; [`Vault::append_events`] appends
+//!   events that replace their `prev` only if its heads are their `prev`
+//!   (section 8).
+//! - Each batch opens at a `received_at` past the last batch's, waiting
+//!   for the clock or refusing with `clock-behind` (section 8.3), and
+//!   [`FaultPoint::batch`] stops a batch after each [`BatchStep`].
+//!
+//! The idempotency map, reads, erasure, recovery, checkpoints, the anchor
+//! file and export are later steps (F4.2b and F5); they append sections to
 //! the contract and modules to this crate.
 
 // Every crate but the test-data crate denies float arithmetic
@@ -30,23 +47,30 @@ mod custody;
 mod durable;
 mod entropy;
 mod error;
+mod gate;
 mod hex;
 mod key;
 mod keyfile;
+mod ledger;
 mod store;
+mod sweep;
+mod vault;
 
 pub use blob::{
     content_hash, open_blob, seal_blob, witness_hash, BlobId, BlobPlain, IdemKey, SealedBlob,
     BLOB_FORMAT, BLOB_HEADER, BLOB_ID_LEN, IDEM_LEN, PLAIN_MIN, SALT_LEN, WITNESS_LEN,
 };
 pub use custody::{
-    create_keys, open_keys, resume, rotate, FaultPoint, NoFaults, Step, KEYS, KEYS_NEXT,
+    create_keys, open_keys, resume, rotate, BatchStep, FaultPoint, NoFaults, Step, KEYS, KEYS_NEXT,
 };
 pub use durable::{sync_durable, Durable, SyncDurable};
 pub use entropy::{Entropy, OsEntropy, SeededEntropy};
 pub use error::VaultError;
+pub use gate::{CLOCK_PAUSE, CLOCK_READS};
 pub use key::{Key, KEY_LEN};
 pub use keyfile::{
     KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_HEADER, RECOVERY_LEN, WRAP_LEN,
 };
+pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 pub use store::{FileKeyStore, KeyStore, MemKeyStore};
+pub use vault::{blob_folder, CaptureBatch, RuleRecords, Seams, Vault, BLOBS, STORE};

@@ -1,6 +1,6 @@
 # Vault: contract
 
-This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design section 6 ("Writing", "Erasure"); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies and the delete guard), 3.3 (`pneuma-vault`: the blob, the key file, recovery's public key and the seams), 4.3 (the pinned crates), 5.8 (the crate's tests) and 7.1 (F4.1); [profile.md](profile.md) section 9, for the idempotency key the blob carries and the keyed witness hash it leaves to this step; [scan.md](scan.md) section 12, for the delete guard. RFC 8439 section 2.8.2 and draft-irtf-cfrg-xchacha-03 appendix A.3.1 for the AEAD vectors. Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, and Ayva `packages/evidence/dss_evidence/activity_peo.py:31` for the minimum key length, as foundation 3.3 cites them; no Ayva code is used. No CER code is used in part 1.
 
@@ -18,6 +18,10 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `crates/pneuma-vault/tests/vectors.rs` | Every vector case through the crate. |
 | `crates/pneuma-vault/tests/custody.rs` | The custody, key-store and durability tests of sections 5 and 6. |
 | `crates/pneuma-vault/tests/props.rs` | Round trips of both formats with `proptest`. |
+| `crates/pneuma-vault/src/vault.rs`, `ledger.rs`, `gate.rs`, `sweep.rs` | Part 2: the vault and its batches, the two CER logs, the batch clock, and the start-up sweep. |
+| `crates/pneuma-vault/tests/writes.rs` | The init, open, rule-set, batch, duplicate, stale-heads, sweep, fault-point, retry and durability tests of sections 7.4 and 8.7. |
+| `crates/pneuma-vault/tests/clock.rs` | The batch-time tests of section 8.7. |
+| `crates/pneuma-vault/tests/common/writes.rs` | Synthetic records, rule sets and seams for the write tests. |
 
 Every generation is a JSON string. Keys, nonces, ids and files are lowercase hex; texts are `utf8_hex` carriers.
 
@@ -178,6 +182,111 @@ Until KEK n is deleted it still opens `keys`, its own file; no point holds more 
 | `custody::no_key_under_a_backup_path` | A file store under, at, or linked into the vault folder is refused; after a create and two rotations with the store beside the folder, no file under the folder holds any KEK or any unwrapped key. |
 | `custody::short_keys_are_refused` | Keys of 0, 16 and 31 bytes give `short-key` from `Key::new`, and a KEK file of 31 bytes from a file store. A key file cannot hold a short key: each wrap is 72 bytes, so the key it opens to is 32. |
 
+## 7. Init and open
+
+Part 2 begins here, written for step F4.2a: the vault over a CER log, its rule-set records and its write batches (section 8). Its sources are foundation 3.3 (`pneuma-vault`: "Layout", "Init and open", "One batch per capture", "Durable on macOS", "Retries", "Start-up sweep", "Seams"), 5.8 ("Batches", "Rule-set records", "Durability seam", "Fault points", "Retries"), 7.1 (F4.2a) and 12 (questions 25 and 28); [state.md](state.md), reading 1; and CER at the pinned commit, used unchanged: `commit` and `append_if_heads` (CER `crates/evidence-store/src/api.rs:506`, `:521`), its batch rules (`api.rs:36-60`), `MemLog` (`mem.rs:34`), `SqliteLog::init` and `::open` (`sqlite/mod.rs:238`, `:286`) and the clock rules (`crates/evidence-log/src/clock.rs:74-79`).
+
+### 7.1 The layout and init
+
+The vault folder holds `keys` (section 6), `store/`, which holds CER's files only, and `blobs/`, which holds one folder per blob record, named by the 64 hex digits of its record id, holding that record's one blob file, named by its blob id (section 3.2; reading 9). `blob_folder(dir, record)` names the folder.
+
+`Vault::init(dir, seams, clock, name, signer, recovery, rules)`, in order:
+
+1. `exists` unless `store/` is absent, empty, or holds only what a killed CER init leaves (`LOCK`, `log.db.init` and its `-journal`, `-wal` and `-shm`), which CER's init takes over.
+2. The key file: the one an init cut short left, when the key store opens it; when the key store holds no key, a new generation 1, written over any key file there, which can seal nothing since the vault has no log (reading 15). A key store that holds a key with no key file is `missing`.
+3. `store/` and `blobs/`, each made if absent; the vault folder synced once if either was.
+4. The log, through `Ledger::create`: `SqliteLog::init` in `store/`, or `MemLog::init`, which leaves `store/` empty. CER reads the batch clock once for its genesis (section 8.3).
+5. The start-up of section 7.2, which writes every rule set as its record.
+
+A cut at any step leaves a folder that `init` takes over, or, once the log exists, one that `open` finishes.
+
+### 7.2 Open and start-up
+
+`Vault::open(dir, seams, clock, rules)` refuses `foreign-file` when `store/` holds any name but `log.db`, `log.db-wal`, `log.db-shm` and `LOCK`, then opens the log through `Ledger::open` (`SqliteLog::open`; a log in memory cannot be opened from its folder, so `MemLog` gives `store: S_NOT_A_STORE`). `Vault::reopen(rules)` closes the writer and opens the same log again, with the same seams and batch clock (`MemLog::reopen` for a log in memory, which keeps its clock; reading 13).
+
+Then the start-up, in order: `resume` finishes a change of generation a crash cut short (section 6.1); the key file opens; the last batch's `received_at` is read from the log's last entry; the sweep of section 8.5 runs; and the rule-set records of section 7.3 are written.
+
+### 7.3 Rule-set records
+
+The vault takes the rule-set records from its caller, as a function of a read seq and its `received_at` (`RuleRecords`, which `pneuma_decide::Shipped::records` is), so the vault does not depend on the rule engine (reading 14). At each start-up it calls it with the log's head seq and the last batch's `received_at`, and writes, in one batch, every record whose set the log holds under no record of the same hash: the log holds a set's hash when one of the heads of the set's subject (`set`, the set id) in the rule-set lane is an object whose profile data names that hash. A rule-set record's `prev` is always empty, so every record of a set is a head of its subject. `init` therefore writes each shipped set once; an open writes nothing until a shipped set's hash changes, and then that set alone. A record of another kind, or one with no hash, is refused with `record`.
+
+### 7.4 Tests
+
+`tests/writes.rs`, each on `MemLog` and `SqliteLog` unless it names one:
+
+| Test | What it checks |
+|---|---|
+| `writes::rule_sets_are_written_at_init_and_again_only_for_a_new_hash` | `init` writes the six shipped sets in one batch, after the genesis; a second open writes nothing; a decay set with `fade_out` moved is written at the next open, once, and the old hash stays held. |
+| `writes::a_rule_set_record_that_is_not_one_is_refused` | A record of another kind, and a rule-set record with no hash: `record`. |
+| `writes::init_needs_an_empty_store_and_open_its_files_only` | A foreign file in `store/`: `exists` from `init` on either log, `foreign-file` from `open` and `reopen`; what a killed CER init leaves is taken over; a store that exists: `exists`. |
+| `writes::a_sqlite_vault_opens_again_from_its_folder_and_a_memory_one_cannot` | A `SqliteLog` vault opened from its folder keeps its log and keys and writes on; `MemLog` gives `store: S_NOT_A_STORE`. |
+| `writes::init_takes_over_the_keys_an_init_cut_short_left` | A key file whose key the store holds is kept byte for byte; one whose key was never put is replaced by generation 1; a key with no key file: `missing`. |
+| `writes::an_init_stopped_after_its_rule_sets_commit_opens` | An init stopped after its rule sets' batch commits opens from its folder with the six records and writes nothing. |
+
+## 8. Batches
+
+### 8.1 A capture
+
+The caller builds each blob's plaintext with `Vault::plain` (a fresh salt, and the witness bytes hashed under the key file's witness key), builds its record with the plaintext's `content.hash`, and seals the blob once with `Vault::seal_blob`, so that a retry passes the same bytes (reading 10). `Vault::write_capture(&CaptureBatch { blobs, records })` then, in order:
+
+1. Seals every record (`pneuma_profile::seal`; `record` when the profile refuses one).
+2. Checks the blobs: every blob record of the batch has exactly one blob, which opens as its record's under its data key and whose plaintext's hash is its `content.hash`, and every blob is a blob record's; `blob-mismatch` otherwise.
+3. Opens the batch past the last batch's `received_at` (section 8.3).
+4. Writes each blob in its record's folder (the folder made and `blobs/` synced if it is new; the file to a temporary name, synced, renamed, the folder synced), with the retry rule of section 8.6.
+5. Writes the key file again at its generation with the batch's data keys (`blob-differs` when a blob id already holds another key), unless it holds them all.
+6. Commits the records, in batch order, as one CER `commit`: all or nothing.
+7. Syncs `store/log.db-wal` (section 8.4).
+8. Returns CER's receipts, one per record, in batch order.
+
+A batch with no record writes nothing and reads no clock.
+
+### 8.2 Events
+
+`Vault::append_events(records)` is the same batch with no blob; a blob record in it is `blob-mismatch`. Each record whose kind replaces its `prev` goes in with `if_heads` its `prev`: its subject and lane must have exactly those heads (none for an empty `prev`), so a race, or an event read at a stale head, gives `store: S_STALE_HEADS` and fails the batch, never a fork. A record of a kind whose `prev` is always empty is appended with no comparison: it replaces nothing, so it cannot fork (reading 11). These are CER's `append_if_heads`, as one `commit`. A record the log already holds gets the original entry's receipt with `duplicate: true`, which is success: a deterministic event run again, alone or among new ones, writes nothing for itself. A batch of duplicates only writes nothing and leaves the last batch's time unchanged.
+
+### 8.3 Batch times
+
+CER truncates its clock's reading to the millisecond and gives a batch the last one's `received_at` when the reading is not past it (CER `crates/evidence-log/src/clock.rs:74-79`), and `pneuma-state` reads a run of equal times as one write batch ([state.md](state.md), reading 1). So the vault opens each batch itself (question 28's default): it reads its own clock until the reading, truncated to the millisecond, is past the last batch's `received_at`, pausing 1 ms (`CLOCK_PAUSE`) after each that is not, at most 100 readings (`CLOCK_READS`); then it keeps that reading, and the clock it gave CER returns it, once, to the commit that follows. When no reading passes, the batch is refused with `clock-behind` before anything is written (reading 12). The last batch's time is read from the log at start-up and moved by each batch that writes a new entry. Init's genesis takes the first reading.
+
+### 8.4 Durable after commit
+
+After each `commit` and before any receipt is returned, the vault opens `store/log.db-wal` read-only and calls `sync_durable` on it through the `Durable` seam (foundation 3.3, "Durable on macOS"; question 25's default, `docs/decisions.md`, 2026-12-13): on Apple targets `File::sync_all` issues `F_FULLFSYNC`, which flushes the drive's cache, the pages SQLite has handed to the system included, since CER's writer sets no full-flush pragma and CER stays unchanged. A log in memory has no file to flush, so `Ledger::wal` names none and nothing is synced after its commit (reading 13). Every other write of part 2, a blob, a blob's folder and the key file, goes through the same seam: a capture of two blobs syncs nine times on `SqliteLog` (three per blob, two for the key file, then the log), the log last.
+
+### 8.5 The start-up sweep
+
+At every start-up, `init`'s included, `sweep` reads `blobs/`: a record folder whose record the log does not hold is an orphan from a crash before `commit`, and is removed with its files; in a held record's folder, any file that is not a blob file (a cut write's temporary file) is removed. Each removed folder syncs `blobs/`, and a folder that lost a file is synced. An entry whose name is not 64 lowercase hex digits is not a record folder and is left. The data keys of the blobs removed are then dropped from the key file, written again at its generation (reading 17). The sweep is in `crates/pneuma-vault/src/sweep.rs`, which `pneuma-scan deletes` does not read ([scan.md](scan.md), section 12); its removals carry `DELETE-OK` with their reasons all the same.
+
+### 8.6 Fault points and retries
+
+`FaultPoint::batch(step)` is called after each `BatchStep`, in order: `BlobWritten` (after each blob), `KeysWritten`, `Committed` and `Synced`; an error stops the batch there, as a crash would. Rule-set and event batches have no blob, so they reach only the last two. A stop before `Committed` leaves orphan blobs and data keys, which the next start-up sweeps; a stop after it leaves a committed batch.
+
+A retry that finds a blob already written for its record succeeds only if the bytes are identical, and writes nothing for it; another blob in the record's folder, or other bytes under its name, give `blob-differs` (foundation 3.3, "Retries"; Ayva `packages/evidence/dss_evidence/activity_ledger.py:55-70`). So the same batch run again after any stop succeeds: before `Committed` it writes what is missing, after it CER gives every record's receipt as a duplicate.
+
+### 8.7 Tests
+
+`tests/writes.rs` and `tests/clock.rs`, each on `MemLog` and `SqliteLog` unless it names one:
+
+| Test | What it checks |
+|---|---|
+| `writes::a_capture_is_one_batch_with_its_blobs_and_data_keys` | A prompt, a turn and a witness: one receipt each, consecutive seqs, one `received_at`; each blob in its record's folder, opening under the key file's data key. |
+| `writes::a_batch_is_all_or_nothing_whichever_item_is_refused` | A batch whose first, second or third item alone is stale writes nothing and moves no time; a capture whose last item is refused writes no entry, and its blobs and data keys are swept at the next open. |
+| `writes::a_deterministic_event_run_again_is_a_duplicate_and_success` | The same events again: success, `duplicate: true`, the original seqs and times, the head unchanged; a capture's witness run again beside a new event is a duplicate and the new one is written. |
+| `writes::stale_heads_give_s_stale_heads_never_a_fork` | A setting replacing one already replaced, and a first setting of a scope that has one: `store: S_STALE_HEADS`, nothing written; the change of the current head is written; two witnesses of one record are not compared. |
+| `writes::a_blob_belongs_to_its_record_in_its_batch` | A blob record with no blob, a blob with no record, two records' blobs exchanged, a blob over another plaintext, a blob given twice: `blob-mismatch`; a record the profile refuses: `record`; empty batches write nothing. |
+| `writes::a_fault_at_each_step_of_a_batch_leaves_a_vault_that_opens_and_verifies` | A stop at each `BatchStep`, then a reopen: `verify_log`, and on `SqliteLog` `verify_store`, report nothing; before `Committed` no blob or data key is left, after it each blob opens; the same batch again succeeds, as duplicates with only the log synced once committed. |
+| `writes::a_crash_at_each_step_leaves_a_sqlite_vault_that_opens_from_its_folder` | The same, with the writer dropped and the vault opened from its folder. |
+| `writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys` | Orphans from a stop after `KeysWritten` and a temporary file beside a live blob are removed, with the orphans' data keys; folders that are not a record's are left; the syncs are counted. |
+| `writes::retries_succeed_only_on_identical_bytes` | After a stop, the same batch writes only what is missing; a blob sealed again for its record, a blob file altered on disk, and a blob id under another data key: `blob-differs`; a key that does not open its blob: `blob-mismatch`; identical bytes: success. |
+| `writes::sync_durable_runs_after_every_commit_and_before_any_receipt` | On `SqliteLog`: the write-ahead log is synced once per batch, init's rule sets and duplicates included, as the last sync before the receipts, when a fresh reader already sees the batch's last seq; a refused batch, and an open that writes nothing, sync nothing. |
+| `writes::a_memory_log_syncs_its_blobs_and_key_file_only` | On `MemLog`: a capture's syncs are its blobs' and the key file's, the key file's folder last; init syncs the vault folder only when it makes a folder. |
+| `writes::blob_folders_are_named_by_their_record` | Each blob's folder is `blobs/` and its record id's hex digits. |
+| `writes::a_store_that_is_not_a_folder_is_refused` | A file named `store`: `io`, never taken for an empty store. |
+| `writes::a_folder_the_system_refuses_is_an_io_error` | On Unix, a vault folder that cannot be written and a blob folder that cannot be listed: `io` with the system's kind. A process the permissions do not bind, such as root, skips the check. |
+| `clock::no_two_batches_share_a_received_at_under_a_clock_that_repeats_steps_back_or_moves_too_little` | Under a `ScriptClock` that repeats a reading, steps back twice, moves half a millisecond, and reads in the last batch's millisecond with more digits, seven batches get seven increasing times, each the first reading past the last, and every reading is used. |
+| `clock::a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing` | 100 readings at or behind the last batch's millisecond: `clock-behind` after at least 100 pauses, with no entry, blob or time written; the batch tried again writes at the next reading. |
+| `clock::a_reopened_vault_opens_past_the_last_batch_in_its_log` | A `SqliteLog` vault opened from its folder reads the last batch's time from its log and waits past it. |
+| `clock::a_batch_waits_at_most_100_readings_1_ms_apart` | `CLOCK_READS` and `CLOCK_PAUSE` are the numbers above. |
+
 ## Cases
 
 Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`.
@@ -234,31 +343,39 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | At most two key generations exist at any point of a change, and the previous one opens its file until the change ends | Section 6.2's tests, at every step | Confirmed |
 | No key sits under a backup path | `custody::no_key_under_a_backup_path` | Confirmed |
 | `content.hash` is the SHA-256 of a plaintext that starts with a random salt | V7-V9's content hashes; the salt is the plaintext's first 32 bytes | Confirmed |
+| Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on `MemLog` and `SqliteLog` (F4.2a) | Sections 7.4 and 8.7, each on both logs | Confirmed |
+| The counting seam shows `sync_durable` before every receipt | `writes::sync_durable_runs_after_every_commit_and_before_any_receipt`, which reads the head from a fresh reader at each sync of the write-ahead log | Confirmed on `SqliteLog`; a log in memory has no file to sync (reading 13) |
+| Retries succeed only on identical bytes | `writes::retries_succeed_only_on_identical_bytes` and the retries after every fault point | Confirmed for blobs; exports and anchor files are part 3's |
+| Under a clock that repeats, steps back or moves less than a millisecond, no two batches share a `received_at` | Section 8.7's `clock` tests | Confirmed |
+| The orphan sweep removes a blob left by a crash before `commit` | `writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys` and the fault-point tests | Confirmed |
 
 ## Conformance
 
 - **Files and envelope.** Each file under `spikes/vectors/vault/` follows the envelope in [README.md](README.md). `aead.json`: `input` is `{aead, key, nonce, aad, plaintext}` to `{ciphertext, tag}`, or `{aead, key, nonce, aad, sealed}` to an error. `blob.json`: `{seed, witness_key, record, witness, idem_keys, redacted}` to `{salt, witness_hash, plaintext, content_hash, blob_id, data_key, nonce, file}`; `{file, blob_id, record, data_key}` or `{witness_key, witness}` to an error. `keys.json`: `{seed, recovery, data}` or, for V23, `{file, generation, kek, seed, drop}`, to `{generation, kek, witness_key, id_key, term_key, snapshot_key, recovery, data, body, file}`; `{file, generation, kek}` to an error.
-- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`.
+- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`.
   The generator passes the same list from `tools/ref/vault.py`, checks this line against it, and the crate's test checks it against `VaultError::ALL`. `io` carries the system's kind of error; no message carries a key, a path's contents or a blob's bytes.
+  `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file` and `store` are part 2's, and no vector carries them; `store` carries CER's code (`store: S_STALE_HEADS`), never CER's detail, which may name a path (reading 19).
 - **Decimal members.** None beyond the envelope's: `generation` is a decimal string.
 - **Byte for byte.** Every sealed file, body, plaintext, key, id, nonce and hash is compared as bytes; the content hash as its text.
 - **Carried as text or hex.** Witness and redacted bytes and the published plaintext are `utf8_hex` carriers; everything else that is bytes is plain lowercase hex. The keys are synthetic, drawn from seeds that are SHA-256 of fixed labels.
 
 ## Ablation
 
-None. Part 1 has no rule-like part: its formats are layouts, which the vectors fix byte for byte, and each custody check is one comparison that cargo-mutants removes and a test of section 6.2 kills. Part 3's erasure steps add rows here with `ErasureStep::ALL` (foundation 5.1).
+None. Part 1 has no rule-like part: its formats are layouts, which the vectors fix byte for byte, and each custody check is one comparison that cargo-mutants removes and a test of section 6.2 kills. Part 2 has none either: its guards are comparisons and orders, which cargo-mutants and the hand list below change. Part 3's erasure steps add rows here with `ErasureStep::ALL` (foundation 5.1).
 
 ## Mutants
 
 ### Hand list
 
-Changes that cargo-mutants cannot make: each drops a part of an AAD, and the vectors must fail.
+Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause.
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
 | `crates/pneuma-vault/src/blob.rs` | the record id in the blob's AAD | dropped | `vectors::blob_vectors_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/keyfile.rs` | the blob id in a data wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/keyfile.rs` | the role's name in a wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
+| `crates/pneuma-vault/src/gate.rs` | a reading cut to the millisecond before it is compared with the last batch's | compared whole | `clock::no_two_batches_share_a_received_at_under_a_clock_that_repeats_steps_back_or_moves_too_little` |
+| `crates/pneuma-vault/src/gate.rs` | the pause of `CLOCK_PAUSE` after a reading that is not past the last batch's | no pause | `clock::a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing` |
 
 ### cargo-mutants
 
@@ -276,11 +393,21 @@ The first run, of 220 mutants, missed four, each a test gap and none excluded:
 
 The second run, after those changes, gave the row above: no exclusion in `.cargo/mutants.toml` for this crate.
 
+Part 2, on 2026-12-13, with the same configuration:
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-vault` | 322 | 0 | 236 | 86 | 0 | 0 |
+
+The first run of part 2, of the same 322 mutants, missed three, each a test gap and none excluded: the match guards that take a missing folder for an empty store (`only_names`), a folder that exists for one made (`make_dirs`), and a missing blob folder for one to make (`write_blob`), each replaced with `true`. No test made the system refuse those calls another way. `writes::a_store_that_is_not_a_folder_is_refused` and `writes::a_folder_the_system_refuses_is_an_io_error` now do, and the second run, after them, gave the row above.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.
 - `python3 -B -m unittest discover -s tools/ref/tests -t tools` runs `test_xchacha.py` (RFC 8439 section 2.8.2, the draft's sections 2.2.1 and A.3.1) and `test_vault.py` (the layouts and their refusals).
 - `cargo test --locked -p pneuma-vault` reproduces every vector from its seed and checks every refusal, and runs the custody, store, durability and property tests; the `macos` job runs them on Apple's path.
+- `cargo test --locked -p pneuma-vault --test writes --test clock` runs part 2's tests on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only.
+- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons.
 - `cargo mutants -p pneuma-vault` checks for unexplained mutants.
 
 ## Readings
@@ -294,10 +421,23 @@ The second run, after those changes, gave the row above: no exclusion in `.cargo
 7. **The order of a change.** Foundation 3.3's erasure writes generation n + 1, puts its KEK, then deletes generation n's. Reading: the next file is written as `keys.next`, its KEK put, KEK n deleted, and only then is `keys.next` renamed over `keys` (section 6.1). So KEK n opens its own file until it is deleted, a crash at any step leaves a file the newest key opens, and `resume` finishes the change. `create_keys` writes the file before putting its KEK, so a crash between leaves a key file with no data keys and no key, which `create_keys` refuses to overwrite; part 2's `init` decides what to do with it.
 8. **The blob's idempotency keys.** Foundation 3.3 puts "the record's idempotency keys" in the plaintext. Reading: their 32 raw bytes each, after a four-byte count, in the order given; a note or another record with none holds a count of zero.
 
+9. **Where a record's blob lies.** Foundation 3.3 lays blobs out as `blobs/<random id>` and asks the sweep for "a blob no record names", but no record names its blob: a record carries only `content.hash`, the key file holds data keys by blob id, and a blob opens only under its record id, which its file does not hold. Reading: each blob lies in a folder of its own named by its record id's 64 hex digits, `blobs/<record>/<blob id>`, so the file system names the record of each blob, the sweep asks the log for that record, and reads (F4.2b) find a record's blob without a map. The blob id stays random and names the file, as section 3.2 says, and a folder holds one blob. The record id is in the log already; erasure removes the folder with the blob. This is a reading the owner may change: a map kept beside the log, or the record id in the key file's data entries, would keep the foundation's flat layout at the cost of a new file or a new key-file layout.
+10. **Who seals a capture's blobs.** Foundation 3.3 builds the plaintext, then the record, then seals the blob, and retries succeed only on identical bytes, but a blob sealed again draws a new blob id, data key and nonce. Reading: the caller seals each blob once, with the vault's entropy and keys (`Vault::plain`, `Vault::seal_blob`), and passes the sealed blob in the batch; the vault checks that each opens as its record's and hashes to its content, so a retry of the same batch passes identical bytes.
+11. **Which events compare heads.** Foundation 3.3 says events in a lane use `append_if_heads`, "so a race gives `S_STALE_HEADS`, never a fork", and a fork needs two records replacing one. Reading: a kind whose `prev` replaces is appended with its `prev` as the heads its subject and lane must have, compared as a set, all of a batch's records in one `commit`; a kind whose `prev` is always empty replaces nothing, cannot fork, and is appended with no comparison. A batch of duplicates is success, writes nothing and moves no time.
+12. **How long a batch waits for its clock.** Question 28's default waits for the clock "or refuses the write" without a bound. Reading: at most 100 readings, with a 1 ms pause after each that is not past the last batch's millisecond, so a system clock that repeats or moves less than a millisecond is waited out within about 0.1 s, and one set back further refuses with `clock-behind`, writing nothing, rather than waiting it out.
+13. **A log in memory.** `MemLog` has no file, and keeps the clock it was created with across `reopen`. Reading: nothing is synced after its commit, and the counting test of the write-ahead log runs on `SqliteLog`; the batch clock the vault gives a log is one the vault keeps, so `Vault::reopen` hands the same clock to either log and a `MemLog` reopened still opens its batches through it.
+14. **Rule-set records from the caller.** Foundation 3.3 writes "every shipped rule set" and the lookup "by hash"; `pneuma-decide` builds the records, and foundation 3.2 gives the vault no dependency on it. Reading: the vault takes the records as a function of the read seq and its `received_at` (`RuleRecords`), calls it at each start-up with the head seq and the last batch's time, and reads "the log holds its hash" as one of the heads of the set's subject in the rule-set lane naming that hash in its profile data. The records' order is the caller's.
+15. **Init after an init cut short.** Reading 7 leaves a key file whose KEK was never put to part 2, and CER takes over what a killed init of its own leaves. Reading: `init` writes the key file, then the folders, then the log, then the rule sets. A key file the key store opens is kept; when the store holds no key, the vault has no log and so no record sealed under any key file there, and `init` writes generation 1 over it. `store/` may hold what a killed CER init leaves, which CER removes. A cut after the log is finished by `open`, which writes the missing rule sets.
+16. **CER's files only.** Foundation 3.3 says `store/` holds CER's files only. Reading: `open` refuses `foreign-file` for any other name in it, and `init` refuses `exists` for anything but what a killed CER init leaves; `MemLog` leaves it empty.
+17. **What the sweep removes.** Foundation 3.3 deletes "a blob no record names". Reading: the folder of a record the log does not hold, with its files, and in a held record's folder only the temporary files a cut write leaves; then the removed blobs' data keys are dropped from the key file at its own generation. This is not an erasure: nothing an orphan sealed ever reached the log, so no tombstone is written and the key file's generation does not change.
+18. **The key file per batch.** A capture's data key must be in the key file before its record is committed, or a crash between would leave a record whose blob nothing opens. Reading: the key file is written again at its generation, under the same KEK with fresh nonces, after the batch's blobs and before its `commit`, and only when it lacks one of the batch's data keys; the generation changes only in a change of section 6.
+19. **CER's refusals.** CER's errors carry a detail that may name a path. Reading: every CER error is `store`, carrying CER's code (`S_STALE_HEADS`, `S_NOT_A_STORE`, `S_IO`), so no message carries a path, a key or a blob's bytes.
+
 ## Done when
 
 - `python3 tools/make_vault_vectors.py --check` passes, so the vectors match this contract and every case id above has a vector case.
 - `cargo test --locked -p pneuma-vault` passes, the custody tests included.
 - Every hand mutant fails its test.
 - `cargo mutants -p pneuma-vault` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
+- `cargo run -p pneuma-scan -- deletes` passes.
 - Every reading has a default.
