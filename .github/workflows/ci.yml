@@ -208,6 +208,10 @@ jobs:
           python3 -B tools/toolchain.py check
       - name: Reference package tests
         run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/ref/tests -t tools -v
+      # The Epic 40 spike over its kind profiles, which are versioned data
+      # (E40-T07): its tests run the spike itself and its replay checks.
+      - name: The Epic 40 spike and its tests
+        run: python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools -p test_spike_epic40_query.py -v
       # On a copy of the checkout, so the checkout itself never changes: a
       # folder that no generator claims leaves the spike's check passing and
       # fails the job, which names it.

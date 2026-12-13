@@ -1,0 +1,28 @@
+# The Epic 40 kind profiles (E40-T07): every version, each pinned by the
+# sha256 of its file's bytes. tools/spike_epic40_query.py refuses a file
+# whose bytes differ from its pin. A changed profile is a new version: a new
+# file and a new entry here, with the old ones kept so that every snapshot
+# that names them still replays.
+
+format = "pneuma-epic40-profiles/0"
+
+# The version each kind's new snapshots use.
+[current]
+obligation = "pneuma-epic40-obligation/0.1.0"
+software = "pneuma-epic40-software/0.1.0"
+design-system = "pneuma-epic40-design-system/0.1.0"
+
+[[profile]]
+id = "pneuma-epic40-obligation/0.1.0"
+path = "obligation-0.1.0.toml"
+sha256 = "sha256:445ba18f4f08c93f5377e88daee15602aa889e9cdecaa6ec1c04b51961b4cf66"
+
+[[profile]]
+id = "pneuma-epic40-software/0.1.0"
+path = "software-0.1.0.toml"
+sha256 = "sha256:304733196c977bf560b91008473cc9b0aa20a8925d7d1222ad890bd0a1c82250"
+
+[[profile]]
+id = "pneuma-epic40-design-system/0.1.0"
+path = "design-system-0.1.0.toml"
+sha256 = "sha256:237ae3d75377ecc73c92a9023f0a0e8b1297d375d828141ed934ea2a96640c01"

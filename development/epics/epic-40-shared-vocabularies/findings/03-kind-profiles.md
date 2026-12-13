@@ -5,6 +5,13 @@ This design gives the first two kind profiles for the Epic 40 synthetic case:
 Each profile has eight nodes, constraint and adaptation passes, and a versioned
 scope. A third profile for the design-system kind is drafted for [E40-T05](../tickets/E40-T05-design-system-kind.md).
 
+Since [E40-T07](../tickets/E40-T07-profile-data.md) the profiles are versioned
+data that the spike's run reads: one TOML file per kind and version under
+[`fixtures/profiles/`](../fixtures/profiles/), each pinned by the sha256 of its
+bytes in `profiles.toml` there. Where this page and a file differ, the file is
+the profile, and a change to a file is a new version. This page describes
+version 0.1.0.
+
 The profiles are ready to attach to real kind addresses once Epic 34 opens the
 parent category. Until then the addresses are symbolic placeholders; the node
 questions, rule references and mapping decisions are fixed.
@@ -110,7 +117,7 @@ goal reaches node 7.
 | 2 Relation | Which requirement revision does the pattern support? | A typed link names the requirement revision. | The link is verified by the pattern catalog. |
 | 3 Manifestation | What UI behaviour does the guidance describe? | The guidance text or rendered artifact is pinned. | The behaviour concerns evidence at submission. |
 | 4 Variation | How does this version differ from the baseline version? | Both versions are pinned. | The change is in whether evidence is optional or required. |
-| 5 Regulation | What fixed requirement does the pattern must communicate? | Fixed requirement text demands a verified reference at submission. | The pattern guidance either supports or contradicts it. |
+| 5 Regulation | What fixed requirement must the pattern communicate? | Fixed requirement text demands a verified reference at submission. | The pattern guidance either supports or contradicts it. |
 | 6 Coupling | Which rendered artifact or story verifies the guidance? | A story, render or equivalent artifact is declared. | The artifact is checked for the pinned pattern version. |
 | 7 Actualisation | Does the checked guidance match the requirement? | The artifact supports the requirement or a correction is observed. | The result is established for the pinned version. |
 

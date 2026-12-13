@@ -1,0 +1,164 @@
+# The software kind's profile, version 0.1.0 (Epic 40, E40-T07).
+# Synthetic: written for the Epic 40 case. Its bytes are pinned by their
+# sha256 in profiles.toml; a change is a new version in a new file.
+
+format = "pneuma-epic40-profile/0"
+id = "pneuma-epic40-software/0.1.0"
+kind = "software"
+version = "0.1.0"
+# Symbolic, until Epic 34's kind process opens the kind.
+kind_address = "kind:software/0"
+
+# The checked artifacts that support the kind's passes.
+evidence = [
+  "API test manifest (fixture).",
+  "Test run results for draft, receipt, exception and refusal cases, from a CI-captured report.",
+  "Entity references from test output.",
+]
+
+# The rule a run explains when no status holds.
+why_not = "software-satisfies"
+
+[scope]
+in = "API releases, their test runs and the entity references that verify the release, for the reporting obligation."
+out = "Design-system guidance and unrelated systems."
+
+# Eight nodes, each with its constraint pass (O) and adaptation pass (X).
+[[node]]
+node = "0"
+name = "Origin"
+question = "What implementation artifact is under test?"
+constraint = "The API release is declared in the inventory."
+adaptation = "The release resolves to a durable subject key."
+
+[[node]]
+node = "1"
+name = "Distinction"
+question = "Which release is being exercised?"
+constraint = "A release version is pinned for the snapshot."
+adaptation = "The version is the one linked to the requirement revision."
+
+[[node]]
+node = "2"
+name = "Relation"
+question = "Which requirement revision does it implement?"
+constraint = "A typed link names the requirement revision."
+adaptation = "The link is verified by the release notes or test manifest."
+
+[[node]]
+node = "3"
+name = "Manifestation"
+question = "What endpoints or operations are in scope?"
+constraint = "The test manifest names draft save and submit operations."
+adaptation = "The operations cover the cases in the requirement."
+
+[[node]]
+node = "4"
+name = "Variation"
+question = "How does this release differ from the baseline?"
+constraint = "The baseline and revised releases are both pinned."
+adaptation = "The change is in submission handling."
+
+[[node]]
+node = "5"
+name = "Regulation"
+question = "What fixed rules govern the operations?"
+constraint = "Fixed rules match draft, receipt, exception and refusal cases."
+adaptation = "Each rule is supported by a checked test."
+
+[[node]]
+node = "6"
+name = "Coupling"
+question = "Which test evidence and entity references support the operations?"
+constraint = "Test runs and entity references are declared and checked."
+adaptation = "References use durable identifiers, not display names."
+
+[[node]]
+node = "7"
+name = "Actualisation"
+question = "Do the checked tests demonstrate compliance?"
+constraint = "Each test passes for the pinned release."
+adaptation = "The result matches the applicable requirement revision."
+
+# The O pass's requirements, the X pass's defaults and its exceptions. Each
+# names the rules of spikes/epic40-query.toml that realise it.
+[[requirement]]
+says = "Draft save succeeds without evidence."
+rules = ["draft-satisfies"]
+
+[[default]]
+says = "The API refuses submission without a verified reference."
+rules = ["refusal-satisfies", "receipt-satisfies"]
+
+[[exception]]
+says = "The API accepts an approved existing reference."
+rules = ["exception-satisfies"]
+
+# How a run reads this kind's result: the first status whose atom holds.
+[[status]]
+name = "satisfied"
+atom = "software_satisfies"
+args = ["snapshot", "api"]
+
+# External terms, from finding 03's mapping register. Direction is read from
+# the local term. None affects a conclusion: no rule or fact reads it.
+[[term]]
+local = "api-release"
+external = "swo:0000001"
+label = "software"
+source = "SWO"
+source_version = "1.7"
+licence = "CC BY 4.0"
+direction = "narrower"
+adopted = "yes"
+source_checked = "no"
+affects = "none"
+
+[[term]]
+local = "api-release-version"
+external = "swo:0000045"
+label = "software version"
+source = "SWO"
+source_version = "1.7"
+licence = "CC BY 4.0"
+direction = "narrower"
+adopted = "yes"
+source_checked = "no"
+affects = "none"
+
+[[term]]
+local = "test-run"
+external = "iao:0000030"
+label = "information content entity"
+source = "IAO"
+source_version = "2020-08-24"
+licence = "CC BY 4.0"
+direction = "narrower"
+adopted = "yes"
+source_checked = "no"
+affects = "none"
+
+[[term]]
+local = "document-entity"
+external = "iao:0000310"
+label = "document"
+source = "IAO"
+source_version = "2020-08-24"
+licence = "CC BY 4.0"
+direction = "narrower"
+adopted = "yes"
+source_checked = "no"
+affects = "none"
+
+# Cited for orientation only; the register gives it no id, version or licence.
+[[term]]
+local = "implements-revision"
+external = "swo:is-version-of"
+label = "is version of"
+source = "SWO"
+source_version = "unrecorded"
+licence = "unrecorded"
+direction = "reference only"
+adopted = "reference only"
+source_checked = "no"
+affects = "none"

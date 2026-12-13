@@ -26,6 +26,7 @@ This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and th
 | `tools/test_report.py` | The test report: a command's output kept, and the report written from it (section 12). |
 | `.github/workflows/ci.yml`, jobs `rust`, `macos`, `vectors`, `purity`, `no-network` | The jobs that write and keep a test report (section 12). |
 | `tools/tests/test_test_report.py` | The tests of section 12. |
+| `.github/workflows/ci.yml`, job `vectors`, step "The Epic 40 spike and its tests" | The Epic 40 spike's tests, `tools/tests/test_spike_epic40_query.py`, kept for the job's report (reading 48). They are the spike's, not cases of this contract. |
 | `.github/workflows/ci.yml` and `mutants.yml`, `env` | The fetch of CER's private repository (section 11). |
 | `.github/workflows/cer-access.yml` | A check, run by hand, of what the token can see of CER's repository (section 11). |
 
@@ -330,7 +331,7 @@ The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, 
 
 ### 12.2 Keeping a command's output
 
-In those jobs, every command that runs tests is run through `python3 -I tools/test_report.py run COMMAND...`: `cargo test` in each of its forms, and `python3 -B -m unittest discover` for the tools' tests, the reference package's tests and the planning tools' tests. The prefix runs the command with its output and errors on one stream, passes that stream through to the job's log as it comes, keeps a copy in `target/test-report/command-<n>.log` with a line for it in `target/test-report/commands.jsonl` (its arguments, exit status and log), and exits with the command's own exit status: 128 plus the signal's number for a command a signal ended, 127 for one that could not start. No pipe stands between the command and the step's shell, so the step fails exactly when the command does. The command's text after the prefix is unchanged. The rules of sections 3 and 10 compare the commands they name with the prefix, exactly; the `macos` rule takes the spike's tests with it or without it (section 9.1).
+In those jobs, every command that runs tests is run through `python3 -I tools/test_report.py run COMMAND...`: `cargo test` in each of its forms, and `python3 -B -m unittest discover` for the tools' tests, the reference package's tests, the Epic 40 spike's tests and the planning tools' tests. The prefix runs the command with its output and errors on one stream, passes that stream through to the job's log as it comes, keeps a copy in `target/test-report/command-<n>.log` with a line for it in `target/test-report/commands.jsonl` (its arguments, exit status and log), and exits with the command's own exit status: 128 plus the signal's number for a command a signal ended, 127 for one that could not start. No pipe stands between the command and the step's shell, so the step fails exactly when the command does. The command's text after the prefix is unchanged. The rules of sections 3 and 10 compare the commands they name with the prefix, exactly; the `macos` rule takes the spike's tests with it or without it (section 9.1).
 
 ### 12.3 The report
 
@@ -554,6 +555,10 @@ E42-T10 takes no default of foundation section 12; these are its own readings.
 45. **The upload in the no-network job.** An action runs in the runner, not in the namespace, and needs the network. Reading: the write step runs in the namespace, and the upload is the one step allowed outside it after the open, only after every test step and only as an action with no command of its own.
 46. **How long a report is kept.** Reading: 90 days, the most a public repository allows, which the action lowers to the repository's own limit; when it expires, a capture that names a test is no longer verified (ticket records, section 3).
 47. **The run's values in the namespace.** On GitHub's runners the namespace is entered through `sudo`, which drops the environment whatever `--preserve-env` asks, so `GITHUB_JOB` and the run's values never reach a step inside it, and the first run on the runners wrote no report. Reading: the `no-network` write step sets `GITHUB_JOB`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_SHA` and `GITHUB_EVENT_NAME` in its own script, from expressions GitHub fills in before the script runs, so the report carries them in either way of entering the namespace.
+
+E40-T07 takes no default of foundation section 12; this is its own reading.
+
+48. **The Epic 40 spike in the vectors job.** The ticket asks that CI's `vectors` job run the spike, so that the epic's claims can cite a capture. Reading: a step after the reference package's tests, by the prefix of section 12.2, runs `tools/tests/test_spike_epic40_query.py`, one of whose tests runs the spike's script itself and requires it to pass. A ticket cites the test by its id in `test-report-vectors`. The script's run is not a step of its own, since its output names no test the report could read. The step is not one of `rule_guards`' third commands. The test file checks that the job keeps it, with no `if`, `continue-on-error` or `shell`, which a local run of every test in `tools/tests` catches when the step is gone; CI itself cannot, since the check runs in that step.
 
 ## Done when
 
