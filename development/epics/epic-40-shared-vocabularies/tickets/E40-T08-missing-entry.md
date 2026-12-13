@@ -12,8 +12,8 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-40-04. Snapshot D records a missing entry naming the declared inventory and read sequence, and its status stays unknown.
-- [ ] RULE-40-04. A later snapshot with the pattern's checked state drops the entry and gives the result.
+- [x] RULE-40-04. Snapshot D records a missing entry naming the declared inventory and read sequence, and its status stays unknown.
+- [x] RULE-40-04. A later snapshot with the pattern's checked state drops the entry and gives the result.
 
 ## Verification
 
@@ -34,7 +34,7 @@ Cite CI's `vectors` job, which runs the spike once [E40-T07](E40-T07-profile-dat
 
 ## Result
 
-In progress, on 2026-12-14.
+Done on 2026-12-14.
 
 **The declared inventory.** Each snapshot of `tools/spike_epic40_query.py` now carries a declaration beside its inventory facts: the inventory's id (`inventory:epic40/<snapshot>`), the inventory facts it covers, in the fixture's read order, and the read seq it was read at. The bundle pins the declaration by its digest (`declared_sha256`), as it pins the inventory, so a declaration changed in place is `altered-input` before any run.
 
@@ -54,7 +54,7 @@ In progress, on 2026-12-14.
 4. **The later snapshot is a new snapshot with a new name**, since the subject walk contract revisits an earlier claim by deriving a new snapshot and keeps the prior's statuses as of its sequence. The rule set's snapshot enum gains `D-later`. No rule changes, so no hand mutant is added. The set's id stays `pneuma-rules-epic40-query/0` and its sha256 changes; every snapshot records the sha256 at run time, and no saved bundle is committed, so nothing replays to `altered-rules`.
 5. **An entry also names its kind and the inventory's sha256.** The kind ties the entry to the result it leaves unknown. The sha256 scopes it to the exact facts read. Neither changes what the ontology contract says an entry is, so no contract changes.
 
-Not yet done: a CI run on GitHub, pinning, and citing the run.
+**Closed on 2026-12-14.** Merged in `28d1e30` from [pull request #9](https://github.com/Berigny/pneuma/pull/9); CI run 49167723518 passed 10 of 10 jobs there. The record is pinned at that commit, and each claim cites the `MissingEntries` tests and the spike's run test from the `vectors` job's report, with the report's sha256 pinned; `plan_walk.py --strict` found each passed. The pull request's `mutants` workflow, run 49162557735 at `8befbd0`, passed.
 
 ## Record
 
@@ -65,19 +65,23 @@ trace = "ticket-walk/0"
 subject = "task:missing-entry"
 context = "epic-40"
 goal = "Snapshot D's missing design-system result is a scoped missing entry, and its status stays unknown."
+commit = "28d1e3051dfeac8a323099a8cfb43d072e4de595"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-40-04"
 says = "Snapshot D records a scoped missing entry and its status stays unknown."
-artifacts = [{ path = "docs/contracts/subject-walk.md" }, { path = "tools/spike_epic40_query.py" }, { path = "tools/tests/test_spike_epic40_query.py" }]
+artifacts = [{ path = "docs/contracts/subject-walk.md", sha256 = "254375c0f7a7b17d689aa2ffe5ae5acb389d0dc8c74202c7a4196cd2cbb43a8e" }, { path = "tools/spike_epic40_query.py", sha256 = "dfad15688c045d409363fa56b7dde6461735b57f0ba3784c4d5bf0cbf1ebc04f" }, { path = "tools/tests/test_spike_epic40_query.py", sha256 = "2642deade22fe1f1f6a7e4041b8f993bd5c2bad4387cc4785b4c75dc86bbfb26" }]
 checks = [{ command = "python3 -B tools/spike_epic40_query.py", by = "local" }, { command = "python3 -B -m unittest discover -s tools/tests -t tools -p test_spike_epic40_query.py -k MissingEntries -v", by = "local" }]
-captured = []
+captured = [{ run = "49167723518", job = "vectors", test = "tests.test_spike_epic40_query.MissingEntries.test_snapshot_d_records_a_scoped_missing_entry_and_its_status_stays_unknown", report = "99734fe1dce2bca4e98895e11666b1323e2454da2981d665b236b5c9d4d6dc29" },
+            { run = "49167723518", job = "vectors", test = "tests.test_spike_epic40_query.MissingEntries.test_a_missing_entry_is_scoped_to_its_declared_inventory", report = "99734fe1dce2bca4e98895e11666b1323e2454da2981d665b236b5c9d4d6dc29" },
+            { run = "49167723518", job = "vectors", test = "tests.test_spike_epic40_query.MissingEntries.test_a_missing_entry_never_becomes_a_fact", report = "99734fe1dce2bca4e98895e11666b1323e2454da2981d665b236b5c9d4d6dc29" }]
 
 [[claim]]
 id = "rule-40-04-later"
 says = "A later snapshot with the pattern's checked state drops the entry and gives the result."
-artifacts = [{ path = "tools/spike_epic40_query.py" }, { path = "tools/tests/test_spike_epic40_query.py" }, { path = "spikes/epic40-query.toml" }]
+artifacts = [{ path = "tools/spike_epic40_query.py", sha256 = "dfad15688c045d409363fa56b7dde6461735b57f0ba3784c4d5bf0cbf1ebc04f" }, { path = "tools/tests/test_spike_epic40_query.py", sha256 = "2642deade22fe1f1f6a7e4041b8f993bd5c2bad4387cc4785b4c75dc86bbfb26" }, { path = "spikes/epic40-query.toml", sha256 = "0ab3d4757bc9ba20956daa0bbfbb071b1df77694643dc52fb65c0c33ebc37ee8" }]
 checks = [{ command = "python3 -B -m unittest discover -s tools/tests -t tools -p test_spike_epic40_query.py -k later -v", by = "local" }]
-captured = []
+captured = [{ run = "49167723518", job = "vectors", test = "tests.test_spike_epic40_query.MissingEntries.test_a_later_snapshot_with_the_pattern_s_checked_state_drops_the_entry_and_gives_the_result", report = "99734fe1dce2bca4e98895e11666b1323e2454da2981d665b236b5c9d4d6dc29" },
+            { run = "49167723518", job = "vectors", test = "tests.test_spike_epic40_query.Run.test_the_spike_runs_and_passes", report = "99734fe1dce2bca4e98895e11666b1323e2454da2981d665b236b5c9d4d6dc29" }]
 ```
