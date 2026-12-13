@@ -1,4 +1,5 @@
-"""The Epic 40 spike's kind profiles as versioned data (E40-T07).
+"""The Epic 40 spike's kind profiles as versioned data (E40-T07), and
+snapshot D's scoped missing entry (E40-T08).
 
     python3 -B -m unittest discover -s tools/tests -t tools -p test_spike_epic40_query.py -v
 
@@ -199,6 +200,113 @@ class Snapshots(Base):
         self.assertEqual(plain(spike.replay(saved, library, self.rules)), [result, "replayed"])
 
 
+class MissingEntries(Base):
+    """Snapshot D's missing design-system result (E40-T08, RULE-40-04)."""
+
+    def redeclared(self, saved, declares):
+        """A saved snapshot whose inventory declares only the given paths."""
+        out = copy.deepcopy(saved)
+        out["declared"]["declares"] = list(declares)
+        out["declared_sha256"] = spike.canon.digest(out["declared"])
+        return out
+
+    def result_of(self, saved):
+        facts, admission = spike.facts_of(saved)
+        return plain(spike.read(saved, facts, admission, self.profiles, self.rules))
+
+    def test_snapshot_d_records_a_scoped_missing_entry_and_its_status_stays_unknown(self):
+        saved, result = self.saved("D")
+        self.assertEqual(saved["declared"]["inventory"], "inventory:epic40/D")
+        self.assertIn("snapshot_pattern", saved["declared"]["declares"])
+        self.assertEqual(result["missing"], [{
+            "focus": "D", "path": "snapshot_pattern", "kind": "design-system",
+            "inventory": "inventory:epic40/D", "inventory_sha256": saved["inventory_sha256"],
+            "read_seq": spike.READ_SEQ["D"]}])
+        self.assertRegex(result["missing"][0]["read_seq"], r"^(0|[1-9][0-9]*)$")
+        # Unknown: no status of the design-system profile holds, its own
+        # "unknown" included, and no design-system atom holds for D.
+        self.assertIsNone(result["status"]["design-system"])
+        held = {a[0] for a in result["derivation"]["held"]}
+        for s in self.profiles["design-system"]["profile"]["status"]:
+            self.assertNotIn(s["atom"], held)
+        self.assertEqual((result["status"]["obligation"], result["status"]["software"]), ("satisfied", "satisfied"))
+
+    def test_a_missing_entry_never_becomes_a_fact(self):
+        saved, result = self.saved("D")
+        facts, _ = spike.facts_of(saved)
+        self.assertFalse([f for f in facts if f[0] == "snapshot_pattern"])
+        self.assertFalse([f for f in facts if "missing" in f[0]])
+        # Nothing in the rule set could read one.
+        self.assertFalse([p.name for p in self.rules["set"].predicates if "missing" in p.name])
+        # Declaring nothing drops the entry and changes no status and no
+        # derivation: the run never read it.
+        bare = self.result_of(self.redeclared(saved, []))
+        self.assertEqual(bare["missing"], [])
+        self.assertEqual(bare["status"], result["status"])
+        self.assertEqual(bare["derivation"], result["derivation"])
+        # It refutes nothing: D's design-system result is not B's finding.
+        _, b = self.saved("B")
+        self.assertEqual(b["status"]["design-system"], "review-needed")
+        self.assertNotEqual(result["status"]["design-system"], b["status"]["design-system"])
+
+    def test_a_missing_entry_is_scoped_to_its_declared_inventory(self):
+        for name in spike.SNAPSHOTS:
+            with self.subTest(snapshot=name):
+                saved, result = self.saved(name)
+                want = spike.EXPECTED_MISSING.get(name, [])
+                self.assertEqual([m["path"] for m in result["missing"]], want)
+                for m in result["missing"]:
+                    self.assertEqual((m["inventory"], m["read_seq"]),
+                                     (saved["declared"]["inventory"], saved["declared"]["read_seq"]))
+        # The controls have no pattern either, but their inventory does not
+        # declare one, so they record no entry.
+        for name in spike.CONTROLS:
+            saved, result = self.saved(name)
+            self.assertNotIn("snapshot_pattern", saved["declared"]["declares"])
+            self.assertFalse([f for f in saved["inventory"] if f[0] == "snapshot_pattern"])
+            self.assertEqual(result["missing"], [])
+        # D with the pattern outside its declaration records none.
+        saved, _ = self.saved("D")
+        narrow = self.redeclared(saved, ["snapshot_requirement", "snapshot_api"])
+        self.assertEqual(self.result_of(narrow)["missing"], [])
+        # The declaration is pinned: changing it, or its read seq, in place
+        # is caught before any run.
+        for change in (lambda d: d["declares"].remove("snapshot_pattern"),
+                       lambda d: d.update(read_seq="40"),
+                       lambda d: d.update(inventory="inventory:epic40/C")):
+            altered = copy.deepcopy(saved)
+            change(altered["declared"])
+            self.assertEqual(spike.facts_of(altered), (None, "altered-input"))
+            self.assertEqual(spike.replay(altered, self.library, self.rules), (None, "altered-input"))
+
+    def test_a_later_snapshot_with_the_pattern_s_checked_state_drops_the_entry_and_gives_the_result(self):
+        prior, prior_result = self.saved("D")
+        later, later_result = self.saved("D-later")
+        # It revisits D: it names D's bundle, read at an earlier seq.
+        self.assertEqual(later["declared"]["prior"], {
+            "snapshot": "D", "read_seq": prior["declared"]["read_seq"], "sha256": spike.canon.digest(prior)})
+        self.assertLess(int(prior["declared"]["read_seq"]), int(later["declared"]["read_seq"]))
+        self.assertEqual(later["declared"]["declares"], prior["declared"]["declares"])
+        # It carries the pattern's checked state: the version and its guidance.
+        self.assertIn(["snapshot_pattern", "D-later", spike.PATTERN_BASELINE], later["inventory"])
+        self.assertIn(["pattern_guidance_optional", spike.PATTERN_BASELINE], later["inventory"])
+        # The entry is gone, and the result is the one that state gives: the
+        # same finding as B, which reads the same pattern and guidance.
+        self.assertEqual(prior_result["missing"][0]["path"], "snapshot_pattern")
+        self.assertEqual(later_result["missing"], [])
+        _, b = self.saved("B")
+        self.assertEqual(later_result["status"]["design-system"], "review-needed")
+        self.assertEqual(later_result["status"]["design-system"], b["status"]["design-system"])
+        # D keeps its claims and statuses as of its own seq: replayed after
+        # the later snapshot, it still gives its entry and stays unknown.
+        self.assertEqual(plain(spike.replay(prior, self.library, self.rules)), [prior_result, "replayed"])
+        self.assertEqual(plain(spike.replay(later, self.library, self.rules)), [later_result, "replayed"])
+        # A prior link that does not match D's bundle is caught.
+        forged = copy.deepcopy(later)
+        forged["declared"]["prior"]["sha256"] = "sha256:" + "0" * 64
+        self.assertEqual(spike.facts_of(forged), (None, "altered-input"))
+
+
 class Run(unittest.TestCase):
     def test_the_spike_runs_and_passes(self):
         done = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "spike_epic40_query.py")],
@@ -210,6 +318,10 @@ class Run(unittest.TestCase):
             self.assertEqual(result["bundle"]["profiles"], out["profiles"], name)
         self.assertEqual(out["new_version"]["B_as_recorded"]["design-system"], "review-needed")
         self.assertEqual(out["new_version"]["B_under_new"]["design-system"], "contradicts")
+        self.assertEqual([m["path"] for m in out["revisit"]["prior_missing"]], ["snapshot_pattern"])
+        self.assertIsNone(out["revisit"]["prior_status"]["design-system"])
+        self.assertEqual(out["revisit"]["later_missing"], [])
+        self.assertEqual(out["revisit"]["later_status"]["design-system"], "review-needed")
 
     def test_ci_s_vectors_job_runs_the_spike_s_tests(self):
         jobs = check_workflow.load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]

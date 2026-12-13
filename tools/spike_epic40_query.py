@@ -20,6 +20,16 @@ snapshot names the id and sha256 of each profile it used and of the rule set,
 and replays under those versions. A changed profile is a new version beside
 the old one, so an old snapshot still replays to its old result.
 
+Each snapshot's inventory declares the inventory facts it covers and the read
+seq it was read at (E40-T08). A declared fact the read did not find gives a
+scoped missing entry: the focus, the path, the kind whose result rests on it,
+the declared inventory and the read seq, as the ontology contract section 4.2
+spells a missing entry. It is never a fact: no run reads it, so it never
+refutes and never overturns, and the kind's status stays unknown. Snapshot D
+declares the design-system pattern and the read found none. A later snapshot,
+D-later, revisits D with the pattern's checked state: it has no missing entry
+and gives the design-system result, and D keeps its entry as of its own seq.
+
 Run with Python 3.11 or later:
     python3 -B tools/spike_epic40_query.py
 """
@@ -45,6 +55,11 @@ NODES = tuple(str(n) for n in range(8))
 STATUS_ARGS = ("snapshot", "api")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 FILE_NAME = re.compile(r"[a-z0-9][a-z0-9.-]*\.toml")
+# The inventory facts a snapshot's inventory may declare, keyed by the
+# snapshot, in the fixture's read order (reporting-case.md, "Inventory and
+# read sequence", items 1 to 3), and the kind whose result rests on each.
+DECLARABLE = {"snapshot_requirement": "obligation", "snapshot_api": "software",
+              "snapshot_pattern": "design-system"}
 
 REQUIREMENT = "req:REOR-EVIDENCE-001"
 BASELINE_REV = "rev:REOR-EVIDENCE-001/1.0"
@@ -205,6 +220,20 @@ SNAPSHOTS = {
         exception=APPROVED_REF,
         refused=True,
     ),
+    # A later read of D (E40-T08): the same case, now with the checked state
+    # of the pattern the fixture names for D.
+    "D-later": snapshot_facts(
+        "D-later",
+        revision=REVISED_REV,
+        api=API_REVISED,
+        implements=REVISED_REV,
+        draft_ok=True,
+        receipt=RECEIPT,
+        exception=APPROVED_REF,
+        refused=True,
+        pattern_version=PATTERN_BASELINE,
+        pattern_guidance="optional",
+    ),
 }
 
 API = {
@@ -216,13 +245,23 @@ API = {
     "wrong-entity": API_REVISED,
     "missing-receipt": API_REVISED,
     "pasted-tests": API_REVISED,
+    "D-later": API_REVISED,
 }
 
 # How each snapshot's test report reached the log.
 PATHS = {name: "paste" if name == "pasted-tests" else "ci-capture" for name in SNAPSHOTS}
 
-
-
+# What each snapshot's inventory declares. The four controls test the
+# software kind and declare no pattern: the design-system kind is outside
+# their scope, so they give it no missing entry.
+CONTROLS = ("wrong-version", "wrong-entity", "missing-receipt", "pasted-tests")
+DECLARED = {name: tuple(p for p in DECLARABLE if name not in CONTROLS or p != "snapshot_pattern")
+            for name in SNAPSHOTS}
+# The read seq of each snapshot's inventory: a decimal string, in the order
+# the snapshots were read, so D-later is read after D.
+READ_SEQ = {name: str(seq) for seq, name in enumerate(SNAPSHOTS, 1)}
+# A later snapshot names the one it revisits.
+PRIOR = {"D-later": "D"}
 
 EXPECTED = {
     "A": {
@@ -273,7 +312,16 @@ EXPECTED = {
         "design-system": None,
         "reason": "the test report was pasted, so it is inferred and supports nothing",
     },
+    "D-later": {
+        "obligation": "satisfied",
+        "software": "satisfied",
+        "design-system": "review-needed",
+        "reason": "a later read of D carries the pattern's checked state: the old pattern guidance is stale",
+    },
 }
+
+# The path of each snapshot's missing entries; a snapshot not named has none.
+EXPECTED_MISSING = {"D": ["snapshot_pattern"]}
 
 
 class Refused(Exception):
@@ -461,13 +509,29 @@ def named(profiles):
     return [{"kind": k, "id": profiles[k]["id"], "sha256": profiles[k]["sha256"]} for k in KINDS]
 
 
+def declared(name, profiles, rules):
+    """What a snapshot's inventory declares: its id, the inventory facts it
+    covers, in read order, and the read seq it was read at. A later snapshot
+    also names the one it revisits, by name, read seq and the digest of its
+    bundle."""
+    out = {"inventory": f"inventory:epic40/{name}", "declares": list(DECLARED[name]),
+           "read_seq": READ_SEQ[name]}
+    if name in PRIOR:
+        prior = PRIOR[name]
+        out["prior"] = {"snapshot": prior, "read_seq": READ_SEQ[prior],
+                        "sha256": canon.digest(plain(bundle(prior, profiles, rules)))}
+    return out
+
+
 def bundle(name, profiles, rules):
-    """A snapshot's pinned inputs: its inventory facts with their hash, its
-    test report, and the id and sha256 of each profile and of the rule set
-    it is read under."""
+    """A snapshot's pinned inputs: its inventory facts with their hash, what
+    its inventory declares with its hash, its test report, and the id and
+    sha256 of each profile and of the rule set it is read under."""
     inventory, tests = SNAPSHOTS[name]
     inv = sorted(list(f) for f in inventory)
+    decl = declared(name, profiles, rules)
     return {"snapshot": name, "inventory": inv, "inventory_sha256": canon.digest(inv),
+            "declared": decl, "declared_sha256": canon.digest(decl),
             "pinned": [artifact_hash(API[name])], "report": test_report(API[name], tests, PATHS[name]),
             "rule_set": {"id": rules["id"], "sha256": rules["sha256"]},
             "profiles": named(profiles)}
@@ -478,6 +542,8 @@ def facts_of(saved):
     admits. Returns (facts, admission), where admission is "admitted", a
     refusal code, "altered-input" or "unavailable"."""
     if canon.digest(saved["inventory"]) != saved["inventory_sha256"]:
+        return None, "altered-input"
+    if canon.digest(saved["declared"]) != saved["declared_sha256"]:
         return None, "altered-input"
     rep = saved["report"]
     if rep.get("erased"):
@@ -513,12 +579,29 @@ def status(run, saved, profiles):
     return out
 
 
+def missing(saved):
+    """The scoped missing entries of a saved snapshot: one for each inventory
+    fact its inventory declares that the read did not find for the
+    snapshot. Each names the focus, the path, the kind whose result rests on
+    it, the declared inventory, by id and by the hash of its facts, and the
+    read seq. It says what was looked at, not that the fact is false: no run
+    reads it, so it never refutes and never overturns (ontology contract
+    section 4.2), and it is read from the bundle, never from the run."""
+    decl, name = saved["declared"], saved["snapshot"]
+    found = {f[0] for f in saved["inventory"] if f[0] in DECLARABLE and f[1] == name}
+    return [{"focus": name, "path": p, "kind": DECLARABLE[p], "inventory": decl["inventory"],
+             "inventory_sha256": saved["inventory_sha256"], "read_seq": decl["read_seq"]}
+            for p in decl["declares"] if p not in found]
+
+
 def read(saved, facts, admission, profiles, rules):
-    """A result: the profiles it used, the admission, each kind's status and
-    the derivation."""
+    """A result: the profiles it used, the admission, each kind's status,
+    the snapshot's scoped missing entries and the derivation. The run reads
+    the facts alone; the missing entries are read beside it."""
     run = reason.run(rules["compiled"], facts)
     return {"profiles": named(profiles), "admission": admission,
-            "status": status(run, saved, profiles), "derivation": run.to_json()}
+            "status": status(run, saved, profiles), "missing": missing(saved),
+            "derivation": run.to_json()}
 
 
 def replay(saved, library, rules, use=None):
@@ -586,6 +669,46 @@ def main():
         for kind in KINDS:
             require(actual[kind] == expected[kind], f"{name}: {kind} is {actual[kind]}, not {expected[kind]}")
 
+    # Scoped missing entries (E40-T08). Snapshot D declares the pattern and
+    # the read found none: its one entry names the declared inventory and
+    # read seq, and the design-system status stays unknown (null). An entry
+    # is never a fact: the same snapshot with nothing declared gives the same
+    # derivation and statuses, and no design-system atom holds for D.
+    for name, result in results.items():
+        require([m["path"] for m in result["missing"]] == EXPECTED_MISSING.get(name, []),
+                f"{name}: missing entries are {result['missing']}")
+        for m in result["missing"]:
+            require(m["inventory"] == result["bundle"]["declared"]["inventory"]
+                    and m["read_seq"] == result["bundle"]["declared"]["read_seq"]
+                    and m["inventory_sha256"] == result["bundle"]["inventory_sha256"],
+                    f"{name}: a missing entry does not name its declared inventory and read seq")
+            require(result["status"][m["kind"]] is None, f"{name}: {m['kind']} has a status with a missing entry")
+        undeclared = copy.deepcopy(result["bundle"])
+        undeclared["declared"]["declares"] = []
+        undeclared["declared_sha256"] = canon.digest(undeclared["declared"])
+        facts, admission = facts_of(undeclared)
+        bare = read(undeclared, facts, admission, profiles, rules)
+        require(bare["missing"] == [] and bare["status"] == result["status"]
+                and bare["derivation"] == result["derivation"], f"{name}: a missing entry changed the run")
+    held_d = {tuple(a) for a in results["D"]["derivation"]["held"]}
+    require(not any(a[0].startswith("design_system_") for a in held_d),
+            "D: a design-system atom holds without the pattern's checked state")
+
+    # A later snapshot revisits D with the pattern's checked state: it names
+    # D as its prior, is read at a later seq, drops D's entry and gives the
+    # design-system result. D, replayed, keeps its entry as of its own seq.
+    later, prior = results["D-later"], results["D"]
+    link = later["bundle"]["declared"]["prior"]
+    require(link == {"snapshot": "D", "read_seq": prior["bundle"]["declared"]["read_seq"],
+                     "sha256": canon.digest(plain(prior["bundle"]))}
+            and int(link["read_seq"]) < int(later["bundle"]["declared"]["read_seq"]),
+            "D-later does not name D, read earlier, as its prior")
+    require(later["missing"] == [] and later["status"]["design-system"] == "review-needed",
+            "D-later does not drop D's missing entry and give the result")
+    again, code = replay(plain(prior["bundle"]), library, rules)
+    require(code == "replayed" and again["missing"] == plain(prior["missing"])
+            and again["status"]["design-system"] is None, "D does not keep its missing entry on replay")
+
     # Every snapshot names the id and sha256 of each profile it used (E40-T07).
     for name, result in results.items():
         require(result["bundle"]["profiles"] == named(profiles) == result["profiles"],
@@ -611,6 +734,9 @@ def main():
     erased = copy.deepcopy(results["B"]["bundle"])
     erased["report"] = {"erased": True, "output_sha256": erased["report"]["output_sha256"]}
     require(facts_of(erased) == (None, "unavailable"), "an erased report was not reported unavailable")
+    redeclared = copy.deepcopy(results["D"]["bundle"])
+    redeclared["declared"]["declares"].remove("snapshot_pattern")
+    require(facts_of(redeclared) == (None, "altered-input"), "an altered declared inventory was not detected")
 
     # A changed profile is a new version (E40-T07, task 5). The synthetic
     # 0.2.0 of the design-system profile reads stale guidance as contradicting
@@ -639,6 +765,9 @@ def main():
         "rule_set": {"id": rules["id"], "sha256": rules["sha256"]},
         "profiles": named(profiles),
         "snapshots": results,
+        "revisit": {"prior": "D", "later": "D-later", "prior_missing": prior["missing"],
+                    "later_missing": later["missing"], "prior_status": prior["status"],
+                    "later_status": later["status"]},
         "new_version": {"profile": {"id": new["id"], "sha256": new["sha256"]},
                         "B_as_recorded": as_recorded["status"], "B_under_new": under_new["status"],
                         "B_under_new_profiles": under_new["profiles"]},

@@ -92,7 +92,14 @@ All identifiers are synthetic and scoped to this fixture.
 - API: `api:reor-api/1.3.0`
 - Pattern: `ui:upload-field/4.1.0`
 - The pattern evidence entry is absent from the inventory.
-- Expected outcome: pattern behaviour is unknown; an inventory-scoped missing-entry report may be raised separately.
+- Expected outcome: pattern behaviour is unknown. A missing entry, scoped to D's declared inventory and read sequence, is recorded beside the result (E40-T08); it is never a negative fact.
+
+### Snapshot D, read later
+
+- A later read of Snapshot D's case, which names D as its prior.
+- Requirement, API and API evidence: same as Snapshot D.
+- Pattern: `ui:upload-field/4.1.0`, now in the inventory with its checked guidance: evidence is optional at submission.
+- Expected outcome: D's missing entry is gone and the design-system kind gives Snapshot B's review finding. D keeps its missing entry as of its own read sequence.
 
 ## Controls
 
@@ -124,6 +131,7 @@ The read sequence is: requirement → API release → pattern version → test e
 | B | Actualisation: draft allowed; submit requires verified reference. | Actualisation: draft, receipt, exception pass; refusal without reference passes. | Review finding: stale optional guidance. |
 | C | Actualisation: same as B. | Actualisation: same as B. | Actualisation: corrected guidance supports requirement. |
 | D | Actualisation: same as B. | Actualisation: same as B. | Unknown: pattern evidence omitted. |
+| D, read later | Actualisation: same as B. | Actualisation: same as B. | Review finding: stale optional guidance, as B. |
 
 ## Reuse assertions
 
