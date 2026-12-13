@@ -16,6 +16,8 @@ use std::rc::Rc;
 use pneuma_vault::{Durable, VaultError};
 use serde_json::Value;
 
+pub mod writes;
+
 /// The repository's root.
 pub fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

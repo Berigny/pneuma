@@ -33,6 +33,7 @@ license = "Apache-2.0"
 evidence-coordinate = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 evidence-log = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+evidence-store = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 
 pneuma-lattice = { path = "crates/pneuma-lattice" }
 pneuma-walks = { path = "crates/pneuma-walks" }

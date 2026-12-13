@@ -1655,3 +1655,21 @@ file = "crates/pneuma-vault/src/keyfile.rs"
 old = "    aad.extend_from_slice(role.as_bytes());"
 new = "    aad.extend_from_slice(b\"\");"
 test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }
+
+# Vault part 2 (docs/contracts/vault.md, "Mutants"): the batch clock's
+# comparison at the millisecond and its pause, which cargo-mutants cannot
+# change, each against the clock tests.
+
+[[mutant]]
+name = "vault: a batch opens at a reading past the last batch's in its own millisecond"
+file = "crates/pneuma-vault/src/gate.rs"
+old = "if last.is_none_or(|last| truncate_millis(now) > last) {"
+new = "if last.is_none_or(|last| now > last) {"
+test = { package = "pneuma-vault", target = "clock", name = "no_two_batches_share_a_received_at_under_a_clock_that_repeats_steps_back_or_moves_too_little" }
+
+[[mutant]]
+name = "vault: a batch reads its clock again without a pause"
+file = "crates/pneuma-vault/src/gate.rs"
+old = "std::thread::sleep(CLOCK_PAUSE);"
+new = "std::thread::sleep(Duration::ZERO);"
+test = { package = "pneuma-vault", target = "clock", name = "a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing" }

@@ -60,6 +60,12 @@ ERRORS = (
     "missing",
     "entropy",
     "io",
+    "clock-behind",
+    "blob-differs",
+    "blob-mismatch",
+    "record",
+    "foreign-file",
+    "store",
 )
 
 
