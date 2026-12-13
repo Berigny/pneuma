@@ -6,7 +6,7 @@ Add model-proposed pairs and trios as category claims with budgets, and the elig
 
 **Exit check** Category claims, budgets and the eligibility, distinctness and reasoned-rule sets pass their cases, and calibrated distinctness bands are recorded.
 
-**Entry** Accept [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md), and assert `epic-29-handoff-accepted` in this plan. E30-T01 is the root task inside it. E30-T03 and E30-T04 both follow E30-T02 and can run side by side.
+**Entry** Accept [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md), and assert `epic-29-handoff-accepted` in this plan. E30-T01 is the root task inside it. E30-T03 follows E30-T02. E30-T05 and E30-T06 follow E30-T02 once the owner accepts [proposed growth](../../../docs/proposed-growth.md) and `growth-proposal-approved` is asserted, and E30-T04 follows E30-T05.
 
 **Handoff** Provide the category claims and their tools, the eligibility, distinctness suggestion and reasoned-rule sets with their cases, `Open` built from logged decisions, rule sets loaded from the vault, the calibrated bands as a new rule version, and the ticket Results at the checked revision to Epic 34. Continue with [Epic 34](../epic-34-kinds/README.md) after review.
 
@@ -44,7 +44,9 @@ Propose a category, run the distinctness test, and pick an outcome as the person
 | [E30-T01 · Add category claims and their tools](tickets/E30-T01-category-claims.md) | engineer | [E29-T99](../epic-29-first-slice-acceptance/tickets/E29-T99-finalise.md) | Outline |
 | [E30-T02 · Write the eligibility, distinctness and reasoned-rule sets](tickets/E30-T02-category-rule-sets.md) | engineer | [E30-T01](tickets/E30-T01-category-claims.md) | Outline |
 | [E30-T03 · Build Open from logged decisions and load sets from the vault](tickets/E30-T03-logged-open-and-loaded-sets.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) | Outline |
-| [E30-T04 · Calibrate the distinctness bands](tickets/E30-T04-distinctness-calibration.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) | Outline |
-| [E30-T99 · Finalise and hand off](tickets/E30-T99-finalise.md) | reviewer | [E30-T03](tickets/E30-T03-logged-open-and-loaded-sets.md) and [E30-T04](tickets/E30-T04-distinctness-calibration.md) | Outline |
+| [E30-T04 · Calibrate the distinctness bands](tickets/E30-T04-distinctness-calibration.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) and [E30-T05](tickets/E30-T05-probation.md) | Outline |
+| [E30-T05 · Open distinct categories on probation and keep them by use](tickets/E30-T05-probation.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) and the growth proposal's acceptance | Outline |
+| [E30-T06 · Propose candidates from a record tree in the idle pass](tickets/E30-T06-record-tree.md) | engineer | [E30-T02](tickets/E30-T02-category-rule-sets.md) and the growth proposal's acceptance | Outline |
+| [E30-T99 · Finalise and hand off](tickets/E30-T99-finalise.md) | reviewer | [E30-T03](tickets/E30-T03-logged-open-and-loaded-sets.md), [E30-T04](tickets/E30-T04-distinctness-calibration.md), [E30-T05](tickets/E30-T05-probation.md) and [E30-T06](tickets/E30-T06-record-tree.md) | Outline |
 
 Epic 34 adds kinds on top of these sets. RULE-30-03 keeps the budgets of design 8 until the owner decides design 12 item 10.

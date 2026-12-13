@@ -19,10 +19,10 @@
   (id "PNEUMA-EPIC-29")
   (title "First-slice acceptance")
   (description "Run MVP checks (a) to (y) on the real app, including the parts the foundation could not run. Planned: the first slice has not started.")
-  (version "0.1.0")
+  (version "0.2.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-13")
   (author "pneuma maintainers")
   (spec "development/epics/epic-29-first-slice-acceptance/epic-29.contract.yaml"))
 
@@ -32,6 +32,7 @@
 (given no-deps-cross-client-checks)
 (given no-deps-app-no-network)
 (given no-deps-real-model-check)
+(given no-deps-memory-comparison)
 
 ; Pending facts. A reviewer records each with
 ;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
@@ -96,12 +97,23 @@
   (and ready-real-model-check agent-engineer-available)
   assign-to-real-model-check-engineer)
 
+(given task-memory-comparison)
+(meta task-memory-comparison
+  (description "E29-T06 Compare with built-in memory on scripted tasks")
+  (acceptance "pneuma, built-in memory and a plain Markdown server run the same scripted tasks, judged against a criterion committed before the run."))
+(normally r-ready-memory-comparison
+  (and task-memory-comparison epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted no-deps-memory-comparison)
+  ready-memory-comparison)
+(normally r-assign-memory-comparison-engineer
+  (and ready-memory-comparison agent-engineer-available)
+  assign-to-memory-comparison-engineer)
+
 (given task-mvp-record)
 (meta task-mvp-record
   (description "E29-T05 Record every MVP check")
   (acceptance "Each check (a) to (y) has a pass, fail or not-run result with its evidence, and any check that does not pass has the owner's recorded reason."))
 (normally r-ready-mvp-record
-  (and task-mvp-record epic-23-handoff-accepted completed-mvp-suite-on-app completed-cross-client-checks completed-app-no-network completed-real-model-check)
+  (and task-mvp-record epic-23-handoff-accepted completed-mvp-suite-on-app completed-cross-client-checks completed-app-no-network completed-real-model-check completed-memory-comparison)
   ready-mvp-record)
 (normally r-assign-mvp-record-reviewer
   (and ready-mvp-record agent-reviewer-available)
@@ -119,7 +131,7 @@
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted completed-mvp-suite-on-app completed-cross-client-checks completed-app-no-network completed-real-model-check completed-mvp-record completed-finalise contract-rules-hold review-evidence-recorded claim-29-01-cleared claim-29-02-cleared)
+  (and epic-23-handoff-accepted epic-24-handoff-accepted epic-25-handoff-accepted epic-26-handoff-accepted epic-27-handoff-accepted epic-28-handoff-accepted completed-mvp-suite-on-app completed-cross-client-checks completed-app-no-network completed-real-model-check completed-memory-comparison completed-mvp-record completed-finalise contract-rules-hold review-evidence-recorded claim-29-01-cleared claim-29-02-cleared)
   epic-29-closure-ready)
 (meta r-closure
   (description "Epic 29 closes when every MVP check has a result on the app, the review facts hold and both claims are cleared")

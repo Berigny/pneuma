@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the MVP table (a) to (y), with each result and its evidence, and the conformance statement. **Depends on** [E29-T01](E29-T01-mvp-suite-on-app.md), [E29-T02](E29-T02-cross-client-checks.md), [E29-T03](E29-T03-app-no-network.md) and [E29-T04](E29-T04-real-model-check.md).
+**Role** reviewer. **Target** the MVP table (a) to (y), with each result and its evidence, and the conformance statement. **Depends on** [E29-T01](E29-T01-mvp-suite-on-app.md), [E29-T02](E29-T02-cross-client-checks.md), [E29-T03](E29-T03-app-no-network.md), [E29-T04](E29-T04-real-model-check.md) and [E29-T06](E29-T06-memory-comparison.md).
 
 ## Tasks
 
@@ -10,6 +10,7 @@
 2. Give each check pass, fail or not run, with a link to its evidence: a CI run, a ticket Result or a recorded observation.
 3. For each check that does not pass, record the owner's reason in `docs/decisions.md` and link it.
 4. Write the conformance statement beside the table: the build, the rule versions, the vectors' hashes and the CI runs; the vault's rating (impact 2, action authority 1, dependency 2, state sensitivity 3) and each control that rating owes, with the check that shows it; and every check not run, listed as not run. It claims nothing about whether a model's words are true.
+5. Beside the table, give [E29-T06](E29-T06-memory-comparison.md)'s comparison and its result against the criterion.
 
 ## Acceptance criteria
 

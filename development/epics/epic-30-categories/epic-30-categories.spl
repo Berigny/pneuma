@@ -11,15 +11,17 @@
 ; shown. Record a remediation-verified fact only after the reviewer checks the
 ; fix.
 ; The successor plan (epic 34) asserts epic-30-handoff-accepted.
+; probation and record-tree also need growth-proposal-approved, asserted when
+; the owner accepts docs/proposed-growth.md into design 8.
 
 (meta plan
   (id "PNEUMA-EPIC-30")
   (title "Categories and reasoned rules")
   (description "Add model-proposed pairs and trios as category claims with budgets, and the eligibility, distinctness suggestion and reasoned-rule sets. Outline: scope to refine before starting.")
-  (version "0.1.0")
+  (version "0.2.0")
   (status "draft")
   (created "2026-12-08")
-  (updated "2026-12-08")
+  (updated "2026-12-13")
   (author "pneuma maintainers")
   (spec "development/epics/epic-30-categories/epic-30.contract.yaml"))
 
@@ -37,6 +39,7 @@
 (normally r-pending-claim-30-01-reviewed agent-reviewer-available (not claim-30-01-reviewed))
 (normally r-pending-category-decision-unproven agent-reviewer-available (not category-decision-unproven))
 (normally r-pending-claim-30-01-remediation-verified agent-reviewer-available (not claim-30-01-remediation-verified))
+(normally r-pending-growth-proposal-approved agent-reviewer-available (not growth-proposal-approved))
 
 (given task-category-claims)
 (meta task-category-claims
@@ -71,12 +74,34 @@
   (and ready-logged-open-and-loaded-sets agent-engineer-available)
   assign-to-logged-open-and-loaded-sets-engineer)
 
+(given task-probation)
+(meta task-probation
+  (description "E30-T05 Open distinct categories on probation and keep them by use")
+  (acceptance "A candidate opens without the person only when eligible and mutually exclusive under the automatic bands, on probation, and is kept or retired from counted paired use, movement and exposure; the semantic report can only defeat."))
+(normally r-ready-probation
+  (and task-probation epic-29-handoff-accepted completed-category-rule-sets growth-proposal-approved)
+  ready-probation)
+(normally r-assign-probation-engineer
+  (and ready-probation agent-engineer-available)
+  assign-to-probation-engineer)
+
+(given task-record-tree)
+(meta task-record-tree
+  (description "E30-T06 Propose candidates from a record tree in the idle pass")
+  (acceptance "A deterministic, seedless, integer record tree replays from the log and raises record-set candidates that pass only to eligibility; the pass opens nothing."))
+(normally r-ready-record-tree
+  (and task-record-tree epic-29-handoff-accepted completed-category-rule-sets growth-proposal-approved)
+  ready-record-tree)
+(normally r-assign-record-tree-engineer
+  (and ready-record-tree agent-engineer-available)
+  assign-to-record-tree-engineer)
+
 (given task-distinctness-calibration)
 (meta task-distinctness-calibration
   (description "E30-T04 Calibrate the distinctness bands")
   (acceptance "The bands are confirmed or changed on real overlaps, one passage in two languages lands once, and the result is a new rule version."))
 (normally r-ready-distinctness-calibration
-  (and task-distinctness-calibration epic-29-handoff-accepted completed-category-rule-sets)
+  (and task-distinctness-calibration epic-29-handoff-accepted completed-category-rule-sets completed-probation)
   ready-distinctness-calibration)
 (normally r-assign-distinctness-calibration-engineer
   (and ready-distinctness-calibration agent-engineer-available)
@@ -87,14 +112,14 @@
   (description "E30-T99 Finalise and hand off")
   (acceptance "Category claims, budgets and the eligibility, distinctness and reasoned-rule sets pass their cases, and calibrated distinctness bands are recorded. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
 (normally r-ready-finalise
-  (and task-finalise epic-29-handoff-accepted completed-logged-open-and-loaded-sets completed-distinctness-calibration)
+  (and task-finalise epic-29-handoff-accepted completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-probation completed-record-tree)
   ready-finalise)
 (normally r-assign-finalise-reviewer
   (and ready-finalise agent-reviewer-available)
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-29-handoff-accepted completed-category-claims completed-category-rule-sets completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-finalise contract-rules-hold review-evidence-recorded claim-30-01-cleared)
+  (and epic-29-handoff-accepted completed-category-claims completed-category-rule-sets completed-logged-open-and-loaded-sets completed-distinctness-calibration completed-probation completed-record-tree completed-finalise contract-rules-hold review-evidence-recorded claim-30-01-cleared)
   epic-30-closure-ready)
 (meta r-closure
   (description "Epic 30 closes when the category tools, the three sets, the loaded sets and the calibrated bands have evidence, the review facts hold and the claim is cleared")

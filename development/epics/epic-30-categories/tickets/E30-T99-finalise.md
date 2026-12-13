@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E30-T03](E30-T03-logged-open-and-loaded-sets.md) and [E30-T04](E30-T04-distinctness-calibration.md).
+**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E30-T03](E30-T03-logged-open-and-loaded-sets.md), [E30-T04](E30-T04-distinctness-calibration.md), [E30-T05](E30-T05-probation.md) and [E30-T06](E30-T06-record-tree.md).
 
 ## Tasks
 

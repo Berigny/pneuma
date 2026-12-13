@@ -36,6 +36,8 @@ The first six sets and their cases are in [Epic 05](../../epic-05-rule-sets/READ
 
 CLAIM-30-01 is reviewed against this ticket's cases.
 
+If the owner accepts [proposed growth](../../../../docs/proposed-growth.md), [E30-T05](E30-T05-probation.md) adds the one automatic opening as a new version of the distinctness set and a probation set. This ticket's sets still open nothing.
+
 ## Result
 
 Pending. Scope to refine before starting.

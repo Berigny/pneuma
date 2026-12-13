@@ -1,5 +1,5 @@
 contract_id: epic-29-first-slice-acceptance
-version: 0.1.0
+version: 0.2.0
 epic: PNEUMA-EPIC-29
 name: "First-slice acceptance"
 scope: "Run MVP checks (a) to (y) on the real app, including the parts the foundation could not run: real clients, the app's network half and the real model."
@@ -18,6 +18,7 @@ rules:
   - RULE-29-02: "Use scripted synthetic chats in throwaway projects for every check."
   - RULE-29-03: "Run the CI-runnable checks on the app's build on both log kinds."
   - RULE-29-04: "Ship only when every check passes or the owner records why one does not."
+  - RULE-29-05: "Compare pneuma with built-in memory and a plain memory server on scripted tasks, against a criterion committed before the run; a miss needs the owner's recorded review of scope (docs/proposed-growth.md, section 3)."
 open_items: []
 handoff: "Provide the results of MVP checks (a) to (y) on the real app, with each check's evidence, the owner's recorded reason for any check that does not pass, and the ticket Results at the checked revision to Epics 30, 31, 32, 33, 35, 37 and 39."
 implementation_status:

@@ -464,7 +464,7 @@ A returned record that the session's captured, untainted reply then quotes or ci
 
 ## 8. How a new category earns primes
 
-Pairs, trios and kinds open under one rule: recurrence makes a candidate eligible, distinctness warrants primes, and the person decides. This is the one decision that waits for the person, because it decides meanings, not outputs. Budgets keep it rare. Category claims come in phase 2 and kinds in phase 3; from then the rule engine checks eligibility, makes the distinctness suggestion and holds each decision's overturn condition (section 9).
+Pairs, trios and kinds open under one rule: recurrence makes a candidate eligible, distinctness warrants primes, and the person decides. This is the one decision that waits for the person, because it decides meanings, not outputs. Budgets keep it rare. A [proposal](proposed-growth.md) would let a candidate that is clearly mutually exclusive open without the person, on probation, and keep it only if its use beats the categories already open; until the owner accepts it, this section holds. Category claims come in phase 2 and kinds in phase 3; from then the rule engine checks eligibility, makes the distinctness suggestion and holds each decision's overturn condition (section 9).
 
 Every category carries a **definition** (at most 280 characters), a **scope note** (in and out) and **aliases** (other words for it). All are sealed and shreddable.
 
