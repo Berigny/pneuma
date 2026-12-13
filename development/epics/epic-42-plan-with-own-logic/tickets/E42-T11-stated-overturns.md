@@ -38,6 +38,8 @@ Done on 2026-12-13. Merged in `07f1352` from pull request #1; CI run 48991871242
 2. `stated_overturns` now reads every condition from the compiled rule set: the default rule that warrants a claim, the fixed rule that establishes it, and the overturn conditions that target the default rule. An established claim's text names the fixed rule's atoms, since no overturn condition targets the fixed rule. Plain code adds only the list of unpinned artifacts.
 3. `test_plan_walk.py`'s `StatedOverturns` covers each status, and `test_conditions_come_from_the_rules` adds a body atom and an overturn condition to the rules and finds both in the text with no code change. [Ticket records](../../../ticket-records.md) section 3 describes the stated text.
 
+**Re-pinned on 2026-12-13** at `accdef1`, where CI run 49051907812 passed 10 of 10 jobs, after the design took the growth proposal and changed a section this record pins. The claims and their tests are unchanged.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -47,20 +49,20 @@ trace = "ticket-walk/0"
 subject = "task:stated-overturns"
 context = "epic-42"
 goal = "Each claim's status line says what would establish it and what would defeat it."
-commit = "07f13521469defa47a3805ef3db4f7287d29b146"
+commit = "accdef1356b989d55ae10010d12e0edaca497c6e"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-42-06"
 says = "Each claim names what would establish or defeat it, from the record's rules."
-artifacts = [{ path = "development/tools/plan_walk.py", sha256 = "14c314217a0d3cedd8d6923afdeb8ef82e0b6af93dc1b63e29cd4b577064cf5d" }, { path = "development/ticket-records.md", section = "3. Rules and statuses", sha256 = "32447b77d4f3449994d9e2dacc4574877c3208dbfee808e6f1a8e6f04caaecde" }, { path = "docs/design.md", section = "9. How decisions are made: the rule engine", sha256 = "f75c346032982b8785c991b03b283ef7e4b2e58b557918d780756177cd394f66" }, { path = "docs/design.md", section = "10. Build phases", sha256 = "7c2f66759bd3a36729527031af9ecfa2d2a6491eae3ead094b807add85cd2b51" }]
+artifacts = [{ path = "development/tools/plan_walk.py", sha256 = "14c314217a0d3cedd8d6923afdeb8ef82e0b6af93dc1b63e29cd4b577064cf5d" }, { path = "development/ticket-records.md", section = "3. Rules and statuses", sha256 = "32447b77d4f3449994d9e2dacc4574877c3208dbfee808e6f1a8e6f04caaecde" }, { path = "docs/design.md", section = "9. How decisions are made: the rule engine", sha256 = "aa0065628f9a6f452a01d01e124ee4ea671106cdd629efd05fa806d8d1be4cd2" }, { path = "docs/design.md", section = "10. Build phases", sha256 = "5d96c8cd4087141c472549f3d68ecf4066d989038843e1b0f5a2f9df55d8a188" }]
 checks = []
-captured = [{ run = "48991871242", job = "vectors" }]
+captured = [{ run = "49051907812", job = "vectors" }]
 
 [[claim]]
 id = "tested"
 says = "A test covers each status."
 artifacts = [{ path = "development/tools/test_plan_walk.py", sha256 = "2710d4aaff92dead99b142acf103233f556d2b551ab74e601855e77e651961d4" }]
 checks = []
-captured = [{ run = "48991871242", job = "vectors" }]
+captured = [{ run = "49051907812", job = "vectors" }]
 ```
