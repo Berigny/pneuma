@@ -43,7 +43,7 @@ The job runs on every push and pull request, on `ubuntu-latest`:
 4. `bash tools/offline.sh open`, which makes one namespace with no network;
 5. `canary`: `python3 -B tools/canary.py`, inside the namespace;
 6. `python3 -I tools/test_report.py run cargo test --workspace --locked --offline --release`, inside the same namespace, with `CARGO_NET_OFFLINE=true`, so that Cargo run by a test, as `pneuma-scan`'s tests run it, stays offline too;
-7. `python3 -I tools/test_report.py write --vectors`, inside the namespace, then the upload of the report, the one step after the tests outside it (section 12). Both run with `if: always()`, so a failed run keeps its report too.
+7. `python3 -I tools/test_report.py write --vectors`, inside the namespace, with the job key and the run's id, attempt, commit and event set in the script's own text (reading 47), then the upload of the report, the one step after the tests outside it (section 12). Both run with `if: always()`, so a failed run keeps its report too.
 
 Steps 5 to 7 name `bash tools/offline.sh enter {0}` as their shell. GitHub writes each step's script to a file and runs that line with the file's path for `{0}`, so `offline.sh` runs the script inside the namespace that step 4 opened. A step that fails ends the job, so a canary that connects stops it before the tests run. The tests build inside the namespace as well, so nothing they compile can reach the network either.
 
@@ -553,6 +553,7 @@ E42-T10 takes no default of foundation section 12; these are its own readings.
 44. **Which vector files the job read.** The jobs do not trace their reads. Reading: every file under `spikes/vectors/`, in the jobs whose tests read them, `rust`, `macos`, `vectors` and `no-network`; `purity`'s tests read fixtures of their own.
 45. **The upload in the no-network job.** An action runs in the runner, not in the namespace, and needs the network. Reading: the write step runs in the namespace, and the upload is the one step allowed outside it after the open, only after every test step and only as an action with no command of its own.
 46. **How long a report is kept.** Reading: 90 days, the most a public repository allows, which the action lowers to the repository's own limit; when it expires, a capture that names a test is no longer verified (ticket records, section 3).
+47. **The run's values in the namespace.** On GitHub's runners the namespace is entered through `sudo`, which drops the environment whatever `--preserve-env` asks, so `GITHUB_JOB` and the run's values never reach a step inside it, and the first run on the runners wrote no report. Reading: the `no-network` write step sets `GITHUB_JOB`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `GITHUB_SHA` and `GITHUB_EVENT_NAME` in its own script, from expressions GitHub fills in before the script runs, so the report carries them in either way of entering the namespace.
 
 ## Done when
 
