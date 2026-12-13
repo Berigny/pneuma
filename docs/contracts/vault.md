@@ -346,6 +346,8 @@ A crash between a blob's sync and `commit` leaves an orphan blob and no row, sin
 
 `Vault::facts()` is a `pneuma_profile::MemFactLog`, which is a `FactLog`, held in memory: every pneuma record the log holds, by seq, with its entry's `received_at`. The vault reads every line at start-up and the new lines after each batch it writes, in chunks of 1024 (reading 24). A line gives a record when its entry parses, its object row is there, CER's object check accepts the stored bytes with the entry's ref as their id, and the profile check accepts the object. So CER's own objects (the genesis's and checkpoints') are not in it, and an object whose stored bytes are edited is left out (reading 25). Tombstones (`pneuma/erasure@1`) are read on the way, for blob states.
 
+`Vault::term_key()` is the key file's term key, the one key the vault lends out: recall keys its term ids with it ([recall.md](recall.md), section 1.3), and nothing writes it anywhere (F4.5).
+
 ### 10.2 Blob states
 
 `Vault::open_blob(record)` gives a blob record's `BlobState` and, when it is `Live`, its redacted bytes, cleared when dropped. `unknown-record` when the fact log holds no blob record of that id. In order:

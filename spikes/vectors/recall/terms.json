@@ -1,0 +1,216 @@
+{
+  "about": "docs/contracts/recall.md section 1",
+  "contract": "recall",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T1-words",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": [
+          [
+            "text",
+            "The quick brown fox can't jump 32.3 feet, right?"
+          ]
+        ]
+      },
+      "expect": {
+        "view": "The quick brown fox can't jump 32.3 feet, right?",
+        "terms": [
+          "the",
+          "quick",
+          "brown",
+          "fox",
+          "can't",
+          "jump",
+          "32.3",
+          "feet",
+          "right"
+        ],
+        "ids": [
+          "5385affab8490dddafdf320c2f1e93a8",
+          "216338a67c844ee55dfa6827710673c5",
+          "1331eb7b4f271dc656fe73263c0b9e65",
+          "bc767cd51343fa5e39373d75a002ca3f",
+          "b99e7edbae07789f49133b879ad84a9d",
+          "d35fc46121dbe9a13edd24cfcb834c83",
+          "0780b5ff24808336d8d6da72dcc3f52c",
+          "5956e60fdfcd5a6f8820bf1da9602f80",
+          "0eedd2806fbe7b3317cdc490aac09465"
+        ]
+      }
+    },
+    {
+      "name": "T2-lowercase",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": [
+          [
+            "text",
+            "Alpha ALPHA alpha aLpHa"
+          ]
+        ]
+      },
+      "expect": {
+        "view": "Alpha ALPHA alpha aLpHa",
+        "terms": [
+          "alpha",
+          "alpha",
+          "alpha",
+          "alpha"
+        ],
+        "ids": [
+          "a2029d2f833313eeb941a6ad76cd6d65",
+          "a2029d2f833313eeb941a6ad76cd6d65",
+          "a2029d2f833313eeb941a6ad76cd6d65",
+          "a2029d2f833313eeb941a6ad76cd6d65"
+        ]
+      }
+    },
+    {
+      "name": "T3-json-strings-only",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": [
+          [
+            "text",
+            "Run the tool"
+          ],
+          [
+            "json",
+            "{\"path\":\"src/main.rs\",\"line\":42,\"ok\":true,\"note\":\"Fix Bug\",\"n\":null}"
+          ]
+        ]
+      },
+      "expect": {
+        "view": {
+          "utf8_hex": "52756e2074686520746f6f6c0a7372632f6d61696e2e72730a46697820427567"
+        },
+        "terms": [
+          "run",
+          "the",
+          "tool",
+          "src",
+          "main.rs",
+          "fix",
+          "bug"
+        ],
+        "ids": [
+          "cda19ea8f44bc5e968d57de9febf594d",
+          "5385affab8490dddafdf320c2f1e93a8",
+          "b3dfc504e2cac9c441280f36946b84ee",
+          "472ea27762e15b4051ea26f4d3c7d36f",
+          "8fbe7d13ba52205df0675236becaafd7",
+          "171c08d9dfe99da6f9c7d5e912184254",
+          "a02e827f3a1da72eb97852ed1b06a9c5"
+        ]
+      }
+    },
+    {
+      "name": "T3-json-unparsed",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": [
+          [
+            "json",
+            "{not json: Kept"
+          ]
+        ]
+      },
+      "expect": {
+        "view": "{not json: Kept",
+        "terms": [
+          "not",
+          "json",
+          "kept"
+        ],
+        "ids": [
+          "b304ec27a6af3be5d9baefa4d436b689",
+          "c99189c5b5039b4ebd8aea0d719bedfa",
+          "5ed9030eb42d5e62e1f7f0616a734396"
+        ]
+      }
+    },
+    {
+      "name": "T4-no-words",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": [
+          [
+            "text",
+            "--- !!! ..."
+          ]
+        ]
+      },
+      "expect": {
+        "view": "--- !!! ...",
+        "terms": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "T4-empty",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": []
+      },
+      "expect": {
+        "view": "",
+        "terms": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "T5-snake-and-dots",
+      "input": {
+        "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "parts": [
+          [
+            "text",
+            "snake_case_name v1.2.3 U.S.A well-known"
+          ]
+        ]
+      },
+      "expect": {
+        "view": "snake_case_name v1.2.3 U.S.A well-known",
+        "terms": [
+          "snake_case_name",
+          "v1.2.3",
+          "u.s.a",
+          "well",
+          "known"
+        ],
+        "ids": [
+          "b92666c282d3e8a7fd473c66bd71feb7",
+          "573c3ea68d437ceb00e4c2a0908c33ed",
+          "17c62bdd8306b4af47f04b873f0eddd3",
+          "b89aa7a8e4cdb5624ab0bdf6ea3133bf",
+          "dc15393fdd08e79111f505ceef0a2dbb"
+        ]
+      }
+    },
+    {
+      "name": "T6-other-key",
+      "input": {
+        "key_hex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "parts": [
+          [
+            "text",
+            "alpha beta"
+          ]
+        ]
+      },
+      "expect": {
+        "view": "alpha beta",
+        "terms": [
+          "alpha",
+          "beta"
+        ],
+        "ids": [
+          "82a227b60385122705ff92baa2a5f1ea",
+          "1d237ebd6030f758f9ba8472733fd9e3"
+        ]
+      }
+    }
+  ]
+}

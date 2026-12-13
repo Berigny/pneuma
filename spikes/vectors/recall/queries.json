@@ -1,0 +1,1387 @@
+{
+  "about": "docs/contracts/recall.md sections 3.3, 4 and 5",
+  "contract": "recall",
+  "version": "1",
+  "cases": [
+    {
+      "name": "Q1-hit-with-why",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [
+              "b6"
+            ],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q2-tier-then-id",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:c44474038d459e40e4714afefa7bf8dae9f9834b22f5e8ec1dd434ecb62b512e",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "thin",
+            "score": "60",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:628b49d96dcde97a430dd4f597705899e09a968f793491e4b704cae33a40dc02",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "thin",
+            "score": "48",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea",
+            "seq": "3",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4",
+            "seq": "4",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "durable",
+            "score": "160",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+            "seq": "5",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "disputed",
+            "score": "70",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade durable",
+              "score 160"
+            ]
+          },
+          {
+            "record": "sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          },
+          {
+            "record": "sha256:2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade disputed",
+              "score 70"
+            ]
+          },
+          {
+            "record": "sha256:628b49d96dcde97a430dd4f597705899e09a968f793491e4b704cae33a40dc02",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade thin",
+              "score 48"
+            ]
+          },
+          {
+            "record": "sha256:c44474038d459e40e4714afefa7bf8dae9f9834b22f5e8ec1dd434ecb62b512e",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade thin",
+              "score 60"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4",
+          "sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea",
+          "sha256:2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "sha256:628b49d96dcde97a430dd4f597705899e09a968f793491e4b704cae33a40dc02",
+          "sha256:c44474038d459e40e4714afefa7bf8dae9f9834b22f5e8ec1dd434ecb62b512e"
+        ]
+      }
+    },
+    {
+      "name": "Q3-unknown-terms-alone",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "2",
+        "unknown": "2",
+        "candidates": [],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-terms",
+        "why_not": [
+          "unknown-terms",
+          "no-match"
+        ],
+        "unknown": "2",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q3-unknown-terms-with-hit",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "2",
+        "unknown": "1",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1",
+              "terms 1 of 2",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "1",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q4-place-core-abstains",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b0",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-place",
+        "why_not": [
+          "unknown-place",
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q5-place-pair-not-open",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b12",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b12"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-place",
+        "why_not": [
+          "unknown-place",
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q5-place-kind-not-open",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b1-s3",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1-s3"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-place",
+        "why_not": [
+          "unknown-place",
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q5-place-not-an-address",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b27",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-place",
+        "why_not": [
+          "unknown-place",
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q5-unknown-place-outranks-unknown-terms",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "2",
+        "unknown": "1",
+        "place": "b0",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-place",
+        "why_not": [
+          "unknown-place",
+          "unknown-terms",
+          "no-match"
+        ],
+        "unknown": "1",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q6-under-own-block",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b1",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1-s3"
+          },
+          {
+            "record": "sha256:6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b2"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1-s3",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q6-under-other-block",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b2",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q6-no-place-in-force",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b1",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q7-includes-by-also",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "includes": "b6",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [
+              "b6"
+            ],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q7-includes-by-pair",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "includes": "b1",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b12-s2"
+          },
+          {
+            "record": "sha256:6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b2"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b12-s2",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q7-includes-unknown",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "includes": "b12",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-place",
+        "why_not": [
+          "unknown-place",
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q8-cites",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "cites": "2",
+        "candidates": [
+          {
+            "record": "sha256:7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "1",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "3",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+            "seq": "3",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "2",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          },
+          {
+            "record": "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+          "sha256:8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f"
+        ]
+      }
+    },
+    {
+      "name": "Q8-cites-sixteen",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "cites": "16",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "20",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q9-limit-stops-checks",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "2",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "durable",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "durable",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:f46dd28a5499d8efef0b8fb8ee1ec1c5a5e407c9381741d576ba8deb4f59ec3f",
+            "seq": "3",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:4539e4b4889079c2a00afeae0bfc1439840ef2379a1fb81c8ba27361ad476d6b",
+            "seq": "4",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": [
+          "sha256:f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114"
+        ]
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade durable",
+              "score 120"
+            ]
+          },
+          {
+            "record": "sha256:4539e4b4889079c2a00afeae0bfc1439840ef2379a1fb81c8ba27361ad476d6b",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07",
+          "sha256:f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114",
+          "sha256:4539e4b4889079c2a00afeae0bfc1439840ef2379a1fb81c8ba27361ad476d6b"
+        ]
+      }
+    },
+    {
+      "name": "Q10-skips-listed",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:924e0ddf84b89cfbd01e4247172c6b088acb90ecc0543310855a2e6fba7bef78",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5197",
+            "grade": "thin",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:40445cc65710c8ef0d321893be048494fd013c494954757c3cf2fdfa318c9f28",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5196",
+            "grade": "disputed",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:cd3b480223e42b3b32599a5908ae1ef1fe3b62d34c0781e02d71161f8c7c7da4",
+            "seq": "3",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "9",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:821f983459b6cfc99dff71e66f8caf78382b6d3fdd06c214e6aaef037fd183e6",
+            "seq": "4",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "collapsed",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:a2c183d5a12aea35598b2ce8d1f92a9c5dc9b157b9eadbcd6c6c0499e97077c2",
+            "seq": "5",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "paste",
+            "matched": false,
+            "place": "b1"
+          },
+          {
+            "record": "sha256:1dd9fb612aac31eccdb1690a1ce14107cc79e9c70e2fc1485bf238b026c4f8dc",
+            "seq": "6",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": true,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match",
+          "collapsed",
+          "rolled-off",
+          "expired",
+          "faded",
+          "unmatched-paste",
+          "erased"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q10-skip-beside-hit",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5197",
+            "grade": "thin",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [
+          "rolled-off"
+        ],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q10-skip-not-matched-not-listed",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "place": "b1",
+        "candidates": [
+          {
+            "record": "sha256:559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5197",
+            "grade": "thin",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b2"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    },
+    {
+      "name": "Q11-none-verified",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "thin",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": [
+          "sha256:6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d",
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "none-verified",
+        "why_not": [
+          "none-verified",
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+          "sha256:6b23c0d5f35d1b11f9b683f0b0a617355deb11277d91ae091d399c655b87940d"
+        ]
+      }
+    },
+    {
+      "name": "Q12-model-kinds",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9",
+            "seq": "1",
+            "kind": "note",
+            "written": "5198",
+            "grade": "thin",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "paste",
+            "matched": true,
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          },
+          {
+            "record": "sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade thin",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940",
+          "sha256:1b16b1df538ba12dc3f97edbb85caa7050d46c148134290feba80f8236c83db9"
+        ]
+      }
+    },
+    {
+      "name": "Q13-no-candidates",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
+    }
+  ]
+}

@@ -25,6 +25,25 @@ Found at F4.4 ([E07-T05](../development/epics/epic-07-vault-and-spine/tickets/E0
 Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.
 
 - **Distinct batch times** (question 28, for F4.4; taken for the vault at F4.2a, and recorded at F3.6 on 2026-12-08): the capturer writes each closed turn as one batch through the vault, which opens each batch past the last batch's `received_at`, so two captures under a `ScriptClock` that repeats a reading, and two whose next reading falls in the same millisecond as the last batch's, are two write batches to `pneuma-state`. The tests are in [contracts/capture.md](contracts/capture.md), section 6. The question's alternative, a batch marker in the profile at gate D, would remove this criterion; the owner may still choose it before the profile freezes.
+- **Term normaliser v1** (question 10, for F4.5): the record's text view, so a JSON tool payload gives its string values and never its keys, numbers or literals; then UAX #29 words at Unicode 17.0.0; then std's `to_lowercase`; no NFC or NFD. The normaliser's version (`pneuma-terms/1`), the text view's (`pneuma-text-view/0`) and std's Unicode version are in the exact index's bytes, so a compiler with other tables gives another index, which is rebuilt; a test fails, naming both, when `char::UNICODE_VERSION` differs from the value recorded in `rust-toolchain.toml`. The alternative, folding tables pinned in the repository, is not taken ([contracts/recall.md](contracts/recall.md), section 1).
+- **A `cites` parameter** (question 18, for F4.5): `cites?`, a decimal string, refused above 16 with `cites-above-16`, as decided for the spike on 2026-12-06. "Cites at least k" counts a record's verified citations, its `citation` items ([contracts/recall.md](contracts/recall.md), sections 3.2 and 3.3).
+
+### Readings of the thin recall
+
+Found at F4.5 ([E07-T06](../development/epics/epic-07-vault-and-spine/tickets/E07-T06-thin-recall.md)): readings of the foundation where it is silent, recorded as RULE-07-01 asks. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/recall.md](contracts/recall.md), "Readings".
+
+- **A place at the core abstains, and is not refused.** This settles the decide contract's reading 42, which left it to F4.5. Like any unknown place, it matches no record, nothing is checked, and the recall set abstains `unknown-place` with no hit, as spine check 7 and the codes-and-walks default of 2026-12-06 have it. This departs from the refusal list in foundation 3.3 and 5.10, which names the core. The tool refuses only on `limit` and `cites`.
+- **The term key** is lent out by the vault through `Vault::term_key()`, for recall's index only.
+- **A `limit` of 0** is refused with `limit-zero`. A `cites` that is not a canonical decimal is refused with `bad-cites`, and every refusal that applies is listed, in a fixed order.
+- **`place` is "under X"**: X and its kinds, read from the path of the place in force. **`includes`** reads the top block of the place in force and of each "also" entry. In the first slice the only known place is a mode, `b1` to `b6`. Tests check both filters against the codes' divisibility tests.
+- **Checking stops at the limit.** Hits are checked through the vault in order, until `limit` have passed. A record left unchecked is no hit and is never reported as failing.
+- **The thin order is tier, then record id.** The order key's other positions arrive with F9.1a, between these two.
+- **`why_not`** lists the abstain reasons, then the skip reasons of the matching records that were skipped, each once, whether or not a hit survives. That is what spine check 8 asks.
+- **The thin `why`** gives `under`, `terms <n> of <m>`, `grade` and `score` through one template, with no query text.
+- **The candidates** are the records the query's terms reach in the caller's scope. A query with no words abstains `no-match`.
+- **The text source** is a trait giving a record's parts from its redacted bytes. Neither recall nor capture depends on the other, so the implementation over capture's blob layout arrives with the spine (F4.7).
+- **The index's bytes** are an ASCII form with its versions in the header and term ids, never words. F9.1a will seal that form, and it is what "byte-identical" compares. `rebuild` takes a seq, and `recall` refuses an index and a state at different seqs with `not-in-step`.
+- **The use fact** takes the caller's clock for its `at` and the query's period. Its `hits` is a set of ids and its `inferred` is empty until F9.1b. A refused query writes none.
 
 ## 2026-12-13
 

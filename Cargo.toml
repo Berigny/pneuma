@@ -19,6 +19,7 @@ members = [
     "crates/pneuma-similar",
     "crates/pneuma-vault",
     "crates/pneuma-capture",
+    "crates/pneuma-recall",
 ]
 
 [workspace.package]
@@ -47,6 +48,7 @@ pneuma-match = { path = "crates/pneuma-match" }
 pneuma-screen = { path = "crates/pneuma-screen" }
 pneuma-state = { path = "crates/pneuma-state" }
 pneuma-vault = { path = "crates/pneuma-vault" }
+pneuma-codes = { path = "crates/pneuma-codes" }
 
 hmac = "0.13"
 proptest = "1"

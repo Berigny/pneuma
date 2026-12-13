@@ -571,6 +571,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-recall"
+version = "0.1.0"
+dependencies = [
+ "evidence-core",
+ "evidence-store",
+ "hmac",
+ "pneuma-codes",
+ "pneuma-decide",
+ "pneuma-grade",
+ "pneuma-lattice",
+ "pneuma-match",
+ "pneuma-profile",
+ "pneuma-state",
+ "pneuma-vault",
+ "proptest",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "pneuma-rules"
 version = "0.1.0"
 dependencies = [
