@@ -1,0 +1,2702 @@
+{
+  "about": "docs/contracts/subject-walk.md section 3",
+  "contract": "subject-walk",
+  "version": "1",
+  "cases": [
+    {
+      "name": "T4-walk-describe-seq10",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"timed_out_at_limit\"",
+          "args = [\"record\", \"count\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_adoption_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"timeout_recorded\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"override_actualised\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-timeout\"",
+          "kind = \"fixed\"",
+          "head = [\"timeout_recorded\", \"?turn\"]",
+          "body = [[\"timed_out_at_limit\", \"?turn\", \"?seconds\"]]",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"observe-adoption\"",
+          "kind = \"fixed\"",
+          "head = [\"override_actualised\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"], [\"override_adoption_observed\", \"?turn\"]]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-spike/0\"",
+          "[[pass]]",
+          "from = \"0\"",
+          "to = \"1\"",
+          "rules = [\"record-timeout\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"2\"",
+          "to = \"3\"",
+          "rules = [\"record-checked-rerun\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"4\"",
+          "to = \"5\"",
+          "rules = [\"allow-scoped-override\"]",
+          "overturns = [\"checked-stall\"]",
+          "reads = [\"change_proposed\", \"rerun_completed\"]",
+          "[[pass]]",
+          "from = \"6\"",
+          "to = \"7\"",
+          "rules = [\"observe-adoption\", \"report-result\"]",
+          "overturns = []",
+          "reads = [\"recommend_override\"]"
+        ],
+        "facts": [
+          [
+            "timed_out_at_limit",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "30"
+          ],
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "describe"
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "timeout_recorded",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed",
+                "timeout_recorded"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "record-timeout",
+                  "kind": "fixed",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "timed_out_at_limit",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                      "30"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "timeout_recorded",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "override_actualised",
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "timed_out_at_limit",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                  "30"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-timeout",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [
+                [
+                  "rerun_progresses_and_completes",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-checked-rerun",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "T5-walk-transition-seq10",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"timed_out_at_limit\"",
+          "args = [\"record\", \"count\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_adoption_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"timeout_recorded\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"override_actualised\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-timeout\"",
+          "kind = \"fixed\"",
+          "head = [\"timeout_recorded\", \"?turn\"]",
+          "body = [[\"timed_out_at_limit\", \"?turn\", \"?seconds\"]]",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"observe-adoption\"",
+          "kind = \"fixed\"",
+          "head = [\"override_actualised\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"], [\"override_adoption_observed\", \"?turn\"]]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-spike/0\"",
+          "[[pass]]",
+          "from = \"0\"",
+          "to = \"1\"",
+          "rules = [\"record-timeout\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"2\"",
+          "to = \"3\"",
+          "rules = [\"record-checked-rerun\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"4\"",
+          "to = \"5\"",
+          "rules = [\"allow-scoped-override\"]",
+          "overturns = [\"checked-stall\"]",
+          "reads = [\"change_proposed\", \"rerun_completed\"]",
+          "[[pass]]",
+          "from = \"6\"",
+          "to = \"7\"",
+          "rules = [\"observe-adoption\", \"report-result\"]",
+          "overturns = []",
+          "reads = [\"recommend_override\"]"
+        ],
+        "facts": [
+          [
+            "timed_out_at_limit",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "30"
+          ],
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "transition"
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "recommend_override",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "report_recommendation",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "timeout_recorded",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed",
+                "timeout_recorded"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "record-timeout",
+                  "kind": "fixed",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "timed_out_at_limit",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                      "30"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "timeout_recorded",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [
+                {
+                  "rule": "allow-scoped-override",
+                  "kind": "default",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "recommend_override",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "override_actualised",
+                "report_recommendation"
+              ],
+              "candidates": [
+                {
+                  "rule": "report-result",
+                  "kind": "fixed",
+                  "head": [
+                    "report_recommendation",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "report_recommendation",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3",
+          "4",
+          "O",
+          "X",
+          "5",
+          "6",
+          "O",
+          "X",
+          "7"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "timed_out_at_limit",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                  "30"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-timeout",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [
+                [
+                  "rerun_progresses_and_completes",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-checked-rerun",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "4",
+            "to": "5",
+            "O": {
+              "checked": [
+                [
+                  "override_allowed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "defaults": [
+                {
+                  "rule": "allow-scoped-override",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held",
+                  "status": "defeasibly-warranted"
+                }
+              ]
+            }
+          },
+          {
+            "from": "6",
+            "to": "7",
+            "O": {
+              "checked": [],
+              "held": [
+                {
+                  "rule": "report-result",
+                  "head": [
+                    "report_recommendation",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [
+                {
+                  "rule": "observe-adoption",
+                  "head": [
+                    "override_actualised",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "override_adoption_observed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "T6-walk-transition-seq11",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"timed_out_at_limit\"",
+          "args = [\"record\", \"count\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_adoption_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"timeout_recorded\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"override_actualised\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-timeout\"",
+          "kind = \"fixed\"",
+          "head = [\"timeout_recorded\", \"?turn\"]",
+          "body = [[\"timed_out_at_limit\", \"?turn\", \"?seconds\"]]",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"observe-adoption\"",
+          "kind = \"fixed\"",
+          "head = [\"override_actualised\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"], [\"override_adoption_observed\", \"?turn\"]]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-spike/0\"",
+          "[[pass]]",
+          "from = \"0\"",
+          "to = \"1\"",
+          "rules = [\"record-timeout\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"2\"",
+          "to = \"3\"",
+          "rules = [\"record-checked-rerun\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"4\"",
+          "to = \"5\"",
+          "rules = [\"allow-scoped-override\"]",
+          "overturns = [\"checked-stall\"]",
+          "reads = [\"change_proposed\", \"rerun_completed\"]",
+          "[[pass]]",
+          "from = \"6\"",
+          "to = \"7\"",
+          "rules = [\"observe-adoption\", \"report-result\"]",
+          "overturns = []",
+          "reads = [\"recommend_override\"]"
+        ],
+        "facts": [
+          [
+            "timed_out_at_limit",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "30"
+          ],
+          [
+            "rerun_progresses_and_completes",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "stall_observed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "transition"
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "rerun_completed",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ],
+            [
+              "timeout_recorded",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed",
+                "timeout_recorded"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-checked-rerun",
+                  "kind": "fixed",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "record-timeout",
+                  "kind": "fixed",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "timed_out_at_limit",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                      "30"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "rerun_completed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "timeout_recorded",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [
+                {
+                  "rule": "allow-scoped-override",
+                  "kind": "default",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "checked-stall"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "override_actualised",
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3",
+          "4",
+          "O",
+          "X",
+          "5",
+          "6",
+          "O",
+          "X",
+          "7"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "timed_out_at_limit",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                  "30"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-timeout",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [
+                [
+                  "rerun_progresses_and_completes",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-checked-rerun",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "4",
+            "to": "5",
+            "O": {
+              "checked": [
+                [
+                  "override_allowed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "stall_observed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "defaults": [
+                {
+                  "rule": "allow-scoped-override",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "change_proposed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "override_allowed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "checked-stall"
+                  ],
+                  "status": "defeated"
+                }
+              ]
+            }
+          },
+          {
+            "from": "6",
+            "to": "7",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [
+                {
+                  "rule": "observe-adoption",
+                  "head": [
+                    "override_actualised",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "override_adoption_observed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                },
+                {
+                  "rule": "report-result",
+                  "head": [
+                    "report_recommendation",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "T7-walk-gap-continues",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"timed_out_at_limit\"",
+          "args = [\"record\", \"count\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_adoption_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"timeout_recorded\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"override_actualised\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-timeout\"",
+          "kind = \"fixed\"",
+          "head = [\"timeout_recorded\", \"?turn\"]",
+          "body = [[\"timed_out_at_limit\", \"?turn\", \"?seconds\"]]",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"observe-adoption\"",
+          "kind = \"fixed\"",
+          "head = [\"override_actualised\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"], [\"override_adoption_observed\", \"?turn\"]]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-spike/0\"",
+          "[[pass]]",
+          "from = \"0\"",
+          "to = \"1\"",
+          "rules = [\"record-timeout\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"2\"",
+          "to = \"3\"",
+          "rules = [\"record-checked-rerun\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"4\"",
+          "to = \"5\"",
+          "rules = [\"allow-scoped-override\"]",
+          "overturns = [\"checked-stall\"]",
+          "reads = [\"change_proposed\", \"rerun_completed\"]",
+          "[[pass]]",
+          "from = \"6\"",
+          "to = \"7\"",
+          "rules = [\"observe-adoption\", \"report-result\"]",
+          "overturns = []",
+          "reads = [\"recommend_override\"]"
+        ],
+        "facts": [
+          [
+            "timed_out_at_limit",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+            "30"
+          ],
+          [
+            "override_allowed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "change_proposed",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "transition"
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "timeout_recorded",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed",
+                "timeout_recorded"
+              ],
+              "candidates": [
+                {
+                  "rule": "record-timeout",
+                  "kind": "fixed",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "timed_out_at_limit",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                      "30"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "timeout_recorded",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "override_actualised",
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3",
+          "4",
+          "O",
+          "X",
+          "5",
+          "6",
+          "O",
+          "X",
+          "7"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "timed_out_at_limit",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                  "30"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "record-timeout",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [
+                {
+                  "rule": "record-checked-rerun",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "4",
+            "to": "5",
+            "O": {
+              "checked": [
+                [
+                  "override_allowed",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [],
+              "gaps": [
+                {
+                  "rule": "allow-scoped-override",
+                  "head": [
+                    "recommend_override",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "rerun_completed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "6",
+            "to": "7",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [
+                {
+                  "rule": "observe-adoption",
+                  "head": [
+                    "override_actualised",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "override_adoption_observed",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                },
+                {
+                  "rule": "report-result",
+                  "head": [
+                    "report_recommendation",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "recommend_override",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "T8-walk-describe-no-facts",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-spike/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "[limits]",
+          "max_facts = 32",
+          "max_candidates = 32",
+          "max_held = 32",
+          "[[predicate]]",
+          "name = \"timed_out_at_limit\"",
+          "args = [\"record\", \"count\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"rerun_progresses_and_completes\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_allowed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"stall_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"override_adoption_observed\"",
+          "args = [\"record\"]",
+          "origin = \"checked\"",
+          "[[predicate]]",
+          "name = \"change_proposed\"",
+          "args = [\"record\"]",
+          "origin = \"inferred\"",
+          "model_writable = true",
+          "[[predicate]]",
+          "name = \"timeout_recorded\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"rerun_completed\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"recommend_override\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"report_recommendation\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[predicate]]",
+          "name = \"override_actualised\"",
+          "args = [\"record\"]",
+          "origin = \"derived\"",
+          "[[rule]]",
+          "id = \"record-timeout\"",
+          "kind = \"fixed\"",
+          "head = [\"timeout_recorded\", \"?turn\"]",
+          "body = [[\"timed_out_at_limit\", \"?turn\", \"?seconds\"]]",
+          "[[rule]]",
+          "id = \"record-checked-rerun\"",
+          "kind = \"fixed\"",
+          "head = [\"rerun_completed\", \"?turn\"]",
+          "body = [[\"rerun_progresses_and_completes\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"allow-scoped-override\"",
+          "kind = \"default\"",
+          "head = [\"recommend_override\", \"?turn\"]",
+          "body = [[\"change_proposed\", \"?turn\"], [\"override_allowed\", \"?turn\"], [\"rerun_completed\", \"?turn\"]]",
+          "[[overturn]]",
+          "id = \"checked-stall\"",
+          "targets = [\"allow-scoped-override\"]",
+          "body = [[\"stall_observed\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"report-result\"",
+          "kind = \"fixed\"",
+          "head = [\"report_recommendation\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"]]",
+          "[[rule]]",
+          "id = \"observe-adoption\"",
+          "kind = \"fixed\"",
+          "head = [\"override_actualised\", \"?turn\"]",
+          "body = [[\"recommend_override\", \"?turn\"], [\"override_adoption_observed\", \"?turn\"]]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-spike/0\"",
+          "[[pass]]",
+          "from = \"0\"",
+          "to = \"1\"",
+          "rules = [\"record-timeout\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"2\"",
+          "to = \"3\"",
+          "rules = [\"record-checked-rerun\"]",
+          "overturns = []",
+          "reads = []",
+          "[[pass]]",
+          "from = \"4\"",
+          "to = \"5\"",
+          "rules = [\"allow-scoped-override\"]",
+          "overturns = [\"checked-stall\"]",
+          "reads = [\"change_proposed\", \"rerun_completed\"]",
+          "[[pass]]",
+          "from = \"6\"",
+          "to = \"7\"",
+          "rules = [\"observe-adoption\", \"report-result\"]",
+          "overturns = []",
+          "reads = [\"recommend_override\"]"
+        ],
+        "facts": [],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "describe"
+      },
+      "expect": {
+        "run": {
+          "held": [],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "rerun_completed",
+                "timeout_recorded"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "recommend_override"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "override_actualised",
+                "report_recommendation"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [
+                {
+                  "rule": "record-timeout",
+                  "head": [
+                    "timeout_recorded",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "timed_out_at_limit",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+                      "?seconds"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [
+                {
+                  "rule": "record-checked-rerun",
+                  "head": [
+                    "rerun_completed",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "reason": "missing",
+                  "missing": [
+                    [
+                      "rerun_progresses_and_completes",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ]
+                }
+              ],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "W1-outranked",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-outranked/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "]",
+          "outranks = [",
+          "  { higher = \"ry\", lower = \"rx\" },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-outranked/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rx\", \"ry\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "describe"
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "y",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "a",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "b",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "defaults": [
+                {
+                  "rule": "rx",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "outranked",
+                  "outranked_by": [
+                    "ry"
+                  ],
+                  "status": "refuted"
+                },
+                {
+                  "rule": "ry",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held",
+                  "status": "defeasibly-warranted"
+                }
+              ]
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "W2-undecided",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-unresolved/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"default\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0], may_be_undecided = true },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-unresolved/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rx\", \"ry\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "describe"
+      },
+      "expect": {
+        "run": {
+          "held": [],
+          "undecided": [
+            {
+              "conflict": "xy",
+              "key": [
+                "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+              ],
+              "heads": [
+                [
+                  "x",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "rules": [
+                "rx",
+                "ry"
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "default",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rx"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": [
+                {
+                  "conflict": "xy",
+                  "key": [
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "heads": [
+                    [
+                      "x",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ],
+                    [
+                      "y",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "rules": [
+                    "rx",
+                    "ry"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "a",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "b",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "defaults": [
+                {
+                  "rule": "rx",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "ry"
+                  ],
+                  "status": "unresolved"
+                },
+                {
+                  "rule": "ry",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "undecided",
+                  "against": [
+                    "rx"
+                  ],
+                  "status": "unresolved"
+                }
+              ]
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "W3-blocked",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-blocked/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"x\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"y\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rx\", kind = \"default\", head = [\"x\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"ry\", kind = \"fixed\", head = [\"y\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]",
+          "conflict = [",
+          "  { id = \"xy\", a = \"x\", b = \"y\", key_a = [0], key_b = [0] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-blocked/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rx\", \"ry\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ],
+        "facts": [
+          [
+            "a",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ],
+          [
+            "b",
+            "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+          ]
+        ],
+        "subject": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "context": "subject-vector",
+        "goal": "describe"
+      },
+      "expect": {
+        "run": {
+          "held": [
+            [
+              "y",
+              "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "x",
+                "y"
+              ],
+              "candidates": [
+                {
+                  "rule": "rx",
+                  "kind": "default",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "blocked",
+                  "blocked_by": [
+                    "ry"
+                  ]
+                },
+                {
+                  "rule": "ry",
+                  "kind": "fixed",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "b",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "y",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "steps": [
+          "0",
+          "O",
+          "X",
+          "1",
+          "2",
+          "O",
+          "X",
+          "3"
+        ],
+        "passes": [
+          {
+            "from": "0",
+            "to": "1",
+            "O": {
+              "checked": [
+                [
+                  "a",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ],
+                [
+                  "b",
+                  "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                ]
+              ],
+              "held": [
+                {
+                  "rule": "ry",
+                  "head": [
+                    "y",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ]
+                }
+              ],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "defaults": [
+                {
+                  "rule": "rx",
+                  "head": [
+                    "x",
+                    "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                  ],
+                  "body": [
+                    [
+                      "a",
+                      "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+                    ]
+                  ],
+                  "fate": "blocked",
+                  "blocked_by": [
+                    "ry"
+                  ],
+                  "status": "refuted"
+                }
+              ]
+            }
+          },
+          {
+            "from": "2",
+            "to": "3",
+            "O": {
+              "checked": [],
+              "held": [],
+              "gaps": [],
+              "reports": []
+            },
+            "X": {
+              "outcome": "no-applicable-adaptation"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "P1-undeclared-earlier",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-chain/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"p\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rq\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-chain/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [\"rq\"], overturns = [\"o1\"], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "undeclared-read",
+            "pass": "2-3",
+            "part": "rq",
+            "predicate": "p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P2-declared-earlier",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-chain/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"p\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rq\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-chain/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [\"rq\"], overturns = [\"o1\"], reads = [\"p\"] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": []
+      }
+    },
+    {
+      "name": "P3-later-read",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-chain/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"p\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rq\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-chain/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rq\"], overturns = [\"o1\"], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "later-read",
+            "pass": "0-1",
+            "part": "rq",
+            "predicate": "p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P4-later-read-declared",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-chain/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"p\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rq\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-chain/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rq\"], overturns = [\"o1\"], reads = [\"p\"] },",
+          "  { from = \"2\", to = \"3\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "bad-read",
+            "pass": "0-1",
+            "predicate": "p"
+          },
+          {
+            "code": "later-read",
+            "pass": "0-1",
+            "part": "rq",
+            "predicate": "p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P5-inferred-undeclared",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-reads-inferred/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"a\", \"?t\"], [\"m\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-reads-inferred/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [\"rq\"], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "undeclared-read",
+            "pass": "4-5",
+            "part": "rq",
+            "predicate": "m"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P6-overturn-undeclared",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-overturn-reads/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rq\"], body = [[\"p\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-overturn-reads/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [\"rq\"], overturns = [\"o1\"], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "undeclared-read",
+            "pass": "2-3",
+            "part": "o1",
+            "predicate": "p"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P7-map-shape",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-chain/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"m\", args = [\"record\"], origin = \"inferred\", model_writable = true },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "  { name = \"q\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"rq\", kind = \"default\", head = [\"q\", \"?t\"], body = [[\"p\", \"?t\"]] },",
+          "]",
+          "overturn = [",
+          "  { id = \"o1\", targets = [\"rq\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-other/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"nope\", \"rp\"], overturns = [\"o1\"], reads = [\"a\"] },",
+          "  { from = \"2\", to = \"3\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "wrong-set"
+          },
+          {
+            "code": "unknown-part",
+            "pass": "0-1",
+            "part": "nope"
+          },
+          {
+            "code": "unmapped-part",
+            "part": "rq"
+          },
+          {
+            "code": "mapped-twice",
+            "pass": "2-3",
+            "part": "rp"
+          },
+          {
+            "code": "overturn-apart",
+            "pass": "0-1",
+            "part": "o1"
+          },
+          {
+            "code": "bad-read",
+            "pass": "0-1",
+            "predicate": "a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P8-head-not-subject",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-head/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\", \"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\", \"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"rp\", kind = \"fixed\", head = [\"p\", \"?t\", \"?u\"], body = [[\"a\", \"?t\", \"?u\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-head/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"rp\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "head-not-subject",
+            "pass": "0-1",
+            "part": "rp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "P9-split-predicate",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-subject-split/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "limits = { max_facts = 10, max_candidates = 10, max_held = 10 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"record\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"record\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "  { id = \"r2\", kind = \"fixed\", head = [\"p\", \"?t\"], body = [[\"b\", \"?t\"]] },",
+          "]"
+        ],
+        "pass_map": [
+          "set = \"pneuma-rules-subject-split/0\"",
+          "pass = [",
+          "  { from = \"0\", to = \"1\", rules = [\"r1\"], overturns = [], reads = [] },",
+          "  { from = \"2\", to = \"3\", rules = [\"r2\"], overturns = [], reads = [] },",
+          "  { from = \"4\", to = \"5\", rules = [], overturns = [], reads = [] },",
+          "  { from = \"6\", to = \"7\", rules = [], overturns = [], reads = [] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "findings": [
+          {
+            "code": "split-predicate",
+            "pass": "2-3",
+            "predicate": "p"
+          }
+        ]
+      }
+    }
+  ]
+}
