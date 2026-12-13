@@ -232,3 +232,11 @@
 (claims agent:engineer
   :at "2026-12-13T16:01:30Z"
   (given completed-vault-reads))
+
+(claims agent:engineer
+  :at "2026-12-13T23:41:32Z"
+  (given completed-thin-capture))
+
+(claims agent:engineer
+  :at "2026-12-13T23:41:32Z"
+  (given completed-thin-recall))
