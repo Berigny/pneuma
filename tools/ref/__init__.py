@@ -43,6 +43,9 @@ One module per contract joins these as each contract lands:
               vault's vectors (docs/contracts/vault.md, section 1)
     vault     the blob and key-file layouts, the seeded stream and the
               witness and content hashes (docs/contracts/vault.md)
+    recall    term normaliser v1, term ids, the exact index and its bytes,
+              the refusals, the filters, the order, the answer through the
+              recall set and the use record (docs/contracts/recall.md)
 """
 
 from pathlib import Path

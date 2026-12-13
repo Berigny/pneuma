@@ -13,15 +13,17 @@ use evidence_core::json::Value;
 use evidence_log::{Entry, Manifest};
 use evidence_store::{Receipt, DEFAULT_SEGMENT_SIZE};
 use pneuma_profile::{
-    check_profile, Content, Data, FactLog, Kind, LogItem, MemFactLog, Record, RecordId, Seq,
+    check_profile, idem_key, Content, Data, FactLog, IdemParts, Kind, LogItem, MemFactLog, Record,
+    RecordId, Seq,
 };
 use zeroize::Zeroizing;
 
-use crate::blob::{open_blob, BlobId, BlobPlain, IdemKey, WITNESS_LEN};
+use crate::blob::{open_blob, witness_hash, BlobId, BlobPlain, IdemKey, WITNESS_LEN};
 use crate::durable::{read_if_any, write_file};
 use crate::error::VaultError;
 use crate::hits::{Hits, OpenCheck};
 use crate::idem::{IdemMap, IDEM_FILE};
+use crate::key::Key;
 use crate::keyfile::KeyFile;
 use crate::ledger::Ledger;
 use crate::vault::{blob_folder, Vault};
@@ -174,6 +176,13 @@ impl<L: Ledger> Vault<L> {
         &self.hits.check
     }
 
+    /// The key file's term key, under which recall keys its term ids
+    /// (contract section 10; foundation 3.3, `pneuma-recall`, "Term ids").
+    /// Only recall's index reads it; it is never written anywhere else.
+    pub fn term_key(&self) -> &Key {
+        &self.keys.term
+    }
+
     /// The receipts of the batch that wrote the record the first held key
     /// names, read back from the log, each with `duplicate: true`; None
     /// when no key is held (contract section 9.2). The capturer looks up a
@@ -189,6 +198,27 @@ impl<L: Ledger> Vault<L> {
     /// A live record's keyed witness hash, from the map.
     pub fn witness_of(&self, record: &RecordId) -> Option<[u8; WITNESS_LEN]> {
         self.map.witness(record)
+    }
+
+    /// The record the map holds under this idempotency key, if any: the
+    /// first written with it (section 9.1). The capturer names a held
+    /// prompt by it.
+    pub fn holder(&self, key: &IdemKey) -> Option<RecordId> {
+        self.map.get(key).cloned()
+    }
+
+    /// A capture's idempotency key under the key file's id key (profile
+    /// contract, section 9). `record` when the profile refuses its parts.
+    pub fn idem_key(&self, parts: &IdemParts<'_>) -> Result<IdemKey, VaultError> {
+        let text = idem_key(self.keys.id.as_bytes(), parts).map_err(|_| VaultError::Record)?;
+        IdemKey::parse(&text).ok_or(VaultError::Record)
+    }
+
+    /// The keyed witness hash of bytes before redaction, under the key
+    /// file's witness key: what a blob's plaintext holds, and what a turn
+    /// delivered with no event id of its own is keyed by (section 3.1).
+    pub fn witness_hash(&self, witness: &[u8]) -> [u8; WITNESS_LEN] {
+        witness_hash(&self.keys.witness, witness)
     }
 
     /// Seal the map to its file, `idem`, under the snapshot key, at the

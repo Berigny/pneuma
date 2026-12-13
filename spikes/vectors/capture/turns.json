@@ -1,0 +1,2917 @@
+{
+  "about": "docs/contracts/capture.md sections 2-5",
+  "contract": "capture",
+  "version": "1",
+  "cases": [
+    {
+      "name": "W1-spine",
+      "input": {
+        "vault_seed": "f6bab3b508129eb21c49937ce613a87b8d75b185c41bc322dabe463896abc03a",
+        "capture_seed": "78d236c38382480a1eab1af5a06067c56ee2f7adfc914e4065e31351843f0d6b",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z",
+          "2026-12-05T09:00:05.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z",
+          "2026-12-05T09:01:42.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "How should the release notes be grouped?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Group them by area, then by change."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Group them by area, then by change."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "List the files that changed."
+          },
+          {
+            "event": "tool",
+            "session": "s1",
+            "turn": "t2",
+            "kind": "shell",
+            "input": {
+              "form": "json",
+              "text": {
+                "utf8_hex": "7b22636d64223a226769742064696666202d2d73746174222c22656e76223a2270617373776f72643d53656372657456616c7565313233227d",
+                "note": "secret-assign"
+              }
+            },
+            "output": {
+              "form": "text",
+              "text": {
+                "utf8_hex": "332066696c6573206368616e6765640a736b2d416231436432456633476834496a354b6c364d6e374f7038517239537430557631577832597a330a",
+                "note": "provider-key"
+              }
+            }
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Three files changed: the notes, the index and the log."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Three files changed: the notes, the index and the log."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t3",
+            "text": "Thanks."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t3",
+            "text": "You are welcome."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t3",
+            "text": "You are welcome."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "How should the release notes be grouped?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Group them by area, then by change."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Group them by area, then by change."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "List the files that changed."
+          },
+          {
+            "event": "tool",
+            "session": "s1",
+            "turn": "t2",
+            "kind": "shell",
+            "input": {
+              "form": "json",
+              "text": {
+                "utf8_hex": "7b22636d64223a226769742064696666202d2d73746174222c22656e76223a2270617373776f72643d53656372657456616c7565313233227d",
+                "note": "secret-assign"
+              }
+            },
+            "output": {
+              "form": "text",
+              "text": {
+                "utf8_hex": "332066696c6573206368616e6765640a736b2d416231436432456633476834496a354b6c364d6e374f7038517239537430557631577832597a330a",
+                "note": "provider-key"
+              }
+            }
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Three files changed: the notes, the index and the log."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Three files changed: the notes, the index and the log."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t3",
+            "text": "Thanks."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t3",
+            "text": "You are welcome."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t3",
+            "text": "You are welcome."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:a3b5586891b2fe7dfed20780a15ecbe1f8268624199c71e4f8bfdc3480f0b9ab",
+              "sha256:eac1a6f82eadc578f51ce1e961e7a8c9df702548ab8e22aeba86bbe0ffcea6b5",
+              "sha256:7cac95949e84f9e15380daf077159b8cfd8ec81bf0f94d6b50d3eabc0d625026",
+              "sha256:71b49fb1962080ffdd74a1d7a700f705f6f4a7c05e52bb608ef1c003f25ab1a4",
+              "sha256:2f9b7d9e13d6654898493b91fb05eb612e8fae6c0821570725acd1c1353195dd",
+              "sha256:5eb5838fe381a78c81db6da764c0d264ca490a3c07a8ef7fba5d482b7de86ac5"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:7a00171efd988b3c48bd379639a0ad01b9801c67914ac78025aac110035fd88d",
+              "sha256:3e7be46a975cc37d2b485fe3ebc25eb0d65cd6d89f3052a1fab2e7a5f0500866",
+              "sha256:5067cb2270c49293c5fc106013cf94fd86d9b04e18f99558e62862162d410f7a",
+              "sha256:d93a21f1a9586193db524855c95a502d9a22bf6f54ce1dcd84848b06b2a06bdc",
+              "sha256:620be4f4ae5db720e5d858e506128740e6af46da6d48177c68a0e4629c1edf5a"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:b78cadf64680f9c6b211d87b646699aef1594979cd719cd85cefdd5c42d767e4",
+              "sha256:2131ca544193f4d80b522e85f61b4a08d714122c6100e985590e2c2f8f58a69e",
+              "sha256:9245b474e3fcd7f0e805d95b8202ff5a62a38f33d180b385498eee72e879984d"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:a3b5586891b2fe7dfed20780a15ecbe1f8268624199c71e4f8bfdc3480f0b9ab",
+              "sha256:eac1a6f82eadc578f51ce1e961e7a8c9df702548ab8e22aeba86bbe0ffcea6b5",
+              "sha256:7cac95949e84f9e15380daf077159b8cfd8ec81bf0f94d6b50d3eabc0d625026",
+              "sha256:71b49fb1962080ffdd74a1d7a700f705f6f4a7c05e52bb608ef1c003f25ab1a4",
+              "sha256:2f9b7d9e13d6654898493b91fb05eb612e8fae6c0821570725acd1c1353195dd",
+              "sha256:5eb5838fe381a78c81db6da764c0d264ca490a3c07a8ef7fba5d482b7de86ac5"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:7a00171efd988b3c48bd379639a0ad01b9801c67914ac78025aac110035fd88d",
+              "sha256:3e7be46a975cc37d2b485fe3ebc25eb0d65cd6d89f3052a1fab2e7a5f0500866",
+              "sha256:5067cb2270c49293c5fc106013cf94fd86d9b04e18f99558e62862162d410f7a",
+              "sha256:d93a21f1a9586193db524855c95a502d9a22bf6f54ce1dcd84848b06b2a06bdc",
+              "sha256:620be4f4ae5db720e5d858e506128740e6af46da6d48177c68a0e4629c1edf5a"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:b78cadf64680f9c6b211d87b646699aef1594979cd719cd85cefdd5c42d767e4",
+              "sha256:2131ca544193f4d80b522e85f61b4a08d714122c6100e985590e2c2f8f58a69e",
+              "sha256:9245b474e3fcd7f0e805d95b8202ff5a62a38f33d180b385498eee72e879984d"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:eac1a6f82eadc578f51ce1e961e7a8c9df702548ab8e22aeba86bbe0ffcea6b5",
+            "path": "hook-stop",
+            "grade": "thin",
+            "score": "60",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:7a00171efd988b3c48bd379639a0ad01b9801c67914ac78025aac110035fd88d",
+            "path": "hook-stop",
+            "grade": "established",
+            "score": "120",
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "1",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [
+              "b6"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "1",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "1"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:b78cadf64680f9c6b211d87b646699aef1594979cd719cd85cefdd5c42d767e4",
+            "path": "hook-stop",
+            "grade": "thin",
+            "score": "48",
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "23"
+      }
+    },
+    {
+      "name": "W2-display-differs",
+      "input": {
+        "vault_seed": "37e5d8d2ce0169929517fefc18448ac024c7c3ed2597462b65d2e7f1a6388c76",
+        "capture_seed": "0968696a8dc2d4999d2af6ba4aef606369b026415cf207177ee9b7857bb0964d",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Name the branch."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Call it notes-grouping."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Call it release-notes."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:595535ed1a475048c7e707d87f3526d61f3edc561a2ee3583ea8e2517af5c436",
+              "sha256:5b196ba90b4a000c7ef5d81deb219cc7a05ceac4c96e85a19289197e00188d12",
+              "sha256:f29c2f0b60f6963f7441c9ccc665f8d0bc167d47a9344ffd9bde7591208e3aed",
+              "sha256:01295e9e9d201a958c55df1ed31d1b6dd73bcd7ea7efab0532c1826ff58fddf3",
+              "sha256:80cd1dfffec74a48215c13e38e3245ae4f51d1f5d825e3778e6051308d4bab6e",
+              "sha256:c5cbeebb1a701a1d1324c4a509ca4c1e17e30eb950e8cfdc65e4d47ac90ac870"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:5b196ba90b4a000c7ef5d81deb219cc7a05ceac4c96e85a19289197e00188d12",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:01295e9e9d201a958c55df1ed31d1b6dd73bcd7ea7efab0532c1826ff58fddf3",
+            "path": "display-hook",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "15"
+      }
+    },
+    {
+      "name": "W3-display-only",
+      "input": {
+        "vault_seed": "934828fbebd08292a76d6415078c38ed51e91014941d5b01deb79fc387c0cea8",
+        "capture_seed": "9fcc9e6da945d37780bb0299e9711a60ccb12d00f00e2c77dcd132cbd74d98d1",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Name the branch."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Call it notes-grouping."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:09acc37b3a671c010fb98ea62a1561df828639d3627c56d313f27c9be1b2d081",
+              "sha256:9cdd5b0d612c8cdae484b325bb3c143610b50ebaae76e43a56494e82dba35c2a",
+              "sha256:1b2356f3eb1c74639967093c0700cca0a1465e30fad9f371feda94c22cf48abf"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:9cdd5b0d612c8cdae484b325bb3c143610b50ebaae76e43a56494e82dba35c2a",
+            "path": "display-hook",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "12"
+      }
+    },
+    {
+      "name": "W4-prompt-alone",
+      "input": {
+        "vault_seed": "0b0fa8ce859b670cc3a026172d9b238660f23428b5ba32268561ecc06360b03b",
+        "capture_seed": "4b5d2c681130ebd7512f1e116a6af281e7fcf6d966f0e84f04f499a09b17e266",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "First question."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Second question."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "One answer."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t2",
+            "text": "One answer."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:5ea520a00483a802ffbd868040053f597b7d4a4e28176ddf6dd68aff82fcf390"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:dd82b482df9099bf703c1445e89bc8f3c4d6121183a3e498e31fddbbdab89a95",
+              "sha256:b5529f51d6ae04d629eb9d16302a50f1be7c675035b3bc922fff9d63120bb13f",
+              "sha256:7e2a6f75c0cc44cfbdf1ada0631dcd9c5f74cd42c7057bd2403f23a545c26462",
+              "sha256:a0ce93e0f2a3aff19e5418d9ef66a4f9ca91e2fa063893700d7e32cd7635c6ca"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:b5529f51d6ae04d629eb9d16302a50f1be7c675035b3bc922fff9d63120bb13f",
+            "path": "hook-stop",
+            "grade": "thin",
+            "score": "24",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "14"
+      }
+    },
+    {
+      "name": "W5-event-ids",
+      "input": {
+        "vault_seed": "4ea3a8fda040a1db3edaade69afa0d7da00084a79d143a6468a932adbe3a6a75",
+        "capture_seed": "a17895b47d6ed30f10943de2ec8702918279da2f013a6cf68a1fd2bb07eded1f",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask once.",
+            "event_id": "m-1"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Answer once.",
+            "event_id": "m-2"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Answer once.",
+            "event_id": "m-2"
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask once.",
+            "event_id": "m-1"
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask once.",
+            "event_id": "m-1"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Answer once.",
+            "event_id": "m-2"
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:1a34a575ceb229e2d713121a376994c071efa58bea916f17021840559d7c87e0",
+              "sha256:ac1ea9c59251fec22d56501e55cb16cecc068106a9c5d220c1001b4913068aeb",
+              "sha256:ded3ff728dbe274974fddbc51b1e4469c4651f639adf5cce7387968182d77448"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:1a34a575ceb229e2d713121a376994c071efa58bea916f17021840559d7c87e0",
+              "sha256:ac1ea9c59251fec22d56501e55cb16cecc068106a9c5d220c1001b4913068aeb",
+              "sha256:ded3ff728dbe274974fddbc51b1e4469c4651f639adf5cce7387968182d77448"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:ac1ea9c59251fec22d56501e55cb16cecc068106a9c5d220c1001b4913068aeb",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "12"
+      }
+    },
+    {
+      "name": "W6-two-sessions",
+      "input": {
+        "vault_seed": "e95fa315a0762c3aa2bc630d03c301a838d04738aa6295382ff4b4d90317a19f",
+        "capture_seed": "3de44f6e94811cbdf152ebd03e658eccf07708a47ca2f072855fac7fed2e70bc",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z",
+          "2026-12-05T09:00:05.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z",
+          "2026-12-05T09:01:42.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Session one asks."
+          },
+          {
+            "event": "prompt",
+            "session": "s2",
+            "turn": "t1",
+            "text": "Session two asks."
+          },
+          {
+            "event": "stop",
+            "session": "s2",
+            "turn": "t1",
+            "text": "Session two answers."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Session one answers."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Session one again."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Session one again answers."
+          },
+          {
+            "event": "end",
+            "session": "s2"
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:09541998bfbb395e6459cd5d226fd46130057cb91cb8712ffad140f3ef283fb5",
+              "sha256:305f849b3fbb1af5fdc6321582d3e0502fdf380fd89d0ab697a87de5dbbdcf65",
+              "sha256:62c4d3335bd55b5419af9a7962634d59040e3ba265c8000608e49f58e2fbc375",
+              "sha256:6273ba6c4d71757b53d7c93cab1beaa9929e6f82e7eb91e5e3f71b2a521f3778",
+              "sha256:05adf48f128796bbfd7d503e9ed9869d62b37f464f33ae427ebe02095576119f"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:26317fb7ec506312c44d5bb445cf0266b9c9a5f18124f415372dd3f18ff5d99f",
+              "sha256:ed00cb203d98f1840616e75062280eee366b18358eb23c2c8ef0e3003bd2306c",
+              "sha256:9f0efee1b496615d5a6b64ae7a6f29ccf85e9f70165766b89c4b9b124cf1d698"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:21048eef717337b4b467e37cdec9e05e6958adaa24823847b80beca9e1f95669",
+              "sha256:efcc55be24256881df63932f30ba019e73b3a4c96d49ac6c8db81b4ee5ef924c"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:305f849b3fbb1af5fdc6321582d3e0502fdf380fd89d0ab697a87de5dbbdcf65",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:ed00cb203d98f1840616e75062280eee366b18358eb23c2c8ef0e3003bd2306c",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:21048eef717337b4b467e37cdec9e05e6958adaa24823847b80beca9e1f95669",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "19"
+      }
+    },
+    {
+      "name": "W7-automated-and-partial-labels",
+      "input": {
+        "vault_seed": "eea88be8b98161c335b78ea57555161c7433bdf40adfc5b3a0403711d44da659",
+        "capture_seed": "60945c2fb12a16975ece5341722bfe17b0dcb25b0b5e0fb96ed1c8daf99077a2",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "A scheduled check ran.",
+            "origin": "automated",
+            "labels": [
+              "client",
+              "turn-id"
+            ]
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "The check passed.",
+            "labels": [
+              "client",
+              "turn-id"
+            ]
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:210d734c78e64d77cfc498bc6eb725e0f91dff501278c25cb91aae9916ae2409",
+              "sha256:27311c4a728d12393252ed55e58695b294f18f5bfe76d3b6e28eae80f0b15f32",
+              "sha256:3b047d3fca324b07f55496eed982fc080f1fd442494f5e83658b7547a7dacbd6"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:27311c4a728d12393252ed55e58695b294f18f5bfe76d3b6e28eae80f0b15f32",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "5",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "12"
+      }
+    },
+    {
+      "name": "W8-nothing-to-close",
+      "input": {
+        "vault_seed": "77920366a373447a21649827c3798d36ab6d02b234d207320acf028bd73288b8",
+        "capture_seed": "fcc6d3e415967668274f08af877649d47486518fd0b5effb9d5badd475d78bae",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z"
+        ],
+        "capture_clock": [],
+        "events": [
+          {
+            "event": "end",
+            "session": "s9"
+          },
+          {
+            "event": "tick",
+            "session": "s1",
+            "time": "2026-12-05T09:00:50.000Z"
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          }
+        ],
+        "turns": [],
+        "head": "9"
+      }
+    },
+    {
+      "name": "W9-planted-in-every-stream",
+      "input": {
+        "vault_seed": "a48e8f240efc03b070ef303d6fd6c0ce41556d48a0340ac667224ca71aac395e",
+        "capture_seed": "d3e8cc59cb51ae3836421208a5506df20df02e87d445d79bd58dbf37cd05c7ab",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": {
+              "utf8_hex": "55736520417574686f72697a6174696f6e3a204265617265722064326868644756325a58493d20666f72207468652063616c6c2e",
+              "note": "bearer"
+            }
+          },
+          {
+            "event": "tool",
+            "session": "s1",
+            "turn": "t1",
+            "kind": "file-read",
+            "input": {
+              "form": "json",
+              "text": {
+                "utf8_hex": "7b2270617468223a226e6f7465732e6d64227d",
+                "note": "clean"
+              }
+            },
+            "output": {
+              "form": "text",
+              "text": {
+                "utf8_hex": "70617373776f72643d53656372657456616c7565313233",
+                "note": "secret-assign"
+              }
+            }
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": {
+              "utf8_hex": "446f6e653b20746865206b657920736b2d416231436432456633476834496a354b6c364d6e374f7038517239537430557631577832597a33206973207365742e",
+              "note": "provider-key"
+            }
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": {
+              "utf8_hex": "446f6e653b20746865206b6579207761732073657420776974682070617373776f72643d53656372657456616c75653132332e",
+              "note": "secret-assign"
+            }
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:8603566e7e6d2f4469632ef9bd70a13e81c136aa5398ff515d0987bb06f71665",
+              "sha256:116bd200e1360a1b8f025c189d755d9a404a65e9f4f24076186caf20fb9e3021",
+              "sha256:1896afddbcaa05bb24bb765c9d94026bbd672f51e1e02fa1b9ba11fb8004d2ba",
+              "sha256:b5afb7403058bb22a1ac063b4dd675ebc346728b53e516fa743e134b3348a7f2",
+              "sha256:74bbfc060df0642eeb5942daa6a383d0ad674744d6eaf03db41303a35575dc83",
+              "sha256:0a804f222733093ef994078ebd162d4bd8bd4b77ce0fb1a01d266fe5c131cfa8"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:116bd200e1360a1b8f025c189d755d9a404a65e9f4f24076186caf20fb9e3021",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [
+              "b6"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "1",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "1"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:b5afb7403058bb22a1ac063b4dd675ebc346728b53e516fa743e134b3348a7f2",
+            "path": "display-hook",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "1"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "15"
+      }
+    },
+    {
+      "name": "W10-empty-reply",
+      "input": {
+        "vault_seed": "c60e6aad76b28717c5ed672d2dea4da71154728a860aac8518fd7e493834b2b2",
+        "capture_seed": "8182abb3ae0cfc6972fd47d49a508d5319405e3eb6f286e17db3a58c4675af75",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": ""
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": ""
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": ""
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Next."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:9428b1ae0af5dd67044f5cf896b921c484b42a107ef532f062ad80b27864a909",
+              "sha256:f168c0d207e1cd08da6f988d64f34baf5047707a513289273a08efff542532bf",
+              "sha256:30d4b21240ae91abcc9c789986ec78bf4bab765a3b9585ff916040c1d203571d",
+              "sha256:54f8d2b45876bbc45cfff88a55c2c8886c379a2c764414696f123cb7eaca146d",
+              "sha256:bced7248030535d60b0fb67f3b0ddcae35cc83708ee77988b52b07781409f217",
+              "sha256:2d18fe65cc5c07a7680cf1a97a0f3fb7b7c9259e397e6844af13a22df4591b3c"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:9428b1ae0af5dd67044f5cf896b921c484b42a107ef532f062ad80b27864a909",
+              "sha256:f168c0d207e1cd08da6f988d64f34baf5047707a513289273a08efff542532bf",
+              "sha256:30d4b21240ae91abcc9c789986ec78bf4bab765a3b9585ff916040c1d203571d",
+              "sha256:54f8d2b45876bbc45cfff88a55c2c8886c379a2c764414696f123cb7eaca146d",
+              "sha256:bced7248030535d60b0fb67f3b0ddcae35cc83708ee77988b52b07781409f217",
+              "sha256:2d18fe65cc5c07a7680cf1a97a0f3fb7b7c9259e397e6844af13a22df4591b3c"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:f168c0d207e1cd08da6f988d64f34baf5047707a513289273a08efff542532bf",
+            "path": "hook-stop",
+            "grade": "thin",
+            "score": "60",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "15"
+      }
+    },
+    {
+      "name": "R1-paste",
+      "input": {
+        "vault_seed": "c41e27ce2777e4daa36cd15ee8d5c97eb025166cd8d7ab9116521bf56db60cf5",
+        "capture_seed": "68213daecedb7885522dcd833e0978401521af884913d4f11c71116bba5f0039",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask."
+          },
+          {
+            "event": "paste",
+            "session": "s1",
+            "text": "pasted"
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "R2-card",
+      "input": {
+        "vault_seed": "873de7a5cbcba82054ad865779d94532590b996992ccdc10a9e62a2a82bfb8f6",
+        "capture_seed": "5f7481c9f25477241b8326973f9bf7aee2611257479ea6901e12504355913b46",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "card",
+            "session": "s1",
+            "text": "card"
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "R3-act",
+      "input": {
+        "vault_seed": "5de1b96c8cdebc05fe27244991fba84885bfdb31be0f9ccc1031ca0268fbc9ec",
+        "capture_seed": "15506992a532025a8ed79e8f295b3d623def140fd262ab02493e05eeae399c4c",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "act",
+            "session": "s1",
+            "act": "copy",
+            "record": "sha256:5cd24b18e20283b5cef926b0e99f801f199b4ccecd6df47412492602eb559cb7"
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "R4-unknown-tool",
+      "input": {
+        "vault_seed": "e853b9f668293a6abb21db3443e1e7e5403e62dbfa8d8f5eb065a953414e3f80",
+        "capture_seed": "280e5369f4cd5f81ec93c6c0a7d16472c5321ea70a6a070d3913913fb9fc8e10",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "tool",
+            "session": "s1",
+            "turn": "t1",
+            "kind": "calendar",
+            "input": {
+              "form": "json",
+              "text": "{}"
+            },
+            "output": {
+              "form": "text",
+              "text": "ok"
+            }
+          }
+        ]
+      },
+      "error": "unknown-tool"
+    },
+    {
+      "name": "R5-taint-source",
+      "input": {
+        "vault_seed": "18a1f51fd8a6ee3030548d329fc484dae807ee1ad60692a7bd2c7b787b258c30",
+        "capture_seed": "6918ced95e0c9ea85783187f714985cfaf7b327c78e982a34426d53fe36c1dc0",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Look it up."
+          },
+          {
+            "event": "tool",
+            "session": "s1",
+            "turn": "t1",
+            "kind": "web-fetch",
+            "input": {
+              "form": "json",
+              "text": "{}"
+            },
+            "output": {
+              "form": "text",
+              "text": "page"
+            }
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "R6-second-stop",
+      "input": {
+        "vault_seed": "0a39ae259e15d2827aaf6a3eef11cb7662677394e91f2aa8a6faf19fac7f1353",
+        "capture_seed": "1deaaee2f0bed8eba48a4ea97cc0f193f8cd84c3f33ae5b59a1fee6e424a1119",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "One."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Two."
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "R7-other-turn",
+      "input": {
+        "vault_seed": "a2b0ca210cd86da1ad15c6379861416f7e0d4f83c75dcf668e45ecb49530dbbf",
+        "capture_seed": "1bb7709054b9c1e42a31e1e5f92fc7cd9d23b5b177726192460065c8d0b75256",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Answer."
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "R8-second-display",
+      "input": {
+        "vault_seed": "db9ec9f0c0fe344df7782a869566d63fff178d6a4d34b70a1271223083b098a2",
+        "capture_seed": "4cb6610cd1dceaa000702b9deb78b7580bb837526ae53c37763a6e3bd76b904e",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "One."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Two."
+          }
+        ]
+      },
+      "error": "later-step"
+    },
+    {
+      "name": "P1-three-parts",
+      "input": {
+        "parts": [
+          {
+            "kind": "text",
+            "form": "text",
+            "bytes": "7265706c79"
+          },
+          {
+            "kind": "tool-use",
+            "form": "json",
+            "bytes": "7b2261223a317d"
+          },
+          {
+            "kind": "tool-result",
+            "form": "text",
+            "bytes": ""
+          }
+        ]
+      },
+      "expect": {
+        "body": "0101000000057265706c790202000000077b2261223a317d030100000000"
+      }
+    },
+    {
+      "name": "P2-no-parts",
+      "input": {
+        "parts": []
+      },
+      "expect": {
+        "body": ""
+      }
+    },
+    {
+      "name": "P3-unknown-kind",
+      "input": {
+        "body": "090100000000"
+      },
+      "error": "bad-body"
+    },
+    {
+      "name": "P4-unknown-form",
+      "input": {
+        "body": "010300000000"
+      },
+      "error": "bad-body"
+    },
+    {
+      "name": "P5-cut-short",
+      "input": {
+        "body": "010100000005616263"
+      },
+      "error": "bad-body"
+    },
+    {
+      "name": "P6-header-cut-short",
+      "input": {
+        "body": "01010000"
+      },
+      "error": "bad-body"
+    },
+    {
+      "name": "S1-planted",
+      "input": {
+        "streams": [
+          {
+            "kind": "text",
+            "form": "text",
+            "bytes": {
+              "utf8_hex": "55736520417574686f72697a6174696f6e3a204265617265722064326868644756325a58493d20686572652e",
+              "note": "stream"
+            }
+          },
+          {
+            "kind": "tool-use",
+            "form": "json",
+            "bytes": {
+              "utf8_hex": "7b22656e76223a2270617373776f72643d53656372657456616c7565313233227d",
+              "note": "stream"
+            }
+          },
+          {
+            "kind": "tool-result",
+            "form": "text",
+            "bytes": {
+              "utf8_hex": "736b2d416231436432456633476834496a354b6c364d6e374f7038517239537430557631577832597a33",
+              "note": "stream"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "parts": [
+          {
+            "kind": "text",
+            "form": "text",
+            "bytes": "557365205b72656461637465643a6265617265725d20686572652e"
+          },
+          {
+            "kind": "tool-use",
+            "form": "json",
+            "bytes": "7b22656e76223a225b72656461637465643a7365637265742d61737369676e5d227d"
+          },
+          {
+            "kind": "tool-result",
+            "form": "text",
+            "bytes": "5b72656461637465643a70726f76696465722d6b65795d"
+          }
+        ],
+        "screen": {
+          "version": "1",
+          "redacted": {
+            "private-key": "0",
+            "provider-key": "1",
+            "url-userinfo": "0",
+            "bearer": "1",
+            "jwt": "0",
+            "secret-assign": "1"
+          },
+          "leftovers": {
+            "private-key": "0",
+            "provider-key": "0",
+            "url-userinfo": "0",
+            "bearer": "0",
+            "jwt": "0",
+            "secret-assign": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "S2-clean",
+      "input": {
+        "streams": [
+          {
+            "kind": "text",
+            "form": "text",
+            "bytes": {
+              "utf8_hex": "4e6f7468696e6720746f207265646163743b2070617373776f72643d6578616d706c652e",
+              "note": "stream"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "parts": [
+          {
+            "kind": "text",
+            "form": "text",
+            "bytes": "4e6f7468696e6720746f207265646163743b205b72656461637465643a7365637265742d61737369676e5d"
+          }
+        ],
+        "screen": {
+          "version": "1",
+          "redacted": {
+            "private-key": "0",
+            "provider-key": "0",
+            "url-userinfo": "0",
+            "bearer": "0",
+            "jwt": "0",
+            "secret-assign": "1"
+          },
+          "leftovers": {
+            "private-key": "0",
+            "provider-key": "0",
+            "url-userinfo": "0",
+            "bearer": "0",
+            "jwt": "0",
+            "secret-assign": "0"
+          }
+        }
+      }
+    },
+    {
+      "name": "T1-full",
+      "input": {
+        "turn": {
+          "client": "claude-code",
+          "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+          "session": "ed162c8d862567a2cc62a618f644ffe4",
+          "at": "2026-12-05T09:01:40.250Z",
+          "head": {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:02.000Z"
+          },
+          "prompt": {
+            "new": {
+              "key": "966cbb44effb26c5308a40146f88071f",
+              "hash": "sha256:e1a813dc8d5709ad9dca0942232a6b482a5c5445d80ba5f90ba37fd84494070f",
+              "turn": "e60d8897b27021274a2918716149ba30",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              }
+            },
+            "origin": "person"
+          },
+          "reply": {
+            "key": "70a6d69679accb62c2ec7df80e59281e",
+            "hash": "sha256:10542f5d41c83dc9ef82146660b22f9cee82a71a501c744459f558a17f859206",
+            "turn": "6c2c4593a7ec33f0a51d11d110ff4184",
+            "labels": [
+              "actor",
+              "client",
+              "model",
+              "prompt-origin",
+              "turn-id"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "path": "hook-stop",
+            "parts": [
+              "text",
+              "tool-use",
+              "tool-result"
+            ]
+          },
+          "display": "witness",
+          "previous": "sha256:75e84709475858fc9593f687fbc14681ee32d32f8365a45fa053c4321ae92111",
+          "closing": {
+            "new": {
+              "key": "641c90c101516fc4b67732485018c34b",
+              "hash": "sha256:85a8c73b21726f4d047fd5e02e0901e1e325ecf4f908e56be07ed350e77f45d5",
+              "turn": "fa36769cda80f5eac4fde89714f34a5c",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              }
+            },
+            "origin": "person"
+          }
+        }
+      },
+      "expect": {
+        "records": [
+          {
+            "kind": "prompt",
+            "subject": {
+              "type": "self",
+              "key": "966cbb44effb26c5308a40146f88071f"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:e1a813dc8d5709ad9dca0942232a6b482a5c5445d80ba5f90ba37fd84494070f"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "e60d8897b27021274a2918716149ba30",
+              "origin": "person",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          },
+          {
+            "kind": "turn",
+            "subject": {
+              "type": "self",
+              "key": "70a6d69679accb62c2ec7df80e59281e"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:10542f5d41c83dc9ef82146660b22f9cee82a71a501c744459f558a17f859206"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "6c2c4593a7ec33f0a51d11d110ff4184",
+              "path": "hook-stop",
+              "prompt": [
+                "sha256:82b2fdc6b0c13600d5b329fb2db6994b3b17c0f33e8a021f85e153e3e76478b8"
+              ],
+              "previous": [
+                "sha256:75e84709475858fc9593f687fbc14681ee32d32f8365a45fa053c4321ae92111"
+              ],
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          },
+          {
+            "kind": "witness",
+            "subject": {
+              "type": "record",
+              "key": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:00:02.000Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "copy": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+              }
+            },
+            "data": {
+              "read": "9",
+              "period": "5198",
+              "rules": [],
+              "engine": [],
+              "conclusions": [],
+              "model": []
+            }
+          },
+          {
+            "kind": "place-claim",
+            "subject": {
+              "type": "record",
+              "key": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "address": [
+                  "b1"
+                ],
+                "also": [
+                  "b6"
+                ]
+              }
+            },
+            "data": {}
+          },
+          {
+            "kind": "prompt",
+            "subject": {
+              "type": "self",
+              "key": "641c90c101516fc4b67732485018c34b"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:85a8c73b21726f4d047fd5e02e0901e1e325ecf4f908e56be07ed350e77f45d5"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "fa36769cda80f5eac4fde89714f34a5c",
+              "origin": "person",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          },
+          {
+            "kind": "next-prompt",
+            "subject": {
+              "type": "record",
+              "key": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "prompt": "sha256:49aeec692874f6032e2e04e589f5fb32c34d6aed8dc4d7325a2f1704c0480b8a"
+              }
+            },
+            "data": {}
+          }
+        ],
+        "ids": [
+          "sha256:82b2fdc6b0c13600d5b329fb2db6994b3b17c0f33e8a021f85e153e3e76478b8",
+          "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a",
+          "sha256:af33bee3099d953546a02b6ec59c6b5ef8ed0d1e2bb560057ca70ee39562de1b",
+          "sha256:215552101b66b7fa5b12236a908f3dc60fa63cc23f5d6e811ddabf3b9af066bb",
+          "sha256:49aeec692874f6032e2e04e589f5fb32c34d6aed8dc4d7325a2f1704c0480b8a",
+          "sha256:7bc704fdedcedec732a0d7d41a29d2378c1e083f71a54524a0f40a41d61df774"
+        ]
+      }
+    },
+    {
+      "name": "T2-held-and-differs",
+      "input": {
+        "turn": {
+          "client": "claude-code",
+          "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+          "session": "ed162c8d862567a2cc62a618f644ffe4",
+          "at": "2026-12-05T09:01:40.250Z",
+          "head": {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:02.000Z"
+          },
+          "prompt": {
+            "held": "sha256:5cd24b18e20283b5cef926b0e99f801f199b4ccecd6df47412492602eb559cb7"
+          },
+          "reply": {
+            "key": "70a6d69679accb62c2ec7df80e59281e",
+            "hash": "sha256:10542f5d41c83dc9ef82146660b22f9cee82a71a501c744459f558a17f859206",
+            "turn": "6c2c4593a7ec33f0a51d11d110ff4184",
+            "labels": [
+              "actor",
+              "client",
+              "model",
+              "prompt-origin",
+              "turn-id"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "path": "hook-stop",
+            "parts": [
+              "text"
+            ]
+          },
+          "display": {
+            "differs": {
+              "key": "5d25e240e9e7cf9a27de980b0cf89ec2",
+              "hash": "sha256:c43c1cb7729532470a874c13cfc060921611467f41c14a8b60990460112c1f2b",
+              "turn": "dac1e393f417766b6c1341a5ad1fd317",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "path": "display-hook",
+              "parts": [
+                "text"
+              ]
+            }
+          },
+          "previous": null,
+          "closing": {
+            "held": "sha256:a588625ad4c1ccbadaf88187f814572706cfae8651bc99650d9d3d998ef2358f"
+          }
+        }
+      },
+      "expect": {
+        "records": [
+          {
+            "kind": "turn",
+            "subject": {
+              "type": "self",
+              "key": "70a6d69679accb62c2ec7df80e59281e"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:10542f5d41c83dc9ef82146660b22f9cee82a71a501c744459f558a17f859206"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "6c2c4593a7ec33f0a51d11d110ff4184",
+              "path": "hook-stop",
+              "prompt": [
+                "sha256:5cd24b18e20283b5cef926b0e99f801f199b4ccecd6df47412492602eb559cb7"
+              ],
+              "previous": [],
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          },
+          {
+            "kind": "place-claim",
+            "subject": {
+              "type": "record",
+              "key": "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "address": [
+                  "b1"
+                ],
+                "also": []
+              }
+            },
+            "data": {}
+          },
+          {
+            "kind": "turn",
+            "subject": {
+              "type": "self",
+              "key": "5d25e240e9e7cf9a27de980b0cf89ec2"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:c43c1cb7729532470a874c13cfc060921611467f41c14a8b60990460112c1f2b"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "dac1e393f417766b6c1341a5ad1fd317",
+              "path": "display-hook",
+              "prompt": [
+                "sha256:5cd24b18e20283b5cef926b0e99f801f199b4ccecd6df47412492602eb559cb7"
+              ],
+              "previous": [],
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          },
+          {
+            "kind": "place-claim",
+            "subject": {
+              "type": "record",
+              "key": "sha256:f8206251575c690f1a10a99284aa4fd55a3b501b4930309ba51b026f3f3a490f"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "address": [
+                  "b1"
+                ],
+                "also": []
+              }
+            },
+            "data": {}
+          },
+          {
+            "kind": "check",
+            "subject": {
+              "type": "record",
+              "key": "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:00:02.000Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "check": "display-differs",
+                "record": [
+                  "sha256:f8206251575c690f1a10a99284aa4fd55a3b501b4930309ba51b026f3f3a490f"
+                ]
+              }
+            },
+            "data": {
+              "read": "9",
+              "period": "5198",
+              "rules": [],
+              "engine": [],
+              "conclusions": [],
+              "model": []
+            }
+          },
+          {
+            "kind": "next-prompt",
+            "subject": {
+              "type": "record",
+              "key": "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "prompt": "sha256:a588625ad4c1ccbadaf88187f814572706cfae8651bc99650d9d3d998ef2358f"
+              }
+            },
+            "data": {}
+          }
+        ],
+        "ids": [
+          "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859",
+          "sha256:584fa16ac370ed3f85db4dc59d1b513e3edd37d3069596be997736e5bbce9fbf",
+          "sha256:f8206251575c690f1a10a99284aa4fd55a3b501b4930309ba51b026f3f3a490f",
+          "sha256:507a0405712969a4ee32a1b57ce0511cbb606aa03fb96d60a8032fcfc145e6a0",
+          "sha256:ed3255c99c55e8c93b5603dd031d79632a02f8869cb334b8c3267e6a58b2b365",
+          "sha256:4a915a9aa4832898cc1c29b1f22b630bfd7de77cf5cab3f03958d9d73e8c55b4"
+        ]
+      }
+    },
+    {
+      "name": "T3-prompt-alone",
+      "input": {
+        "turn": {
+          "client": "claude-code",
+          "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+          "session": "ed162c8d862567a2cc62a618f644ffe4",
+          "at": "2026-12-05T09:01:40.250Z",
+          "head": {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:02.000Z"
+          },
+          "prompt": {
+            "new": {
+              "key": "966cbb44effb26c5308a40146f88071f",
+              "hash": "sha256:e1a813dc8d5709ad9dca0942232a6b482a5c5445d80ba5f90ba37fd84494070f",
+              "turn": "e60d8897b27021274a2918716149ba30",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              }
+            },
+            "origin": "automated"
+          },
+          "reply": null,
+          "display": "none",
+          "previous": null,
+          "closing": null
+        }
+      },
+      "expect": {
+        "records": [
+          {
+            "kind": "prompt",
+            "subject": {
+              "type": "self",
+              "key": "966cbb44effb26c5308a40146f88071f"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:e1a813dc8d5709ad9dca0942232a6b482a5c5445d80ba5f90ba37fd84494070f"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "e60d8897b27021274a2918716149ba30",
+              "origin": "automated",
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          }
+        ],
+        "ids": [
+          "sha256:533b0cb1aab223ba2e62badccebc434515f9bedc205f5b94f30835e5961fff9b"
+        ]
+      }
+    },
+    {
+      "name": "T4-display-reply",
+      "input": {
+        "turn": {
+          "client": "claude-code",
+          "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+          "session": "ed162c8d862567a2cc62a618f644ffe4",
+          "at": "2026-12-05T09:01:40.250Z",
+          "head": {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:02.000Z"
+          },
+          "prompt": null,
+          "reply": {
+            "key": "5d25e240e9e7cf9a27de980b0cf89ec2",
+            "hash": "sha256:c43c1cb7729532470a874c13cfc060921611467f41c14a8b60990460112c1f2b",
+            "turn": "dac1e393f417766b6c1341a5ad1fd317",
+            "labels": [
+              "actor",
+              "client",
+              "model",
+              "prompt-origin",
+              "turn-id"
+            ],
+            "screen": {
+              "version": "1",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "path": "display-hook",
+            "parts": [
+              "text"
+            ]
+          },
+          "display": "none",
+          "previous": null,
+          "closing": null
+        }
+      },
+      "expect": {
+        "records": [
+          {
+            "kind": "turn",
+            "subject": {
+              "type": "self",
+              "key": "5d25e240e9e7cf9a27de980b0cf89ec2"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "hash": "sha256:c43c1cb7729532470a874c13cfc060921611467f41c14a8b60990460112c1f2b"
+            },
+            "data": {
+              "client": "claude-code",
+              "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+              "session": "ed162c8d862567a2cc62a618f644ffe4",
+              "turn": "dac1e393f417766b6c1341a5ad1fd317",
+              "path": "display-hook",
+              "prompt": [],
+              "previous": [],
+              "labels": [
+                "actor",
+                "client",
+                "model",
+                "prompt-origin",
+                "turn-id"
+              ],
+              "screen": {
+                "version": "1",
+                "redacted": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                },
+                "leftovers": {
+                  "private-key": "0",
+                  "provider-key": "0",
+                  "url-userinfo": "0",
+                  "bearer": "0",
+                  "jwt": "0",
+                  "secret-assign": "0"
+                }
+              },
+              "flags": []
+            }
+          },
+          {
+            "kind": "place-claim",
+            "subject": {
+              "type": "record",
+              "key": "sha256:12c3082f63685ad73d023d8c79bf84a98fdb138c86fccd68d20b065d13d968f7"
+            },
+            "actor": {
+              "kind": "service",
+              "id": "service:pneuma-ingester"
+            },
+            "at": "2026-12-05T09:01:40.250Z",
+            "prev": [],
+            "content": {
+              "inline": {
+                "address": [
+                  "b1"
+                ],
+                "also": []
+              }
+            },
+            "data": {}
+          }
+        ],
+        "ids": [
+          "sha256:12c3082f63685ad73d023d8c79bf84a98fdb138c86fccd68d20b065d13d968f7",
+          "sha256:5e3b92a325be4c9f1e15be7ff1249b8c88f357b9a979c1570ce154b168fdde66"
+        ]
+      }
+    },
+    {
+      "name": "T5-nothing",
+      "input": {
+        "turn": {
+          "client": "claude-code",
+          "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+          "session": "ed162c8d862567a2cc62a618f644ffe4",
+          "at": "2026-12-05T09:01:40.250Z",
+          "head": {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:02.000Z"
+          },
+          "prompt": null,
+          "reply": null,
+          "display": "none",
+          "previous": null,
+          "closing": null
+        }
+      },
+      "expect": {
+        "records": [],
+        "ids": []
+      }
+    }
+  ]
+}
