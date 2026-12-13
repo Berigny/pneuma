@@ -36,6 +36,22 @@ Found at F4.2a ([E07-T02](../development/epics/epic-07-vault-and-spine/tickets/E
 - **The key file** is written again at its generation before each batch's commit that brings new data keys.
 - **CER's refusals** are `store` with CER's code only.
 
+### Readings of the vault's reads
+
+Found at F4.2b ([E07-T03](../development/epics/epic-07-vault-and-spine/tickets/E07-T03-vault-reads.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/vault.md](contracts/vault.md), "Readings", 20 to 30.
+
+- **The map's file** is `idem` in the vault folder, sealed as `pneuma-snapshot/0`, a format the index snapshots of F9.1a can share: format, role and seq in a header that is the AAD, the body sealed under the snapshot key.
+- **The map is sealed only when the caller asks**, beside the index snapshot; a start-up reads the rest from the blobs past the file's seq, and a file that does not open, or names a seq past the head, is ignored and the map rebuilt from the first entry.
+- **A batch with some blobs held** is refused with `partly-held`, writing nothing; one with all held is `Written::Already` with the receipts of the last blob's batch. The capturer looks up keys first with `Vault::lookup`.
+- **The original receipts** are every entry with the record's `received_at`, read back from the log, each marked a duplicate. A retry of a committed capture is now `Written::Already` and syncs nothing.
+- **The fact log** is a `MemFactLog` held in memory and read on after each batch; `facts()` returns a reference to it.
+- **A record that fails its checks** is left out of the fact log, and the vault opens; its hit check reports it.
+- **Blob states.** A tombstone naming the record is `Erased`; no folder, no blob file or no data key is `Missing`; two blob files, or one that does not open or hash as its record's, is `Altered`.
+- **A broken chain** unverifies both entries of the failed link and every later one; the last entry is checked against the head; any refusal of the inclusion proof unverifies every covered entry.
+- **The open-time check keeps a verdict per entry**, not its leaf hash: a departure from the foundation, since no leaf hash is read again once the proof has run.
+- **An export's codes come from the caller**, checked as decimal strings below 2^1024 for held records, and are written with the rule-set records as `pneuma.json` beside CER's files.
+- **Export retries, offline checks and checkpoints** are F5.3's; an export to a folder that exists is CER's `S_EXISTS`.
+
 ### Defaults taken
 
 Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.

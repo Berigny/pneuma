@@ -20,3 +20,8 @@ reason = "The plan cites design 5's heading by its title."
 path = "docs/design.md"
 line = "CER's real-data gate (milestone `"
 reason = "CER's own milestone id, in a code span. Design 2 exempts spans that name CER files and ids, but this id has no path's shape, so the scan cannot tell it from a bare term."
+
+[[allow]]
+path = "crates/pneuma-vault/tests/common/reads.rs"
+line = "    fn epoch(&self) -> u64 {"
+reason = "The test log forwards CER's LogWrite trait, whose method has this name; the name is CER's, not one pneuma gives."

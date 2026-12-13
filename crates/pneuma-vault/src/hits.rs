@@ -1,0 +1,102 @@
+//! Hit verification's open-time check (contract section 11): one CER
+//! inclusion proof against the newest checkpoint, then the entries after it
+//! checked along their hash chain, each entry's verdict kept in memory.
+
+use std::collections::BTreeMap;
+
+use evidence_log::{Entry, Kind};
+use evidence_store::{prove, Head, LogRead, StoreError};
+
+/// What the open-time check found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpenCheck {
+    /// The size of the newest checkpoint at open, if there was one.
+    pub checkpoint: Option<u64>,
+    /// Whether the stored entries give that checkpoint's signed root; true
+    /// when there is no checkpoint.
+    pub root: bool,
+    /// The first seq at which the chain after the checkpoint broke, if it
+    /// did: from there on, no entry is verified.
+    pub broken: Option<u64>,
+    /// The entries after the checkpoint (the unsigned tail).
+    pub tail: u64,
+}
+
+/// Each entry's verdict, each object entry's seq by its ref, and the tip
+/// of the chain the next entry must link to.
+#[derive(Debug, Default)]
+pub(crate) struct Hits {
+    pub(crate) check: OpenCheck,
+    verdicts: BTreeMap<u64, bool>,
+    objects: BTreeMap<String, u64>,
+    tip: Option<String>,
+}
+
+impl Hits {
+    /// The check at open: the newest checkpoint's inclusion proof of its
+    /// first entry, which reads every leaf up to its size, checks that the
+    /// stored entries give its root, and checks its signature. Any refusal
+    /// leaves every entry it covers unverified.
+    pub(crate) fn open(log: &dyn LogRead) -> Result<Hits, StoreError> {
+        let mut hits = Hits::default();
+        if let Some(c) = log.checkpoints()?.pop() {
+            hits.check.checkpoint = Some(c.size);
+            hits.check.root = prove::inclusion(log, 1, c.size).is_ok();
+        } else {
+            hits.check.root = true;
+        }
+        Ok(hits)
+    }
+
+    /// Take the entry at `seq`, or None when its line holds no valid
+    /// entry. An entry the checkpoint covers is verified when its root
+    /// was; after it, each entry is verified while the chain holds: its
+    /// `prev` is the hash of the entry before (the log id for the first).
+    /// Its seq and log are in that hash, so the next link, or the head's
+    /// entry hash for the last entry, checks them. At the first link that
+    /// fails, both its entries and every later one are unverified.
+    pub(crate) fn push(&mut self, seq: u64, entry: Option<&Entry>, log_id: &str) {
+        let size = self.check.checkpoint.unwrap_or(0);
+        let verdict = if seq <= size {
+            self.check.root
+        } else {
+            self.check.tail += 1;
+            let prev = self.tip.as_deref().unwrap_or(log_id);
+            if self.check.broken.is_none() && entry.is_none_or(|e| e.prev != prev) {
+                self.check.broken = Some(seq);
+                if seq > size + 1 {
+                    self.unverify_last();
+                }
+            }
+            self.check.broken.is_none()
+        };
+        self.verdicts.insert(seq, verdict);
+        self.tip = entry.map(Entry::hash);
+        if let Some(e) = entry.filter(|e| e.kind == Kind::Object) {
+            self.objects.insert(e.reference.clone(), seq);
+        }
+    }
+
+    /// After the last entry, which is always in the tail since a
+    /// checkpoint's own entries follow the entries it covers: its hash must
+    /// be the head's entry hash, or the chain breaks at it.
+    pub(crate) fn end(&mut self, head: &Head) {
+        if self.check.broken.is_none() && self.tip.as_deref() != Some(head.entry_hash.as_str()) {
+            self.check.broken = Some(head.seq);
+            self.unverify_last();
+        }
+    }
+
+    fn unverify_last(&mut self) {
+        if let Some(mut last) = self.verdicts.last_entry() {
+            *last.get_mut() = false;
+        }
+    }
+
+    /// The seq of the object entry with this ref, and whether it is
+    /// verified.
+    pub(crate) fn object(&self, reference: &str) -> Option<(u64, bool)> {
+        let &seq = self.objects.get(reference)?;
+        Some((seq, self.verdicts.get(&seq) == Some(&true)))
+    }
+}

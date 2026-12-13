@@ -341,6 +341,15 @@ pub fn id(r: &Record) -> RecordId {
     seal(r).unwrap().0
 }
 
+/// A made-up idempotency key for capture `n`'s `i`th blob: `n` and `i` in
+/// its first nine bytes, so no two captures' keys meet.
+pub fn idem(n: u64, i: usize) -> IdemKey {
+    let mut key = [0; 32];
+    key[..8].copy_from_slice(&n.to_be_bytes());
+    key[8] = u8::try_from(i).unwrap();
+    IdemKey(key)
+}
+
 /// A capture of turn `n`: its prompt and its turn, each with its blob, and
 /// a witness of the turn by the prompt.
 pub fn capture<L: Ledger>(v: &mut Vault<L>, n: u64) -> CaptureBatch {
@@ -351,7 +360,7 @@ pub fn capture<L: Ledger>(v: &mut Vault<L>, n: u64) -> CaptureBatch {
         .enumerate()
     {
         let words = format!("synthetic text {n}.{i}");
-        let idem = IdemKey([u8::try_from(n % 200).unwrap() + u8::try_from(i).unwrap(); 32]);
+        let idem = idem(n, i);
         let plain = v
             .plain(words.as_bytes(), vec![idem], words.as_bytes())
             .unwrap();

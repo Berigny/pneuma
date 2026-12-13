@@ -75,6 +75,10 @@ exclude_re = [
     # one after the list before's; the first list still opens its own
     # after the head's batch.
     'pneuma-state/src/due\.rs:\d+:\d+: replace && with \|\| in State::written$',
+    # Equivalent: IdemMap::holds only spares the vault opening again the
+    # blob of a record whose rows the map took at its commit; opened again,
+    # the blob gives the same rows (docs/contracts/vault.md, "Mutants").
+    'pneuma-vault/src/idem\.rs:\d+:\d+: replace IdemMap::holds -> bool with false$',
     # Screen (docs/contracts/screen.md). Equivalent: each scanner's outer
     # loop at i == n reads the empty slice b[n..], which starts with no
     # prefix, so it steps past the end and stops as `<` does.

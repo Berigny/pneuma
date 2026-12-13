@@ -1,0 +1,454 @@
+//! The vault's reads (contract sections 9 to 12): the log read into memory
+//! at open and after each batch (the idempotency map, the open-time check's
+//! verdicts and the fact log), the lookup of idempotency keys, a record's
+//! blob and its state, the check of a hit, and export through CER.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use evidence_core::canon;
+use evidence_core::json::Value;
+use evidence_log::{Entry, Manifest};
+use evidence_store::{Receipt, DEFAULT_SEGMENT_SIZE};
+use pneuma_profile::{
+    check_profile, Content, Data, FactLog, Kind, LogItem, MemFactLog, Record, RecordId, Seq,
+};
+use zeroize::Zeroizing;
+
+use crate::blob::{open_blob, BlobId, BlobPlain, IdemKey, WITNESS_LEN};
+use crate::durable::{read_if_any, write_file};
+use crate::error::VaultError;
+use crate::hits::{Hits, OpenCheck};
+use crate::idem::{IdemMap, IDEM_FILE};
+use crate::keyfile::KeyFile;
+use crate::ledger::Ledger;
+use crate::vault::{blob_folder, Vault};
+
+/// How many lines the vault asks its log for at a time.
+const CHUNK: usize = 1024;
+
+/// The file an export holds beside CER's: the codes and the rule-set
+/// records (contract section 12).
+pub const EXPORT_FILE: &str = "pneuma.json";
+
+/// 2^1024, which every code is below (design 3), in decimal.
+const CODE_LIMIT: &str = "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216";
+
+/// A record's blob, as the vault finds it (foundation 3.3, "Reads").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlobState {
+    /// It opens under its data key and hashes to its record's
+    /// `content.hash`.
+    Live,
+    /// A tombstone names its record.
+    Erased,
+    /// No blob file, or no data key for it.
+    Missing,
+    /// A blob file that does not open as its record's, whose plaintext is
+    /// not its record's content, or more than one blob file.
+    Altered,
+}
+
+/// A blob's state and, when it is live, its redacted bytes, cleared when
+/// dropped.
+pub type OpenedBlob = (BlobState, Option<Zeroizing<Vec<u8>>>);
+
+/// What the check of one hit found (contract section 11).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HitCheck {
+    /// Its entry was verified at open or along the chain after, its
+    /// object's stored bytes hash to the id that entry names, and its
+    /// blob, if it has one, is live.
+    Verified,
+    /// Its entry is not verified: the stored entries do not give the
+    /// checkpoint's signed root, or the chain broke before it.
+    Unverified,
+    /// Its object's stored bytes do not hash to its id.
+    ObjectAltered,
+    /// Its blob is not live.
+    Blob(BlobState),
+}
+
+/// Each record's codes by name, as coordinate/0 decimal strings, that an
+/// export carries (contract section 12). The vault derives no code: its
+/// caller passes them.
+pub type RecordCodes = BTreeMap<RecordId, BTreeMap<String, String>>;
+
+/// What an export wrote.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExportInfo {
+    /// CER's manifest.
+    pub manifest: Manifest,
+    /// How many records' codes `pneuma.json` holds.
+    pub codes: usize,
+    /// How many rule-set records it lists.
+    pub rules: usize,
+}
+
+impl<L: Ledger> Vault<L> {
+    /// Read the log into memory at start-up (contract section 9.3): the
+    /// map's file, when it opens under the snapshot key at a seq the log
+    /// has reached, then the open-time check, then every line.
+    pub(crate) fn load(&mut self) -> Result<(), VaultError> {
+        let head = self.log.head()?.seq;
+        self.map = match read_if_any(&self.dir.join(IDEM_FILE))? {
+            Some(file) => IdemMap::open(&file, &self.keys.snapshot)
+                .ok()
+                .filter(|map| map.seq <= head)
+                .unwrap_or_default(),
+            None => IdemMap::default(),
+        };
+        self.hits = Hits::open(&self.log)?;
+        self.follow()
+    }
+
+    /// Read every line after the last one read: each entry's verdict, each
+    /// pneuma record into the fact log, each tombstone, and the rows of
+    /// each blob record past the map's seq that it does not hold, from its
+    /// blob; then the map is complete through the head.
+    pub(crate) fn follow(&mut self) -> Result<(), VaultError> {
+        let head = self.log.head()?;
+        // Walked by a range, so no step can stall.
+        for from in (self.next..=head.seq).step_by(CHUNK) {
+            for (seq, text) in self.log.lines(from, CHUNK)? {
+                self.read_line(seq, &text)?;
+            }
+        }
+        self.next = head.seq + 1;
+        self.hits.end(&head);
+        self.map.seq = head.seq;
+        Ok(())
+    }
+
+    fn read_line(&mut self, seq: u64, text: &str) -> Result<(), VaultError> {
+        let (entry, body) = split_line(text);
+        let entry = entry.and_then(|e| Entry::parse(e.as_bytes()).ok());
+        self.hits.push(seq, entry.as_ref(), self.log.log_id());
+        let (Some(entry), Some(body)) = (entry, body) else {
+            return Ok(());
+        };
+        let Some(record) = object_record(body.as_bytes(), &entry.reference) else {
+            return Ok(());
+        };
+        let (Some(id), Ok(received_at)) = (
+            RecordId::parse(&entry.reference),
+            evidence_core::time::parse(&entry.received_at),
+        ) else {
+            return Ok(());
+        };
+        if record.kind == Kind::Erasure {
+            self.erased.extend(RecordId::parse(&record.subject.key));
+        }
+        if let Content::Blob { hash } = &record.content {
+            if seq > self.map.seq && !self.map.holds(&id) {
+                if let (BlobState::Live, Some(plain)) =
+                    read_blob(&self.dir, &self.keys, &self.erased, &id, hash)?
+                {
+                    self.map.add(&id, &plain);
+                }
+            }
+        }
+        // A record the fact log refuses (a time before the last, which
+        // only damage gives) is left out of it, as one that does not hash
+        // to its entry's id is.
+        let _ = self.facts.push(LogItem {
+            seq: Seq(seq),
+            received_at,
+            id,
+            record,
+        });
+        Ok(())
+    }
+
+    /// The fact log: every pneuma record the log holds whose object hashes
+    /// to its entry's id, with its seq and `received_at` (contract section
+    /// 10). Kept in memory and read on as each batch lands.
+    pub fn facts(&self) -> &MemFactLog {
+        &self.facts
+    }
+
+    /// What the open-time check found.
+    pub fn open_check(&self) -> &OpenCheck {
+        &self.hits.check
+    }
+
+    /// The receipts of the batch that wrote the record the first held key
+    /// names, read back from the log, each with `duplicate: true`; None
+    /// when no key is held (contract section 9.2). The capturer looks up a
+    /// delivery's keys before it seals a blob, and a prompt's key decides
+    /// whether the prompt is new.
+    pub fn lookup(&self, keys: &[IdemKey]) -> Result<Option<Vec<Receipt>>, VaultError> {
+        match keys.iter().find_map(|key| self.map.get(key)) {
+            Some(record) => self.batch_of(record).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// A live record's keyed witness hash, from the map.
+    pub fn witness_of(&self, record: &RecordId) -> Option<[u8; WITNESS_LEN]> {
+        self.map.witness(record)
+    }
+
+    /// Seal the map to its file, `idem`, under the snapshot key, at the
+    /// last seq read (contract section 9.3).
+    pub fn seal_map(&mut self) -> Result<(), VaultError> {
+        let file = self
+            .map
+            .seal(&self.keys.snapshot, self.seams.entropy.as_mut())?;
+        write_file(&self.dir, IDEM_FILE, &file, self.seams.durable.as_ref())
+    }
+
+    /// The receipts of the batch that wrote `record`: every entry with its
+    /// `received_at`, which no other batch shares (contract section 8.3).
+    pub(crate) fn batch_of(&self, record: &RecordId) -> Result<Vec<Receipt>, VaultError> {
+        let held = self
+            .log
+            .object(record.as_str())?
+            .ok_or(VaultError::UnknownRecord)?;
+        let at = held.received_at;
+        // Walked by ranges, so no step can stall: CER's seqs start at 1,
+        // and the head ends the batch.
+        let mut first = held.seq;
+        for seq in (1..held.seq).rev() {
+            match self.receipt_at(seq)? {
+                Some(r) if r.received_at == at => first = seq,
+                _ => break,
+            }
+        }
+        let mut out = Vec::new();
+        for seq in first.. {
+            match self.receipt_at(seq)? {
+                Some(r) if r.received_at == at => out.push(r),
+                _ => break,
+            }
+        }
+        Ok(out)
+    }
+
+    /// The receipt of the entry at `seq`, as a duplicate; None past the
+    /// head.
+    fn receipt_at(&self, seq: u64) -> Result<Option<Receipt>, VaultError> {
+        let lines = self.log.lines(seq, 1)?;
+        let Some((seq, text)) = lines.first().filter(|(at, _)| *at == seq) else {
+            return Ok(None);
+        };
+        let entry = split_line(text)
+            .0
+            .and_then(|e| Entry::parse(e.as_bytes()).ok())
+            .ok_or(VaultError::Store("S_IO"))?;
+        Ok(Some(Receipt {
+            kind: entry.kind,
+            entry_hash: entry.hash(),
+            reference: entry.reference,
+            seq: *seq,
+            received_at: entry.received_at,
+            duplicate: true,
+        }))
+    }
+
+    /// A blob record's blob: its state, and when live its redacted bytes
+    /// (contract section 10). `unknown-record` when the fact log holds no
+    /// blob record of that id.
+    pub fn open_blob(&self, id: &RecordId) -> Result<OpenedBlob, VaultError> {
+        let item = self.facts.by_id(id).ok_or(VaultError::UnknownRecord)?;
+        let Content::Blob { hash } = &item.record.content else {
+            return Err(VaultError::UnknownRecord);
+        };
+        let (state, plain) = read_blob(&self.dir, &self.keys, &self.erased, id, hash)?;
+        Ok((state, plain.map(|p| p.bytes)))
+    }
+
+    /// Check one hit (contract section 11): its entry's verdict from the
+    /// open-time check, then its object's stored bytes read again and
+    /// hashed, then its blob, if it has one, opened and hashed. No proof
+    /// is run. `unknown-record` when the log holds no object of that id.
+    pub fn verify_hit(&self, id: &RecordId) -> Result<HitCheck, VaultError> {
+        let (_, verified) = self
+            .hits
+            .object(id.as_str())
+            .ok_or(VaultError::UnknownRecord)?;
+        if !verified {
+            return Ok(HitCheck::Unverified);
+        }
+        let record = self
+            .log
+            .object(id.as_str())?
+            .and_then(|held| object_record(held.bytes.as_bytes(), id.as_str()));
+        let Some(record) = record else {
+            return Ok(HitCheck::ObjectAltered);
+        };
+        let Content::Blob { hash } = &record.content else {
+            return Ok(HitCheck::Verified);
+        };
+        Ok(
+            match read_blob(&self.dir, &self.keys, &self.erased, id, hash)?.0 {
+                BlobState::Live => HitCheck::Verified,
+                state => HitCheck::Blob(state),
+            },
+        )
+    }
+
+    /// Export the log to `out`, which must not exist (contract section
+    /// 12): CER's export, then `pneuma.json` beside it with each record's
+    /// codes by name and the rule-set records the export holds. `bad-code`
+    /// for a code that is not a canonical decimal below 2^1024, an empty
+    /// name, or a record the log does not hold, before anything is written.
+    pub fn export(&self, out: &Path, codes: &RecordCodes) -> Result<ExportInfo, VaultError> {
+        for (record, named) in codes {
+            let held = self.facts.by_id(record).is_some();
+            if !held
+                || named
+                    .iter()
+                    .any(|(name, code)| name.is_empty() || !is_code(code))
+            {
+                return Err(VaultError::BadCode);
+            }
+        }
+        let manifest = evidence_store::export(&self.log, out, DEFAULT_SEGMENT_SIZE)?;
+        let rules: Vec<Value> = self
+            .facts
+            .upto(Seq(manifest.size))
+            .iter()
+            .filter(|item| item.record.kind == Kind::Rules)
+            .map(rule_set_entry)
+            .collect();
+        let entries: Vec<Value> = codes
+            .iter()
+            .map(|(record, named)| {
+                let named = named
+                    .iter()
+                    .map(|(name, code)| (name.clone(), Value::String(code.clone())))
+                    .collect();
+                Value::Object(vec![
+                    ("record".into(), Value::String(record.as_str().into())),
+                    ("codes".into(), Value::Object(named)),
+                ])
+            })
+            .collect();
+        let info = ExportInfo {
+            codes: entries.len(),
+            rules: rules.len(),
+            manifest,
+        };
+        let file = Value::Object(vec![
+            (
+                "profile".into(),
+                Value::String(pneuma_profile::PROFILE.into()),
+            ),
+            ("size".into(), Value::String(info.manifest.size.to_string())),
+            ("codes".into(), Value::Array(entries)),
+            ("rules".into(), Value::Array(rules)),
+        ]);
+        write_file(
+            out,
+            EXPORT_FILE,
+            canon::canonicalize(&file).as_bytes(),
+            self.seams.durable.as_ref(),
+        )?;
+        Ok(info)
+    }
+}
+
+/// A rule-set record's line in `pneuma.json`: its id, seq, set and hash.
+fn rule_set_entry(item: &LogItem) -> Value {
+    let hash = item
+        .record
+        .data
+        .get("hash")
+        .and_then(Data::as_text)
+        .unwrap_or("");
+    Value::Object(vec![
+        ("record".into(), Value::String(item.id.as_str().into())),
+        ("seq".into(), Value::String(item.seq.0.to_string())),
+        ("set".into(), Value::String(item.record.subject.key.clone())),
+        ("hash".into(), Value::String(hash.into())),
+    ])
+}
+
+/// A canonical decimal below 2^1024: `0`, or digits with no leading zero.
+fn is_code(code: &str) -> bool {
+    let digits = !code.is_empty() && code.bytes().all(|b| b.is_ascii_digit());
+    let canonical = code == "0" || !code.starts_with('0');
+    let below =
+        code.len() < CODE_LIMIT.len() || (code.len() == CODE_LIMIT.len() && code < CODE_LIMIT);
+    digits && canonical && below
+}
+
+/// A line's entry text and, for an object, its object text, as CER's
+/// `render_line` builds them: `{"entry":E,"object":O}`, `{"entry":E}` when
+/// the object row is missing, or `{"attestation":A,"entry":E}`. Taken
+/// apart without parsing the object, so an object row that is not
+/// canonical JSON leaves its entry readable. An entry holds no `}`.
+fn split_line(text: &str) -> (Option<&str>, Option<&str>) {
+    if let Some(rest) = text.strip_prefix("{\"entry\":") {
+        let Some(end) = rest.find('}') else {
+            return (None, None);
+        };
+        let (entry, rest) = rest.split_at(end + 1);
+        let object = rest
+            .strip_prefix(",\"object\":")
+            .and_then(|o| o.strip_suffix('}'));
+        return (Some(entry), object);
+    }
+    let entry = text
+        .rfind(",\"entry\":")
+        .and_then(|at| text.get(at + 9..))
+        .and_then(|e| e.strip_suffix('}'));
+    (entry, None)
+}
+
+/// The pneuma record an object's stored bytes hold, when CER's check
+/// accepts them with this id and the profile check accepts the object.
+fn object_record(bytes: &[u8], id: &str) -> Option<Record> {
+    let checked = evidence_core::object::check(bytes).ok()?;
+    if checked.id != id {
+        return None;
+    }
+    check_profile(&checked.value).ok()
+}
+
+/// A blob record's blob and its state: `Erased` when a tombstone names it,
+/// `Missing` with no blob file in its folder or no data key, `Altered`
+/// with more than one blob file, one that does not open as its record's,
+/// or a plaintext that does not hash to `hash`; otherwise `Live` and its
+/// plaintext.
+pub(crate) fn read_blob(
+    dir: &Path,
+    keys: &KeyFile,
+    erased: &BTreeSet<RecordId>,
+    record: &RecordId,
+    hash: &str,
+) -> Result<(BlobState, Option<BlobPlain>), VaultError> {
+    if erased.contains(record) {
+        return Ok((BlobState::Erased, None));
+    }
+    let folder = blob_folder(dir, record);
+    let entries = match fs::read_dir(&folder) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok((BlobState::Missing, None)),
+        Err(err) => return Err(err.into()),
+    };
+    let mut found = Vec::new();
+    for entry in entries {
+        if let Some(id) = entry?.file_name().to_str().and_then(BlobId::parse) {
+            found.push(id);
+        }
+    }
+    let id = match found.as_slice() {
+        [] => return Ok((BlobState::Missing, None)),
+        [id] => *id,
+        _ => return Ok((BlobState::Altered, None)),
+    };
+    let Some(key) = keys.data.get(&id) else {
+        return Ok((BlobState::Missing, None));
+    };
+    let Some(file) = read_if_any(&folder.join(id.to_hex()))? else {
+        return Ok((BlobState::Missing, None));
+    };
+    match open_blob(&file, &id, record, key) {
+        Ok(plain) if plain.content_hash()? == hash => Ok((BlobState::Live, Some(plain))),
+        _ => Ok((BlobState::Altered, None)),
+    }
+}

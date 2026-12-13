@@ -33,9 +33,28 @@
 //!   for the clock or refusing with `clock-behind` (section 8.3), and
 //!   [`FaultPoint::batch`] stops a batch after each [`BatchStep`].
 //!
-//! The idempotency map, reads, erasure, recovery, checkpoints, the anchor
-//! file and export are later steps (F4.2b and F5); they append sections to
-//! the contract and modules to this crate.
+//! Part 2's second half (step F4.2b) adds the reads:
+//!
+//! - The idempotency map holds each live record's idempotency keys and
+//!   keyed witness hash, read from its blob. [`Vault::write_capture`] looks
+//!   up a batch's keys before it writes anything and returns
+//!   [`Written::Already`] with the original receipts when every blob
+//!   record is held; [`Vault::lookup`] does the same for a delivery's keys
+//!   before its blobs are sealed. [`Vault::seal_map`] seals the map to a
+//!   `pneuma-snapshot/0` file, which an open reads and then rebuilds past
+//!   its seq from the blobs (section 9).
+//! - [`Vault::facts`] is the log as a pure crate reads it, and
+//!   [`Vault::open_blob`] a record's blob with its [`BlobState`]
+//!   (section 10).
+//! - At open the vault runs CER's inclusion proof against the newest
+//!   checkpoint and checks the entries after it along their chain
+//!   ([`OpenCheck`]); [`Vault::verify_hit`] then checks one hit with no
+//!   proof ([`HitCheck`], section 11).
+//! - [`Vault::export`] writes CER's export with each record's codes and the
+//!   rule-set records beside it (section 12).
+//!
+//! Erasure, recovery, checkpoints and the anchor file are later steps
+//! (F5); they append sections to the contract and modules to this crate.
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -49,9 +68,12 @@ mod entropy;
 mod error;
 mod gate;
 mod hex;
+mod hits;
+mod idem;
 mod key;
 mod keyfile;
 mod ledger;
+mod reads;
 mod store;
 mod sweep;
 mod vault;
@@ -67,10 +89,13 @@ pub use durable::{sync_durable, Durable, SyncDurable};
 pub use entropy::{Entropy, OsEntropy, SeededEntropy};
 pub use error::VaultError;
 pub use gate::{CLOCK_PAUSE, CLOCK_READS};
+pub use hits::OpenCheck;
+pub use idem::{IDEM_FILE, IDEM_ROLE, SNAPSHOT_FORMAT};
 pub use key::{Key, KEY_LEN};
 pub use keyfile::{
     KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_HEADER, RECOVERY_LEN, WRAP_LEN,
 };
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
+pub use reads::{BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE};
 pub use store::{FileKeyStore, KeyStore, MemKeyStore};
-pub use vault::{blob_folder, CaptureBatch, RuleRecords, Seams, Vault, BLOBS, STORE};
+pub use vault::{blob_folder, CaptureBatch, RuleRecords, Seams, Vault, Written, BLOBS, STORE};

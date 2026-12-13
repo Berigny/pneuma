@@ -16,8 +16,8 @@ use evidence_store::{verify_log, verify_store, MemLog, SqliteLog};
 use pneuma_profile::{Record, Seq, Timestamp};
 use pneuma_vault::KeyStore;
 use pneuma_vault::{
-    blob_folder, open_blob, BatchStep, BlobId, CaptureBatch, Ledger, Vault, VaultError, BLOBS,
-    INIT_LEFTOVERS, KEYS, STORE,
+    blob_folder, open_blob, BatchStep, BlobId, CaptureBatch, Ledger, Vault, VaultError, Written,
+    BLOBS, INIT_LEFTOVERS, KEYS, STORE,
 };
 
 /// The genesis, its author attestation and the six rule-set records.
@@ -133,7 +133,7 @@ fn a_sqlite_vault_opens_again_from_its_folder_and_a_memory_one_cannot() {
     let rig = Rig::new();
     let mut v = rig.init::<SqliteLog>(Ticks::default());
     let batch = capture(&mut v, 1);
-    let first = v.write_capture(&batch).unwrap();
+    let first = v.write_capture(&batch).unwrap().into_receipts();
     let witness_key = rig.keys().witness;
     drop(v);
     let clock = Ticks::default();
@@ -144,7 +144,7 @@ fn a_sqlite_vault_opens_again_from_its_folder_and_a_memory_one_cannot() {
     assert_eq!(head(v.log()), first.last().unwrap().seq);
     assert_eq!(rig.keys().witness.as_bytes(), witness_key.as_bytes());
     let batch = capture(&mut v, 2);
-    assert_eq!(v.write_capture(&batch).unwrap().len(), 3);
+    assert_eq!(v.write_capture(&batch).unwrap().into_receipts().len(), 3);
 
     let rig = Rig::new();
     let got = Vault::<MemLog>::open(
@@ -208,7 +208,7 @@ fn capture_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<L>(Ticks::default());
     let batch = capture(&mut v, 1);
-    let receipts = v.write_capture(&batch).unwrap();
+    let receipts = v.write_capture(&batch).unwrap().into_receipts();
     // One commit: one receipt per record, consecutive seqs, one time.
     assert_eq!(receipts.len(), 3);
     for (i, r) in receipts.iter().enumerate() {
@@ -290,7 +290,7 @@ fn duplicates_on<L: Ledger>() {
     let batch = capture(&mut v, 1);
     let turn = id(&batch.records[1]);
     let prompt = id(&batch.records[0]);
-    v.write_capture(&batch).unwrap();
+    v.write_capture(&batch).unwrap().into_receipts();
     let events = [witness(&prompt, &turn), setting(1, "on", &[])];
     let first = v.append_events(&events).unwrap();
     assert!(first.iter().all(|r| !r.duplicate));
@@ -431,10 +431,10 @@ fn mismatch_on<L: Ledger>() {
     assert_eq!(v.append_events(&[bad]).err(), Some(VaultError::Record));
     // Nothing was written by any of them, and an empty batch writes nothing.
     assert!(v.append_events(&[]).unwrap().is_empty());
-    assert!(v
-        .write_capture(&CaptureBatch::default())
-        .unwrap()
-        .is_empty());
+    assert_eq!(
+        v.write_capture(&CaptureBatch::default()).unwrap(),
+        Written::New(Vec::new())
+    );
     assert_eq!(head(v.log()), at);
     assert!(blob_files(&rig.dir()).is_empty());
 }
@@ -499,16 +499,18 @@ fn faults_on<L: Ledger>() {
             "{step:?}"
         );
         check_after_stop(&rig, &v, committed, &batch);
-        // The same batch again succeeds: written, or its receipts as
-        // duplicates, with nothing but the log synced.
+        // The same batch again succeeds: written, or, once committed, its
+        // original receipts from the idempotency map, with nothing synced.
         let mut v = v;
         rig.syncs.take();
         let again = v.write_capture(&batch).unwrap();
+        assert_eq!(matches!(again, Written::Already(_)), committed, "{step:?}");
         if committed {
-            let wal = usize::from(v.log().wal().is_some());
-            assert_eq!(rig.syncs.take().len(), wal, "{step:?}");
+            assert!(rig.syncs.take().is_empty(), "{step:?}");
         }
         assert_eq!(head(v.log()), before + 3, "{step:?}");
+        let again = again.into_receipts();
+        assert_eq!(again.len(), 3, "{step:?}");
         assert!(again.iter().all(|r| r.duplicate == committed), "{step:?}");
         check_after_stop(&rig, &v, true, &batch);
     }
@@ -558,7 +560,7 @@ fn sweep_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<L>(Ticks::default());
     let kept = capture(&mut v, 1);
-    v.write_capture(&kept).unwrap();
+    v.write_capture(&kept).unwrap().into_receipts();
     // A blob left by a crash before commit, with its data key.
     let orphan = capture(&mut v, 2);
     rig.stop.at(BatchStep::KeysWritten);
@@ -620,7 +622,7 @@ fn retries_on<L: Ledger>() {
     rig.stop.at(BatchStep::BlobWritten);
     assert!(v.write_capture(&batch).is_err());
     rig.syncs.take();
-    v.write_capture(&batch).unwrap();
+    v.write_capture(&batch).unwrap().into_receipts();
     // The first blob was there already: only the second is written (its
     // folder in blobs/, the file, its folder), the key file (two), and the
     // log's write-ahead log on disk.
@@ -718,7 +720,7 @@ fn retries_on<L: Ledger>() {
     fs::write(&path, &bytes).unwrap();
     assert_eq!(head(v.log()), at);
     // Identical bytes: success.
-    assert_eq!(v.write_capture(&next).unwrap().len(), 3);
+    assert_eq!(v.write_capture(&next).unwrap().into_receipts().len(), 3);
     assert_eq!(head(v.log()), at + 3);
 }
 
@@ -746,7 +748,7 @@ fn sync_durable_runs_after_every_commit_and_before_any_receipt() {
     assert_eq!(syncs.last(), Some(&Synced::Wal(AFTER_INIT)));
 
     let batch = capture(&mut v, 1);
-    let receipts = v.write_capture(&batch).unwrap();
+    let receipts = v.write_capture(&batch).unwrap().into_receipts();
     let syncs = rig.syncs.take();
     // Two blobs (three each), the key file (two), the log (one), last.
     assert_eq!(syncs.len(), 9, "{syncs:?}");
@@ -783,7 +785,7 @@ fn a_memory_log_syncs_its_blobs_and_key_file_only() {
     let mut v = rig.init::<MemLog>(Ticks::default());
     assert_eq!(rig.syncs.take().len(), 3);
     let batch = capture(&mut v, 1);
-    v.write_capture(&batch).unwrap();
+    v.write_capture(&batch).unwrap().into_receipts();
     let syncs = rig.syncs.take();
     assert_eq!(syncs.len(), 8, "{syncs:?}");
     assert!(syncs.iter().all(|s| matches!(s, Synced::File(_))));
@@ -801,7 +803,7 @@ fn blob_folders_are_named_by_their_record() {
     let rig = Rig::new();
     let mut v = rig.init::<MemLog>(Ticks::default());
     let batch = capture(&mut v, 1);
-    v.write_capture(&batch).unwrap();
+    v.write_capture(&batch).unwrap().into_receipts();
     for (record, blob) in &batch.blobs {
         let folder = blob_folder(&rig.dir(), record);
         assert_eq!(folder.parent().unwrap(), rig.dir().join(BLOBS));

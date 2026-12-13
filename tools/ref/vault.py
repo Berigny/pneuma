@@ -66,6 +66,9 @@ ERRORS = (
     "record",
     "foreign-file",
     "store",
+    "partly-held",
+    "unknown-record",
+    "bad-code",
 )
 
 
