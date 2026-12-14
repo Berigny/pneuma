@@ -224,6 +224,35 @@ fn an_erased_record_is_listed_as_erased_never_as_a_finding() {
 }
 
 #[test]
+fn an_export_is_read_only_up_to_its_manifest_s_size() {
+    // An export at the head, then the segments of a later export put in
+    // its place: the lines past the manifest's size are not read, so they
+    // are neither counted nor named by a finding.
+    let mut s = Session::<SqliteLog>::new();
+    let size = s.head().0;
+    let first = s.root.path().join("first");
+    s.export(&first);
+    let records = pneuma_verify::verify_export(&first).unwrap().records;
+    let a = s.turns[0].clone();
+    s.vault
+        .append_events(&[erasure(&a, "2026-12-05T09:00:00.000Z")])
+        .unwrap();
+    let later = s.root.path().join("later");
+    s.export(&later);
+    for entry in fs::read_dir(&later).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|x| x == "jsonl") {
+            fs::copy(&path, first.join(path.file_name().unwrap())).unwrap();
+        }
+    }
+    let r = pneuma_verify::verify_export(&first).unwrap();
+    assert_eq!(r.as_of, Seq(size));
+    assert_eq!(r.records, records);
+    assert_eq!(r.erased, []);
+    assert!(r.findings.iter().all(|f| f.seq.is_none_or(|q| q.0 <= size)));
+}
+
+#[test]
 fn a_blob_erased_after_as_of_is_listed_as_erased() {
     let mut s = Session::<MemLog>::new();
     let a = s.turns[0].clone();
