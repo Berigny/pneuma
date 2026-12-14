@@ -262,6 +262,23 @@ fn every_stream_is_screened_before_it_is_sealed() {
 }
 
 #[test]
+fn an_event_s_debug_output_holds_no_captured_bytes() {
+    for e in [
+        prompt("s1", "t1", PROVIDER_KEY),
+        stop("s1", "t1", SECRET_ASSIGN),
+        tool("s1", "t1", "file-edit", BEARER, PROVIDER_KEY),
+    ] {
+        let shown = format!("{e:?}");
+        for secret in [PROVIDER_KEY, SECRET_ASSIGN, BEARER] {
+            assert!(!holds(shown.as_bytes(), secret), "{shown}");
+            let as_list = format!("{secret:?}");
+            assert!(!shown.contains(&as_list[1..as_list.len() - 1]), "{shown}");
+        }
+        assert!(shown.contains(" bytes>"), "{shown}");
+    }
+}
+
+#[test]
 fn a_leftover_is_written_with_the_record_never_held() {
     let rig = Rig::new();
     let mut v = vault::<MemLog>(&rig, &seconds(2));

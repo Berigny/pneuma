@@ -22,7 +22,7 @@ Every count, seq and record id in these files is a JSON string. Every secret-sha
 
 ### 1.1 The model
 
-`HookEvent` is foundation 3.3's nine events: `PromptSubmitted(Turn)`, `ReplyStopped(Turn)`, `ReplyDisplayed(Turn)`, `PasteReceived(Paste)`, `CardCalled(Card)`, `ActTaken(Act)`, `ToolUsed(ToolUse)`, `SessionEnded(SessionRef)` and `Tick(Timestamp)`. A `SessionRef` is a `Client` (`claude-code`, `codex-cli`, `cursor`, `desktop`, `other`) and the client's session id. A `Turn` carries its session, the client's turn id, the client's own event or message id when the hook gives one, its bytes as delivered, the provenance labels the client's data gave (`actor`, `client`, `model`, `prompt-origin`, `turn-id`; design 5, "Intact") and, for a prompt, its origin (`person` or `automated`). A `ToolUse` carries its session and turn id, its kind and its input and output, each with its form, text or JSON (reading 1). Ids are the client's, as bytes; hook input is unauthenticated, and nothing here takes an identity from it.
+`HookEvent` is foundation 3.3's nine events: `PromptSubmitted(Turn)`, `ReplyStopped(Turn)`, `ReplyDisplayed(Turn)`, `PasteReceived(Paste)`, `CardCalled(Card)`, `ActTaken(Act)`, `ToolUsed(ToolUse)`, `SessionEnded(SessionRef)` and `Tick(Timestamp)`. A `SessionRef` is a `Client` (`claude-code`, `codex-cli`, `cursor`, `desktop`, `other`) and the client's session id. A `Turn` carries its session, the client's turn id, the client's own event or message id when the hook gives one, its bytes as delivered, the provenance labels the client's data gave (`actor`, `client`, `model`, `prompt-origin`, `turn-id`; design 5, "Intact") and, for a prompt, its origin (`person` or `automated`). A `ToolUse` carries its session and turn id, its kind and its input and output, each with its form, text or JSON (reading 1). Ids are the client's, as bytes; hook input is unauthenticated, and nothing here takes an identity from it. The Debug form of a `Turn`, `ToolPart`, `Paste` or `Card` shows its bytes as their count only, so captured text never reaches a panic message or a log line that way.
 
 ### 1.2 What the thin capture takes
 
@@ -35,6 +35,7 @@ A prompt, a stop, a display copy, a tool use of a kind the evidence set lists an
 | `vectors::refusals_change_nothing` | R1-R8: each refusal's code, its message opening with the code, and the log head unchanged. |
 | `capture::each_later_step_names_its_step` | Each `later-step` refusal's message names what full capture takes. |
 | `capture::names_and_codes` | Every client, label, origin and path name round trips; the error codes in this contract's order; a vault or fold refusal carries its code. |
+| `capture::an_event_s_debug_output_holds_no_captured_bytes` | A prompt, a stop and a tool use holding planted tokens: their Debug form holds none of the tokens' bytes, only counts. |
 
 ## 2. Stored parts
 
