@@ -55,6 +55,7 @@ The witness compare and the reply's key read the bytes before the screen (sectio
 |---|---|
 | `vectors::screened_streams` | S1-S2: the redacted parts and the counts. |
 | `capture::every_stream_is_screened_before_it_is_sealed` | Tokens planted in a prompt, a reply, a tool's input and output, a differing display copy and a closing prompt: every blob opens, holds no planted token, has zero leftovers and counts its own hits. |
+| `capture::a_leftover_is_written_with_the_record_never_held` | A reply holding a provider-key shape too short to redact: the turn is written when the session ends, its profile data counts one `provider-key` leftover, and its blob keeps the shape. |
 
 ## 4. The capturer
 
@@ -189,6 +190,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Every record passes the profile checker (spine check 4) | Every record the vault writes passes its checks; T records in `test_capture` | Confirmed |
 | Nothing waits: each capture returns its record ids and grade (spine check 6) | `capture::each_capture_returns_its_record_ids_and_grade` | Confirmed |
 | Each stream is screened before it is sealed | `capture::every_stream_is_screened_before_it_is_sealed`, W9, S1 | Confirmed |
+| A non-zero leftover is written with the record, never held (foundation 3.3, "Streams") | `capture::a_leftover_is_written_with_the_record_never_held` | Confirmed |
 | B's tool input and output tokens are redacted with zero leftovers (spine check 12, its capture part) | W1's B: one `secret-assign` and one `provider-key` redacted, every leftover 0 | Confirmed here; the term-id search is F4.5's |
 | Two captures under a clock that repeats a reading, and one within the same millisecond, are two write batches to `pneuma-state` | Section 6's tests on both logs | Confirmed |
 | An empty reply is captured as a value | W10 | Confirmed |

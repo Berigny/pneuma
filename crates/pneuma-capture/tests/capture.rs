@@ -261,6 +261,48 @@ fn every_stream_is_screened_before_it_is_sealed() {
     }
 }
 
+#[test]
+fn a_leftover_is_written_with_the_record_never_held() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    let mut c = capturer(&mut v);
+    // A provider-key shape too short to redact (S4): one leftover.
+    let short = b"sk-12345678901234567";
+    c.on_event(prompt("s1", "t1", b"Show the key.")).unwrap();
+    c.on_event(stop("s1", "t1", &[b"It is ".as_slice(), short].concat()))
+        .unwrap();
+    let written = c.on_event(end("s1")).unwrap();
+    assert!(matches!(written, Written::New(_)), "written at once");
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap();
+    let left = turn
+        .record
+        .data
+        .get("screen")
+        .unwrap()
+        .get("leftovers")
+        .unwrap();
+    for class in Class::ALL {
+        let want = if *class == Class::ProviderKey {
+            "1"
+        } else {
+            "0"
+        };
+        assert_eq!(
+            left.get(class.name()).unwrap().as_text(),
+            Some(want),
+            "{class:?}"
+        );
+    }
+    let parts = &stored(c.vault())[1].1;
+    assert!(parts.iter().any(|p| holds(&p.bytes, short)));
+}
+
 /// Two turns of one session, each closed by the next prompt, then the
 /// session's end: three batches.
 fn two_turns<L: Ledger>(v: &mut Vault<L>) -> Vec<Written> {
