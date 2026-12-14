@@ -1,23 +1,29 @@
-"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4):
-pneuma-blob/0 and pneuma-keys/0, the seeded entropy stream that the vectors
-draw from, the keyed witness hash and the content hash. Standard library
-only; sealing goes through ref.xchacha.
+"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
+13): pneuma-blob/0, pneuma-keys/0 and pneuma-anchor/0, the seeded entropy
+stream that the vectors draw from, the keyed witness hash and the content
+hash. Standard library only; sealing goes through ref.xchacha, and the
+anchor file's log through ref.cerlog.
 
-This module holds layouts only. Writing files, the key store, rotation and
-everything after F4.1 live in crates/pneuma-vault and are not mirrored here.
+This module holds layouts, and the anchor file's check against a log.
+Writing files, the key store, rotation and the rest of the vault live in
+crates/pneuma-vault and are not mirrored here.
 
     Seeded          the seeded stream: SHA-256(seed || counter), in order
     blob_plain      the blob's plaintext; parse_blob_plain reads it back
     seal_blob       a blob file; open_blob reads one, checking each layer
     KeyFile         a key file's contents; seal_keys and open_keys
+    Anchor          an anchor file: anchor_of(log), to_bytes, parse_anchor,
+                    signed_by, and check_anchor_file(log, anchor)
     ERRORS          the error codes vectors may carry, in the crate's order
 """
 
 import hashlib
 import hmac
+import json
+import re
 import struct
 
-from . import xchacha
+from . import cerlog, xchacha
 
 BLOB_FORMAT = b"pneuma-blob/0"
 KEYS_FORMAT = b"pneuma-keys/0"
@@ -69,6 +75,7 @@ ERRORS = (
     "partly-held",
     "unknown-record",
     "bad-code",
+    "no-checkpoint",
 )
 
 
@@ -278,3 +285,132 @@ def open_keys(file, generation, kek):
         named[role] = _unwrap(kek, generation, role, body[at:at + WRAP_LEN])
     data = {e[:BLOB_ID_LEN]: _unwrap(kek, generation, "data", e[BLOB_ID_LEN:], e[:BLOB_ID_LEN]) for e in entries}
     return KeyFile(generation, named, body[:RECOVERY_LEN], data), body
+
+
+# -- pneuma-anchor/0 ---------------------------------------------------------
+
+ANCHOR_FORMAT = "pneuma-anchor/0"
+ANCHOR_MEMBERS = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "v")
+MAX_SIZE = 2 ** 53 - 1
+HASH = re.compile(r"sha256:[0-9a-f]{64}")
+STORE_KEY = re.compile(r"ed25519:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]")
+SIZE = re.compile(r"[1-9][0-9]*")
+# AnchorMismatch's codes, in the order the check runs them.
+MISMATCHES = ("log-id", "signature", "size", "root")
+
+
+class Anchor:
+    """An anchor file's members: the log id, the store key, the checkpoint
+    object's and the witness line's canonical texts, and the checkpoint's
+    size, head and root."""
+
+    def __init__(self, log_id, store_key, checkpoint, signature, size, head, root):
+        self.log_id, self.store_key = log_id, store_key
+        self.checkpoint, self.signature = checkpoint, signature
+        self.size, self.head, self.root = size, head, root
+
+    def to_bytes(self):
+        """Canonical JSON of the eight members, every one a string."""
+        return cerlog.canonical({"v": ANCHOR_FORMAT, "log_id": self.log_id, "store_key": self.store_key,
+                                 "checkpoint": self.checkpoint, "signature": self.signature,
+                                 "size": str(self.size), "head": self.head, "root": self.root}).encode("utf-8")
+
+    def replace(self, **changes):
+        out = Anchor(self.log_id, self.store_key, self.checkpoint, self.signature, self.size, self.head, self.root)
+        for name, value in changes.items():
+            setattr(out, name, value)
+        return out
+
+
+def anchor_of(log):
+    """The anchor file of a log's newest checkpoint; no-checkpoint when it
+    has none."""
+    if not log.checkpoints:
+        raise VaultError("no-checkpoint")
+    cid, size, tree, head, _ = log.checkpoints[-1]
+    witness = [line for line in log.attestations[cid]
+               if json.loads(line)["purpose"] == "witness" and json.loads(line)["key"] == log.key][0]
+    return Anchor(log.log_id, log.key, log.objects[cid], witness, size, head, tree)
+
+
+def parse_anchor(data):
+    """Read an anchor file: bad-format unless it is a JSON object whose v is
+    pneuma-anchor/0; bad-layout unless it is canonical with exactly the
+    eight members, each a string, the hashes and key in their forms and
+    size a decimal from 1 to 2^53 - 1 with no leading zero."""
+    try:
+        value = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise VaultError("bad-format") from None
+    if not isinstance(value, dict) or value.get("v") != ANCHOR_FORMAT:
+        raise VaultError("bad-format")
+    if cerlog.canonical(value).encode("utf-8") != data or tuple(value) != ANCHOR_MEMBERS:
+        raise VaultError("bad-layout")
+    if not all(isinstance(value[m], str) for m in ANCHOR_MEMBERS):
+        raise VaultError("bad-layout")
+    if not all(HASH.fullmatch(value[m]) for m in ("log_id", "head", "root")) \
+            or not STORE_KEY.fullmatch(value["store_key"]) \
+            or not SIZE.fullmatch(value["size"]) or int(value["size"]) > MAX_SIZE:
+        raise VaultError("bad-layout")
+    return Anchor(value["log_id"], value["store_key"], value["checkpoint"], value["signature"],
+                  int(value["size"]), value["head"], value["root"])
+
+
+def signed_by(anchor):
+    """The signer whose witness line signs the anchor's checkpoint, checked
+    with nothing but the file, or None: a witness attestation by the file's
+    store key over the checkpoint object's id whose signature verifies; the
+    object canonical and sealed under that id; a checkpoint, exactly as the
+    store builds one, by that signer, of the file's log id, size, head and
+    root."""
+    try:
+        line = json.loads(anchor.signature)
+        obj = json.loads(anchor.checkpoint)
+    except ValueError:
+        return None
+    if not isinstance(line, dict) or not isinstance(obj, dict):
+        return None
+    if set(line) != {"v", "object", "purpose", "signer", "key", "at", "sig"} or line.get("v") != "attestation/0":
+        return None
+    if line["purpose"] != "witness" or line["key"] != anchor.store_key or not cerlog.attestation_holds(line):
+        return None
+    if cerlog.canonical(obj) != anchor.checkpoint or cerlog.seal(obj).get("id") != obj.get("id") \
+            or obj.get("id") != line["object"]:
+        return None
+    inline = obj.get("content", {}).get("inline") if isinstance(obj.get("content"), dict) else None
+    if not isinstance(inline, dict) or tuple(sorted(inline)) != cerlog.CHECKPOINT_MEMBERS:
+        return None
+    prev = obj.get("prev")
+    rebuilt = cerlog.checkpoint_object(inline["log"], inline["size"], inline["head"], inline["root"],
+                                       obj.get("actor", {}).get("id"), obj.get("at"),
+                                       prev[0] if isinstance(prev, list) and len(prev) == 1 else None)
+    if not isinstance(prev, list) or len(prev) > 1 or cerlog.canonical(rebuilt) != anchor.checkpoint:
+        return None
+    if obj["actor"]["id"] != line["signer"]:
+        return None
+    if (inline["log"], inline["size"], inline["head"], inline["root"]) != \
+            (anchor.log_id, anchor.size, anchor.head, anchor.root):
+        return None
+    return line["signer"]
+
+
+def check_anchor_file(log, anchor):
+    """("equal", size), ("grown", size, proof) or ("mismatch", code): the
+    log id; the signature line under the log's key and signer; then against
+    the log's newest checkpoint, the root at equal size and a consistency
+    proof from the anchor's size after growth."""
+    if anchor.log_id != log.log_id:
+        return ("mismatch", "log-id")
+    if anchor.store_key != log.key or signed_by(anchor) != log.signer:
+        return ("mismatch", "signature")
+    if not log.checkpoints or log.checkpoints[-1][1] < anchor.size:
+        return ("mismatch", "size")
+    size = log.checkpoints[-1][1]
+    leaves = log.leaves(size)
+    old = bytes.fromhex(anchor.root[len("sha256:"):])
+    if size == anchor.size:
+        return ("equal", size) if cerlog.root(leaves) == old else ("mismatch", "root")
+    proof = cerlog.consistency_proof(leaves, anchor.size)
+    if cerlog.verify_consistency(anchor.size, size, old, cerlog.root(leaves), proof):
+        return ("grown", size, proof)
+    return ("mismatch", "root")

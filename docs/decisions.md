@@ -15,6 +15,21 @@ The owner's choices on the findings of the F4 milestone review that needed a dec
 - **K11, a refused close keeps its closing prompt.** The owner chose that "a refused event changes nothing" applies only to refusals of the event itself: when the vault or the fold refuses a close, the closing prompt is kept as the next turn's start, and the session's next event first closes the open turn again with it. [docs/contracts/capture.md](contracts/capture.md), sections 1.2 and 4.2, reading 16, vector W11.
 - **K18, recall skips a record written after the caller's period.** The owner chose that recall skips a record written in a later period than the caller's `now`, rather than failing the query with `batch`. The skip shows in no hit, `why`, `why_not` or use fact: no skip reason of the recall set fits, and a new one would change a shipped rule set. [docs/contracts/recall.md](contracts/recall.md), section 4.1, reading 18, vector Q14.
 
+### Readings of the checkpoint, anchor file and export
+
+Found at F5.3 ([E08-T04](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)) on 2026-12-14: readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), readings 32 to 40, and [contracts/verify.md](contracts/verify.md), reading 18. No open question of foundation section 12 falls to this step.
+
+- **The size an anchor is checked at** is the log's newest checkpoint's, since a checkpoint's own two lines follow the entries it covers and the head is never a checkpoint's size. At equal size the roots are compared; after growth a consistency proof runs to the newest checkpoint; a log with no checkpoint, or an older one, is behind the file and does not match.
+- **The anchor file** is canonical JSON whose eight members are strings: the checkpoint object and its witness line are carried as the texts CER stores, `size` is a decimal string, and there is no final line feed. The tombstone list is E08-T07's, as `pneuma-anchor/1`.
+- **The signature check** also fails a file that does not hold together (its checkpoint names another size, head, root or log) and one signed by another key or signer than the log's genesis, so a rebuilt store's own anchor never matches.
+- **The anchor file lies where its caller says**, and the vault keeps no copy, since a copy beside the log is rebuilt with it. Another anchor over a kept one is `exists`; an identical one succeeds and syncs the folder once.
+- **A checkpoint is a batch of its own**: the signer's key is checked first, so a wrong key writes nothing; then it opens past the last batch's time and is synced before it returns. The caller decides when to write one.
+- **An export written again** succeeds when the folder holds this export byte for byte, and writes `pneuma.json` when an export cut after CER's files left it out; anything else is CER's `S_EXISTS`, with nothing written.
+- **The anchor file's vectors** come from a Python model of CER's `MemLog` with a pure Python Ed25519, standard library only, and the Rust tests play each script on CER's own `MemLog` and compare the bytes.
+- **A new error code**, `no-checkpoint`, for an anchor file of a log that has no checkpoint.
+- **Names**: `check_anchor_file`, `write_anchor_file` and `spikes/vectors/vault/anchor-file.json`, where foundation 3.3 and the step write `check_anchor` and `anchor.json`, since the leak scan refuses the design's term in a declared name unless "file" follows it.
+- **`anchor-mismatch` before the full verifier**: F5.3 reports it from `verify_vault_anchored`, naming `log-id`, `signature`, `size` or `root`; F10.3 adds it to `Finding::ALL` and checks the anchor over an export, as its ticket says.
+
 ### Readings of the thin capture
 
 Found at F4.4 ([E07-T05](../development/epics/epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/capture.md](contracts/capture.md), "Readings".

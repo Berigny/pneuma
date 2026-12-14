@@ -13,7 +13,10 @@ use evidence_core::json::Value;
 use evidence_log::{Manifest, Source, StoreReport, VerifyOptions};
 use evidence_store::{read_export_dir, verify_log};
 use pneuma_profile::{Content, FactLog, Kind, Seq, PROFILE};
-use pneuma_vault::{BlobDetail, Ledger, RecordCodes, Vault, VaultError, EXPORT_FILE};
+use pneuma_vault::{
+    check_anchor_file, AnchorFile, AnchorVerdict, BlobDetail, Ledger, RecordCodes, Vault,
+    VaultError, EXPORT_FILE,
+};
 
 use crate::finding::{Finding, Found, Report, VerifyError};
 use crate::logrules::log_rules;
@@ -36,7 +39,7 @@ const CER_OPTIONS: VerifyOptions = VerifyOptions {
 /// tail are reported, never as findings. An error only when the log or a
 /// blob folder cannot be read at all.
 pub fn verify_vault<L: Ledger>(v: &Vault<L>, as_of: Seq) -> Result<Report, VerifyError> {
-    check_vault(v, as_of, None)
+    check_vault(v, as_of, None, None)
 }
 
 /// [`verify_vault`] with one check left out: the removal seam (contract
@@ -46,7 +49,30 @@ pub fn verify_vault_without<L: Ledger>(
     as_of: Seq,
     check: Finding,
 ) -> Result<Report, VerifyError> {
-    check_vault(v, as_of, Some(check))
+    check_vault(v, as_of, None, Some(check))
+}
+
+/// [`verify_vault`], and the anchor file the person keeps checked against
+/// the vault's log (contract section 1.4): a log id, a signature, a size
+/// or a root that does not match is `anchor-mismatch` at the anchor's
+/// size, naming which. A log grown past the anchor passes when the
+/// consistency proof holds.
+pub fn verify_vault_anchored<L: Ledger>(
+    v: &Vault<L>,
+    as_of: Seq,
+    anchor: &AnchorFile,
+) -> Result<Report, VerifyError> {
+    check_vault(v, as_of, Some(anchor), None)
+}
+
+/// [`verify_vault_anchored`] with one check left out.
+pub fn verify_vault_anchored_without<L: Ledger>(
+    v: &Vault<L>,
+    as_of: Seq,
+    anchor: &AnchorFile,
+    check: Finding,
+) -> Result<Report, VerifyError> {
+    check_vault(v, as_of, Some(anchor), Some(check))
 }
 
 /// Check an export in `dir` (contract section 8) with no keys: CER's
@@ -67,6 +93,7 @@ pub fn verify_export_without(dir: &Path, check: Finding) -> Result<Report, Verif
 fn check_vault<L: Ledger>(
     v: &Vault<L>,
     as_of: Seq,
+    anchor: Option<&AnchorFile>,
     without: Option<Finding>,
 ) -> Result<Report, VerifyError> {
     let log = v.log();
@@ -102,6 +129,16 @@ fn check_vault<L: Ledger>(
         }));
     }
     read.erased.extend(later);
+    if let Some(a) = anchor {
+        if let AnchorVerdict::Mismatch(m) = check_anchor_file(log, a) {
+            found.push(Found {
+                finding: Finding::AnchorMismatch,
+                seq: Some(Seq(a.size)),
+                record: None,
+                factor: m.code().to_string(),
+            });
+        }
+    }
     report(read, at, found, without, |_| Vec::new())
 }
 

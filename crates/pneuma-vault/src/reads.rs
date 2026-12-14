@@ -383,11 +383,15 @@ impl<L: Ledger> Vault<L> {
         )
     }
 
-    /// Export the log to `out`, which must not exist (contract section
-    /// 12): CER's export, then `pneuma.json` beside it with each record's
-    /// codes by name and the rule-set records the export holds. `bad-code`
-    /// for a code that is not a canonical decimal below 2^1024, an empty
-    /// name, or a record the log does not hold, before anything is written.
+    /// Export the log to `out` (contract sections 12 and 13.5): CER's
+    /// export, then `pneuma.json` beside it with each record's codes by name
+    /// and the rule-set records the export holds. `bad-code` for a code that
+    /// is not a canonical decimal below 2^1024, an empty name, or a record
+    /// the log does not hold, before anything is written. When `out` exists,
+    /// this is a retry: it succeeds only if `out` holds this export's files
+    /// with identical bytes, writing `pneuma.json` if an export cut short
+    /// left it out and nothing else; otherwise `store: S_EXISTS`, CER's
+    /// refusal of a path that exists, with nothing written.
     pub fn export(&self, out: &Path, codes: &RecordCodes) -> Result<ExportInfo, VaultError> {
         for (record, named) in codes {
             let held = self.facts.by_id(record).is_some();
@@ -399,7 +403,54 @@ impl<L: Ledger> Vault<L> {
                 return Err(VaultError::BadCode);
             }
         }
+        if fs::symlink_metadata(out).is_ok() {
+            return self.export_again(out, codes);
+        }
         let manifest = evidence_store::export(&self.log, out, DEFAULT_SEGMENT_SIZE)?;
+        let (info, file) = self.side_file(manifest, codes);
+        write_file(out, EXPORT_FILE, &file, self.seams.durable.as_ref())?;
+        Ok(info)
+    }
+
+    /// A retry of an export to a folder that exists: every name in it must
+    /// be one of this export's files, or the temporary name `pneuma.json` is
+    /// written through; each of CER's files must be there with the bytes a
+    /// fresh export gives; and `pneuma.json`, when it is there, too. A
+    /// missing `pneuma.json` is written. `store: S_EXISTS` otherwise.
+    fn export_again(&self, out: &Path, codes: &RecordCodes) -> Result<ExportInfo, VaultError> {
+        let exists = VaultError::Store("S_EXISTS");
+        let fresh = evidence_store::export_files(&self.log, DEFAULT_SEGMENT_SIZE)?;
+        let (info, file) = self.side_file(fresh.manifest, codes);
+        let temp = format!(".{EXPORT_FILE}.tmp");
+        let entries = fs::read_dir(out).map_err(|_| exists)?;
+        for entry in entries {
+            let name = entry?.file_name();
+            let known = fresh.files.iter().any(|(n, _)| name.to_str() == Some(n))
+                || name.to_str() == Some(EXPORT_FILE)
+                || name.to_str() == Some(temp.as_str());
+            if !known {
+                return Err(exists);
+            }
+        }
+        for (name, bytes) in &fresh.files {
+            if read_if_any(&out.join(name))?.as_ref() != Some(bytes) {
+                return Err(exists);
+            }
+        }
+        match read_if_any(&out.join(EXPORT_FILE))? {
+            Some(found) if found == file => Ok(info),
+            Some(_) => Err(exists),
+            None => {
+                write_file(out, EXPORT_FILE, &file, self.seams.durable.as_ref())?;
+                Ok(info)
+            }
+        }
+    }
+
+    /// `pneuma.json` for an export of this manifest, and what it counts:
+    /// canonical JSON of the profile, the size, the codes as given, and the
+    /// rule-set records up to the size.
+    fn side_file(&self, manifest: Manifest, codes: &RecordCodes) -> (ExportInfo, Vec<u8>) {
         let rules: Vec<Value> = self
             .facts
             .upto(Seq(manifest.size))
@@ -434,13 +485,7 @@ impl<L: Ledger> Vault<L> {
             ("codes".into(), Value::Array(entries)),
             ("rules".into(), Value::Array(rules)),
         ]);
-        write_file(
-            out,
-            EXPORT_FILE,
-            canon::canonicalize(&file).as_bytes(),
-            self.seams.durable.as_ref(),
-        )?;
-        Ok(info)
+        (info, canon::canonicalize(&file).into_bytes())
     }
 }
 

@@ -53,14 +53,29 @@
 //! - [`Vault::export`] writes CER's export with each record's codes and the
 //!   rule-set records beside it (section 12).
 //!
-//! Erasure, recovery, checkpoints and the anchor file are later steps
-//! (F5); they append sections to the contract and modules to this crate.
+//! Part 3 (step F5.3) adds checkpoints, the anchor file and export retries:
+//!
+//! - [`Vault::checkpoint`] writes a CER checkpoint through a `&dyn Signer`
+//!   as a batch of its own, past the last batch's time and synced after
+//!   its commit (section 13.1).
+//! - [`AnchorFile`] is `pneuma-anchor/0`, the newest checkpoint with its
+//!   signature line; [`write_anchor_file`] writes it, stopped by
+//!   [`FaultPoint::anchor_file`] after each [`AnchorStep`], and a retry
+//!   succeeds only on identical bytes; [`check_anchor_file`] checks it against a
+//!   log after growth and at equal size ([`AnchorVerdict`], sections 13.2
+//!   to 13.4).
+//! - [`Vault::export`] run again over an export already written succeeds
+//!   only when its bytes are identical (section 13.5).
+//!
+//! Erasure and recovery are later steps (F5); they append sections to the
+//! contract and modules to this crate.
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
 #![deny(clippy::float_arithmetic)]
 
 pub mod aead;
+mod anchor_file;
 mod blob;
 mod custody;
 mod durable;
@@ -78,6 +93,10 @@ mod store;
 mod sweep;
 mod vault;
 
+pub use anchor_file::{
+    check_anchor_file, write_anchor_file, AnchorFile, AnchorMismatch, AnchorStep, AnchorVerdict,
+    ANCHOR_FORMAT, ANCHOR_MEMBERS,
+};
 pub use blob::{
     content_hash, open_blob, seal_blob, witness_hash, BlobId, BlobPlain, IdemKey, SealedBlob,
     BLOB_FORMAT, BLOB_HEADER, BLOB_ID_LEN, IDEM_LEN, PLAIN_MIN, SALT_LEN, WITNESS_LEN,
