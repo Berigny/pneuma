@@ -324,6 +324,16 @@ fn x23_decides_as_written() {
 }
 
 #[test]
+fn status_built_ins_decide_as_written() {
+    // The hand list drops each condition of the two status built-ins
+    // (contract 4.4, reading 68), and the engine's reading of the stages
+    // they read.
+    for case in ["X30", "X30-undecided", "X31", "X32", "X32-status"] {
+        decides_as_written(case);
+    }
+}
+
+#[test]
 fn x24_decides_as_written() {
     // The hand list widens the conflict gc's key from [0] to [0, 1].
     decides_as_written("X24");
@@ -435,14 +445,15 @@ fn each_stage_of_the_trace_is_a_stage_of_the_set() {
         for s in 1..=c.stages() {
             assert!(!c.stage_predicates(s).is_empty(), "{}: {s}", name(case));
         }
-        let read = |a: &Atom| match a.undecided_conflict() {
-            Some(id) => c
+        let read = |a: &Atom| match (a.undecided_conflict(), a.status()) {
+            (Some(id), _) => c
                 .conflicts()
                 .iter()
                 .find(|k| k.id == id)
                 .map(|k| k.predicates().into_iter().map(&at).max().unwrap()),
-            None if a.is_comparison() => None,
-            None => Some(at(a.predicate())),
+            (None, Some((_, claim))) => Some(at(claim)),
+            (None, None) if a.is_comparison() => None,
+            (None, None) => Some(at(a.predicate())),
         };
         for (id, rule) in c.rules() {
             let head = at(rule.head.predicate());

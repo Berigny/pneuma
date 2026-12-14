@@ -1,4 +1,5 @@
-"""The rule engine pneuma-reason/0, in Python (docs/contracts/reason.md).
+"""The rule engine, pneuma-reason/0 and pneuma-reason/1, in Python
+(docs/contracts/reason.md).
 
 Standard library only: a rule set is TOML 1.0 text, read with tomllib. This
 is the reference that spikes/vectors/reason/ comes from; the crate
@@ -18,6 +19,12 @@ contract decides. Section numbers below are the contract's.
 Atoms are tuples of strings: a predicate name, then its arguments. An
 argument that starts with "?" is a variable. Every check is explicit, never
 `assert`, so `python3 -O` keeps them.
+
+A set runs under the engine it names. pneuma-reason/1 is pneuma-reason/0
+with request predicates and the two status built-ins, `unknown:<predicate>`
+and `unresolved:<predicate>`, which read a registered claim's status from a
+completed earlier stage and give no support to it or its opposite (contract
+1.4, 2.2 and 4.4). Every shipped set names pneuma-reason/0.
 """
 
 import math
@@ -28,7 +35,9 @@ from dataclasses import dataclass, replace
 
 from . import canon
 
-ENGINE = "pneuma-reason/0"
+ENGINE = "pneuma-reason/0"  # the engine every shipped set names
+ENGINE_STATUS = "pneuma-reason/1"  # adds request predicates and the status built-ins
+ENGINES = (ENGINE, ENGINE_STATUS)
 
 # The enums of the contract, each in the order of its ALL.
 LOAD_ERRORS = (
@@ -40,6 +49,7 @@ LINTS = (
     "unknown-predicate", "derived-and-given", "loop", "duplicate-id", "unknown-rule",
     "outranking-cycle", "overturn-on-fixed", "head-var-unbound", "inferred-only-counted",
     "overturn-reads-model-writable", "conflict-across-stages", "unranked-conflict",
+    "status-outside-request", "status-not-earlier", "overturn-reads-status",
 )
 FACT_ERRORS = ("unknown-predicate", "not-given", "bad-atom", "bad-value")
 RUN_ERRORS = ("limit", "fixed-conflict")
@@ -48,10 +58,14 @@ FATES = ("held", "overturned", "blocked", "outranked", "undecided")
 WHY_NOT = ("no-such-rule", "head-mismatch", "held", "refused", "missing", "no-joint-match")
 
 KINDS = ("record", "seq", "period", "count", "address", "mode", "source")
-ORIGINS = ("checked", "inferred", "derived")
+ORIGINS = ("checked", "inferred", "derived", "request")
+GIVEN = ("checked", "inferred")
 RULE_KINDS = ("fixed", "default")
 COMPARISONS = ("at-least", "below")
 UNDECIDED = "undecided:"
+UNKNOWN = "unknown:"
+UNRESOLVED = "unresolved:"
+STATUSES = (UNKNOWN, UNRESOLVED)
 MODES = ("Text", "Images", "Sound", "Motion", "Measurements", "Actions")
 SOURCES = ("default", "model", "person")
 PART_KINDS = ("conflict", "outranks", "overturn", "rule")
@@ -115,7 +129,7 @@ class Predicate:
 
     @property
     def given(self):
-        return self.origin != "derived"
+        return self.origin in GIVEN
 
 
 @dataclass(frozen=True)
@@ -183,6 +197,25 @@ class RuleSet:
 
 def is_var(arg):
     return arg.startswith("?")
+
+
+def status_of(name):
+    """The predicate a status built-in names, or None for any other atom."""
+    for prefix in STATUSES:
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return None
+
+
+def is_test(atom):
+    """A comparison or a status built-in: an atom that binds nothing and is
+    tested once each of its variables is bound (contract 4.5)."""
+    return atom[0] in COMPARISONS or status_of(atom[0]) is not None
+
+
+def _ready(atom, binding):
+    """Whether a binding holds every variable of a test."""
+    return all(not is_var(a) or a in binding for a in atom[1:])
 
 
 def _int(value):
@@ -292,9 +325,10 @@ def _tables(data, key, codes):
     return out
 
 
-def _atom(value, codes, head):
+def _atom(value, codes, head, engine=ENGINE):
     """Phase 1 of one atom: its shape and the syntax of its parts. Returns the
-    atom as a tuple, or None after a problem."""
+    atom as a tuple, or None after a problem. A status built-in is an atom
+    only in a body under pneuma-reason/1."""
     if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
         codes.add("wrong-type")
         return None
@@ -309,6 +343,8 @@ def _atom(value, codes, head):
         return None
     if not head and first.startswith(UNDECIDED):
         ok = _name(first[len(UNDECIDED):])
+    elif not head and engine == ENGINE_STATUS and status_of(first) is not None:
+        ok = _name(status_of(first))
     else:
         ok = _name(first, reserved=True)
     if not ok:
@@ -326,11 +362,11 @@ def _atom(value, codes, head):
     return tuple(value) if good else None
 
 
-def _body(value, codes):
+def _body(value, codes, engine):
     if not isinstance(value, list):
         codes.add("wrong-type")
         return ()
-    atoms = [_atom(item, codes, head=False) for item in value]
+    atoms = [_atom(item, codes, head=False, engine=engine) for item in value]
     atoms = [a for a in atoms if a is not None]
     if len(set(atoms)) != len(atoms):
         codes.add("duplicate")
@@ -388,8 +424,11 @@ def load(data):
     if set_id is not None and not (SET_ID.fullmatch(set_id)):
         codes.add("bad-id")
     engine = _string(data, "engine", codes)
-    if engine is not None and engine != ENGINE:
+    if engine is not None and engine not in ENGINES:
         codes.add("wrong-engine")
+    # What the text may hold: a set naming no engine it may name is read as
+    # pneuma-reason/0's.
+    reads = engine if engine in ENGINES else ENGINE
 
     enums = []
     raw = data.get("enums", {})
@@ -459,13 +498,13 @@ def load(data):
             if not _kind_syntax(kind):
                 codes.add("bad-kind")
         origin = _string(entry, "origin", codes)
-        if origin is not None and origin not in ORIGINS:
+        if origin is not None and (origin not in ORIGINS or (origin == "request" and reads != ENGINE_STATUS)):
             codes.add("bad-value")
         writable = _flag(entry, "model_writable", codes)
         counted = _flag(entry, "counted", codes)
-        if writable and origin == "derived":
+        if writable and origin in ("derived", "request"):
             codes.add("bad-value")
-        if counted and origin in ("checked", "inferred"):
+        if counted and origin in ("checked", "inferred", "request"):
             codes.add("bad-value")
         predicates.append(Predicate(name, tuple(args), origin, writable, counted))
     names = [p.name for p in predicates if _name(p.name)]
@@ -482,7 +521,7 @@ def load(data):
         if kind is not None and kind not in RULE_KINDS:
             codes.add("bad-value")
         head = _atom(entry["head"], codes, head=True) if "head" in entry else None
-        body = _body(entry.get("body", []), codes)
+        body = _body(entry.get("body", []), codes, reads)
         rules.append(Rule(rule_id, kind, head, body))
 
     overturns = []
@@ -494,7 +533,7 @@ def load(data):
         targets = _names(entry.get("targets", []), codes)
         if "targets" in entry and not targets and isinstance(entry["targets"], list):
             codes.add("bad-value")
-        body = _body(entry.get("body", []), codes)
+        body = _body(entry.get("body", []), codes, reads)
         overturns.append(Overturn(over_id, targets, body))
 
     conflicts = []
@@ -565,7 +604,8 @@ def load(data):
 def _signature(name, preds, conflicts):
     """(arity, kinds) for an atom's first element, kinds None when unknown;
     None when nothing is known (an undeclared predicate, or a conflict id
-    that names no single conflict)."""
+    that names no single conflict). A status built-in has its claim's
+    signature."""
     if name.startswith(UNDECIDED):
         found = [c for c in conflicts if c.id == name[len(UNDECIDED):]]
         if len(found) != 1:
@@ -580,12 +620,14 @@ def _signature(name, preds, conflicts):
             if p and all(k < len(p.args) for k in key):
                 return len(key), tuple(p.args[k] for k in key)
         return len(c.key_a), None
-    p = preds.get(name)
+    p = preds.get(status_of(name) or name)
     return (len(p.args), p.args) if p else None
 
 
 def _clause(head, body, rs, preds, enums, codes):
-    """Phase 2 of one rule (head and body) or overturn condition (body)."""
+    """Phase 2 of one rule (head and body) or overturn condition (body). A
+    status built-in is a test, as a comparison is: a predicate or undecided
+    atom of the body binds its variables (reading 68)."""
     kinds = defaultdict(set)
     bound = set()
     params = dict(rs.params)
@@ -594,7 +636,7 @@ def _clause(head, body, rs, preds, enums, codes):
         if atom[0] in COMPARISONS:
             continue
         in_body = head is None or index > 0
-        if in_body:
+        if in_body and status_of(atom[0]) is None:
             bound.update(a for a in atom[1:] if is_var(a))
         sig = _signature(atom[0], preds, rs.conflicts)
         if sig is None:
@@ -613,6 +655,8 @@ def _clause(head, body, rs, preds, enums, codes):
     if any(len(found) > 1 for found in kinds.values()):
         codes.add("kind-mismatch")
     for atom in body:
+        if status_of(atom[0]) is not None and not _ready(atom, bound):
+            codes.add("unbound-comparison")
         if atom[0] not in COMPARISONS:
             continue
         var, param = atom[1], atom[2]
@@ -715,30 +759,37 @@ def digest(rs):
 
 def _sources(atom, conflicts):
     """The predicates an atom reads: none for a comparison, every predicate
-    of the named conflict for a built-in undecided atom."""
+    of the named conflict for a built-in undecided atom, and its claim's
+    predicate for a status built-in."""
     if atom[0] in COMPARISONS:
         return ()
     if atom[0].startswith(UNDECIDED):
         cid = atom[0][len(UNDECIDED):]
         return tuple(p for c in conflicts if c.id == cid for p in c.predicates())
-    return (atom[0],)
+    return (status_of(atom[0]) or atom[0],)
 
 
-def _graph(rs):
+def _graph(rs, status=True):
     """The dependency graph: {target predicate: set of source predicates},
-    from rule bodies and from overturn conditions on each target's rules."""
+    from rule bodies and from overturn conditions on each target's rules.
+    With status false it leaves out the edges of status built-ins, which
+    status-not-earlier judges in place of loop and conflict-across-stages."""
     by_id = defaultdict(list)
     for r in rs.rules:
         by_id[r.id].append(r)
     graph = defaultdict(set)
+
+    def read(target, body):
+        for atom in body:
+            if status or status_of(atom[0]) is None:
+                graph[target].update(_sources(atom, rs.conflicts))
+
     for r in rs.rules:
-        for atom in r.body:
-            graph[r.head[0]].update(_sources(atom, rs.conflicts))
+        read(r.head[0], r.body)
     for o in rs.overturns:
         for target in o.targets:
             for r in by_id.get(target, ()):
-                for atom in o.body:
-                    graph[r.head[0]].update(_sources(atom, rs.conflicts))
+                read(r.head[0], o.body)
     return graph
 
 
@@ -757,6 +808,18 @@ def _on_cycles(edges):
                 seen.add(node)
                 stack.extend(edges.get(node, ()))
     return out
+
+
+def _reach(edges, start):
+    """The nodes reachable from start along no edge or more, start
+    included."""
+    seen, stack = {start}, [start]
+    while stack:
+        for node in edges.get(stack.pop(), ()):
+            if node not in seen:
+                seen.add(node)
+                stack.append(node)
+    return seen
 
 
 def completion(pairs):
@@ -821,9 +884,15 @@ def check(rs, without=None):
     for r in rs.rules:
         concluded[r.head[0]].append(r)
 
+    named = {p for c in rs.conflicts for p in c.predicates()}
+
     def readable(name):
         if name.startswith(UNDECIDED):
             return name[len(UNDECIDED):] in conflict_ids
+        claim = status_of(name)
+        if claim is not None:
+            # A registered claim: concluded by rules and named by a conflict.
+            return claim in preds and not preds[claim].given and claim in concluded and claim in named
         p = preds.get(name)
         return p is not None and (p.given or name in concluded)
 
@@ -845,7 +914,7 @@ def check(rs, without=None):
             add("derived-and-given", f"predicate:{p.name}")
 
     # loop
-    graph = _graph(rs)
+    graph = _graph(rs, status=False)
     edges = defaultdict(set)
     for target, sources in graph.items():
         for source in sources:
@@ -903,7 +972,7 @@ def check(rs, without=None):
     checked = {p.name for p in rs.predicates if p.origin == "checked"}
 
     def rests(atom):
-        if atom[0] in COMPARISONS:
+        if is_test(atom):
             return False
         if atom[0].startswith(UNDECIDED):
             cs = [c for c in rs.conflicts if c.id == atom[0][len(UNDECIDED):]]
@@ -998,6 +1067,43 @@ def check(rs, without=None):
                 if beats(team(r1), team(r2)) or beats(team(r2), team(r1)):
                     continue
                 add("unranked-conflict", f"conflict:{c.id}")
+
+    # status-outside-request: a claim's status, read directly, through a
+    # request or through the undecided built-in of a conflict over requests,
+    # concludes only requests; and a conflict joins requests only to
+    # requests, so a request can neither block nor outrank a claim.
+    requests = {p.name for p in rs.predicates if p.origin == "request"}
+
+    def reads_status(atom):
+        return status_of(atom[0]) is not None or any(p in requests for p in _sources(atom, rs.conflicts))
+
+    for r in rs.rules:
+        if r.head[0] not in requests and any(reads_status(a) for a in r.body):
+            add("status-outside-request", f"rule:{r.id}")
+    for c in rs.conflicts:
+        ps = c.predicates()
+        if any(p in requests for p in ps) and any(p not in requests for p in ps):
+            add("status-outside-request", f"conflict:{c.id}")
+
+    # status-not-earlier: a status built-in reads a stage before its rule's,
+    # so the claim's class must not be the head's, nor one the head's class
+    # reaches through every edge, a status built-in's included.
+    quotient_all = defaultdict(set)
+    for target, sources in _graph(rs).items():
+        for source in sources:
+            quotient_all[find(source)].add(find(target))
+    for r in rs.rules:
+        after = _reach(quotient_all, find(r.head[0]))
+        for atom in r.body:
+            claim = status_of(atom[0])
+            if claim is not None and find(claim) in after:
+                add("status-not-earlier", f"rule:{r.id}")
+
+    # overturn-reads-status: an overturn condition reads no claim's status,
+    # directly or through a request.
+    for o in rs.overturns:
+        if any(reads_status(a) for a in o.body):
+            add("overturn-reads-status", f"overturn:{o.id}")
 
     return [{"lint": lint, "part": part} for lint, part in sorted(found, key=lambda f: (LINTS.index(f[0]), f[1]))]
 
@@ -1132,6 +1238,45 @@ def _holds(cs, atom, binding):
     return value >= limit if atom[0] == "at-least" else value < limit
 
 
+class Seen:
+    """What completed stages tell a status built-in, read from their trace
+    entries: every candidate's head, every held head and every undecided
+    key, as (conflict, key)."""
+
+    def __init__(self, entries=()):
+        self.heads, self.held, self.records = set(), set(), set()
+        for st in entries:
+            self.add(st)
+
+    def add(self, st):
+        self.heads.update(tuple(c["head"]) for c in st["candidates"])
+        self.held.update(tuple(a) for a in st["held"])
+        self.records.update((r["conflict"], tuple(r["key"])) for r in st["undecided"])
+
+
+def status_holds(cs, atom, seen):
+    """Whether a ground status built-in holds of what completed stages left
+    (contract 4.4), in the first-matching order of the subject walk's
+    statuses. Its claim is unresolved when it is not held, no held atom
+    conflicts with it and a conflict naming its predicate left its key
+    undecided; unknown when no candidate has it as its head, no held atom
+    conflicts with it and no such key is undecided."""
+    claim = (status_of(atom[0]),) + tuple(atom[1:])
+    keyed = [(c, c.key_of(claim)) for c in cs.conflicts if c.key_of(claim) is not None]
+    opposite = any(c.joins(claim, h) for c, _ in keyed for h in seen.held)
+    undecided = any((c.id, key) in seen.records for c, key in keyed)
+    if atom[0].startswith(UNKNOWN):
+        return claim not in seen.heads and not opposite and not undecided
+    return claim not in seen.held and not opposite and undecided
+
+
+def _test(cs, atom, binding, seen):
+    """Whether a test holds under a binding that holds its variables."""
+    if atom[0] in COMPARISONS:
+        return _holds(cs, atom, binding)
+    return status_holds(cs, instantiate(atom, binding), seen)
+
+
 def _match(atom, binding, readable):
     """Each extension of the binding under which the atom is readable."""
     args = atom[1:]
@@ -1167,21 +1312,22 @@ def _variables(body):
     return {a for atom in body for a in atom[1:] if is_var(a)}
 
 
-def join(cs, body, binding, readable, formed):
+def join(cs, body, binding, readable, formed, seen=None):
     """Every binding, extending the given one, under which each predicate and
-    built-in atom of the body is readable and each comparison holds, sorted
+    undecided atom of the body is readable and each test holds, sorted
     (contract 4.2). The atoms are joined depth first in the body's sorted
-    order, comparisons as soon as their variable is bound, and formed.add()
-    is told of each binding the join forms: one for each binding of the
-    first i atoms, 1 <= i <= k, under which they match and every comparison
-    whose variable is bound holds, or the one it starts from when the body
-    has no atom to match (contract 4.5)."""
-    atoms = [a for a in body if a[0] not in COMPARISONS]
-    tests = [a for a in body if a[0] in COMPARISONS]
+    order, each test, a comparison or a status built-in, as soon as its
+    variables are bound, and formed.add() is told of each binding the join
+    forms: one for each binding of the first i atoms, 1 <= i <= k, under
+    which they match and every test whose variables are bound holds, or the
+    one it starts from when the body has no atom to match (contract 4.5).
+    seen is what completed stages left, which status built-ins read."""
+    atoms = [a for a in body if not is_test(a)]
+    tests = [a for a in body if is_test(a)]
     out = {}
 
     def ok(b):
-        return all(_holds(cs, t, b) for t in tests if t[1] in b)
+        return all(_test(cs, t, b, seen) for t in tests if _ready(t, b))
 
     def walk(i, b):
         if i == len(atoms):
@@ -1241,6 +1387,7 @@ def run(cs, facts):
     for atom in given:
         readable[atom[0]].add(atom)
     trace = []
+    seen = Seen()
     all_held = set()
     formed_so_far = 0
     for s in range(1, cs.stages + 1):
@@ -1251,7 +1398,7 @@ def run(cs, facts):
         rules = [cs.rules[i] for i in sorted(cs.rules) if cs.stage[cs.rules[i].head[0]] == s]
         cands = []
         for r in rules:
-            for b in join(cs, r.body, {}, readable, formed):
+            for b in join(cs, r.body, {}, readable, formed, seen):
                 cands.append({"rule": r, "binding": b, "head": instantiate(r.head, b),
                               "body": sorted(instantiate(a, b) for a in r.body)})
         defaults = [c for c in cands if c["rule"].kind == "default"]
@@ -1261,7 +1408,7 @@ def run(cs, facts):
             for o in cs.overturns_for.get(c["rule"].id, ()):
                 shared = tuple(sorted((v, x) for v, x in c["binding"].items() if v in _variables(o.body)))
                 if (o.id, shared) not in tested:
-                    tested[(o.id, shared)] = bool(join(cs, o.body, dict(shared), readable, formed))
+                    tested[(o.id, shared)] = bool(join(cs, o.body, dict(shared), readable, formed, seen))
                 if tested[(o.id, shared)]:
                     matched.add(o.id)
             c["overturned_by"] = sorted(matched)
@@ -1346,6 +1493,7 @@ def run(cs, facts):
             "held": [list(a) for a in sorted(stage_held)],
             "undecided": records,
         })
+        seen.add(trace[-1])
         for atom in stage_held:
             readable[atom[0]].add(atom)
         for rec in records:
@@ -1423,10 +1571,11 @@ def why_not(run_, rule_id, head):
         keep = ("body", "fate", "overturned_by", "blocked_by", "outranked_by", "against")
         return {"reason": "refused", "candidates": [{k: c[k] for k in keep if k in c} for c in mine]}
     readable = _readable(run_, stage)
+    seen = Seen(run_.trace[:stage - 1])
     missing = set()
     for atom in rule.body:
-        if atom[0] in COMPARISONS:
-            if atom[1] in theta and not _holds(cs, atom, theta):
+        if is_test(atom):
+            if _ready(atom, theta) and not _test(cs, atom, theta, seen):
                 missing.add(instantiate(atom, theta))
         elif next(_match(atom, theta, readable), None) is None:
             missing.add(instantiate(atom, theta))

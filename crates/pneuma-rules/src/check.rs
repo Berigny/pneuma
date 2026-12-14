@@ -1,4 +1,4 @@
-//! The checker and its twelve lints (`docs/contracts/reason.md`, section
+//! The checker and its fifteen lints (`docs/contracts/reason.md`, section
 //! 2). Each function below names the step of the Python reference
 //! (`tools/ref/reason.py`, `check`) it matches.
 
@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::parts::PartId;
-use crate::set::{Atom, Conflict, ConflictForm, RuleKind, RuleSet};
+use crate::set::{Atom, Conflict, ConflictForm, Origin, RuleKind, RuleSet};
 use crate::syntax::is_var;
 
 /// A lint of the checker (section 2.2).
@@ -39,12 +39,21 @@ pub enum Lint {
     /// Conflicting default rules with no outranking, unless the conflict
     /// says `may_be_undecided`.
     UnrankedConflict,
+    /// A claim's status read by a rule whose head is not a request, or a
+    /// conflict joining a request to a predicate that is not one (reading
+    /// 69).
+    StatusOutsideRequest,
+    /// A status built-in reading a stage not earlier than its rule's
+    /// (reading 70).
+    StatusNotEarlier,
+    /// An overturn condition reading a claim's status (reading 69).
+    OverturnReadsStatus,
 }
 
 impl Lint {
     /// Every lint, in the contract's order: [`check`] sorts by it, and
     /// [`check_without`] leaves one out.
-    pub const ALL: [Lint; 12] = [
+    pub const ALL: [Lint; 15] = [
         Lint::UnknownPredicate,
         Lint::DerivedAndGiven,
         Lint::Loop,
@@ -57,6 +66,9 @@ impl Lint {
         Lint::OverturnReadsModelWritable,
         Lint::ConflictAcrossStages,
         Lint::UnrankedConflict,
+        Lint::StatusOutsideRequest,
+        Lint::StatusNotEarlier,
+        Lint::OverturnReadsStatus,
     ];
 
     /// The lint's kebab-case spelling.
@@ -74,6 +86,9 @@ impl Lint {
             Lint::OverturnReadsModelWritable => "overturn-reads-model-writable",
             Lint::ConflictAcrossStages => "conflict-across-stages",
             Lint::UnrankedConflict => "unranked-conflict",
+            Lint::StatusOutsideRequest => "status-outside-request",
+            Lint::StatusNotEarlier => "status-not-earlier",
+            Lint::OverturnReadsStatus => "overturn-reads-status",
         }
     }
 }
@@ -149,10 +164,14 @@ pub fn check_without(rs: &RuleSet, lint: Lint) -> Vec<Finding> {
 pub(crate) type Graph = BTreeMap<String, BTreeSet<String>>;
 
 /// The predicates an atom reads: none for a comparison, every predicate of
-/// every conflict with the named id for a built-in (`_sources`).
+/// every conflict with the named id for a built-in, and its claim's
+/// predicate for a status built-in (`_sources`).
 fn sources<'a>(atom: &'a Atom, conflicts: &'a [Conflict]) -> Vec<&'a str> {
     if atom.is_comparison() {
         return Vec::new();
+    }
+    if let Some((_, claim)) = atom.status() {
+        return vec![claim];
     }
     match atom.undecided_conflict() {
         Some(id) => conflicts
@@ -165,33 +184,55 @@ fn sources<'a>(atom: &'a Atom, conflicts: &'a [Conflict]) -> Vec<&'a str> {
 }
 
 /// The dependency graph as edges from each source predicate to the
-/// predicates whose rules, or the overturn conditions on them, read it
-/// (`_graph`).
+/// predicates whose rules, or the overturn conditions on them, read it,
+/// status built-ins' edges included (`_graph`): the graph the stages are
+/// computed over.
 pub(crate) fn dependency_graph(rs: &RuleSet) -> Graph {
+    graph(rs, true)
+}
+
+/// The dependency graph, with or without the edges of status built-ins,
+/// which `status-not-earlier` judges in place of `loop` and
+/// `conflict-across-stages` (reading 70).
+fn graph(rs: &RuleSet, status: bool) -> Graph {
     let mut edges = Graph::new();
-    let mut add = |source: &str, target: &str| {
-        edges
-            .entry(source.to_string())
-            .or_default()
-            .insert(target.to_string());
-    };
-    for r in &rs.rules {
-        for atom in &r.body {
+    let mut read = |body: &BTreeSet<Atom>, target: &str| {
+        for atom in body {
+            if !status && atom.status().is_some() {
+                continue;
+            }
             for source in sources(atom, &rs.conflicts) {
-                add(source, r.head.predicate());
+                edges
+                    .entry(source.to_string())
+                    .or_default()
+                    .insert(target.to_string());
             }
         }
+    };
+    for r in &rs.rules {
+        read(&r.body, r.head.predicate());
     }
     for o in &rs.overturns {
         for r in rs.rules.iter().filter(|r| o.targets.contains(&r.id)) {
-            for atom in &o.body {
-                for source in sources(atom, &rs.conflicts) {
-                    add(source, r.head.predicate());
-                }
-            }
+            read(&o.body, r.head.predicate());
         }
     }
     edges
+}
+
+/// The nodes reachable from a start along no edge or more, the start
+/// included (`_reach`).
+fn reach(edges: &Graph, start: String) -> BTreeSet<String> {
+    let mut stack = vec![start.clone()];
+    let mut seen = BTreeSet::from([start]);
+    while let Some(node) = stack.pop() {
+        for next in edges.get(&node).into_iter().flatten() {
+            if seen.insert(next.clone()) {
+                stack.push(next.clone());
+            }
+        }
+    }
+    seen
 }
 
 /// The nodes that reach themselves along one edge or more (`_on_cycles`).
@@ -341,9 +382,17 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
         concluded.entry(r.head.predicate()).or_default().push(r);
     }
     let given = |name: &str| preds.get(name).is_some_and(|p| p.origin.is_given());
-    let readable = |atom: &Atom| match atom.undecided_conflict() {
-        Some(id) => conflict_ids.contains(id),
-        None => {
+    let named: BTreeSet<&str> = rs.conflicts.iter().flat_map(Conflict::predicates).collect();
+    let readable = |atom: &Atom| match (atom.undecided_conflict(), atom.status()) {
+        (Some(id), _) => conflict_ids.contains(id),
+        // A registered claim: concluded by rules and named by a conflict.
+        (_, Some((_, claim))) => {
+            preds.contains_key(claim)
+                && !given(claim)
+                && concluded.contains_key(claim)
+                && named.contains(claim)
+        }
+        (None, None) => {
             preds.contains_key(atom.predicate())
                 && (given(atom.predicate()) || concluded.contains_key(atom.predicate()))
         }
@@ -379,7 +428,7 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
     }
 
     // loop
-    let edges = dependency_graph(rs);
+    let edges = graph(rs, false);
     for name in on_cycles(&edges) {
         add(Lint::Loop, Subject::Predicate(name));
     }
@@ -480,7 +529,7 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
         .map(|p| p.name.as_str())
         .collect();
     let rests = |atom: &Atom, checked: &BTreeSet<&str>| {
-        if atom.is_comparison() {
+        if atom.is_test() {
             return false;
         }
         match atom.undecided_conflict() {
@@ -645,6 +694,58 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
                 }
                 add(Lint::UnrankedConflict, conflict(&c.id));
             }
+        }
+    }
+
+    // status-outside-request: a claim's status, read directly, through a
+    // request or through the undecided built-in of a conflict over
+    // requests, concludes only requests; and a conflict joins requests only
+    // to requests, so a request can neither block nor outrank a claim.
+    let request = |name: &str| preds.get(name).is_some_and(|p| p.origin == Origin::Request);
+    let reads_status = |atom: &Atom| {
+        atom.status().is_some() || sources(atom, &rs.conflicts).into_iter().any(&request)
+    };
+    for r in &rs.rules {
+        if !request(r.head.predicate()) && r.body.iter().any(&reads_status) {
+            add(Lint::StatusOutsideRequest, rule(&r.id));
+        }
+    }
+    for c in &rs.conflicts {
+        let ps = c.predicates();
+        if ps.iter().any(|p| request(p)) && ps.iter().any(|p| !request(p)) {
+            add(Lint::StatusOutsideRequest, conflict(&c.id));
+        }
+    }
+
+    // status-not-earlier: a status built-in reads a stage before its rule's,
+    // so the claim's class must not be the head's, nor one the head's class
+    // reaches through every edge, a status built-in's included.
+    let mut quotient_all = Graph::new();
+    for (source, targets) in &dependency_graph(rs) {
+        for target in targets {
+            quotient_all
+                .entry(classes.find(source))
+                .or_default()
+                .insert(classes.find(target));
+        }
+    }
+    for r in &rs.rules {
+        let after = reach(&quotient_all, classes.find(r.head.predicate()));
+        let late = r
+            .body
+            .iter()
+            .filter_map(Atom::status)
+            .any(|(_, claim)| after.contains(&classes.find(claim)));
+        if late {
+            add(Lint::StatusNotEarlier, rule(&r.id));
+        }
+    }
+
+    // overturn-reads-status: an overturn condition reads no claim's status,
+    // directly or through a request.
+    for o in &rs.overturns {
+        if o.body.iter().any(&reads_status) {
+            add(Lint::OverturnReadsStatus, overturn(&o.id));
         }
     }
 

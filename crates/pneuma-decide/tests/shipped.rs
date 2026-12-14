@@ -108,7 +108,7 @@ fn d32_each_vector_hash_is_cers_digest() {
             seen += 1;
         }
     }
-    assert_eq!(seen, 82 + 76 + 2000);
+    assert_eq!(seen, 82 + 81 + 2000);
     let mut changed = 0;
     for (file, prefix) in [("evidence", "V12-"), ("recall", "L11-"), ("sets", "U2-")] {
         for case in cases(file) {

@@ -12,7 +12,8 @@ use serde::{Serialize, Serializer};
 
 use crate::compile::Compiled;
 use crate::run::{
-    add_readable, holds, instantiate, matches, Binding, Candidate, Fate, Readable, Trace,
+    add_readable, instantiate, matches, ready, test, Binding, Candidate, Fate, Readable, Seen,
+    Stage, Trace,
 };
 use crate::set::Atom;
 use crate::syntax::is_var;
@@ -248,17 +249,22 @@ pub(crate) fn why_not(
             candidates: mine.into_iter().cloned().collect(),
         };
     }
+    // What the rule's stage reads: the facts, and the stages before it,
+    // whose held heads and undecided keys its atoms match and whose trace
+    // entries its status built-ins read.
+    let earlier: Vec<&Stage> = trace.stages.iter().filter(|st| st.stage < stage).collect();
     let mut readable = Readable::new();
     add_readable(&mut readable, facts);
-    for st in trace.stages.iter().filter(|st| st.stage < stage) {
+    for st in &earlier {
         add_readable(&mut readable, &st.held);
         let builtins: Vec<Atom> = st.undecided.iter().map(|rec| rec.atom()).collect();
         add_readable(&mut readable, &builtins);
     }
+    let seen = Seen::new(earlier);
     let mut missing = BTreeSet::new();
     for atom in &rule.body {
-        let absent = if atom.is_comparison() {
-            atom.args().first().is_some_and(|v| theta.contains_key(v)) && !holds(c, atom, &theta)
+        let absent = if atom.is_test() {
+            ready(atom, &theta) && !test(c, atom, &theta, &seen)
         } else {
             matches(atom, &theta, &readable).is_empty()
         };

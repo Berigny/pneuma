@@ -13,8 +13,8 @@ use std::fmt;
 use toml::{Table, Value};
 
 use crate::set::{
-    Atom, Conflict, ConflictForm, Kind, Limits, Origin, Outranks, Overturn, Predicate, Rule,
-    RuleKind, RuleSet, ENGINE_ID,
+    status_of, Atom, Conflict, ConflictForm, Engine, Kind, Limits, Origin, Outranks, Overturn,
+    Predicate, Rule, RuleKind, RuleSet,
 };
 use crate::syntax::{
     is_constant, is_name, is_predicate_name, is_set_id, is_token, is_value, is_var, is_variable,
@@ -35,7 +35,7 @@ pub enum LoadCode {
     WrongType,
     /// An `id` not of the form `pneuma-rules-<name>/<n>`.
     BadId,
-    /// An `engine` other than `pneuma-reason/0`.
+    /// An `engine` other than `pneuma-reason/0` or `pneuma-reason/1`.
     WrongEngine,
     /// A name that breaks section 1.2.
     BadName,
@@ -53,7 +53,9 @@ pub enum LoadCode {
     /// A variable of two kinds, a comparison over a variable that is not a
     /// count, or a pair conflict whose keys' kinds differ.
     KindMismatch,
-    /// A comparison whose variable no predicate atom of its body binds.
+    /// A comparison whose variable no predicate atom of its body binds, or
+    /// a status built-in with a variable no predicate or `undecided` atom of
+    /// its body binds.
     UnboundComparison,
     /// A comparison naming no integer or decimal parameter.
     UnknownParam,
@@ -229,8 +231,9 @@ fn has_repeat<T: Ord>(items: &[T]) -> bool {
     items.iter().collect::<BTreeSet<_>>().len() != items.len()
 }
 
-/// `_atom`: phase 1 of one atom, its shape and the syntax of its parts.
-fn atom(value: &Value, codes: &mut Codes, head: bool) -> Option<Atom> {
+/// `_atom`: phase 1 of one atom, its shape and the syntax of its parts. A
+/// status built-in is an atom only in a body under `pneuma-reason/1`.
+fn atom(value: &Value, codes: &mut Codes, head: bool, reads: Engine) -> Option<Atom> {
     let Some(parts) = strings(value) else {
         codes.insert(LoadCode::WrongType);
         return None;
@@ -248,8 +251,9 @@ fn atom(value: &Value, codes: &mut Codes, head: bool) -> Option<Atom> {
         codes.insert(LoadCode::BadAtom);
         return None;
     }
-    let ok = match first.strip_prefix(UNDECIDED) {
-        Some(conflict) if !head => is_name(conflict),
+    let ok = match (first.strip_prefix(UNDECIDED), status_of(first)) {
+        (Some(conflict), _) if !head => is_name(conflict),
+        (_, Some((_, claim))) if !head && reads == Engine::Reason1 => is_name(claim),
         _ => is_predicate_name(first),
     };
     if !ok {
@@ -272,14 +276,14 @@ fn atom(value: &Value, codes: &mut Codes, head: bool) -> Option<Atom> {
 }
 
 /// `_body`: the valid atoms of a body; a repeat among them is `duplicate`.
-fn body(value: &Value, codes: &mut Codes) -> Vec<Atom> {
+fn body(value: &Value, codes: &mut Codes, reads: Engine) -> Vec<Atom> {
     let Some(items) = value.as_array() else {
         codes.insert(LoadCode::WrongType);
         return Vec::new();
     };
     let atoms: Vec<Atom> = items
         .iter()
-        .filter_map(|item| atom(item, codes, false))
+        .filter_map(|item| atom(item, codes, false, reads))
         .collect();
     if has_repeat(&atoms) {
         codes.insert(LoadCode::Duplicate);
@@ -370,17 +374,23 @@ fn load(data: &Table) -> Result<RuleSet, LoadError> {
     if set_id.as_deref().is_some_and(|id| !is_set_id(id)) {
         codes.insert(LoadCode::BadId);
     }
-    if string(data, "engine", &mut codes).is_some_and(|e| e != ENGINE_ID) {
+    let engine_text = string(data, "engine", &mut codes);
+    let engine = engine_text.as_deref().and_then(Engine::parse);
+    if engine_text.is_some() && engine.is_none() {
         codes.insert(LoadCode::WrongEngine);
     }
+    // What the text may hold: a set naming no engine it may name is read as
+    // `pneuma-reason/0`'s.
+    let reads = engine.unwrap_or(Engine::Reason0);
 
     let drafts = Drafts {
         set_id,
+        engine,
         enums: load_enums(data, &mut codes),
         params: load_params(data, &mut codes),
-        predicates: load_predicates(data, &mut codes),
-        rules: load_rules(data, &mut codes),
-        overturns: load_overturns(data, &mut codes),
+        predicates: load_predicates(data, &mut codes, reads),
+        rules: load_rules(data, &mut codes, reads),
+        overturns: load_overturns(data, &mut codes, reads),
         conflicts: load_conflicts(data, &mut codes),
         outranks: load_outranks(data, &mut codes),
         limits: load_limits(data, &mut codes),
@@ -485,7 +495,7 @@ fn load_params(data: &Table, codes: &mut Codes) -> Vec<(String, Option<Param>)> 
     out
 }
 
-fn load_predicates(data: &Table, codes: &mut Codes) -> Vec<DraftPredicate> {
+fn load_predicates(data: &Table, codes: &mut Codes, reads: Engine) -> Vec<DraftPredicate> {
     let mut out = Vec::new();
     for entry in tables(data, "predicate", codes) {
         members(
@@ -512,15 +522,16 @@ fn load_predicates(data: &Table, codes: &mut Codes) -> Vec<DraftPredicate> {
         let origin = origin_text
             .as_deref()
             .and_then(|o| Origin::ALL.into_iter().find(|x| x.code() == o));
-        if origin_text.is_some() && origin.is_none() {
+        let request_on_zero = origin == Some(Origin::Request) && reads != Engine::Reason1;
+        if (origin_text.is_some() && origin.is_none()) || request_on_zero {
             codes.insert(LoadCode::BadValue);
         }
         let model_writable = flag(entry, "model_writable", codes);
         let counted = flag(entry, "counted", codes);
-        if model_writable && origin == Some(Origin::Derived) {
+        if model_writable && origin.is_some_and(|o| !o.is_given()) {
             codes.insert(LoadCode::BadValue);
         }
-        if counted && origin.is_some_and(Origin::is_given) {
+        if counted && origin.is_some_and(|o| o != Origin::Derived) {
             codes.insert(LoadCode::BadValue);
         }
         out.push(DraftPredicate {
@@ -542,7 +553,7 @@ fn load_predicates(data: &Table, codes: &mut Codes) -> Vec<DraftPredicate> {
     out
 }
 
-fn load_rules(data: &Table, codes: &mut Codes) -> Vec<DraftRule> {
+fn load_rules(data: &Table, codes: &mut Codes, reads: Engine) -> Vec<DraftRule> {
     let mut out = Vec::new();
     for entry in tables(data, "rule", codes) {
         let all = ["id", "kind", "head", "body"];
@@ -561,10 +572,10 @@ fn load_rules(data: &Table, codes: &mut Codes) -> Vec<DraftRule> {
             }
             None => None,
         };
-        let head = entry.get("head").and_then(|h| atom(h, codes, true));
+        let head = entry.get("head").and_then(|h| atom(h, codes, true, reads));
         let body = entry
             .get("body")
-            .map(|b| body(b, codes))
+            .map(|b| body(b, codes, reads))
             .unwrap_or_default();
         out.push(DraftRule {
             id,
@@ -576,7 +587,7 @@ fn load_rules(data: &Table, codes: &mut Codes) -> Vec<DraftRule> {
     out
 }
 
-fn load_overturns(data: &Table, codes: &mut Codes) -> Vec<DraftOverturn> {
+fn load_overturns(data: &Table, codes: &mut Codes, reads: Engine) -> Vec<DraftOverturn> {
     let mut out = Vec::new();
     for entry in tables(data, "overturn", codes) {
         let all = ["id", "targets", "body"];
@@ -596,7 +607,7 @@ fn load_overturns(data: &Table, codes: &mut Codes) -> Vec<DraftOverturn> {
         }
         let body = entry
             .get("body")
-            .map(|b| body(b, codes))
+            .map(|b| body(b, codes, reads))
             .unwrap_or_default();
         out.push(DraftOverturn { id, targets, body });
     }
@@ -708,6 +719,7 @@ fn load_limits(data: &Table, codes: &mut Codes) -> [u64; 3] {
 /// Everything phase 1 read.
 struct Drafts {
     set_id: Option<String>,
+    engine: Option<Engine>,
     enums: Vec<(String, Vec<String>)>,
     params: Vec<(String, Option<Param>)>,
     predicates: Vec<DraftPredicate>,
@@ -725,6 +737,7 @@ impl Drafts {
     fn assemble(self) -> Option<RuleSet> {
         let Drafts {
             set_id,
+            engine,
             enums,
             params,
             predicates,
@@ -802,6 +815,7 @@ impl Drafts {
         let [max_facts, max_candidates, max_held] = limits;
         Some(RuleSet {
             id: set_id?,
+            engine: engine?,
             enums: enums
                 .into_iter()
                 .map(|(name, values)| (name, values.into_iter().collect()))
@@ -827,7 +841,7 @@ type Signature = (usize, Option<Vec<Kind>>);
 /// What an atom's first element tells phase 2: its arity, and its
 /// arguments' kinds when known. `None` when nothing is known: an undeclared
 /// predicate, or a conflict id that names no single conflict
-/// (`_signature`).
+/// (`_signature`). A status built-in has its claim's signature.
 fn signature(rs: &RuleSet, name: &str) -> Option<Signature> {
     let kinds_of = |p: &Predicate, key: &[u64]| -> Option<Vec<Kind>> {
         key.iter()
@@ -853,13 +867,15 @@ fn signature(rs: &RuleSet, name: &str) -> Option<Signature> {
                 .unwrap_or((key_a.len(), None)),
         });
     }
+    let name = status_of(name).map_or(name, |(_, claim)| claim);
     rs.predicates
         .get(name)
         .map(|p| (p.args.len(), Some(p.args.clone())))
 }
 
 /// `_clause`: phase 2 of one rule (head and body) or overturn condition
-/// (body alone).
+/// (body alone). A status built-in is a test, as a comparison is: a
+/// predicate or `undecided` atom of the body binds its variables.
 fn clause(rs: &RuleSet, head: Option<&Atom>, body: &BTreeSet<Atom>, codes: &mut Codes) {
     let mut kinds: BTreeMap<&str, BTreeSet<&Kind>> = BTreeMap::new();
     let mut bound: BTreeSet<&str> = BTreeSet::new();
@@ -871,7 +887,7 @@ fn clause(rs: &RuleSet, head: Option<&Atom>, body: &BTreeSet<Atom>, codes: &mut 
         .map(|(a, in_body)| (a, in_body, signature(rs, a.predicate())))
         .collect();
     for (atom, in_body, sig) in &sigs {
-        if *in_body {
+        if *in_body && atom.status().is_none() {
             bound.extend(atom.variables());
         }
         let Some((arity, arg_kinds)) = sig else {
@@ -900,6 +916,13 @@ fn clause(rs: &RuleSet, head: Option<&Atom>, body: &BTreeSet<Atom>, codes: &mut 
     }
     if kinds.values().any(|found| found.len() > 1) {
         codes.insert(LoadCode::KindMismatch);
+    }
+    let unbound = body
+        .iter()
+        .filter(|a| a.status().is_some())
+        .any(|a| a.variables().any(|v| !bound.contains(v)));
+    if unbound {
+        codes.insert(LoadCode::UnboundComparison);
     }
     for atom in body.iter().filter(|a| a.is_comparison()) {
         let [var, param] = atom.args() else {

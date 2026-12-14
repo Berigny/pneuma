@@ -84,7 +84,10 @@ preserves the underlying default support. A rule can also explicitly inspect
 the status of a registered claim, for example to request a check for an
 unknown or unresolved point. Compute that status from a completed earlier
 stage. A status of this kind gives no support for the claim or its opposite.
-Use the existing engine's acyclic stages. Revisit an earlier claim by deriving
+The rule engine `pneuma-reason/1` reads it with the built-ins
+`unknown:<predicate>` and `unresolved:<predicate>`, in a rule whose head is a
+request for a check ([reason contract](reason.md), section 4.4, readings 68
+to 72). Use the existing engine's acyclic stages. Revisit an earlier claim by deriving
 a new snapshot.
 
 The trace classifies each applicable claim using the first matching condition

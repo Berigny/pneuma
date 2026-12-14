@@ -1,5 +1,9 @@
-//! The rule engine `pneuma-reason/0` of design section 9, defined so that
-//! results never depend on rule or fact order. The contract is
+//! The rule engines `pneuma-reason/0` and `pneuma-reason/1` of design
+//! section 9, defined so that results never depend on rule or fact order. A
+//! set runs under the engine it names: `pneuma-reason/1` adds requests for a
+//! check and the status built-ins `unknown:<predicate>` and
+//! `unresolved:<predicate>`, which read a claim's status from a completed
+//! earlier stage (sections 1.4 and 4.4). The contract is
 //! `docs/contracts/reason.md`; the Python reference `tools/ref/reason.py` is
 //! the first implementation and this crate the second, and where they
 //! disagree the contract decides.
@@ -8,7 +12,7 @@
 //!
 //! - [`parse_toml`] loads a set from TOML 1.0 text, in two phases, or gives a
 //!   [`LoadError`] with every [`LoadCode`] found (section 1).
-//! - [`check`] gives every [`Finding`] of the twelve lints in [`Lint::ALL`];
+//! - [`check`] gives every [`Finding`] of the fifteen lints in [`Lint::ALL`];
 //!   [`check_without`] leaves one lint out (section 2).
 //! - [`compile`] runs the checker and keeps what a run needs; its
 //!   [`Compiled::facts`] checks each fact as it is added (section 4.1).
@@ -58,7 +62,7 @@ pub use param::Param;
 pub use parts::{NotAPart, PartId};
 pub use run::{run, Candidate, Fate, Run, RunError, Stage, Trace, Undecided};
 pub use set::{
-    Atom, Conflict, ConflictForm, Kind, Limit, Limits, Origin, Outranks, Overturn, Predicate, Rule,
-    RuleKind, RuleSet, ENGINE_ID,
+    Atom, Conflict, ConflictForm, Engine, Kind, Limit, Limits, Origin, Outranks, Overturn,
+    Predicate, Rule, RuleKind, RuleSet, Status, ENGINE_ID,
 };
 pub use why::{Why, WhyNot};

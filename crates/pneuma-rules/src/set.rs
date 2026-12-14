@@ -12,10 +12,63 @@ use std::fmt;
 
 use serde::{Serialize, Serializer};
 
-use crate::syntax::{COMPARISONS, UNDECIDED};
+use crate::syntax::{COMPARISONS, UNDECIDED, UNKNOWN, UNRESOLVED};
 
-/// The engine every set names.
+/// The engine every shipped set names, `pneuma-reason/0`.
 pub const ENGINE_ID: &str = "pneuma-reason/0";
+
+/// An engine a set may name, and runs under (section 1.1, reading 71).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Engine {
+    /// `pneuma-reason/0`: the engine of every shipped set.
+    Reason0,
+    /// `pneuma-reason/1`: `pneuma-reason/0` with requests for a check and
+    /// the status built-ins (sections 1.2 and 1.4).
+    Reason1,
+}
+
+impl Engine {
+    /// Every engine, in the contract's order.
+    pub const ALL: [Engine; 2] = [Engine::Reason0, Engine::Reason1];
+
+    /// The engine's id, as a set names it.
+    pub fn code(self) -> &'static str {
+        match self {
+            Engine::Reason0 => ENGINE_ID,
+            Engine::Reason1 => "pneuma-reason/1",
+        }
+    }
+
+    /// The engine a spelling names, or `None`.
+    pub fn parse(text: &str) -> Option<Engine> {
+        Engine::ALL.into_iter().find(|e| e.code() == text)
+    }
+}
+
+impl fmt::Display for Engine {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+/// What a status built-in reads of its claim (section 4.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Status {
+    /// `unknown:<predicate>`: no support on either side.
+    Unknown,
+    /// `unresolved:<predicate>`: its key left undecided.
+    Unresolved,
+}
+
+/// The status a built-in's first element names, and its claim's
+/// predicate; `None` for any other first element.
+pub(crate) fn status_of(name: &str) -> Option<(Status, &str)> {
+    if let Some(claim) = name.strip_prefix(UNKNOWN) {
+        return Some((Status::Unknown, claim));
+    }
+    name.strip_prefix(UNRESOLVED)
+        .map(|claim| (Status::Unresolved, claim))
+}
 
 /// An atom: a predicate name, then its arguments. An argument that starts
 /// with `?` is a variable. Atoms order as lists of strings, element by
@@ -62,6 +115,26 @@ impl Atom {
     /// The conflict a built-in `undecided:<conflict id>` atom names.
     pub fn undecided_conflict(&self) -> Option<&str> {
         self.predicate().strip_prefix(UNDECIDED)
+    }
+
+    /// The status a status built-in reads, and its claim's predicate.
+    pub fn status(&self) -> Option<(Status, &str)> {
+        status_of(self.predicate())
+    }
+
+    /// The claim a status built-in names: its predicate's atom with its
+    /// arguments.
+    pub fn claim(&self) -> Option<Atom> {
+        let (_, predicate) = self.status()?;
+        Some(Atom::new(
+            std::iter::once(predicate).chain(self.args().iter().map(String::as_str)),
+        ))
+    }
+
+    /// Whether this is a test: a comparison or a status built-in, which
+    /// binds nothing and is tested once its variables are bound.
+    pub fn is_test(&self) -> bool {
+        self.is_comparison() || self.status().is_some()
     }
 
     /// The variables among the arguments, in order, repeats included.
@@ -156,11 +229,19 @@ pub enum Origin {
     Inferred,
     /// Concluded by rules.
     Derived,
+    /// Concluded by rules: a request for a check, which only a request
+    /// reads (`pneuma-reason/1`, reading 69).
+    Request,
 }
 
 impl Origin {
     /// Every origin, in the contract's order.
-    pub const ALL: [Origin; 3] = [Origin::Checked, Origin::Inferred, Origin::Derived];
+    pub const ALL: [Origin; 4] = [
+        Origin::Checked,
+        Origin::Inferred,
+        Origin::Derived,
+        Origin::Request,
+    ];
 
     /// The origin's spelling in a rule set.
     pub fn code(self) -> &'static str {
@@ -168,12 +249,13 @@ impl Origin {
             Origin::Checked => "checked",
             Origin::Inferred => "inferred",
             Origin::Derived => "derived",
+            Origin::Request => "request",
         }
     }
 
     /// Whether atoms of this origin are given as facts.
     pub fn is_given(self) -> bool {
-        self != Origin::Derived
+        matches!(self, Origin::Checked | Origin::Inferred)
     }
 }
 
@@ -408,6 +490,7 @@ impl Limits {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuleSet {
     pub(crate) id: String,
+    pub(crate) engine: Engine,
     pub(crate) enums: BTreeMap<String, BTreeSet<String>>,
     pub(crate) params: BTreeMap<String, crate::Param>,
     pub(crate) predicates: BTreeMap<String, Predicate>,
@@ -424,9 +507,15 @@ impl RuleSet {
         &self.id
     }
 
-    /// The engine it names, always [`ENGINE_ID`].
+    /// The engine it names and runs under: [`ENGINE_ID`] for every shipped
+    /// set.
     pub fn engine(&self) -> &'static str {
-        ENGINE_ID
+        self.engine.code()
+    }
+
+    /// The engine it names, as an [`Engine`].
+    pub fn engine_kind(&self) -> Engine {
+        self.engine
     }
 
     /// The declared enums and their values.

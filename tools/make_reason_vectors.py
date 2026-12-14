@@ -72,6 +72,11 @@ def derived(*names, args=(T,), counted=False):
     return [pred(n, *args, counted=counted) for n in names]
 
 
+def request(*names, args=(T,)):
+    """Requests for a check, which only pneuma-reason/1 declares."""
+    return [pred(n, *args, origin="request") for n in names]
+
+
 def rule(rule_id, head, *body, kind="default"):
     return inline([("id", q(rule_id)), ("kind", q(kind)), ("head", q(list(head))),
                    ("body", q([list(a) for a in body]))])
@@ -100,9 +105,9 @@ def ranks(*pairs_):
 
 
 def ruleset(name, preds, rules=(), overturns=(), conflicts=(), outranks=(), params=(), enums=(THING,),
-            limits=LIMITS):
+            limits=LIMITS, engine=reason.ENGINE):
     """A rule set's TOML text as lines, in the inline form."""
-    lines = [f"id = {q('pneuma-rules-' + name + '/0')}", f"engine = {q(reason.ENGINE)}"]
+    lines = [f"id = {q('pneuma-rules-' + name + '/0')}", f"engine = {q(engine)}"]
     if enums:
         lines.append("enums = " + inline([(n, q(list(v))) for n, v in enums]))
     if params:
@@ -128,6 +133,14 @@ def carried(lines):
 
 
 PLAIN_LINE = re.compile(r"[ -~]*")
+
+
+def edit_line(lines, old, new):
+    """The lines with the one line equal to old replaced by new."""
+    found = [i for i, line in enumerate(lines) if line == old]
+    if len(found) != 1:
+        raise SystemExit(f"edit: {old!r} is on {len(found)} lines")
+    return lines[:found[0]] + [new] + lines[found[0] + 1:]
 
 
 # ---------------------------------------------------------------------------
@@ -416,6 +429,47 @@ X28 = ruleset("x28", given("fa") + derived("p", "q", "u", "v", "m", "r", "s"),
 X29 = ruleset("x29", given("link", args=(T, T)) + derived("p"),
               [rule("rp", ["p", "?y"], ["link", "?x", "?y"], ["link", "?y", "?x"])])
 
+# X30-X32: the status built-ins of pneuma-reason/1 (contract 1.4 and 4.2,
+# reading 68). A request for a check reads whether a registered claim, an
+# atom of a derived predicate a conflict names, was unknown or unresolved
+# at a completed earlier stage, and gives the claim and its opposite no
+# support.
+#
+# X30: claim(t, c) is registered by the functional conflict cc. rc requests
+# a check of each asked claim that is unknown, and rd of claim(t4, two)
+# alone, with a body of no atom to match.
+X30 = ruleset("x30", given("asked", args=(T, "enum:choice")) + given("fa", "fb", "fo")
+              + derived("claim", args=(T, "enum:choice")) + request("check", args=(T, "enum:choice")),
+              [rule("ra", ["claim", "?t", "one"], ["fa", "?t"]), rule("rb", ["claim", "?t", "two"], ["fb", "?t"]),
+               rule("rc", ["check", "?t", "?c"], ["asked", "?t", "?c"], ["unknown:claim", "?t", "?c"]),
+               rule("rd", ["check", "t4", "two"], ["unknown:claim", "t4", "two"])],
+              [overturn("oa", ["ra"], ["fo", "?t"])],
+              conflicts=[functional("cc", "claim", [0], undecided=True)], enums=(THING, CHOICE),
+              engine=reason.ENGINE_STATUS)
+
+# X31: q(t1, one) holds and outranks p(t1, one), which a pair conflict sets
+# against every q of t1; q(t1, two) is left undecided against p(t1, one).
+# So q(t1, two) and q(t1, three) are unresolved, q(t1, one) is held and
+# every p of t1 has a held opposite; at t2 nothing is ranked, and each claim
+# of t2 is unresolved.
+X31 = ruleset("x31", given("asked", args=(T, "enum:choice")) + given("fo", "fy", "fz", "target")
+              + given("choice_of", args=("enum:choice",)) + derived("p", "q", args=(T, "enum:choice"))
+              + request("ask_p", "ask_q", "verify", args=(T, "enum:choice")),
+              [rule("ro", ["q", "?t", "one"], ["fo", "?t"]), rule("ry", ["q", "?t", "two"], ["fy", "?t"]),
+               rule("rz", ["p", "?t", "one"], ["fz", "?t"]),
+               rule("rp", ["ask_p", "?t", "?c"], ["asked", "?t", "?c"], ["unresolved:p", "?t", "?c"]),
+               rule("rq", ["ask_q", "?t", "?c"], ["asked", "?t", "?c"], ["unresolved:q", "?t", "?c"]),
+               # Two atoms bind the status built-in's variables, ?c first:
+               # it is tested only once both are bound.
+               rule("rv", ["verify", "?t", "?c"], ["choice_of", "?c"], ["target", "?t"], ["unresolved:q", "?t", "?c"])],
+              conflicts=[pair("pq", "p", "q", undecided=True)], outranks=ranks(("ro", "rz")), enums=(THING, CHOICE),
+              engine=reason.ENGINE_STATUS)
+
+# X32: one set under each engine. The run is the same, and the hash, which
+# reads the engine, another.
+X32_LINES = ruleset("x32", given("a") + derived("b"), [rule("rb", ["b", "?t"], ["a", "?t"])])
+X32 = edit_line(X32_LINES, f"engine = {q(reason.ENGINE)}", f"engine = {q(reason.ENGINE_STATUS)}")
+
 
 def A(*atom):
     return tuple(atom)
@@ -617,6 +671,46 @@ CASES = [
       "stage_undecided": [["bc", "zc"], ["ac"]]}),
     ("X29", X29, [A("link", "t1", "t2"), A("link", "t2", "t1")], [], [],
      {**held(A("p", "t1"), A("p", "t2")), "candidate_heads": [[["p", "t2"], ["p", "t1"]]]}),
+    # t1: nothing for or against claim(t1, one), which is unknown. t2: it is
+    # held; t3: its opposite is; t4: overturned, it is defeated. Neither the
+    # request nor the read gives claim(t1, _) a why.
+    ("X30", X30,
+     [A("asked", "t1", "one"), A("asked", "t2", "one"), A("asked", "t3", "one"), A("asked", "t4", "one"),
+      A("fa", "t2"), A("fb", "t3"), A("fa", "t4"), A("fo", "t4")],
+     [A("check", "t1", "one"), A("claim", "t1", "one"), A("unknown:claim", "t1", "one")],
+     [("rc", A("check", "t2", "one")), ("rc", A("check", "t3", "one")), ("rc", A("check", "t4", "one")),
+      ("ra", A("claim", "t1", "one"))],
+     {**held(A("claim", "t2", "one"), A("claim", "t3", "two"), A("check", "t1", "one"), A("check", "t4", "two")),
+      "why": [why_by(2, "rc"), None, None],
+      "why_not": [{"reason": "missing", "missing": [["unknown:claim", "t2", "one"]]},
+                  {"reason": "missing", "missing": [["unknown:claim", "t3", "one"]]},
+                  {"reason": "missing", "missing": [["unknown:claim", "t4", "one"]]},
+                  {"reason": "missing", "missing": [["fa", "t1"]]}]}),
+    # The key of t1 left undecided: claim(t1, three), with no candidate, is
+    # not unknown. claim(t4, two) held: rd requests nothing.
+    ("X30-undecided", X30, [A("asked", "t1", "three"), A("fa", "t1"), A("fb", "t1"), A("asked", "t2", "two"),
+                            A("fb", "t4")], [], [("rc", A("check", "t1", "three"))],
+     {"held": {A("check", "t2", "two"), A("claim", "t4", "two")},
+      "undecided": [undecided("cc", ["t1"], ["ra", "rb"], [A("claim", "t1", "one"), A("claim", "t1", "two")])],
+      "why_not": [{"reason": "missing", "missing": [["unknown:claim", "t1", "three"]]}]}),
+    ("X31", X31,
+     [A("asked", "t1", "one"), A("asked", "t1", "two"), A("asked", "t1", "three"), A("asked", "t2", "one"),
+      A("asked", "t2", "two"), A("asked", "t3", "one"), A("fo", "t1"), A("fy", "t1"), A("fz", "t1"), A("fy", "t2"),
+      A("fz", "t2"), A("choice_of", "two"), A("target", "t2")],
+     [A("ask_q", "t1", "two"), A("unresolved:q", "t1", "two")],
+     [("rq", A("ask_q", "t1", "one")), ("rp", A("ask_p", "t1", "one")), ("rp", A("ask_p", "t1", "two")),
+      ("rq", A("ask_q", "t3", "one"))],
+     {"held": {A("q", "t1", "one"), A("ask_q", "t1", "two"), A("ask_q", "t1", "three"), A("ask_q", "t2", "one"),
+               A("ask_q", "t2", "two"), A("ask_p", "t2", "one"), A("ask_p", "t2", "two"), A("verify", "t2", "two")},
+      "undecided": [undecided("pq", ["t1"], ["ry", "rz"], [A("q", "t1", "two")]),
+                    undecided("pq", ["t2"], ["ry", "rz"], [A("p", "t2", "one"), A("q", "t2", "two")])],
+      "why": [why_by(2, "rq"), None],
+      "why_not": [{"reason": "missing", "missing": [["unresolved:q", "t1", "one"]]},
+                  {"reason": "missing", "missing": [["unresolved:p", "t1", "one"]]},
+                  {"reason": "missing", "missing": [["unresolved:p", "t1", "two"]]},
+                  {"reason": "missing", "missing": [["unresolved:q", "t3", "one"]]}]}),
+    ("X32", X32_LINES, [A("a", "t1")], [], [], held(A("b", "t1"))),
+    ("X32-status", X32, [A("a", "t1")], [], [], held(A("b", "t1"))),
 ]
 
 # X12: the removal of each part, recorded for two sets.
@@ -642,6 +736,27 @@ HAND_MUTANTS = [
 
 BASE = given("a", "b") + derived("p", "q")
 
+
+def lint_number(lint):
+    """The number of a lint's fixtures, L<n>: its place in LINTS, from 1, for
+    the first twelve; L13 and L14 name the cases of several lints at once
+    and of the edges, so the lints after them take L15 and up."""
+    n = reason.LINTS.index(lint) + 1
+    return n if n <= 12 else n + 2
+
+
+# The status built-ins' fixtures, under pneuma-reason/1: claim(t, c) is a
+# registered claim when the conflict cc names it.
+CLAIM = derived("claim", args=(T, "enum:choice"))
+CLAIM_C = [functional("cc", "claim", [0], undecided=True)]
+CLAIM_ONE = rule("ra", ["claim", "?t", "one"], ["a", "?t"])
+
+
+def status_set(name, preds, rules=(), overturns=(), conflicts=(), **parts):
+    return ruleset(name, given("a", "b") + preds, rules, overturns, conflicts=conflicts, enums=(THING, CHOICE),
+                   engine=reason.ENGINE_STATUS, **parts)
+
+
 LINT_CASES = [
     ("L1", ruleset("l1", BASE, [rule("r1", ["zz", "?t"], ["a", "?t"])]), [("unknown-predicate", "rule:r1")]),
     ("L1-conflict", ruleset("l1", BASE, [rule("r1", ["p", "?t"], ["a", "?t"])],
@@ -650,6 +765,16 @@ LINT_CASES = [
      [("unknown-predicate", "rule:r1")]),
     ("L1-overturn", ruleset("l1", BASE, [rule("r1", ["p", "?t"], ["a", "?t"])],
                             [overturn("o1", ["r1"], ["q", "?t"])]), [("unknown-predicate", "overturn:o1")]),
+    # A status built-in reads a registered claim only: a derived predicate
+    # that a rule concludes and a conflict names.
+    ("L1-status", status_set("l1", CLAIM + request("ask"),
+                             [CLAIM_ONE, rule("rk", ["ask", "?t"], ["b", "?t"], ["unknown:claim", "?t", "one"])]),
+     [("unknown-predicate", "rule:rk")]),
+    ("L1-status-given", status_set("l1", request("ask"), [rule("rk", ["ask", "?t"], ["b", "?t"], ["unknown:a", "?t"])]),
+     [("unknown-predicate", "rule:rk")]),
+    ("L1-status-unconcluded", status_set("l1", CLAIM + request("ask"),
+                                         [rule("rk", ["ask", "?t"], ["b", "?t"], ["unresolved:claim", "?t", "one"])],
+                                         conflicts=CLAIM_C), [("unknown-predicate", "rule:rk")]),
     ("L2", ruleset("l2", BASE, [rule("r1", ["a", "?t"], ["b", "?t"])]), [("derived-and-given", "predicate:a")]),
     ("L3", ruleset("l3", BASE, [rule("rp", ["p", "?t"], ["a", "?t"]), rule("rq", ["q", "?t"], ["p", "?t"])],
                    [overturn("o1", ["rp"], ["q", "?t"])]), [("loop", "predicate:p"), ("loop", "predicate:q")]),
@@ -699,6 +824,65 @@ LINT_CASES = [
      [("conflict-across-stages", "conflict:ap")]),
     ("L12", ruleset("l12", BASE, [rule("rp", ["p", "?t"], ["a", "?t"]), rule("rq", ["q", "?t"], ["a", "?t"])],
                     conflicts=[pair("pq", "p", "q")]), [("unranked-conflict", "conflict:pq")]),
+    # A claim's status concludes only requests for a check: never a world
+    # claim, nor a counted one, directly, through a request or through the
+    # undecided key of a conflict over requests; and no conflict joins a
+    # request to a predicate that is not one.
+    ("L15", status_set("l15", CLAIM + derived("flag"),
+                       [CLAIM_ONE, rule("rf", ["flag", "?t"], ["b", "?t"], ["unknown:claim", "?t", "two"])],
+                       conflicts=CLAIM_C), [("status-outside-request", "rule:rf")]),
+    ("L15-counted", status_set("l15", CLAIM + derived("item", counted=True),
+                               [CLAIM_ONE, rule("ri", ["item", "?t"], ["a", "?t"], ["unresolved:claim", "?t", "one"])],
+                               conflicts=CLAIM_C), [("status-outside-request", "rule:ri")]),
+    ("L15-request", status_set("l15", CLAIM + request("ask") + derived("flag"),
+                               [CLAIM_ONE, rule("rk", ["ask", "?t"], ["b", "?t"], ["unknown:claim", "?t", "two"]),
+                                rule("rf", ["flag", "?t"], ["ask", "?t"])], conflicts=CLAIM_C),
+     [("status-outside-request", "rule:rf")]),
+    ("L15-undecided", status_set("l15", request("ask", args=(T, "enum:choice")) + derived("flag"),
+                                 [rule("rk1", ["ask", "?t", "one"], ["a", "?t"]),
+                                  rule("rk2", ["ask", "?t", "two"], ["b", "?t"]),
+                                  rule("rf", ["flag", "?t"], ["undecided:ac", "?t"])],
+                                 conflicts=[functional("ac", "ask", [0], undecided=True)]),
+     [("status-outside-request", "rule:rf")]),
+    ("L15-conflict", status_set("l15", request("ask") + derived("flag"),
+                                [rule("rk", ["ask", "?t"], ["a", "?t"]), rule("rf", ["flag", "?t"], ["b", "?t"])],
+                                conflicts=[pair("af", "ask", "flag", undecided=True)]),
+     [("status-outside-request", "conflict:af")]),
+    # A status built-in reads an earlier stage: never its own rule's, as
+    # when a request reads a claim of its own class, through a conflict or
+    # as its own predicate, or a claim whose stage its own reaches.
+    ("L16", status_set("l16", request("ask", args=(T, "enum:choice")),
+                       [rule("rk", ["ask", "?t", "one"], ["a", "?t"], ["unknown:ask", "?t", "two"])],
+                       conflicts=[functional("ac", "ask", [0], undecided=True)]),
+     [("status-not-earlier", "rule:rk")]),
+    ("L16-pair", status_set("l16", request("ask", "tell"),
+                            [rule("rt", ["tell", "?t"], ["a", "?t"]),
+                             rule("rk", ["ask", "?t"], ["b", "?t"], ["unresolved:tell", "?t"])],
+                            conflicts=[pair("at", "ask", "tell", undecided=True)]),
+     [("status-not-earlier", "rule:rk")]),
+    ("L16-chain", status_set("l16", request("ask", "tell", args=(T, "enum:choice")),
+                             [rule("rk", ["ask", "?t", "one"], ["a", "?t"], ["unknown:tell", "?t", "one"]),
+                              rule("rt", ["tell", "?t", "one"], ["b", "?t"], ["unknown:ask", "?t", "one"])],
+                             conflicts=[functional("ac", "ask", [0], undecided=True),
+                                        functional("tc", "tell", [0], undecided=True)]),
+     [("status-not-earlier", "rule:rk"), ("status-not-earlier", "rule:rt")]),
+    # An overturn condition reads no claim's status, directly, through a
+    # request or through the undecided key of a conflict over requests.
+    ("L17", status_set("l17", CLAIM + derived("p"),
+                       [CLAIM_ONE, rule("rp", ["p", "?t"], ["a", "?t"])],
+                       [overturn("o1", ["rp"], ["b", "?t"], ["unknown:claim", "?t", "one"])], conflicts=CLAIM_C),
+     [("overturn-reads-status", "overturn:o1")]),
+    ("L17-request", status_set("l17", CLAIM + request("ask") + derived("p"),
+                               [CLAIM_ONE, rule("rk", ["ask", "?t"], ["b", "?t"], ["unknown:claim", "?t", "two"]),
+                                rule("rp", ["p", "?t"], ["a", "?t"])],
+                               [overturn("o1", ["rp"], ["ask", "?t"])], conflicts=CLAIM_C),
+     [("overturn-reads-status", "overturn:o1")]),
+    ("L17-undecided", status_set("l17", request("ask", args=(T, "enum:choice")) + derived("p"),
+                                 [rule("rk1", ["ask", "?t", "one"], ["a", "?t"]),
+                                  rule("rk2", ["ask", "?t", "two"], ["b", "?t"]), rule("rp", ["p", "?t"], ["a", "?t"])],
+                                 [overturn("o1", ["rp"], ["undecided:ac", "?t"])],
+                                 conflicts=[functional("ac", "ask", [0], undecided=True)]),
+     [("overturn-reads-status", "overturn:o1")]),
 ]
 
 # L13: several lints at once, in the order of LINTS, and the set less each.
@@ -863,6 +1047,14 @@ def with_rule(*body, head=("p", "?t")):
     return edit(GOOD, RULE_LINE, "  " + rule("r1", list(head), *body) + ",")
 
 
+P_LINE = '  { name = "p", args = ["enum:thing"], origin = "derived" },'
+
+
+def on_status(lines):
+    """The lines under pneuma-reason/1."""
+    return edit(lines, f"engine = {q(reason.ENGINE)}", f"engine = {q(reason.ENGINE_STATUS)}")
+
+
 LOAD_CASES = [
     ("P1", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "pneuma-rules-p/0'), ["not-toml"]),
     # Reading 27: only text every reader reads alike. First TOML 1.1's forms,
@@ -896,7 +1088,7 @@ LOAD_CASES = [
      ["wrong-type"]),
     ("P4-float", edit(GOOD, "params = { min_n = 2 }", "params = { min_n = 2.0 }"), ["wrong-type"]),
     ("P5", edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "rules-p/0"'), ["bad-id"]),
-    ("P6", edit(GOOD, 'engine = "pneuma-reason/0"', 'engine = "pneuma-reason/1"'), ["wrong-engine"]),
+    ("P6", edit(GOOD, 'engine = "pneuma-reason/0"', 'engine = "pneuma-reason/2"'), ["wrong-engine"]),
     ("P7", edit(GOOD, RULE_LINE, '  { id = "R1", kind = "default", head = ["p", "?t"], body = [["a", "?t"]] },'),
      ["bad-name"]),
     ("P7-reserved", edit(GOOD, '  { name = "n", args = ["enum:thing", "count"], origin = "checked" },',
@@ -914,17 +1106,29 @@ LOAD_CASES = [
     ("P9-enum-list", edit(GOOD, "params = { min_n = 2 }",
                           'params = { min_n = 2, some = { enum = "thing", values = ["t9"] } }'), ["bad-value"]),
     ("P9-address", with_rule(["a", "?t"], ["k", "?r", "?s", "?p", "?c", "b0-s1", "?m", "?o"]), ["bad-value"]),
+    # A request for a check under pneuma-reason/0, and a counted one.
+    ("P9-request", edit(GOOD, P_LINE, P_LINE.replace('"derived"', '"request"')), ["bad-value"]),
+    ("P9-request-counted", on_status(edit(GOOD, P_LINE, P_LINE.replace('"derived" }', '"request", counted = true }'))),
+     ["bad-value"]),
     ("P10", edit(GOOD, '  { name = "a", args = ["enum:thing"], origin = "checked" },',
                  ['  { name = "a", args = ["enum:thing"], origin = "checked" },',
                   '  { name = "a", args = ["enum:thing"], origin = "inferred" },']), ["duplicate"]),
     ("P11", with_rule(["a", "?t", "?t"]), ["bad-atom"]),
     ("P11-comparison", with_rule(["a", "?t"], ["at-least", "t", "min_n"]), ["bad-atom"]),
     ("P11-builtin-head", with_rule(["a", "?t"], head=("undecided:c1", "?t")), ["bad-atom"]),
+    # A status built-in under pneuma-reason/0; and under pneuma-reason/1 as
+    # a head, or not of its claim's arity.
+    ("P11-status", with_rule(["a", "?t"], ["unknown:p", "?t"]), ["bad-atom"]),
+    ("P11-status-head", on_status(with_rule(["a", "?t"], head=("unknown:p", "?t"))), ["bad-atom"]),
+    ("P11-status-arity", on_status(with_rule(["a", "?t"], ["unresolved:p", "?t", "?t"])), ["bad-atom"]),
     ("P12", with_rule(["a", "?t"], ["n", "t1", "?t"]), ["kind-mismatch"]),
     ("P12-comparison", with_rule(["a", "?t"], ["at-least", "?t", "min_n"]), ["kind-mismatch"]),
     ("P12-pair", GOOD + ['conflict = [{ id = "c1", a = "a", b = "n", key_a = [0], key_b = [1] }]'],
      ["kind-mismatch"]),
+    ("P12-status", on_status(with_rule(["a", "?t"], ["n", "?t", "?c"], ["unknown:p", "?c"])), ["kind-mismatch"]),
     ("P13", with_rule(["a", "?t"], ["at-least", "?c", "min_n"]), ["unbound-comparison"]),
+    # A status built-in is a test: a predicate atom binds its variables.
+    ("P13-status", on_status(with_rule(["a", "?t"], ["unknown:p", "?u"])), ["unbound-comparison"]),
     ("P14", with_rule(["n", "?t", "?c"], ["at-least", "?c", "max_n"]), ["unknown-param"]),
     ("P15", GOOD + ['conflict = [{ id = "c1", predicate = "p", key = [1] }]'], ["bad-key"]),
     ("P15-lengths", GOOD + ['conflict = [{ id = "c1", a = "a", b = "n", key_a = [0], key_b = [0, 1] }]'],
@@ -936,7 +1140,7 @@ LOAD_CASES = [
     ("P15-past-safe", GOOD + ['conflict = [{ id = "c1", predicate = "zz", key = [9007199254740992] }]'],
      ["bad-key"]),
     ("P16", edit(edit(GOOD, 'id = "pneuma-rules-p/0"', 'id = "rules-p/0"'), 'engine = "pneuma-reason/0"',
-                 'engine = "pneuma-reason/1"'), ["bad-id", "wrong-engine"]),
+                 'engine = "pneuma-reason/2"'), ["bad-id", "wrong-engine"]),
     ("P17", edit(with_rule(["n", "?t", "?c"], ["at-least", "?c", "max_n"]), 'id = "pneuma-rules-p/0"',
                  'id = "rules-p/0"'), ["bad-id"]),
 ]
@@ -1127,6 +1331,11 @@ def build_conformance():
     require(by_name["X19-a"]["id"] == by_name["X19-b"]["id"] == by_name["X19-c"]["id"], "X19: ids")
     require(by_name["X19-a"]["hash"] != by_name["X19-c"]["hash"], "X19: a parameter change kept the hash")
 
+    # X32: a set runs under the engine it names; the hash reads the engine.
+    require(by_name["X32"]["id"] == by_name["X32-status"]["id"], "X32: ids")
+    require(by_name["X32"]["run"] == by_name["X32-status"]["run"], "X32: the engines ran one set apart")
+    require(by_name["X32"]["hash"] != by_name["X32-status"]["hash"], "X32: the engine is not in the hash")
+
     # X12: removing any one part of an accepted set changes some case of it.
     for digest_, group in sorted(sets.items()):
         rs = group[0][1]
@@ -1169,7 +1378,7 @@ def build_lints():
         lint = want[0][0]
         require({f["lint"] for f in findings} == {lint}, f"{name}: more than one lint")
         require(reason.check(rs, without=lint) == [], f"{name}: the set less {lint} still fails")
-        require(reason.LINTS.index(lint) + 1 == int(name[1:].split("-")[0]), f"{name}: numbered by LINTS")
+        require(lint_number(lint) == int(name[1:].split("-")[0]), f"{name}: numbered by LINTS")
         for other in (reversed_set(rs), shuffled(rs, random.Random(f"{SEED}-{name}"))):
             require(reason.check(other) == findings, f"{name}: order changed the lints")
         named.add(lint)
@@ -2053,9 +2262,11 @@ def contract_problems(markdown, files):
             out.append(f"section {heading[4:]!r} lists {codes}; tools/ref/reason.py's {name} is {ours}")
         if name == "LINTS":
             # Lint n's fixtures are L<n> and its variants, each giving that
-            # lint alone.
+            # lint alone; past the twelfth, L13 and L14 are skipped
+            # (lint_number).
             fixtures = files.get("lints.json", {}).get("cases", [])
             for n, code in enumerate(codes, 1):
+                n = n if n <= 12 else n + 2
                 if not any(covers(f"L{n}", c["name"]) and c["expect"].get("lints")
                            and all(f["lint"] == code for f in c["expect"]["lints"]) for c in fixtures):
                     out.append(f"lint {code} has no vector case")

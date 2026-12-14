@@ -274,3 +274,82 @@ fn a_conflict_reads_each_side_s_key() {
     assert!(!one.joins(&p1, &a(&["other", "t1", "two"])));
     assert!(!one.joins(&a(&["other", "t1", "two"]), &p1));
 }
+
+/// A set under `pneuma-reason/1`: a claim, its conflict, and a request that
+/// reads the claim's status (sections 1.2 and 1.4).
+const STATUS_SET: &str = r#"id = "pneuma-rules-api-status/0"
+engine = "pneuma-reason/1"
+enums = { thing = ["t1", "t2"] }
+params = {}
+limits = { max_facts = 10, max_candidates = 20, max_held = 30 }
+predicate = [
+  { name = "a", args = ["enum:thing"], origin = "checked" },
+  { name = "claim", args = ["enum:thing"], origin = "derived" },
+  { name = "other", args = ["enum:thing"], origin = "derived" },
+  { name = "ask", args = ["enum:thing"], origin = "request" },
+]
+rule = [
+  { id = "rc", kind = "default", head = ["claim", "?t"], body = [["a", "?t"]] },
+  { id = "ro", kind = "default", head = ["other", "t2"], body = [] },
+  { id = "rk", kind = "default", head = ["ask", "?t"], body = [["unknown:claim", "?t"], ["a", "?t"]] },
+]
+conflict = [{ id = "co", a = "claim", b = "other", key_a = [0], key_b = [0], may_be_undecided = true }]
+outranks = [{ higher = "ro", lower = "rc" }]
+"#;
+
+#[test]
+fn a_set_names_the_engine_it_runs_under() {
+    use pneuma_rules::{run, Engine, Origin, Status};
+    let a = |parts: &[&str]| Atom::new(parts.iter().copied());
+    assert_eq!(
+        Engine::ALL.map(Engine::code),
+        ["pneuma-reason/0", "pneuma-reason/1"]
+    );
+    assert_eq!(Engine::parse("pneuma-reason/1"), Some(Engine::Reason1));
+    assert_eq!(Engine::parse("pneuma-reason/2"), None);
+    assert_eq!(Engine::Reason1.to_string(), "pneuma-reason/1");
+    assert_eq!(Origin::Request.code(), "request");
+    assert!(!Origin::Request.is_given());
+
+    let rs = parse_toml(STATUS_SET).unwrap();
+    assert_eq!(rs.engine(), "pneuma-reason/1");
+    assert_eq!(rs.engine_kind(), Engine::Reason1);
+    assert_eq!(rs.predicates()["ask"].origin, Origin::Request);
+    let status = a(&["unknown:claim", "?t"]);
+    assert_eq!(status.status(), Some((Status::Unknown, "claim")));
+    assert_eq!(status.claim(), Some(a(&["claim", "?t"])));
+    assert!(status.is_test() && !status.is_comparison());
+    assert_eq!(
+        a(&["unresolved:claim", "t1"]).status(),
+        Some((Status::Unresolved, "claim"))
+    );
+    assert_eq!(a(&["claim", "t1"]).status(), None);
+    assert_eq!(a(&["claim", "t1"]).claim(), None);
+    assert!(!a(&["claim", "t1"]).is_test());
+
+    // The same text under pneuma-reason/0 is refused, and so is its
+    // request alone; the hash carries the engine.
+    let zero = STATUS_SET.replace("pneuma-reason/1", "pneuma-reason/0");
+    assert_eq!(
+        parse_toml(&zero).unwrap_err().codes(),
+        [LoadCode::BadValue, LoadCode::BadAtom]
+    );
+    assert_ne!(
+        hash(&parse_toml(SET).unwrap()),
+        hash(&parse_toml(&SET.replace("pneuma-reason/0", "pneuma-reason/1")).unwrap())
+    );
+
+    // t1's claim is held, so not unknown; t2's is outranked by its
+    // opposite, so not unknown either; nothing asks.
+    let c = compile(rs).unwrap();
+    assert_eq!((c.stage("claim"), c.stage("ask")), (Some(1), Some(2)));
+    let mut facts = c.facts();
+    facts.insert(a(&["a", "t1"])).unwrap();
+    facts.insert(a(&["a", "t2"])).unwrap();
+    let r = run(&facts).unwrap();
+    assert_eq!(
+        r.held(),
+        BTreeSet::from([a(&["claim", "t1"]), a(&["other", "t2"])])
+    );
+    assert_eq!(r.why(&a(&["unknown:claim", "t1"])), None);
+}

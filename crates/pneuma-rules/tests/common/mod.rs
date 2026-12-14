@@ -24,6 +24,7 @@ use pneuma_rules::{
 #[derive(Clone)]
 pub struct Spec {
     pub id: String,
+    pub engine: String,
     pub enums: Vec<(String, Vec<String>)>,
     pub params: Vec<(String, Param, Vec<String>)>,
     pub predicates: Vec<pneuma_rules::Predicate>,
@@ -38,6 +39,7 @@ impl Spec {
     pub fn of(rs: &RuleSet, limits: pneuma_rules::Limits) -> Spec {
         Spec {
             id: rs.id().to_string(),
+            engine: rs.engine().to_string(),
             enums: rs
                 .enums()
                 .iter()
@@ -106,7 +108,7 @@ pub fn keys(k: &[u64]) -> String {
 pub fn render(s: &Spec) -> String {
     let mut t = String::new();
     writeln!(t, "id = {}", q(&s.id)).unwrap();
-    writeln!(t, "engine = \"pneuma-reason/0\"").unwrap();
+    writeln!(t, "engine = {}", q(&s.engine)).unwrap();
     if !s.enums.is_empty() {
         let items: Vec<String> = s
             .enums

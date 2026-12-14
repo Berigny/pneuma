@@ -16,7 +16,7 @@ use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 
 use crate::compile::{Compiled, Facts};
-use crate::set::{Atom, Conflict, Limit, Rule, RuleKind};
+use crate::set::{Atom, Conflict, Limit, Rule, RuleKind, Status};
 use crate::syntax::{is_var, UNDECIDED};
 use crate::why::{self, Why, WhyNot};
 use crate::Param;
@@ -489,25 +489,95 @@ impl Formed {
     }
 }
 
-/// The variable a comparison tests.
-fn tested(test: &Atom) -> Option<&str> {
-    test.args().first().map(String::as_str)
+/// What completed stages tell a status built-in, read from their trace
+/// entries (`Seen`): every candidate's head, every held head and every
+/// undecided key.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Seen {
+    heads: BTreeSet<Atom>,
+    held: BTreeSet<Atom>,
+    records: BTreeSet<(String, Vec<String>)>,
+}
+
+impl Seen {
+    /// What the given completed stages left.
+    pub(crate) fn new<'s>(stages: impl IntoIterator<Item = &'s Stage>) -> Seen {
+        let mut seen = Seen::default();
+        for st in stages {
+            seen.add(st);
+        }
+        seen
+    }
+
+    /// Add one completed stage.
+    fn add(&mut self, st: &Stage) {
+        self.heads
+            .extend(st.candidates.iter().map(|cand| cand.head.clone()));
+        self.held.extend(st.held.iter().cloned());
+        self.records.extend(
+            st.undecided
+                .iter()
+                .map(|rec| (rec.conflict.clone(), rec.key.clone())),
+        );
+    }
+}
+
+/// Whether a ground status built-in holds of what completed stages left
+/// (`status_holds`, section 4.4), in the first-matching order of the
+/// subject walk's statuses. Its claim is unresolved when it is not held, no
+/// held atom conflicts with it and a conflict naming its predicate left its
+/// key undecided; unknown when no candidate has it as its head, no held atom
+/// conflicts with it and no such key is undecided.
+pub(crate) fn status_holds(c: &Compiled, atom: &Atom, seen: &Seen) -> bool {
+    let (Some((status, _)), Some(claim)) = (atom.status(), atom.claim()) else {
+        return false;
+    };
+    let keyed: Vec<(&Conflict, Vec<String>)> = c
+        .conflicts()
+        .iter()
+        .filter_map(|conflict| conflict.key_of(&claim).map(|key| (conflict, key)))
+        .collect();
+    let opposite = keyed
+        .iter()
+        .any(|(conflict, _)| seen.held.iter().any(|h| conflict.joins(&claim, h)));
+    let undecided = keyed
+        .into_iter()
+        .any(|(conflict, key)| seen.records.contains(&(conflict.id.clone(), key)));
+    match status {
+        Status::Unknown => !seen.heads.contains(&claim) && !opposite && !undecided,
+        Status::Unresolved => !seen.held.contains(&claim) && !opposite && undecided,
+    }
+}
+
+/// Whether a test, a comparison or a status built-in, holds under a binding
+/// that binds its variables (`_test`).
+pub(crate) fn test(c: &Compiled, atom: &Atom, binding: &Binding, seen: &Seen) -> bool {
+    if atom.is_comparison() {
+        return holds(c, atom, binding);
+    }
+    status_holds(c, &instantiate(atom, binding), seen)
+}
+
+/// Whether a binding binds every variable of an atom (`_ready`).
+pub(crate) fn ready(atom: &Atom, binding: &Binding) -> bool {
+    atom.variables().all(|v| binding.contains_key(v))
 }
 
 /// One join's body, split into the atoms it matches, in the body's sorted
-/// order, and its comparisons.
+/// order, and its tests: comparisons and status built-ins.
 struct Join<'a> {
     c: &'a Compiled,
     atoms: Vec<&'a Atom>,
     tests: Vec<&'a Atom>,
     readable: &'a Readable,
+    seen: &'a Seen,
 }
 
 impl Join<'_> {
     /// Match atoms `i..` depth first, extending `b` in place. A binding
-    /// that matches the next atom, and under which each comparison whose
-    /// variable it has just bound holds, is counted, then extended; one
-    /// that matches every atom is kept.
+    /// that matches the next atom, and under which each test whose last
+    /// unbound variable it has just bound holds, is counted, then extended;
+    /// one that matches every atom is kept.
     fn walk(
         &self,
         i: usize,
@@ -528,8 +598,8 @@ impl Join<'_> {
                 && self
                     .tests
                     .iter()
-                    .filter(|t| tested(t).is_some_and(|v| added.contains(&v)))
-                    .all(|t| holds(self.c, t, b));
+                    .filter(|t| t.variables().any(|v| added.contains(&v)) && ready(t, b))
+                    .all(|t| test(self.c, t, b, self.seen));
             let step = if fits {
                 formed.add().and_then(|()| self.walk(i + 1, b, formed, out))
             } else {
@@ -545,33 +615,36 @@ impl Join<'_> {
 }
 
 /// Every binding, extending `start`, under which each predicate and
-/// built-in atom of a body matches and each comparison holds, each once and
+/// `undecided` atom of a body matches and each test holds, each once and
 /// sorted (`join`). The atoms are matched depth first in the body's sorted
-/// order, each comparison tested as soon as its variable is bound, and
-/// each binding the join forms is counted (section 4.5): one for each
-/// binding of the first i atoms, from the first atom to the last, under
-/// which they match and every comparison whose variable is bound holds,
-/// or the start binding when the body has no atom to match. A start that
-/// fails a comparison forms nothing.
+/// order, each test, a comparison or a status built-in, tested as soon as
+/// its variables are bound, and each binding the join forms is counted
+/// (section 4.5): one for each binding of the first i atoms, from the
+/// first atom to the last, under which they match and every test whose
+/// variables are bound holds, or the start binding when the body has no
+/// atom to match. A start that fails a test forms nothing. `seen` is what
+/// completed stages left, which status built-ins read.
 fn join(
     c: &Compiled,
     body: &BTreeSet<Atom>,
     start: &Binding,
     readable: &Readable,
+    seen: &Seen,
     formed: &mut Formed,
 ) -> Result<BTreeSet<Binding>, RunError> {
     let join = Join {
         c,
-        atoms: body.iter().filter(|a| !a.is_comparison()).collect(),
-        tests: body.iter().filter(|a| a.is_comparison()).collect(),
+        atoms: body.iter().filter(|a| !a.is_test()).collect(),
+        tests: body.iter().filter(|a| a.is_test()).collect(),
         readable,
+        seen,
     };
     let mut out = BTreeSet::new();
     let fits = join
         .tests
         .iter()
-        .filter(|t| tested(t).is_some_and(|v| start.contains_key(v)))
-        .all(|t| holds(c, t, start));
+        .filter(|t| ready(t, start))
+        .all(|t| test(c, t, start, seen));
     if !fits {
         return Ok(out);
     }
@@ -700,6 +773,7 @@ fn instances<'r>(
     c: &'r Compiled,
     s: u32,
     readable: &Readable,
+    seen: &Seen,
     formed: &mut Formed,
 ) -> Result<Vec<Instance<'r>>, RunError> {
     let mut out = Vec::new();
@@ -707,7 +781,7 @@ fn instances<'r>(
         if c.stage(rule.head.predicate()) != Some(s) {
             continue;
         }
-        for binding in join(c, &rule.body, &Binding::new(), readable, formed)? {
+        for binding in join(c, &rule.body, &Binding::new(), readable, seen, formed)? {
             let mut body: Vec<Atom> = rule.body.iter().map(|a| instantiate(a, &binding)).collect();
             body.sort();
             out.push(Instance {
@@ -729,6 +803,7 @@ fn overturned<'c>(
     c: &'c Compiled,
     cands: &[Instance<'_>],
     readable: &Readable,
+    seen: &Seen,
     formed: &mut Formed,
 ) -> Result<Vec<BTreeSet<&'c str>>, RunError> {
     let mut tested: BTreeMap<(&str, Binding), bool> = BTreeMap::new();
@@ -748,7 +823,7 @@ fn overturned<'c>(
                 let hit = match tested.get(&key) {
                     Some(&hit) => hit,
                     None => {
-                        let hit = !join(c, &o.body, &key.1, readable, formed)?.is_empty();
+                        let hit = !join(c, &o.body, &key.1, readable, seen, formed)?.is_empty();
                         tested.insert(key, hit);
                         hit
                     }
@@ -779,6 +854,7 @@ pub fn run<'c>(facts: &Facts<'c>) -> Result<Run<'c>, RunError> {
     let mut readable = Readable::new();
     add_readable(&mut readable, &facts.atoms);
     let mut trace = Trace::default();
+    let mut seen = Seen::default();
     let mut held_so_far: BTreeSet<Atom> = BTreeSet::new();
     let mut formed_so_far: usize = 0;
     for s in 1..=c.stages() {
@@ -789,8 +865,8 @@ pub fn run<'c>(facts: &Facts<'c>) -> Result<Run<'c>, RunError> {
             limit: limits.max_candidates,
             stage: s,
         };
-        let cands = instances(c, s, &readable, &mut formed)?;
-        let overturned_by = overturned(c, &cands, &readable, &mut formed)?;
+        let cands = instances(c, s, &readable, &seen, &mut formed)?;
+        let overturned_by = overturned(c, &cands, &readable, &seen, &mut formed)?;
         formed_so_far = formed.total;
         let stage = decide(c, s, &cands, &overturned_by)?;
         held_so_far.extend(stage.held.iter().cloned());
@@ -803,6 +879,7 @@ pub fn run<'c>(facts: &Facts<'c>) -> Result<Run<'c>, RunError> {
         add_readable(&mut readable, &stage.held);
         let builtins: Vec<Atom> = stage.undecided.iter().map(Undecided::atom).collect();
         add_readable(&mut readable, &builtins);
+        seen.add(&stage);
         trace.stages.push(stage);
     }
     Ok(Run {
@@ -1142,7 +1219,14 @@ rule = [{{ id = "r", kind = "default", head = ["p", "?c"], body = [["n", "?c"], 
                 limit,
                 stage: 3,
             };
-            let out = join(&c, &body, &Binding::new(), &readable, &mut formed);
+            let out = join(
+                &c,
+                &body,
+                &Binding::new(),
+                &readable,
+                &Seen::default(),
+                &mut formed,
+            );
             (out.map(|b| b.len()), formed.total)
         };
         // 5 bindings of `a`, then 25 of both.
@@ -1164,7 +1248,14 @@ rule = [{{ id = "r", kind = "default", head = ["p", "?c"], body = [["n", "?c"], 
             limit: 100,
             stage: 1,
         };
-        let out = join(&c, &tested, &Binding::new(), &readable, &mut formed);
+        let out = join(
+            &c,
+            &tested,
+            &Binding::new(),
+            &readable,
+            &Seen::default(),
+            &mut formed,
+        );
         assert_eq!(out.map(|b| b.len()), Ok(4));
         assert_eq!(formed.total, 14);
         let out = join(
@@ -1172,12 +1263,13 @@ rule = [{{ id = "r", kind = "default", head = ["p", "?c"], body = [["n", "?c"], 
             &BTreeSet::new(),
             &Binding::new(),
             &readable,
+            &Seen::default(),
             &mut formed,
         );
         assert_eq!(out.map(|b| b.len()), Ok(1));
         assert_eq!(formed.total, 15);
         let low: Binding = [("?c".to_string(), "1".to_string())].into();
-        let out = join(&c, &tested, &low, &readable, &mut formed);
+        let out = join(&c, &tested, &low, &readable, &Seen::default(), &mut formed);
         assert_eq!(out.map(|b| b.len()), Ok(0));
         assert_eq!(formed.total, 15);
     }
