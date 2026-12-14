@@ -107,6 +107,19 @@ Found at F9.1 ([E09-T01](../development/epics/epic-09-scale-and-gate-c/tickets/E
 - **Old generations stay.** Erasure rewrites every one, and pruning them is left to a later step.
 - **The adapter** holds both the folder access and the float score, which reaches the rest only as hundredths.
 
+### Readings of the vault's formats
+
+Found at F4.1 ([E07-T01](../development/epics/epic-07-vault-and-spine/tickets/E07-T01-vault-core.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/vault.md](contracts/vault.md), "Readings", 1 to 8.
+
+- **The Python reference makes the vectors' bytes.** It implements the cipher itself, checked against the published vectors, and opens what it seals; the crate reproduces every byte from the same seed.
+- **Every key is exactly 32 bytes.** A longer one is refused as `long-key`, never cut.
+- **The entropy seam can fail** with `entropy`, so a failure never leaves a key or nonce of zeros.
+- **The keyed witness hash** is HMAC-SHA256 under the witness key of the bytes before redaction, with no label.
+- **Each key is wrapped on its own**, its AAD naming format, generation, role and blob id, and the body is sealed again under the KEK, so no key can be swapped between files.
+- **A backup path** is a folder a backup copies: the vault folder always, and any the caller names. Only KEKs are refused there.
+- **A change** writes `keys.next`, puts its KEK, deletes the old KEK, and only then renames `keys.next` over `keys`, so a crash at any step leaves a file the newest key opens.
+- **The blob's idempotency keys** are stored as their 32 raw bytes each, after a four-byte count.
+
 ### Readings of the vault's writes
 
 Found at F4.2a ([E07-T02](../development/epics/epic-07-vault-and-spine/tickets/E07-T02-vault-writes.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/vault.md](contracts/vault.md), "Readings", 9 to 19.
