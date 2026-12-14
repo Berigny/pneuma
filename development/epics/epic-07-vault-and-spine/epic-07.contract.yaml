@@ -52,7 +52,7 @@ open_items:
 handoff: "Provide `pneuma-vault` (formats, writes and reads), `pneuma-screen`, thin `pneuma-capture`, `pneuma-recall` and `pneuma-verify`, `pneuma-synth`'s scenario format and the three-turns spine, the vault and screen crate contracts, the vault, screen, capture and recall vectors, the `docs/decisions.md` entries for questions 10, 14, 18, 24 and 25 and the ticket Results at the checked revision to Epics 08, 09, 14, 15 and 20."
 implementation_status:
   scope: draft
-  ticket_acceptance: not run
-  ci_on_github: not run
-  milestone_review: "recorded in findings/04-milestone-review.md at 3c0bc8c; the owner decided K01, K10, K02, K04, K11 and K18 on 2026-12-14; fixes 36950ac to f5daa7d and the decisions deada4c to 3afbd52 on the E07-T99 branch, PR #15, CI not yet run on them"
+  ticket_acceptance: "E07-T01 to E07-T99 done; epic-07-closure-ready derives in Hence 0.7.0 on the owner's Mac at e86bbd6"
+  ci_on_github: "passed at e86bbd6, run 49275724031, 10 of 10 jobs"
+  milestone_review: "recorded in findings/04-milestone-review.md at 3c0bc8c; the owner decided K01, K10, K02, K04, K11 and K18 on 2026-12-14; fixes 36950ac to f5daa7d and the decisions deada4c to 3afbd52 merged from PR #15 in e86bbd6; CI run 49275724031 passed; epic-07-closure-ready derives in Hence"
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

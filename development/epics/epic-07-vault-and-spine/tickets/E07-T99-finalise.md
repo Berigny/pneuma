@@ -14,9 +14,9 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-07-01 to RULE-07-09. The three-turns spine passes checks 1-12 on MemLog and SqliteLog.
-- [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
-- [ ] The handoff is reproducible from pinned revisions and retained evidence.
+- [x] RULE-07-01 to RULE-07-09. The three-turns spine passes checks 1-12 on MemLog and SqliteLog.
+- [x] The reviewer records the evidence supporting the contract and the disposition of each claim.
+- [x] The handoff is reproducible from pinned revisions and retained evidence.
 
 ## Verification
 
@@ -67,3 +67,5 @@ Open. The F4 milestone review is recorded. The owner decided its two "must" find
 5. The Hence step on the owner's Mac is pending, as Verification says, after CI passes on the fixes and the owner's decisions, with the asserts the claims above allow.
 
 Checked revision: `3c0bc8caedee5ab7edd48d49cc92e7d9df5df20f` for the review and the fresh-checkout spine; the fixes and the owner's decisions are on the E07-T99 branch past it.
+
+**Closed on 2026-12-14.** The review's fixes and the owner's decisions were merged in `e86bbd6` from [pull request #15](https://github.com/Berigny/pneuma/pull/15). Its CI runs 49273367211 and 49273375077 and its `mutants` run 49273375313 at `be94523` passed, and CI run 49275724031 at `e86bbd6` passed 10 of 10 jobs. The Hence step ran on the owner's Mac at `e86bbd6` with Hence 0.7.0. It asserted `contract-rules-hold`, `review-evidence-recorded` and `claim-07-01-reviewed` to `claim-07-03-reviewed`; then `secret-screen-unproven`, which K08 and K10 showed; then `claim-07-03-remediation-verified`, after the recheck of their fixes. It asserted neither `spine-unproven` nor `single-writer-unproven`, since neither overturn condition as written was shown. Completing `finalise` passed `hence plan validate --strict`, and `hence query explain epic-07-closure-ready` derives the closure, with CLAIM-07-03 cleared by its remediation. The pinned records of E07-T01 to E07-T08 cite files the fixes changed, so `plan_walk` reports them as changed since their pins; their Results stand as written. Each successor plan asserts `epic-07-handoff-accepted` as its first ticket starts ([backfill.md](../../../backfill.md)).

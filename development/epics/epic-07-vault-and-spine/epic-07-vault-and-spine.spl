@@ -248,3 +248,35 @@
 (claims agent:engineer
   :at "2026-12-14T05:26:32Z"
   (given completed-three-turns-spine))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given claim-07-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given claim-07-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given claim-07-03-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given secret-screen-unproven))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given claim-07-03-remediation-verified))
+
+(claims agent:reviewer
+  :at "2026-12-14T11:37:56Z"
+  (given completed-finalise))
