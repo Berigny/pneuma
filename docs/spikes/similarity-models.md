@@ -1,0 +1,82 @@
+# Similarity model comparison
+
+Step F6.4 ([E09-T04](../../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)): the two candidate similarity models of [design 12, item 3](../design.md#still-to-decide), compared on synthetic text only. It measures, for each model, build time, query time at 50,000 entries, added size, and whether two runs on one machine give identical lists. It picks no model and sets no floor: the choice on real text, with Mac timings, is [E21-T01](../../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
+
+**The measurements are pending the job's first run.** The spike and its workflow are built and their harness is tested with a stub model; no model file has been fetched yet, and every figure under "Results" waits for the owner to start the `similarity-models` workflow.
+
+## The candidates
+
+| Model | Repository | Numbers per entry | Longest text read | Files fetched |
+|---|---|---|---|---|
+| multilingual-e5-small | `intfloat/multilingual-e5-small` | 384 | 512 tokens | `onnx/model.onnx` (else `model.onnx`), `tokenizer.json` |
+| paraphrase-multilingual-MiniLM-L12-v2 | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | 384 | 128 tokens | `onnx/model.onnx` (else `model.onnx`), `tokenizer.json` |
+
+Both are named as design 12, item 3 names them, and [`spikes/similarity/models.toml`](../../spikes/similarity/models.toml) lists them. The design gives the first model's MIT licence and no file sizes or hashes for either. Each file is fetched from `https://huggingface.co/<repository>/resolve/main/<path>`. Since the design pins no sha256, none is pinned: the job prints each file's size, sha256 and the repository commit it came from in its log, and writes them to `fetch-<model>.json`. A `sha256` added to a file's table in `models.toml` makes later fetches refuse any other bytes; the revision can be pinned to the commit the first run saw the same way.
+
+Multilingual-e5-small reads stored text with the prefix `passage: ` and queries with `query: `, as its card asks; the other model takes none. Each model's last hidden state is averaged over the text's tokens and scaled to length 1.
+
+## Where it lives
+
+| Path | What it holds |
+|---|---|
+| `spikes/similarity/compare.py` | The harness: synthetic text, the fetch, a run, the comparison of two runs and the summary. Standard library only, except a candidate's run, which needs the three packages below. |
+| `spikes/similarity/models.toml` | The two candidates, their repositories and files. |
+| `spikes/similarity/requirements.txt` | numpy 2.2.1, onnxruntime 1.20.1 and tokenizers 0.21.0, installed only on GitHub's runner. |
+| `spikes/similarity/test_compare.py` | The harness's own tests, with a stub model and local files. |
+| `.github/workflows/similarity-models.yml` | The `similarity-models` job. |
+
+The spike is outside the workspace and outside CI. It has no crate and no `Cargo.toml`, touches neither `Cargo.toml` nor `Cargo.lock`, and nothing in pneuma reads it. Its workflow runs only when started by hand (`workflow_dispatch`): no push or pull request starts it, no other job needs it and no branch rule requires it, so it never blocks. `ci.yml` is unchanged; `tools/check_workflow.py`'s reader reads the new workflow as it reads every workflow (case J18 of the [CI contract](../contracts/ci.md)).
+
+## The job
+
+Started from the repository's Actions tab, "similarity-models", "Run workflow", with two inputs: `entries` (default 50000) and `queries` (default 200). On one `ubuntu-24.04` runner, with Python 3.13, it:
+
+1. downloads the wheels of `requirements.txt` with their dependencies, prints each wheel's sha256, and installs from those files alone;
+2. runs the harness's tests, those that need numpy included;
+3. fetches each model's files and records each file's path, size, sha256 and repository commit;
+4. runs each model twice, each run in a process of its own;
+5. compares each model's two runs, writes the summary table to the run's page, and keeps every result file as the artefact `similarity-models`.
+
+The model files and indexes stay on the runner; only the JSON results are kept. A model whose files cannot be fetched is recorded as `unfetched` with the reason, and the other model still runs.
+
+## What a run measures
+
+**Text.** The entries and queries come from xorshift64*, as pneuma-synth's pseudo-word generator, from seed 193: each entry is one to four plain sentences in English, French, German or Spanish, built from fixed frames, nouns, numbers and pseudo-word names; each query is one such sentence. Nothing a person wrote is used.
+
+**Build time.** Loading the model, turning every entry into its numbers in batches of 64 texts of like length, and writing the index (32-bit floats, 384 per entry) to disk with a sync. The three parts are recorded apart and together, in whole milliseconds.
+
+**Query time.** For each of the 200 queries: turning the query into its numbers, comparing it with every entry, and listing the first 5. The median and the 95th percentile (nearest rank) are recorded in whole microseconds, for the whole query and for its two parts.
+
+**Lists.** Each pair scores in whole hundredths, rounded down from the 32-bit cosine, as `pneuma-similar`'s float adapter does ([similar contract](../contracts/similar.md), section 6.2), and a list is ordered by hundredths, then by entry id, as in section 3 there. A run keeps, for each query, the first 5 (design 7's limit) at a floor of 0, and the sha256 of the whole order of all entries.
+
+**Identical lists.** The two runs of a model on one runner, in two processes, give identical lists when every query's first 5 and every whole order are equal. Whether the two indexes are equal byte for byte is recorded beside it.
+
+**Added size.** The model's files, the index at 50,000 entries, and the native libraries of ONNX Runtime and the tokenizer as this Python build installs them, each in bytes and summed.
+
+The runtime is ONNX Runtime through its Python binding. It measures the model's own work on the runner's processor; the app's runtime and its binding are chosen later (foundation 11), and Mac timings are [Epic 20](../../development/epics/epic-20-mac-timings-and-idle/README.md)'s.
+
+## Results
+
+Pending the job's first run. Each cell is filled from the run's summary and its `summary.json`, with the run's id, and the same figures go into [docs/decisions.md](../decisions.md).
+
+| Model | Build time | Query median / p95 at 50,000 | Added size (model, index, runtime) | Identical lists | Identical indexes |
+|---|---|---|---|---|---|
+| multilingual-e5-small | pending | pending | pending | pending | pending |
+| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending | pending |
+
+## If the files cannot be fetched
+
+The job then records the model as `unfetched`, with each path it tried and why it failed, and the summary says "not fetched". This note will then say so for that model, and [foundation 11](../foundation.md#11-deferred)'s row on the real similarity model stands as it is.
+
+## What stays open
+
+The `inferred[]` floor and the 0.01 similarity step stay open: the floor needs labelled results (foundation 11) and the step is design 12, item 8's. Whether an 8-bit form will do, and which model to pick, stay open too. The lists here are kept at a floor of 0 for that reason.
+
+## Running the harness here
+
+Only with the stub model, which needs no file and no package; numpy's tests are skipped where it is not installed.
+
+```sh
+python3 -I -m unittest discover -s spikes/similarity -p 'test_*.py' -v
+python3 -I spikes/similarity/compare.py run --model stub --run 1 --files target/similarity-files --out target/similarity --entries 2000 --queries 50
+```

@@ -1,0 +1,7 @@
+# The runtime the similarity-models workflow installs on GitHub's runner,
+# never on a developer's machine (docs/spikes/similarity-models.md). The job
+# downloads the wheels first and prints each one's sha256, then installs
+# from those files alone.
+numpy==2.2.1
+onnxruntime==1.20.1
+tokenizers==0.21.0

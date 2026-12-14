@@ -110,6 +110,21 @@ Found at F5.1a ([E08-T01](../development/epics/epic-08-erasure-and-recovery/tick
 - **The map after a change** is not sealed again by the vault: its file, under the previous snapshot key, no longer opens, and the next start-up rebuilds it. Erasure's step 5 reseals it, and any caller may.
 - **After an error** the caller opens the vault again. From the new key's put, a batch that adds data keys to the vault in hand is refused with `wrong-generation`.
 
+### The similarity model comparison
+
+Built at F6.4 ([E09-T04](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)); the [spike note](spikes/similarity-models.md) has it in full. The spike's harness, `spikes/similarity/`, is outside the workspace, and its `similarity-models` workflow, outside `ci.yml`, runs only when started by hand and never blocks. It compares the two candidates of design 12, item 3, multilingual-e5-small and paraphrase-multilingual-MiniLM-L12-v2, on synthetic text only.
+
+- **The measurements are pending the job's first run.** For each model: build time, query time at 50,000 entries (median and p95), added size (the model's files, the index and the runtime's libraries), and whether two runs on one runner, in two processes, give identical lists. They will be recorded here and in the note with the run's id.
+
+| Model | Build time | Query median / p95 at 50,000 | Added size | Identical lists |
+|---|---|---|---|---|
+| multilingual-e5-small | pending | pending | pending | pending |
+| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending |
+
+- **No hash is pinned.** The design gives no sha256 for either model's files, so the job records the size, sha256 and repository commit it sees for each, and a later fetch can be pinned to them.
+- **The floor and the 0.01 step stay open.** The lists are kept at a floor of 0, with design 7's limit of 5 and whole hundredths rounded down from the 32-bit cosine, as `pneuma-similar`'s float adapter gives them. The 8-bit form and the choice of model stay open too; the choice on real text, with Mac timings, is [E21-T01](../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
+- **Until the job has run**, or if it cannot fetch a model's files, foundation 11's row on the real similarity model stands, and the note will say which files could not be fetched.
+
 ## 2026-12-13
 
 - **Categories that earn their place by use.** [Proposed growth](proposed-growth.md) is accepted into the design. A candidate that is mutually exclusive under stricter automatic bands opens without the person, on probation, and stays only if paired use beats the parent's records by 6 to 5, two-thirds of independent sessions agree, and its records move toward durable no slower than the parent's. A captured semantic assessment can only retire it, the person's act outranks every rule, and every other outcome is still the person's to pick. Saturation is marked per category at two-thirds and one-third of records gained, and steers growth below and never past the caps. The first slice is compared with built-in memory and a plain memory server, and real chats measure how much reuse is verbatim. Chosen over keeping every opening for the person, which stalls the categories when the person does not review, and over learned tree models, which fit a given tree and cannot be replayed (design 8, 10, 11, 12). Tickets: [E30-T05](../development/epics/epic-30-categories/tickets/E30-T05-probation.md), [E30-T06](../development/epics/epic-30-categories/tickets/E30-T06-record-tree.md), [E29-T06](../development/epics/epic-29-first-slice-acceptance/tickets/E29-T06-memory-comparison.md).
