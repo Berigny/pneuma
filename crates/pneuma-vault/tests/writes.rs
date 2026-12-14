@@ -614,6 +614,39 @@ fn the_start_up_sweep_removes_orphan_blobs_and_their_data_keys() {
     sweep_on::<SqliteLog>();
 }
 
+fn stray_copy_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<L>(Ticks::default());
+    let kept = capture(&mut v, 1);
+    v.write_capture(&kept).unwrap().into_receipts();
+    // A copy of a live blob in the folder of a record the log does not
+    // hold: the sweep removes the folder, and keeps the live blob's key.
+    let (record, blob) = &kept.blobs[0];
+    let name = blob.id.to_hex();
+    let stray = rig.dir().join(BLOBS).join("f".repeat(64));
+    fs::create_dir(&stray).unwrap();
+    fs::copy(
+        blob_folder(&rig.dir(), record).join(&name),
+        stray.join(&name),
+    )
+    .unwrap();
+    let v = v.reopen(&shipped).unwrap();
+    assert!(!stray.exists());
+    let keys = rig.keys();
+    for (_, blob) in &kept.blobs {
+        assert!(keys.data.contains_key(&blob.id));
+    }
+    let file = fs::read(blob_folder(&rig.dir(), record).join(&name)).unwrap();
+    open_blob(&file, &blob.id, record, keys.data.get(&blob.id).unwrap()).unwrap();
+    drop(v);
+}
+
+#[test]
+fn a_copy_of_a_live_blob_in_a_stray_folder_keeps_its_data_key() {
+    stray_copy_on::<MemLog>();
+    stray_copy_on::<SqliteLog>();
+}
+
 fn retries_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<L>(Ticks::default());
