@@ -161,6 +161,23 @@ def script_case(name, events, batches=None, check=None):
     return {"name": name, "input": inp, "expect": expect}
 
 
+def refused_close_case(name):
+    """Section 4.2: the vault's clock repeats the setting's reading for the
+    batch prompt B's close opens, so the close is refused with
+    clock-behind; B's stop closes A again with B, and the session's end
+    writes B. The capture clock is read by the refused close too."""
+    events = [prompt("t1", "Ask A."), stop("t1", "Answer A."), prompt("t2", "Ask B."),
+              stop("t2", "Answer B."), end()]
+    inp = scripted(name, events, 2)
+    inp["vault_clock"] = [at(i) for i in range(3)] + [at(2)] * capture.CLOCK_READS + [at(3), at(4)]
+    inp["capture_clock"] = [at(100 + i, 250) for i in range(3)]
+    expect, _ = run_script(name, inp)
+    outcomes = [st.get("outcome", st.get("error")) for st in expect["steps"]]
+    if outcomes != ["none", "none", "vault", "new", "new"] or len(expect["turns"]) != 2:
+        raise AssertionError(f"{name}: {outcomes}, {len(expect['turns'])} turns")
+    return {"name": name, "input": inp, "expect": expect}
+
+
 def refusal(name, events):
     inp = scripted(name, events, 2)
     *before, last = events
@@ -280,6 +297,7 @@ def build():
         end()], 1))
     cases.append(script_case("W10-empty-reply", [
         prompt("t1", ""), stop("t1", ""), display("t1", ""), prompt("t2", "Next."), end()], 2))
+    cases.append(refused_close_case("W11-refused-close"))
     cases.append(refusal("R1-paste", [prompt("t1", "Ask."), ev("paste", text="pasted")]))
     cases.append(refusal("R2-card", [ev("card", text="card")]))
     cases.append(refusal("R3-act", [ev("act", act="copy", record=HELD)]))

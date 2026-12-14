@@ -431,6 +431,38 @@ fn a_batch_the_vault_cannot_open_is_refused_and_writes_nothing() {
 }
 
 #[test]
+fn a_closing_prompt_whose_close_is_refused_opens_the_next_turn() {
+    // The vault's clock repeats the setting's reading for one batch, so
+    // the close prompt B makes is refused; the next readings move on.
+    let rig = Rig::new();
+    let x = t(9 * 3600 + 2, 0);
+    let mut then = vec![x; 100];
+    then.extend(seconds(2));
+    let mut v = vault::<MemLog>(&rig, &then);
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Ask A.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Answer A.")).unwrap();
+    let err = c.on_event(prompt("s1", "t2", b"Ask B.")).unwrap_err();
+    assert_eq!(err, CaptureError::Vault("clock-behind"));
+    // B's stop retries A's close first, which now succeeds: A's batch, with
+    // B's prompt as its closing prompt, and B's turn open with B's stop.
+    let w = c.on_event(stop("s1", "t2", b"Answer B.")).unwrap();
+    assert!(matches!(w, Written::New(ref r) if !r.is_empty()));
+    let w = c.on_event(end("s1")).unwrap();
+    assert!(matches!(w, Written::New(ref r) if !r.is_empty()));
+    let kinds = |k: Kind| {
+        c.vault()
+            .facts()
+            .items()
+            .iter()
+            .filter(|i| i.record.kind == k)
+            .count()
+    };
+    assert_eq!(kinds(Kind::Turn), 2, "A and B are both written");
+    assert_eq!(kinds(Kind::Prompt), 2);
+}
+
+#[test]
 fn a_prompt_without_a_reply_is_written_alone_and_held_after() {
     let rig = Rig::new();
     let mut v = vault::<MemLog>(&rig, &seconds(4));
