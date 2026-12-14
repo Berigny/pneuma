@@ -10,7 +10,7 @@ This contract fixes the thin capture of foundation section 3.3's `pneuma-capture
 |---|---|
 | `tools/make_capture_vectors.py` | The generator. Before it writes anything it asserts the spine's three turns: A Thin 60 and C Thin 48 at `b1`, B Established 120 at `b1` also `b6`, three batches with A's next prompt in A's batch, B's planted tool tokens redacted with zero leftovers, and a second delivery of every event writing nothing and returning the first receipts. The grades are the Python fold's (`tools/ref/state.py`) over the records the reference writes. `--check` fails when the committed file differs from a fresh run or a case id below has no vector case. There are no checks against CER (`--cer`). |
 | `tools/ref/capture.py` | The reference: `encode_body`, `decode_body`, `screen_streams`, `build_batch`, a `Capturer` over a modelled vault (its keys from its seed, its idempotency map, its log's seqs and times), `same_text` and `CaptureError`. Standard library only, no floating point, no clock or network access. |
-| `spikes/vectors/capture/turns.json` | W1-W10: scripted sessions, from their seeds and clocks to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place and screen counts; R1-R8: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T5: pure batches. |
+| `spikes/vectors/capture/turns.json` | W1-W12: scripted sessions, from their seeds and clocks to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place and screen counts; R1-R8: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T5: pure batches. |
 | `crates/pneuma-capture/` | The crate (F4.4): `HookEvent` and its parts, `Capturer`, `build_batch`, `ClosedTurn`, the stored parts and the screen counts, `CaptureError`. |
 | `crates/pneuma-capture/tests/vectors.rs` | Every vector case through the crate: W on `MemLog` and on `SqliteLog`, record for record. |
 | `crates/pneuma-capture/tests/capture.rs` | Re-ingest on both logs, the screen on every stream, two write batches under a clock that repeats or stays in one millisecond, the clock and the fold. |
@@ -22,11 +22,11 @@ Every count, seq and record id in these files is a JSON string. Every secret-sha
 
 ### 1.1 The model
 
-`HookEvent` is foundation 3.3's nine events: `PromptSubmitted(Turn)`, `ReplyStopped(Turn)`, `ReplyDisplayed(Turn)`, `PasteReceived(Paste)`, `CardCalled(Card)`, `ActTaken(Act)`, `ToolUsed(ToolUse)`, `SessionEnded(SessionRef)` and `Tick(Timestamp)`. A `SessionRef` is a `Client` (`claude-code`, `codex-cli`, `cursor`, `desktop`, `other`) and the client's session id. A `Turn` carries its session, the client's turn id, the client's own event or message id when the hook gives one, its bytes as delivered, the provenance labels the client's data gave (`actor`, `client`, `model`, `prompt-origin`, `turn-id`; design 5, "Intact") and, for a prompt, its origin (`person` or `automated`). A `ToolUse` carries its session and turn id, its kind and its input and output, each with its form, text or JSON (reading 1). Ids are the client's, as bytes; hook input is unauthenticated, and nothing here takes an identity from it.
+`HookEvent` is foundation 3.3's nine events: `PromptSubmitted(Turn)`, `ReplyStopped(Turn)`, `ReplyDisplayed(Turn)`, `PasteReceived(Paste)`, `CardCalled(Card)`, `ActTaken(Act)`, `ToolUsed(ToolUse)`, `SessionEnded(SessionRef)` and `Tick(Timestamp)`. A `SessionRef` is a `Client` (`claude-code`, `codex-cli`, `cursor`, `desktop`, `other`) and the client's session id. A `Turn` carries its session, the client's turn id, the client's own event or message id when the hook gives one, its bytes as delivered, the provenance labels the client's data gave (`actor`, `client`, `model`, `prompt-origin`, `turn-id`; design 5, "Intact") and, for a prompt, its origin (`person` or `automated`). A `ToolUse` carries its session and turn id, its kind and its input and output, each with its form, text or JSON (reading 1). Ids are the client's, as bytes; hook input is unauthenticated, and nothing here takes an identity from it. The Debug form of a `Turn`, `ToolPart`, `Paste` or `Card` shows its bytes as their count only, so captured text never reaches a panic message or a log line that way.
 
 ### 1.2 What the thin capture takes
 
-A prompt, a stop, a display copy, a tool use of a kind the evidence set lists and is not a taint source, a session's end and a tick. A paste, a capture card, an act and a tool of a taint source are refused with `later-step`, and a tool of a kind the evidence set does not list with `unknown-tool`; a refused event changes nothing (reading 16). A tick changes nothing: the idle timeout is full capture's.
+A prompt, a stop, a display copy, a tool use of a kind the evidence set lists and is not a taint source, a session's end and a tick. A paste, a capture card, an act and a tool of a taint source are refused with `later-step`, and a tool of a kind the evidence set does not list with `unknown-tool`; a refused event changes nothing (reading 16). That holds for refusals of the event itself; a close the vault or the fold refuses keeps the prompt that would have closed the turn, as section 4.2 says. A tick changes nothing: the idle timeout is full capture's.
 
 ### 1.3 Tests
 
@@ -35,6 +35,7 @@ A prompt, a stop, a display copy, a tool use of a kind the evidence set lists an
 | `vectors::refusals_change_nothing` | R1-R8: each refusal's code, its message opening with the code, and the log head unchanged. |
 | `capture::each_later_step_names_its_step` | Each `later-step` refusal's message names what full capture takes. |
 | `capture::names_and_codes` | Every client, label, origin and path name round trips; the error codes in this contract's order; a vault or fold refusal carries its code. |
+| `capture::an_event_s_debug_output_holds_no_captured_bytes` | A prompt, a stop and a tool use holding planted tokens: their Debug form holds none of the tokens' bytes, only counts. |
 
 ## 2. Stored parts
 
@@ -47,14 +48,16 @@ A capture's blob holds its redacted bytes as its declared parts (reading 2). Eac
 
 ## 3. The screen on every stream
 
-Each part is screened on its own before it is stored: `pneuma-screen`'s `redact` to a fixed point, then `leftovers` over what `redact` returned. The record's profile data counts both by class, summed over its parts, with the screen's version: `screen: {version, redacted, leftovers}`, each count a decimal string. A leftover count above zero is written with the record, never held (foundation 3.3, "Streams"). The streams are the prompt, the reply's text, each tool's input and output, a display copy kept as its own capture, and the closing prompt; pastes and card text are refused before they reach a stream (section 1.2).
+Each part is screened on its own before it is stored: `pneuma-screen`'s `redact` to a fixed point, then `leftovers` over what `redact` returned. The record's profile data counts both by class, summed over its parts, with the screen's version: `screen: {version, redacted, leftovers}`, each count a decimal string. The version is the screen's `VERSION`, "2" since screen v2 ([screen.md](screen.md), section 5), which reads a JSON string's decoded value too, so a tool input's escaped private key is redacted and counted (W12). A leftover count above zero is written with the record, never held (foundation 3.3, "Streams"). The streams are the prompt, the reply's text, each tool's input and output, a display copy kept as its own capture, and the closing prompt; pastes and card text are refused before they reach a stream (section 1.2).
 
 The witness compare and the reply's key read the bytes before the screen (section 4.2); nothing else does, and only the blob's redacted parts and the keyed witness hash reach the disk.
 
 | Test | What it checks |
 |---|---|
 | `vectors::screened_streams` | S1-S2: the redacted parts and the counts. |
+| `capture::an_escaped_private_key_in_a_file_edit_is_sealed_redacted` | A file edit's JSON input holding a private-key block with `\n` escapes: the stored input holds no key body, is still JSON with `new_string` `[redacted:private-key]`, and the turn's screen data is version "2" with one `private-key` and no leftovers. |
 | `capture::every_stream_is_screened_before_it_is_sealed` | Tokens planted in a prompt, a reply, a tool's input and output, a differing display copy and a closing prompt: every blob opens, holds no planted token, has zero leftovers and counts its own hits. |
+| `capture::a_leftover_is_written_with_the_record_never_held` | A reply holding a provider-key shape too short to redact: the turn is written when the session ends, its profile data counts one `provider-key` leftover, and its blob keeps the shape. |
 
 ## 4. The capturer
 
@@ -66,7 +69,7 @@ The witness compare and the reply's key read the bytes before the screen (sectio
 
 A prompt with another turn id closes the open turn and opens its own; `SessionEnded` closes it with no prompt. The stopped reply is the turn's reply, captured by the `hook-stop` path. A display copy equal to it, after the witness normalisation over the bytes before the screen (reading 11), gives a witness; one that differs is kept as its own capture, by the `display-hook` path (reading 10). With no stop, the display copy is the reply, by the `display-hook` path, with no witness (reading 9). A turn with no reply writes its prompt alone (reading 18); a turn with neither writes nothing.
 
-Before it seals anything the capturer asks the vault's idempotency map. The reply's key decides, else the prompt's (reading 12): when it is held, `on_event` returns `Written::Already` with the receipts of the batch that wrote it, writes nothing, and carries the held reply forward. Otherwise it builds the batch (section 5), seals each blob for its record (`Vault::seal_blob`), writes it with `Vault::write_capture`, folds what the log gained (section 4.4) and returns the vault's `Written::New`. Any other event returns `Written::New` with no receipt. The session changes only once the batch is written or found held: a write the vault refuses leaves the open turn, so the next event tries again.
+Before it seals anything the capturer asks the vault's idempotency map. The reply's key decides, else the prompt's (reading 12): when it is held, `on_event` returns `Written::Already` with the receipts of the batch that wrote it, writes nothing, and carries the held reply forward. Otherwise it builds the batch (section 5), seals each blob for its record (`Vault::seal_blob`), writes it with `Vault::write_capture`, folds what the log gained (section 4.4) and returns the vault's `Written::New`. Any other event returns `Written::New` with no receipt. The session changes only once the batch is written or found held: a write the vault or the fold refuses leaves the open turn, so the next event tries again. When the close was a prompt of another turn, that prompt is kept, waiting: the session's next prompt, stop, display copy, tool use or end first closes the open turn again with it, so it opens the next turn as it would have, and is refused with that close's error, the prompt still waiting, if the close is refused again. The event then returns that close's `Written`. What the event closes itself can only be the waiting prompt's turn, whose prompt that batch already holds, so it writes nothing new (`capture::an_event_after_a_refused_close_returns_the_close_s_new_batch`). A refusal of the closing prompt itself (`record`) drops it, as any refused event is dropped (W11; reading 16).
 
 ### 4.3 Keys and draws
 
@@ -82,12 +85,14 @@ The capturer reads its clock once per batch it writes, and every record of a kin
 
 | Test | What it checks |
 |---|---|
-| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W1-W10 on each log: every event's outcome, every record id each batch wrote, each turn's grade, score, counts, place, also and screen counts, and the head. |
+| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W1-W12 on each log: every event's outcome, every record id each batch wrote, each turn's grade, score, counts, place, also and screen counts, and the head. |
 | `capture::reingest_returns_the_original_receipts_on_mem_log`, `..._on_sqlite_log` | The spine twice: the second pass returns the first receipts, each marked a duplicate, leaves the head unchanged and makes no blob file; a turn after it names C as its previous turn. |
 | `capture::each_capture_returns_its_record_ids_and_grade` | A Thin 60, B Established 120 and C Thin 48, read from the fold as each batch returns. |
 | `capture::a_prompt_without_a_reply_is_written_alone_and_held_after` | A prompt with no reply, written alone; the next turn's batch; that prompt delivered again with the next is `Already`. |
 | `capture::a_session_end_with_nothing_open_writes_nothing` | An unknown session's end, a tick, and a second end write nothing. |
 | `capture::a_batch_the_vault_cannot_open_is_refused_and_writes_nothing` | A vault clock that never passes the last batch: `vault: clock-behind`, the head unchanged, no blob file. |
+| `capture::a_closing_prompt_whose_close_is_refused_opens_the_next_turn` | A's close by B's prompt refused with `vault: clock-behind`; B's stop closes A again, with B's prompt, and is kept; the end writes B: two turns and two prompts (K11). |
+| `capture::an_event_after_a_refused_close_returns_the_close_s_new_batch` | As above, but C's prompt follows B's refused one: it closes A again, a new batch, then B, whose prompt that batch holds, and returns `Written::New` with A's batch, not B's `Already`. |
 | `capture::a_restarted_capturer_folds_the_log_it_finds` | A new capturer's fold equals a fold of the fact log numbered from 1. |
 | `capture::the_clock_is_read_once_per_written_batch` | Three readings for the spine, none for its second delivery. |
 | `capture::same_text_reads_utf8_through_the_witness_normalisation` | UTF-8 compared after the witness normalisation; other bytes compared as bytes. |
@@ -157,6 +162,8 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | W8 | The ends of two sessions never met, and a tick | Nothing written |
 | W9 | Tokens planted in the prompt, a tool's output, the reply and a differing display copy | Each record counts its own hits, with zero leftovers |
 | W10 | An empty prompt and an empty reply with an empty display copy | Captured as values with a witness; the next prompt, already held, `already` at the session's end |
+| W11 | A, then B's prompt while the vault's clock repeats the setting's reading for 100 readings, then B's stop and the session's end | B's prompt `vault`; B's stop closes A again with B's prompt, `new`; the end writes B, `new`; two turns |
+| W12 | A file edit whose JSON input holds a private-key block as one line with `\n` escapes | One turn whose screen data is version "2" with one `private-key` redacted and no leftovers |
 | R1 | A paste | `later-step` |
 | R2 | A capture card | `later-step` |
 | R3 | An act | `later-step` |
@@ -189,9 +196,12 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Every record passes the profile checker (spine check 4) | Every record the vault writes passes its checks; T records in `test_capture` | Confirmed |
 | Nothing waits: each capture returns its record ids and grade (spine check 6) | `capture::each_capture_returns_its_record_ids_and_grade` | Confirmed |
 | Each stream is screened before it is sealed | `capture::every_stream_is_screened_before_it_is_sealed`, W9, S1 | Confirmed |
+| A private key escaped in a tool's JSON input is redacted and counted | `capture::an_escaped_private_key_in_a_file_edit_is_sealed_redacted`, W12 | Confirmed |
+| A non-zero leftover is written with the record, never held (foundation 3.3, "Streams") | `capture::a_leftover_is_written_with_the_record_never_held` | Confirmed |
 | B's tool input and output tokens are redacted with zero leftovers (spine check 12, its capture part) | W1's B: one `secret-assign` and one `provider-key` redacted, every leftover 0 | Confirmed here; the term-id search is F4.5's |
 | Two captures under a clock that repeats a reading, and one within the same millisecond, are two write batches to `pneuma-state` | Section 6's tests on both logs | Confirmed |
 | An empty reply is captured as a value | W10 | Confirmed |
+| A close the vault refuses keeps its closing prompt, which opens the next turn once the close is written | W11, `capture::a_closing_prompt_whose_close_is_refused_opens_the_next_turn` | Confirmed |
 
 ## Conformance
 
@@ -253,7 +263,7 @@ The first run, of 122 mutants over an earlier draft, missed four, each a test ga
 13. **Random keys.** Profile reading: `self` and `session` keys are 32 lowercase hex. Reading: each is 16 bytes from the capturer's own entropy seam, in section 4.3's order, so a test seeds it and the reference reproduces every record. The thin capturer keeps session and turn keys in memory only: a restarted capturer mints new ones, and full capture (F8) keeps them across restarts.
 14. **Times.** Reading: the capturer reads its own clock once per written batch, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; derived events take the deterministic `at` of the head before the batch, as the state vectors' writer does. CER sets `received_at`; the vault opens each batch past the last.
 15. **The vault's reads for the capturer.** The capturer needs keys under the vault's id and witness keys, and the record a held prompt's key names, and foundation 3.3 gives it neither the key file nor a read for them. Reading: `Vault::idem_key`, `Vault::witness_hash` and `Vault::holder` ([vault.md](vault.md), section 9.2), so no key leaves the vault.
-16. **Refusing later steps.** Foundation 3.3 lists the nine events; F8 handles pastes, cards, acts and taint. Reading: the thin capture refuses what it would otherwise get wrong, with `later-step` naming the step, rather than dropping it: a taint source's tool is refused, so no reply that should be tainted is written untainted. A refused event changes nothing; a key drawn before a vault refusal is spent.
+16. **Refusing later steps.** Foundation 3.3 lists the nine events; F8 handles pastes, cards, acts and taint. Reading: the thin capture refuses what it would otherwise get wrong, with `later-step` naming the step, rather than dropping it: a taint source's tool is refused, so no reply that should be tainted is written untainted. A refused event changes nothing; a key drawn before a vault refusal is spent. The owner chose on 2026-12-14 (F4 milestone review, K11) that this holds only for refusals of the event itself: when the vault or the fold refuses a close, the closing prompt is kept as the next turn's start (section 4.2), so a refusal such as `clock-behind` cannot lose the next turn. The refused close spends its keys, salts and capture-clock reading, and the retry draws its own.
 17. **Labels and origin.** Design 5's provenance items "come from client data only". Reading: a turn's `labels` are the event's, as the hook delivered them; a prompt's `origin` is the event's; the client is the session's.
 18. **A prompt alone.** Reading: a turn with a prompt and no reply, closed by the next prompt or the session's end, writes its prompt alone, with no `next-prompt`, which names a reply; the next turn's reply names its own prompt.
 19. **What carries forward.** Reading: `previous` is the session's last reply written or found held; a prompt alone does not change it, and the session's end does not clear it.

@@ -58,13 +58,16 @@ impl OpenTurn {
 }
 
 /// What the capturer keeps of a session: its key, its turns' keys by the
-/// client's turn id, its open turn and the record carried forward.
+/// client's turn id, its open turn, the record carried forward, and a
+/// closing prompt whose close the vault or the fold refused, which opens
+/// the next turn once that close is written.
 #[derive(Clone, Debug)]
 struct Session {
     key: String,
     turns: BTreeMap<Vec<u8>, String>,
     open: OpenTurn,
     previous: Option<RecordId>,
+    waiting: Option<Turn>,
 }
 
 /// A blob record of a batch being built: its fields, its plaintext and its
@@ -132,8 +135,46 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     /// Take one hook event (contract section 4.1). An event that closes a
     /// turn writes its batch and returns the vault's `Written`; any other
     /// returns `Written::New` with no receipt. A refused event changes
-    /// nothing.
+    /// nothing. When the vault or the fold refused a close, its closing
+    /// prompt waits: the session's next prompt, stop, display copy, tool
+    /// use or end first closes the open turn again with it, and is refused
+    /// with that close's error if it is refused again (section 4.2). The
+    /// event then returns that close's `Written`: whatever the event closes
+    /// itself is the waiting prompt's turn, whose prompt that batch already
+    /// holds, so it writes nothing new.
     pub fn on_event(&mut self, e: HookEvent) -> Result<Written, CaptureError> {
+        let settled = match event_session(&e) {
+            Some(s) => self.settle(&s)?,
+            None => None,
+        };
+        let written = self.take(e)?;
+        Ok(settled.unwrap_or(written))
+    }
+
+    /// Close the session's open turn again with the prompt that waits, if
+    /// one does.
+    fn settle(&mut self, s: &SessionRef) -> Result<Option<Written>, CaptureError> {
+        let waiting = self.sessions.get_mut(s).and_then(|x| x.waiting.take());
+        match waiting {
+            Some(p) => self.close_by(s, p).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// Close the open turn by a prompt of another turn. When the vault or
+    /// the fold refuses the close, the prompt waits for the next event of
+    /// the session; any other refusal is the prompt's own, and drops it.
+    fn close_by(&mut self, s: &SessionRef, p: Turn) -> Result<Written, CaptureError> {
+        match self.close(s, Some(p.clone())) {
+            Err(e @ (CaptureError::Vault(_) | CaptureError::Fold(_))) => {
+                self.session_mut(s).waiting = Some(p);
+                Err(e)
+            }
+            other => other,
+        }
+    }
+
+    fn take(&mut self, e: HookEvent) -> Result<Written, CaptureError> {
         match e {
             HookEvent::PromptSubmitted(p) => self.prompt(p),
             HookEvent::ReplyStopped(r) => self.reply(r, false),
@@ -164,7 +205,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 }
                 Ok(nothing())
             }
-            Some(_) => self.close(&session, Some(p)),
+            Some(_) => self.close_by(&session, p),
             None => {
                 self.session_mut(&session).open.prompt = Some(p);
                 Ok(nothing())
@@ -227,6 +268,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     turns: BTreeMap::new(),
                     open: OpenTurn::default(),
                     previous: None,
+                    waiting: None,
                 },
             );
         }
@@ -585,6 +627,22 @@ pub fn same_text(reply: &[u8], copy: &[u8]) -> bool {
     match (std::str::from_utf8(reply), std::str::from_utf8(copy)) {
         (Ok(a), Ok(b)) => witness_equal(a, b),
         _ => reply == copy,
+    }
+}
+
+/// The session an event of a turn or a session's end names; None for the
+/// events the thin capture refuses or ignores.
+fn event_session(e: &HookEvent) -> Option<SessionRef> {
+    match e {
+        HookEvent::PromptSubmitted(t)
+        | HookEvent::ReplyStopped(t)
+        | HookEvent::ReplyDisplayed(t) => Some(t.session.clone()),
+        HookEvent::ToolUsed(t) => Some(t.session.clone()),
+        HookEvent::SessionEnded(s) => Some(s.clone()),
+        HookEvent::PasteReceived(_)
+        | HookEvent::CardCalled(_)
+        | HookEvent::ActTaken(_)
+        | HookEvent::Tick(_) => None,
     }
 }
 

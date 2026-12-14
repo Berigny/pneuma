@@ -169,6 +169,17 @@ pub fn answer(
     verify: &mut dyn FnMut(&RecordId) -> Result<bool, RecallError>,
 ) -> Result<Answer, RecallError> {
     let w = &shipped.decay.windows;
+    // A record written in a period after the caller's is skipped before
+    // the batch: it is not checked, and is in no hit, `why` or `why_not`
+    // (contract section 4.1).
+    let later = |c: &Candidate| c.written.0 > s.now.0;
+    let kept: Vec<Candidate>;
+    let cands = if cands.iter().any(later) {
+        kept = cands.iter().filter(|c| !later(c)).cloned().collect();
+        kept.as_slice()
+    } else {
+        cands
+    };
     let mut matches: BTreeMap<&RecordId, bool> = BTreeMap::new();
     let mut eligible: Vec<&Candidate> = Vec::new();
     for c in cands {

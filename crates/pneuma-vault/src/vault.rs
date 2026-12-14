@@ -3,6 +3,7 @@
 //! the idempotency lookup before each capture, the durable sync after each
 //! commit, and the start-up sweep.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io;
@@ -27,7 +28,7 @@ use crate::idem::IdemMap;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 use crate::store::KeyStore;
-use crate::sweep::sweep;
+use crate::sweep::{record_of_folder, sweep};
 
 /// CER's folder in the vault folder: CER's files only.
 pub const STORE: &str = "store";
@@ -70,7 +71,9 @@ pub enum Written {
     New(Vec<Receipt>),
     /// Every blob record of the batch is held already, by an idempotency
     /// key: the receipts of the batch that wrote the last of them, read
-    /// back from the log, each with `duplicate: true`. Nothing was written.
+    /// back from the log, each with `duplicate: true`. Nothing was written;
+    /// the log was synced first if they lay past the seq it was synced
+    /// through.
     Already(Vec<Receipt>),
 }
 
@@ -114,12 +117,17 @@ pub struct Vault<L: Ledger> {
     pub(crate) erased: BTreeSet<RecordId>,
     /// The next seq to read into memory.
     pub(crate) next: u64,
+    /// The seq through which this vault has synced the log: 0 at each
+    /// start-up, which cannot know what a stop left unsynced.
+    synced: Cell<u64>,
 }
 
 impl<L: Ledger> Vault<L> {
     /// Create a vault in `dir` (contract section 7.1): `store/` must hold
-    /// nothing but what a killed CER init leaves (`exists` otherwise). The
-    /// key file comes first, then the log, then the start-up of
+    /// nothing but what a killed CER init leaves, `blobs/` no record
+    /// folder, and a key file the key store opens no data key (`exists`
+    /// otherwise), since an init cut short leaves none of them. The key
+    /// file comes first, then the log, then the start-up of
     /// [`Vault::open`], which writes every rule set as a record.
     #[allow(clippy::too_many_arguments)]
     pub fn init(
@@ -133,10 +141,12 @@ impl<L: Ledger> Vault<L> {
     ) -> Result<Vault<L>, VaultError> {
         fs::create_dir_all(dir)?;
         let store = dir.join(STORE);
-        if only_names(&store, &INIT_LEFTOVERS)?.is_err() {
+        if only_names(&store, &INIT_LEFTOVERS)?.is_err() || holds_records(&dir.join(BLOBS))? {
             return Err(VaultError::Exists);
         }
-        init_keys(dir, &mut seams, recovery)?;
+        if !init_keys(dir, &mut seams, recovery)?.data.is_empty() {
+            return Err(VaultError::Exists);
+        }
         make_dirs(dir, seams.durable.as_ref())?;
         let gate = Gate::new(clock);
         gate.open_past(None)?;
@@ -147,8 +157,9 @@ impl<L: Ledger> Vault<L> {
     /// Open the vault in `dir` (contract section 7.2): `foreign-file` when
     /// `store/` holds a name CER does not write; then the log, and the
     /// start-up: a change of key generation a crash cut short is finished,
-    /// the key file opened, orphan blobs swept and any rule set whose hash
-    /// the log does not hold written, in one batch.
+    /// the key file opened, the log read, orphan blobs swept when the
+    /// open-time check found no damage, and any rule set whose hash the
+    /// log does not hold written, in one batch.
     pub fn open(
         dir: &Path,
         seams: Seams,
@@ -200,9 +211,12 @@ impl<L: Ledger> Vault<L> {
             facts: MemFactLog::new(),
             erased: BTreeSet::new(),
             next: 1,
+            synced: Cell::new(0),
         };
-        vault.sweep()?;
         vault.load()?;
+        if !vault.hits.damaged() {
+            vault.sweep()?;
+        }
         vault.write_rules(rules)?;
         Ok(vault)
     }
@@ -311,10 +325,7 @@ impl<L: Ledger> Vault<L> {
         }
         self.follow()?;
         self.seams.faults.batch(BatchStep::Committed)?;
-        if let Some(wal) = self.log.wal() {
-            let f = File::open(&wal)?;
-            self.seams.durable.sync(&f, &wal)?;
-        }
+        self.sync_log()?;
         self.seams.faults.batch(BatchStep::Synced)?;
         Ok(Written::New(receipts))
     }
@@ -330,9 +341,34 @@ impl<L: Ledger> Vault<L> {
             .collect();
         match found.last() {
             None => Ok(None),
-            Some(record) if found.len() == plains.len() => self.batch_of(record).map(Some),
+            Some(record) if found.len() == plains.len() => self.synced_batch_of(record).map(Some),
             Some(_) => Err(VaultError::PartlyHeld),
         }
+    }
+
+    /// `sync_durable` on the log's write-ahead log, then the log is synced
+    /// through its head (foundation 3.3, "Durable on macOS").
+    fn sync_log(&self) -> Result<(), VaultError> {
+        let head = self.log.head()?.seq;
+        if let Some(wal) = self.log.wal() {
+            let f = File::open(&wal)?;
+            self.seams.durable.sync(&f, &wal)?;
+        }
+        self.synced.set(head);
+        Ok(())
+    }
+
+    /// The receipts of the batch that wrote this record, read back from
+    /// the log, with the log synced once first when any lies past the seq
+    /// it is synced through: no receipt is returned before its entry is
+    /// durable, whether it was written now or before a stop (contract
+    /// section 9.2, reading 23).
+    pub(crate) fn synced_batch_of(&self, record: &RecordId) -> Result<Vec<Receipt>, VaultError> {
+        let receipts = self.batch_of(record)?;
+        if receipts.iter().any(|r| r.seq > self.synced.get()) {
+            self.sync_log()?;
+        }
+        Ok(receipts)
     }
 
     /// Put each blob's data key in the key file, written again only when
@@ -369,12 +405,14 @@ impl<L: Ledger> Vault<L> {
         Ok(())
     }
 
-    /// The start-up sweep, then the orphans' data keys dropped from the
-    /// key file.
+    /// The start-up sweep, after the log is read and only when the
+    /// open-time check found no damage, then the orphans' data keys
+    /// dropped from the key file.
     fn sweep(&mut self) -> Result<(), VaultError> {
+        let hits = &self.hits;
         let removed = sweep(
             &self.dir.join(BLOBS),
-            &self.log,
+            &|record| hits.holds(record),
             self.seams.durable.as_ref(),
         )?;
         let mut next = self.keys.clone();
@@ -465,6 +503,29 @@ fn only_names(dir: &Path, names: &[&str]) -> Result<Result<(), ()>, VaultError> 
         }
     }
     Ok(Ok(()))
+}
+
+/// Whether `blobs` holds a record folder: a blob is written only after the
+/// log exists, so an init cut short leaves none.
+fn holds_records(blobs: &Path) -> Result<bool, VaultError> {
+    let entries = match fs::read_dir(blobs) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(err) => return Err(err.into()),
+    };
+    for entry in entries {
+        let entry = entry?;
+        if entry
+            .file_name()
+            .to_str()
+            .and_then(record_of_folder)
+            .is_some()
+            && entry.file_type()?.is_dir()
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The key file for a new vault: the one an init cut short left, if the

@@ -261,6 +261,136 @@ fn every_stream_is_screened_before_it_is_sealed() {
     }
 }
 
+/// A file-edit tool's input holding a private key as JSON carries it: one
+/// line, its line ends as `\n` escapes (vector W12).
+const ESCAPED_PEM_EDIT: &[u8] = b"{\"file_path\":\"/tmp/project/id_rsa\",\"old_string\":\"\",\"new_string\":\"-----BEGIN RSA PRIVATE KEY-----\\nMIIEsyntheticKeyBody0123456789\\n-----END RSA PRIVATE KEY-----\\n\"}";
+
+#[test]
+fn an_escaped_private_key_in_a_file_edit_is_sealed_redacted() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(1));
+    let mut c = capturer(&mut v);
+    for e in [
+        prompt("s1", "t1", b"Add the deploy key."),
+        tool(
+            "s1",
+            "t1",
+            "file-edit",
+            ESCAPED_PEM_EDIT,
+            b"The file was written.",
+        ),
+        stop("s1", "t1", b"Added."),
+        display("s1", "t1", b"Added."),
+        end("s1"),
+    ] {
+        c.on_event(e).unwrap();
+    }
+    let all = stored(c.vault());
+    let input = all
+        .iter()
+        .flat_map(|(_, parts)| parts)
+        .find(|p| p.kind == PartKind::ToolUse)
+        .unwrap();
+    assert!(
+        !holds(&input.bytes, b"synthetic"),
+        "the key body was sealed"
+    );
+    let json: serde_json::Value = serde_json::from_slice(&input.bytes).unwrap();
+    assert_eq!(json["new_string"], "[redacted:private-key]", "still JSON");
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap()
+        .record
+        .data
+        .clone();
+    let screen = turn.get("screen").unwrap();
+    assert_eq!(screen.get("version").unwrap().as_text(), Some("2"));
+    let count = |side: &str, class: Class| {
+        screen
+            .get(side)
+            .unwrap()
+            .get(class.name())
+            .unwrap()
+            .as_text()
+            .map(str::to_string)
+    };
+    assert_eq!(count("redacted", Class::PrivateKey).as_deref(), Some("1"));
+    assert!(Class::ALL
+        .iter()
+        .all(|&k| count("leftovers", k).as_deref() == Some("0")));
+}
+
+#[test]
+fn an_event_s_debug_output_holds_no_captured_bytes() {
+    for e in [
+        prompt("s1", "t1", PROVIDER_KEY),
+        stop("s1", "t1", SECRET_ASSIGN),
+        tool("s1", "t1", "file-edit", BEARER, PROVIDER_KEY),
+        HookEvent::PasteReceived(pneuma_capture::Paste {
+            session: session("s1"),
+            bytes: [SECRET_ASSIGN, BEARER].concat(),
+        }),
+        HookEvent::CardCalled(pneuma_capture::Card {
+            session: session("s1"),
+            bytes: [PROVIDER_KEY, SECRET_ASSIGN].concat(),
+        }),
+    ] {
+        let shown = format!("{e:?}");
+        for secret in [PROVIDER_KEY, SECRET_ASSIGN, BEARER] {
+            assert!(!holds(shown.as_bytes(), secret), "{shown}");
+            let as_list = format!("{secret:?}");
+            assert!(!shown.contains(&as_list[1..as_list.len() - 1]), "{shown}");
+        }
+        assert!(shown.contains(" bytes>"), "{shown}");
+    }
+}
+
+#[test]
+fn a_leftover_is_written_with_the_record_never_held() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    let mut c = capturer(&mut v);
+    // A provider-key shape too short to redact (S4): one leftover.
+    let short = b"sk-12345678901234567";
+    c.on_event(prompt("s1", "t1", b"Show the key.")).unwrap();
+    c.on_event(stop("s1", "t1", &[b"It is ".as_slice(), short].concat()))
+        .unwrap();
+    let written = c.on_event(end("s1")).unwrap();
+    assert!(matches!(written, Written::New(_)), "written at once");
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap();
+    let left = turn
+        .record
+        .data
+        .get("screen")
+        .unwrap()
+        .get("leftovers")
+        .unwrap();
+    for class in Class::ALL {
+        let want = if *class == Class::ProviderKey {
+            "1"
+        } else {
+            "0"
+        };
+        assert_eq!(
+            left.get(class.name()).unwrap().as_text(),
+            Some(want),
+            "{class:?}"
+        );
+    }
+    let parts = &stored(c.vault())[1].1;
+    assert!(parts.iter().any(|p| holds(&p.bytes, short)));
+}
+
 /// Two turns of one session, each closed by the next prompt, then the
 /// session's end: three batches.
 fn two_turns<L: Ledger>(v: &mut Vault<L>) -> Vec<Written> {
@@ -361,6 +491,69 @@ fn a_batch_the_vault_cannot_open_is_refused_and_writes_nothing() {
     assert_eq!(err.code(), "vault");
     assert_eq!(before, head(c.vault()));
     assert!(rig.blob_files().is_empty());
+}
+
+#[test]
+fn a_closing_prompt_whose_close_is_refused_opens_the_next_turn() {
+    // The vault's clock repeats the setting's reading for one batch, so
+    // the close prompt B makes is refused; the next readings move on.
+    let rig = Rig::new();
+    let x = t(9 * 3600 + 2, 0);
+    let mut then = vec![x; 100];
+    then.extend(seconds(2));
+    let mut v = vault::<MemLog>(&rig, &then);
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Ask A.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Answer A.")).unwrap();
+    let err = c.on_event(prompt("s1", "t2", b"Ask B.")).unwrap_err();
+    assert_eq!(err, CaptureError::Vault("clock-behind"));
+    // B's stop retries A's close first, which now succeeds: A's batch, with
+    // B's prompt as its closing prompt, and B's turn open with B's stop.
+    let w = c.on_event(stop("s1", "t2", b"Answer B.")).unwrap();
+    assert!(matches!(w, Written::New(ref r) if !r.is_empty()));
+    let w = c.on_event(end("s1")).unwrap();
+    assert!(matches!(w, Written::New(ref r) if !r.is_empty()));
+    let kinds = |k: Kind| {
+        c.vault()
+            .facts()
+            .items()
+            .iter()
+            .filter(|i| i.record.kind == k)
+            .count()
+    };
+    assert_eq!(kinds(Kind::Turn), 2, "A and B are both written");
+    assert_eq!(kinds(Kind::Prompt), 2);
+}
+
+#[test]
+fn an_event_after_a_refused_close_returns_the_close_s_new_batch() {
+    // As above, but B's prompt is followed at once by C's.
+    let rig = Rig::new();
+    let x = t(9 * 3600 + 2, 0);
+    let mut then = vec![x; 100];
+    then.extend(seconds(3));
+    let mut v = vault::<MemLog>(&rig, &then);
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Ask A.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Answer A.")).unwrap();
+    let err = c.on_event(prompt("s1", "t2", b"Ask B.")).unwrap_err();
+    assert_eq!(err, CaptureError::Vault("clock-behind"));
+    // C's prompt closes A again, a new batch, then closes B, whose prompt
+    // that batch holds: it returns the new batch, not B's `Already`.
+    let w = c.on_event(prompt("s1", "t3", b"Ask C.")).unwrap();
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap()
+        .id
+        .clone();
+    assert!(
+        matches!(w, Written::New(ref r) if r.iter().any(|x| x.reference == turn.as_str())),
+        "{w:?}"
+    );
 }
 
 #[test]

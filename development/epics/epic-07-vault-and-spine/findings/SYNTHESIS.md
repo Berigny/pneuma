@@ -3,8 +3,9 @@
 | Finding | Status | Consequence |
 |---|---|---|
 | [01 · F4.1 and F4.3 have their prerequisites met now](01-startable-steps.md) | Checked | E07-T01 and E07-T04 can start once the epic-01 and epic-03 handoffs are asserted; the rest waits for Epics 04 and 06. |
-| [02 · Questions 10, 14, 18, 24 and 25, and reading 42, are due in F4](02-open-questions.md) | Open: no default recorded yet | Four tickets record the five defaults in `docs/decisions.md`, or the owner's choice. E07-T06 also settles reading 42 in decide.md and the spine test. |
+| [02 · Questions 10, 14, 18, 24 and 25, and reading 42, are due in F4](02-open-questions.md) | Checked in E07-T99: each default is in `docs/decisions.md` | Question 25 on 2026-12-13, question 14 on 2026-12-12, questions 10 and 18 on 2026-12-14, each under "Defaults taken", and question 24 on 2026-12-14 under "Readings of the thin verifier". E07-T06 settled reading 42 in decide.md and the spine test. |
 | [03 · CER's SqliteLog is one writer under a lease](03-single-writer.md) | Checked against the plan | E07-T02 and E07-T03 test fault points, the counting seam and both crash cases on both log kinds. |
+| [04 · The F4 milestone review](04-milestone-review.md) | Recorded at `3c0bc8c`; fixes and the owner's decisions on the E07-T99 branch (PR #15) | 25 findings, 2 "must", 10 "should" and 13 nits. The owner decided the two "must", K01 and K10, and four "should", K02, K04, K11 and K18, on 2026-12-14, and each is fixed and rechecked in `deada4c`, `5a904b3`, `8ae166b`, `12e04dd`, `54607e4` and `ca7db67`, with the follow-ups `d09c40a`, `bb1208b` and `3afbd52` that cargo-mutants called for. Fifteen others are fixed and rechecked, K14 in part; K05, K07, K19 and K23 are recorded with their reasons, K23 for Epic 15. K08 showed CLAIM-07-03's overturn condition and is fixed; K10's forms are read by screen v2. |
 
 ## Resolution order
 

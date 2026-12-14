@@ -711,6 +711,76 @@ fn an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_che
     hits_on::<SqliteLog>();
 }
 
+fn hidden_row_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<Edited<L>>(Ticks::default());
+    let h = v.log().handle();
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    let (turn, blob) = &batch.blobs[1];
+    let file = blob_folder(&rig.dir(), turn).join(blob.id.to_hex());
+    // A committed record whose object row is gone: the start-up keeps its
+    // blob and its data key, and its hit fails.
+    h.hide(turn.as_str());
+    v = v.reopen(&shipped).unwrap();
+    assert!(file.exists());
+    assert!(rig.keys().data.contains_key(&blob.id));
+    assert_ne!(v.verify_hit(turn), Ok(HitCheck::Verified));
+    // With the row back, the blob verifies.
+    h.clear();
+    v = v.reopen(&shipped).unwrap();
+    assert_eq!(v.verify_hit(turn), Ok(HitCheck::Verified));
+    assert_eq!(v.open_blob(turn).unwrap().0, BlobState::Live);
+}
+
+#[test]
+fn a_record_whose_object_row_is_gone_keeps_its_blob_and_data_key() {
+    hidden_row_on::<MemLog>();
+    hidden_row_on::<SqliteLog>();
+}
+
+fn damage_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<Edited<L>>(Ticks::default());
+    let h = v.log().handle();
+    let kept = capture(&mut v, 1);
+    v.write_capture(&kept).unwrap();
+    // A blob left by a crash before commit, with its data key.
+    let orphan = capture(&mut v, 2);
+    rig.stop.at(BatchStep::KeysWritten);
+    assert!(v.write_capture(&orphan).is_err());
+    let (record, blob) = &orphan.blobs[0];
+    let folder = blob_folder(&rig.dir(), record);
+    // While the open-time check finds damage, the sweep removes nothing.
+    let at = seq_of(v.log(), &kept.blobs[0].0);
+    let entry = entry_of(&line_at(v.log(), at)).to_string();
+    h.edit(&entry, &bump_after(&entry, "\"received_at\":\""));
+    v = v.reopen(&shipped).unwrap();
+    assert!(v.open_check().broken.is_some());
+    assert!(folder.exists());
+    assert!(rig.keys().data.contains_key(&blob.id));
+    // An object that fails its check is damage too.
+    h.clear();
+    let line = line_at(v.log(), seq_of(v.log(), &kept.blobs[1].0));
+    let object = object_of(&line).to_string();
+    h.edit(&object, &bump_after(&object, "\"hash\":\"sha256:"));
+    v = v.reopen(&shipped).unwrap();
+    assert_eq!(v.open_check().broken, None);
+    assert!(folder.exists());
+    // Undamaged, the next start-up sweeps the orphan.
+    h.clear();
+    v = v.reopen(&shipped).unwrap();
+    assert!(!folder.exists());
+    assert!(!rig.keys().data.contains_key(&blob.id));
+    drop(v);
+}
+
+#[test]
+fn the_sweep_removes_nothing_while_the_open_time_check_finds_damage() {
+    damage_on::<MemLog>();
+    damage_on::<SqliteLog>();
+}
+
 fn chain_on<L: Ledger>() {
     let rig = Rig::new();
     let mut v = rig.init::<Edited<L>>(Ticks::default());

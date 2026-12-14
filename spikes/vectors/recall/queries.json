@@ -1382,6 +1382,105 @@
         "unknown": "0",
         "checked": []
       }
+    },
+    {
+      "name": "Q14-written-after-now-beside-a-hit",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:1d9283d848ea941ace1fe0d2378ef8b70056a0d4d1648b95a322d90163e78285",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5199",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          },
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "seq": "2",
+            "kind": "turn",
+            "written": "5198",
+            "grade": "established",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c",
+            "why": [
+              "under b1",
+              "terms 1 of 1",
+              "grade established",
+              "score 120"
+            ]
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"
+        ]
+      }
+    },
+    {
+      "name": "Q14-written-after-now-alone",
+      "input": {
+        "read": "20",
+        "now": "5198",
+        "limit": "20",
+        "of": "1",
+        "unknown": "0",
+        "candidates": [
+          {
+            "record": "sha256:1d9283d848ea941ace1fe0d2378ef8b70056a0d4d1648b95a322d90163e78285",
+            "seq": "1",
+            "kind": "turn",
+            "written": "5199",
+            "grade": "durable",
+            "score": "120",
+            "ticks": "0",
+            "erased": false,
+            "also": [],
+            "citations": "0",
+            "terms": "1",
+            "path": "hook-stop",
+            "place": "b1"
+          }
+        ],
+        "fails": []
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match"
+        ],
+        "unknown": "0",
+        "checked": []
+      }
     }
   ]
 }

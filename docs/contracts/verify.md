@@ -67,7 +67,7 @@ The verifier reads a log's lines itself, in seq order up to the seq checked, wit
 2. An object whose subject's system is CER's own (`evidence-store`: the genesis and checkpoints) is not a pneuma record. A checkpoint's size is kept for the unsigned tail.
 3. Every other object is a pneuma record and is counted. One the profile check refuses is `profile-invalid` naming the first rule it breaks; one it takes goes into a fact log with its seq, `received_at` and id.
 
-A tombstone (`erasure`) adds its subject to `erased` on the way.
+A tombstone (`erasure`) adds its subject to `erased` on the way. A vault's blob record whose blob is erased now, by a tombstone past `as_of`, is added too (reading 3).
 
 ## 4. CER's check and the profile
 
@@ -144,6 +144,8 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 | `a_clean_vault_has_no_finding_and_recomputes_a_b_and_c` | On `MemLog` and `SqliteLog`: no finding, nothing deferred or erased; the unsigned tail is the head with no checkpoint; 25 records, 4 events; A, B and C Thin, Established and Thin; codes `place` 18340530 for each, and `also-b6` 9927891870 for B; as of B's capture, no finding and one event; past the head, as of the head. |
 | `each_planted_blob_edit_gives_exactly_its_finding` | On both logs: one byte of B's blob changed, `blob-altered` for B and nothing else (spine check 9); a second blob file, `blob-altered`; the blob under a blob id with no data key, `decrypt-failed`; another plaintext sealed under B's blob id and data key, `hash-mismatch`; no blob file and no folder, `blob-missing`; each left out by the seam goes unfound and nothing else changes. |
 | `an_erased_record_is_listed_as_erased_never_as_a_finding` | A tombstone of A and its blob gone: no finding, A listed. |
+| `a_blob_erased_after_as_of_is_listed_as_erased` | A tombstone of A after `as_of` and its blob gone: no finding, A listed (reading 3). |
+| `an_export_is_read_only_up_to_its_manifest_s_size` | An export's segments replaced by a later export's: the lines past the manifest's size are not read, counted or named by a finding. |
 | `a_record_that_breaks_a_log_rule_is_profile_invalid` | A witness of C as written breaks none; stamped with the period after its read seq's, `data.period`; read at its own seq or at seq 0, `data.read`; an `at` a second late, `at`; each `profile-invalid`, and left out, the vault passes. |
 | `a_prev_of_another_kind_or_subject_breaks_a_log_rule` | B's grade event appended again by hand to a closed `SqliteLog` (the vault refuses a lane's stale heads), its `prev` B's place claim, then A's grade event: `profile-invalid` naming `prev`. |
 | `a_code_reads_the_record_s_constraint_and_adaptation_items` | Over the session's fact log with no witness, A's code is the walk rule's with no constraint item; with no setting, C's is the walk rule's with no adaptation item; each differs from 18340530. |
@@ -164,7 +166,8 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 | `a_forged_grade_event_fails_the_export_with_grade_mismatch` | B's forged grade event, exported: exit 1 and exactly `grade-mismatch` at its seq for B naming `inline.counts.linked`; left out, the export passes (spine check 10, forged event). |
 | `a_hand_edited_line_fails_cer_s_check` | The setting's `capture` changed in a segment file: exit 1; CER's `S_SEGMENT_HASH` for the file and `S_OBJECT_INVALID` at seq 9; every other finding a replay or code that differs downstream (spine check 10, edited line; reading 7). |
 | `each_edit_of_pneuma_json_is_its_finding` | A's code changed, B's `also-b6` dropped, a code the walk does not give, a record that has none: `code-mismatch` naming the record and code name; not canonical, the wrong profile, size or rule sets, a code that is a number, a renamed member, the file removed: `profile-invalid` naming the member. |
-| `the_binary_refuses_no_export_or_the_wrong_arguments` | No folder, two, and a folder with no export: exit 2, nothing on standard output; `verify_export` gives an error. |
+| `the_binary_refuses_no_export_or_the_wrong_arguments` | No folder, two, a folder with no export, and a folder name that is not UTF-8: exit 2, nothing on standard output; `verify_export` gives an error. |
+| `the_binary_gives_the_reason_when_standard_output_fails` | A clean export with standard output closed: exit 2, the reason on standard error. |
 
 ### 11.3 The contract
 

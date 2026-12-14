@@ -35,6 +35,8 @@ KEY_BYTES = 16
 GENESIS_LINES = 2
 SHIPPED_SETS = 6
 PART_HEADER = 6
+# How many clock readings a batch waits for (vault contract, section 8.3).
+CLOCK_READS = 100
 
 
 class CaptureError(ValueError):
@@ -197,7 +199,9 @@ class Vault:
     and id keys), its idempotency map, the receipts of each batch and its
     fact log's head. Init writes the genesis (two lines) at the first
     received time, the six shipped sets at the second and the setting at
-    the third; each capture batch takes the next."""
+    the third; each capture batch takes the next past the last batch's,
+    reading at most CLOCK_READS times and refused with vault clock-behind
+    when none is past it (vault contract, section 8.3)."""
 
     def __init__(self, seed, received, setting):
         draw = vault.Seeded(seed).draw
@@ -236,8 +240,14 @@ class Vault:
 
     def write(self, records, keys):
         """keys: each blob record's idempotency key, by its content hash."""
-        received_at = self.received[self.next]
-        self.next += 1
+        last = self.items[-1]["received_at"]
+        for _ in range(CLOCK_READS):
+            received_at = self.received[self.next]
+            self.next += 1
+            if received_at > last:
+                break
+        else:
+            raise CaptureError("vault", "clock-behind")
         ids = self._log(records, received_at)
         for rec, rid in zip(records, ids):
             key = keys.get(rec["content"].get("hash"))
@@ -270,13 +280,37 @@ class Capturer:
 
     def on_event(self, e):
         """One event: None, ("new", ids) or ("already", ids); or
-        CaptureError."""
+        CaptureError. A closing prompt whose close the vault or the fold
+        refused waits: the session's next event of a turn, or its end,
+        first closes the open turn again with it (section 4.2), and the
+        event returns that close's outcome: what it closes itself is the
+        waiting prompt's turn, whose prompt that batch already holds."""
         kind = e["event"]
         if kind in ("paste", "card", "act"):
             raise CaptureError("later-step", kind)
         if kind == "tick":
             return None
         sref = (e.get("client", "claude-code"), e["session"])
+        settled = self.settle(sref)
+        got = self.take(e, kind, sref)
+        return settled if settled is not None else got
+
+    def settle(self, sref):
+        s = self.sessions.get(sref)
+        if s is None or s["waiting"] is None:
+            return None
+        p, s["waiting"] = s["waiting"], None
+        return self.close_by(sref, p)
+
+    def close_by(self, sref, p):
+        try:
+            return self.close(sref, p)
+        except CaptureError as err:
+            if err.code in ("vault", "fold"):
+                self.sessions[sref]["waiting"] = p
+            raise
+
+    def take(self, e, kind, sref):
         if kind == "end":
             return self.close(sref, None) if sref in self.sessions else None
         if kind == "tool":
@@ -312,7 +346,7 @@ class Capturer:
         if open_id is None:
             o["prompt"] = e
             return None
-        return self.close(sref, e)
+        return self.close_by(sref, e)
 
     def _open_id(self, sref):
         s = self.sessions.get(sref)
@@ -326,7 +360,8 @@ class Capturer:
 
     def meet(self, sref, turn):
         if sref not in self.sessions:
-            self.sessions[sref] = {"key": self.key(), "turns": {}, "open": _empty(), "previous": None}
+            self.sessions[sref] = {"key": self.key(), "turns": {}, "open": _empty(), "previous": None,
+                                   "waiting": None}
         s = self.sessions[sref]
         if turn not in s["turns"]:
             s["turns"][turn] = self.key()

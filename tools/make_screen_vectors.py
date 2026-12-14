@@ -169,6 +169,10 @@ PEM_ENCRYPTED = (b"-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIE...\n"
                  b"-----END ENCRYPTED PRIVATE KEY-----\n")
 PEM_BLANK_AFTER_FOOTER = b"intro\n" + PEM_BLOCK.rstrip(b"\n") + b"\r\n\n\nafter"
 PEM_NO_FOOTER = b"intro\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE..."
+PEM_THEN_CERTIFICATE = (b"-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n"
+                        b"-----BEGIN CERTIFICATE-----\nMIIC...\n-----END CERTIFICATE-----\n")
+PEM_KEY_AFTER_REFUSED = (b"-----BEGIN RSA PRIVATE KEY-----\nMIIEcut\n"
+                         b"-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE...\n-----END EC PRIVATE KEY-----\n")
 PROVIDER_AT_OFFSET = b"use " + PROVIDER_KEY_48 + b" here"
 PROVIDER_SHORT_AT_OFFSET = b"y" * 20 + b"sk-abcdef"
 URL_EMPTY_USER = b"https://:SecretValue123@example.com"
@@ -197,6 +201,39 @@ JWT_LONG = JWT_PART1 + b"a" * 3000 + b"." + JWT_PART2 + b"." + JWT_PART3
 SECRET_LONG = b"password=" + b"v" * 3000
 SECRET_SPACES = b"password = hunter2hunter2 ; token :abcdefgh12 ; key: zz99zz99zz"
 SECRET_NO_ASSIGN = b"password is hunter2hunter2, key   , token =  "
+
+# Screen v2 (contract section 5): the forms of the six classes that v1 left
+# with no hit and no leftover.
+JSON_QUOTED_KEY = b'{"password": "hunter2hunter2xx"}'
+NAMES_ANY_CASE = b"DB_PASSWORD=Xk29fLq8vN3p\nGITHUB_TOKEN=abcd1234efgh5678\nSecret: Zz99Zz99Zz"
+PEM_INDENTED = (b"config:\n  key: |\n    -----BEGIN RSA PRIVATE KEY-----\n    MIIE...\n"
+                b"    -----END RSA PRIVATE KEY-----\n  next: 1\n")
+PEM_ESCAPED = (b'{"file_path":"/tmp/project/id_rsa","new_string":"-----BEGIN RSA PRIVATE KEY-----\\nMIIE...'
+               b'\\n-----END RSA PRIVATE KEY-----\\n"}')
+PROVIDER_KEY_164 = b"sk-proj-" + b"Ab1Cd2Ef3Gh4" * 13
+PROVIDER_KEY_256 = b"sk-proj-" + b"Ab1Cd2Ef3Gh4Ij5K" * 15 + b"Lm6Nop7Q"
+PROVIDER_KEY_257 = PROVIDER_KEY_256 + b"r"
+JSON_IN_JSON = b'{"content":"{\\"password\\": \\"hunter2hunter2xx\\"}"}'
+JSON_UNICODE_ESCAPE = b'{"note":"password\\u003dhunter2hunter2"}'
+SINGLE_QUOTED = b"api_key = 'abcd1234efgh5678'"
+JSON_BAD_ESCAPE = b'{"k":"\\q -----BEGIN RSA PRIVATE KEY-----"}'
+# JSON escapes, each where it changes a hit: a name spelled with a \u
+# escape is no hit in the bytes as they stand, so only the decoded value
+# hits, and where the hit ends shows how each escape decoded.
+JSON_ESCAPES_SLASH_B = b'{"v":"\\u0070assword=abcdefgh\\/ij\\bzz"}'
+JSON_ESCAPES_HEX_CASE = (b'{"v":"\\u006Bey=abcdefgh\\fzz","w":"\\u006bey=abcdefgh\\tzz",'
+                         b'"x":"t\\u006Fken=abcdefgh\\fzz","y":"toke\\u006e=abcdefgh\\fzz"}')
+JSON_ESCAPES_ENDS = (b'{"v":"\\u0073ecret=abcdefgh\\rx","w":"\\u0074oken=abcdefgh\\"x",'
+                     b'"z":"\\u0074oken=abcdefgh\\\\x","n":"\\u0074oken=abcdefgh\\nx"}')
+PEM_THEN = b'{"v":"x\\n-----BEGIN EC PRIVATE KEY-----\\nAB'
+JSON_SURROGATE_PAIR = PEM_THEN + b'\\ud83d\\ude00"}'
+JSON_LONE_HIGH = PEM_THEN + b'\\ud83dz"}'
+JSON_LONE_LOW = PEM_THEN + b'\\ude00"}'
+JSON_HIGH_THEN_OTHER_ESCAPE = PEM_THEN + b'\\ud83d\\nDE00"}'
+JSON_BAD_HEX = PEM_THEN + b'\\u00g0"}'
+# The bytes between two strings are no string: the search goes on past a
+# closing quote, not from it.
+JSON_BETWEEN_STRINGS = b'"a" then \\n-----BEGIN RSA PRIVATE KEY-----"'
 
 
 def build():
@@ -255,6 +292,30 @@ def build():
         hits_for("S52-url-second-colon", URL_SECOND_COLON),
         hits_for("S53-url-angle-unclosed", URL_ANGLE_UNCLOSED),
         hits_for("S54-url-space-in-username", URL_SPACE_IN_USERNAME),
+        hits_for("S55-private-key-other-end-line", PEM_THEN_CERTIFICATE),
+        hits_for("S56-private-key-after-a-refused-header", PEM_KEY_AFTER_REFUSED),
+        hits_for("S57-quoted-key-in-json", JSON_QUOTED_KEY),
+        redacted_case("S58-quoted-key-redacted-stays-json", JSON_QUOTED_KEY, True, 1),
+        hits_for("S59-names-in-any-case", NAMES_ANY_CASE),
+        hits_for("S60-indented-private-key", PEM_INDENTED),
+        hits_for("S61-escaped-private-key-in-json", PEM_ESCAPED),
+        redacted_case("S62-escaped-private-key-redacted-stays-json", PEM_ESCAPED, True, 1),
+        hits_for("S63-provider-key-164", PROVIDER_KEY_164),
+        hits_for("S64-provider-key-256", PROVIDER_KEY_256),
+        leftovers_case("S65-provider-key-257", PROVIDER_KEY_257, True, {"provider-key": "1"}),
+        hits_for("S66-json-in-a-json-string", JSON_IN_JSON),
+        hits_for("S67-unicode-escape-in-json", JSON_UNICODE_ESCAPE),
+        hits_for("S68-single-quoted-value", SINGLE_QUOTED),
+        no_hit("S69-bad-escape-is-not-decoded", JSON_BAD_ESCAPE, "a string with \\q is not a JSON string"),
+        hits_for("S70-json-slash-and-backspace-escapes", JSON_ESCAPES_SLASH_B),
+        hits_for("S71-json-hex-in-either-case", JSON_ESCAPES_HEX_CASE),
+        hits_for("S72-json-escapes-that-end-a-value", JSON_ESCAPES_ENDS),
+        hits_for("S73-json-surrogate-pair", JSON_SURROGATE_PAIR),
+        no_hit("S74-json-lone-high-surrogate", JSON_LONE_HIGH, "a high surrogate alone"),
+        no_hit("S75-json-lone-low-surrogate", JSON_LONE_LOW, "a low surrogate alone"),
+        no_hit("S76-json-high-surrogate-then-another-escape", JSON_HIGH_THEN_OTHER_ESCAPE, "not a \\u escape"),
+        no_hit("S77-json-bad-hex-digit", JSON_BAD_HEX, "g is no hex digit"),
+        no_hit("S78-json-between-two-strings", JSON_BETWEEN_STRINGS, "after a string, past its closing quote"),
     ]
     # Each placeholder case would hit if its value were not a placeholder.
     for kept, stand_in in PLACEHOLDER_STAND_INS:
@@ -266,6 +327,49 @@ def build():
               PROVIDER_AT_OFFSET):
         assert len(scan(b)) == 1, f"{b[:40]!r} must give one hit"
     assert len(scan(SEPARATE_LONGEST_FIRST)) == 4, "S22 must find all four secrets"
+    s55 = scan(PEM_THEN_CERTIFICATE)
+    assert [(h.start, h.end) for h in s55] == [(0, len(PEM_THEN_CERTIFICATE))], "S55 must run to the end"
+    s56 = scan(PEM_KEY_AFTER_REFUSED)
+    ec = PEM_KEY_AFTER_REFUSED.index(b"-----BEGIN EC")
+    assert [(h.start, h.end) for h in s56] == [(ec, len(PEM_KEY_AFTER_REFUSED))], "S56 must hit the EC block"
+
+    # Screen v2: each form has its hits where the contract puts them.
+    v = scan(JSON_QUOTED_KEY)
+    assert [(h.class_, JSON_QUOTED_KEY[h.start:h.end]) for h in v] == [(Class.SecretAssign, b"hunter2hunter2xx")], \
+        "S57 must hit the quoted value alone"
+    assert redact(JSON_QUOTED_KEY)["bytes"] == b'{"password": "[redacted:secret-assign]"}', "S58 stays JSON"
+    assert [h.class_ for h in scan(NAMES_ANY_CASE)] == [Class.SecretAssign] * 3, "S59 must find three names"
+    assert sorted(NAMES_ANY_CASE[h.start:h.start + 3] for h in scan(NAMES_ANY_CASE)) == [b"PAS", b"Sec", b"TOK"], \
+        "S59's hits start at the names"
+    v = scan(PEM_INDENTED)
+    assert [(h.class_, PEM_INDENTED[h.start:h.start + 10], PEM_INDENTED[h.start - 4:h.start]) for h in v] == \
+        [(Class.PrivateKey, b"-----BEGIN", b"    ")], "S60 must hit past the blanks"
+    assert PEM_INDENTED[v[0].end:] == b"  next: 1\n", "S60 ends after the indented footer"
+    assert [(h.class_, h.end) for h in scan(PEM_ESCAPED)] == [(Class.PrivateKey, len(PEM_ESCAPED) - 2)], \
+        "S61 must hit the escaped block to its last escape"
+    import json as _json
+    assert _json.loads(redact(PEM_ESCAPED)["bytes"])["new_string"] == "[redacted:private-key]", "S62 stays JSON"
+    assert (len(PROVIDER_KEY_164), len(PROVIDER_KEY_256), len(PROVIDER_KEY_257)) == (164, 256, 257)
+    assert len(scan(PROVIDER_KEY_164)) == 1 and len(scan(PROVIDER_KEY_256)) == 1, "S63 and S64 must hit"
+    v = scan(JSON_IN_JSON)
+    assert [(h.class_, JSON_IN_JSON[h.start:h.end]) for h in v] == [(Class.SecretAssign, b"hunter2hunter2xx")], \
+        "S66 must hit the value inside the escaped quotes"
+    v = scan(JSON_UNICODE_ESCAPE)
+    assert [JSON_UNICODE_ESCAPE[h.start:h.end] for h in v] == [b"password\\u003dhunter2hunter2"], \
+        "S67's hit covers the escape"
+    assert [SINGLE_QUOTED[h.start:h.end] for h in scan(SINGLE_QUOTED)] == [b"abcd1234efgh5678"], "S68"
+    assert not any(leftovers(JSON_BAD_ESCAPE).values()), "S69 leaves no leftover"
+
+    def ends(b):
+        return sorted(b[h.start:h.end] for h in scan(b))
+    assert ends(JSON_ESCAPES_SLASH_B) == [b"\\u0070assword=abcdefgh\\/ij"], "S70"
+    assert ends(JSON_ESCAPES_HEX_CASE) == [b"\\u006Bey=abcdefgh", b"\\u006bey=abcdefgh", b"t\\u006Fken=abcdefgh",
+                                          b"toke\\u006e=abcdefgh"], "S71"
+    assert ends(JSON_ESCAPES_ENDS) == [b"\\u0073ecret=abcdefgh"] + [b"\\u0074oken=abcdefgh"] * 3, "S72"
+    assert [(h.class_, h.end) for h in scan(JSON_SURROGATE_PAIR)] == [(Class.PrivateKey, len(JSON_SURROGATE_PAIR) - 2)], \
+        "S73 runs to the pair's end"
+    for b in (JSON_LONE_HIGH, JSON_LONE_LOW, JSON_HIGH_THEN_OTHER_ESCAPE, JSON_BAD_HEX, JSON_BETWEEN_STRINGS):
+        assert not any(leftovers(b).values()), f"{b!r} leaves no leftover"
 
     # Assertions over the whole contract.
     assert scan(PEM_BLOCK), "S1 must hit"

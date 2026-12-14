@@ -30,6 +30,9 @@ pub(crate) struct Hits {
     verdicts: BTreeMap<u64, bool>,
     objects: BTreeMap<String, u64>,
     tip: Option<String>,
+    /// A line gave no record: no entry, or an object entry whose stored
+    /// bytes are missing or fail their checks (reading 25).
+    lost: bool,
 }
 
 impl Hits {
@@ -91,6 +94,23 @@ impl Hits {
         if let Some(mut last) = self.verdicts.last_entry() {
             *last.get_mut() = false;
         }
+    }
+
+    /// A line that gives no record, which the vault reads as damage.
+    pub(crate) fn lose(&mut self) {
+        self.lost = true;
+    }
+
+    /// Whether the check found any damage: the stored entries do not give
+    /// the checkpoint's root, the chain broke, or a line gave no record.
+    /// The start-up sweep removes nothing then (contract section 8.5).
+    pub(crate) fn damaged(&self) -> bool {
+        self.lost || !self.check.root || self.check.broken.is_some()
+    }
+
+    /// Whether an object entry names this ref: the record is held.
+    pub(crate) fn holds(&self, reference: &str) -> bool {
+        self.objects.contains_key(reference)
     }
 
     /// The seq of the object entry with this ref, and whether it is

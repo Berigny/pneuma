@@ -19,8 +19,10 @@ extern crate alloc;
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
-/// Screen version 1.
-pub const VERSION: u32 = 1;
+/// Screen version 2 (contract section 5): screen v1's six classes, with
+/// JSON string values decoded, secret names matched without case and inside
+/// quotes, indented private-key blocks, and provider keys up to 256 bytes.
+pub const VERSION: u32 = 2;
 
 /// One of the six secret classes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -137,7 +139,7 @@ const KEY_END: &[u8] = b" PRIVATE KEY-----";
 
 const PROVIDER_PREFIXES: &[&[u8]] = &[b"sk-", b"sk-proj-"];
 const PROVIDER_MIN: usize = 32;
-const PROVIDER_MAX: usize = 64;
+const PROVIDER_MAX: usize = 256;
 
 const URL_SCHEMES: &[&[u8]] = &[
     b"http://",
@@ -175,7 +177,7 @@ const DUMMY_WORDS: &[&[u8]] = &[
 
 // Leftover (looser) length ranges.
 const LEFT_PROVIDER_MIN: usize = 20;
-const LEFT_PROVIDER_MAX: usize = 128;
+const LEFT_PROVIDER_MAX: usize = 512;
 const LEFT_BEARER_MIN: usize = 4;
 const LEFT_BEARER_MAX: usize = 2048;
 const LEFT_JWT_MIN: usize = 20;
@@ -221,6 +223,11 @@ const fn is_secret_value_char(b: u8) -> bool {
                 | b'.'
                 | b'~'
         )
+}
+
+#[inline]
+const fn is_quote(b: u8) -> bool {
+    b == b'"' || b == b'\''
 }
 
 #[inline]
@@ -287,15 +294,29 @@ fn bare_line(line: &[u8]) -> &[u8] {
     &line[..e]
 }
 
-/// The start of the first line at or after the line start `start` that
-/// begins with `prefix`.
-fn find_line_starting_with(b: &[u8], start: usize, prefix: &[u8]) -> Option<usize> {
+/// The number of blanks (U+0020 and U+0009) that begin `line`: an
+/// indented private-key block's header and footer lines may have them
+/// (contract 1.1).
+fn blanks(line: &[u8]) -> usize {
+    line.iter()
+        .take_while(|&&c| c == b' ' || c == b'\t')
+        .count()
+}
+
+/// The start of the first footer line at or after the line start `start`,
+/// past its leading blanks: a line that begins, after any blanks, with
+/// `-----END ` and ends with ` PRIVATE KEY-----` (contract 1.1). Other
+/// `-----END ` lines are not footers.
+fn find_footer_line(b: &[u8], start: usize) -> Option<usize> {
     let mut i = start;
     while i < b.len() {
-        if b[i..].starts_with(prefix) {
-            return Some(i);
+        let le = line_end(b, i);
+        let line = bare_line(&b[i..le]);
+        let at = blanks(line);
+        if line[at..].starts_with(FOOTER_START) && line.ends_with(KEY_END) {
+            return Some(i + at);
         }
-        i = line_end(b, i);
+        i = le;
     }
     None
 }
@@ -310,12 +331,15 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
     let mut i = 0;
     while i < n {
         let le = line_end(b, i);
-        let header = bare_line(&b[i..le]);
+        let line = bare_line(&b[i..le]);
+        let at = blanks(line);
+        let header = &line[at..];
         if !header.starts_with(HEADER_START) || !header.ends_with(KEY_END) {
             i = le;
             continue;
         }
-        let start = i;
+        // The hit starts past the blanks, so an indented block keeps them.
+        let start = i + at;
         if loose {
             // In loose mode any private-key header line is a leftover hit.
             hits.push(Hit {
@@ -327,7 +351,7 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
             continue;
         }
         let kind = &header[HEADER_START.len()..];
-        match find_line_starting_with(b, le, FOOTER_START) {
+        match find_footer_line(b, le) {
             None => {
                 // No footer: run to the end.
                 hits.push(Hit {
@@ -341,8 +365,10 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
                 let fle = line_end(b, fp);
                 let footer = &bare_line(&b[fp..fle])[FOOTER_START.len()..];
                 if footer != kind {
-                    // Mismatched footer: refuse this block.
-                    i = fle;
+                    // Mismatched footer: refuse this block, and go on from
+                    // the line after its header, so a header between the
+                    // two starts a block of its own.
+                    i = le;
                     continue;
                 }
                 hits.push(Hit {
@@ -408,10 +434,16 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
             continue;
         }
         let userinfo_start = i + scheme_len;
-        let Some(at) = find_at(b, userinfo_start) else {
+        // The userinfo ends at the next `@`, and holds no `/`: so the scan
+        // stops at whichever comes first, which keeps the whole scan
+        // linear. With neither left, no later URL can hit.
+        let Some(at) = find_at_or_slash(b, userinfo_start) else {
+            break;
+        };
+        if b[at] == b'/' {
             i += 1;
             continue;
-        };
+        }
         let userinfo_end = at;
         let userinfo = &b[userinfo_start..userinfo_end];
         let Some(colon) = userinfo.iter().position(|&c| c == b':') else {
@@ -419,10 +451,6 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
             continue;
         };
         if colon == 0 || colon + 1 == userinfo.len() {
-            i += 1;
-            continue;
-        }
-        if userinfo.iter().any(|&c| c == b'@' || c == b'/') {
             i += 1;
             continue;
         }
@@ -450,8 +478,12 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
     hits
 }
 
-fn find_at(b: &[u8], start: usize) -> Option<usize> {
-    let at = b.get(start..)?.iter().position(|&c| c == b'@')?;
+/// The first `@` or `/` at or after `start`.
+fn find_at_or_slash(b: &[u8], start: usize) -> Option<usize> {
+    let at = b
+        .get(start..)?
+        .iter()
+        .position(|&c| c == b'@' || c == b'/')?;
     Some(start + at)
 }
 
@@ -541,7 +573,9 @@ fn scan_secret_assign(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
     while i < n {
         let mut name_len = 0;
         for &name in SECRET_NAMES {
-            if b[i..].starts_with(name) {
+            // A name matches in any case: `DB_PASSWORD`, `Token`
+            // (contract 1.6).
+            if b.len() - i >= name.len() && b[i..i + name.len()].eq_ignore_ascii_case(name) {
                 name_len = name.len();
                 break;
             }
@@ -551,6 +585,10 @@ fn scan_secret_assign(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
             continue;
         }
         let mut j = i + name_len;
+        // The quote that closes a quoted name: `"password": ...`.
+        if j < n && is_quote(b[j]) {
+            j += 1;
+        }
         while j < n && b[j] == b' ' {
             j += 1;
         }
@@ -562,6 +600,12 @@ fn scan_secret_assign(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
         while j < n && b[j] == b' ' {
             j += 1;
         }
+        // A quoted value's hit is the value alone, so the quotes around it
+        // stay balanced and a JSON part stays JSON.
+        let quoted = j < n && is_quote(b[j]);
+        if quoted {
+            j += 1;
+        }
         let val_start = j;
         while j < n && is_secret_value_char(b[j]) {
             j += 1;
@@ -570,7 +614,7 @@ fn scan_secret_assign(b: &[u8], min_len: usize, max_len: usize) -> Vec<Hit> {
         if min_len <= val_len && val_len <= max_len && !is_placeholder(b, val_start, j) {
             hits.push(Hit {
                 class: Class::SecretAssign,
-                start: i,
+                start: if quoted { val_start } else { i },
                 end: j,
             });
         }
@@ -606,24 +650,184 @@ fn choose_hits(mut raw: Vec<Hit>) -> Vec<Hit> {
     out
 }
 
-fn scan_classes(b: &[u8], classes: &[Class]) -> Vec<Hit> {
+/// The length ranges a scan uses: `scan`'s, or the looser ones of
+/// `leftovers` (contract 3.2).
+#[derive(Clone, Copy)]
+enum Ranges {
+    Scan,
+    Leftovers,
+}
+
+/// Every hit of `class` in `b`, before overlaps are resolved.
+fn class_hits(b: &[u8], class: Class, ranges: Ranges) -> Vec<Hit> {
+    match (class, ranges) {
+        (Class::PrivateKey, Ranges::Scan) => scan_private_key(b, false),
+        (Class::PrivateKey, Ranges::Leftovers) => scan_private_key(b, true),
+        (Class::ProviderKey, Ranges::Scan) => scan_provider_key(b, PROVIDER_MIN, PROVIDER_MAX),
+        (Class::ProviderKey, Ranges::Leftovers) => {
+            scan_provider_key(b, LEFT_PROVIDER_MIN, LEFT_PROVIDER_MAX)
+        }
+        (Class::UrlUserinfo, _) => scan_url_userinfo(b),
+        (Class::Bearer, Ranges::Scan) => scan_bearer(b, BEARER_MIN, BEARER_MAX),
+        (Class::Bearer, Ranges::Leftovers) => scan_bearer(b, LEFT_BEARER_MIN, LEFT_BEARER_MAX),
+        (Class::Jwt, Ranges::Scan) => scan_jwt(b, JWT_MIN, usize::MAX),
+        (Class::Jwt, Ranges::Leftovers) => scan_jwt(b, LEFT_JWT_MIN, LEFT_JWT_MAX),
+        (Class::SecretAssign, Ranges::Scan) => scan_secret_assign(b, SECRET_VALUE_MIN, usize::MAX),
+        (Class::SecretAssign, Ranges::Leftovers) => {
+            scan_secret_assign(b, LEFT_SECRET_VALUE_MIN, LEFT_SECRET_VALUE_MAX)
+        }
+    }
+}
+
+/// The hits of `classes` in `b`: those in its bytes as they stand, then
+/// those in each JSON string's decoded value, mapped back to the bytes that
+/// encode them (contract 1.8), with overlaps resolved (contract 1.7).
+fn scan_classes(b: &[u8], classes: &[Class], ranges: Ranges) -> Vec<Hit> {
     let mut raw = Vec::new();
     for &c in classes {
-        match c {
-            Class::PrivateKey => raw.extend(scan_private_key(b, false)),
-            Class::ProviderKey => raw.extend(scan_provider_key(b, PROVIDER_MIN, PROVIDER_MAX)),
-            Class::UrlUserinfo => raw.extend(scan_url_userinfo(b)),
-            Class::Bearer => raw.extend(scan_bearer(b, BEARER_MIN, BEARER_MAX)),
-            Class::Jwt => raw.extend(scan_jwt(b, JWT_MIN, usize::MAX)),
-            Class::SecretAssign => raw.extend(scan_secret_assign(b, SECRET_VALUE_MIN, usize::MAX)),
+        raw.extend(class_hits(b, c, ranges));
+    }
+    for mut s in json_strings(b) {
+        let mut inner = Vec::new();
+        for &c in classes {
+            inner.extend(class_hits(&s.value, c, ranges));
         }
+        for h in choose_hits(inner) {
+            raw.push(Hit {
+                class: h.class,
+                start: s.spans[h.start].0,
+                end: s.spans[h.end - 1].1,
+            });
+        }
+        // The decoded value is this crate's own copy of what may be a
+        // secret: clear it before it is dropped.
+        zeroize::Zeroize::zeroize(&mut s.value);
     }
     choose_hits(raw)
 }
 
+// ---------------------------------------------------------------------------
+// JSON strings (contract 1.8)
+
+/// A JSON string found in the bytes: its decoded value, and for each byte
+/// of the value the range of the bytes that encode it.
+struct JsonString {
+    value: Vec<u8>,
+    spans: Vec<(usize, usize)>,
+}
+
+/// The value of the hex digit `c`, if it is one.
+const fn hex_digit(c: u8) -> Option<u32> {
+    match c {
+        b'0'..=b'9' => Some((c - b'0') as u32),
+        b'a'..=b'f' => Some((c - b'a') as u32 + 10),
+        b'A'..=b'F' => Some((c - b'A') as u32 + 10),
+        _ => None,
+    }
+}
+
+/// The code unit of a `\uXXXX` escape at `at`, if one is there.
+fn unit_at(b: &[u8], at: usize) -> Option<u32> {
+    let e = b.get(at..at + 6)?;
+    if e[0] != b'\\' || e[1] != b'u' {
+        return None;
+    }
+    e[2..]
+        .iter()
+        .try_fold(0u32, |v, &c| Some(v * 16 + hex_digit(c)?))
+}
+
+/// One escape at `at` (a backslash): the bytes it decodes to and its
+/// length, or `None` if it is not a JSON escape.
+fn escape_at(b: &[u8], at: usize) -> Option<(Vec<u8>, usize)> {
+    let simple = match b.get(at + 1)? {
+        b'"' => b'"',
+        b'\\' => b'\\',
+        b'/' => b'/',
+        b'b' => 0x08,
+        b'f' => 0x0c,
+        b'n' => b'\n',
+        b'r' => b'\r',
+        b't' => b'\t',
+        b'u' => {
+            let hi = unit_at(b, at)?;
+            let (point, len) = match hi {
+                0xD800..=0xDBFF => {
+                    let lo = unit_at(b, at + 6)?;
+                    if !(0xDC00..=0xDFFF).contains(&lo) {
+                        return None;
+                    }
+                    (0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00), 12)
+                }
+                _ => (hi, 6),
+            };
+            // A low surrogate alone is no char, so it is refused here.
+            let c = char::from_u32(point)?;
+            let mut buf = [0u8; 4];
+            return Some((c.encode_utf8(&mut buf).as_bytes().to_vec(), len));
+        }
+        _ => return None,
+    };
+    Some((alloc::vec![simple], 2))
+}
+
+/// Every JSON string in `b`, left to right: a `"`, then bytes other than
+/// `"`, `\` and the bytes below U+0020, or JSON escapes, then a `"`. A `"`
+/// that does not begin one is passed over, and the search goes on from the
+/// byte that ended it, so each byte is read at most twice.
+fn json_strings(b: &[u8]) -> Vec<JsonString> {
+    let n = b.len();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < n {
+        if b[i] != b'"' {
+            i += 1;
+            continue;
+        }
+        let mut s = JsonString {
+            value: Vec::new(),
+            spans: Vec::new(),
+        };
+        let mut j = i + 1;
+        let closed = loop {
+            if j >= n || b[j] < 0x20 {
+                break false;
+            }
+            match b[j] {
+                b'"' => break true,
+                b'\\' => match escape_at(b, j) {
+                    Some((bytes, len)) => {
+                        for c in bytes {
+                            s.value.push(c);
+                            s.spans.push((j, j + len));
+                        }
+                        j += len;
+                    }
+                    None => break false,
+                },
+                c => {
+                    s.value.push(c);
+                    s.spans.push((j, j + 1));
+                    j += 1;
+                }
+            }
+        };
+        if closed {
+            if !s.value.is_empty() {
+                out.push(s);
+            }
+            i = j + 1;
+        } else {
+            zeroize::Zeroize::zeroize(&mut s.value);
+            i = j;
+        }
+    }
+    out
+}
+
 /// Scan `b` for every non-overlapping hit of the six classes.
 pub fn scan(b: &[u8]) -> Vec<Hit> {
-    scan_classes(b, Class::ALL)
+    scan_classes(b, Class::ALL, Ranges::Scan)
 }
 
 /// Scan `b` for every class except the one named by `p`.
@@ -639,7 +843,12 @@ pub fn scan_without(b: &[u8], p: Pattern) -> Vec<Hit> {
         .copied()
         .filter(|c| *c != omitted)
         .collect();
-    scan_classes(b, &classes)
+    scan_classes(b, &classes, Ranges::Scan)
+}
+
+/// The bytes that replace a hit of `class`.
+fn label(class: Class) -> String {
+    format!("[redacted:{}]", class.name())
 }
 
 /// Redact `b` to a fixed point, running at most 3 passes.
@@ -649,7 +858,7 @@ pub fn redact(b: &[u8]) -> Redacted {
     let mut passes = 0u32;
     let mut fixed = false;
     for _ in 0..3 {
-        let hits = scan_classes(&current, Class::ALL);
+        let hits = scan_classes(&current, Class::ALL, Ranges::Scan);
         if hits.is_empty() {
             fixed = true;
             break;
@@ -657,11 +866,16 @@ pub fn redact(b: &[u8]) -> Redacted {
         passes += 1;
         let mut in_order = hits;
         in_order.sort_by_key(|h| h.start);
-        let mut next = Vec::with_capacity(current.len());
+        // Sized exactly, so it never grows: a buffer that grew would leave
+        // its first allocation, which may hold secrets, uncleared.
+        let size = in_order.iter().fold(current.len(), |n, h| {
+            n - (h.end - h.start) + label(h.class).len()
+        });
+        let mut next = Vec::with_capacity(size);
         let mut at = 0;
         for h in &in_order {
             next.extend_from_slice(&current[at..h.start]);
-            next.extend_from_slice(format!("[redacted:{}]", h.class.name()).as_bytes());
+            next.extend_from_slice(label(h.class).as_bytes());
             at = h.end;
             *counts.entry(h.class).or_insert(0) += 1;
         }
@@ -682,20 +896,55 @@ pub fn redact(b: &[u8]) -> Redacted {
 
 /// Run the six classes with looser length ranges on `b` and return counts.
 pub fn leftovers(b: &[u8]) -> BTreeMap<Class, u32> {
-    let mut raw = Vec::new();
-    raw.extend(scan_private_key(b, true));
-    raw.extend(scan_provider_key(b, LEFT_PROVIDER_MIN, LEFT_PROVIDER_MAX));
-    raw.extend(scan_url_userinfo(b));
-    raw.extend(scan_bearer(b, LEFT_BEARER_MIN, LEFT_BEARER_MAX));
-    raw.extend(scan_jwt(b, LEFT_JWT_MIN, LEFT_JWT_MAX));
-    raw.extend(scan_secret_assign(
-        b,
-        LEFT_SECRET_VALUE_MIN,
-        LEFT_SECRET_VALUE_MAX,
-    ));
     let mut counts: BTreeMap<Class, u32> = Class::ALL.iter().map(|&c| (c, 0)).collect();
-    for h in choose_hits(raw) {
+    for h in scan_classes(b, Class::ALL, Ranges::Leftovers) {
         *counts.entry(h.class).or_insert(0) += 1;
     }
     counts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{escape_at, hex_digit};
+
+    #[test]
+    fn hex_digits_read_in_either_case() {
+        let got: Vec<Option<u32>> = b"09afAFg".iter().map(|&c| hex_digit(c)).collect();
+        assert_eq!(
+            got,
+            [
+                Some(0),
+                Some(9),
+                Some(10),
+                Some(15),
+                Some(10),
+                Some(15),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn a_surrogate_pair_decodes_to_its_code_point() {
+        // U+1F600, which UTF-8 writes in four bytes.
+        assert_eq!(
+            escape_at(br"\ud83d\ude00", 0),
+            Some((alloc::vec![0xF0, 0x9F, 0x98, 0x80], 12))
+        );
+        // U+10FFFF, the last code point, and U+10000, the first past the
+        // basic plane.
+        assert_eq!(
+            escape_at(br"\uDBFF\uDFFF", 0),
+            Some((alloc::vec![0xF4, 0x8F, 0xBF, 0xBF], 12))
+        );
+        assert_eq!(
+            escape_at(br"\ud800\udc00", 0),
+            Some((alloc::vec![0xF0, 0x90, 0x80, 0x80], 12))
+        );
+        assert_eq!(
+            escape_at(br"\u00e9", 0),
+            Some(("\u{e9}".as_bytes().to_vec(), 6))
+        );
+        assert_eq!(escape_at(br"\udc00", 0), None);
+    }
 }

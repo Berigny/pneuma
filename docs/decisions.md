@@ -4,6 +4,17 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-14
 
+### Owner's decisions from the F4 milestone review
+
+The owner's choices on the findings of the F4 milestone review that needed a decision ([finding 04](../development/epics/epic-07-vault-and-spine/findings/04-milestone-review.md), [E07-T99](../development/epics/epic-07-vault-and-spine/tickets/E07-T99-finalise.md)).
+
+- **K01, the start-up sweep never deletes on damage.** The owner chose that a record is held when an object entry of the log names it, as the open-time check reads the entries, not when `log.object` finds its row; and that the sweep removes nothing when the open-time check finds any damage, so the verifier can report it and nothing is destroyed. [docs/contracts/vault.md](contracts/vault.md), sections 7.2 and 8.5, readings 17 and 25.
+- **K02, init refuses a folder that holds records.** The owner chose that `init` refuses `exists` when `blobs/` holds a record folder or the key file holds a data key, so `init` over a vault whose `store/` is gone never makes a new log beside its blobs. [docs/contracts/vault.md](contracts/vault.md), section 7.1, reading 15.
+- **K04, a sync before receipts read back.** The owner chose that the vault keeps the seq through which it has synced the log, 0 at each start-up, and syncs once before `Written::Already` or `lookup` returns receipts past it, as foundation 3.3's "before any receipt is returned" says, so receipts read back after a stop between `commit` and the sync are durable before they are handed out. [docs/contracts/vault.md](contracts/vault.md), sections 8.4 and 9.2, reading 23.
+- **K10, screen v2 at the lens's minimum (question 14).** The owner chose a screen v2 that reads the commonest forms of the six classes, which screen v1 left in sealed streams with no hit and no leftover: a JSON string's decoded value is scanned too, secret names match in any case and inside a quoted name (a quoted value's hit is the value alone, so JSON stays JSON), a private-key header and footer may begin with blanks, and a provider key may be up to 256 bytes (a leftover up to 512). The classes, placeholders and redaction rules are v1's. The screen's version is 2, recorded in each new record's `screen.version`; records written under v1 keep "1". [docs/contracts/screen.md](contracts/screen.md), sections 1.1, 1.2, 1.6, 1.8, 1.9, 3.2 and 5, reading 1, vectors S57-S78; [docs/contracts/capture.md](contracts/capture.md), section 3, vector W12.
+- **K11, a refused close keeps its closing prompt.** The owner chose that "a refused event changes nothing" applies only to refusals of the event itself: when the vault or the fold refuses a close, the closing prompt is kept as the next turn's start, and the session's next event first closes the open turn again with it. [docs/contracts/capture.md](contracts/capture.md), sections 1.2 and 4.2, reading 16, vector W11.
+- **K18, recall skips a record written after the caller's period.** The owner chose that recall skips a record written in a later period than the caller's `now`, rather than failing the query with `batch`. The skip shows in no hit, `why`, `why_not` or use fact: no skip reason of the recall set fits, and a new one would change a shipped rule set. [docs/contracts/recall.md](contracts/recall.md), section 4.1, reading 18, vector Q14.
+
 ### Readings of the thin capture
 
 Found at F4.4 ([E07-T05](../development/epics/epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/capture.md](contracts/capture.md), "Readings".
@@ -107,6 +118,19 @@ Found at F9.1 ([E09-T01](../development/epics/epic-09-scale-and-gate-c/tickets/E
 - **Old generations stay.** Erasure rewrites every one, and pruning them is left to a later step.
 - **The adapter** holds both the folder access and the float score, which reaches the rest only as hundredths.
 
+### Readings of the vault's formats
+
+Found at F4.1 ([E07-T01](../development/epics/epic-07-vault-and-spine/tickets/E07-T01-vault-core.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/vault.md](contracts/vault.md), "Readings", 1 to 8.
+
+- **The Python reference makes the vectors' bytes.** It implements the cipher itself, checked against the published vectors, and opens what it seals; the crate reproduces every byte from the same seed.
+- **Every key is exactly 32 bytes.** A longer one is refused as `long-key`, never cut.
+- **The entropy seam can fail** with `entropy`, so a failure never leaves a key or nonce of zeros.
+- **The keyed witness hash** is HMAC-SHA256 under the witness key of the bytes before redaction, with no label.
+- **Each key is wrapped on its own**, its AAD naming format, generation, role and blob id, and the body is sealed again under the KEK, so no key can be swapped between files.
+- **A backup path** is a folder a backup copies: the vault folder always, and any the caller names. Only KEKs are refused there.
+- **A change** writes `keys.next`, puts its KEK, deletes the old KEK, and only then renames `keys.next` over `keys`, so a crash at any step leaves a file the newest key opens.
+- **The blob's idempotency keys** are stored as their 32 raw bytes each, after a four-byte count.
+
 ### Readings of the vault's writes
 
 Found at F4.2a ([E07-T02](../development/epics/epic-07-vault-and-spine/tickets/E07-T02-vault-writes.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/vault.md](contracts/vault.md), "Readings", 9 to 19.
@@ -180,7 +204,6 @@ Recommended defaults from [foundation.md](foundation.md) section 12, taken as th
   - **Tickets cite tests, not just jobs.** CI writes a report of each job's tests and vector hashes, and a captured claim must name a test that passed in it. Every warranted claim says what would establish or defeat it (design 10).
   - **Conformance claims.** The vault rates impact 2, action authority 1, dependency 2 and state sensitivity 3 on the draft's scale, so it owes that third level's controls. A claim of passing names the build, rule versions, vector hashes and CI run, and lists what was not run (design 10).
   - **Tickets aim for the full score.** A ticket's record is graded with the vault's own bands and lowest-level rule, counted by `plan_walk.py` and never written, so the full score is the aim of every ticket: faithful, well linked, checked and used. Chosen over prose alone, which an agent could claim without counting ([E42-T12](../development/epics/epic-42-plan-with-own-logic/tickets/E42-T12-ticket-grades.md)).
-  - **Secret-screen scope.** The screen runs on every stream a capture seals, with the six declared classes of `docs/contracts/screen.md`, placeholder exclusions, per-class counts kept, leftovers counted with a `screen-leftovers` token, and no fingerprint of any secret. No class for long hex runs, emails, IP addresses, phone numbers or decentralised ids, so commit hashes, content hashes and `record://sha256` citations are kept. Personal-data classes come later as a new screen version. [docs/contracts/screen.md](contracts/screen.md) · [E07-T04](../development/epics/epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md).
   The draft's signed manifests, named principals, lifecycle states, emergency access, multi-party approval and retention schedules by level are not taken: they govern deployed agents, and the vault has one person and no agent identity. "Nothing deleted until erased" stands as the vault's retention schedule. Tickets: [E08-T07](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T07-erasure-survives-restore.md), [E14-T06](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T06-session-lineage.md), [E14-T07](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T07-capture-gaps.md), [E42-T10](../development/epics/epic-42-plan-with-own-logic/tickets/E42-T10-ci-test-reports.md) and [E42-T11](../development/epics/epic-42-plan-with-own-logic/tickets/E42-T11-stated-overturns.md), with revisions to E14-T03, E15-T04, E19-T01, E24-T03 and E29-T05.
 
 - **Outside tools' reports: captured runs only.** The app runs no outside tool. A report from a reasoner, validator, test runner or similar tool is a checked fact only when it reaches the log through a path a model cannot write: a hook or CI capture of a run the person or CI started, carrying the tool's name and version and the hashes of its pinned inputs and its output. Plain code checks those bytes and hashes; the report's conclusions are taken as the pinned tool's and labelled with it. A report a model ran, wrote, quoted or pasted is inferred: it can propose a check and supports nothing. Every admitted report can be overturned when a pinned input changes, its tool version is withdrawn, or a later report from the same tool on the same inputs disagrees. Chosen over the app running a bundled tool, which would break "calls no outside program" and need a runtime, and over treating every report as inferred, which would leave a checked test run supporting nothing. [Epic 41 finding 01](../development/epics/epic-41-external-ontologies/findings/01-federation-review.md), X01 and X02 · [E41-T01](../development/epics/epic-41-external-ontologies/tickets/E41-T01-admit-tool-reports.md)
@@ -191,6 +214,12 @@ Recommended defaults from [foundation.md](foundation.md) section 12, taken as th
   - Nothing in the code, the rule sets, the vectors or their hashes changes. The proposal, the design's words table and the subject walk contract say this.
   - **Correction to the entry of 2026-12-11.** The rename kept every code and the id of every record but grades. It changed the evidence set's hash under `pneuma-rules-evidence/0`, the schema hash of `pneuma/grade@1`, the id of every grade event, and the names the vectors and refusals carry. No vault existed, so nothing stored changed. [Epic 06 finding 05](../development/epics/epic-06-decide-and-state/findings/05-rename-review.md) lists them.
   [docs/proposed.md](proposed.md), sections 1 and 8 · [E34-T07](../development/epics/epic-34-kinds/tickets/E34-T07-constraint-adaptation-meaning.md) · [Epic 34 finding 03](../development/epics/epic-34-kinds/findings/03-ontology-integration.md)
+
+### Defaults taken
+
+Recommended defaults from [foundation.md](foundation.md) section 12, taken as the plan's steps reach them under the approval of recommended defaults on 2026-12-05. They are the plan's defaults, not the owner's decisions, and the owner may change any of them before the first vault.
+
+- **Secret-screen scope** (question 14, for F4.3): the screen runs on every stream a capture seals, with the six declared classes of `docs/contracts/screen.md`, placeholder exclusions, per-class counts kept, leftovers counted with a `screen-leftovers` token, and no fingerprint of any secret. No class for long hex runs, emails, IP addresses, phone numbers or decentralised ids, so commit hashes, content hashes and `record://sha256` citations are kept. Personal-data classes come later as a new screen version. [docs/contracts/screen.md](contracts/screen.md) · [E07-T04](../development/epics/epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md).
 
 ## 2026-12-11
 

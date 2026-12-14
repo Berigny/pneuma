@@ -40,6 +40,22 @@ fn expected_counts(obj: &Value) -> BTreeMap<Class, u32> {
     common::counts(obj)
 }
 
+/// The bytes a hit's slice stands for (contract 1.9): a slice with an
+/// escape in it is a JSON string's, decoded; a `secret-assign` hit after a
+/// quote is a quoted value, given a name; any other slice is itself.
+fn map_back(input: &[u8], h: &Hit) -> Vec<u8> {
+    let slice = &input[h.start..h.end];
+    if slice.contains(&b'\\') {
+        let quoted = [b"\"", slice, b"\""].concat();
+        let s: String = serde_json::from_slice(&quoted).expect("a JSON string's contents");
+        return s.into_bytes();
+    }
+    if h.class == Class::SecretAssign && h.start > 0 && matches!(input[h.start - 1], b'"' | b'\'') {
+        return [b"key=", slice].concat();
+    }
+    slice.to_vec()
+}
+
 #[test]
 fn every_case() {
     for case in cases() {
@@ -51,9 +67,11 @@ fn every_case() {
             let got = scan(&input);
             assert_eq!(got, expected_hits(hits), "{n}: scan hits");
 
-            // Offsets map back: each hit's slice scans as exactly that class.
+            // Offsets map back: each hit's slice scans as exactly that class
+            // (contract 1.9).
             for h in &got {
-                let slice = &input[h.start..h.end];
+                let slice = map_back(&input, h);
+                let slice = &slice[..];
                 let back = scan(slice);
                 assert_eq!(back.len(), 1, "{n}: hit slice scans to {} hits", back.len());
                 assert_eq!(back[0].class, h.class, "{n}: hit slice class");
@@ -228,4 +246,39 @@ fn s10_jwt_miss_is_no_hit() {
 fn s12_secret_assign_short_is_no_hit() {
     let case = case_named("S12-secret-assign-short");
     assert!(scan(&bytes(&case["input"]["bytes"])).is_empty());
+}
+
+// Screen v2 (contract section 5), each form against its own case for the
+// hand-mutant list.
+
+fn hits_as_expected(name: &str) {
+    let case = case_named(name);
+    let got = scan(&bytes(&case["input"]["bytes"]));
+    assert!(!got.is_empty(), "{name}: no hit");
+    assert_eq!(got, expected_hits(&case["expect"]["hits"]), "{name}");
+}
+
+#[test]
+fn s57_quoted_key_in_json() {
+    hits_as_expected("S57-quoted-key-in-json");
+}
+
+#[test]
+fn s59_names_in_any_case() {
+    hits_as_expected("S59-names-in-any-case");
+}
+
+#[test]
+fn s60_indented_private_key() {
+    hits_as_expected("S60-indented-private-key");
+}
+
+#[test]
+fn s61_escaped_private_key_in_json() {
+    hits_as_expected("S61-escaped-private-key-in-json");
+}
+
+#[test]
+fn s63_provider_key_164() {
+    hits_as_expected("S63-provider-key-164");
 }

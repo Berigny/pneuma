@@ -196,12 +196,12 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:a3b5586891b2fe7dfed20780a15ecbe1f8268624199c71e4f8bfdc3480f0b9ab",
-              "sha256:eac1a6f82eadc578f51ce1e961e7a8c9df702548ab8e22aeba86bbe0ffcea6b5",
-              "sha256:7cac95949e84f9e15380daf077159b8cfd8ec81bf0f94d6b50d3eabc0d625026",
-              "sha256:71b49fb1962080ffdd74a1d7a700f705f6f4a7c05e52bb608ef1c003f25ab1a4",
-              "sha256:2f9b7d9e13d6654898493b91fb05eb612e8fae6c0821570725acd1c1353195dd",
-              "sha256:5eb5838fe381a78c81db6da764c0d264ca490a3c07a8ef7fba5d482b7de86ac5"
+              "sha256:3776ce0e2718dbfe62909716126ea39539331110f0f211c040445ca28f42403b",
+              "sha256:1e49e5676b5cb40ae54041964f436faa6465fbbba033ee77e956b801454a0c69",
+              "sha256:89d8ad22cf13abdac7722479f5be6b39988d8af967ed9923108bc760985af502",
+              "sha256:8af92ba9c351d9f2872b1f8da6661309eaa14d4660e41a9df8d0ccc5b625089e",
+              "sha256:c7105b14057675e6491d326c4b2148d9bb9cd7817c3a61a7c345b47fdc38cb71",
+              "sha256:49016b09fc1c76aca3ae5623ea2c3a487b0449e003ccf161a74a6bd7839d6de3"
             ]
           },
           {
@@ -216,11 +216,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:7a00171efd988b3c48bd379639a0ad01b9801c67914ac78025aac110035fd88d",
-              "sha256:3e7be46a975cc37d2b485fe3ebc25eb0d65cd6d89f3052a1fab2e7a5f0500866",
-              "sha256:5067cb2270c49293c5fc106013cf94fd86d9b04e18f99558e62862162d410f7a",
-              "sha256:d93a21f1a9586193db524855c95a502d9a22bf6f54ce1dcd84848b06b2a06bdc",
-              "sha256:620be4f4ae5db720e5d858e506128740e6af46da6d48177c68a0e4629c1edf5a"
+              "sha256:7ede88a76366a0442479bb8040ee7684f14ee2be1831da49c2c1040e56798c77",
+              "sha256:d73a6e7a7b8adebcdf184a5b85193fccd9f02f068d84a072dcd7cc864b5b42bc",
+              "sha256:c58ecefd8450aa68a4940f037f164f271e2c9e6bf8872aaa5377a1774b545093",
+              "sha256:0b04939c50e1ef5160300dbb5b4780c308c693c87b82f8c47e432388424bd121",
+              "sha256:4541c68dc320f6b7bed3fae4a08a2354ec4630103806a27aaf10fa7e9942804f"
             ]
           },
           {
@@ -232,9 +232,9 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:b78cadf64680f9c6b211d87b646699aef1594979cd719cd85cefdd5c42d767e4",
-              "sha256:2131ca544193f4d80b522e85f61b4a08d714122c6100e985590e2c2f8f58a69e",
-              "sha256:9245b474e3fcd7f0e805d95b8202ff5a62a38f33d180b385498eee72e879984d"
+              "sha256:57cb5b502816ee7304176494fd24f2bc27bfb580358a3903ad2ea9e2dc82c483",
+              "sha256:ced373404b2a3defe23ecfbc8c57a2e665380d4e080ef9a4bd538d56ff68c453",
+              "sha256:c807c2b69b71f3d18b52302c7551a20920e1d8c3cceff686fa787bbc56c56fb8"
             ]
           },
           {
@@ -249,12 +249,12 @@
           {
             "outcome": "already",
             "records": [
-              "sha256:a3b5586891b2fe7dfed20780a15ecbe1f8268624199c71e4f8bfdc3480f0b9ab",
-              "sha256:eac1a6f82eadc578f51ce1e961e7a8c9df702548ab8e22aeba86bbe0ffcea6b5",
-              "sha256:7cac95949e84f9e15380daf077159b8cfd8ec81bf0f94d6b50d3eabc0d625026",
-              "sha256:71b49fb1962080ffdd74a1d7a700f705f6f4a7c05e52bb608ef1c003f25ab1a4",
-              "sha256:2f9b7d9e13d6654898493b91fb05eb612e8fae6c0821570725acd1c1353195dd",
-              "sha256:5eb5838fe381a78c81db6da764c0d264ca490a3c07a8ef7fba5d482b7de86ac5"
+              "sha256:3776ce0e2718dbfe62909716126ea39539331110f0f211c040445ca28f42403b",
+              "sha256:1e49e5676b5cb40ae54041964f436faa6465fbbba033ee77e956b801454a0c69",
+              "sha256:89d8ad22cf13abdac7722479f5be6b39988d8af967ed9923108bc760985af502",
+              "sha256:8af92ba9c351d9f2872b1f8da6661309eaa14d4660e41a9df8d0ccc5b625089e",
+              "sha256:c7105b14057675e6491d326c4b2148d9bb9cd7817c3a61a7c345b47fdc38cb71",
+              "sha256:49016b09fc1c76aca3ae5623ea2c3a487b0449e003ccf161a74a6bd7839d6de3"
             ]
           },
           {
@@ -269,11 +269,11 @@
           {
             "outcome": "already",
             "records": [
-              "sha256:7a00171efd988b3c48bd379639a0ad01b9801c67914ac78025aac110035fd88d",
-              "sha256:3e7be46a975cc37d2b485fe3ebc25eb0d65cd6d89f3052a1fab2e7a5f0500866",
-              "sha256:5067cb2270c49293c5fc106013cf94fd86d9b04e18f99558e62862162d410f7a",
-              "sha256:d93a21f1a9586193db524855c95a502d9a22bf6f54ce1dcd84848b06b2a06bdc",
-              "sha256:620be4f4ae5db720e5d858e506128740e6af46da6d48177c68a0e4629c1edf5a"
+              "sha256:7ede88a76366a0442479bb8040ee7684f14ee2be1831da49c2c1040e56798c77",
+              "sha256:d73a6e7a7b8adebcdf184a5b85193fccd9f02f068d84a072dcd7cc864b5b42bc",
+              "sha256:c58ecefd8450aa68a4940f037f164f271e2c9e6bf8872aaa5377a1774b545093",
+              "sha256:0b04939c50e1ef5160300dbb5b4780c308c693c87b82f8c47e432388424bd121",
+              "sha256:4541c68dc320f6b7bed3fae4a08a2354ec4630103806a27aaf10fa7e9942804f"
             ]
           },
           {
@@ -285,15 +285,15 @@
           {
             "outcome": "already",
             "records": [
-              "sha256:b78cadf64680f9c6b211d87b646699aef1594979cd719cd85cefdd5c42d767e4",
-              "sha256:2131ca544193f4d80b522e85f61b4a08d714122c6100e985590e2c2f8f58a69e",
-              "sha256:9245b474e3fcd7f0e805d95b8202ff5a62a38f33d180b385498eee72e879984d"
+              "sha256:57cb5b502816ee7304176494fd24f2bc27bfb580358a3903ad2ea9e2dc82c483",
+              "sha256:ced373404b2a3defe23ecfbc8c57a2e665380d4e080ef9a4bd538d56ff68c453",
+              "sha256:c807c2b69b71f3d18b52302c7551a20920e1d8c3cceff686fa787bbc56c56fb8"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:eac1a6f82eadc578f51ce1e961e7a8c9df702548ab8e22aeba86bbe0ffcea6b5",
+            "id": "sha256:1e49e5676b5cb40ae54041964f436faa6465fbbba033ee77e956b801454a0c69",
             "path": "hook-stop",
             "grade": "thin",
             "score": "60",
@@ -306,7 +306,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -326,7 +326,7 @@
             }
           },
           {
-            "id": "sha256:7a00171efd988b3c48bd379639a0ad01b9801c67914ac78025aac110035fd88d",
+            "id": "sha256:7ede88a76366a0442479bb8040ee7684f14ee2be1831da49c2c1040e56798c77",
             "path": "hook-stop",
             "grade": "established",
             "score": "120",
@@ -341,7 +341,7 @@
               "b6"
             ],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "1",
@@ -361,7 +361,7 @@
             }
           },
           {
-            "id": "sha256:b78cadf64680f9c6b211d87b646699aef1594979cd719cd85cefdd5c42d767e4",
+            "id": "sha256:57cb5b502816ee7304176494fd24f2bc27bfb580358a3903ad2ea9e2dc82c483",
             "path": "hook-stop",
             "grade": "thin",
             "score": "48",
@@ -374,7 +374,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -452,18 +452,18 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:595535ed1a475048c7e707d87f3526d61f3edc561a2ee3583ea8e2517af5c436",
-              "sha256:5b196ba90b4a000c7ef5d81deb219cc7a05ceac4c96e85a19289197e00188d12",
-              "sha256:f29c2f0b60f6963f7441c9ccc665f8d0bc167d47a9344ffd9bde7591208e3aed",
-              "sha256:01295e9e9d201a958c55df1ed31d1b6dd73bcd7ea7efab0532c1826ff58fddf3",
-              "sha256:80cd1dfffec74a48215c13e38e3245ae4f51d1f5d825e3778e6051308d4bab6e",
-              "sha256:c5cbeebb1a701a1d1324c4a509ca4c1e17e30eb950e8cfdc65e4d47ac90ac870"
+              "sha256:76e6dd0abf626d999b3695c582bf64e77ea60461ed78a344778dc427fad4c699",
+              "sha256:1e374bd74f1ce9c8440b4e0041a966518e060b788e047d43def4fc20a3ac7586",
+              "sha256:12d469e8ca5253a83d7522c65ed19b31e99e49ad078b20c7afa3f93f5c28930e",
+              "sha256:84f51711241b3fa4b1971f22c8f9235e2f5e791e0a7df07dd1ef250eff1804e6",
+              "sha256:9a88c8cb99fdea5460350f40cce51b2fa8d301a8aed69e631bb9e4aa8197a3fc",
+              "sha256:0d63360d681795adc738031f026ca6201faed9e9fe6f5b6fd9449669f6646e47"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:5b196ba90b4a000c7ef5d81deb219cc7a05ceac4c96e85a19289197e00188d12",
+            "id": "sha256:1e374bd74f1ce9c8440b4e0041a966518e060b788e047d43def4fc20a3ac7586",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -476,7 +476,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -496,7 +496,7 @@
             }
           },
           {
-            "id": "sha256:01295e9e9d201a958c55df1ed31d1b6dd73bcd7ea7efab0532c1826ff58fddf3",
+            "id": "sha256:84f51711241b3fa4b1971f22c8f9235e2f5e791e0a7df07dd1ef250eff1804e6",
             "path": "display-hook",
             "grade": "collapsed",
             "score": "0",
@@ -509,7 +509,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -578,15 +578,15 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:09acc37b3a671c010fb98ea62a1561df828639d3627c56d313f27c9be1b2d081",
-              "sha256:9cdd5b0d612c8cdae484b325bb3c143610b50ebaae76e43a56494e82dba35c2a",
-              "sha256:1b2356f3eb1c74639967093c0700cca0a1465e30fad9f371feda94c22cf48abf"
+              "sha256:6e4e61138a507904fb94230dc81db204ece41422cce4c8de15c489c7575154f8",
+              "sha256:d3822e184e6aa63393d20179d4981df19e8a09c7f8d1f57e2cd810d94429580d",
+              "sha256:805d3af1777399e4531277d2e7bedd524074a2f3fcddd085c04071e84e7c0757"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:9cdd5b0d612c8cdae484b325bb3c143610b50ebaae76e43a56494e82dba35c2a",
+            "id": "sha256:d3822e184e6aa63393d20179d4981df19e8a09c7f8d1f57e2cd810d94429580d",
             "path": "display-hook",
             "grade": "collapsed",
             "score": "0",
@@ -599,7 +599,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -679,7 +679,7 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:5ea520a00483a802ffbd868040053f597b7d4a4e28176ddf6dd68aff82fcf390"
+              "sha256:f8bea77334c5730d634894b3e35355ab3572e6ef5eb1093623af6dae04548d04"
             ]
           },
           {
@@ -691,16 +691,16 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:dd82b482df9099bf703c1445e89bc8f3c4d6121183a3e498e31fddbbdab89a95",
-              "sha256:b5529f51d6ae04d629eb9d16302a50f1be7c675035b3bc922fff9d63120bb13f",
-              "sha256:7e2a6f75c0cc44cfbdf1ada0631dcd9c5f74cd42c7057bd2403f23a545c26462",
-              "sha256:a0ce93e0f2a3aff19e5418d9ef66a4f9ca91e2fa063893700d7e32cd7635c6ca"
+              "sha256:29a2a6e1b3418dc2b007b998e38665dd66038977d3fd9b05491d888b79202ab3",
+              "sha256:b0936541f7ee1a26420f187fe4dcee23d2a34a49ce2b1705384c3216a49391ce",
+              "sha256:108e81753b75d9fdabb3f13eba3b922df74db62fc4488e6b94657857b2ad0af8",
+              "sha256:02558fa15ff3c81295bf2a84c8c05d1071d9748bfc7c06738afa2d4bdaa90a01"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:b5529f51d6ae04d629eb9d16302a50f1be7c675035b3bc922fff9d63120bb13f",
+            "id": "sha256:b0936541f7ee1a26420f187fe4dcee23d2a34a49ce2b1705384c3216a49391ce",
             "path": "hook-stop",
             "grade": "thin",
             "score": "24",
@@ -713,7 +713,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -822,9 +822,9 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:1a34a575ceb229e2d713121a376994c071efa58bea916f17021840559d7c87e0",
-              "sha256:ac1ea9c59251fec22d56501e55cb16cecc068106a9c5d220c1001b4913068aeb",
-              "sha256:ded3ff728dbe274974fddbc51b1e4469c4651f639adf5cce7387968182d77448"
+              "sha256:ca20e6660ceb56c801386e1b9313150eea56135d73d3cf9b226c9b3d2a5ee48f",
+              "sha256:b9edefeb58542beccbc4a66e4be75ea6dc041f9020520d2d2b1764acf8548ea4",
+              "sha256:4bc2147e657c89856bd651cf76901da360ffca068cee89b9ec8506229cf6a735"
             ]
           },
           {
@@ -836,15 +836,15 @@
           {
             "outcome": "already",
             "records": [
-              "sha256:1a34a575ceb229e2d713121a376994c071efa58bea916f17021840559d7c87e0",
-              "sha256:ac1ea9c59251fec22d56501e55cb16cecc068106a9c5d220c1001b4913068aeb",
-              "sha256:ded3ff728dbe274974fddbc51b1e4469c4651f639adf5cce7387968182d77448"
+              "sha256:ca20e6660ceb56c801386e1b9313150eea56135d73d3cf9b226c9b3d2a5ee48f",
+              "sha256:b9edefeb58542beccbc4a66e4be75ea6dc041f9020520d2d2b1764acf8548ea4",
+              "sha256:4bc2147e657c89856bd651cf76901da360ffca068cee89b9ec8506229cf6a735"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:ac1ea9c59251fec22d56501e55cb16cecc068106a9c5d220c1001b4913068aeb",
+            "id": "sha256:b9edefeb58542beccbc4a66e4be75ea6dc041f9020520d2d2b1764acf8548ea4",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -857,7 +857,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -964,11 +964,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:09541998bfbb395e6459cd5d226fd46130057cb91cb8712ffad140f3ef283fb5",
-              "sha256:305f849b3fbb1af5fdc6321582d3e0502fdf380fd89d0ab697a87de5dbbdcf65",
-              "sha256:62c4d3335bd55b5419af9a7962634d59040e3ba265c8000608e49f58e2fbc375",
-              "sha256:6273ba6c4d71757b53d7c93cab1beaa9929e6f82e7eb91e5e3f71b2a521f3778",
-              "sha256:05adf48f128796bbfd7d503e9ed9869d62b37f464f33ae427ebe02095576119f"
+              "sha256:b1cbf8ac523b7cb4cd26814aa20a99332080c44fdb78ffdad6d6907829d83cb7",
+              "sha256:d0b06914c0aff1cd9c7187eeab950e4d6196672453e972ffeb16099ed13cbf5f",
+              "sha256:ab165628c6bc22d7bdcd109d02f168b09d23a206f1ce4e370728795cf4fb3c86",
+              "sha256:20d4e84c3a540560a1d95788c2de449477c84df9004c611caf61ddeb0aeb5f5b",
+              "sha256:340266687d377ba76e0fc7fc1612a9199eee663e709ee3d2c4ea3a4858877c33"
             ]
           },
           {
@@ -977,22 +977,22 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:26317fb7ec506312c44d5bb445cf0266b9c9a5f18124f415372dd3f18ff5d99f",
-              "sha256:ed00cb203d98f1840616e75062280eee366b18358eb23c2c8ef0e3003bd2306c",
-              "sha256:9f0efee1b496615d5a6b64ae7a6f29ccf85e9f70165766b89c4b9b124cf1d698"
+              "sha256:7bc280ccc1881c382d0b5fb6a80b0b3130b2338a544b7d5f03ae1cf7c407fb6b",
+              "sha256:3df1c825dea913498d0a9c37c1c33505c737ec6ab0f7c699dcf55662d31e2ed8",
+              "sha256:4deb9baf2cf0d644f5b3de6ed07f819d21e61a12be2f39d41a217c6393942360"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:21048eef717337b4b467e37cdec9e05e6958adaa24823847b80beca9e1f95669",
-              "sha256:efcc55be24256881df63932f30ba019e73b3a4c96d49ac6c8db81b4ee5ef924c"
+              "sha256:2a8056ceb4d508e13f3596fc71a943ae27c25d93d5015a590ca8e57baaf8d50f",
+              "sha256:ad686ee26d77d9d00464e12d3b827160cd46867542b100f0b590f458e8606b0a"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:305f849b3fbb1af5fdc6321582d3e0502fdf380fd89d0ab697a87de5dbbdcf65",
+            "id": "sha256:d0b06914c0aff1cd9c7187eeab950e4d6196672453e972ffeb16099ed13cbf5f",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -1005,7 +1005,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -1025,7 +1025,7 @@
             }
           },
           {
-            "id": "sha256:ed00cb203d98f1840616e75062280eee366b18358eb23c2c8ef0e3003bd2306c",
+            "id": "sha256:3df1c825dea913498d0a9c37c1c33505c737ec6ab0f7c699dcf55662d31e2ed8",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -1038,7 +1038,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -1058,7 +1058,7 @@
             }
           },
           {
-            "id": "sha256:21048eef717337b4b467e37cdec9e05e6958adaa24823847b80beca9e1f95669",
+            "id": "sha256:2a8056ceb4d508e13f3596fc71a943ae27c25d93d5015a590ca8e57baaf8d50f",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -1071,7 +1071,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -1149,15 +1149,15 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:210d734c78e64d77cfc498bc6eb725e0f91dff501278c25cb91aae9916ae2409",
-              "sha256:27311c4a728d12393252ed55e58695b294f18f5bfe76d3b6e28eae80f0b15f32",
-              "sha256:3b047d3fca324b07f55496eed982fc080f1fd442494f5e83658b7547a7dacbd6"
+              "sha256:5b4df5219be3216b8e41414afe25cab06f45b84dfe8ee3c33572579c66d1e1dc",
+              "sha256:f69e9eb858be24c00d35f4ea37487519a17abd532365aff42bd7922c02b2209c",
+              "sha256:d6f7dc592ec1f761ba063a051f52c72637d50e00ac352d809f6456004c2d3c44"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:27311c4a728d12393252ed55e58695b294f18f5bfe76d3b6e28eae80f0b15f32",
+            "id": "sha256:f69e9eb858be24c00d35f4ea37487519a17abd532365aff42bd7922c02b2209c",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -1170,7 +1170,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -1325,18 +1325,18 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:8603566e7e6d2f4469632ef9bd70a13e81c136aa5398ff515d0987bb06f71665",
-              "sha256:116bd200e1360a1b8f025c189d755d9a404a65e9f4f24076186caf20fb9e3021",
-              "sha256:1896afddbcaa05bb24bb765c9d94026bbd672f51e1e02fa1b9ba11fb8004d2ba",
-              "sha256:b5afb7403058bb22a1ac063b4dd675ebc346728b53e516fa743e134b3348a7f2",
-              "sha256:74bbfc060df0642eeb5942daa6a383d0ad674744d6eaf03db41303a35575dc83",
-              "sha256:0a804f222733093ef994078ebd162d4bd8bd4b77ce0fb1a01d266fe5c131cfa8"
+              "sha256:00c4139408f92544b895b2bd4c8e811711af530f6d14ad3c80b274bc75e1a9dd",
+              "sha256:e2a50c029ef1dcb32baffa652aca78c9a42fbc05b8489e2b0e59afeca31da9ea",
+              "sha256:9ddf85fa016505f880296b5551cdf896d4a991a2f3c97e57d92d324aec67d8a1",
+              "sha256:3c7d2ca487d8664cc10d28bbd3e37eba30ada5b7eb8415168a1e4a4500b945c5",
+              "sha256:79a54a4958614a54957994279ffc8baee06feee538c0a8ca2b9f6eb202d456dd",
+              "sha256:af2fb351e13c831179529ca4b7f6fa5774d7b3ba0c0f71325c5792118ce2a01e"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:116bd200e1360a1b8f025c189d755d9a404a65e9f4f24076186caf20fb9e3021",
+            "id": "sha256:e2a50c029ef1dcb32baffa652aca78c9a42fbc05b8489e2b0e59afeca31da9ea",
             "path": "hook-stop",
             "grade": "collapsed",
             "score": "0",
@@ -1351,7 +1351,7 @@
               "b6"
             ],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "1",
@@ -1371,7 +1371,7 @@
             }
           },
           {
-            "id": "sha256:b5afb7403058bb22a1ac063b4dd675ebc346728b53e516fa743e134b3348a7f2",
+            "id": "sha256:3c7d2ca487d8664cc10d28bbd3e37eba30ada5b7eb8415168a1e4a4500b945c5",
             "path": "display-hook",
             "grade": "collapsed",
             "score": "0",
@@ -1384,7 +1384,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -1470,29 +1470,29 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:9428b1ae0af5dd67044f5cf896b921c484b42a107ef532f062ad80b27864a909",
-              "sha256:f168c0d207e1cd08da6f988d64f34baf5047707a513289273a08efff542532bf",
-              "sha256:30d4b21240ae91abcc9c789986ec78bf4bab765a3b9585ff916040c1d203571d",
-              "sha256:54f8d2b45876bbc45cfff88a55c2c8886c379a2c764414696f123cb7eaca146d",
-              "sha256:bced7248030535d60b0fb67f3b0ddcae35cc83708ee77988b52b07781409f217",
-              "sha256:2d18fe65cc5c07a7680cf1a97a0f3fb7b7c9259e397e6844af13a22df4591b3c"
+              "sha256:093f60386b884d109a41221f132aa385d5bf3abc29cf550ae3a526a13512d031",
+              "sha256:7a51b31459b5bcf672faa3763d1a9415ea4326bae891038f474a7a41f08651f3",
+              "sha256:1bc3f4d4da5ac18d89b7660cb149a984ed97889c4c2bc648186c679eba77ae82",
+              "sha256:ab170595c7be3810a1551673ae2389e9e47fead2e1928a3431a02bba33edb3fd",
+              "sha256:42311d6286ed9d2511613f5073387c995d7728a6c0c4b9d29c9ce93a3261c777",
+              "sha256:ee70da212db2e4dec49dd03b92cc0978be9acacb7d66466387e08d45c06352b1"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:9428b1ae0af5dd67044f5cf896b921c484b42a107ef532f062ad80b27864a909",
-              "sha256:f168c0d207e1cd08da6f988d64f34baf5047707a513289273a08efff542532bf",
-              "sha256:30d4b21240ae91abcc9c789986ec78bf4bab765a3b9585ff916040c1d203571d",
-              "sha256:54f8d2b45876bbc45cfff88a55c2c8886c379a2c764414696f123cb7eaca146d",
-              "sha256:bced7248030535d60b0fb67f3b0ddcae35cc83708ee77988b52b07781409f217",
-              "sha256:2d18fe65cc5c07a7680cf1a97a0f3fb7b7c9259e397e6844af13a22df4591b3c"
+              "sha256:093f60386b884d109a41221f132aa385d5bf3abc29cf550ae3a526a13512d031",
+              "sha256:7a51b31459b5bcf672faa3763d1a9415ea4326bae891038f474a7a41f08651f3",
+              "sha256:1bc3f4d4da5ac18d89b7660cb149a984ed97889c4c2bc648186c679eba77ae82",
+              "sha256:ab170595c7be3810a1551673ae2389e9e47fead2e1928a3431a02bba33edb3fd",
+              "sha256:42311d6286ed9d2511613f5073387c995d7728a6c0c4b9d29c9ce93a3261c777",
+              "sha256:ee70da212db2e4dec49dd03b92cc0978be9acacb7d66466387e08d45c06352b1"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:f168c0d207e1cd08da6f988d64f34baf5047707a513289273a08efff542532bf",
+            "id": "sha256:7a51b31459b5bcf672faa3763d1a9415ea4326bae891038f474a7a41f08651f3",
             "path": "hook-stop",
             "grade": "thin",
             "score": "60",
@@ -1505,7 +1505,7 @@
             "place": "b1",
             "also": [],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -1526,6 +1526,378 @@
           }
         ],
         "head": "15"
+      }
+    },
+    {
+      "name": "W11-refused-close",
+      "input": {
+        "vault_seed": "dc8614c4a26636b8987b58c4f98d7b4bd5b899e16f790f8c31486ad63b121d22",
+        "capture_seed": "2fc11e63a02812bbe2a1cf77f61667644f40f6fd05d06eeaa5f23b03d77ae32d",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z",
+          "2026-12-05T09:01:42.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask A."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Answer A."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Ask B."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Answer B."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "error": "vault"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:a02ccaff65ee2f4decee54eeac97e8a632d7bf2e3deeb581bb58e7a6ea076c78",
+              "sha256:98983c7e66b71a1e1494ad09174768da2c969904606632c40931fd286a4d22d3",
+              "sha256:763797da91d837a27b52b65740c8511d6c0193deb0546bc3c70a9b7f5b07cb92",
+              "sha256:8a581df9f58e377bbb6cca8db1627a149ac395e7d86d742dcb5580911afa947e",
+              "sha256:670efcc364513add9edbe69376e1208dcbcf1f46f7dc3121799631a0eb675fcb"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:f4e6b7c7144156d978dc80643c6255113c8b1d5081d3cdd53cec0975ec69fd3a",
+              "sha256:f5fb025f075961c1e23d1723dd90fb714043744d4cd75f2d52cd4517368d8331"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:98983c7e66b71a1e1494ad09174768da2c969904606632c40931fd286a4d22d3",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "id": "sha256:f4e6b7c7144156d978dc80643c6255113c8b1d5081d3cdd53cec0975ec69fd3a",
+            "path": "hook-stop",
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "16"
+      }
+    },
+    {
+      "name": "W12-escaped-private-key-in-a-file-edit",
+      "input": {
+        "vault_seed": "a350a9543ee093a47a7f8d13930de007816602b422cfe5b17e14fc7e95ae3312",
+        "capture_seed": "50d12113600efa6ec029b3e183e06b5fc00a3e62c0fc79869768c3a42aafeefb",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Add the deploy key."
+          },
+          {
+            "event": "tool",
+            "session": "s1",
+            "turn": "t1",
+            "kind": "file-edit",
+            "input": {
+              "form": "json",
+              "text": {
+                "utf8_hex": "7b2266696c655f70617468223a222f746d702f70726f6a6563742f69645f727361222c226f6c645f737472696e67223a22222c226e65775f737472696e67223a222d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d5c6e4d49494573796e7468657469634b6579426f6479303132333435363738395c6e2d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d5c6e227d",
+                "note": "private-key"
+              }
+            },
+            "output": {
+              "form": "text",
+              "text": "The file was written."
+            }
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Added."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Added."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:d4213c20a2dbde4abfd68a9fbf75e9b578508831a9493994b60938c2b7b7d105",
+              "sha256:3226aa8ddb72966e04ef0cab211aee8315cfaae287259a62429afa7c02e43640",
+              "sha256:0f2968432cc9c6969567d6a5fe0fbc55da295cab4cc3a12b1c55e99cb2dce68e",
+              "sha256:33a4599a65f84cde900664701ca7479a9af660a446b916871a845bdbd56aed8e"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:3226aa8ddb72966e04ef0cab211aee8315cfaae287259a62429afa7c02e43640",
+            "path": "hook-stop",
+            "grade": "thin",
+            "score": "24",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [
+              "b6"
+            ],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "1",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ],
+        "head": "13"
       }
     },
     {
@@ -1915,7 +2287,7 @@
           }
         ],
         "screen": {
-          "version": "1",
+          "version": "2",
           "redacted": {
             "private-key": "0",
             "provider-key": "1",
@@ -1958,7 +2330,7 @@
           }
         ],
         "screen": {
-          "version": "1",
+          "version": "2",
           "redacted": {
             "private-key": "0",
             "provider-key": "0",
@@ -2003,7 +2375,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2036,7 +2408,7 @@
               "turn-id"
             ],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -2076,7 +2448,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2130,7 +2502,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2173,7 +2545,7 @@
               "turn": "6c2c4593a7ec33f0a51d11d110ff4184",
               "path": "hook-stop",
               "prompt": [
-                "sha256:82b2fdc6b0c13600d5b329fb2db6994b3b17c0f33e8a021f85e153e3e76478b8"
+                "sha256:af67c556a72209b026573cb415115c14982ae109b9e9544d2a52adf25db335b0"
               ],
               "previous": [
                 "sha256:75e84709475858fc9593f687fbc14681ee32d32f8365a45fa053c4321ae92111"
@@ -2186,7 +2558,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2211,7 +2583,7 @@
             "kind": "witness",
             "subject": {
               "type": "record",
-              "key": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+              "key": "sha256:2a804c3cfefe2cb3e3a270452e9ed64822ec2bad1312ceedd51333da4bffbb24"
             },
             "actor": {
               "kind": "service",
@@ -2221,7 +2593,7 @@
             "prev": [],
             "content": {
               "inline": {
-                "copy": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+                "copy": "sha256:2a804c3cfefe2cb3e3a270452e9ed64822ec2bad1312ceedd51333da4bffbb24"
               }
             },
             "data": {
@@ -2237,7 +2609,7 @@
             "kind": "place-claim",
             "subject": {
               "type": "record",
-              "key": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+              "key": "sha256:2a804c3cfefe2cb3e3a270452e9ed64822ec2bad1312ceedd51333da4bffbb24"
             },
             "actor": {
               "kind": "service",
@@ -2286,7 +2658,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2311,7 +2683,7 @@
             "kind": "next-prompt",
             "subject": {
               "type": "record",
-              "key": "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a"
+              "key": "sha256:2a804c3cfefe2cb3e3a270452e9ed64822ec2bad1312ceedd51333da4bffbb24"
             },
             "actor": {
               "kind": "service",
@@ -2321,19 +2693,19 @@
             "prev": [],
             "content": {
               "inline": {
-                "prompt": "sha256:49aeec692874f6032e2e04e589f5fb32c34d6aed8dc4d7325a2f1704c0480b8a"
+                "prompt": "sha256:57eaaa6ad7e50f14b8575349d5c56758076f0691dfed2452f95e6c75f2bf4887"
               }
             },
             "data": {}
           }
         ],
         "ids": [
-          "sha256:82b2fdc6b0c13600d5b329fb2db6994b3b17c0f33e8a021f85e153e3e76478b8",
-          "sha256:10cd52141d45b0e564ae97df1de1c8d61c96ef274801b1b6dad1abc3f5b8601a",
-          "sha256:af33bee3099d953546a02b6ec59c6b5ef8ed0d1e2bb560057ca70ee39562de1b",
-          "sha256:215552101b66b7fa5b12236a908f3dc60fa63cc23f5d6e811ddabf3b9af066bb",
-          "sha256:49aeec692874f6032e2e04e589f5fb32c34d6aed8dc4d7325a2f1704c0480b8a",
-          "sha256:7bc704fdedcedec732a0d7d41a29d2378c1e083f71a54524a0f40a41d61df774"
+          "sha256:af67c556a72209b026573cb415115c14982ae109b9e9544d2a52adf25db335b0",
+          "sha256:2a804c3cfefe2cb3e3a270452e9ed64822ec2bad1312ceedd51333da4bffbb24",
+          "sha256:c4a0e8cb3a124a398bc18afac6445b9d3980a052a53c66cf55a7d54051213e75",
+          "sha256:c5bfaa42d73009ca7a0c8b6a7a037b15b42de42e88e19fa3e4643fdf9df8d1ad",
+          "sha256:57eaaa6ad7e50f14b8575349d5c56758076f0691dfed2452f95e6c75f2bf4887",
+          "sha256:409bdf3aa9d42d8f20c27512dfbb40c26d75333286f9554eea0a34d3df6c9a97"
         ]
       }
     },
@@ -2364,7 +2736,7 @@
               "turn-id"
             ],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -2400,7 +2772,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2465,7 +2837,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2490,7 +2862,7 @@
             "kind": "place-claim",
             "subject": {
               "type": "record",
-              "key": "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859"
+              "key": "sha256:5810f59b03a3084fc1ef6855dd80376a5fc91cc27fdb691d68867c9b88d14afe"
             },
             "actor": {
               "kind": "service",
@@ -2541,7 +2913,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2566,7 +2938,7 @@
             "kind": "place-claim",
             "subject": {
               "type": "record",
-              "key": "sha256:f8206251575c690f1a10a99284aa4fd55a3b501b4930309ba51b026f3f3a490f"
+              "key": "sha256:77f81f85045735531d7e09b59539d6e2d12874a1afcb61684515535022a62ff5"
             },
             "actor": {
               "kind": "service",
@@ -2588,7 +2960,7 @@
             "kind": "check",
             "subject": {
               "type": "record",
-              "key": "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859"
+              "key": "sha256:5810f59b03a3084fc1ef6855dd80376a5fc91cc27fdb691d68867c9b88d14afe"
             },
             "actor": {
               "kind": "service",
@@ -2600,7 +2972,7 @@
               "inline": {
                 "check": "display-differs",
                 "record": [
-                  "sha256:f8206251575c690f1a10a99284aa4fd55a3b501b4930309ba51b026f3f3a490f"
+                  "sha256:77f81f85045735531d7e09b59539d6e2d12874a1afcb61684515535022a62ff5"
                 ]
               }
             },
@@ -2617,7 +2989,7 @@
             "kind": "next-prompt",
             "subject": {
               "type": "record",
-              "key": "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859"
+              "key": "sha256:5810f59b03a3084fc1ef6855dd80376a5fc91cc27fdb691d68867c9b88d14afe"
             },
             "actor": {
               "kind": "service",
@@ -2634,12 +3006,12 @@
           }
         ],
         "ids": [
-          "sha256:13b4dcec4aa788d7732c466737ee32440b4a737b9bca33db14fdc5b502f8a859",
-          "sha256:584fa16ac370ed3f85db4dc59d1b513e3edd37d3069596be997736e5bbce9fbf",
-          "sha256:f8206251575c690f1a10a99284aa4fd55a3b501b4930309ba51b026f3f3a490f",
-          "sha256:507a0405712969a4ee32a1b57ce0511cbb606aa03fb96d60a8032fcfc145e6a0",
-          "sha256:ed3255c99c55e8c93b5603dd031d79632a02f8869cb334b8c3267e6a58b2b365",
-          "sha256:4a915a9aa4832898cc1c29b1f22b630bfd7de77cf5cab3f03958d9d73e8c55b4"
+          "sha256:5810f59b03a3084fc1ef6855dd80376a5fc91cc27fdb691d68867c9b88d14afe",
+          "sha256:b6152c18ff790df77c16aef49d33c6e44e0ff396ef777f991fef25c8c2caa825",
+          "sha256:77f81f85045735531d7e09b59539d6e2d12874a1afcb61684515535022a62ff5",
+          "sha256:f4ce63fa226d91c14866b82a5eae9538ef33c360418e47ca6b5e0f6550eb9463",
+          "sha256:1f0439d4f4aeb9b2b6f90407562ff39f7b5577893d323501e27289c760021828",
+          "sha256:4e508cc43ef4ed25ca5b99986411ec11fc8fd6199c2c7e5f5758675d19fb986d"
         ]
       }
     },
@@ -2668,7 +3040,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2726,7 +3098,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2749,7 +3121,7 @@
           }
         ],
         "ids": [
-          "sha256:533b0cb1aab223ba2e62badccebc434515f9bedc205f5b94f30835e5961fff9b"
+          "sha256:2c92c0ca60d6426e46e47ddb545b60667cdfbcce18ee9975185eacecc364c6a4"
         ]
       }
     },
@@ -2778,7 +3150,7 @@
               "turn-id"
             ],
             "screen": {
-              "version": "1",
+              "version": "2",
               "redacted": {
                 "private-key": "0",
                 "provider-key": "0",
@@ -2839,7 +3211,7 @@
                 "turn-id"
               ],
               "screen": {
-                "version": "1",
+                "version": "2",
                 "redacted": {
                   "private-key": "0",
                   "provider-key": "0",
@@ -2864,7 +3236,7 @@
             "kind": "place-claim",
             "subject": {
               "type": "record",
-              "key": "sha256:12c3082f63685ad73d023d8c79bf84a98fdb138c86fccd68d20b065d13d968f7"
+              "key": "sha256:fa406608e8d7ff5192a683a8f56918dbd78f0122887b152ef098e99c6ae922d4"
             },
             "actor": {
               "kind": "service",
@@ -2884,8 +3256,8 @@
           }
         ],
         "ids": [
-          "sha256:12c3082f63685ad73d023d8c79bf84a98fdb138c86fccd68d20b065d13d968f7",
-          "sha256:5e3b92a325be4c9f1e15be7ff1249b8c88f357b9a979c1570ce154b168fdde66"
+          "sha256:fa406608e8d7ff5192a683a8f56918dbd78f0122887b152ef098e99c6ae922d4",
+          "sha256:635ad793cebe2486d68ad7e357aa19d6902bf876b71666e85d1cf7b46f0bd787"
         ]
       }
     },

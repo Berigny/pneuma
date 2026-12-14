@@ -164,10 +164,22 @@ impl<L: Ledger> Vault<L> {
         let (entry, body) = split_line(text);
         let entry = entry.and_then(|e| Entry::parse(e.as_bytes()).ok());
         self.hits.push(seq, entry.as_ref(), self.log.log_id());
-        let (Some(entry), Some(body)) = (entry, body) else {
+        let Some(entry) = entry else {
+            self.hits.lose();
             return Ok(());
         };
-        let Some(record) = object_record(body.as_bytes(), &entry.reference) else {
+        if entry.kind != evidence_log::Kind::Object {
+            return Ok(());
+        }
+        // An object whose stored bytes are missing or do not hash to its
+        // ref is damage; one CER accepts that is not a pneuma record (the
+        // log's genesis) is not.
+        let Some(value) = body.and_then(|body| cer_object(body.as_bytes(), &entry.reference))
+        else {
+            self.hits.lose();
+            return Ok(());
+        };
+        let Ok(record) = check_profile(&value) else {
             return Ok(());
         };
         let (Some(id), Ok(received_at)) = (
@@ -220,13 +232,14 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// The receipts of the batch that wrote the record the first held key
-    /// names, read back from the log, each with `duplicate: true`; None
+    /// names, read back from the log, each with `duplicate: true`, the log
+    /// synced first when any lies past the seq it is synced through; None
     /// when no key is held (contract section 9.2). The capturer looks up a
     /// delivery's keys before it seals a blob, and a prompt's key decides
     /// whether the prompt is new.
     pub fn lookup(&self, keys: &[IdemKey]) -> Result<Option<Vec<Receipt>>, VaultError> {
         match keys.iter().find_map(|key| self.map.get(key)) {
-            Some(record) => self.batch_of(record).map(Some),
+            Some(record) => self.synced_batch_of(record).map(Some),
             None => Ok(None),
         }
     }
@@ -482,11 +495,14 @@ fn split_line(text: &str) -> (Option<&str>, Option<&str>) {
 /// The pneuma record an object's stored bytes hold, when CER's check
 /// accepts them with this id and the profile check accepts the object.
 fn object_record(bytes: &[u8], id: &str) -> Option<Record> {
+    check_profile(&cer_object(bytes, id)?).ok()
+}
+
+/// An object's value, when CER's check accepts its stored bytes with this
+/// id.
+fn cer_object(bytes: &[u8], id: &str) -> Option<Value> {
     let checked = evidence_core::object::check(bytes).ok()?;
-    if checked.id != id {
-        return None;
-    }
-    check_profile(&checked.value).ok()
+    (checked.id == id).then_some(checked.value)
 }
 
 /// A blob record's blob and why it is in its state: `Erased` when a

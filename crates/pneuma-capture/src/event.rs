@@ -4,6 +4,7 @@
 //! turn they belong to is written.
 
 use std::collections::BTreeSet;
+use std::fmt;
 
 use pneuma_match::Form;
 use pneuma_profile::{RecordId, Timestamp};
@@ -129,7 +130,7 @@ pub struct SessionRef {
 }
 
 /// A prompt, a stopped reply or a displayed copy of one.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Turn {
     /// The session.
     pub session: SessionRef,
@@ -146,7 +147,7 @@ pub struct Turn {
 }
 
 /// One part of a tool call, with the form it was declared in.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ToolPart {
     /// Text, or JSON.
     pub form: Form,
@@ -172,7 +173,7 @@ pub struct ToolUse {
 }
 
 /// A paste, which full capture keeps (F8).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Paste {
     /// The session it was pasted in.
     pub session: SessionRef,
@@ -181,7 +182,7 @@ pub struct Paste {
 }
 
 /// A capture card's call, which full capture keeps (F8).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Card {
     /// The chat's session.
     pub session: SessionRef,
@@ -221,4 +222,54 @@ pub enum HookEvent {
     SessionEnded(SessionRef),
     /// Time passed: an idle timeout is full capture's (F8).
     Tick(Timestamp),
+}
+
+/// Bytes in Debug output, as their count only: what a person or a tool
+/// wrote never reaches a panic message or a log line by way of Debug.
+struct Count(usize);
+
+impl fmt::Debug for Count {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "<{} bytes>", self.0)
+    }
+}
+
+impl fmt::Debug for Turn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Turn")
+            .field("session", &self.session)
+            .field("turn", &self.turn)
+            .field("event", &self.event)
+            .field("bytes", &Count(self.bytes.len()))
+            .field("labels", &self.labels)
+            .field("origin", &self.origin)
+            .finish()
+    }
+}
+
+impl fmt::Debug for ToolPart {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ToolPart")
+            .field("form", &self.form)
+            .field("bytes", &Count(self.bytes.len()))
+            .finish()
+    }
+}
+
+impl fmt::Debug for Paste {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Paste")
+            .field("session", &self.session)
+            .field("bytes", &Count(self.bytes.len()))
+            .finish()
+    }
+}
+
+impl fmt::Debug for Card {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Card")
+            .field("session", &self.session)
+            .field("bytes", &Count(self.bytes.len()))
+            .finish()
+    }
 }

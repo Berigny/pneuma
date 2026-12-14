@@ -1759,6 +1759,50 @@ old = "const SECRET_VALUE_MIN: usize = 8;"
 new = "const SECRET_VALUE_MIN: usize = 4;"
 test = { package = "pneuma-screen", target = "vectors", name = "s12_secret_assign_short_is_no_hit" }
 
+# Screen v2 (docs/contracts/screen.md, section 5): each of its forms undone.
+
+[[mutant]]
+name = "screen v2: a provider key is no hit past 64 bytes"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "const PROVIDER_MAX: usize = 256;"
+new = "const PROVIDER_MAX: usize = 64;"
+test = { package = "pneuma-screen", target = "vectors", name = "s63_provider_key_164" }
+
+[[mutant]]
+name = "screen v2: a secret name matches in lower case only"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "b[i..i + name.len()].eq_ignore_ascii_case(name)"
+new = "b[i..i + name.len()] == *name"
+test = { package = "pneuma-screen", target = "vectors", name = "s59_names_in_any_case" }
+
+[[mutant]]
+name = "screen v2: a quoted secret name is not read"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "        if j < n && is_quote(b[j]) {"
+new = "        if false {"
+test = { package = "pneuma-screen", target = "vectors", name = "s57_quoted_key_in_json" }
+
+[[mutant]]
+name = "screen v2: a quoted value's hit takes its name and quote"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "start: if quoted { val_start } else { i },"
+new = "start: i,"
+test = { package = "pneuma-screen", target = "vectors", name = "s57_quoted_key_in_json" }
+
+[[mutant]]
+name = "screen v2: an indented private-key header is not read"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "        .take_while(|&&c| c == b' ' || c == b'\\t')"
+new = "        .take_while(|_| false)"
+test = { package = "pneuma-screen", target = "vectors", name = "s60_indented_private_key" }
+
+[[mutant]]
+name = "screen v2: JSON strings are not decoded"
+file = "crates/pneuma-screen/src/lib.rs"
+old = "    for mut s in json_strings(b) {"
+new = "    for mut s in Vec::<JsonString>::new() {"
+test = { package = "pneuma-screen", target = "vectors", name = "s61_escaped_private_key_in_json" }
+
 # Vault (docs/contracts/vault.md, "Mutants"): changes that drop a part of an
 # AAD, which cargo-mutants cannot make, each against the vectors.
 

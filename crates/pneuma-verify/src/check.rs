@@ -76,13 +76,20 @@ fn check_vault<L: Ledger>(
     for from in (1..=at).step_by(CHUNK) {
         lines.extend(log.lines(from, CHUNK)?.into_iter().map(|(_, line)| line));
     }
-    let read = Read::lines(lines.iter().map(String::as_bytes), at);
+    let mut read = Read::lines(lines.iter().map(String::as_bytes), at);
     let mut found = cer_findings(&verify_log(log, CER_OPTIONS)?, at);
+    // A blob erased after `as_of` is listed as erased (reading 3): its
+    // tombstone is past the lines read, so the vault's state names it.
+    let mut later = Vec::new();
     for item in read.facts.upto(Seq(at)) {
         if !matches!(item.record.content, Content::Blob { .. }) {
             continue;
         }
         let finding = match v.blob_detail(&item.id) {
+            Ok(BlobDetail::Erased) => {
+                later.push(item.id.clone());
+                None
+            }
             Ok(detail) => blob_finding(detail),
             Err(VaultError::UnknownRecord) => None,
             Err(e) => return Err(e.into()),
@@ -94,6 +101,7 @@ fn check_vault<L: Ledger>(
             factor: "blob".to_string(),
         }));
     }
+    read.erased.extend(later);
     report(read, at, found, without, |_| Vec::new())
 }
 
@@ -117,13 +125,11 @@ fn check_export(dir: &Path, without: Option<Finding>) -> Result<Report, VerifyEr
         .flat_map(|s| s.split(|&b| b == b'\n'))
         .filter(|l| !l.is_empty())
         .collect();
-    let read = Read::lines(lines, u64::MAX);
-    // The manifest's size, or, when CER refuses the manifest, the last seq
-    // read.
-    let at = match Manifest::parse(&bytes.manifest) {
-        Ok(m) => m.size,
-        Err(_) => read.received.keys().next_back().copied().unwrap_or(0),
-    };
+    // Read up to the manifest's size, or, when CER refuses the manifest,
+    // every line, and then the last seq read is the seq checked.
+    let size = Manifest::parse(&bytes.manifest).ok().map(|m| m.size);
+    let read = Read::lines(lines, size.unwrap_or(u64::MAX));
+    let at = size.unwrap_or_else(|| read.received.keys().next_back().copied().unwrap_or(0));
     let found = cer_findings(&cer, at);
     let pneuma = side_file(&dir.join(EXPORT_FILE));
     report(read, at, found, without, |r| side_findings(pneuma, r))

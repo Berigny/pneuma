@@ -105,6 +105,13 @@ class Capturer(unittest.TestCase):
                            ("R5-taint-source", "later-step"), ("R7-other-turn", "later-step")):
             self.assertEqual(case(name)["error"], code)
 
+    def test_a_refused_close_keeps_its_closing_prompt(self):
+        expect = case("W11-refused-close")["expect"]
+        steps = expect["steps"]
+        self.assertEqual(steps[2], {"error": "vault"})
+        self.assertEqual([s["outcome"] for s in steps[3:]], ["new", "new"])
+        self.assertEqual(len(expect["turns"]), 2)
+
     def test_keys_and_salts_follow_the_draw_order(self):
         events = [gen.prompt("t1", "Ask."), gen.stop("t1", "Answer."), gen.end()]
         inp = gen.scripted("draws", events, 1)

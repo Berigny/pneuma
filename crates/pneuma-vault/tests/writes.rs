@@ -128,6 +128,76 @@ fn init_needs_an_empty_store_and_open_its_files_only() {
     assert_eq!(v.reopen(&shipped).err(), Some(VaultError::ForeignFile));
 }
 
+fn init_over_records_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<L>(Ticks::default());
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    drop(v);
+    // The log moved aside, as a caller that tests for store/ to choose
+    // between init and open would find it: init refuses, and removes no
+    // blob and drops no data key.
+    let store = rig.dir().join(STORE);
+    let aside = rig.root.path().join("store-aside");
+    fs::rename(&store, &aside).unwrap();
+    let before = blob_files(&rig.dir());
+    assert_eq!(before.len(), 2);
+    assert_eq!(
+        rig.try_init::<L>(Ticks::default()).err(),
+        Some(VaultError::Exists)
+    );
+    assert_eq!(blob_files(&rig.dir()), before);
+    assert_eq!(rig.keys().data.len(), 2);
+    // The key file's data keys alone are enough.
+    let blobs = rig.dir().join(BLOBS);
+    let blobs_aside = rig.root.path().join("blobs-aside");
+    fs::rename(&blobs, &blobs_aside).unwrap();
+    assert_eq!(
+        rig.try_init::<L>(Ticks::default()).err(),
+        Some(VaultError::Exists)
+    );
+    assert_eq!(rig.keys().data.len(), 2);
+    assert!(!store.exists());
+}
+
+#[test]
+fn init_refuses_a_folder_whose_blobs_or_key_file_hold_records() {
+    init_over_records_on::<MemLog>();
+    init_over_records_on::<SqliteLog>();
+    // A record folder in blobs/ alone, beside a key file with no data key.
+    let rig = Rig::new();
+    drop(rig.init::<MemLog>(Ticks::default()));
+    fs::remove_dir_all(rig.dir().join(STORE)).unwrap();
+    let folder = rig.dir().join(BLOBS).join("a".repeat(64));
+    fs::create_dir(&folder).unwrap();
+    assert_eq!(
+        rig.try_init::<MemLog>(Ticks::default()).err(),
+        Some(VaultError::Exists)
+    );
+    assert!(folder.exists());
+}
+
+#[test]
+fn init_takes_a_blobs_folder_with_no_record_folder_and_refuses_one_it_cannot_read() {
+    // A folder of another name and a file with a record's name are no
+    // record folders: init goes on.
+    let rig = Rig::new();
+    let blobs = rig.dir().join(BLOBS);
+    fs::create_dir_all(blobs.join("notes")).unwrap();
+    fs::write(blobs.join("b".repeat(64)), b"").unwrap();
+    assert!(rig.try_init::<MemLog>(Ticks::default()).is_ok());
+    // A blobs/ that is a file cannot be read: init fails before it writes
+    // a key file.
+    let rig = Rig::new();
+    fs::create_dir_all(rig.dir()).unwrap();
+    fs::write(rig.dir().join(BLOBS), b"").unwrap();
+    assert!(matches!(
+        rig.try_init::<MemLog>(Ticks::default()).err(),
+        Some(VaultError::Io(_))
+    ));
+    assert!(!rig.dir().join(KEYS).exists(), "no key file");
+}
+
 #[test]
 fn a_sqlite_vault_opens_again_from_its_folder_and_a_memory_one_cannot() {
     let rig = Rig::new();
@@ -500,12 +570,34 @@ fn faults_on<L: Ledger>() {
         );
         check_after_stop(&rig, &v, committed, &batch);
         // The same batch again succeeds: written, or, once committed, its
-        // original receipts from the idempotency map, with nothing synced.
+        // original receipts from the idempotency map. A reopened vault has
+        // synced nothing past seq 0, so on disk the log is synced once
+        // before those receipts are returned, and not again for the same
+        // receipts, nor for a lookup of them.
         let mut v = v;
         rig.syncs.take();
         let again = v.write_capture(&batch).unwrap();
         assert_eq!(matches!(again, Written::Already(_)), committed, "{step:?}");
         if committed {
+            let wal: Vec<Synced> = v
+                .log()
+                .wal()
+                .map(|_| Synced::Wal(before + 3))
+                .into_iter()
+                .collect();
+            assert_eq!(rig.syncs.take(), wal, "{step:?}");
+            assert!(matches!(
+                v.write_capture(&batch).unwrap(),
+                Written::Already(_)
+            ));
+            assert!(v.lookup(&[idem(1, 0)]).unwrap().is_some());
+            assert!(rig.syncs.take().is_empty(), "{step:?}");
+            // A lookup is the first read of them after a reopen: the same.
+            v = v.reopen(&shipped).unwrap();
+            rig.syncs.take();
+            assert!(v.lookup(&[idem(1, 1)]).unwrap().is_some());
+            assert_eq!(rig.syncs.take(), wal, "{step:?}");
+            assert!(v.lookup(&[idem(1, 0)]).unwrap().is_some());
             assert!(rig.syncs.take().is_empty(), "{step:?}");
         }
         assert_eq!(head(v.log()), before + 3, "{step:?}");
@@ -612,6 +704,39 @@ fn sweep_on<L: Ledger>() {
 fn the_start_up_sweep_removes_orphan_blobs_and_their_data_keys() {
     sweep_on::<MemLog>();
     sweep_on::<SqliteLog>();
+}
+
+fn stray_copy_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<L>(Ticks::default());
+    let kept = capture(&mut v, 1);
+    v.write_capture(&kept).unwrap().into_receipts();
+    // A copy of a live blob in the folder of a record the log does not
+    // hold: the sweep removes the folder, and keeps the live blob's key.
+    let (record, blob) = &kept.blobs[0];
+    let name = blob.id.to_hex();
+    let stray = rig.dir().join(BLOBS).join("f".repeat(64));
+    fs::create_dir(&stray).unwrap();
+    fs::copy(
+        blob_folder(&rig.dir(), record).join(&name),
+        stray.join(&name),
+    )
+    .unwrap();
+    let v = v.reopen(&shipped).unwrap();
+    assert!(!stray.exists());
+    let keys = rig.keys();
+    for (_, blob) in &kept.blobs {
+        assert!(keys.data.contains_key(&blob.id));
+    }
+    let file = fs::read(blob_folder(&rig.dir(), record).join(&name)).unwrap();
+    open_blob(&file, &blob.id, record, keys.data.get(&blob.id).unwrap()).unwrap();
+    drop(v);
+}
+
+#[test]
+fn a_copy_of_a_live_blob_in_a_stray_folder_keeps_its_data_key() {
+    stray_copy_on::<MemLog>();
+    stray_copy_on::<SqliteLog>();
 }
 
 fn retries_on<L: Ledger>() {

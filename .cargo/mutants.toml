@@ -96,8 +96,15 @@ exclude_re = [
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace (< with [=>]=?|!= with ==|== with !=|\+= with [*-]=|\|\| with &&) in line_end$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace line_end -> usize with [01]$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace -= with /= in bare_line$',
-    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in find_line_starting_with$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in find_footer_line$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with (==|<=) in scan_private_key$',
+    # Screen v2's JSON strings: an escape of length 0, or a cursor stepped
+    # back, multiplied from 0 or set back before its string's closing
+    # quote, never moves the search on, so the tests can only time out.
+    # The second pattern also matches the `+` of each span's end, whose
+    # mutants the vectors catch by a wrong hit or a panic.
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace escape_at -> Option<\(Vec<u8>, usize\)> with Some\(\(vec!\[[01]?\], 0\)\)$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace (\+= with [*-]=|\+ with -) in json_strings$',
     # pneuma-verify (docs/contracts/verify.md, "cargo-mutants").
     # Equivalent: a prev naming a record at the record's own seq names the
     # record itself, whose id hashes its prev, so none can.
