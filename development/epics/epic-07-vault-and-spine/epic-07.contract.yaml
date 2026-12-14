@@ -54,5 +54,5 @@ implementation_status:
   scope: draft
   ticket_acceptance: not run
   ci_on_github: not run
-  milestone_review: pending
+  milestone_review: "recorded in findings/04-milestone-review.md at 3c0bc8c; two must findings, K01 and K10, and four should findings wait for the owner; fixes 36950ac to f5daa7d on the E07-T99 branch, not yet pushed"
   hence_validation: "passes --strict on Linux with Hence 0.7.0; the Mac run is E18-T02's"

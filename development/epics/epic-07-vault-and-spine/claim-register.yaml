@@ -3,39 +3,45 @@ claims:
     epic: PNEUMA-EPIC-07
     kind: default
     status: open
-    confidence: medium
+    confidence: high
     text: "The three-turns spine passes checks 1-12 on both log kinds."
     evidence_refs:
       - findings/01-startable-steps.md
       - findings/02-open-questions.md
+      - findings/04-milestone-review.md
     overturn_conditions:
       - text: "A spine check fails on MemLog or SqliteLog."
         mitigating_ticket: E07-T08
     spl_overturn_rule: d-spine-unproven
     tickets: [E07-T08, E07-T99]
+    note: "Disposition: supported by findings 01, 02 and 04, and no overturn condition is shown. CI run 49217772565 at fee28c3 passed the spine's 24 tests, checks 1 to 12 on MemLog and SqliteLog, in the rust and macos jobs. A fresh checkout at 3c0bc8c passed them again in a debug and a release build. The F4 milestone review found that each check tests what foundation 6.1 says, and that the spine compares every outcome with the Python reference's, which never reads the Rust; check 7's byte-identity of the index holds by recall's signature (K19). The claim stays open until E07-T99 is accepted, once the review's fixes are pushed with CI green and the owner's Mac step has run."
   - id: CLAIM-07-02
     epic: PNEUMA-EPIC-07
     kind: default
     status: open
-    confidence: medium
+    confidence: low
     text: "The single writer never loses a committed batch or writes a turn twice."
     evidence_refs:
       - findings/03-single-writer.md
+      - findings/04-milestone-review.md
     overturn_conditions:
       - text: "A fault point loses a batch, or a re-delivery writes a second record."
         mitigating_ticket: E07-T03
     spl_overturn_rule: d-single-writer-unproven
     tickets: [E07-T03, E07-T99]
+    note: "Disposition: not supported as stated; held for the owner. The overturn condition as written is not shown: the fault-point, counting-seam, retry and both crash-case tests pass on both logs (E07-T02, E07-T03), and a second delivery returns the first receipts (spine check 5). But the F4 milestone review found three other ways to lose a committed batch that the claim's text rules out: the start-up sweep removes a committed record's blob and data key after damage to its object row (K01, must); init over a vault whose store/ is gone removes every blob (K02); and receipts read back after a stop between commit and the sync are returned unflushed (K04). K03, a stray copy of a live blob dropping its key, is fixed in 6e0512a and rechecked. K11, a refused closing prompt dropped by the capturer, loses a turn before it is written. The claim stays open until the owner decides K01, K02 and K04 and their fixes are rechecked."
   - id: CLAIM-07-03
     epic: PNEUMA-EPIC-07
     kind: default
     status: open
-    confidence: medium
+    confidence: low
     text: "No secret of the six classes is kept in any sealed stream."
     evidence_refs:
       - findings/02-open-questions.md
+      - findings/04-milestone-review.md
     overturn_conditions:
       - text: "A planted secret survives screening, or a leftover goes uncounted."
         mitigating_ticket: E07-T04
     spl_overturn_rule: d-secret-screen-unproven
     tickets: [E07-T04, E07-T99]
+    note: "Disposition: the overturn condition is shown; held for the owner. At 3c0bc8c a whole private-key block after a header with no footer of its kind was sealed as it was, counted only as leftovers (K08). K08 is fixed in 4e50010, in the crate and the reference, with vectors S55 and S56, and rechecked. Under the plain reading of the six classes the condition is shown again by K10 (must): a password in a JSON object, an upper-case env name, an indented PEM block, a PEM block inside a JSON string and a provider key past 64 bytes are sealed with zero leftovers. Under the contract's grammar those are no class's, and the claim would stand with K08 fixed. Which reading holds, and a screen v2, are the owner's (question 14). The screen and the reference agree on 3,300 adversarial inputs."
