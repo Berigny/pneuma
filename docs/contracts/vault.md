@@ -145,7 +145,7 @@ A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its A
 - `put` refuses a generation not after the newest held (`stale-generation`), and a third generation (`third-generation`), so no store ever holds more than two;
 - `delete` refuses the newest generation (`delete-newest`), so a store that holds a key never loses its last; a generation not held is already deleted.
 
-`MemKeyStore` holds keys in memory. `FileKeyStore` holds each as a file `kek-<generation>` of 32 bytes, readable by its owner only, in a folder of its own. `FileKeyStore::open(dir, backups, durable)` refuses (`under-backup`) a folder that is, or lies under, any backup path it is given, compared after symbolic links are resolved; the vault folder is always one of them (reading 6). Its `delete` is the one removal in part 1, marked `DELETE-OK` with its reason ([scan.md](scan.md), section 12). The system keychain waits for the app.
+`MemKeyStore` holds keys in memory. `FileKeyStore` holds each as a file `kek-<generation>` of 32 bytes, readable by its owner only, in a folder of its own. `FileKeyStore::open(dir, backups, durable)` refuses (`under-backup`) a folder that is, or lies under, any backup path it is given, compared after symbolic links are resolved, before it makes any folder, so a store refused leaves none; the vault folder is always one of them (reading 6). Its `delete` is the one removal in part 1, marked `DELETE-OK` with its reason ([scan.md](scan.md), section 12). The system keychain waits for the app.
 
 ### 5.2 Durable writes
 

@@ -203,12 +203,18 @@ fn no_key_under_a_backup_path() {
         let got = FileKeyStore::open(&inside, &[dir.as_path()], SyncDurable).map(|_| ());
         assert_eq!(got, Err(VaultError::UnderBackup), "{inside:?}");
     }
+    // A store refused makes no folder.
+    assert!(!dir.join("kek").exists() && !dir.join("a").exists());
     #[cfg(unix)]
     {
         let link = root.path().join("link");
         std::os::unix::fs::symlink(&dir, &link).unwrap();
         let got = FileKeyStore::open(&link.join("kek"), &[dir.as_path()], SyncDurable).map(|_| ());
         assert_eq!(got, Err(VaultError::UnderBackup));
+        // A folder not made yet under a link is resolved through the link.
+        let got = FileKeyStore::open(&link.join("x/y"), &[dir.as_path()], SyncDurable).map(|_| ());
+        assert_eq!(got, Err(VaultError::UnderBackup));
+        assert!(!dir.join("x").exists());
         let got = FileKeyStore::open(&dir.join("kek2"), &[link.as_path()], SyncDurable).map(|_| ());
         assert_eq!(got, Err(VaultError::UnderBackup));
     }

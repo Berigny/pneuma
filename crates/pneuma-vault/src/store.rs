@@ -104,20 +104,52 @@ const PREFIX: &str = "kek-";
 impl<D: Durable> FileKeyStore<D> {
     /// The store in `dir`, created if need be: `under-backup` when `dir`
     /// is, or lies under, one of `backups` (the vault folder among them).
-    /// Both are compared after symbolic links are resolved.
+    /// Both are compared after symbolic links are resolved, and a store
+    /// refused makes no folder.
     pub fn open(dir: &Path, backups: &[&Path], durable: D) -> Result<FileKeyStore<D>, VaultError> {
-        fs::create_dir_all(dir)?;
-        let dir = fs::canonicalize(dir)?;
+        let resolved = resolve(dir)?;
         for backup in backups {
-            if dir.starts_with(fs::canonicalize(backup)?) {
+            if resolved.starts_with(fs::canonicalize(backup)?) {
                 return Err(VaultError::UnderBackup);
             }
         }
+        fs::create_dir_all(dir)?;
+        let dir = fs::canonicalize(dir)?;
         Ok(FileKeyStore { dir, durable })
     }
 
     fn path(&self, generation: u64) -> PathBuf {
         self.dir.join(format!("{PREFIX}{generation}"))
+    }
+}
+
+/// `dir` with symbolic links resolved, though its last parts may not exist
+/// yet: the nearest folder above it that exists, resolved, then the rest as
+/// written. A part that does not exist and has no name (`..`) is
+/// `NotFound`.
+fn resolve(dir: &Path) -> Result<PathBuf, VaultError> {
+    let mut rest = Vec::new();
+    let mut at = dir.to_path_buf();
+    loop {
+        let here = if at.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            at.as_path()
+        };
+        match fs::canonicalize(here) {
+            Ok(mut resolved) => {
+                resolved.extend(rest.iter().rev());
+                return Ok(resolved);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let Some(name) = at.file_name() else {
+                    return Err(e.into());
+                };
+                rest.push(name.to_os_string());
+                at.pop();
+            }
+            Err(e) => return Err(e.into()),
+        }
     }
 }
 
