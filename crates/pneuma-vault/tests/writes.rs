@@ -178,6 +178,27 @@ fn init_refuses_a_folder_whose_blobs_or_key_file_hold_records() {
 }
 
 #[test]
+fn init_takes_a_blobs_folder_with_no_record_folder_and_refuses_one_it_cannot_read() {
+    // A folder of another name and a file with a record's name are no
+    // record folders: init goes on.
+    let rig = Rig::new();
+    let blobs = rig.dir().join(BLOBS);
+    fs::create_dir_all(blobs.join("notes")).unwrap();
+    fs::write(blobs.join("b".repeat(64)), b"").unwrap();
+    assert!(rig.try_init::<MemLog>(Ticks::default()).is_ok());
+    // A blobs/ that is a file cannot be read: init fails before it writes
+    // a key file.
+    let rig = Rig::new();
+    fs::create_dir_all(rig.dir()).unwrap();
+    fs::write(rig.dir().join(BLOBS), b"").unwrap();
+    assert!(matches!(
+        rig.try_init::<MemLog>(Ticks::default()).err(),
+        Some(VaultError::Io(_))
+    ));
+    assert!(!rig.dir().join(KEYS).exists(), "no key file");
+}
+
+#[test]
 fn a_sqlite_vault_opens_again_from_its_folder_and_a_memory_one_cannot() {
     let rig = Rig::new();
     let mut v = rig.init::<SqliteLog>(Ticks::default());
