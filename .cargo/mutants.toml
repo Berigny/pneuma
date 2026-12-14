@@ -96,7 +96,7 @@ exclude_re = [
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace (< with [=>]=?|!= with ==|== with !=|\+= with [*-]=|\|\| with &&) in line_end$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace line_end -> usize with [01]$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace -= with /= in bare_line$',
-    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in find_line_starting_with$',
+    'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in find_footer_line$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with (==|<=) in scan_private_key$',
     # pneuma-verify (docs/contracts/verify.md, "cargo-mutants").
     # Equivalent: a prev naming a record at the record's own seq names the
