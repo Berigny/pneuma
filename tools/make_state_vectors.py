@@ -1401,10 +1401,10 @@ def refused_cases():
         L.queue = None
         return rec
 
-    L = base("Q1-seq-gap")
+    L = base("Q1-seq-repeat")
     L.later(secs=5)
     rec = queued(L, lambda: L.taint("s1"))
-    refuse("Q1-seq-gap", L, item(L, rec, seq=len(L.items) + 2), "seq-order")
+    refuse("Q1-seq-repeat", L, item(L, rec, seq=len(L.items)), "seq-order")
     L = base("Q1-received-earlier")
     rec = queued(L, lambda: L.taint("s1"))
     refuse("Q1-received-earlier", L, item(L, rec, received=profile.format_millis((START, 0))), "seq-order")

@@ -247,8 +247,10 @@ class State:
         if not isinstance(item, dict) or set(item) != {"seq", "received_at", "id", "record"}:
             raise StateError("bad-record", None, "an item is {seq, received_at, id, record}")
         seq = _decimal(item["seq"])
-        if seq is None or seq != self.head + 1:
-            raise StateError("seq-order", seq, f"the next seq is {self.head + 1}")
+        # Any seq after the head: a vault's fact log skips the seqs of CER's
+        # own lines, its genesis and checkpoints (reading 54).
+        if seq is None or seq <= self.head:
+            raise StateError("seq-order", seq, f"the seq is not after {self.head}")
         try:
             time = profile.parse_at(item["received_at"])
         except (ValueError, TypeError, profile.ProfileError):

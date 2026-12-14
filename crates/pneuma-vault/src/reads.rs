@@ -53,6 +53,42 @@ pub enum BlobState {
     Altered,
 }
 
+/// Why a blob is in its state, finer than [`BlobState`]: what the verifier
+/// names (contract section 10.2; `docs/contracts/verify.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlobDetail {
+    /// It opens under its data key and hashes to its record's
+    /// `content.hash`.
+    Live,
+    /// A tombstone names its record.
+    Erased,
+    /// No folder, or no blob file in it.
+    NoFile,
+    /// One blob file, whose blob id has no data key in the key file.
+    NoKey,
+    /// More than one blob file.
+    Several,
+    /// The one blob file does not open as its record's under its data key.
+    Unopened,
+    /// It opens, but its plaintext does not hash to its record's
+    /// `content.hash`.
+    OtherContent,
+}
+
+impl BlobDetail {
+    /// The state it is a case of.
+    pub fn state(self) -> BlobState {
+        match self {
+            BlobDetail::Live => BlobState::Live,
+            BlobDetail::Erased => BlobState::Erased,
+            BlobDetail::NoFile | BlobDetail::NoKey => BlobState::Missing,
+            BlobDetail::Several | BlobDetail::Unopened | BlobDetail::OtherContent => {
+                BlobState::Altered
+            }
+        }
+    }
+}
+
 /// A blob's state and, when it is live, its redacted bytes, cleared when
 /// dropped.
 pub type OpenedBlob = (BlobState, Option<Zeroizing<Vec<u8>>>);
@@ -145,7 +181,7 @@ impl<L: Ledger> Vault<L> {
         }
         if let Content::Blob { hash } = &record.content {
             if seq > self.map.seq && !self.map.holds(&id) {
-                if let (BlobState::Live, Some(plain)) =
+                if let (BlobDetail::Live, Some(plain)) =
                     read_blob(&self.dir, &self.keys, &self.erased, &id, hash)?
                 {
                     self.map.add(&id, &plain);
@@ -286,8 +322,19 @@ impl<L: Ledger> Vault<L> {
         let Content::Blob { hash } = &item.record.content else {
             return Err(VaultError::UnknownRecord);
         };
-        let (state, plain) = read_blob(&self.dir, &self.keys, &self.erased, id, hash)?;
-        Ok((state, plain.map(|p| p.bytes)))
+        let (detail, plain) = read_blob(&self.dir, &self.keys, &self.erased, id, hash)?;
+        Ok((detail.state(), plain.map(|p| p.bytes)))
+    }
+
+    /// Why a blob record's blob is in its state, as [`Vault::open_blob`]
+    /// finds it, with no bytes: the verifier's reading of it.
+    /// `unknown-record` as for `open_blob`.
+    pub fn blob_detail(&self, id: &RecordId) -> Result<BlobDetail, VaultError> {
+        let item = self.facts.by_id(id).ok_or(VaultError::UnknownRecord)?;
+        let Content::Blob { hash } = &item.record.content else {
+            return Err(VaultError::UnknownRecord);
+        };
+        Ok(read_blob(&self.dir, &self.keys, &self.erased, id, hash)?.0)
     }
 
     /// Check one hit (contract section 11): its entry's verdict from the
@@ -313,7 +360,10 @@ impl<L: Ledger> Vault<L> {
             return Ok(HitCheck::Verified);
         };
         Ok(
-            match read_blob(&self.dir, &self.keys, &self.erased, id, hash)?.0 {
+            match read_blob(&self.dir, &self.keys, &self.erased, id, hash)?
+                .0
+                .state()
+            {
                 BlobState::Live => HitCheck::Verified,
                 state => HitCheck::Blob(state),
             },
@@ -439,25 +489,26 @@ fn object_record(bytes: &[u8], id: &str) -> Option<Record> {
     check_profile(&checked.value).ok()
 }
 
-/// A blob record's blob and its state: `Erased` when a tombstone names it,
-/// `Missing` with no blob file in its folder or no data key, `Altered`
-/// with more than one blob file, one that does not open as its record's,
-/// or a plaintext that does not hash to `hash`; otherwise `Live` and its
-/// plaintext.
+/// A blob record's blob and why it is in its state: `Erased` when a
+/// tombstone names it; `NoFile` with no blob file in its folder, `NoKey`
+/// when its blob id has no data key; `Several` with more than one blob
+/// file, `Unopened` when the one does not open as its record's, and
+/// `OtherContent` when its plaintext does not hash to `hash`; otherwise
+/// `Live` and its plaintext.
 pub(crate) fn read_blob(
     dir: &Path,
     keys: &KeyFile,
     erased: &BTreeSet<RecordId>,
     record: &RecordId,
     hash: &str,
-) -> Result<(BlobState, Option<BlobPlain>), VaultError> {
+) -> Result<(BlobDetail, Option<BlobPlain>), VaultError> {
     if erased.contains(record) {
-        return Ok((BlobState::Erased, None));
+        return Ok((BlobDetail::Erased, None));
     }
     let folder = blob_folder(dir, record);
     let entries = match fs::read_dir(&folder) {
         Ok(entries) => entries,
-        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok((BlobState::Missing, None)),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok((BlobDetail::NoFile, None)),
         Err(err) => return Err(err.into()),
     };
     let mut found = Vec::new();
@@ -467,18 +518,19 @@ pub(crate) fn read_blob(
         }
     }
     let id = match found.as_slice() {
-        [] => return Ok((BlobState::Missing, None)),
+        [] => return Ok((BlobDetail::NoFile, None)),
         [id] => *id,
-        _ => return Ok((BlobState::Altered, None)),
+        _ => return Ok((BlobDetail::Several, None)),
     };
     let Some(key) = keys.data.get(&id) else {
-        return Ok((BlobState::Missing, None));
+        return Ok((BlobDetail::NoKey, None));
     };
     let Some(file) = read_if_any(&folder.join(id.to_hex()))? else {
-        return Ok((BlobState::Missing, None));
+        return Ok((BlobDetail::NoFile, None));
     };
     match open_blob(&file, &id, record, key) {
-        Ok(plain) if plain.content_hash()? == hash => Ok((BlobState::Live, Some(plain))),
-        _ => Ok((BlobState::Altered, None)),
+        Ok(plain) if plain.content_hash()? == hash => Ok((BlobDetail::Live, Some(plain))),
+        Ok(_) => Ok((BlobDetail::OtherContent, None)),
+        Err(_) => Ok((BlobDetail::Unopened, None)),
     }
 }

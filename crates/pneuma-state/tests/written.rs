@@ -774,7 +774,6 @@ fn t23_verify_written_refuses_a_log_the_fold_refuses() {
     assert_eq!(
         checked,
         [
-            "Q1-seq-gap",
             "Q3-unknown",
             "Q3-kind",
             "Q3-claim-before-default",

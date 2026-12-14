@@ -359,6 +359,8 @@ A crash between a blob's sync and `commit` leaves an orphan blob and no row, sin
 
 A file in the folder whose name is not a blob id is not a blob file and is ignored (reading 26).
 
+`Vault::blob_detail(record)` gives the same state's reason, a `BlobDetail`, for the verifier, which reports each as its own finding ([verify.md](verify.md), section 7): `Erased`; `NoFile` and `NoKey`, which are `Missing`; `Several`, `Unopened` (no blob file opens as its record's under its data key) and `OtherContent` (it opens, but its plaintext does not hash to the record's `content.hash`), which are `Altered`; and `Live`. `unknown-record` as for `open_blob`. `BlobDetail::state()` gives the state, and `open_blob` and `verify_hit` take their states from it (reading 31).
+
 ### 10.3 Tests
 
 `tests/reads.rs`, each on `MemLog` and `SqliteLog`:
@@ -366,7 +368,7 @@ A file in the folder whose name is not a blob id is not a blob file and is ignor
 | Test | What it checks |
 |---|---|
 | `reads::the_fact_log_holds_every_pneuma_record_with_its_seq_and_time` | The six rule sets at init; after a capture and an event, every pneuma record the log's lines hold, with its seq and `received_at`, and none of CER's own; `by_id`; the same after a reopen. |
-| `reads::a_blob_is_live_erased_missing_or_altered` | A live blob's bytes; `unknown-record` for an unheld record and a record with no blob; `Altered` for a changed byte, another record's blob under this one's name, another plaintext sealed as this record's under its blob id and data key, and a second blob file; a file that is not a blob file ignored; `Missing` for a blob id with no data key, no blob file and no folder; a file in place of the folder: `io`; `Erased` once a tombstone names the record, with its blob still there, and after a reopen. `verify_hit` gives the same states. |
+| `reads::a_blob_is_live_erased_missing_or_altered` | A live blob's bytes; `unknown-record` for an unheld record and a record with no blob; `Altered` for a changed byte, another record's blob under this one's name, another plaintext sealed as this record's under its blob id and data key, and a second blob file; a file that is not a blob file ignored; `Missing` for a blob id with no data key, no blob file and no folder; a file in place of the folder: `io`; `Erased` once a tombstone names the record, with its blob still there, and after a reopen. `verify_hit` gives the same states, and `blob_detail` the reason for each: `Unopened` for a changed byte and another record's blob, `OtherContent` for another plaintext, `Several`, `NoKey`, `NoFile` for no file and no folder, and `Erased`. |
 
 ## 11. Hit verification
 
@@ -588,6 +590,7 @@ The first run of the second half, of 478 mutants, missed four and timed out on f
 28. **What the check keeps.** Foundation 3.3 keeps "every entry's leaf hash in memory". Reading, a departure: once `prove::inclusion` has passed or failed, a leaf hash is never read again, and a hit needs only its entry's verdict and the ref the entry names. So the vault keeps one verdict per entry and each object entry's seq by its ref, and per hit checks the object's stored bytes against that ref (section 11.2). The owner may restore the leaf hashes if a later step reads them, at 32 bytes an entry.
 29. **The codes an export carries.** Foundation 3.3 exports "each record's codes by name as decimal strings and the rule-set records", and the vault derives no code and depends on no crate that does. Reading: the caller passes each record's codes by name; the vault checks each is a coordinate/0 decimal string below 2^1024 for a record it holds (`bad-code`), and writes them with the rule-set records the export holds as `pneuma.json` beside CER's files (section 12.1). Rule-set records are listed by id, seq, set and hash, since CER's segments hold their objects whole.
 30. **What export leaves to part 3.** Foundation 3.3's retries succeed on an export "already written" with identical bytes, and step F5.3 owns the export with codes and rule sets, checked offline by `pneuma-verify`. Reading: part 2 gives the export its form (section 12.1); an export to a folder that exists is CER's `S_EXISTS`, and a cut export is left for its caller to remove. Retries with identical bytes, the offline check and the anchor file are F5.3's ([E08-T04](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)). Part 2 writes no checkpoint either: the tests write one through the log, and the vault reads it at its next start-up.
+31. **Why a blob is not live.** Foundation 3.3's verifier tells `hash-mismatch` from `blob-altered` and `decrypt-failed` from `blob-missing`, which the four states of section 10.2 do not. Reading: `Vault::blob_detail` gives the reason within each state, found by the same read as `open_blob`, and the states are unchanged; the verifier maps each reason to its finding ([verify.md](verify.md), section 7, and its reading 17). Added at F4.6 ([E07-T07](../../development/epics/epic-07-vault-and-spine/tickets/E07-T07-thin-verify.md)).
 
 ## Done when
 

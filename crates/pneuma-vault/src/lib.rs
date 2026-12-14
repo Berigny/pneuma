@@ -96,6 +96,8 @@ pub use keyfile::{
     KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_HEADER, RECOVERY_LEN, WRAP_LEN,
 };
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
-pub use reads::{BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE};
+pub use reads::{
+    BlobDetail, BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE,
+};
 pub use store::{FileKeyStore, KeyStore, MemKeyStore};
 pub use vault::{blob_folder, CaptureBatch, RuleRecords, Seams, Vault, Written, BLOBS, STORE};

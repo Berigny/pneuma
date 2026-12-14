@@ -219,18 +219,20 @@ impl Log {
             .map(|&i| &self.entries[i])
     }
 
-    /// The items of write batch `b`, in log order.
+    /// The items of write batch `b`, in log order. Seqs may skip the
+    /// lines of CER's own objects (reading 54), so a batch's items are
+    /// found by their seqs, not counted from 1.
     pub fn batch(&self, b: usize) -> &[Entry] {
         self.batches.get(b).map_or(&[], |w| {
-            let first = usize::try_from(w.first - 1).unwrap_or(usize::MAX);
-            let last = usize::try_from(w.last).unwrap_or(usize::MAX);
+            let first = self.entries.partition_point(|e| e.seq < w.first);
+            let last = self.entries.partition_point(|e| e.seq <= w.last);
             self.entries.get(first..last).unwrap_or_default()
         })
     }
 
-    /// The item at a seq.
+    /// The item at a seq, if the log holds one there.
     pub fn at(&self, seq: u64) -> Option<&Entry> {
-        let i = usize::try_from(seq.checked_sub(1)?).ok()?;
+        let i = self.entries.binary_search_by_key(&seq, |e| e.seq).ok()?;
         self.entries.get(i)
     }
 
@@ -239,12 +241,15 @@ impl Log {
     /// Changes nothing.
     pub fn read(&self, item: &LogItem, own: bool) -> Result<(Entry, bool), Refusal> {
         let seq = item.seq.0;
-        let next = self.head() + 1;
-        if seq != next {
+        // Any seq after the head: a vault's log holds CER's own lines (its
+        // genesis and checkpoints) between pneuma's, so its fact log skips
+        // their seqs (reading 54).
+        let head = self.head();
+        if seq <= head {
             return Err(Refusal::at(
                 StateError::SeqOrder,
                 seq,
-                format!("the next seq is {next}"),
+                format!("the seq is not after {head}"),
             ));
         }
         if !(FIRST..=LAST).contains(&instant(item.received_at)) {
@@ -407,7 +412,7 @@ impl Log {
             }
         }
         match self.batches.last_mut() {
-            Some(b) if joins => b.last = e.seq - 1,
+            Some(b) if joins => b.last = self.entries.last().map_or(0, |x| x.seq),
             _ => {
                 self.batches.pop();
             }
@@ -418,7 +423,7 @@ impl Log {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pneuma_profile::{Subject, SubjectType};
+    use pneuma_profile::{RecordId, Seq, Subject, SubjectType};
 
     /// A field's name and the kinds it may name.
     type Row = (&'static str, &'static [&'static str]);
@@ -626,6 +631,47 @@ mod tests {
         assert_eq!(log.at(1).map(|e| e.seq), Some(1));
         assert_eq!(log.at(2).map(|e| e.seq), Some(2));
         assert!(log.at(0).is_none() && log.at(3).is_none());
+    }
+
+    #[test]
+    fn seqs_may_skip_the_lines_of_cer_s_own_objects() {
+        // A vault's genesis at 1 and a checkpoint at 4: its fact log holds
+        // 2, 3, 5 and 6 (reading 54).
+        let mut log = Log::default();
+        log.push(entry(2, 0), false);
+        log.push(entry(3, 0), true);
+        log.push(entry(5, 1), false);
+        assert_eq!(batches(&log), [(2, 3), (5, 5)]);
+        let seqs = |b: &[Entry]| b.iter().map(|e| e.seq).collect::<Vec<_>>();
+        assert_eq!(seqs(log.batch(0)), [2, 3]);
+        assert_eq!(seqs(log.batch(1)), [5]);
+        assert_eq!(log.at(3).map(|e| e.seq), Some(3));
+        assert_eq!(log.at(5).map(|e| e.seq), Some(5));
+        assert!(log.at(1).is_none() && log.at(4).is_none() && log.at(6).is_none());
+        // An item joining the batch past a gap, taken out again.
+        log.push(entry(7, 1), true);
+        assert_eq!(batches(&log), [(2, 3), (5, 7)]);
+        assert_eq!(seqs(log.batch(1)), [5, 7]);
+        log.pop(true);
+        assert_eq!(batches(&log), [(2, 3), (5, 5)]);
+        log.push(entry(7, 2), false);
+        log.pop(false);
+        assert_eq!(batches(&log), [(2, 3), (5, 5)]);
+        // Read checks the seq: any after the head, none at or before it.
+        let next = entry(9, 1);
+        let item = |seq: u64| LogItem {
+            seq: Seq(seq),
+            received_at: Timestamp { secs: 1, nanos: 0 },
+            id: RecordId::parse(&format!("sha256:{}", "0".repeat(64))).unwrap(),
+            record: next.record.clone(),
+        };
+        for seq in [0, 3, 5] {
+            let got = log.read(&item(seq), false).unwrap_err();
+            assert_eq!((got.error, got.seq), (StateError::SeqOrder, Some(Seq(seq))));
+        }
+        // Past the seq check, the id is the next refusal.
+        let got = log.read(&item(9), false).unwrap_err();
+        assert_eq!(got.error, StateError::BadRecord);
     }
 
     #[test]

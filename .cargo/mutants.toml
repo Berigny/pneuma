@@ -98,4 +98,12 @@ exclude_re = [
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace -= with /= in bare_line$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with <= in find_line_starting_with$',
     'pneuma-screen/src/lib\.rs:\d+:\d+: replace < with (==|<=) in scan_private_key$',
+    # pneuma-verify (docs/contracts/verify.md, "cargo-mutants").
+    # Equivalent: a prev naming a record at the record's own seq names the
+    # record itself, whose id hashes its prev, so none can.
+    'pneuma-verify/src/logrules\.rs:\d+:\d+: replace < with <= in prev_times$',
+    # A test gap until the idle pass writes link events (F10.1): no log the
+    # crate's tests can write holds a link event whose stamp names a rule
+    # set, so the count of replayed events cannot see one.
+    'pneuma-verify/src/recompute\.rs:\d+:\d+: (delete match arm Kind::Link|delete !) in written_by_fold$',
 ]
