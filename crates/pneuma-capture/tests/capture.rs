@@ -526,6 +526,37 @@ fn a_closing_prompt_whose_close_is_refused_opens_the_next_turn() {
 }
 
 #[test]
+fn an_event_after_a_refused_close_returns_the_close_s_new_batch() {
+    // As above, but B's prompt is followed at once by C's.
+    let rig = Rig::new();
+    let x = t(9 * 3600 + 2, 0);
+    let mut then = vec![x; 100];
+    then.extend(seconds(3));
+    let mut v = vault::<MemLog>(&rig, &then);
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Ask A.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Answer A.")).unwrap();
+    let err = c.on_event(prompt("s1", "t2", b"Ask B.")).unwrap_err();
+    assert_eq!(err, CaptureError::Vault("clock-behind"));
+    // C's prompt closes A again, a new batch, then closes B, whose prompt
+    // that batch holds: it returns the new batch, not B's `Already`.
+    let w = c.on_event(prompt("s1", "t3", b"Ask C.")).unwrap();
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap()
+        .id
+        .clone();
+    assert!(
+        matches!(w, Written::New(ref r) if r.iter().any(|x| x.reference == turn.as_str())),
+        "{w:?}"
+    );
+}
+
+#[test]
 fn a_prompt_without_a_reply_is_written_alone_and_held_after() {
     let rig = Rig::new();
     let mut v = vault::<MemLog>(&rig, &seconds(4));

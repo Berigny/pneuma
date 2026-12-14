@@ -138,19 +138,17 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     /// nothing. When the vault or the fold refused a close, its closing
     /// prompt waits: the session's next prompt, stop, display copy, tool
     /// use or end first closes the open turn again with it, and is refused
-    /// with that close's error if it is refused again (section 4.2). An
-    /// event that closes no turn itself then returns that close's
-    /// `Written`.
+    /// with that close's error if it is refused again (section 4.2). The
+    /// event then returns that close's `Written`: whatever the event closes
+    /// itself is the waiting prompt's turn, whose prompt that batch already
+    /// holds, so it writes nothing new.
     pub fn on_event(&mut self, e: HookEvent) -> Result<Written, CaptureError> {
         let settled = match event_session(&e) {
             Some(s) => self.settle(&s)?,
             None => None,
         };
         let written = self.take(e)?;
-        Ok(match settled {
-            Some(w) if written.receipts().is_empty() => w,
-            _ => written,
-        })
+        Ok(settled.unwrap_or(written))
     }
 
     /// Close the session's open turn again with the prompt that waits, if

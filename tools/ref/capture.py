@@ -282,8 +282,9 @@ class Capturer:
         """One event: None, ("new", ids) or ("already", ids); or
         CaptureError. A closing prompt whose close the vault or the fold
         refused waits: the session's next event of a turn, or its end,
-        first closes the open turn again with it (section 4.2), and an
-        event that closes nothing itself returns that close's outcome."""
+        first closes the open turn again with it (section 4.2), and the
+        event returns that close's outcome: what it closes itself is the
+        waiting prompt's turn, whose prompt that batch already holds."""
         kind = e["event"]
         if kind in ("paste", "card", "act"):
             raise CaptureError("later-step", kind)
@@ -292,7 +293,7 @@ class Capturer:
         sref = (e.get("client", "claude-code"), e["session"])
         settled = self.settle(sref)
         got = self.take(e, kind, sref)
-        return settled if got is None and settled is not None else got
+        return settled if settled is not None else got
 
     def settle(self, sref):
         s = self.sessions.get(sref)
