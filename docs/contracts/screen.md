@@ -27,11 +27,11 @@ Screen v1 has six classes, in a small declared grammar. A class is a match over 
 A PEM-like private-key block.
 
 - A **header line** is a line that begins with `-----BEGIN ` and ends with ` PRIVATE KEY-----`.
-- A **footer line** is a line that begins with `-----END ` and ends with ` PRIVATE KEY-----`.
+- A **footer line** is a line that begins with `-----END ` and ends with ` PRIVATE KEY-----`. Another `-----END ` line, such as a certificate's, is not a footer line (S55).
 - A hit starts at the first byte of a header line and ends at the last byte of the matching footer line, including any line-ending bytes that follow it.
 - The footer matches when it names the same kind of key as the header: the bytes between `-----END ` and the line's end equal those between `-----BEGIN ` and the header's end. Line-ending bytes are not part of either.
 - If no footer line follows the header, the hit runs from the header's first byte to the end of the input.
-- If the next footer line names another kind, the block is refused and is not a hit (S2); `leftovers` still counts its header.
+- If the next footer line names another kind, the block is refused and is not a hit (S2); `leftovers` still counts its header. The scan goes on from the line after the refused header, so a header between the two starts a block of its own (S56).
 
 The text between the header and footer is not checked. The class exists to catch PEM-like private-key blocks in tool outputs, pastes and card text.
 
@@ -260,6 +260,8 @@ pub struct Redacted {
 | S52 | A URL password with a second colon | One hit (section 1.3) |
 | S53 | A URL password `<abcd` with no closing `>` | One hit; not a placeholder |
 | S54 | A URL whose username holds a space | One hit; only the password's bytes are restricted |
+| S55 | A header, then a certificate's `-----END CERTIFICATE-----` and no footer line | One hit to the end of the input; the certificate's line is not a footer |
+| S56 | A header with no footer of its kind, then a whole block of another kind | One hit, the second block; the first header is refused |
 
 ## Claims
 

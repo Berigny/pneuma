@@ -169,6 +169,10 @@ PEM_ENCRYPTED = (b"-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIE...\n"
                  b"-----END ENCRYPTED PRIVATE KEY-----\n")
 PEM_BLANK_AFTER_FOOTER = b"intro\n" + PEM_BLOCK.rstrip(b"\n") + b"\r\n\n\nafter"
 PEM_NO_FOOTER = b"intro\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE..."
+PEM_THEN_CERTIFICATE = (b"-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n"
+                        b"-----BEGIN CERTIFICATE-----\nMIIC...\n-----END CERTIFICATE-----\n")
+PEM_KEY_AFTER_REFUSED = (b"-----BEGIN RSA PRIVATE KEY-----\nMIIEcut\n"
+                         b"-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE...\n-----END EC PRIVATE KEY-----\n")
 PROVIDER_AT_OFFSET = b"use " + PROVIDER_KEY_48 + b" here"
 PROVIDER_SHORT_AT_OFFSET = b"y" * 20 + b"sk-abcdef"
 URL_EMPTY_USER = b"https://:SecretValue123@example.com"
@@ -255,6 +259,8 @@ def build():
         hits_for("S52-url-second-colon", URL_SECOND_COLON),
         hits_for("S53-url-angle-unclosed", URL_ANGLE_UNCLOSED),
         hits_for("S54-url-space-in-username", URL_SPACE_IN_USERNAME),
+        hits_for("S55-private-key-other-end-line", PEM_THEN_CERTIFICATE),
+        hits_for("S56-private-key-after-a-refused-header", PEM_KEY_AFTER_REFUSED),
     ]
     # Each placeholder case would hit if its value were not a placeholder.
     for kept, stand_in in PLACEHOLDER_STAND_INS:
@@ -266,6 +272,11 @@ def build():
               PROVIDER_AT_OFFSET):
         assert len(scan(b)) == 1, f"{b[:40]!r} must give one hit"
     assert len(scan(SEPARATE_LONGEST_FIRST)) == 4, "S22 must find all four secrets"
+    s55 = scan(PEM_THEN_CERTIFICATE)
+    assert [(h.start, h.end) for h in s55] == [(0, len(PEM_THEN_CERTIFICATE))], "S55 must run to the end"
+    s56 = scan(PEM_KEY_AFTER_REFUSED)
+    ec = PEM_KEY_AFTER_REFUSED.index(b"-----BEGIN EC")
+    assert [(h.start, h.end) for h in s56] == [(ec, len(PEM_KEY_AFTER_REFUSED))], "S56 must hit the EC block"
 
     # Assertions over the whole contract.
     assert scan(PEM_BLOCK), "S1 must hit"

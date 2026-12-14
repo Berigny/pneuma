@@ -287,15 +287,18 @@ fn bare_line(line: &[u8]) -> &[u8] {
     &line[..e]
 }
 
-/// The start of the first line at or after the line start `start` that
-/// begins with `prefix`.
-fn find_line_starting_with(b: &[u8], start: usize, prefix: &[u8]) -> Option<usize> {
+/// The start of the first footer line at or after the line start `start`:
+/// a line that begins with `-----END ` and ends with ` PRIVATE KEY-----`
+/// (contract 1.1). Other `-----END ` lines are not footers.
+fn find_footer_line(b: &[u8], start: usize) -> Option<usize> {
     let mut i = start;
     while i < b.len() {
-        if b[i..].starts_with(prefix) {
+        let le = line_end(b, i);
+        let line = bare_line(&b[i..le]);
+        if line.starts_with(FOOTER_START) && line.ends_with(KEY_END) {
             return Some(i);
         }
-        i = line_end(b, i);
+        i = le;
     }
     None
 }
@@ -327,7 +330,7 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
             continue;
         }
         let kind = &header[HEADER_START.len()..];
-        match find_line_starting_with(b, le, FOOTER_START) {
+        match find_footer_line(b, le) {
             None => {
                 // No footer: run to the end.
                 hits.push(Hit {
@@ -341,8 +344,10 @@ fn scan_private_key(b: &[u8], loose: bool) -> Vec<Hit> {
                 let fle = line_end(b, fp);
                 let footer = &bare_line(&b[fp..fle])[FOOTER_START.len()..];
                 if footer != kind {
-                    // Mismatched footer: refuse this block.
-                    i = fle;
+                    // Mismatched footer: refuse this block, and go on from
+                    // the line after its header, so a header between the
+                    // two starts a block of its own.
+                    i = le;
                     continue;
                 }
                 hits.push(Hit {

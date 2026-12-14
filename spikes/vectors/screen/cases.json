@@ -1014,6 +1014,56 @@
           "secret-assign": "1"
         }
       }
+    },
+    {
+      "name": "S55-private-key-other-end-line",
+      "input": {
+        "bytes": {
+          "utf8_hex": "2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a4d4949452e2e2e0a2d2d2d2d2d424547494e2043455254494649434154452d2d2d2d2d0a4d4949432e2e2e0a2d2d2d2d2d454e442043455254494649434154452d2d2d2d2d0a"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "private-key",
+            "start": "0",
+            "end": "102"
+          }
+        ],
+        "without": {
+          "private-key": "0",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S56-private-key-after-a-refused-header",
+      "input": {
+        "bytes": {
+          "utf8_hex": "2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a4d4949456375740a2d2d2d2d2d424547494e2045432050524956415445204b45592d2d2d2d2d0a4d486343415145452e2e2e0a2d2d2d2d2d454e442045432050524956415445204b45592d2d2d2d2d0a"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "private-key",
+            "start": "40",
+            "end": "112"
+          }
+        ],
+        "without": {
+          "private-key": "0",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
     }
   ]
 }

@@ -161,15 +161,19 @@ def _line_end(b: bytes, at: int) -> int:
     return i
 
 
-def _find_line(b: bytes, start: int, prefix: bytes) -> int:
-    """Return the start of the next line at or after `start` with `prefix`."""
+def _find_footer(b: bytes, start: int) -> int:
+    """Return the start of the next private-key footer line at or after
+    `start`: a line that begins with -----END and ends with PRIVATE KEY-----.
+    Other -----END lines are not footers."""
     i = start
     n = len(b)
     while i < n:
         ls = _line_start(b, i)
-        if b[ls:].startswith(prefix):
+        le = _line_end(b, ls)
+        bare = b[ls:le].rstrip(b"\r\n")
+        if bare.startswith(b"-----END ") and bare.endswith(_KEY_END):
             return ls
-        i = _line_end(b, ls)
+        i = le
     return -1
 
 
@@ -204,8 +208,9 @@ def _scan_private_key(b: bytes, loose: bool = False) -> list[Hit]:
             continue
 
         footer_prefix = b"-----END " + matched[len(b"-----BEGIN "):]
-        # Search for any private-key footer line after the header.
-        footer_pos = _find_line(b, after_header, b"-----END ")
+        # Search for the next footer line after the header: one that begins
+        # with -----END and ends with PRIVATE KEY----- (contract 1.1).
+        footer_pos = _find_footer(b, after_header)
         if footer_pos == -1:
             # No footer at all: the contract says run to the end.
             end = n
@@ -215,8 +220,10 @@ def _scan_private_key(b: bytes, loose: bool = False) -> list[Hit]:
             footer_line = b[footer_pos:footer_line_end].rstrip(b"\r\n")
             # The footer names the same kind of key as the header (contract 1.1).
             if footer_line != footer_prefix:
-                # A mismatched footer refuses the block.
-                i = footer_line_end
+                # A mismatched footer refuses the block; go on from the line
+                # after its header, so a header between the two starts a
+                # block of its own.
+                i = after_header
                 continue
             end = footer_line_end
             i = end
