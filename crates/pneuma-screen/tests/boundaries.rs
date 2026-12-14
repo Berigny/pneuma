@@ -184,3 +184,14 @@ fn many_urls_with_no_userinfo_scan_in_linear_time() {
     assert_eq!(hits[0].class, Class::UrlUserinfo);
     assert_eq!(left[&Class::UrlUserinfo], 1);
 }
+
+#[test]
+fn a_pass_never_grows_its_buffer() {
+    // A label longer than its hit: the pass's buffer is sized exactly, so
+    // it is never reallocated, which would leave the first allocation's
+    // copy of the input uncleared. `Vec::with_capacity` gives exactly the
+    // capacity asked for.
+    let r = pneuma_screen::redact(b"x password=SecretValue123 y");
+    assert_eq!(r.bytes, b"x [redacted:secret-assign] y");
+    assert_eq!(r.bytes.capacity(), r.bytes.len());
+}

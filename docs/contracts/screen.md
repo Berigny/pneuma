@@ -125,7 +125,7 @@ A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 lowercase hex>
 - `passes`: the number of passes run.
 - `fixed`: true when the last pass found no hit, false otherwise.
 
-Each pass replaces its hits in start order, and clears its own working copy once the next pass's bytes are built. A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). A secret nested three deep takes all 3 passes; no fourth scan runs, so `fixed` is false even when nothing is left, and a fourth layer would stay in the bytes. S17 pins the three-deep case.
+Each pass replaces its hits in start order, into a buffer sized exactly so it is never reallocated, and clears its own working copy once the next pass's bytes are built. A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). A secret nested three deep takes all 3 passes; no fourth scan runs, so `fixed` is false even when nothing is left, and a fourth layer would stay in the bytes. S17 pins the three-deep case.
 
 ### 3.2 `leftovers`
 

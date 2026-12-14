@@ -653,6 +653,11 @@ pub fn scan_without(b: &[u8], p: Pattern) -> Vec<Hit> {
     scan_classes(b, &classes)
 }
 
+/// The bytes that replace a hit of `class`.
+fn label(class: Class) -> String {
+    format!("[redacted:{}]", class.name())
+}
+
 /// Redact `b` to a fixed point, running at most 3 passes.
 pub fn redact(b: &[u8]) -> Redacted {
     let mut current = b.to_vec();
@@ -668,11 +673,16 @@ pub fn redact(b: &[u8]) -> Redacted {
         passes += 1;
         let mut in_order = hits;
         in_order.sort_by_key(|h| h.start);
-        let mut next = Vec::with_capacity(current.len());
+        // Sized exactly, so it never grows: a buffer that grew would leave
+        // its first allocation, which may hold secrets, uncleared.
+        let size = in_order.iter().fold(current.len(), |n, h| {
+            n - (h.end - h.start) + label(h.class).len()
+        });
+        let mut next = Vec::with_capacity(size);
         let mut at = 0;
         for h in &in_order {
             next.extend_from_slice(&current[at..h.start]);
-            next.extend_from_slice(format!("[redacted:{}]", h.class.name()).as_bytes());
+            next.extend_from_slice(label(h.class).as_bytes());
             at = h.end;
             *counts.entry(h.class).or_insert(0) += 1;
         }
