@@ -381,6 +381,50 @@ fn the_same_small_vault_on_both_logs_gives_the_same_output() {
 }
 
 #[test]
+fn use_facts_follow_the_last_batch_a_millisecond_apart() {
+    let plan = Plan::new(SEED, 120).unwrap();
+    let last = plan.last_batch();
+    assert_eq!(last, plan.turns().filter(|t| t.batch).last().unwrap().slot);
+    assert_eq!(plan.use_times(3), vec![last + 1, last + 2, last + 3]);
+    assert!(plan.use_times(0).is_empty());
+}
+
+#[test]
+fn the_query_set_takes_the_middle_whole_word_of_the_first_and_last_long_replies() {
+    let plan = Plan::new(SEED, 120).unwrap();
+    // Whole words: all but the last, which the cut may have shortened.
+    let long: Vec<Vec<String>> = plan
+        .turns()
+        .filter(|t| t.reply)
+        .map(|t| {
+            let text = String::from_utf8(t.reply_text().unwrap()).unwrap();
+            let mut words: Vec<String> = text.split(' ').map(str::to_string).collect();
+            words.pop();
+            words
+        })
+        .filter(|w| w.len() >= 3)
+        .collect();
+    let middle = |w: &Vec<String>| w[w.len() / 2].clone();
+    let (first, last) = (middle(&long[0]), middle(long.last().unwrap()));
+    // Neither middle word is its reply's first or second, so the index is
+    // pinned.
+    for w in [&long[0], long.last().unwrap()] {
+        assert_ne!(middle(w), w[0]);
+        assert_ne!(middle(w), w[1]);
+    }
+    let texts: Vec<Value> = queries(&plan)
+        .unwrap()
+        .iter()
+        .map(|q| q["query"]["text"].clone())
+        .collect();
+    assert_eq!(texts[0], last.as_str());
+    assert_eq!(texts[1], last.as_str());
+    assert_eq!(texts[3], first.as_str());
+    assert_eq!(texts[4], format!("{first} {last}").as_str());
+    assert_eq!(texts[5], "unseen");
+}
+
+#[test]
 fn an_event_that_writes_against_the_plan_is_refused() {
     let plan = Plan::new(SEED, 30).unwrap();
     let dir = tempfile::tempdir().unwrap();

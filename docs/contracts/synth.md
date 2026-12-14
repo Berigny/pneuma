@@ -242,7 +242,8 @@ A vault built from a plan has the plan's shape, statistic for statistic: the per
 | `a_small_vault_on_mem_log_has_its_plan_s_shape`, `..._on_sqlite_log_...` | A 120-record vault built in-process: its shape is the plan's, it wrote the plan's batches and records, the last reply's word is found, `unseen` abstains and 17 citations are refused. |
 | `the_same_small_vault_on_both_logs_gives_the_same_output` | `MemLog` without syncs and `SqliteLog` with them give the same output, byte for byte. |
 | `an_event_that_writes_against_the_plan_is_refused`, `a_reading_the_events_leave_unread_is_refused` | `run: plan-mismatch` both ways, and `run: clock-unread`. |
-| `the_binary_refuses_arguments_it_does_not_take`, `the_binary_exits_0_when_the_vault_s_shape_is_the_plan_s`, `an_output_holds_when_...` | The binary's exits and the output's rule. |
+| `the_query_set_takes_the_middle_whole_word_of_the_first_and_last_long_replies`, `use_facts_follow_the_last_batch_a_millisecond_apart` | The fixed query set's words, and the readings its use facts take. |
+| `the_binary_refuses_arguments_it_does_not_take`, `the_binary_takes_each_log_and_each_sync_setting`, `the_binary_exits_0_when_the_vault_s_shape_is_the_plan_s`, `an_output_holds_when_...` | The binary's exits, `--log` and `--syncs` each way, and the output's rule. |
 | `two_processes_build_the_2000_record_vault_byte_for_byte` | In a release build only (reading 25): the binary run twice at once, as two processes in two folders, at seed 193 and 2,000 records on `SqliteLog`, exits 0 both times with the same bytes, the vault's shape the plan's. |
 | `each_push_runs_only_the_2000_record_check` | No workflow that a push or pull request starts runs the binary or this package's ignored tests, and the `rust` job runs the workspace's tests in a release build. |
 
@@ -330,6 +331,27 @@ The first run, of 350 mutants, missed 25 and timed out on six:
 - The watched log's `attestations`, `checkpoints`, `leaf_hashes`, `epoch` and `wal`, which the vault's own use does not reach: `the_watched_log_forwards_every_read_and_write` now checks each, the epoch after a reopen.
 - `||` to `&&` in a words spec's members: a spec with a seed and another member is now refused in both implementations' tests. `&&` to `||` in `decimal`, equivalent, is gone with the empty-string test it guarded, which `parse` makes.
 - The four timeouts in `run`'s counters: `run` now groups the steps with `chunk_by`, and has no counter. The two in `Words::word` are excluded.
+
+#### Section 7, the generated vault
+
+`cargo mutants --workspace --in-diff` over E09-T02's change, with `-j 1`, on 2026-12-14: 284 mutants in `generate.rs`, `shape.rs`, the binary and `runner.rs`. Those of the first three ran against `tests/generated.rs` (`-- --test generated`), those of `runner.rs` against the whole crate.
+
+| Run | Mutants | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|
+| `generate.rs`, `shape.rs`, the binary | 262 | 243 | 10 | 7 | 2 |
+| `runner.rs` | 22 | 17 | 5 | 0 | 0 |
+| Again, the functions the misses named | 25 | 25 | 0 | 0 | 0 |
+
+The misses and timeouts of the first run:
+
+- `%` to `/` or `+` in `below` timed out: a draw up to 2^32 makes a session, a text or a period that size. Excluded in `.cargo/mutants.toml` as endless.
+- `<` to `<=` in `prefix`: one more word past the length, which the truncate cuts off. Excluded as equivalent.
+- `<<` to `>>` in `pow2`'s fraction mask, equivalent since only the 16 bits below the whole part are read: the mask is gone, and the bits are read from the exponent.
+- `*` to `+` or `/` in `Plan::last_batch`'s fallback, which no plan reaches, since a session's first turn always writes a batch: the fallback is now 0.
+- `/` to `%` in `queries`' middle word, either end: `the_query_set_takes_the_middle_whole_word_of_the_first_and_last_long_replies` now pins both words.
+- `+` to `*` in the use facts' readings: they are now `Plan::use_times`, which `use_facts_follow_the_last_batch_a_millisecond_apart` checks.
+
+The two-process check is compiled for release only, so cargo-mutants, which builds for debug, never runs it; the binary's mutants are caught by its debug tests over small vaults.
 
 ## How this was checked
 

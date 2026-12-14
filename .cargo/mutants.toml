@@ -118,4 +118,10 @@ exclude_re = [
     # rather than mod 3, is up to 2^32 syllables, so the tests can only time
     # out, filling memory with syllables on the way.
     'pneuma-synth/src/words\.rs:\d+:\d+: replace % with [/+] in Words::word$',
+    # The generated vault (E09-T02). Endless: a draw below n taken as the
+    # top 32 bits over n, or plus n, is up to 2^32, so a session, a text or
+    # a period of that size can only time out.
+    'pneuma-synth/src/generate\.rs:\d+:\d+: replace % with [/+] in below$',
+    # Equivalent: one more word past the length is cut off by the truncate.
+    'pneuma-synth/src/generate\.rs:\d+:\d+: replace < with <= in prefix$',
 ]

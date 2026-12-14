@@ -114,10 +114,10 @@ pub fn roots() -> [u128; FRACTION as usize] {
 pub fn pow2(e: i64, m: u64) -> u64 {
     let roots = roots();
     let n = e >> FRACTION;
-    let f = e & ((1 << FRACTION) - 1);
     let mut r = ONE;
+    // The bits below FRACTION are the fraction's, in two's complement.
     for (j, root) in roots.iter().enumerate() {
-        if f & (1 << (FRACTION as usize - 1 - j)) != 0 {
+        if e & (1 << (FRACTION as usize - 1 - j)) != 0 {
             r = (r * root) >> 32;
         }
     }
@@ -461,13 +461,24 @@ impl Plan {
         self.turns().map(|t| u64::from(t.batch)).sum()
     }
 
-    /// The last batch's time.
+    /// The last batch's time. A session's first turn always writes a
+    /// batch, and a plan has at least one session, so there is one.
     pub fn last_batch(&self) -> i64 {
         self.turns()
             .filter(|t| t.batch)
             .map(|t| t.slot)
             .max()
-            .unwrap_or(FIRST_PERIOD * PERIOD_MS)
+            .unwrap_or_default()
+    }
+
+    /// The vault's readings for `n` recalls' use facts: each answered
+    /// recall writes its use fact as a batch of its own, one millisecond
+    /// after the last batch or use fact.
+    pub fn use_times(&self, n: usize) -> Vec<i64> {
+        let last = self.last_batch();
+        (1..=n)
+            .map(|k| last + i64::try_from(k).unwrap_or(i64::MAX))
+            .collect()
     }
 
     /// The runner's setup, a scenario's twelve members (section 7.4): the
@@ -651,10 +662,8 @@ pub fn build<L: pneuma_vault::Ledger>(
             part: "store",
             code: e.code_str().to_string(),
         })?;
-    // Each answered recall writes its use fact as a batch of its own, one
-    // millisecond after the last.
-    for k in 1..=steps.len() {
-        runner.push_reading(at_ms(plan.last_batch() + i64::try_from(k).unwrap_or(0)));
+    for t in plan.use_times(steps.len()) {
+        runner.push_reading(at_ms(t));
     }
     let answers = runner.run(&steps)?;
     Ok(json!({
