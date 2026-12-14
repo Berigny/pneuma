@@ -60,6 +60,22 @@ Found at F4.6 ([E07-T07](../development/epics/epic-07-vault-and-spine/tickets/E0
 - **Findings that follow from another** are reported as found, not traced to a cause; a line CER refuses is reported once, by CER, and is not folded.
 - **No vector file yet**: the thin verifier's planted edits need keys and blobs that only its tests write; F10.3 adds `spikes/vectors/verify/`.
 
+### Readings of the spine
+
+Found at F4.7 ([E07-T08](../development/epics/epic-07-vault-and-spine/tickets/E07-T08-three-turns-spine.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/synth.md](contracts/synth.md), "Readings".
+
+- **The expectations** in a scenario are written by the Python reference, `tools/ref/synth.py`, from its own modelled vault, fold, index and recall set; the crate compares each step's outcome and never writes one.
+- **Pseudo-words** are xorshift64* over a table of 32 consonant-vowel syllables whose consonants are no hex digit, so the canary search never meets a word inside a hash.
+- **The thin runner** takes capture, idle, recall, clock, export, verify and expect steps; the foundation's other steps are refused with `later-step`.
+- **The text source** over capture's stored parts, which recall's reading 13 left to the spine, is `VaultTexts` in `pneuma-synth`.
+- **The idle step** writes exactly the due events at the head's period, as one batch, with no budget or checkpoint until F8 and F10.
+- **Use facts** are written after each answered recall; an identical one is CER's duplicate and adds no line.
+- **Clocks**: the vault and capture clocks are scripted lists, and the `clock` step moves only the caller's clock, which recall and the use facts read.
+- **A hand-edited log on `MemLog`**, which has no file, is the same edit made in every read; the runner keeps the fold and index from before the edit and opens only the vault again, so B's word is found and its check fails (`none-verified`).
+- **"`log-invalid` for B only"**, a departure in wording: `log-invalid` names B and no other record, and one names none (the projection). As the verifier's reading 7 has it, findings that follow from B leaving the fact log are reported too: `profile-invalid` for the four records whose subject is B, and `grade-mismatch` for C, whose grade event counted B as linked. No finding names A.
+- **No JSON number** reads every record's values but a rule-set record's inline set, which is the rule engine's own JSON (profile reading 24).
+- **The binary** is built by cargo from the spine test, since cargo names only a package's own binaries to its tests.
+
 ### Readings of the status built-ins
 
 Found at [E34-T10](../development/epics/epic-34-kinds/tickets/E34-T10-status-built-ins.md): readings where the ticket, the subject walk contract and the proposal are silent. The owner confirmed the engine id `pneuma-reason/1` on 2026-12-14; the rest are the plan's readings, not the owner's decisions, and the owner may change any of them. The rules contract states them as readings 68 to 72 ([contracts/reason.md](contracts/reason.md)).

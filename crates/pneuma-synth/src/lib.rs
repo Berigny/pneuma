@@ -1,0 +1,31 @@
+//! Tests only (foundation 3.3, `pneuma-synth`, step F4.7): the scenario
+//! format `pneuma-scenario/0`, seeded pseudo-words, and a runner that
+//! plays a scenario through the crates under test on `MemLog` and
+//! `SqliteLog`. The contract is `docs/contracts/synth.md`; the Python
+//! reference `tools/ref/synth.py` is the first implementation and writes
+//! every expectation a scenario holds, never this crate.
+//!
+//! - [`words`] is the pseudo-word generator, xorshift64* over a fixed
+//!   table of syllables (section 2).
+//! - [`scenario`] is the format: a text's bytes, decimal strings, and the
+//!   check of a scenario's form (sections 2 and 3).
+//! - [`Runner`] plays a scenario's steps over a vault on a [`Watched`] log
+//!   and gives each step's outcome (section 4); [`VaultTexts`] is recall's
+//!   text source over the vault's blobs.
+//!
+//! Nothing depends on this crate, not even as a dev-dependency (foundation
+//! 3.2). The spine of foundation 6.1 is `tests/spine.rs`.
+
+mod error;
+mod runner;
+pub mod scenario;
+mod texts;
+mod watched;
+pub mod words;
+
+pub use error::{RunError, ScenarioError};
+pub use runner::{advance, hook_event, report_outcome, Runner, Trace, KEK, VAULT};
+pub use scenario::{Scenario, FORMAT};
+pub use texts::VaultTexts;
+pub use watched::{Watch, Watched};
+pub use words::{words, Words};

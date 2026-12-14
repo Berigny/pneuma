@@ -46,6 +46,9 @@ One module per contract joins these as each contract lands:
     recall    term normaliser v1, term ids, the exact index and its bytes,
               the refusals, the filters, the order, the answer through the
               recall set and the use record (docs/contracts/recall.md)
+    synth     the scenario format pneuma-scenario/0, seeded pseudo-words,
+              and a scenario's run over the modelled vault, each step's
+              outcome (docs/contracts/synth.md)
 """
 
 from pathlib import Path

@@ -106,4 +106,9 @@ exclude_re = [
     # crate's tests can write holds a link event whose stamp names a rule
     # set, so the count of replayed events cannot see one.
     'pneuma-verify/src/recompute\.rs:\d+:\d+: (delete match arm Kind::Link|delete !) in written_by_fold$',
+    # pneuma-synth (docs/contracts/synth.md, "cargo-mutants"). Endless: a
+    # word's syllable count taken as the top 32 bits over 3, or plus 3,
+    # rather than mod 3, is up to 2^32 syllables, so the tests can only time
+    # out, filling memory with syllables on the way.
+    'pneuma-synth/src/words\.rs:\d+:\d+: replace % with [/+] in Words::word$',
 ]

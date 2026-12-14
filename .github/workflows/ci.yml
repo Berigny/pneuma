@@ -112,7 +112,7 @@ jobs:
         run: python3 -I tools/test_report.py run cargo test --workspace --locked --release
 
   # The Apple paths compile and run: the workspace checked, then the spike's
-  # tests, then pneuma-vault's (F4.1; F4.2a adds more) and from F4.7 the spine;
+  # tests, then pneuma-vault's (F4.1; F4.2a adds more) and the spine (F4.7);
   # there is no network namespace on macOS (docs/contracts/ci.md, section 9).
   macos:
     name: workspace check and the spike's tests on macOS
@@ -139,6 +139,10 @@ jobs:
       # F4.1: the vault's syncs, renames and key files on Apple's path.
       - name: The vault's tests
         run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-vault
+      # F4.7: the three-turns spine on MemLog and SqliteLog, its export
+      # checked by pneuma-verify-export in a fresh process.
+      - name: The spine
+        run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-synth --test spine
       # The job's test report, kept as a run artifact for as long as the
       # repository allows (docs/contracts/ci.md, section 12).
       - name: The test report

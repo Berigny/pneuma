@@ -650,6 +650,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "pneuma-synth"
+version = "0.1.0"
+dependencies = [
+ "evidence-core",
+ "evidence-log",
+ "evidence-store",
+ "pneuma-capture",
+ "pneuma-decide",
+ "pneuma-grade",
+ "pneuma-match",
+ "pneuma-profile",
+ "pneuma-recall",
+ "pneuma-state",
+ "pneuma-vault",
+ "pneuma-verify",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "pneuma-vault"
 version = "0.1.0"
 dependencies = [

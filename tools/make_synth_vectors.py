@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Generate spikes/vectors/synth/ and crates/pneuma-synth/scenarios/ from
+docs/contracts/synth.md.
+
+The contract is the source; tools/ref/synth.py is its reference in Python,
+standard library only. The vector files fix the pseudo-word generator, the
+texts a scenario writes and the scenario format's refusals. The scenario
+three-turns.json is foundation 6.1's spine: its steps are written here, and
+every expectation in it is the reference's outcome of that step, never the
+Rust under test's. Before anything is written this script asserts the
+spine's numbers: A Thin 60 "2/9", B Established 120 "4/9" and C Thin 48
+"2/9", each placed at b1 with code "18340530" and B's also-b6 "9927891870";
+three capture batches with A's next prompt in A's batch; a second delivery
+of every event writing nothing; B's planted tool tokens redacted with zero
+leftovers and their terms unknown to the index; the core abstaining
+unknown-place and cites 17 refused; A and C rolled off in period 5199 and B
+returned; and each plant giving none-verified for B and verified hits for
+A and C.
+
+    python3 tools/make_synth_vectors.py           write the files
+    python3 tools/make_synth_vectors.py --check   fail if a fresh run differs
+
+Every text is pseudo-words from the generator, a planted synthetic token
+from tools/make_capture_vectors.py, or a phrase written for these tests.
+There are no checks against CER for this contract.
+"""
+
+import hashlib
+import sys
+
+import make_codes_walks_vectors as walks
+from make_capture_vectors import PROVIDER_KEY, SECRET_ASSIGN
+from ref import ROOT, canon, profile, run, synth
+from ref.synth import ScenarioError
+
+ABOUT = "docs/contracts/synth.md"
+CONTRACT = "synth"
+SCENARIO = "crates/pneuma-synth/scenarios/three-turns.json"
+DECIMAL_MEMBERS = ("seed", "advance", "after", "limit", "output", "size", "head", "score", "unknown")
+
+# 2026-12-05T09:00:00Z, in period 5198, which starts at 1,796,428,800 s
+# (foundation 6.1).
+START = 5198 * profile.PERIOD_SECS + 9 * 3600
+PERIOD_MS = str(profile.PERIOD_SECS * 1000)
+SCOPE = "5c0be5c0be5c0be5c0be5c0be5c0be00"
+CALLER = "ca11e4ca11e4ca11e4ca11e4ca11e400"
+READINGS = 64
+
+
+def at(secs):
+    return profile.format_millis((START + secs, 0))
+
+
+def seed(part):
+    return hashlib.sha256(f"pneuma-synth/three-turns/{part}".encode()).hexdigest()
+
+
+def hexed(b, note):
+    return {"utf8_hex": b.hex(), "note": note}
+
+
+def w(seed_, count):
+    return {"words": {"seed": str(seed_), "count": str(count)}}
+
+
+def codes(place, citations, constraint, adaptation, also):
+    """A record's codes by name, by the codes-and-walks reference's walk
+    rule."""
+    _, got = walks.derive_record(walks.parse_address(place), citations, constraint, adaptation,
+                                 tuple(walks.parse_address(a) for a in also))
+    return {c["name"]: c["coordinate"] for c in got}
+
+
+# -- the vector files --------------------------------------------------------
+
+def word_case(name, seed_, count, outputs=0):
+    g = synth.Words(seed_)
+    raw = [str(g.next()) for _ in range(outputs)]
+    text = synth.words(seed_, count)
+    expect = {"words": text}
+    if outputs:
+        expect["outputs"] = raw
+    return {"name": name, "input": {"seed": str(seed_), "count": str(count)}, "expect": expect}
+
+
+def word_error(name, seed_text):
+    try:
+        synth.words(synth.decimal(seed_text, "seed"), 1)
+    except ScenarioError as err:
+        return {"name": name, "input": {"seed": seed_text, "count": "1"}, "error": err.code}
+    raise AssertionError(name)
+
+
+def text_case(name, spec):
+    return {"name": name, "input": {"text": spec}, "expect": {"bytes": synth.text(spec).hex()}}
+
+
+def text_error(name, spec):
+    try:
+        synth.text(spec)
+    except ScenarioError as err:
+        return {"name": name, "input": {"text": spec}, "error": err.code}
+    raise AssertionError(name)
+
+
+def minimal():
+    """The smallest scenario the format takes: its setup and one clock step."""
+    return {"format": synth.FORMAT, "name": "minimal", "setup": setup(),
+            "steps": [{"step": "clock", "advance": "1"}]}
+
+
+def form_case(name, edit):
+    s = minimal()
+    edit(s)
+    try:
+        synth.check(s)
+    except ScenarioError as err:
+        return {"name": name, "input": {"scenario": s}, "error": err.code}
+    return {"name": name, "input": {"scenario": s}, "expect": {"steps": str(len(s["steps"]))}}
+
+
+def build_vectors():
+    words = [word_case("W1-seed-1", 1, 8, outputs=4), word_case("W2-largest-seed", (1 << 64) - 1, 8, outputs=4),
+             word_case("W3-no-words", 7, 0), word_case("W4-spine-seed", 2002, 12, outputs=2),
+             word_error("W5-seed-0", "0"), word_error("W6-seed-2-64", str(1 << 64)),
+             word_error("W7-leading-zero", "01")]
+    # Every syllable is drawn by W1-W4 together, and no word is all hex.
+    seen = set()
+    for c in words:
+        for word in c.get("expect", {}).get("words", "").split():
+            for i in range(0, len(word), 2):
+                seen.add(word[i:i + 2])
+            check(any(ch not in "0123456789abcdef" for ch in word), f"{word}: all hex")
+    check(len(synth.SYLLABLES) == 32 and len(set(synth.SYLLABLES)) == 32, "32 syllables")
+    texts = [text_case("X1-ascii", "Plain text."),
+             text_case("X2-multilingual", hexed("Grüße, 世界; добрый день".encode(), "written for these tests")),
+             text_case("X3-words", w(2002, 3)),
+             text_case("X4-joined", ['{"cmd":"', w(2003, 2), '"}']),
+             text_case("X5-empty", []),
+             text_error("X6-a-number", 7),
+             text_error("X7-only-a-note", {"note": "no text"}),
+             text_error("X8-unknown-member", {"words": {"seed": "1"}})]
+    forms = [form_case("F1-minimal", lambda s: None),
+             form_case("F2-bad-format", lambda s: s.update(format="pneuma-scenario/1")),
+             form_case("F3-unknown-member", lambda s: s.update(extra="x")),
+             form_case("F4-later-step", lambda s: s["steps"].append({"step": "paste"})),
+             form_case("F5-unknown-step", lambda s: s["steps"].append({"step": "wait"})),
+             form_case("F6-leading-zero", lambda s: s["steps"][0].update(advance="01")),
+             form_case("F7-bad-plant", lambda s: s.update(plants=[{"plant": "row", "record": "x", "after": "0",
+                                                                   "steps": []}])),
+             form_case("F8-plant-after-the-end", lambda s: s.update(plants=[{"plant": "blob-byte", "record": "x",
+                                                                            "after": "2", "steps": []}])),
+             form_case("F9-bad-event", lambda s: s["steps"].append({"step": "capture", "event": {"event": "x"}})),
+             form_case("F10-bad-query", lambda s: s["steps"].append({"step": "recall", "query": {"limit": "1"}}))]
+    check([c.get("error") for c in forms] == [None, "bad-format", "bad-member", "later-step", "bad-step",
+                                              "bad-decimal", "bad-plant", "bad-plant", "bad-member", "bad-member"],
+          "the form cases' codes")
+
+    def envelope(section, cases):
+        return {"about": f"{ABOUT} {section}", "contract": CONTRACT, "version": "1", "cases": cases}
+
+    return {"words.json": envelope("section 2", words), "texts.json": envelope("section 2", texts),
+            "forms.json": envelope("section 3", forms)}
+
+
+# -- the spine ---------------------------------------------------------------
+
+def setup():
+    return {"name": "three-turns", "client": "claude-code", "scope": SCOPE, "caller": CALLER,
+            "vault_seed": seed("vault"), "capture_seed": seed("capture"), "signer_seed": seed("signer"),
+            "recovery": "07" * 32, "setting_at": at(1),
+            # The genesis, the shipped sets and the setting take the first
+            # three readings, and each batch the next (capture.md,
+            # "Conformance").
+            "vault_clock": [at(60 * i) for i in range(READINGS)],
+            "capture_clock": [at(60 * (3 + i) - 30) for i in range(3)],
+            # The caller's clock: recall's period and the use facts' time.
+            "clock": at(1800)}
+
+
+def ev(event, turn, text=None, **more):
+    out = {"event": event, "session": "s1"}
+    if turn is not None:
+        out["turn"] = turn
+    if text is not None:
+        out["text"] = text
+    out.update(more)
+    return out
+
+
+def events():
+    """Foundation 6.1's turns: A, B with a shell tool whose input and output
+    each carry a planted token, and C, closed by the session's end; each
+    reply's display copy equals it."""
+    tool = ev("tool", "t2", kind="shell",
+              input={"form": "json", "text": ['{"cmd":"', w(2003, 3), '","env":"', hexed(SECRET_ASSIGN, "secret-assign"),
+                                              '"}']},
+              output={"form": "text", "text": [w(2004, 4), hexed(b"\n" + PROVIDER_KEY + b"\n", "provider-key")]})
+    out = []
+    for n, turn in ((1, "t1"), (2, "t2"), (3, "t3")):
+        out.append(ev("prompt", turn, w(1000 * n + 1, 6)))
+        if n == 2:
+            out.append(tool)
+        out.append(ev("stop", turn, w(1000 * n + 2, 12)))
+        out.append(ev("display", turn, w(1000 * n + 2, 12)))
+    out.append({"event": "end", "session": "s1"})
+    return out
+
+
+def capture(e):
+    return {"step": "capture", "event": e}
+
+
+def recall(text, **more):
+    q = {"text": text}
+    q.update(more)
+    return {"step": "recall", "query": q}
+
+
+def reply_words(n):
+    return set(synth.words(1000 * n + 2, 12).split())
+
+
+def only_in(n):
+    """The first word of turn n's reply in no other turn's reply or tool."""
+    others = set()
+    for m in (1, 2, 3):
+        if m != n:
+            others |= reply_words(m)
+    if n != 2:
+        others |= set(synth.words(2003, 3).split()) | set(synth.words(2004, 4).split())
+    for word in synth.words(1000 * n + 2, 12).split():
+        if word not in others:
+            return word
+    raise AssertionError(f"turn {n} has no word of its own")
+
+
+def unknown_word():
+    known = reply_words(1) | reply_words(2) | reply_words(3)
+    for word in synth.words(9001, 8).split():
+        if word not in known:
+            return word
+    raise AssertionError("no unknown word")
+
+
+AFTER_SETUP = 25  # the steps before the plants branch: through the first expect
+
+
+def main_steps(a, b, c):
+    first = [capture(e) for e in events()]
+    secrets = hexed(b"SecretValue123 " + PROVIDER_KEY[3:], "the planted tokens' secret terms")
+    steps = first + [capture(e) for e in events()] + [
+        {"step": "idle"}, {"step": "idle"},
+        {"step": "expect"},
+        recall(b),
+        recall(unknown_word()),
+        recall(b, place="b0"),
+        recall(b, includes="b0"),
+        recall(b, cites="17"),
+        recall(a), recall(c),
+        recall(secrets),
+        {"step": "export"},
+        {"step": "verify", "of": "export"},
+        {"step": "verify", "of": "vault"},
+        {"step": "clock", "advance": PERIOD_MS},
+        recall(a), recall(c), recall(b),
+        {"step": "expect"},
+    ]
+    check(steps[AFTER_SETUP - 1] == {"step": "expect"}, "the plants branch after the first expect")
+    return steps
+
+
+def fill(scenario, steps, outcomes):
+    out = []
+    for s, o in zip(steps, outcomes):
+        out.append(dict(s, expect=o))
+    return out
+
+
+def spine():
+    a, b, c = only_in(1), only_in(2), only_in(3)
+    steps = main_steps(a, b, c)
+    s = {"format": synth.FORMAT, "name": "three-turns",
+         "about": "docs/foundation.md section 6.1; docs/contracts/synth.md", "setup": setup(), "steps": steps}
+    got = synth.outcomes(s, codes)
+    s["steps"] = fill(s, steps, got)
+    turns = [o["turn"]["record"] for o in got[:11] if o.get("turn")]
+    check(len(turns) == 3, "three turns written")
+    ta, tb, tc = turns
+    s["names"] = {"a": ta, "b": tb, "c": tc}
+    check_spine(s, got, ta, tb, tc)
+    plant_steps = [recall(b), recall(a), recall(c), {"step": "verify", "of": "vault"}]
+    s["plants"] = []
+    for plant in synth.PLANTS:
+        branch = synth.outcomes(s, codes, steps=(steps[:AFTER_SETUP], plant_steps), fails=(tb,), plant=(plant, tb))
+        s["plants"].append({"plant": plant, "record": tb, "after": str(AFTER_SETUP),
+                            "steps": fill(s, plant_steps, branch)})
+        check(branch[0]["abstain"] == "none-verified" and branch[0]["checked"] == [tb], f"{plant}: B")
+        check([h["record"] for h in branch[1]["hits"]] == [ta], f"{plant}: A")
+        check([h["record"] for h in branch[2]["hits"]] == [tc], f"{plant}: C")
+        named = {f["record"] for f in branch[3]["findings"] if f["finding"] in ("log-invalid", "blob-altered")
+                 and "record" in f}
+        check(named == {tb}, f"{plant}: the finding names B only")
+    synth.check(s)
+    return s
+
+
+def check_spine(s, got, ta, tb, tc):
+    expect = got[AFTER_SETUP - 1]
+    rows = {r["record"]: r for r in expect["records"]}
+    want = {ta: ("thin", "60", "2/9", {"place": "18340530"}, []),
+            tb: ("established", "120", "4/9", {"place": "18340530", "also-b6": "9927891870"}, ["b6"]),
+            tc: ("thin", "48", "2/9", {"place": "18340530"}, [])}
+    for rid, (grade, score, product, codes_, also) in want.items():
+        r = rows[rid]
+        check((r["grade"], r["score"], r["product"], r["codes"], r["place"], r["also"]) ==
+              (grade, score, product, codes_, "b1", also), f"{rid}: {r}")
+    check(got[-1]["records"] == expect["records"], "the grades as of the last seq")
+    # Three batches, A's next prompt in A's.
+    new = [o for o in got[:11] if o["outcome"] == "new"]
+    check(len(new) == 3, "three capture batches")
+    # The second delivery writes nothing and returns the first receipts.
+    again = [o for o in got[11:22] if o["outcome"] != "none"]
+    check([o["outcome"] for o in again] == ["already"] * 3, "a second delivery")
+    check([o["records"] for o in again] == [o["records"] for o in new], "the first receipts")
+    # B's tokens redacted, with no leftovers.
+    screen = rows[tb]["screen"]
+    check(screen["redacted"]["secret-assign"] == "1" and screen["redacted"]["provider-key"] == "1", "redacted")
+    check(all(n == "0" for n in screen["leftovers"].values()), "no leftovers")
+    by_step = {i: o for i, o in enumerate(got)}
+    steps = s["steps"]
+
+    def answer(i):
+        return by_step[i]
+
+    first = AFTER_SETUP
+    check([h["record"] for h in answer(first)["hits"]] == [tb], "B's word returns B")
+    check(answer(first + 1)["abstain"] == "unknown-terms", "an unknown word abstains")
+    check(answer(first + 2)["abstain"] == "unknown-place" and answer(first + 2)["checked"] == [], "the core")
+    check(answer(first + 3)["abstain"] == "unknown-place", "the core, as includes")
+    check(answer(first + 4) == {"refused": ["cites-above-16"]}, "cites 17")
+    check(answer(first + 7)["abstain"] == "unknown-terms" and answer(first + 7)["unknown"] == "2", "the tokens")
+    late = len(got) - 4
+    for i, rid in ((late, ta), (late + 1, tc)):
+        check(answer(i)["hits"] == [] and "rolled-off" in answer(i)["why_not"], f"{rid} rolled off")
+    check([h["record"] for h in answer(late + 2)["hits"]] == [tb], "B in 5199")
+    check(steps[late - 1]["step"] == "clock" and answer(late - 1)["period"] == "5199", "the clock in 5199")
+
+
+def check(ok, what):
+    if not ok:
+        raise AssertionError(what)
+
+
+BUILT = {}
+
+
+def build():
+    if not BUILT:
+        BUILT["vectors"] = build_vectors()
+        BUILT["spine"] = spine()
+    return BUILT["vectors"]
+
+
+def main(argv):
+    status = run.main(argv, CONTRACT, build, errors=synth.ERRORS, decimal_members=DECIMAL_MEMBERS,
+                      script="make_synth_vectors.py")
+    if status != 0:
+        return status
+    text = canon.dumps(BUILT["spine"])
+    path = ROOT / SCENARIO
+    if "--check" in argv:
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            sys.stderr.write(f"{CONTRACT}: {SCENARIO} differs from a fresh run\n")
+            return 1
+        sys.stderr.write(f"{CONTRACT}: {SCENARIO} matches a fresh run\n")
+        return 0
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    sys.stderr.write(f"{CONTRACT}: wrote {SCENARIO}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
