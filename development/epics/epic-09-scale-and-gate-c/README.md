@@ -44,7 +44,7 @@ Run the scale job and compare timings.json with foundation 5.11's limits.
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
 | [E09-T01 · F6.1 pneuma-similar with the integer test model](tickets/E09-T01-similar-test-model.md) | engineer | [E04-T99](../epic-04-place-and-match/tickets/E04-T99-finalise.md) | Done |
-| [E09-T02 · F6.2 50,000-record generator with the stated shape and per-push determinism](tickets/E09-T02-record-generator.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) and [E09-T01](tickets/E09-T01-similar-test-model.md) | Planned |
+| [E09-T02 · F6.2 50,000-record generator with the stated shape and per-push determinism](tickets/E09-T02-record-generator.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) and [E09-T01](tickets/E09-T01-similar-test-model.md) | In progress |
 | [E09-T03 · F6.3 Timing binaries, scale job and gate C](tickets/E09-T03-timings-and-gate-c.md) | engineer | [E09-T02](tickets/E09-T02-record-generator.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) | Planned |
 | [E09-T04 · F6.4 Similarity model comparison spike](tickets/E09-T04-model-comparison-spike.md) | engineer | [E09-T01](tickets/E09-T01-similar-test-model.md) | Planned |
 | [E09-T99 · Finalise and hand off](tickets/E09-T99-finalise.md) | reviewer | [E09-T03](tickets/E09-T03-timings-and-gate-c.md) and [E09-T04](tickets/E09-T04-model-comparison-spike.md) | Planned |
