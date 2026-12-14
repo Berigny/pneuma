@@ -189,3 +189,7 @@
   claim-08-03-cleared)
 (prefer d-recovery-restore-unproven r-claim-08-03-reviewed)
 (prefer r-claim-08-03-remediated d-recovery-restore-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-14T12:00:03Z"
+  (given epic-07-handoff-accepted))

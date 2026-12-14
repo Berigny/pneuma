@@ -185,3 +185,7 @@
   claim-14-03-cleared)
 (prefer d-taint-write-unproven r-claim-14-03-reviewed)
 (prefer r-claim-14-03-remediated d-taint-write-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-14T12:00:03Z"
+  (given epic-07-handoff-accepted))

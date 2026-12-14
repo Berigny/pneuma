@@ -148,3 +148,7 @@
 (claims agent:engineer
   :at "2026-12-12T23:30:31Z"
   (given completed-similar-test-model))
+
+(claims agent:reviewer
+  :at "2026-12-14T12:00:03Z"
+  (given epic-07-handoff-accepted))
