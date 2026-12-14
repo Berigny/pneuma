@@ -23,7 +23,7 @@ This contract fixes foundation section 3.3's `pneuma-synth` and step F4.7: the s
 | `tools/make_synth_vectors.py` | The generator of `spikes/vectors/synth/` and of the scenario file; `--check` fails if either differs from a fresh run. |
 | `tools/ref/tests/test_synth.py` | The reference's own tests: the same edge cases as `tests/vectors.rs`, and the scenario file as a fresh run. |
 
-Every seed, count, seq, period and code in a scenario and in a vector file is a decimal string.
+Every words spec's seed, and every count, seq, period and code, in a scenario and in a vector file is a decimal string. The setup's `vault_seed`, `capture_seed` and `signer_seed` are bytes, so they are hex (section 3).
 
 ## 1. What runs where
 
