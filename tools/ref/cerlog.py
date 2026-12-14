@@ -1,5 +1,5 @@
 """A small model of CER's MemLog, for the anchor file's vectors
-(docs/contracts/vault.md, section 13). Standard library only.
+(docs/contracts/vault.md, section 14). Standard library only.
 
 The anchor file holds a store's newest checkpoint and its witness line, so
 its vectors need what CER writes for a log played from a script: the

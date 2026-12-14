@@ -1,5 +1,5 @@
 """tools/ref/ed25519.py, tools/ref/cerlog.py and the anchor file of
-tools/ref/vault.py (docs/contracts/vault.md, section 13): RFC 8032's first
+tools/ref/vault.py (docs/contracts/vault.md, section 14): RFC 8032's first
 test vector, RFC 9162's trees and consistency proofs, a scripted log, and
 each refusal and mismatch."""
 

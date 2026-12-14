@@ -17,7 +17,7 @@ The owner's choices on the findings of the F4 milestone review that needed a dec
 
 ### Readings of the checkpoint, anchor file and export
 
-Found at F5.3 ([E08-T04](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)) on 2026-12-14: readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), readings 32 to 40, and [contracts/verify.md](contracts/verify.md), reading 18. No open question of foundation section 12 falls to this step.
+Found at F5.3 ([E08-T04](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)) on 2026-12-14: readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), readings 37 to 45, and [contracts/verify.md](contracts/verify.md), reading 18. No open question of foundation section 12 falls to this step.
 
 - **The size an anchor is checked at** is the log's newest checkpoint's, since a checkpoint's own two lines follow the entries it covers and the head is never a checkpoint's size. At equal size the roots are compared; after growth a consistency proof runs to the newest checkpoint; a log with no checkpoint, or an older one, is behind the file and does not match.
 - **The anchor file** is canonical JSON whose eight members are strings: the checkpoint object and its witness line are carried as the texts CER stores, `size` is a decimal string, and there is no final line feed. The tombstone list is E08-T07's, as `pneuma-anchor/1`.

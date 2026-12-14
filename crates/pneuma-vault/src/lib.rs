@@ -57,15 +57,15 @@
 //!
 //! - [`Vault::checkpoint`] writes a CER checkpoint through a `&dyn Signer`
 //!   as a batch of its own, past the last batch's time and synced after
-//!   its commit (section 13.1).
+//!   its commit (section 14.1).
 //! - [`AnchorFile`] is `pneuma-anchor/0`, the newest checkpoint with its
 //!   signature line; [`write_anchor_file`] writes it, stopped by
 //!   [`FaultPoint::anchor_file`] after each [`AnchorStep`], and a retry
 //!   succeeds only on identical bytes; [`check_anchor_file`] checks it against a
-//!   log after growth and at equal size ([`AnchorVerdict`], sections 13.2
-//!   to 13.4).
+//!   log after growth and at equal size ([`AnchorVerdict`], sections 14.2
+//!   to 14.4).
 //! - [`Vault::export`] run again over an export already written succeeds
-//!   only when its bytes are identical (section 13.5).
+//!   only when its bytes are identical (section 14.5).
 //!
 //! Erasure and recovery are later steps (F5); they append sections to the
 //! contract and modules to this crate.

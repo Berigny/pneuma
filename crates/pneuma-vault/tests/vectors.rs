@@ -1,7 +1,7 @@
 //! Every case of `spikes/vectors/vault/` through the crate: the published
 //! AEAD vectors, the seeded blob and key-file vectors reproduced byte for
 //! byte from their seeds (contract sections 1, 3 and 4), and the anchor
-//! file's scripted logs played on CER's own MemLog (section 13).
+//! file's scripted logs played on CER's own MemLog (section 14).
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]

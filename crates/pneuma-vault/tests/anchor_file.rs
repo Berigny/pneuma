@@ -1,4 +1,4 @@
-//! Checkpoints, the anchor file and export retries (contract section 13):
+//! Checkpoints, the anchor file and export retries (contract section 14):
 //! a checkpoint through the store key's signer, the anchor file of the
 //! newest checkpoint, its check after growth and at equal size, each
 //! mismatch, a fault at each step of its write, and retries that succeed

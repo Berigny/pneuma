@@ -1,6 +1,6 @@
 """Ed25519 (RFC 8032, section 5.1) in Python, standard library only.
 
-The anchor file's vectors (docs/contracts/vault.md, section 13) sign a
+The anchor file's vectors (docs/contracts/vault.md, section 14) sign a
 store's attestations as CER's SeedSigner does, so the reference needs the
 signature scheme: key generation from a 32-byte seed, signing, which is
 deterministic, and verification. This follows RFC 8032's own Python in

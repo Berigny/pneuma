@@ -47,7 +47,7 @@ No vector file: the thin verifier's cases are planted edits of a vault the tests
 
 ### 1.3 The anchor file
 
-Step F5.3 adds `anchor-mismatch`, foundation 3.3's ninth finding, for the anchor file the person keeps ([vault.md](vault.md), section 13). `verify_vault_anchored(vault, as_of, anchor)` runs `verify_vault` and checks the anchor against the vault's log with `pneuma_vault::check_anchor_file`; `verify_vault_anchored_without` is its removal seam. A mismatch is one `Found`:
+Step F5.3 adds `anchor-mismatch`, foundation 3.3's ninth finding, for the anchor file the person keeps ([vault.md](vault.md), section 14). `verify_vault_anchored(vault, as_of, anchor)` runs `verify_vault` and checks the anchor against the vault's log with `pneuma_vault::check_anchor_file`; `verify_vault_anchored_without` is its removal seam. A mismatch is one `Found`:
 
 | Finding | Given when | Factor |
 |---|---|---|
@@ -202,7 +202,7 @@ None as vector cases: section 11's tests plant each edit in a vault the test wri
 | One byte of a blob changed gives `blob-altered` (spine check 9) | `each_planted_blob_edit_gives_exactly_its_finding` | Confirmed on this crate's session; the spine's own is F4.7's |
 | The export verifies in a fresh process with no keys and recomputes A, B and C; a forged grade event calling B Durable gives `grade-mismatch` naming the linked factor; a hand-edited line fails CER's check; the canary finds no prompt or reply text (spine check 10; MVP (c)) | Section 11.2's tests | Confirmed on this crate's session; the spine's own is F4.7's |
 | A log without set n's record gives `rule-set-unknown` | Not checked: F10.3's | Open |
-| The anchor file is checked after growth and at equal size, and a mismatched log id, signature or root gives `anchor-mismatch` (step F5.3) | `an_anchor_file_that_does_not_match_the_log_is_a_mismatch_finding`, and [vault.md](vault.md) section 13 | Confirmed over a vault; over an export it is F10.3's |
+| The anchor file is checked after growth and at equal size, and a mismatched log id, signature or root gives `anchor-mismatch` (step F5.3) | `an_anchor_file_that_does_not_match_the_log_is_a_mismatch_finding`, and [vault.md](vault.md) section 14 | Confirmed over a vault; over an export it is F10.3's |
 | Exports verify offline in a fresh process (step F5.3, MVP (c)) | `an_export_after_a_checkpoint_verifies_offline_and_its_retry_changes_nothing` and section 11.2's other tests | Confirmed |
 
 ## Conformance

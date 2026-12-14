@@ -9,7 +9,7 @@ published AEAD vectors (RFC 8439 section 2.8.2, draft-irtf-cfrg-xchacha-03
 appendix A.3.1), seals the blob and key-file vectors from seeded streams,
 and asserts, before anything is written, that every sealed file opens to
 what was sealed, parses back to its layout, and that each refusal gives its
-code. The anchor file's vectors (section 13) play scripted logs on
+code. The anchor file's vectors (section 14) play scripted logs on
 tools/ref/cerlog.py, a model of CER's MemLog signed with tools/ref/ed25519.py,
 and crates/pneuma-vault/tests/vectors.rs plays each script on CER's own
 MemLog and compares the bytes.
@@ -305,7 +305,7 @@ def keys_cases():
     return cases
 
 
-# -- Section 13: the anchor file ---------------------------------------------
+# -- Section 14: the anchor file ---------------------------------------------
 
 STORE_SEED = hashlib.sha256(b"synthetic store seed").digest()
 OTHER_SEED = hashlib.sha256(b"synthetic other store seed").digest()
@@ -450,7 +450,7 @@ def build():
         "aead.json": envelope("section 1", aead_cases()),
         "blob.json": envelope("section 3", blob_cases()),
         "keys.json": envelope("section 4", keys_cases()),
-        "anchor-file.json": envelope("section 13", anchor_cases()),
+        "anchor-file.json": envelope("section 14", anchor_cases()),
     }
 
 

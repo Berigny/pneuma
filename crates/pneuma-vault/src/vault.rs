@@ -331,7 +331,7 @@ impl<L: Ledger> Vault<L> {
         Ok(Written::New(receipts))
     }
 
-    /// Write a checkpoint over every entry so far (contract section 13.1;
+    /// Write a checkpoint over every entry so far (contract section 14.1;
     /// foundation 3.3, "Checkpoint"): CER's `checkpoint` through the store
     /// key's signer, as a batch of its own, opened past the last batch's
     /// `received_at`, then the new lines read and the log synced before
@@ -354,7 +354,7 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// The anchor file of the log's newest checkpoint (contract section
-    /// 13.2): `no-checkpoint` when the log has none.
+    /// 14.2): `no-checkpoint` when the log has none.
     pub fn anchor_file(&self) -> Result<AnchorFile, VaultError> {
         AnchorFile::of(&self.log)
     }
@@ -362,7 +362,7 @@ impl<L: Ledger> Vault<L> {
     /// Write the anchor file of the log's newest checkpoint to `path`,
     /// which the person keeps off the machine, through the durable seam
     /// and the fault points of [`AnchorStep`](crate::AnchorStep) (contract
-    /// section 13.4); a retry succeeds only on identical bytes. Returns the
+    /// section 14.4); a retry succeeds only on identical bytes. Returns the
     /// file written.
     pub fn write_anchor_file(&mut self, path: &Path) -> Result<AnchorFile, VaultError> {
         let anchor = self.anchor_file()?;

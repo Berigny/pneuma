@@ -1,4 +1,4 @@
-//! The anchor file `pneuma-anchor/0` (contract section 13): the newest
+//! The anchor file `pneuma-anchor/0` (contract section 14): the newest
 //! checkpoint of a log, with its signature line, kept by the person off the
 //! machine; its write, stopped by a fault point after each step; and its
 //! check against a log, after growth by CER's consistency proof and at
@@ -300,7 +300,7 @@ pub fn check_anchor_file(log: &dyn LogRead, a: &AnchorFile) -> AnchorVerdict {
     }
 }
 
-/// Write an anchor file to `path` (contract section 13.4): to `.<name>.tmp`
+/// Write an anchor file to `path` (contract section 14.4): to `.<name>.tmp`
 /// beside it, synced; renamed over `path`; the folder synced; a fault point
 /// after each step. A retry that finds `path` already written succeeds only
 /// if its bytes are identical: it writes nothing and syncs the folder once,

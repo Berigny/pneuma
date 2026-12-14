@@ -383,7 +383,7 @@ impl<L: Ledger> Vault<L> {
         )
     }
 
-    /// Export the log to `out` (contract sections 12 and 13.5): CER's
+    /// Export the log to `out` (contract sections 12 and 14.5): CER's
     /// export, then `pneuma.json` beside it with each record's codes by name
     /// and the rule-set records the export holds. `bad-code` for a code that
     /// is not a canonical decimal below 2^1024, an empty name, or a record
