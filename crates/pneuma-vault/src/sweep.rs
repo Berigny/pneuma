@@ -1,13 +1,13 @@
 //! The start-up sweep (contract section 8.5): a blob no record names is an
 //! orphan from a crash before `commit`, and is deleted, with whatever a cut
-//! write left beside it. With the erasure module, the only place the vault
+//! write left beside it. A record is held when an object entry of the log
+//! names it, as the open-time check reads them, and the vault runs the
+//! sweep only when that check finds no damage. With the erasure module, the only place the vault
 //! removes files ([scan.md](../../../docs/contracts/scan.md), section 12).
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-
-use evidence_store::LogRead;
 
 use crate::blob::BlobId;
 use crate::durable::Durable;
@@ -20,8 +20,8 @@ pub(crate) fn record_of_folder(name: &str) -> Option<String> {
     digits.then(|| format!("sha256:{name}"))
 }
 
-/// Sweep `blobs`: remove every record folder whose record the log does not
-/// hold, and in a held record's folder every file that is not a blob file
+/// Sweep `blobs`: remove every record folder whose record no object entry
+/// names (`held` false), and in a held record's folder every file that is not a blob file
 /// (a temporary file a cut write left). Each folder removed syncs `blobs`
 /// once. Returns the blob ids removed that no held record's folder also
 /// holds, whose data keys the vault then drops: a copy of a live blob in
@@ -29,7 +29,7 @@ pub(crate) fn record_of_folder(name: &str) -> Option<String> {
 /// Entries that are not record folders are left alone.
 pub(crate) fn sweep(
     blobs: &Path,
-    log: &dyn LogRead,
+    held: &dyn Fn(&str) -> bool,
     d: &dyn Durable,
 ) -> Result<Vec<BlobId>, VaultError> {
     let mut removed = Vec::new();
@@ -43,7 +43,7 @@ pub(crate) fn sweep(
             continue;
         }
         let folder = entry.path();
-        let held = log.object(&record)?.is_some();
+        let held = held(&record);
         let mut cut = false;
         for file in fs::read_dir(&folder)? {
             let file = file?;

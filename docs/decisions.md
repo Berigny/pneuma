@@ -4,6 +4,12 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-14
 
+### Owner's decisions from the F4 milestone review
+
+The owner's choices on the findings of the F4 milestone review that needed a decision ([finding 04](../development/epics/epic-07-vault-and-spine/findings/04-milestone-review.md), [E07-T99](../development/epics/epic-07-vault-and-spine/tickets/E07-T99-finalise.md)).
+
+- **K01, the start-up sweep never deletes on damage.** The owner chose that a record is held when an object entry of the log names it, as the open-time check reads the entries, not when `log.object` finds its row; and that the sweep removes nothing when the open-time check finds any damage, so the verifier can report it and nothing is destroyed. [docs/contracts/vault.md](contracts/vault.md), sections 7.2 and 8.5, readings 17 and 25.
+
 ### Readings of the thin capture
 
 Found at F4.4 ([E07-T05](../development/epics/epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/capture.md](contracts/capture.md), "Readings".

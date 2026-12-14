@@ -23,6 +23,7 @@ use super::writes::{id, prompt, signer, turn};
 pub struct Edited<L> {
     pub log: Rc<RefCell<Option<L>>>,
     pub edits: Rc<RefCell<Vec<(String, String)>>>,
+    pub hidden: Rc<RefCell<Vec<String>>>,
     log_id: String,
     genesis: Genesis,
 }
@@ -31,6 +32,7 @@ pub struct Edited<L> {
 pub struct Handle<L> {
     pub log: Rc<RefCell<Option<L>>>,
     pub edits: Rc<RefCell<Vec<(String, String)>>>,
+    pub hidden: Rc<RefCell<Vec<String>>>,
 }
 
 impl<L: LogWrite> Handle<L> {
@@ -41,9 +43,16 @@ impl<L: LogWrite> Handle<L> {
         self.edits.borrow_mut().push((from.into(), to.into()));
     }
 
-    /// Undo every edit.
+    /// Hide the object row of this record, as a store that lost the row
+    /// would: `object` finds nothing, and its line holds its entry alone.
+    pub fn hide(&self, record: &str) {
+        self.hidden.borrow_mut().push(record.into());
+    }
+
+    /// Undo every edit, and show every row hidden.
     pub fn clear(&self) {
         self.edits.borrow_mut().clear();
+        self.hidden.borrow_mut().clear();
     }
 
     /// Write a checkpoint into the log, through the vault's clock.
@@ -64,6 +73,7 @@ impl<L: LogRead> Edited<L> {
             genesis: log.genesis().clone(),
             log: Rc::new(RefCell::new(Some(log))),
             edits: Rc::default(),
+            hidden: Rc::default(),
         }
     }
 
@@ -72,6 +82,7 @@ impl<L: LogRead> Edited<L> {
         Handle {
             log: self.log.clone(),
             edits: self.edits.clone(),
+            hidden: self.hidden.clone(),
         }
     }
 
@@ -84,6 +95,24 @@ impl<L: LogRead> Edited<L> {
             text = text.replace(from.as_str(), to);
         }
         text
+    }
+
+    /// Whether this record's object row is hidden.
+    fn hides(&self, record: &str) -> bool {
+        self.hidden.borrow().iter().any(|h| h == record)
+    }
+
+    /// A line as the store gives it, with a hidden row's object left out.
+    fn shown(&self, line: String) -> String {
+        if line.starts_with("{\"entry\":") && line.contains(",\"object\":") {
+            let entry = entry_of(&line);
+            if let Ok(e) = evidence_log::Entry::parse(entry.as_bytes()) {
+                if self.hides(&e.reference) {
+                    return format!("{{\"entry\":{entry}}}");
+                }
+            }
+        }
+        line
     }
 }
 
@@ -121,11 +150,14 @@ impl<L: LogRead> LogRead for Edited<L> {
         let lines = self.with(|l| l.lines(from_seq, limit))?;
         Ok(lines
             .into_iter()
-            .map(|(seq, line)| (seq, self.edit(line)))
+            .map(|(seq, line)| (seq, self.edit(self.shown(line))))
             .collect())
     }
 
     fn object(&self, id: &str) -> Result<Option<StoredObject>, StoreError> {
+        if self.hides(id) {
+            return Ok(None);
+        }
         let object = self.with(|l| l.object(id))?;
         Ok(object.map(|mut o| {
             o.bytes = self.edit(o.bytes);

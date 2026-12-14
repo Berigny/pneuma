@@ -147,8 +147,9 @@ impl<L: Ledger> Vault<L> {
     /// Open the vault in `dir` (contract section 7.2): `foreign-file` when
     /// `store/` holds a name CER does not write; then the log, and the
     /// start-up: a change of key generation a crash cut short is finished,
-    /// the key file opened, orphan blobs swept and any rule set whose hash
-    /// the log does not hold written, in one batch.
+    /// the key file opened, the log read, orphan blobs swept when the
+    /// open-time check found no damage, and any rule set whose hash the
+    /// log does not hold written, in one batch.
     pub fn open(
         dir: &Path,
         seams: Seams,
@@ -201,8 +202,10 @@ impl<L: Ledger> Vault<L> {
             erased: BTreeSet::new(),
             next: 1,
         };
-        vault.sweep()?;
         vault.load()?;
+        if !vault.hits.damaged() {
+            vault.sweep()?;
+        }
         vault.write_rules(rules)?;
         Ok(vault)
     }
@@ -369,12 +372,14 @@ impl<L: Ledger> Vault<L> {
         Ok(())
     }
 
-    /// The start-up sweep, then the orphans' data keys dropped from the
-    /// key file.
+    /// The start-up sweep, after the log is read and only when the
+    /// open-time check found no damage, then the orphans' data keys
+    /// dropped from the key file.
     fn sweep(&mut self) -> Result<(), VaultError> {
+        let hits = &self.hits;
         let removed = sweep(
             &self.dir.join(BLOBS),
-            &self.log,
+            &|record| hits.holds(record),
             self.seams.durable.as_ref(),
         )?;
         let mut next = self.keys.clone();
