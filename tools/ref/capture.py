@@ -265,8 +265,9 @@ def copy_groups(items, batch):
         group = sorted((x for x in label if label[x] == label[rid] and x in turns and x not in gone),
                        key=lambda x: seqs[x])
         own = [{"id": x, "seq": seqs[x], "path": turns[x]["data"]["path"]} for x in group if x in mine]
-        log = [{"id": x, "seq": seqs[x], "path": turns[x]["data"]["path"]} for x in group
-               if x not in mine and seqs[x] < first]
+        # A batch is one run of the log, so a turn of the group that is not
+        # the batch's own is before it.
+        log = [{"id": x, "seq": seqs[x], "path": turns[x]["data"]["path"]} for x in group if x not in mine]
         if len(own) + len(log) < 2:
             continue
         try:
@@ -461,21 +462,23 @@ class Capturer:
 
     def arrive(self, sref, e, kind):
         """A stop, edit, display copy or tool use of the open turn: a second
-        delivery of an arrival changes nothing."""
+        delivery of a stop, edit or tool use changes nothing. Display copies
+        are kept, and the close keeps one per text."""
         o = self.sessions[sref]["open"]
-        same = {"stop": ("stop", "edit"), "edit": ("stop", "edit"), "display": ("display",), "tool": ("tool",)}[kind]
+        same = {"stop": ("stop", "edit"), "edit": ("stop", "edit"), "display": (), "tool": ("tool",)}[kind]
         if any(k in same and _bare(x) == _bare(e) for k, x in o["arrivals"]):
             return
         o["arrivals"].append((kind, e))
 
     def opened_by(self, sref, p):
         """A prompt opens the next turn; the last turn closed, when it has
-        no reply and no closing prompt, keeps it as its closing prompt."""
+        no reply, keeps it as its closing prompt. When that turn was closed
+        by a prompt, this is that prompt."""
         s = self.sessions[sref]
         s["open"] = _empty()
         s["open"]["prompt"] = p
         last = s["seen"].get(s["last"]) if s["last"] is not None else None
-        if p is not None and last is not None and last["carried"] is None and last["closing"] is None:
+        if p is not None and last is not None and last["carried"] is None:
             last["closing"] = p
 
     def open_id(self, sref):
@@ -633,10 +636,9 @@ class Capturer:
         prompt = seen["prompt"]
         if o["prompt"] is not None:
             prompt = self.vault.map.get(self.prompt_key(o["prompt"]), prompt)
-        known = [r for r, _ in seen["versions"]]
-        for rid, p in zip(ids, hashes):
-            if {"held": rid} not in known:
-                seen["versions"].append(({"held": rid}, p))
+        # A turn closed again lists its held versions again: a repeat
+        # changes no lookup, which finds by text hash.
+        seen["versions"] += [({"held": rid}, p) for rid, p in zip(ids, hashes)]
         seen["copies"] += [self.text_hash(_bytes(d)) for d in kept]
         seen["shown"].update(shown)
         seen.update(cause=cause, prompt=prompt, previous=s["previous"], closing=None, carried=ids[-1], tools=[])

@@ -12873,14 +12873,8 @@
           {
             "seq": "3",
             "id": "sha256:555303424a751ca8153a660dfba614326c31d74fe86adf622edfe7535625df04",
-            "kind": "turn",
-            "path": "hook-stop"
-          },
-          {
-            "seq": "4",
-            "id": "sha256:ac2f3b12f2fb230e4d79afc1c6946e86a1085ca8b298389139803b992a583100",
             "kind": "witness",
-            "subject": "sha256:555303424a751ca8153a660dfba614326c31d74fe86adf622edfe7535625df04",
+            "subject": "sha256:c3acf2ebb1eeca91b9b28a756aa6bb2530b0ca2948fe63ad5a613c368da7471c",
             "copy": "sha256:d43d77cce67cc5b2ebb380912fe99ad0b0daebe3373aff13fbdfc607a5716224"
           }
         ],
@@ -12951,6 +12945,51 @@
           [
             "sha256:42791728dcb81a0abcba8e517ebeb6e44204a22f2945f42932fbadd0b38744ec",
             "sha256:aca217ee1ebe7fc5e925c8f806d62a68a7b55c3cf7ab559987ebba4c291ad2ed"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N9-an-erasure-in-the-batch-keeps-its-turn",
+      "input": {
+        "entries": [
+          {
+            "seq": "1",
+            "id": "sha256:8f306ace2a9a000292afb2bde5c58464d462a9ce64d39ec0947f04c925c64e30",
+            "kind": "turn",
+            "path": "hook-stop"
+          },
+          {
+            "seq": "2",
+            "id": "sha256:864bfa7b8d6af1b3551a80a71bb07cc589bac59de36d9f9257da1cd8eb86cbb3",
+            "kind": "erasure",
+            "subject": "sha256:8f306ace2a9a000292afb2bde5c58464d462a9ce64d39ec0947f04c925c64e30"
+          },
+          {
+            "seq": "3",
+            "id": "sha256:c78cf4b350de6e378875837873103a3294e204f3e60776a3fa4606520ed0f24d",
+            "kind": "turn",
+            "path": "hook-stop"
+          },
+          {
+            "seq": "4",
+            "id": "sha256:e109147ba30e5c0f60df55cddcb51ac5ee43e36372442509e0aa8a41581ecabf",
+            "kind": "witness",
+            "subject": "sha256:c78cf4b350de6e378875837873103a3294e204f3e60776a3fa4606520ed0f24d",
+            "copy": "sha256:8f306ace2a9a000292afb2bde5c58464d462a9ce64d39ec0947f04c925c64e30"
+          }
+        ],
+        "batch": [
+          "sha256:864bfa7b8d6af1b3551a80a71bb07cc589bac59de36d9f9257da1cd8eb86cbb3",
+          "sha256:c78cf4b350de6e378875837873103a3294e204f3e60776a3fa4606520ed0f24d",
+          "sha256:e109147ba30e5c0f60df55cddcb51ac5ee43e36372442509e0aa8a41581ecabf"
+        ]
+      },
+      "expect": {
+        "groups": [
+          [
+            "sha256:8f306ace2a9a000292afb2bde5c58464d462a9ce64d39ec0947f04c925c64e30",
+            "sha256:c78cf4b350de6e378875837873103a3294e204f3e60776a3fa4606520ed0f24d"
           ]
         ]
       }

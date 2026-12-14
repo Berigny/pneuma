@@ -15,7 +15,8 @@ use crate::error::CaptureError;
 /// join, a display witness (a turn's own) left out and a turn erased
 /// before the batch left out. Each group that holds a turn of the batch
 /// and another turn is listed, in the order of the batch's first turn in
-/// it, by [`cut`]. `copy-group` when a group's own turns and the two
+/// it, by [`cut`]. A batch is one run of the log, so a turn of a group
+/// that is not the batch's own is before it. `copy-group` when a group's own turns and the two
 /// earliest of the log's of each capture path pass [`COPY_GROUP`].
 pub fn copy_groups(
     items: &[LogItem],
@@ -96,7 +97,7 @@ pub fn copy_groups(
             let turn = (id.clone(), seq, path.to_string());
             if mine.contains(x.as_str()) {
                 own.push(turn);
-            } else if seq < first {
+            } else {
                 older.push(turn);
             }
         }

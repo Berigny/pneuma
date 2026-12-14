@@ -10,7 +10,7 @@ This contract fixes foundation section 3.3's `pneuma-capture`: the thin capture 
 |---|---|
 | `tools/make_capture_vectors.py` | The generator. Before it writes anything it asserts the spine's three turns: A Thin 60 and C Thin 48 at `b1`, B Established 120 at `b1` also `b6`, three batches with A's next prompt in A's batch, B's planted tool tokens redacted with zero leftovers, and a second delivery of every event writing nothing and returning the first receipts. The grades are the Python fold's (`tools/ref/state.py`) over the records the reference writes. `--check` fails when the committed file differs from a fresh run or a case id below has no vector case. There are no checks against CER (`--cer`). |
 | `tools/ref/capture.py` | The reference: `encode_body`, `decode_body`, `screen_streams`, `build_batch`, `copy_groups`, a `Capturer` over a modelled vault (its keys from its seed, its idempotency map, its log's seqs and times) with its settings and its `without` seam, `same_text`, `CLOSE_CAUSES` and `CaptureError`. Standard library only, no floating point, no clock or network access. |
-| `spikes/vectors/capture/turns.json` | W1-W22: scripted sessions, from their seeds, clocks and settings to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place, actor, flags and screen counts; R1-R6: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T13: pure batches; N1-N8: copy groups. Before it writes, the generator checks that leaving out each close cause changes some W case. |
+| `spikes/vectors/capture/turns.json` | W1-W22: scripted sessions, from their seeds, clocks and settings to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place, actor, flags and screen counts; R1-R6: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T13: pure batches; N1-N9: copy groups. Before it writes, the generator checks that leaving out each close cause changes some W case. |
 | `crates/pneuma-capture/` | The crate (F4.4, F8.1a): `HookEvent` and its parts, `Capturer` and its `Settings`, `CloseCause`, `build_batch`, `ClosedTurn`, `copy_groups`, the stored parts and the screen counts, `CaptureError`. |
 | `crates/pneuma-capture/tests/vectors.rs` | Every vector case through the crate: W on `MemLog` and on `SqliteLog`, record for record. |
 | `crates/pneuma-capture/tests/capture.rs` | Re-ingest on both logs, the screen on every stream, two write batches under a clock that repeats or stays in one millisecond, the clock and the fold, and the removal of each close cause. |
@@ -119,6 +119,13 @@ The idle timeout is a setting, in milliseconds (`Settings::idle_ms`), never a ru
 | `vectors::leaving_out_any_close_cause_fails_a_vector` | For each of `CloseCause::ALL`, a capturer `without` it gives some W case another outcome, record or grade. |
 | `capture::a_tick_without_an_idle_timeout_closes_nothing` | With no timeout set, ticks an hour apart write nothing; the end writes the turn. |
 | `capture::a_person_s_id_is_checked` | `with_settings` refuses a person's id that is not `human:` and 32 lowercase hex, with `record`. |
+| `capture::an_edit_with_no_person_is_refused` | An edit with no person set is `record` (R6). |
+| `capture::a_tick_before_the_timeout_closes_nothing_and_at_it_closes` | With a one-second timeout, ticks at sub-second times: one 999 ms after the first tick closes nothing, one 1000 ms after closes the turn, and a later tick writes nothing. |
+| `capture::a_display_copy_witnesses_the_last_equal_version_before_it` | Two equal versions, then a display copy: the copy witnesses the second, which the first witnesses as its twin. |
+| `capture::a_held_reply_with_a_new_copy_writes_the_copy_and_no_next_prompt` | A turn closed again whose reply is held and whose differing display copy is new: the copy, its place and its check, and no next-prompt. |
+| `capture::a_late_prompt_is_written_alone_and_flagged` | A prompt after the end for a turn that had none: written alone and flagged `late`; again, it writes nothing and the end finds it held. |
+| `capture::a_late_display_copy_of_a_second_version_is_its_witness` | After the end, a display copy equal to the second of two versions: that version's witness, alone. |
+| `capture::a_rewind_of_a_turn_opened_again_writes_no_next_prompt` | A turn opened again by its own prompt and closed alone by the next: a later stop of it is a sibling with no next-prompt. |
 | `capture::reingest_returns_the_original_receipts_on_mem_log`, `..._on_sqlite_log` | The spine twice: the second pass returns the first receipts, each marked a duplicate, leaves the head unchanged and makes no blob file; a turn after it names C as its previous turn. |
 | `capture::each_capture_returns_its_record_ids_and_grade` | A Thin 60, B Established 120 and C Thin 48, read from the fold as each batch returns. |
 | `capture::a_prompt_without_a_reply_is_written_alone_and_held_after` | A prompt with no reply, written alone; the next turn's batch; that prompt delivered again with the next is `Already`. |
@@ -172,7 +179,7 @@ With no version, copy or witness, the batch is the prompt alone, if new. The gra
 
 | Test | What it checks |
 |---|---|
-| `vectors::copy_groups_of_a_batch` | N1-N8: each batch's groups, or its error. |
+| `vectors::copy_groups_of_a_batch` | N1-N9: each batch's groups, or its error. |
 | `capture::a_batch_s_copy_groups_are_read_from_the_log` | W17 on `MemLog`: the third version's batch lists the first and third versions as one group. |
 
 ## 8. Refusals
@@ -250,8 +257,9 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | N4 | A turn equal to 70 pastes and 70 imports | Cut to 128: the turn, every paste, the first 57 imports |
 | N5 | 127 own turns and two pastes before | `copy-group` |
 | N6 | A group whose first turn was erased before the batch | The other two |
-| N7 | A witness after the batch | No group |
+| N7 | A witness of the batch's turn after the batch | No group |
 | N8 | Two groups | In the order of the batch's turns |
+| N9 | A turn erased in the batch, not before it | Kept in its group |
 
 ## Claims
 
@@ -275,7 +283,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | A stop after its next prompt is closed at once with that prompt's next-prompt in its batch | W14, W16 | Confirmed |
 | A delivery for an ended session or an idle-closed turn is its own capture flagged `late`; a written batch is never reopened | W14, W15, T7, T9, T10 | Confirmed |
 | Every event delivered twice writes once | W1, W5, W13, W22 | Confirmed |
-| Each batch's copy groups are listed from the log, a group past 128 cut | N1-N8, W17 | Confirmed |
+| Each batch's copy groups are listed from the log, a group past 128 cut | N1-N9, W17 | Confirmed |
 
 ## Conformance
 
@@ -313,6 +321,15 @@ Changes that cargo-mutants cannot make, each in `tools/hand_mutants.toml` with t
 | `pneuma-capture` | 121 | 0 | 76 | 45 | 0 | 0 |
 
 The first run, of 122 mutants over an earlier draft, missed four, each a test gap and none excluded: the match guard that names a second display copy's step, replaced with `true` or `false`, which changed only the refusal's message, now checked by `capture::each_later_step_names_its_step`; and `ScreenCounts::leftover_total` returning 0 or 1, a sum nothing read, now removed. The second run gave the row above, with no exclusion for this crate. A private type of `capturer.rs` was then renamed, since `pneuma-place`'s guard reads any type named `Open` as an open set; a third run over that file alone tested its 64 mutants: 41 caught, 23 unviable, none missed and no timeouts.
+
+At F8.1a, on 2026-12-15, `cargo mutants --in-diff` over the change to `src/`, with `-j 1`:
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-capture` (turn close, first run) | 169 | 0 | 119 | 38 | 12 | 0 |
+| `pneuma-capture` (the twelve's functions, second run) | 40 | 1 | 40 | 0 | 0 | 0 |
+
+The twelve misses, each closed: seven were test gaps, now tested (a display copy matching the last equal version before it; a held reply with a new copy and a closing prompt; a late prompt; a rewind of a turn opened again; ticks at sub-second times; and vectors N7 and N9 for a witness after the batch and an erasure in it). Four were equivalent code, now removed: the dedupe of equal display copies on arrival, which the close does again; the closing-prompt test in `opened_by`, which is always met; the dedupe of a closed turn's versions, which changes no lookup; and the test that a group's turn not the batch's own is before it, which a batch as one run of the log makes always true. One is excluded in `.cargo/mutants.toml` as equivalent: `<` with `<=` in `Capturer::close`, since a version and a display copy are never the same arrival. The second run tested every mutant of the functions the twelve were in.
 
 ## How this was checked
 

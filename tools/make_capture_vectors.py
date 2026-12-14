@@ -736,8 +736,7 @@ def groups():
     cases.append(group_case("N6-an-erased-turn-is-left-out", L, [c, w]))
     L = Log("N7")
     a, b = L.turn(), L.turn()
-    c = L.turn()
-    L.witness(c, a)
+    L.witness(b, a)
     cases.append(group_case("N7-a-witness-after-the-batch-joins-nothing", L, [b]))
     L = Log("N8")
     a, b = L.turn(), L.turn("paste")
@@ -745,6 +744,14 @@ def groups():
     w1, w2 = L.witness(d, b), L.witness(c, a)
     got = group_case("N8-two-groups-in-batch-order", L, [c, d, w1, w2])
     assert got["expect"]["groups"] == [[a, c], [b, d]], got
+    cases.append(got)
+    L = Log("N9")
+    a = L.turn()
+    e = L.erasure(a)
+    c = L.turn()
+    w = L.witness(c, a)
+    got = group_case("N9-an-erasure-in-the-batch-keeps-its-turn", L, [e, c, w])
+    assert got["expect"]["groups"] == [[a, c]], got
     cases.append(got)
     return cases
 

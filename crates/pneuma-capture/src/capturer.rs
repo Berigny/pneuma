@@ -112,11 +112,11 @@ impl Arrival {
     }
 
     /// Whether `self` is a second delivery of `other`: a stop or an edit of
-    /// one equal stop or edit, a display copy of one equal display copy, a
-    /// tool use of one equal tool use.
+    /// one equal stop or edit, a tool use of one equal tool use. Display
+    /// copies are kept, and the close keeps one per text (section 4.2), so
+    /// a second delivery of one changes nothing there.
     fn repeats(&self, other: &Arrival) -> bool {
         match (self, other) {
-            (Arrival::Reply(By::Display, a), Arrival::Reply(By::Display, b)) => a == b,
             (Arrival::Reply(By::Display, _), _) | (_, Arrival::Reply(By::Display, _)) => false,
             (Arrival::Reply(_, a), Arrival::Reply(_, b)) => a == b,
             (Arrival::Tool(a), Arrival::Tool(b)) => a == b,
@@ -423,12 +423,13 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     }
 
     /// A prompt opens the next turn; the last turn closed, when it has no
-    /// reply and no closing prompt, keeps it as its closing prompt.
+    /// reply, keeps it as its closing prompt. When that turn was closed by
+    /// a prompt, this is that prompt.
     fn opened_by(&mut self, s: &SessionRef, p: Option<Turn>) {
         let session = self.session_mut(s);
         let last = session.last.clone();
         if let (Some(p), Some(seen)) = (&p, last.and_then(|l| session.seen.get_mut(&l))) {
-            if seen.carried.is_none() && seen.closing.is_none() {
+            if seen.carried.is_none() {
                 seen.closing = Some(p.clone());
             }
         }
@@ -756,11 +757,10 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 prompt = Some(id);
             }
         }
-        for (id, p) in closed.ids.iter().zip(closed.hashes) {
-            if !seen.versions.iter().any(|(r, _)| r == id) {
-                seen.versions.push((id.clone(), p));
-            }
-        }
+        // A turn closed again lists its held versions again: a repeat
+        // changes no lookup, which finds by text hash.
+        seen.versions
+            .extend(closed.ids.iter().cloned().zip(closed.hashes));
         seen.copies.extend(closed.kept);
         seen.shown.extend(closed.shown);
         let carried = closed.ids.last().cloned();
