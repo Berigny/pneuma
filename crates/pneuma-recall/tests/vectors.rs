@@ -179,7 +179,7 @@ pub fn run(case: &Value) -> pneuma_recall::Answer {
 #[test]
 fn queries() {
     let all = cases("queries.json");
-    assert_eq!(all.len(), 24);
+    assert_eq!(all.len(), 26);
     for case in all {
         let n = name(&case);
         let a = run(&case);

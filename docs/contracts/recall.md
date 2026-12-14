@@ -13,7 +13,7 @@ This contract fixes the thin exact half of design 7 ("Recall") and foundation se
 | `spikes/vectors/recall/terms.json` | T1-T6: text views, terms and term ids. |
 | `spikes/vectors/recall/index.json` | I1-I8: log items applied, the index's bytes, lookups, and `seq-order`. |
 | `spikes/vectors/recall/refusals.json` | F1-F6: the refusals of `limit` and `cites`. |
-| `spikes/vectors/recall/queries.json` | Q1-Q13: candidates answered: hits and their `why`, the order, the filters, the checks, the abstain reason and `why_not`. |
+| `spikes/vectors/recall/queries.json` | Q1-Q14: candidates answered: hits and their `why`, the order, the filters, the checks, the abstain reason and `why_not`. |
 | `spikes/vectors/recall/use.json` | U1-U4: use records, their ids and canonical bytes, and `bad-caller`. |
 | `crates/pneuma-recall/` | The crate (F4.5), an I/O crate: it reads the vault. |
 | `crates/pneuma-recall/tests/vectors.rs` | Every vector case through the crate. |
@@ -106,7 +106,7 @@ A record matches when it holds at least one of the query's known terms in the ca
 
 ### 4.1 Candidates
 
-The candidates are the records the query's distinct terms reach in the caller's scope through the index. Each is read from the state as of its head: its seq, kind, `matched`, write period, final grade, score, place in force with its "also" entries, its `citation` items, and whether an erasure names it; its fade ticks are computed at the query's period (`pneuma_grade::ticks`). A record the index holds and the state does not is left out. The index and the state must be at one seq, else `not-in-step`.
+The candidates are the records the query's distinct terms reach in the caller's scope through the index. Each is read from the state as of its head: its seq, kind, `matched`, write period, final grade, score, place in force with its "also" entries, its `citation` items, and whether an erasure names it; its fade ticks are computed at the query's period (`pneuma_grade::ticks`). A record the index holds and the state does not is left out. A record written in a period after the query's, which a caller's clock behind the vault's gives across a period boundary, is skipped before the batch: it is not checked, and it shows in no hit, `why`, `why_not` or use fact, as if the query's terms had not reached it (reading 18). The index and the state must be at one seq, else `not-in-step`.
 
 ### 4.2 Order
 
@@ -190,6 +190,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Q11 | Two matches failing their checks | `none-verified` |
 | Q12 | A note and a matched paste | Both hits |
 | Q13 | No candidates | `no-match` |
+| Q14 | A record written in the period after `now` beside a match; alone | The match alone, checked alone, no `why_not`; `no-match`, nothing checked |
 | U1 | Two hits | The use record, hits in byte order |
 | U2 | No hits | The use record with empty `hits` |
 | U3 | A clock reading with nanoseconds | `at` truncated to the millisecond |
@@ -264,6 +265,7 @@ None: the recall set's text is decide's, and its hand mutants are there.
 15. **`rebuild` takes a seq.** Reading: `rebuild(log, at, texts, key)` applies the items up to `at`, so the index and a `State::as_of` the same seq can be asked together; `recall` refuses the two at different seqs with `not-in-step`. The index needs only rising seqs, gaps allowed, so it reads the vault's fact log as it is (whose first record follows CER's genesis lines); the caller builds the index and the state from one log, the same items under the same seqs, renumbered or not, or the two are not in step.
 16. **The caller's clock.** Foundation 3.3's `recall` takes `now: Period`. Reading: it takes the caller's clock reading, whose period gives the query's period and whose millisecond gives the use record's `at`, since a `use` is a clock kind ([profile.md](profile.md)).
 17. **What the use fact names.** Design 7 names the client, the session and every returned id. Reading: `hits` is the hits' ids as a set; `inferred` is empty until F9.1b; a refused query writes no use fact, since it returns nothing.
+18. **A record written after the caller's period.** A record's age is the query's period less its write period, and the recall set refuses a batch with a negative age (`after-read`), so one such record failed every query that reached it with `batch`. The owner chose on 2026-12-14 (F4 milestone review, K18) that recall skips such a record instead. The skip shows nowhere: the recall set's skip reasons are its own enum, and a new one would change a shipped rule set, so the record is left out of the batch before it is built, unchecked, with no hit, `why` token, `why_not` entry or use fact; a later query whose period has reached it sees it as usual (Q14).
 
 ## Done when
 

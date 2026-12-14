@@ -283,6 +283,8 @@ def queries_file():
     q.append(query_case("Q12-model-kinds", [cand("n", kind="note", grade="thin"),
                                             cand("p", path="paste", matched=True)]))
     q.append(query_case("Q13-no-candidates", []))
+    q.append(query_case("Q14-written-after-now-beside-a-hit", [cand("later", written="5199"), cand("B")]))
+    q.append(query_case("Q14-written-after-now-alone", [cand("later", grade="durable", written="5199")]))
     by = {c["name"]: c for c in q}
     check(ids(by["Q2-tier-then-id"])[0] == rid("d") and by["Q2-tier-then-id"]["expect"]["hits"][-1]["record"]
           in (rid("t1"), rid("t2"), rid("x")), "Q2: durable first")
@@ -303,6 +305,12 @@ def queries_file():
     check(by["Q11-none-verified"]["expect"]["abstain"] == "none-verified", "Q11: none-verified")
     check(len(ids(by["Q12-model-kinds"])) == 2, "Q12: a note and a matched paste")
     check(by["Q13-no-candidates"]["expect"]["abstain"] == "no-match", "Q13: no-match")
+    q14 = by["Q14-written-after-now-beside-a-hit"]["expect"]
+    check(ids(by["Q14-written-after-now-beside-a-hit"]) == [rid("B")] and q14["checked"] == [rid("B")]
+          and q14["why_not"] == [], "Q14: a later record is skipped, unchecked and unlisted")
+    q14 = by["Q14-written-after-now-alone"]["expect"]
+    check(q14["abstain"] == "no-match" and q14["checked"] == [] and q14["why_not"] == ["no-match"],
+          "Q14: a later record alone matches nothing")
     return envelope("sections 3.3, 4 and 5", q)
 
 

@@ -266,6 +266,9 @@ def answer(search, cands, fails=()):
     w = decide.decay_windows()
     now = int(search["now"])
     limit = int(search["limit"])
+    # A record written in a period after the caller's is skipped before
+    # the batch: it is not checked, and is in no hit, why or why_not.
+    cands = [c for c in cands if int(c["written"]) <= now]
     matches, eligible = {}, []
     for c in cands:
         states = decide.recall_states(c["grade"], now - int(c["written"]), int(c["ticks"]),
