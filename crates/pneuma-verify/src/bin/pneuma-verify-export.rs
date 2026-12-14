@@ -21,7 +21,8 @@ fn main() -> ExitCode {
     };
     match pneuma_verify::verify_export(Path::new(dir)) {
         Ok(report) => {
-            if write_report(&report.to_json()).is_err() {
+            if let Err(e) = write_report(&report.to_json()) {
+                eprintln!("pneuma-verify-export: standard output: {}", e.kind());
                 return ExitCode::from(2);
             }
             if report.passed() {

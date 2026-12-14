@@ -9,7 +9,7 @@ mod common;
 
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use common::*;
 use evidence_store::SqliteLog;
@@ -361,4 +361,26 @@ fn the_binary_refuses_no_export_or_the_wrong_arguments() {
         let r = run(&[not_utf8.as_path()]);
         assert_eq!((r.code, r.stdout.as_str()), (2, ""));
     }
+}
+
+#[test]
+fn the_binary_gives_the_reason_when_standard_output_fails() {
+    let (_s, out) = exported(&|_| {});
+    let home = tempfile::tempdir().unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_pneuma-verify-export"))
+        .arg(&out)
+        .env_clear()
+        .env("HOME", home.path())
+        .current_dir(home.path())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Its standard output closed before it writes the report: exit 2,
+    // with the reason on standard error (contract section 10).
+    drop(child.stdout.take());
+    let done = child.wait_with_output().unwrap();
+    assert_eq!(done.status.code(), Some(2));
+    let stderr = String::from_utf8(done.stderr).unwrap();
+    assert!(stderr.contains("standard output"), "{stderr}");
 }

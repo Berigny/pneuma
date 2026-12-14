@@ -165,7 +165,8 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 | `a_forged_grade_event_fails_the_export_with_grade_mismatch` | B's forged grade event, exported: exit 1 and exactly `grade-mismatch` at its seq for B naming `inline.counts.linked`; left out, the export passes (spine check 10, forged event). |
 | `a_hand_edited_line_fails_cer_s_check` | The setting's `capture` changed in a segment file: exit 1; CER's `S_SEGMENT_HASH` for the file and `S_OBJECT_INVALID` at seq 9; every other finding a replay or code that differs downstream (spine check 10, edited line; reading 7). |
 | `each_edit_of_pneuma_json_is_its_finding` | A's code changed, B's `also-b6` dropped, a code the walk does not give, a record that has none: `code-mismatch` naming the record and code name; not canonical, the wrong profile, size or rule sets, a code that is a number, a renamed member, the file removed: `profile-invalid` naming the member. |
-| `the_binary_refuses_no_export_or_the_wrong_arguments` | No folder, two, and a folder with no export: exit 2, nothing on standard output; `verify_export` gives an error. |
+| `the_binary_refuses_no_export_or_the_wrong_arguments` | No folder, two, a folder with no export, and a folder name that is not UTF-8: exit 2, nothing on standard output; `verify_export` gives an error. |
+| `the_binary_gives_the_reason_when_standard_output_fails` | A clean export with standard output closed: exit 2, the reason on standard error. |
 
 ### 11.3 The contract
 
