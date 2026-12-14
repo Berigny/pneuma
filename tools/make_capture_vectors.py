@@ -17,9 +17,10 @@ utf8_hex. There are no checks against CER for this contract.
 """
 
 import hashlib
+import json
 import sys
 
-from ref import capture, profile, run, state
+from ref import capture, profile, run, screen, state
 from ref.capture import CaptureError
 
 ABOUT = "docs/contracts/capture.md"
@@ -34,6 +35,10 @@ SHIPPED = state.Shipped()
 PROVIDER_KEY = b"sk-" + b"Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8Qr9St0Uv1Wx2Yz3"
 SECRET_ASSIGN = b"password=SecretValue123"
 BEARER = b"Authorization: Bearer " + b"d2hhdGV2ZXI="
+# A file-edit tool's input holding a private key, as JSON carries it: one
+# line, its line ends as `\n` escapes (screen.md, section 1.8).
+ESCAPED_PEM_EDIT = (b'{"file_path":"/tmp/project/id_rsa","old_string":"","new_string":"-----BEGIN RSA PRIVATE KEY-----'
+                    b'\\nMIIEsyntheticKeyBody0123456789\\n-----END RSA PRIVATE KEY-----\\n"}')
 
 
 def at(secs, millis=0):
@@ -213,6 +218,18 @@ def check_spine(expect, v):
 
 # -- parts, screen and batch cases -------------------------------------------
 
+def check_escaped_pem(expect, v):
+    """W12: the file edit's escaped key is redacted and counted by screen
+    v2, and the bytes stored for the input are still JSON with the key
+    gone."""
+    [turn] = expect["turns"]
+    assert turn["screen"]["version"] == str(screen.VERSION) == "2", "W12: screen v2"
+    assert turn["screen"]["redacted"]["private-key"] == "1", "W12: the key is counted"
+    assert set(turn["screen"]["leftovers"].values()) == {"0"}, "W12: no leftovers"
+    r = screen.redact(ESCAPED_PEM_EDIT)["bytes"]
+    assert json.loads(r)["new_string"] == "[redacted:private-key]" and b"synthetic" not in r, "W12: JSON"
+
+
 def body_case(name, parts):
     body = capture.encode_body(parts)
     assert capture.decode_body(body) == parts
@@ -298,6 +315,10 @@ def build():
     cases.append(script_case("W10-empty-reply", [
         prompt("t1", ""), stop("t1", ""), display("t1", ""), prompt("t2", "Next."), end()], 2))
     cases.append(refused_close_case("W11-refused-close"))
+    cases.append(script_case("W12-escaped-private-key-in-a-file-edit", [
+        prompt("t1", "Add the deploy key."),
+        tool("t1", "file-edit", hexed(ESCAPED_PEM_EDIT, "private-key"), "The file was written."),
+        stop("t1", "Added."), display("t1", "Added."), end()], 1, check_escaped_pem))
     cases.append(refusal("R1-paste", [prompt("t1", "Ask."), ev("paste", text="pasted")]))
     cases.append(refusal("R2-card", [ev("card", text="card")]))
     cases.append(refusal("R3-act", [ev("act", act="copy", record=HELD)]))

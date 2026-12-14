@@ -202,6 +202,22 @@ SECRET_LONG = b"password=" + b"v" * 3000
 SECRET_SPACES = b"password = hunter2hunter2 ; token :abcdefgh12 ; key: zz99zz99zz"
 SECRET_NO_ASSIGN = b"password is hunter2hunter2, key   , token =  "
 
+# Screen v2 (contract section 5): the forms of the six classes that v1 left
+# with no hit and no leftover.
+JSON_QUOTED_KEY = b'{"password": "hunter2hunter2xx"}'
+NAMES_ANY_CASE = b"DB_PASSWORD=Xk29fLq8vN3p\nGITHUB_TOKEN=abcd1234efgh5678\nSecret: Zz99Zz99Zz"
+PEM_INDENTED = (b"config:\n  key: |\n    -----BEGIN RSA PRIVATE KEY-----\n    MIIE...\n"
+                b"    -----END RSA PRIVATE KEY-----\n  next: 1\n")
+PEM_ESCAPED = (b'{"file_path":"/tmp/project/id_rsa","new_string":"-----BEGIN RSA PRIVATE KEY-----\\nMIIE...'
+               b'\\n-----END RSA PRIVATE KEY-----\\n"}')
+PROVIDER_KEY_164 = b"sk-proj-" + b"Ab1Cd2Ef3Gh4" * 13
+PROVIDER_KEY_256 = b"sk-proj-" + b"Ab1Cd2Ef3Gh4Ij5K" * 15 + b"Lm6Nop7Q"
+PROVIDER_KEY_257 = PROVIDER_KEY_256 + b"r"
+JSON_IN_JSON = b'{"content":"{\\"password\\": \\"hunter2hunter2xx\\"}"}'
+JSON_UNICODE_ESCAPE = b'{"note":"password\\u003dhunter2hunter2"}'
+SINGLE_QUOTED = b"api_key = 'abcd1234efgh5678'"
+JSON_BAD_ESCAPE = b'{"k":"\\q -----BEGIN RSA PRIVATE KEY-----"}'
+
 
 def build():
     cases = [
@@ -261,6 +277,19 @@ def build():
         hits_for("S54-url-space-in-username", URL_SPACE_IN_USERNAME),
         hits_for("S55-private-key-other-end-line", PEM_THEN_CERTIFICATE),
         hits_for("S56-private-key-after-a-refused-header", PEM_KEY_AFTER_REFUSED),
+        hits_for("S57-quoted-key-in-json", JSON_QUOTED_KEY),
+        redacted_case("S58-quoted-key-redacted-stays-json", JSON_QUOTED_KEY, True, 1),
+        hits_for("S59-names-in-any-case", NAMES_ANY_CASE),
+        hits_for("S60-indented-private-key", PEM_INDENTED),
+        hits_for("S61-escaped-private-key-in-json", PEM_ESCAPED),
+        redacted_case("S62-escaped-private-key-redacted-stays-json", PEM_ESCAPED, True, 1),
+        hits_for("S63-provider-key-164", PROVIDER_KEY_164),
+        hits_for("S64-provider-key-256", PROVIDER_KEY_256),
+        leftovers_case("S65-provider-key-257", PROVIDER_KEY_257, True, {"provider-key": "1"}),
+        hits_for("S66-json-in-a-json-string", JSON_IN_JSON),
+        hits_for("S67-unicode-escape-in-json", JSON_UNICODE_ESCAPE),
+        hits_for("S68-single-quoted-value", SINGLE_QUOTED),
+        no_hit("S69-bad-escape-is-not-decoded", JSON_BAD_ESCAPE, "a string with \\q is not a JSON string"),
     ]
     # Each placeholder case would hit if its value were not a placeholder.
     for kept, stand_in in PLACEHOLDER_STAND_INS:
@@ -277,6 +306,33 @@ def build():
     s56 = scan(PEM_KEY_AFTER_REFUSED)
     ec = PEM_KEY_AFTER_REFUSED.index(b"-----BEGIN EC")
     assert [(h.start, h.end) for h in s56] == [(ec, len(PEM_KEY_AFTER_REFUSED))], "S56 must hit the EC block"
+
+    # Screen v2: each form has its hits where the contract puts them.
+    v = scan(JSON_QUOTED_KEY)
+    assert [(h.class_, JSON_QUOTED_KEY[h.start:h.end]) for h in v] == [(Class.SecretAssign, b"hunter2hunter2xx")], \
+        "S57 must hit the quoted value alone"
+    assert redact(JSON_QUOTED_KEY)["bytes"] == b'{"password": "[redacted:secret-assign]"}', "S58 stays JSON"
+    assert [h.class_ for h in scan(NAMES_ANY_CASE)] == [Class.SecretAssign] * 3, "S59 must find three names"
+    assert sorted(NAMES_ANY_CASE[h.start:h.start + 3] for h in scan(NAMES_ANY_CASE)) == [b"PAS", b"Sec", b"TOK"], \
+        "S59's hits start at the names"
+    v = scan(PEM_INDENTED)
+    assert [(h.class_, PEM_INDENTED[h.start:h.start + 10], PEM_INDENTED[h.start - 4:h.start]) for h in v] == \
+        [(Class.PrivateKey, b"-----BEGIN", b"    ")], "S60 must hit past the blanks"
+    assert PEM_INDENTED[v[0].end:] == b"  next: 1\n", "S60 ends after the indented footer"
+    assert [(h.class_, h.end) for h in scan(PEM_ESCAPED)] == [(Class.PrivateKey, len(PEM_ESCAPED) - 2)], \
+        "S61 must hit the escaped block to its last escape"
+    import json as _json
+    assert _json.loads(redact(PEM_ESCAPED)["bytes"])["new_string"] == "[redacted:private-key]", "S62 stays JSON"
+    assert (len(PROVIDER_KEY_164), len(PROVIDER_KEY_256), len(PROVIDER_KEY_257)) == (164, 256, 257)
+    assert len(scan(PROVIDER_KEY_164)) == 1 and len(scan(PROVIDER_KEY_256)) == 1, "S63 and S64 must hit"
+    v = scan(JSON_IN_JSON)
+    assert [(h.class_, JSON_IN_JSON[h.start:h.end]) for h in v] == [(Class.SecretAssign, b"hunter2hunter2xx")], \
+        "S66 must hit the value inside the escaped quotes"
+    v = scan(JSON_UNICODE_ESCAPE)
+    assert [JSON_UNICODE_ESCAPE[h.start:h.end] for h in v] == [b"password\\u003dhunter2hunter2"], \
+        "S67's hit covers the escape"
+    assert [SINGLE_QUOTED[h.start:h.end] for h in scan(SINGLE_QUOTED)] == [b"abcd1234efgh5678"], "S68"
+    assert not any(leftovers(JSON_BAD_ESCAPE).values()), "S69 leaves no leftover"
 
     # Assertions over the whole contract.
     assert scan(PEM_BLOCK), "S1 must hit"

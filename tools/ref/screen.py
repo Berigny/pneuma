@@ -11,7 +11,10 @@ import re
 from collections import namedtuple
 from enum import Enum
 
-VERSION = 1
+# Screen v2 (contract section 5): v1's six classes, with JSON string values
+# decoded, secret names matched without case and inside quotes, indented
+# private-key blocks, and provider keys up to 256 bytes.
+VERSION = 2
 
 
 class Class(Enum):
@@ -63,7 +66,7 @@ _KEY_END = b" PRIVATE KEY-----"
 _PROVIDER_PREFIXES = (b"sk-", b"sk-proj-")
 _PROVIDER_CHARS = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 _PROVIDER_MIN = 32
-_PROVIDER_MAX = 64
+_PROVIDER_MAX = 256
 
 _URL_SCHEMES = (b"http://", b"https://", b"ftp://", b"ftps://", b"ssh://", b"git://", b"sftp://")
 _URL_PASSWORD_FORBIDDEN = set(b"@/ \t\n\r\f\v")
@@ -84,11 +87,12 @@ _JWT_MIN = 30
 _SECRET_NAMES = (b"key", b"token", b"secret", b"password")
 _SECRET_VALUE_CHARS = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_!@#$%^&*+-/=.~")
 _SECRET_VALUE_MIN = 8
+_QUOTES = (ord('"'), ord("'"))
 
 _DUMMY_WORDS = {b"example", b"dummy", b"test", b"fake", b"sample", b"placeholder", b"redacted"}
 
 _LEFT_PROVIDER_MIN = 20
-_LEFT_PROVIDER_MAX = 128
+_LEFT_PROVIDER_MAX = 512
 _LEFT_BEARER_MIN = 4
 _LEFT_BEARER_MAX = 2048
 _LEFT_JWT_MIN = 20
@@ -162,18 +166,26 @@ def _line_end(b: bytes, at: int) -> int:
     return i
 
 
+def _blanks(line: bytes) -> int:
+    """The number of blanks (space and tab) that begin `line`: an indented
+    private-key block's header and footer lines may have them."""
+    return len(line) - len(line.lstrip(b" \t"))
+
+
 def _find_footer(b: bytes, start: int) -> int:
-    """Return the start of the next private-key footer line at or after
-    `start`: a line that begins with -----END and ends with PRIVATE KEY-----.
-    Other -----END lines are not footers."""
+    """Return the start, past its leading blanks, of the next private-key
+    footer line at or after `start`: a line that begins, after any blanks,
+    with -----END and ends with PRIVATE KEY-----. Other -----END lines are
+    not footers."""
     i = start
     n = len(b)
     while i < n:
         ls = _line_start(b, i)
         le = _line_end(b, ls)
         bare = b[ls:le].rstrip(b"\r\n")
-        if bare.startswith(b"-----END ") and bare.endswith(_KEY_END):
-            return ls
+        at = _blanks(bare)
+        if bare[at:].startswith(b"-----END ") and bare.endswith(_KEY_END):
+            return ls + at
         i = le
     return -1
 
@@ -192,11 +204,13 @@ def _scan_private_key(b: bytes, loose: bool = False) -> list[Hit]:
         line_end = _line_end(b, ls)
         line = b[ls:line_end]
         bare = line.rstrip(b"\r\n")
-        if bare.startswith(_HEADER_START) and bare.endswith(_KEY_END):
-            matched = bare
-            i = ls
+        at = _blanks(bare)
+        if bare[at:].startswith(_HEADER_START) and bare.endswith(_KEY_END):
+            matched = bare[at:]
+            # The hit starts past the blanks, so an indented block keeps them.
+            i = ls + at
         if matched is None:
-            i += 1
+            i = line_end
             continue
 
         start = i
@@ -370,13 +384,17 @@ def _scan_secret_assign(b: bytes, vmin: int, vmax: int | None = None) -> list[Hi
     while i < n:
         name = None
         for cand in _SECRET_NAMES:
-            if b[i:].startswith(cand):
+            # A name matches in any case: DB_PASSWORD, Token (contract 1.6).
+            if bytes(b[i:i + len(cand)]).lower() == cand:
                 name = cand
                 break
         if name is None:
             i += 1
             continue
         j = i + len(name)
+        # The quote that closes a quoted name: "password": ...
+        if j < n and b[j] in _QUOTES:
+            j += 1
         # Optional spaces around = or :.
         while j < n and b[j] == ord(" "):
             j += 1
@@ -386,12 +404,17 @@ def _scan_secret_assign(b: bytes, vmin: int, vmax: int | None = None) -> list[Hi
         j += 1
         while j < n and b[j] == ord(" "):
             j += 1
+        # A quoted value's hit is the value alone, so the quotes around it
+        # stay balanced and a JSON part stays JSON.
+        quoted = j < n and b[j] in _QUOTES
+        if quoted:
+            j += 1
         val_start = j
         while j < n and b[j] in _SECRET_VALUE_CHARS:
             j += 1
         val_len = j - val_start
         if vmin <= val_len and (vmax is None or val_len <= vmax) and not _is_placeholder(b, val_start, j):
-            hits.append(Hit(Class.SecretAssign, i, j))
+            hits.append(Hit(Class.SecretAssign, val_start if quoted else i, j))
         i = j
     return hits
 
@@ -404,6 +427,98 @@ _SCANNERS = {
     Class.Jwt: lambda b: _scan_jwt(b, _JWT_MIN),
     Class.SecretAssign: lambda b: _scan_secret_assign(b, _SECRET_VALUE_MIN),
 }
+
+# The looser ranges of leftovers (contract 3.2).
+_LEFT_SCANNERS = {
+    Class.PrivateKey: lambda b: _scan_private_key(b, loose=True),
+    Class.ProviderKey: lambda b: _scan_provider_key(b, _LEFT_PROVIDER_MIN, _LEFT_PROVIDER_MAX),
+    Class.UrlUserinfo: lambda b: _scan_url_userinfo(b),
+    Class.Bearer: lambda b: _scan_bearer(b, _LEFT_BEARER_MIN, _LEFT_BEARER_MAX),
+    Class.Jwt: lambda b: _scan_jwt(b, _LEFT_JWT_MIN, _LEFT_JWT_MAX),
+    Class.SecretAssign: lambda b: _scan_secret_assign(b, _LEFT_SECRET_VALUE_MIN, _LEFT_SECRET_VALUE_MAX),
+}
+
+
+# ---------------------------------------------------------------------------
+# JSON strings (contract 1.8)
+
+_SIMPLE_ESCAPES = {ord('"'): b'"', ord("\\"): b"\\", ord("/"): b"/", ord("b"): b"\x08",
+                   ord("f"): b"\x0c", ord("n"): b"\n", ord("r"): b"\r", ord("t"): b"\t"}
+_HEX = set(b"0123456789abcdefABCDEF")
+
+
+def _unit_at(b: bytes, at: int) -> int | None:
+    """The code unit of a \\uXXXX escape at `at`, if one is there."""
+    e = b[at:at + 6]
+    if len(e) < 6 or e[0] != ord("\\") or e[1] != ord("u") or not all(c in _HEX for c in e[2:]):
+        return None
+    return int(bytes(e[2:]), 16)
+
+
+def _escape_at(b: bytes, at: int):
+    """One escape at `at` (a backslash): (the bytes it decodes to, its
+    length), or None if it is not a JSON escape."""
+    if at + 1 >= len(b):
+        return None
+    c = b[at + 1]
+    if c in _SIMPLE_ESCAPES:
+        return _SIMPLE_ESCAPES[c], 2
+    if c != ord("u"):
+        return None
+    hi = _unit_at(b, at)
+    if hi is None:
+        return None
+    if 0xD800 <= hi <= 0xDBFF:
+        lo = _unit_at(b, at + 6)
+        if lo is None or not 0xDC00 <= lo <= 0xDFFF:
+            return None
+        return chr(0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)).encode("utf-8"), 12
+    if 0xDC00 <= hi <= 0xDFFF:
+        return None
+    return chr(hi).encode("utf-8"), 6
+
+
+def _json_strings(b: bytes):
+    """Every JSON string in `b`, left to right, as (value, spans): a ", then
+    bytes other than ", \\ and those below U+0020, or JSON escapes, then a
+    ". spans[k] is the range of the bytes that encode the value's byte k. A
+    " that does not begin one is passed over, and the search goes on from
+    the byte that ended it."""
+    n = len(b)
+    out = []
+    i = 0
+    while i < n:
+        if b[i] != ord('"'):
+            i += 1
+            continue
+        value, spans = bytearray(), []
+        j = i + 1
+        closed = False
+        while j < n and b[j] >= 0x20:
+            c = b[j]
+            if c == ord('"'):
+                closed = True
+                break
+            if c == ord("\\"):
+                got = _escape_at(b, j)
+                if got is None:
+                    break
+                dec, length = got
+                for x in dec:
+                    value.append(x)
+                    spans.append((j, j + length))
+                j += length
+                continue
+            value.append(c)
+            spans.append((j, j + 1))
+            j += 1
+        if closed:
+            if value:
+                out.append((bytes(value), spans))
+            i = j + 1
+        else:
+            i = j
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -426,10 +541,21 @@ def _choose_hits(raw: list[Hit]) -> list[Hit]:
     return out
 
 
-def _scan_inner(b: bytes, classes: tuple[Class, ...]) -> list[Hit]:
+def _scan_inner(b: bytes, classes: tuple[Class, ...], scanners=None) -> list[Hit]:
+    """The hits of `classes` in `b`: those in its bytes as they stand, then
+    those in each JSON string's decoded value, mapped back to the bytes that
+    encode them (contract 1.8), with overlaps resolved (contract 1.7)."""
+    scanners = scanners or _SCANNERS
+    b = bytes(b)
     raw = []
     for c in classes:
-        raw.extend(_SCANNERS[c](b))
+        raw.extend(scanners[c](b))
+    for value, spans in _json_strings(b):
+        inner = []
+        for c in classes:
+            inner.extend(scanners[c](value))
+        for h in _choose_hits(inner):
+            raw.append(Hit(h.class_, spans[h.start][0], spans[h.end - 1][1]))
     return _choose_hits(raw)
 
 
@@ -473,14 +599,7 @@ def redact(b: bytes) -> dict:
 
 def leftovers(b: bytes) -> dict[Class, int]:
     """Run the six classes with looser length ranges on `b` and return counts."""
-    raw = []
-    raw.extend(_scan_private_key(b, loose=True))
-    raw.extend(_scan_provider_key(b, _LEFT_PROVIDER_MIN, _LEFT_PROVIDER_MAX))
-    raw.extend(_scan_url_userinfo(b))
-    raw.extend(_scan_bearer(b, _LEFT_BEARER_MIN, _LEFT_BEARER_MAX))
-    raw.extend(_scan_jwt(b, _LEFT_JWT_MIN, _LEFT_JWT_MAX))
-    raw.extend(_scan_secret_assign(b, _LEFT_SECRET_VALUE_MIN, _LEFT_SECRET_VALUE_MAX))
     counts = {c: 0 for c in Class.ALL}
-    for h in _choose_hits(raw):
+    for h in _scan_inner(b, Class.ALL, _LEFT_SCANNERS):
         counts[h.class_] += 1
     return counts

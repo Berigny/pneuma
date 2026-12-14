@@ -1064,6 +1064,307 @@
           "secret-assign": "1"
         }
       }
+    },
+    {
+      "name": "S57-quoted-key-in-json",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2270617373776f7264223a202268756e7465723268756e746572327878227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "14",
+            "end": "30"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S58-quoted-key-redacted-stays-json",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2270617373776f7264223a202268756e7465723268756e746572327878227d"
+        }
+      },
+      "expect": {
+        "redacted": {
+          "bytes": {
+            "utf8_hex": "7b2270617373776f7264223a20225b72656461637465643a7365637265742d61737369676e5d227d"
+          },
+          "counts": {
+            "secret-assign": "1"
+          },
+          "passes": "1",
+          "fixed": true
+        }
+      }
+    },
+    {
+      "name": "S59-names-in-any-case",
+      "input": {
+        "bytes": {
+          "utf8_hex": "44425f50415353574f52443d586b3239664c7138764e33700a4749544855425f544f4b454e3d616263643132333465666768353637380a5365637265743a205a7a39395a7a39395a7a"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "55",
+            "end": "73"
+          },
+          {
+            "class": "secret-assign",
+            "start": "3",
+            "end": "24"
+          },
+          {
+            "class": "secret-assign",
+            "start": "32",
+            "end": "54"
+          }
+        ],
+        "without": {
+          "private-key": "3",
+          "provider-key": "3",
+          "url-userinfo": "3",
+          "bearer": "3",
+          "jwt": "3",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S60-indented-private-key",
+      "input": {
+        "bytes": {
+          "utf8_hex": "636f6e6669673a0a20206b65793a207c0a202020202d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d0a202020204d4949452e2e2e0a202020202d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d0a20206e6578743a20310a"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "private-key",
+            "start": "21",
+            "end": "99"
+          }
+        ],
+        "without": {
+          "private-key": "0",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S61-escaped-private-key-in-json",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2266696c655f70617468223a222f746d702f70726f6a6563742f69645f727361222c226e65775f737472696e67223a222d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d5c6e4d4949452e2e2e5c6e2d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d5c6e227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "private-key",
+            "start": "49",
+            "end": "122"
+          }
+        ],
+        "without": {
+          "private-key": "0",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S62-escaped-private-key-redacted-stays-json",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2266696c655f70617468223a222f746d702f70726f6a6563742f69645f727361222c226e65775f737472696e67223a222d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d5c6e4d4949452e2e2e5c6e2d2d2d2d2d454e44205253412050524956415445204b45592d2d2d2d2d5c6e227d"
+        }
+      },
+      "expect": {
+        "redacted": {
+          "bytes": {
+            "utf8_hex": "7b2266696c655f70617468223a222f746d702f70726f6a6563742f69645f727361222c226e65775f737472696e67223a225b72656461637465643a707269766174652d6b65795d227d"
+          },
+          "counts": {
+            "private-key": "1"
+          },
+          "passes": "1",
+          "fixed": true
+        }
+      }
+    },
+    {
+      "name": "S63-provider-key-164",
+      "input": {
+        "bytes": {
+          "utf8_hex": "736b2d70726f6a2d416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834416231436432456633476834"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "provider-key",
+            "start": "0",
+            "end": "164"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "0",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S64-provider-key-256",
+      "input": {
+        "bytes": {
+          "utf8_hex": "736b2d70726f6a2d416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b4c6d364e6f703751"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "provider-key",
+            "start": "0",
+            "end": "256"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "0",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S65-provider-key-257",
+      "input": {
+        "bytes": {
+          "utf8_hex": "736b2d70726f6a2d416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b416231436432456633476834496a354b4c6d364e6f70375172"
+        }
+      },
+      "expect": {
+        "hits": [],
+        "leftovers": {
+          "provider-key": "1"
+        }
+      }
+    },
+    {
+      "name": "S66-json-in-a-json-string",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b22636f6e74656e74223a227b5c2270617373776f72645c223a205c2268756e7465723268756e7465723278785c227d227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "29",
+            "end": "45"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S67-unicode-escape-in-json",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b226e6f7465223a2270617373776f72645c753030336468756e7465723268756e74657232227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "9",
+            "end": "37"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S68-single-quoted-value",
+      "input": {
+        "bytes": {
+          "utf8_hex": "6170695f6b6579203d20276162636431323334656667683536373827"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "11",
+            "end": "27"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S69-bad-escape-is-not-decoded",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b226b223a225c71202d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d227d",
+          "note": "a string with \\q is not a JSON string"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
     }
   ]
 }

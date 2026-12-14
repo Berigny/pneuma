@@ -261,6 +261,69 @@ fn every_stream_is_screened_before_it_is_sealed() {
     }
 }
 
+/// A file-edit tool's input holding a private key as JSON carries it: one
+/// line, its line ends as `\n` escapes (vector W12).
+const ESCAPED_PEM_EDIT: &[u8] = b"{\"file_path\":\"/tmp/project/id_rsa\",\"old_string\":\"\",\"new_string\":\"-----BEGIN RSA PRIVATE KEY-----\\nMIIEsyntheticKeyBody0123456789\\n-----END RSA PRIVATE KEY-----\\n\"}";
+
+#[test]
+fn an_escaped_private_key_in_a_file_edit_is_sealed_redacted() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(1));
+    let mut c = capturer(&mut v);
+    for e in [
+        prompt("s1", "t1", b"Add the deploy key."),
+        tool(
+            "s1",
+            "t1",
+            "file-edit",
+            ESCAPED_PEM_EDIT,
+            b"The file was written.",
+        ),
+        stop("s1", "t1", b"Added."),
+        display("s1", "t1", b"Added."),
+        end("s1"),
+    ] {
+        c.on_event(e).unwrap();
+    }
+    let all = stored(c.vault());
+    let input = all
+        .iter()
+        .flat_map(|(_, parts)| parts)
+        .find(|p| p.kind == PartKind::ToolUse)
+        .unwrap();
+    assert!(
+        !holds(&input.bytes, b"synthetic"),
+        "the key body was sealed"
+    );
+    let json: serde_json::Value = serde_json::from_slice(&input.bytes).unwrap();
+    assert_eq!(json["new_string"], "[redacted:private-key]", "still JSON");
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap()
+        .record
+        .data
+        .clone();
+    let screen = turn.get("screen").unwrap();
+    assert_eq!(screen.get("version").unwrap().as_text(), Some("2"));
+    let count = |side: &str, class: Class| {
+        screen
+            .get(side)
+            .unwrap()
+            .get(class.name())
+            .unwrap()
+            .as_text()
+            .map(str::to_string)
+    };
+    assert_eq!(count("redacted", Class::PrivateKey).as_deref(), Some("1"));
+    assert!(Class::ALL
+        .iter()
+        .all(|&k| count("leftovers", k).as_deref() == Some("0")));
+}
+
 #[test]
 fn an_event_s_debug_output_holds_no_captured_bytes() {
     for e in [
