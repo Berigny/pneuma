@@ -205,6 +205,15 @@ fn no_key_under_a_backup_path() {
     }
     // A store refused makes no folder.
     assert!(!dir.join("kek").exists() && !dir.join("a").exists());
+    // A path that cannot be resolved for a reason other than a missing
+    // part, here one through a file, is refused with that reason, not
+    // walked past.
+    let backup = root.path().join("backup");
+    std::fs::create_dir(&backup).unwrap();
+    std::fs::write(backup.join("file"), b"").unwrap();
+    let got =
+        FileKeyStore::open(&backup.join("file/kek"), &[backup.as_path()], SyncDurable).map(|_| ());
+    assert!(matches!(got, Err(VaultError::Io(_))), "{got:?}");
     #[cfg(unix)]
     {
         let link = root.path().join("link");
