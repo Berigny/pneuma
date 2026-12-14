@@ -9,6 +9,7 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 The owner's choices on the findings of the F4 milestone review that needed a decision ([finding 04](../development/epics/epic-07-vault-and-spine/findings/04-milestone-review.md), [E07-T99](../development/epics/epic-07-vault-and-spine/tickets/E07-T99-finalise.md)).
 
 - **K01, the start-up sweep never deletes on damage.** The owner chose that a record is held when an object entry of the log names it, as the open-time check reads the entries, not when `log.object` finds its row; and that the sweep removes nothing when the open-time check finds any damage, so the verifier can report it and nothing is destroyed. [docs/contracts/vault.md](contracts/vault.md), sections 7.2 and 8.5, readings 17 and 25.
+- **K02, init refuses a folder that holds records.** The owner chose that `init` refuses `exists` when `blobs/` holds a record folder or the key file holds a data key, so `init` over a vault whose `store/` is gone never makes a new log beside its blobs. [docs/contracts/vault.md](contracts/vault.md), section 7.1, reading 15.
 
 ### Readings of the thin capture
 

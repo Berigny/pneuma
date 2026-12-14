@@ -27,7 +27,7 @@ use crate::idem::IdemMap;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 use crate::store::KeyStore;
-use crate::sweep::sweep;
+use crate::sweep::{record_of_folder, sweep};
 
 /// CER's folder in the vault folder: CER's files only.
 pub const STORE: &str = "store";
@@ -118,8 +118,10 @@ pub struct Vault<L: Ledger> {
 
 impl<L: Ledger> Vault<L> {
     /// Create a vault in `dir` (contract section 7.1): `store/` must hold
-    /// nothing but what a killed CER init leaves (`exists` otherwise). The
-    /// key file comes first, then the log, then the start-up of
+    /// nothing but what a killed CER init leaves, `blobs/` no record
+    /// folder, and a key file the key store opens no data key (`exists`
+    /// otherwise), since an init cut short leaves none of them. The key
+    /// file comes first, then the log, then the start-up of
     /// [`Vault::open`], which writes every rule set as a record.
     #[allow(clippy::too_many_arguments)]
     pub fn init(
@@ -133,10 +135,12 @@ impl<L: Ledger> Vault<L> {
     ) -> Result<Vault<L>, VaultError> {
         fs::create_dir_all(dir)?;
         let store = dir.join(STORE);
-        if only_names(&store, &INIT_LEFTOVERS)?.is_err() {
+        if only_names(&store, &INIT_LEFTOVERS)?.is_err() || holds_records(&dir.join(BLOBS))? {
             return Err(VaultError::Exists);
         }
-        init_keys(dir, &mut seams, recovery)?;
+        if !init_keys(dir, &mut seams, recovery)?.data.is_empty() {
+            return Err(VaultError::Exists);
+        }
         make_dirs(dir, seams.durable.as_ref())?;
         let gate = Gate::new(clock);
         gate.open_past(None)?;
@@ -470,6 +474,29 @@ fn only_names(dir: &Path, names: &[&str]) -> Result<Result<(), ()>, VaultError> 
         }
     }
     Ok(Ok(()))
+}
+
+/// Whether `blobs` holds a record folder: a blob is written only after the
+/// log exists, so an init cut short leaves none.
+fn holds_records(blobs: &Path) -> Result<bool, VaultError> {
+    let entries = match fs::read_dir(blobs) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(err) => return Err(err.into()),
+    };
+    for entry in entries {
+        let entry = entry?;
+        if entry
+            .file_name()
+            .to_str()
+            .and_then(record_of_folder)
+            .is_some()
+            && entry.file_type()?.is_dir()
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The key file for a new vault: the one an init cut short left, if the

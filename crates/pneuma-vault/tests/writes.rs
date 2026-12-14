@@ -128,6 +128,55 @@ fn init_needs_an_empty_store_and_open_its_files_only() {
     assert_eq!(v.reopen(&shipped).err(), Some(VaultError::ForeignFile));
 }
 
+fn init_over_records_on<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = rig.init::<L>(Ticks::default());
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    drop(v);
+    // The log moved aside, as a caller that tests for store/ to choose
+    // between init and open would find it: init refuses, and removes no
+    // blob and drops no data key.
+    let store = rig.dir().join(STORE);
+    let aside = rig.root.path().join("store-aside");
+    fs::rename(&store, &aside).unwrap();
+    let before = blob_files(&rig.dir());
+    assert_eq!(before.len(), 2);
+    assert_eq!(
+        rig.try_init::<L>(Ticks::default()).err(),
+        Some(VaultError::Exists)
+    );
+    assert_eq!(blob_files(&rig.dir()), before);
+    assert_eq!(rig.keys().data.len(), 2);
+    // The key file's data keys alone are enough.
+    let blobs = rig.dir().join(BLOBS);
+    let blobs_aside = rig.root.path().join("blobs-aside");
+    fs::rename(&blobs, &blobs_aside).unwrap();
+    assert_eq!(
+        rig.try_init::<L>(Ticks::default()).err(),
+        Some(VaultError::Exists)
+    );
+    assert_eq!(rig.keys().data.len(), 2);
+    assert!(!store.exists());
+}
+
+#[test]
+fn init_refuses_a_folder_whose_blobs_or_key_file_hold_records() {
+    init_over_records_on::<MemLog>();
+    init_over_records_on::<SqliteLog>();
+    // A record folder in blobs/ alone, beside a key file with no data key.
+    let rig = Rig::new();
+    drop(rig.init::<MemLog>(Ticks::default()));
+    fs::remove_dir_all(rig.dir().join(STORE)).unwrap();
+    let folder = rig.dir().join(BLOBS).join("a".repeat(64));
+    fs::create_dir(&folder).unwrap();
+    assert_eq!(
+        rig.try_init::<MemLog>(Ticks::default()).err(),
+        Some(VaultError::Exists)
+    );
+    assert!(folder.exists());
+}
+
 #[test]
 fn a_sqlite_vault_opens_again_from_its_folder_and_a_memory_one_cannot() {
     let rig = Rig::new();
