@@ -353,4 +353,12 @@ fn the_binary_refuses_no_export_or_the_wrong_arguments() {
     let r = run(&[empty.path()]);
     assert_eq!((r.code, r.stdout.as_str()), (2, ""));
     assert!(verify_export(empty.path()).is_err());
+    // A folder name that is not UTF-8 is refused as no export, not a panic.
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let not_utf8 = empty.path().join(std::ffi::OsStr::from_bytes(b"bad\xff"));
+        let r = run(&[not_utf8.as_path()]);
+        assert_eq!((r.code, r.stdout.as_str()), (2, ""));
+    }
 }

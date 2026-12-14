@@ -12,7 +12,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    // `args_os`, not `args`: a folder whose name is not UTF-8 is still a
+    // folder, and `args` would panic on it.
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let [dir] = args.as_slice() else {
         eprintln!("usage: pneuma-verify-export <export folder>");
         return ExitCode::from(2);
