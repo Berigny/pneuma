@@ -759,9 +759,9 @@ fn escape_at(b: &[u8], at: usize) -> Option<(Vec<u8>, usize)> {
                     }
                     (0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00), 12)
                 }
-                0xDC00..=0xDFFF => return None,
                 _ => (hi, 6),
             };
+            // A low surrogate alone is no char, so it is refused here.
             let c = char::from_u32(point)?;
             let mut buf = [0u8; 4];
             return Some((c.encode_utf8(&mut buf).as_bytes().to_vec(), len));
@@ -901,4 +901,50 @@ pub fn leftovers(b: &[u8]) -> BTreeMap<Class, u32> {
         *counts.entry(h.class).or_insert(0) += 1;
     }
     counts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{escape_at, hex_digit};
+
+    #[test]
+    fn hex_digits_read_in_either_case() {
+        let got: Vec<Option<u32>> = b"09afAFg".iter().map(|&c| hex_digit(c)).collect();
+        assert_eq!(
+            got,
+            [
+                Some(0),
+                Some(9),
+                Some(10),
+                Some(15),
+                Some(10),
+                Some(15),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn a_surrogate_pair_decodes_to_its_code_point() {
+        // U+1F600, which UTF-8 writes in four bytes.
+        assert_eq!(
+            escape_at(br"\ud83d\ude00", 0),
+            Some((alloc::vec![0xF0, 0x9F, 0x98, 0x80], 12))
+        );
+        // U+10FFFF, the last code point, and U+10000, the first past the
+        // basic plane.
+        assert_eq!(
+            escape_at(br"\uDBFF\uDFFF", 0),
+            Some((alloc::vec![0xF4, 0x8F, 0xBF, 0xBF], 12))
+        );
+        assert_eq!(
+            escape_at(br"\ud800\udc00", 0),
+            Some((alloc::vec![0xF0, 0x90, 0x80, 0x80], 12))
+        );
+        assert_eq!(
+            escape_at(br"\u00e9", 0),
+            Some(("\u{e9}".as_bytes().to_vec(), 6))
+        );
+        assert_eq!(escape_at(br"\udc00", 0), None);
+    }
 }

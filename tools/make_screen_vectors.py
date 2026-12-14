@@ -217,6 +217,23 @@ JSON_IN_JSON = b'{"content":"{\\"password\\": \\"hunter2hunter2xx\\"}"}'
 JSON_UNICODE_ESCAPE = b'{"note":"password\\u003dhunter2hunter2"}'
 SINGLE_QUOTED = b"api_key = 'abcd1234efgh5678'"
 JSON_BAD_ESCAPE = b'{"k":"\\q -----BEGIN RSA PRIVATE KEY-----"}'
+# JSON escapes, each where it changes a hit: a name spelled with a \u
+# escape is no hit in the bytes as they stand, so only the decoded value
+# hits, and where the hit ends shows how each escape decoded.
+JSON_ESCAPES_SLASH_B = b'{"v":"\\u0070assword=abcdefgh\\/ij\\bzz"}'
+JSON_ESCAPES_HEX_CASE = (b'{"v":"\\u006Bey=abcdefgh\\fzz","w":"\\u006bey=abcdefgh\\tzz",'
+                         b'"x":"t\\u006Fken=abcdefgh\\fzz","y":"toke\\u006e=abcdefgh\\fzz"}')
+JSON_ESCAPES_ENDS = (b'{"v":"\\u0073ecret=abcdefgh\\rx","w":"\\u0074oken=abcdefgh\\"x",'
+                     b'"z":"\\u0074oken=abcdefgh\\\\x","n":"\\u0074oken=abcdefgh\\nx"}')
+PEM_THEN = b'{"v":"x\\n-----BEGIN EC PRIVATE KEY-----\\nAB'
+JSON_SURROGATE_PAIR = PEM_THEN + b'\\ud83d\\ude00"}'
+JSON_LONE_HIGH = PEM_THEN + b'\\ud83dz"}'
+JSON_LONE_LOW = PEM_THEN + b'\\ude00"}'
+JSON_HIGH_THEN_OTHER_ESCAPE = PEM_THEN + b'\\ud83d\\nDE00"}'
+JSON_BAD_HEX = PEM_THEN + b'\\u00g0"}'
+# The bytes between two strings are no string: the search goes on past a
+# closing quote, not from it.
+JSON_BETWEEN_STRINGS = b'"a" then \\n-----BEGIN RSA PRIVATE KEY-----"'
 
 
 def build():
@@ -290,6 +307,15 @@ def build():
         hits_for("S67-unicode-escape-in-json", JSON_UNICODE_ESCAPE),
         hits_for("S68-single-quoted-value", SINGLE_QUOTED),
         no_hit("S69-bad-escape-is-not-decoded", JSON_BAD_ESCAPE, "a string with \\q is not a JSON string"),
+        hits_for("S70-json-slash-and-backspace-escapes", JSON_ESCAPES_SLASH_B),
+        hits_for("S71-json-hex-in-either-case", JSON_ESCAPES_HEX_CASE),
+        hits_for("S72-json-escapes-that-end-a-value", JSON_ESCAPES_ENDS),
+        hits_for("S73-json-surrogate-pair", JSON_SURROGATE_PAIR),
+        no_hit("S74-json-lone-high-surrogate", JSON_LONE_HIGH, "a high surrogate alone"),
+        no_hit("S75-json-lone-low-surrogate", JSON_LONE_LOW, "a low surrogate alone"),
+        no_hit("S76-json-high-surrogate-then-another-escape", JSON_HIGH_THEN_OTHER_ESCAPE, "not a \\u escape"),
+        no_hit("S77-json-bad-hex-digit", JSON_BAD_HEX, "g is no hex digit"),
+        no_hit("S78-json-between-two-strings", JSON_BETWEEN_STRINGS, "after a string, past its closing quote"),
     ]
     # Each placeholder case would hit if its value were not a placeholder.
     for kept, stand_in in PLACEHOLDER_STAND_INS:
@@ -333,6 +359,17 @@ def build():
         "S67's hit covers the escape"
     assert [SINGLE_QUOTED[h.start:h.end] for h in scan(SINGLE_QUOTED)] == [b"abcd1234efgh5678"], "S68"
     assert not any(leftovers(JSON_BAD_ESCAPE).values()), "S69 leaves no leftover"
+
+    def ends(b):
+        return sorted(b[h.start:h.end] for h in scan(b))
+    assert ends(JSON_ESCAPES_SLASH_B) == [b"\\u0070assword=abcdefgh\\/ij"], "S70"
+    assert ends(JSON_ESCAPES_HEX_CASE) == [b"\\u006Bey=abcdefgh", b"\\u006bey=abcdefgh", b"t\\u006Fken=abcdefgh",
+                                          b"toke\\u006e=abcdefgh"], "S71"
+    assert ends(JSON_ESCAPES_ENDS) == [b"\\u0073ecret=abcdefgh"] + [b"\\u0074oken=abcdefgh"] * 3, "S72"
+    assert [(h.class_, h.end) for h in scan(JSON_SURROGATE_PAIR)] == [(Class.PrivateKey, len(JSON_SURROGATE_PAIR) - 2)], \
+        "S73 runs to the pair's end"
+    for b in (JSON_LONE_HIGH, JSON_LONE_LOW, JSON_HIGH_THEN_OTHER_ESCAPE, JSON_BAD_HEX, JSON_BETWEEN_STRINGS):
+        assert not any(leftovers(b).values()), f"{b!r} leaves no leftover"
 
     # Assertions over the whole contract.
     assert scan(PEM_BLOCK), "S1 must hit"

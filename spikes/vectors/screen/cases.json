@@ -1365,6 +1365,196 @@
       "expect": {
         "hits": []
       }
+    },
+    {
+      "name": "S70-json-slash-and-backspace-escapes",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a225c7530303730617373776f72643d61626364656667685c2f696a5c627a7a227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "6",
+            "end": "32"
+          }
+        ],
+        "without": {
+          "private-key": "1",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S71-json-hex-in-either-case",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a225c753030364265793d61626364656667685c667a7a222c2277223a225c753030366265793d61626364656667685c747a7a222c2278223a22745c75303036466b656e3d61626364656667685c667a7a222c2279223a22746f6b655c75303036653d61626364656667685c667a7a227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "6",
+            "end": "23"
+          },
+          {
+            "class": "secret-assign",
+            "start": "34",
+            "end": "51"
+          },
+          {
+            "class": "secret-assign",
+            "start": "62",
+            "end": "81"
+          },
+          {
+            "class": "secret-assign",
+            "start": "92",
+            "end": "111"
+          }
+        ],
+        "without": {
+          "private-key": "4",
+          "provider-key": "4",
+          "url-userinfo": "4",
+          "bearer": "4",
+          "jwt": "4",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S72-json-escapes-that-end-a-value",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a225c753030373365637265743d61626364656667685c7278222c2277223a225c75303037346f6b656e3d61626364656667685c2278222c227a223a225c75303037346f6b656e3d61626364656667685c5c78222c226e223a225c75303037346f6b656e3d61626364656667685c6e78227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "secret-assign",
+            "start": "36",
+            "end": "55"
+          },
+          {
+            "class": "secret-assign",
+            "start": "65",
+            "end": "84"
+          },
+          {
+            "class": "secret-assign",
+            "start": "94",
+            "end": "113"
+          },
+          {
+            "class": "secret-assign",
+            "start": "6",
+            "end": "26"
+          }
+        ],
+        "without": {
+          "private-key": "4",
+          "provider-key": "4",
+          "url-userinfo": "4",
+          "bearer": "4",
+          "jwt": "4",
+          "secret-assign": "0"
+        }
+      }
+    },
+    {
+      "name": "S73-json-surrogate-pair",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a22785c6e2d2d2d2d2d424547494e2045432050524956415445204b45592d2d2d2d2d5c6e41425c75643833645c7564653030227d"
+        }
+      },
+      "expect": {
+        "hits": [
+          {
+            "class": "private-key",
+            "start": "9",
+            "end": "55"
+          }
+        ],
+        "without": {
+          "private-key": "0",
+          "provider-key": "1",
+          "url-userinfo": "1",
+          "bearer": "1",
+          "jwt": "1",
+          "secret-assign": "1"
+        }
+      }
+    },
+    {
+      "name": "S74-json-lone-high-surrogate",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a22785c6e2d2d2d2d2d424547494e2045432050524956415445204b45592d2d2d2d2d5c6e41425c75643833647a227d",
+          "note": "a high surrogate alone"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S75-json-lone-low-surrogate",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a22785c6e2d2d2d2d2d424547494e2045432050524956415445204b45592d2d2d2d2d5c6e41425c7564653030227d",
+          "note": "a low surrogate alone"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S76-json-high-surrogate-then-another-escape",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a22785c6e2d2d2d2d2d424547494e2045432050524956415445204b45592d2d2d2d2d5c6e41425c75643833645c6e44453030227d",
+          "note": "not a \\u escape"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S77-json-bad-hex-digit",
+      "input": {
+        "bytes": {
+          "utf8_hex": "7b2276223a22785c6e2d2d2d2d2d424547494e2045432050524956415445204b45592d2d2d2d2d5c6e41425c7530306730227d",
+          "note": "g is no hex digit"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
+    },
+    {
+      "name": "S78-json-between-two-strings",
+      "input": {
+        "bytes": {
+          "utf8_hex": "226122207468656e205c6e2d2d2d2d2d424547494e205253412050524956415445204b45592d2d2d2d2d22",
+          "note": "after a string, past its closing quote"
+        }
+      },
+      "expect": {
+        "hits": []
+      }
     }
   ]
 }

@@ -10,7 +10,7 @@ This contract fixes the secret screen of design 6 and foundation section 3.3's `
 |---|---|
 | `tools/make_screen_vectors.py` | The generator. Before it writes anything it asserts the grammar's six classes, each screen v2 form where section 5 puts its hit, the placeholder exclusions, that redaction reaches a fixed point in at most 3 passes on every case except S17, which pins a secret nested three deep, that a 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 hex>` citation are kept with zero leftovers, and that removing any one class changes some case. `--check` fails when a committed file differs from a fresh run, a case id below has no vector case, or the "Ablation" table does not match the reference. There are no checks against CER (`--cer`). |
 | `tools/ref/screen.py` | The reference: the declared grammar for the six classes, placeholder exclusions, `scan`, `redact` (fixed point, at most 3 passes), `leftovers` (looser lengths), `scan_without` and `VERSION`. Standard library only. |
-| `spikes/vectors/screen/cases.json` | S1-S69: a hit and a near miss per class, placeholder exclusions, a nested secret that needs a second pass, a secret nested three deep that takes all 3 passes, hashes and citations kept, a near miss caught only by leftovers, the contract's edges, and screen v2's forms (S57-S69). |
+| `spikes/vectors/screen/cases.json` | S1-S78: a hit and a near miss per class, placeholder exclusions, a nested secret that needs a second pass, a secret nested three deep that takes all 3 passes, hashes and citations kept, a near miss caught only by leftovers, the contract's edges, and screen v2's forms and JSON escapes (S57-S78). |
 | `crates/pneuma-screen/` | The crate (F4.3): a pure crate with `scan`, `redact`, `leftovers`, `scan_without`, `VERSION`, `Class`, `Pattern` and `Hit`. |
 | `crates/pneuma-screen/tests/vectors.rs` | Every vector case through the crate, each hit's bytes mapped back as section 1.9 says. |
 | `crates/pneuma-screen/tests/props.rs` | The properties of [foundation 5.7](../foundation.md#57-pneuma-screen) with `proptest`. |
@@ -98,7 +98,7 @@ A near miss is an assignment with the wrong name, a value that is too short, or 
 
 A tool's input or output is JSON, and a JSON string carries line ends as `\n` and quotes as `\"`, so a private-key block in a file edit's input is one line and no header line (S61), and an assignment inside an escaped object has no bare quote (S66). Each scan therefore also reads every JSON string's decoded value, in any part, since a text part may carry JSON too.
 
-- A **JSON string** is a `"`, then bytes other than `"`, `\` and those below U+0020, or the escapes `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t` and `\uXXXX`, then a `"`. A `\uXXXX` decodes to its code point in UTF-8; a high surrogate must be followed by a `\uXXXX` low surrogate, and the pair decodes to one code point. A lone surrogate or any other escape ends the attempt.
+- A **JSON string** is a `"`, then bytes other than `"`, `\` and those below U+0020, or the escapes `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t` and `\uXXXX`, then a `"`. A `\uXXXX` decodes to its code point in UTF-8; a high surrogate must be followed by a `\uXXXX` low surrogate, and the pair decodes to one code point. A lone surrogate, a `\u` without four hex digits or any other escape ends the attempt (S74-S77).
 - The search runs left to right. After a string it goes on past the closing `"`. A `"` that does not begin a string is passed over, and the search goes on from the byte that ended the attempt: the end of the input, a byte below U+0020 or a backslash that is not an escape (S69).
 - Each string's decoded value is scanned on its own with the same classes and ranges, and its hits are resolved as section 1.7 says. Each is then mapped back: it starts at the first byte that encodes its first decoded byte and ends after the last byte that encodes its last, so an escape is never cut (S67).
 - The mapped hits join the hits of the bytes as they stand, and section 1.7 resolves them all. Decoding is one level deep: a JSON string inside a decoded value is read as its bytes stand there, which is enough for an object inside a string (S66).
@@ -303,6 +303,15 @@ The classes, their names, the placeholders and the redaction rules are v1's. `VE
 | S67 | A JSON string `password\u003d<14 bytes>` | One `secret-assign` hit covering the `\u003d` escape |
 | S68 | `api_key = '<16 bytes>'` | One `secret-assign` hit, the value alone |
 | S69 | A JSON string with `\q` before a private-key header | No hit and no leftover; the string is not decoded |
+| S70 | A JSON string whose name is spelled with a `\u0070` escape and whose value holds `\/`, then `\b` | One `secret-assign` hit through `\/` to before `\b` |
+| S71 | Names spelled with `\u006B`, `\u006b`, `\u006F` and `\u006e`, values ended by `\f` and `\t` | Four hits; hex digits read in either case |
+| S72 | Values ended by `\r`, `\"`, `\\` and `\n` | Four hits, each ending before its escape |
+| S73 | A private-key header with no footer in a JSON string that ends in a surrogate pair | One hit to the pair's last byte |
+| S74 | S73 with a high surrogate alone | No hit and no leftover; the string is not decoded |
+| S75 | S73 with a low surrogate alone | No hit and no leftover |
+| S76 | S73 with a high surrogate followed by `\n` and four hex digits | No hit and no leftover |
+| S77 | S73 with `\u00g0` | No hit and no leftover |
+| S78 | A string, then text holding a `\n` escape and a private-key header, then a lone `"` | No hit and no leftover; the search goes on past a string's closing quote, so the text between is no string |
 
 ## Claims
 
@@ -364,6 +373,7 @@ Changes that `Pattern::without` cannot make, each with the test that must fail.
 - **Missed, then removed.** Six arithmetic mutants in the placeholder checks and the URL password slice shifted only over bytes that cannot change the result; those checks are now slice patterns with no arithmetic. Two were test gaps, now S51 and S53.
 - **Excluded, each with its reason.** Five outer-loop `<` to `<=` mutants are equivalent: at the end the slice is empty and matches nothing. The 47 timeouts are endless loops. The patterns also match 30 inner-loop mutants that the tests catch, as the exclusions say.
 - **With the exclusions:** 224 mutants, 210 caught, 14 unviable, none missed and no timeouts.
+- **Screen v2**, `cargo mutants --in-diff` over the decisions' diff on 2026-12-14: the JSON decoder's first run missed 27, test gaps in its escapes, hex digits and surrogates, now S70 to S78 and the crate's unit tests `hex_digits_read_in_either_case` and `a_surrogate_pair_decodes_to_its_code_point`. A low surrogate's own arm was equivalent, since `char::from_u32` refuses it, and is gone. Seven timeouts were endless loops: an escape of length 0 and a cursor that never moves on, now excluded with their reason. Run again over `hex_digit`, `unit_at` and `escape_at`: 56 mutants, all caught; over `json_strings`, none missed.
 
 ## How this was checked
 
