@@ -1,6 +1,6 @@
 # Vault: contract
 
-This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design section 6 ("Writing", "Erasure"); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies and the delete guard), 3.3 (`pneuma-vault`: the blob, the key file, recovery's public key and the seams), 4.3 (the pinned crates), 5.8 (the crate's tests) and 7.1 (F4.1); [profile.md](profile.md) section 9, for the idempotency key the blob carries and the keyed witness hash it leaves to this step; [scan.md](scan.md) section 12, for the delete guard. RFC 8439 section 2.8.2 and draft-irtf-cfrg-xchacha-03 appendix A.3.1 for the AEAD vectors. Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, and Ayva `packages/evidence/dss_evidence/activity_peo.py:31` for the minimum key length, as foundation 3.3 cites them; no Ayva code is used. No CER code is used in part 1.
 
@@ -29,6 +29,9 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `crates/pneuma-vault/src/anchor_file.rs` | Part 3: the anchor file, its layout, its offline signature check, `check_anchor_file` and its write (section 14). |
 | `crates/pneuma-vault/tests/anchor_file.rs` | The checkpoint, anchor-file, fault-point and retry tests of section 14.6. |
 | `crates/pneuma-vault/tests/common/reads.rs` | `Edited`, a log whose reads give edited lines and objects, as edited rows of `log.db` would; deliveries built from chosen idempotency keys; tombstones; and the helpers that edit a copy of `log.db`. |
+| `crates/pneuma-vault/src/rotation.rs` | Part 3, F5.1a: `Vault::rotate` and `Vault::generation` (section 13). The steps of a change, `RecoverySeal` and `resume` stay in `custody.rs`. |
+| `crates/pneuma-vault/tests/rotation.rs` | The crash and custody tests of section 13.3, on `MemLog` and `SqliteLog`. |
+| `crates/pneuma-vault/tests/common/rotation.rs` | `TestSeal`, a stand-in for the recovery seal whose copy a test opens; `Watch`, a fault point that records what the key store and the vault folder hold after each step and stops a change at one; and vaults built with them. |
 
 Every generation is a JSON string. Keys, nonces, ids and files are lowercase hex; texts are `utf8_hex` carriers.
 
@@ -67,7 +70,7 @@ Draws happen in this order, which the vectors fix:
 | `KeyFile::next` | the new snapshot key (32) |
 | `KeyFile::seal` | each wrap's nonce (24) in body order, then the outer nonce (24) |
 | `create_keys` | the KEK (32), then `KeyFile::create`, then `KeyFile::seal` |
-| `rotate` | the new KEK (32), then `KeyFile::next`, then `KeyFile::seal` |
+| `rotate` | the new KEK (32), then `KeyFile::next`, then `KeyFile::seal`, then the recovery seal's own draws (section 13.1) |
 
 ## 3. The blob `pneuma-blob/0`
 
@@ -158,34 +161,37 @@ A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its A
 ### 5.3 Tests
 
 - Each custody rule of a store, on both stores; a file store under a backup path, at it, through a symbolic link, and beside it; a store's KEK files and their mode; a store reopened sees its generations.
-- The durability seam records the temporary file's sync before the folder's, for the key file and a KEK. With a memory store, `create_keys` makes two syncs and `rotate` three; a file store's `put` adds two.
+- The durability seam records the temporary file's sync before the folder's, for the key file and a KEK. With a memory store, `create_keys` makes two syncs and `rotate` six (section 13.1); a file store's `put` adds two.
 
 ## 6. Custody
 
 ### 6.1 Files and steps
 
-The vault folder holds `keys`, the key file, and during a change `keys.next`. `create_keys` refuses (`exists`) when the store holds a generation or the folder a key file; otherwise it draws the KEK, writes `keys`, then puts the KEK (reading 7). `open_keys` opens the file of the store's newest generation, `keys.next` if a change has put its key and `keys` otherwise; `missing` when there is no key file, `wrong-generation` when neither is of that generation.
+The vault folder holds `keys`, the key file, and during a change `keys.next`; from the first change on, `keys.recovery`, the recovery copy of the current generation's KEK, and during a change `keys.recovery.next` (section 13). `create_keys` refuses (`exists`) when the store holds a generation or the folder a key file; otherwise it draws the KEK, writes `keys`, then puts the KEK (reading 7). `open_keys` opens the file of the store's newest generation, `keys.next` if a change has put its key and `keys` otherwise; `missing` when there is no key file, `wrong-generation` when neither is of that generation.
 
-`rotate` changes generation n to n + 1, after `resume` finishes any change a crash cut short, in four steps, a fault point after each:
+`rotate` changes generation n to n + 1, after `resume` finishes any change a crash cut short, in six steps, a fault point after each (four in part 1; F5.1a added the two of the recovery copy, section 13):
 
-| Step | What | Store holds | Key files |
-|---|---|---|---|
-| `NextWritten` | `keys.next` written: generation n + 1 under a new KEK | n | `keys` (n), `keys.next` (n + 1) |
-| `KekPut` | the new KEK put | n, n + 1 | the same |
-| `OldDeleted` | KEK n deleted: the change has ended | n + 1 | the same |
-| `Renamed` | `keys.next` renamed over `keys` | n + 1 | `keys` (n + 1) |
+| Step | What | Store holds | Key files | Recovery copies |
+|---|---|---|---|---|
+| `NextWritten` | `keys.next` written: generation n + 1 under a new KEK | n | `keys` (n), `keys.next` (n + 1) | `keys.recovery` (n), if any |
+| `RecoveryWritten` | `keys.recovery.next` written: the new KEK sealed to the recovery public key | n | the same | and `keys.recovery.next` (n + 1) |
+| `KekPut` | the new KEK put | n, n + 1 | the same | the same |
+| `OldDeleted` | KEK n deleted: the change has ended | n + 1 | the same | the same |
+| `RecoveryRenamed` | `keys.recovery.next` renamed over `keys.recovery` | n + 1 | the same | `keys.recovery` (n + 1) |
+| `Renamed` | `keys.next` renamed over `keys` | n + 1 | `keys` (n + 1) | the same |
 
-Until KEK n is deleted it still opens `keys`, its own file; no point holds more than two generations or two key files. The recovery copy of each new KEK (F5.5) is written between `KekPut` and `OldDeleted`. `rotate` lets its caller change the next generation's data keys, as an erasure removes one (F5).
+Until KEK n is deleted it still opens `keys`, its own file; no point holds more than two generations, two key files or two recovery copies. The recovery copy of the new KEK is written before that KEK is put, as foundation 3.3's erasure step 2 says, and so before KEK n and its copy are deleted (reading 33). `rotate` lets its caller change the next generation's data keys, as an erasure removes one (F5).
 
-`resume`: with two generations held, the next file was written before its key was put, so it deletes the older key; then it renames a `keys.next` of the newest generation over `keys`. A `keys.next` whose key was never put is left for the next change to overwrite.
+`resume`: with two generations held, the next file and its recovery copy were written before its key was put, so it deletes the older key; then, when `keys.next` is of the newest generation, it renames `keys.recovery.next`, if it is there, over `keys.recovery`, and `keys.next` over `keys`. A `keys.next` and a `keys.recovery.next` whose key was never put are left for the next change to overwrite. `resume` seals nothing, so a start-up needs no recovery seal.
 
 ### 6.2 Tests
 
 | Test | What it checks |
 |---|---|
-| `custody::at_most_two_generations_at_every_step` | After a fault at each step, and after `resume`, the store holds one or two generations and the folder one or two key files, and both stores refuse a third. |
-| `custody::the_previous_key_opens_its_file_until_the_change_ends` | After a fault at `NextWritten` and at `KekPut`, KEK n opens `keys` as generation n; after `OldDeleted`, KEK n is gone. |
-| `custody::a_fault_at_each_step_leaves_keys_that_open` | After a fault at each step, `open_keys` gives generation n before `KekPut` and n + 1 from it, with the edited data keys; after `resume` it opens the same generation, and a second `rotate` runs to the next and leaves one generation and `keys` alone. |
+| `custody::at_most_two_generations_at_every_step` | After a first change, from generation 1 to 2, a fault at each step of the next, and after `resume`: the store holds one or two generations, the folder one or two key files and one or two recovery copies, as the table above says, both stores refuse a third generation, and each copy opens to its generation's KEK. |
+| `custody::the_previous_key_opens_its_file_until_the_change_ends` | After a fault at `NextWritten`, `RecoveryWritten` and `KekPut`, KEK n opens `keys` as generation n; from `OldDeleted`, KEK n is gone; from `RecoveryWritten`, a copy opens to the new KEK. |
+| `custody::a_fault_at_each_step_leaves_keys_that_open` | After a fault at each step, `open_keys` gives generation n before `KekPut` and n + 1 from it, with the edited data keys; after `resume` it opens the same generation, and a second `rotate` runs to the next and leaves one generation, `keys` and `keys.recovery` alone. |
+| `custody::a_recovery_seal_that_fails_stops_the_change_before_its_key_is_put` | A seal that fails stops the change after `keys.next`: one generation held, no recovery copy, and `keys` still opens. |
 | `custody::no_key_under_a_backup_path` | A file store under, at, or linked into the vault folder is refused; after a create and two rotations with the store beside the folder, no file under the folder holds any KEK or any unwrapped key. |
 | `custody::short_keys_are_refused` | Keys of 0, 16 and 31 bytes give `short-key` from `Key::new`, and a KEK file of 31 bytes from a file store. A key file cannot hold a short key: each wrap is 72 bytes, so the key it opens to is 32. |
 
@@ -422,6 +428,41 @@ No proof is run per hit: one object read, and for a blob record one blob read, o
 |---|---|
 | `reads::an_export_is_cer_s_with_codes_and_rule_sets_beside_it` | `verify_export_dir` finds nothing; the manifest's size is the head; `pneuma.json` holds the profile, size, the codes as given, `0` and 2^1024 - 1 among them, and the six rule-set records, as canonical JSON, synced last; the empty string, `00`, `01`, `1a`, `-1`, 2^1024 and a longer code, an empty name and an unheld record: `bad-code`, with nothing written; an existing folder: `store: S_EXISTS`. |
 
+## 13. Rotation
+
+Part 3 begins here, written for step F5.1a: key-file rotation of a vault. Its sources are foundation 3.3 (`pneuma-vault`: "Key file", "Recovery", erasure steps 2 and 3, "Seams"), 5.8 ("Fault points", "Custody"), 7.1 (F5.1a) and 7.3 (risk 4); and Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, as foundation 3.3 cites them. No Ayva code is used, and no CER code: a change writes nothing to the log.
+
+### 13.1 The change
+
+`Vault::rotate(recovery)` changes the vault's key file from generation n to n + 1 through `rotate` (section 6.1), with the vault's key store, entropy, durability seam and fault point, and changes no data key. It returns n + 1, and the vault then holds the new key file (`Vault::generation`). Generation n + 1 has a new KEK and a new snapshot key; its witness, id and term keys, its data keys and its recovery public key are n's. The log is neither written nor synced.
+
+The recovery copy is the new KEK sealed to the key file's recovery public key. `RecoverySeal::seal(generation, kek, public, entropy)` gives its bytes, and the change writes them as `keys.recovery.next` through the durable seam, after `keys.next` and before the KEK is put; after KEK n is deleted it renames them over `keys.recovery`, which held generation n's copy. The seal takes the public key only, so a change never reads the recovery secret. The copy's layout, the key agreement that seals it, generation 1's copy at init, and `restore` are step F5.5's (question 7; [E08-T06](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)): until then the caller passes the seal, and the tests a stand-in (reading 32).
+
+At every step each recovery copy in the folder names the generation of a key file still in the folder: `keys.recovery` that of `keys` until the copy's rename, then that of `keys.next` until the file's rename; `keys.recovery.next` that of `keys.next`.
+
+A change syncs six times on a memory store: `keys.next`'s temporary file, then the folder; `keys.recovery.next`'s, then the folder; then the folder after each rename. A file store's `put` adds its own two.
+
+After a change the map's file, sealed under snapshot key n, no longer opens: the next start-up ignores it and rebuilds the map from the first entry (section 9.3), unless the caller seals the map again, as erasure's step 5 does (reading 35).
+
+### 13.2 A crash
+
+A stop after any step of section 6.1, and a crash between two of them, leaves:
+
+- before `KekPut`, a store that holds KEK n alone. The start-up's `resume` leaves `keys.next` and any `keys.recovery.next` for the next change to overwrite, and the vault opens at generation n.
+- from `KekPut`, the new KEK put and its recovery copy already written. `resume` deletes KEK n if the store still holds it, renames what is left of the two files into place, and the vault opens at n + 1.
+
+Either way every blob opens under its data key, which both generations hold, and the log is as it was. After an error, a stop or a seal or write that fails, the caller opens the vault again (reading 36).
+
+### 13.3 Tests
+
+`tests/rotation.rs`, each on `MemLog` and `SqliteLog`. After a stop, a `SqliteLog` vault is dropped and opened from its folder, and a `MemLog` one reopened. Each vault holds three captures, two written at generation 1 and one at 2, after a first change.
+
+| Test | What it checks |
+|---|---|
+| `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` | A stop at each `Step` of the change to generation 3: the store and folder hold what section 6.1's table says, and from `KekPut` a capture is refused with `wrong-generation` until the vault is opened again. Opened again, the vault is at 2 before `KekPut` and at 3 from it, with one generation held, a `keys.recovery` that opens to its KEK, and a `keys` that the held KEK opens; the head is unchanged; every blob is live and opens to its words, and every hit is verified; `verify_log`, and on `SqliteLog` `verify_store`, report nothing; the map is rebuilt. Then a capture, and a change that runs to its end, leaving `keys`, `keys.recovery` and one generation; and the same after another restart. |
+| `rotation::at_most_two_generations_during_a_change_and_the_previous_one_opens_its_file` | One change watched after each step: the generations held, the key files and the recovery copies are section 6.1's table, never more than two of each; six syncs in order, none of them the log's; a new KEK, under which `keys` opens and under the old one does not; a new snapshot key and every other key kept; a capture after it adds its data keys at generation 3; after `seal_map` and a restart the map holds that capture's keys. Stopped at each step: KEK 2 opens `keys` with every data key before `OldDeleted`, no held key opens it from `OldDeleted` until `Renamed`, and a third generation is refused while two are held. |
+| `rotation::a_rotation_its_recovery_seal_refuses_leaves_the_vault_at_its_generation` | A seal that fails: the vault stays at generation 2 with one KEK held and writes on; the next change overwrites `keys.next` and runs to its end. |
+
 ## 14. Checkpoints and the anchor file
 
 Part 3's step F5.3: a checkpoint written through the vault, the anchor file the person keeps off the machine, its check against the log, and retries of anchor files and exports that succeed only on identical bytes. Only the anchor file detects a rebuilt store (design 5, "Checks and limits"): a log rebuilt from its first entry with its own key signs its own checkpoints, so every check inside the vault passes.
@@ -581,6 +622,9 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | A crash between the blob's sync and `commit`, then the same delivery, gives one record and no orphan | `reads::a_crash_between_the_blob_s_sync_and_commit_leaves_one_record`, on both logs | Confirmed |
 | A crash after `commit` with the map's file lost, then the same delivery, returns the original receipts | `reads::a_crash_after_commit_with_the_map_s_file_lost_returns_the_original_receipts`, on both logs | Confirmed |
 | After erasure, a delivery keyed by a client event id returns the original receipt marked erased | Not checked: erasure is part 3's (F5.1b) | Open |
+| A crash at each rotation step leaves a vault that opens (F5.1a) | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens`, on both logs, and `custody::a_fault_at_each_step_leaves_keys_that_open` on both stores | Confirmed |
+| At most two generations, and their recovery copies, exist during a change, and the previous one opens its file until the change ends (F5.1a) | `rotation::at_most_two_generations_during_a_change_and_the_previous_one_opens_its_file`, on both logs, and section 6.2's tests on both stores | Confirmed |
+| The recovery copy is written at every rotation before the previous one is deleted | The order, by the watched change and the hand list's first rotation mutant; the copy's layout and `restore` are F5.5's | Confirmed for the order; the layout open |
 | An object row edited in a copy of `log.db` fails that record's hits and leaves every other hit verified | `reads::an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit` on `SqliteLog`, and the same through `Edited` on both logs | Confirmed |
 | An edited entry fails the open-time root check for the records its checkpoint covers; with no checkpoint, entries are checked along the chain from the first | `reads::an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check`, `reads::an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_check` and `reads::with_no_checkpoint_entries_are_checked_along_the_chain_from_the_first` | Confirmed |
 
@@ -604,7 +648,7 @@ None. Part 1 has no rule-like part: its formats are layouts, which the vectors f
 
 ### Hand list
 
-Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause.
+Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause; part 3's change the order of a change's steps, and how the start-up finishes one.
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
@@ -613,6 +657,9 @@ Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD,
 | `crates/pneuma-vault/src/keyfile.rs` | the role's name in a wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/gate.rs` | a reading cut to the millisecond before it is compared with the last batch's | compared whole | `clock::no_two_batches_share_a_received_at_under_a_clock_that_repeats_steps_back_or_moves_too_little` |
 | `crates/pneuma-vault/src/gate.rs` | the pause of `CLOCK_PAUSE` after a reading that is not past the last batch's | no pause | `clock::a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing` |
+| `crates/pneuma-vault/src/custody.rs` | the recovery copy written, then the new KEK put | the KEK put first | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
+| `crates/pneuma-vault/src/custody.rs` | `keys.recovery.next` renamed into place, then `keys.next` | `keys.next` first | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
+| `crates/pneuma-vault/src/custody.rs` | `resume` renames a `keys.recovery.next` it finds | left where it is | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
 
 ### cargo-mutants
 
@@ -650,6 +697,14 @@ The first run of the second half, of 478 mutants, missed four and timed out on f
 - The match guards in `read_blob` that take a missing folder for `Missing` and a plaintext's hash for its record's, each replaced with `true`: test gaps. `reads::a_blob_is_live_erased_missing_or_altered` now puts a file where a folder should be (`io`) and seals another plaintext as the record's under its own blob id and data key (`Altered`).
 - `>` to `>=` in `batch_of`'s walk back, and the four timeouts, steps of the walks in `follow` and `batch_of` that could stall (`+` to `-` or `*`, `-=` to `/=`, `+=` to `*=`): both walks now run over ranges, which have no step to change, and a seq the log does not hold gives no receipt.
 
+Part 3's key-file rotation (F5.1a), on 2026-12-14, with the same configuration. Over the change's diff (`--in-diff`, `-j 1`):
+
+| Crate | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| `pneuma-vault` | 6 | 0 | 5 | 1 | 0 | 0 |
+
+`--in-diff` mutates only changed lines, so the two files the change touches were also run whole (`-f custody.rs -f rotation.rs`): 16 mutants, 12 caught, 4 unviable, none missed and no timeouts. The comparison in `resume` that picks a `keys.next` of the newest generation is among those caught. The orders of the steps, which cargo-mutants cannot change, are the hand list's three rotation mutants, each killed.
+
 Part 3's step F5.3, on 2026-12-15, `cargo mutants --in-diff` over this step's changes to `pneuma-vault` and `pneuma-verify`, with the same configuration and no exclusion:
 
 | Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
@@ -669,8 +724,9 @@ Both misses were in `anchor_file.rs`, and neither is excluded:
 - `cargo test --locked -p pneuma-vault` reproduces every vector from its seed and checks every refusal, and runs the custody, store, durability and property tests; the `macos` job runs them on Apple's path.
 - `cargo test --locked -p pneuma-vault --test writes --test clock` runs part 2's tests on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only.
 - `cargo test --locked -p pneuma-vault --test reads` runs part 2's second half on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only; the hit tests edit the log's text through `Edited`, and two edit a closed copy of a `SqliteLog`'s `log.db`.
+- `cargo test --locked -p pneuma-vault --test rotation --test custody` runs section 13.3's tests on `MemLog` and `SqliteLog` and section 6.2's on both key stores, in temporary folders, with synthetic records and keys only.
 - `cargo test --locked -p pneuma-vault --test anchor_file --test vectors` runs section 14.6's tests on `MemLog` and `SqliteLog`, and plays A1-A15's scripts on CER's own `MemLog`; `python3 -B -m unittest discover -s tools/ref/tests -t tools` runs `test_anchor_file.py` (RFC 8032's first test vector, RFC 9162's proofs, the scripted log and the anchor file's refusals).
-- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons; the reads remove nothing.
+- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons; the reads remove nothing; a change removes nothing itself, the key store's `delete` being the one removal it calls.
 - `cargo mutants -p pneuma-vault` checks for unexplained mutants.
 
 ## Readings
@@ -709,6 +765,11 @@ Both misses were in `anchor_file.rs`, and neither is excluded:
 30. **What export leaves to part 3.** Foundation 3.3's retries succeed on an export "already written" with identical bytes, and step F5.3 owns the export with codes and rule sets, checked offline by `pneuma-verify`. Reading: part 2 gives the export its form (section 12.1); an export to a folder that exists is CER's `S_EXISTS`, and a cut export is left for its caller to remove. Retries with identical bytes, the offline check and the anchor file are F5.3's ([E08-T04](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)). Part 2 writes no checkpoint either: the tests write one through the log, and the vault reads it at its next start-up.
 31. **Why a blob is not live.** Foundation 3.3's verifier tells `hash-mismatch` from `blob-altered` and `decrypt-failed` from `blob-missing`, which the four states of section 10.2 do not. Reading: `Vault::blob_detail` gives the reason within each state, found by the same read as `open_blob`, and the states are unchanged; the verifier maps each reason to its finding ([verify.md](verify.md), section 7, and its reading 17). Added at F4.6 ([E07-T07](../../development/epics/epic-07-vault-and-spine/tickets/E07-T07-thin-verify.md)).
 
+32. **The recovery copy before F5.5.** Foundation 3.3 writes `keys.recovery` "at every rotation before the previous one is deleted"; step F5.1a orders that write, and F5.5 fixes the copy's layout, the sealing of question 7 and `restore`. Reading: a change takes a `RecoverySeal`, which gives the copy's bytes from the generation, its KEK and the recovery public key, and the change writes and renames those bytes as it writes and renames a key file. F5.5 implements the seal, and may make it the vault's own and drop `Vault::rotate`'s parameter; it also writes generation 1's copy at init, which F5.1a does not, so until then a vault has no recovery copy before its first change. The tests' stand-in seals under the public key itself, which is not the vault's layout and stands in only for the order of the writes. Added at F5.1a ([E08-T01](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T01-key-file-rotation.md)).
+33. **When the recovery copy is written.** Part 1's section 6.1 put the copy between `KekPut` and `OldDeleted`; foundation 3.3's erasure step 2 writes generation n + 1 "and" seals its key to the recovery public key before step 3 puts that key. Reading, a change to part 1's sentence that follows the foundation: the copy is written after `keys.next` and before the new KEK is put. Written after the put, a crash between the two would leave a put key with no copy, which `resume` could finish only by sealing at start-up, so every open would need the seal. Written before, a copy whose key was never put stays with its `keys.next`, as part 1 leaves `keys.next`, and the next change overwrites both; `resume` renames `keys.recovery.next` only when `keys.next` is of the newest generation, which holds only from `KekPut`. Every copy in the folder names a key file still there (section 13.1); which one `restore` reads during a cut change is F5.5's.
+34. **Deleting the previous generation.** Foundation 3.3's erasure step 3 deletes generation n's KEK "and its recovery copy". Reading: KEK n is deleted from the key store, whose `delete` is the one removal a change calls; generation n's recovery copy and key file are replaced by the renames of `keys.recovery.next` and `keys.next` over them, after that delete. A change has no removal call of its own, so `pneuma-scan deletes` has nothing new to allow. The two renames are two steps, each with its fault point, the copy's first, so a `keys.recovery.next` never outlives its `keys.next`.
+35. **The map after a change.** A change gives a new snapshot key, and the map's file is sealed under the previous one. Reading: `Vault::rotate` does not seal the map (reading 21); its file no longer opens, and the next start-up rebuilds the map from the first entry, which reads every live blob once and loses nothing, since the map is derived. Erasure's step 5 reseals it; a caller that changes generation for another reason may call `seal_map`.
+36. **After an error.** Reading: `Vault::rotate` holds the new key file only when the change ends, and after any error its caller opens the vault again, whose start-up finishes or leaves the change as section 13.2 says. Before `KekPut` the vault in hand is still whole and writes on. From `KekPut`, a batch that adds data keys is refused with `wrong-generation`, since the store's newest key is no longer the key file's, so nothing is sealed under a generation the store has moved past; the blobs such a batch wrote are orphans, which the start-up sweeps.
 37. **The size an anchor is checked at.** Foundation 3.3 checks the anchor file "with consistency proof after growth and root compare at equal size". A checkpoint's own object and witness follow the entries it covers, so the log's head is never a checkpoint's size. Reading: the log's size is its newest checkpoint's, the newest size it has signed; at equal size the roots are compared, through CER's `prove::inclusion`, which also checks the newest checkpoint; after growth CER's `prove::consistency` runs to the newest checkpoint's size, and the proof is checked against the file's root. A log with no checkpoint, or whose newest covers less than the file, is behind it: `size`. Added at F5.3.
 38. **The anchor file's layout.** Foundation 3.3 lists the file's members, "log_id, store_key, checkpoint object, signature line, size, head, root", without a layout. Reading: canonical JSON with each member a string, the checkpoint object and the witness line carried as the exact texts CER stores, so the file holds no JSON number and the signed bytes are kept as signed; `size` is a decimal string; no final line feed, so the file's bytes are its canonical form. The tombstone list of design 6 ("Erasure") is E08-T07's, which gives it as `pneuma-anchor/1` and reads both. Added at F5.3.
 39. **What the signature check covers.** The file names its own store key and log id, which a rebuilt store could name too. Reading: "signature" fails when the line does not verify, and also when the file does not hold together (the checkpoint's own log, size, head or root differ from the file's, its text is not canonical, or its actor is not the line's signer) and when the key or signer is not the log's genesis's, so a file signed by another key over the same checkpoint does not match. `signed_by()` needs only the file. Added at F5.3.

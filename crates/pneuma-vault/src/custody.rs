@@ -1,7 +1,8 @@
-//! Key custody (contract section 6): the key file `keys` in the vault
-//! folder, its key-encryption key in the key store, and the change from one
-//! generation to the next, during which the previous key still opens its
-//! file and no more than two generations exist.
+//! Key custody (contract sections 6 and 13): the key file `keys` in the
+//! vault folder, its key-encryption key in the key store, the recovery copy
+//! of that key in `keys.recovery`, and the change from one generation to the
+//! next, during which the previous key still opens its file and no more than
+//! two generations, or two recovery copies, exist.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -21,28 +22,59 @@ pub const KEYS: &str = "keys";
 /// The next generation's key file, while a change is under way.
 pub const KEYS_NEXT: &str = "keys.next";
 
+/// The recovery copy of the current generation's key-encryption key.
+pub const KEYS_RECOVERY: &str = "keys.recovery";
+
+/// The recovery copy of the next generation's key-encryption key, while a
+/// change is under way.
+pub const KEYS_RECOVERY_NEXT: &str = "keys.recovery.next";
+
 /// The steps of a change of generation, in order. A fault point stops after
 /// any of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     /// The next generation's key file is written as `keys.next`.
     NextWritten,
+    /// Its key-encryption key, sealed to the recovery public key, is
+    /// written as `keys.recovery.next`.
+    RecoveryWritten,
     /// Its key-encryption key is in the key store, beside the previous one.
     KekPut,
     /// The previous generation's key is deleted: the change has ended.
     OldDeleted,
+    /// `keys.recovery.next` is renamed over `keys.recovery`, which held the
+    /// previous generation's recovery copy.
+    RecoveryRenamed,
     /// `keys.next` is renamed over `keys`.
     Renamed,
 }
 
 impl Step {
     /// The steps, in order.
-    pub const ALL: [Step; 4] = [
+    pub const ALL: [Step; 6] = [
         Step::NextWritten,
+        Step::RecoveryWritten,
         Step::KekPut,
         Step::OldDeleted,
+        Step::RecoveryRenamed,
         Step::Renamed,
     ];
+}
+
+/// The seam that seals a generation's key-encryption key to the recovery
+/// public key: what `keys.recovery` holds (foundation 3.3, "Recovery").
+/// A change writes the copy and orders it; its layout, and the recovery
+/// secret that opens it, are step F5.5's. A change never reads the secret.
+pub trait RecoverySeal {
+    /// The recovery copy of `kek`, generation `generation`'s key, sealed to
+    /// `public`, drawing what it needs from `e`.
+    fn seal(
+        &self,
+        generation: u64,
+        kek: &Key,
+        public: &[u8; RECOVERY_LEN],
+        e: &mut dyn Entropy,
+    ) -> Result<Vec<u8>, VaultError>;
 }
 
 /// The steps of a write batch, in order (contract section 8). A fault
@@ -158,10 +190,12 @@ pub fn open_keys(dir: &Path, store: &dyn KeyStore) -> Result<KeyFile, VaultError
 }
 
 /// Finish a change that a crash cut short: with two generations held, the
-/// next file was written before its key was put, so delete the previous
-/// key; then rename a `keys.next` of the newest generation over `keys`. A
-/// `keys.next` whose key was never put is left for the next change to
-/// overwrite.
+/// next file and its recovery copy were written before its key was put, so
+/// delete the previous key; then, when `keys.next` is of the newest
+/// generation, rename `keys.recovery.next`, if it is still there, over
+/// `keys.recovery`, and `keys.next` over `keys`. A `keys.next` and a
+/// `keys.recovery.next` whose key was never put are left for the next
+/// change to overwrite. Nothing is sealed, so no recovery seam is needed.
 pub fn resume(dir: &Path, store: &mut dyn KeyStore, d: &dyn Durable) -> Result<(), VaultError> {
     let held = store.generations()?;
     if let [previous, _] = held[..] {
@@ -170,24 +204,32 @@ pub fn resume(dir: &Path, store: &mut dyn KeyStore, d: &dyn Durable) -> Result<(
     let next = dir.join(KEYS_NEXT);
     if let Some(file) = read_if_any(&next)? {
         if KeyFile::generation_of(&file)? == store.current()?.0 {
+            let copy = dir.join(KEYS_RECOVERY_NEXT);
+            if read_if_any(&copy)?.is_some() {
+                rename(dir, &copy, &dir.join(KEYS_RECOVERY), d)?;
+            }
             rename(dir, &next, &dir.join(KEYS), d)?;
         }
     }
     Ok(())
 }
 
-/// Change to the next generation: finish any cut change, open the current
-/// key file, draw a new key-encryption key, then the next generation's
-/// snapshot key, let `edit` change its data keys (as an erasure removes
-/// one), and take the steps of [`Step`] in order, calling `faults` after
-/// each. Until the previous key is deleted it still opens `keys`, and the
-/// store never holds more than two generations.
+/// Change to the next generation (contract sections 6.1 and 13.1): finish
+/// any cut change, open the current key file, draw a new key-encryption
+/// key, then the next generation's snapshot key, let `edit` change its data
+/// keys (as an erasure removes one), and take the steps of [`Step`] in
+/// order, calling `faults` after each: the next key file and the recovery
+/// copy of its key are written before that key is put, and both before the
+/// previous key, file and recovery copy are deleted. Until the previous key
+/// is deleted it still opens `keys`, and the store never holds more than
+/// two generations, nor the folder two key files or two recovery copies.
 pub fn rotate(
     dir: &Path,
     store: &mut dyn KeyStore,
     e: &mut dyn Entropy,
     d: &dyn Durable,
     faults: &mut dyn FaultPoint,
+    recovery: &dyn RecoverySeal,
     edit: impl FnOnce(&mut BTreeMap<BlobId, Key>),
 ) -> Result<KeyFile, VaultError> {
     resume(dir, store, d)?;
@@ -197,10 +239,20 @@ pub fn rotate(
     edit(&mut next.data);
     write_file(dir, KEYS_NEXT, &next.seal(&kek, e)?, d)?;
     faults.at(Step::NextWritten)?;
+    let copy = recovery.seal(next.generation, &kek, &next.recovery, e)?;
+    write_file(dir, KEYS_RECOVERY_NEXT, &copy, d)?;
+    faults.at(Step::RecoveryWritten)?;
     store.put(next.generation, kek)?;
     faults.at(Step::KekPut)?;
     store.delete(current.generation)?;
     faults.at(Step::OldDeleted)?;
+    rename(
+        dir,
+        &dir.join(KEYS_RECOVERY_NEXT),
+        &dir.join(KEYS_RECOVERY),
+        d,
+    )?;
+    faults.at(Step::RecoveryRenamed)?;
     rename(dir, &dir.join(KEYS_NEXT), &dir.join(KEYS), d)?;
     faults.at(Step::Renamed)?;
     Ok(next)

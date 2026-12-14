@@ -1,7 +1,7 @@
-//! Key custody, the key stores and the durability seam (contract sections 5
-//! and 6): at most two generations, the previous key opening its file until
-//! a change ends, a fault at each step, keys outside backup paths, and
-//! short keys refused.
+//! Key custody, the key stores and the durability seam (contract sections 5,
+//! 6 and 13): at most two generations and two recovery copies, the previous
+//! key opening its file until a change ends, a fault at each step, keys
+//! outside backup paths, and short keys refused.
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -11,10 +11,12 @@ mod common;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use common::rotation::{key_files, open_copy, recovery_files, FailingSeal, TestSeal};
 use common::*;
 use pneuma_vault::{
     aead, create_keys, open_keys, resume, rotate, BlobId, FaultPoint, FileKeyStore, Key, KeyFile,
     KeyStore, MemKeyStore, NoFaults, SeededEntropy, Step, SyncDurable, VaultError, KEYS, KEYS_NEXT,
+    KEYS_RECOVERY, KEYS_RECOVERY_NEXT,
 };
 use tempfile::TempDir;
 
@@ -59,30 +61,48 @@ fn add_one(data: &mut BTreeMap<BlobId, Key>) {
     data.insert(blob(1), Key::new(&[1; 32]).unwrap());
 }
 
-fn key_files(dir: &Path) -> Vec<&'static str> {
-    [KEYS, KEYS_NEXT]
-        .into_iter()
-        .filter(|n| dir.join(n).exists())
-        .collect()
+/// The generation a recovery copy in the folder holds, after checking that
+/// it opens to the key the store holds for that generation, if it holds
+/// one.
+fn copy_of(dir: &Path, name: &str, store: &dyn KeyStore) -> u64 {
+    let (g, kek) = open_copy(&std::fs::read(dir.join(name)).unwrap());
+    if let Some(held) = store.get(g).unwrap() {
+        assert_eq!(held.as_bytes(), kek.as_bytes(), "{name}");
+    }
+    g
 }
 
-/// Every store, every step: a change stopped there.
+/// Every store, every step: generation 1 created and changed to 2, then the
+/// change to 3, which adds a data key, stopped there.
 fn each_stopped_change(mut check: impl FnMut(Step, &Path, &mut dyn KeyStore, &mut SeededEntropy)) {
     for step in Step::ALL {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("vault");
         std::fs::create_dir(&dir).unwrap();
         for mut store in stores(root.path(), &dir) {
-            let _ = std::fs::remove_file(dir.join(KEYS));
-            let _ = std::fs::remove_file(dir.join(KEYS_NEXT));
+            for name in [KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT] {
+                let _ = std::fs::remove_file(dir.join(name));
+            }
             let mut e = SeededEntropy::new(b"custody");
             create_keys(&dir, store.as_mut(), &mut e, &SyncDurable, RECOVERY).unwrap();
+            let s = store.as_mut();
+            rotate(
+                &dir,
+                s,
+                &mut e,
+                &SyncDurable,
+                &mut NoFaults,
+                &TestSeal,
+                |_| {},
+            )
+            .unwrap();
             let got = rotate(
                 &dir,
                 store.as_mut(),
                 &mut e,
                 &SyncDurable,
                 &mut StopAt(step),
+                &TestSeal,
                 add_one,
             );
             assert_eq!(
@@ -94,45 +114,90 @@ fn each_stopped_change(mut check: impl FnMut(Step, &Path, &mut dyn KeyStore, &mu
     }
 }
 
+/// Whether the change to 3 had put its key when it stopped after `step`.
+fn put(step: Step) -> bool {
+    !matches!(step, Step::NextWritten | Step::RecoveryWritten)
+}
+
 #[test]
 fn at_most_two_generations_at_every_step() {
+    const K: &str = KEYS;
+    const KN: &str = KEYS_NEXT;
+    const COPY: &str = KEYS_RECOVERY;
+    const COPY_NEXT: &str = KEYS_RECOVERY_NEXT;
     each_stopped_change(|step, dir, store, _| {
-        let (gens, files): (Vec<u64>, Vec<&str>) = match step {
-            Step::NextWritten => (vec![1], vec![KEYS, KEYS_NEXT]),
-            Step::KekPut => (vec![1, 2], vec![KEYS, KEYS_NEXT]),
-            Step::OldDeleted => (vec![2], vec![KEYS, KEYS_NEXT]),
-            Step::Renamed => (vec![2], vec![KEYS]),
+        let (gens, files, copies): (Vec<u64>, Vec<&str>, Vec<&str>) = match step {
+            Step::NextWritten => (vec![2], vec![K, KN], vec![COPY]),
+            Step::RecoveryWritten => (vec![2], vec![K, KN], vec![COPY, COPY_NEXT]),
+            Step::KekPut => (vec![2, 3], vec![K, KN], vec![COPY, COPY_NEXT]),
+            Step::OldDeleted => (vec![3], vec![K, KN], vec![COPY, COPY_NEXT]),
+            Step::RecoveryRenamed => (vec![3], vec![K, KN], vec![COPY]),
+            Step::Renamed => (vec![3], vec![K], vec![COPY]),
         };
         assert_eq!(store.generations().unwrap(), gens, "{step:?}");
         assert_eq!(key_files(dir), files, "{step:?}");
+        assert_eq!(recovery_files(dir), copies, "{step:?}");
         if gens.len() == 2 {
-            let third = store.put(3, Key::new(&[3; 32]).unwrap());
+            let third = store.put(4, Key::new(&[4; 32]).unwrap());
             assert_eq!(third, Err(VaultError::ThirdGeneration), "{step:?}");
         }
+        // The next copy is generation 3's from the step that writes it; the
+        // previous copy is generation 2's until it is renamed over.
+        if copies.contains(&COPY_NEXT) {
+            assert_eq!(copy_of(dir, COPY_NEXT, store), 3, "{step:?}");
+        }
+        // Each copy names the generation of a key file still in the folder.
+        let files: Vec<u64> = key_files(dir)
+            .into_iter()
+            .map(|n| KeyFile::generation_of(&std::fs::read(dir.join(n)).unwrap()).unwrap())
+            .collect();
+        for name in &copies {
+            let g = copy_of(dir, name, store);
+            assert!(files.contains(&g), "{step:?}: {name} of {g}, {files:?}");
+        }
+        let renamed = matches!(step, Step::RecoveryRenamed | Step::Renamed);
+        assert_eq!(
+            copy_of(dir, COPY, store),
+            if renamed { 3 } else { 2 },
+            "{step:?}"
+        );
         resume(dir, store, &SyncDurable).unwrap();
         let after = store.generations().unwrap();
-        assert_eq!(after.len(), 1, "{step:?}");
-        let left = if step == Step::NextWritten {
-            vec![KEYS, KEYS_NEXT]
-        } else {
-            vec![KEYS]
+        assert_eq!(after, vec![if put(step) { 3 } else { 2 }], "{step:?}");
+        let (left, copies) = match step {
+            Step::NextWritten => (vec![K, KN], vec![COPY]),
+            Step::RecoveryWritten => (vec![K, KN], vec![COPY, COPY_NEXT]),
+            _ => (vec![K], vec![COPY]),
         };
         assert_eq!(key_files(dir), left, "{step:?}");
+        assert_eq!(recovery_files(dir), copies, "{step:?}");
+        assert_eq!(copy_of(dir, COPY, store), after[0], "{step:?}");
     });
 }
 
 #[test]
 fn the_previous_key_opens_its_file_until_the_change_ends() {
     each_stopped_change(|step, dir, store, _| {
-        let old = store.get(1).unwrap();
+        let old = store.get(2).unwrap();
         let file = std::fs::read(dir.join(KEYS)).unwrap();
         match step {
-            Step::NextWritten | Step::KekPut => {
-                let kf = KeyFile::open(&file, 1, &old.expect("generation 1's key")).unwrap();
-                assert_eq!(kf.generation, 1, "{step:?}");
+            Step::NextWritten | Step::RecoveryWritten | Step::KekPut => {
+                let kf = KeyFile::open(&file, 2, &old.expect("generation 2's key")).unwrap();
+                assert_eq!(kf.generation, 2, "{step:?}");
                 assert!(kf.data.is_empty(), "{step:?}");
             }
-            Step::OldDeleted | Step::Renamed => assert!(old.is_none(), "{step:?}"),
+            Step::OldDeleted | Step::RecoveryRenamed | Step::Renamed => {
+                assert!(old.is_none(), "{step:?}")
+            }
+        }
+        // The new key's recovery copy is written before the previous key
+        // is deleted: from `RecoveryWritten` on, one copy opens to it.
+        if step != Step::NextWritten {
+            let copies: Vec<u64> = recovery_files(dir)
+                .into_iter()
+                .map(|name| copy_of(dir, name, store))
+                .collect();
+            assert!(copies.contains(&3), "{step:?}: {copies:?}");
         }
     });
 }
@@ -141,15 +206,26 @@ fn the_previous_key_opens_its_file_until_the_change_ends() {
 fn a_fault_at_each_step_leaves_keys_that_open() {
     each_stopped_change(|step, dir, store, e| {
         let kf = open_keys(dir, store).unwrap();
-        let want = if step == Step::NextWritten { 1 } else { 2 };
+        let want = if put(step) { 3 } else { 2 };
         assert_eq!(kf.generation, want, "{step:?}");
-        assert_eq!(kf.data.contains_key(&blob(1)), want == 2, "{step:?}");
+        assert_eq!(kf.data.contains_key(&blob(1)), want == 3, "{step:?}");
         resume(dir, store, &SyncDurable).unwrap();
         assert_eq!(open_keys(dir, store).unwrap().generation, want, "{step:?}");
-        let next = rotate(dir, store, e, &SyncDurable, &mut NoFaults, |_| {}).unwrap();
+        let next = rotate(
+            dir,
+            store,
+            e,
+            &SyncDurable,
+            &mut NoFaults,
+            &TestSeal,
+            |_| {},
+        )
+        .unwrap();
         assert_eq!(next.generation, want + 1, "{step:?}");
         assert_eq!(store.generations().unwrap(), vec![want + 1], "{step:?}");
         assert_eq!(key_files(dir), vec![KEYS], "{step:?}");
+        assert_eq!(recovery_files(dir), vec![KEYS_RECOVERY], "{step:?}");
+        assert_eq!(copy_of(dir, KEYS_RECOVERY, store), want + 1, "{step:?}");
         let opened = open_keys(dir, store).unwrap();
         assert_eq!(opened.generation, want + 1, "{step:?}");
         assert_eq!(opened.witness.as_bytes(), kf.witness.as_bytes(), "{step:?}");
@@ -159,6 +235,35 @@ fn a_fault_at_each_step_leaves_keys_that_open() {
             "{step:?}"
         );
     });
+}
+
+#[test]
+fn a_recovery_seal_that_fails_stops_the_change_before_its_key_is_put() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("vault");
+    std::fs::create_dir(&dir).unwrap();
+    for mut store in stores(root.path(), &dir) {
+        for name in [KEYS, KEYS_NEXT] {
+            let _ = std::fs::remove_file(dir.join(name));
+        }
+        let mut e = SeededEntropy::new(b"failing");
+        create_keys(&dir, store.as_mut(), &mut e, &SyncDurable, RECOVERY).unwrap();
+        let s = store.as_mut();
+        let got = rotate(
+            &dir,
+            s,
+            &mut e,
+            &SyncDurable,
+            &mut NoFaults,
+            &FailingSeal,
+            add_one,
+        );
+        assert_eq!(got.map(|_| ()), Err(VaultError::Entropy));
+        assert_eq!(store.generations().unwrap(), vec![1]);
+        assert_eq!(key_files(&dir), vec![KEYS, KEYS_NEXT]);
+        assert!(recovery_files(&dir).is_empty());
+        assert_eq!(open_keys(&dir, store.as_ref()).unwrap().generation, 1);
+    }
 }
 
 #[test]
@@ -172,6 +277,7 @@ fn a_rotation_keeps_keys_and_changes_the_snapshot_key() {
         &mut e,
         &SyncDurable,
         &mut NoFaults,
+        &TestSeal,
         add_one,
     )
     .unwrap();
@@ -183,9 +289,17 @@ fn a_rotation_keeps_keys_and_changes_the_snapshot_key() {
         assert_eq!(a.as_bytes(), b.as_bytes());
     }
     assert_eq!(second.recovery, RECOVERY);
-    let third = rotate(&dir, &mut store, &mut e, &SyncDurable, &mut NoFaults, |d| {
-        d.remove(&blob(1));
-    })
+    let third = rotate(
+        &dir,
+        &mut store,
+        &mut e,
+        &SyncDurable,
+        &mut NoFaults,
+        &TestSeal,
+        |d| {
+            d.remove(&blob(1));
+        },
+    )
     .unwrap();
     assert_eq!(third.generation, 3);
     assert!(third.data.is_empty());
@@ -262,13 +376,18 @@ fn no_key_under_a_backup_path() {
             &mut e,
             &SyncDurable,
             &mut NoFaults,
+            &TestSeal,
             add_one,
         )
         .unwrap();
         remember(&kf, &store, &mut secrets);
     }
     let files = files_under(&dir);
-    assert_eq!(files.len(), 1, "only the key file lies in the vault folder");
+    assert_eq!(
+        files.len(),
+        2,
+        "only the key file and its key's recovery copy lie in the vault folder"
+    );
     for (path, b) in &files {
         for s in &secrets {
             assert!(!contains(b, s), "{path:?} holds a key");
@@ -404,10 +523,26 @@ fn every_write_syncs_its_file_then_its_folder() {
     let mut e = SeededEntropy::new(b"sync");
     create_keys(&dir, &mut store, &mut e, &rec, RECOVERY).unwrap();
     assert_eq!(rec.paths(), vec![dir.join(".keys.tmp"), dir.clone()]);
-    rotate(&dir, &mut store, &mut e, &rec, &mut NoFaults, |_| {}).unwrap();
+    rotate(
+        &dir,
+        &mut store,
+        &mut e,
+        &rec,
+        &mut NoFaults,
+        &TestSeal,
+        |_| {},
+    )
+    .unwrap();
     assert_eq!(
         rec.paths()[2..],
-        [dir.join(".keys.next.tmp"), dir.clone(), dir.clone()]
+        [
+            dir.join(".keys.next.tmp"),
+            dir.clone(),
+            dir.join(".keys.recovery.next.tmp"),
+            dir.clone(),
+            dir.clone(),
+            dir.clone()
+        ]
     );
 
     let kek_dir = root.path().join("kek");

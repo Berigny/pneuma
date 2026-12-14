@@ -1845,6 +1845,59 @@ old = "std::thread::sleep(CLOCK_PAUSE);"
 new = "std::thread::sleep(Duration::ZERO);"
 test = { package = "pneuma-vault", target = "clock", name = "a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing" }
 
+# Vault part 3, key-file rotation (docs/contracts/vault.md, "Mutants"):
+# changes to the order of a change's steps and to how the start-up finishes
+# one, which cargo-mutants cannot make, each against the crash test.
+
+[[mutant]]
+name = "vault rotation: the new key is put before its recovery copy is written"
+file = "crates/pneuma-vault/src/custody.rs"
+old = """
+    write_file(dir, KEYS_RECOVERY_NEXT, &copy, d)?;
+    faults.at(Step::RecoveryWritten)?;
+    store.put(next.generation, kek)?;
+    faults.at(Step::KekPut)?;
+"""
+new = """
+    store.put(next.generation, kek)?;
+    faults.at(Step::KekPut)?;
+    write_file(dir, KEYS_RECOVERY_NEXT, &copy, d)?;
+    faults.at(Step::RecoveryWritten)?;
+"""
+test = { package = "pneuma-vault", target = "rotation", name = "a_crash_at_each_rotation_step_leaves_a_vault_that_opens" }
+
+[[mutant]]
+name = "vault rotation: the key file is renamed into place before its recovery copy"
+file = "crates/pneuma-vault/src/custody.rs"
+old = """
+    rename(
+        dir,
+        &dir.join(KEYS_RECOVERY_NEXT),
+        &dir.join(KEYS_RECOVERY),
+        d,
+    )?;
+    faults.at(Step::RecoveryRenamed)?;
+    rename(dir, &dir.join(KEYS_NEXT), &dir.join(KEYS), d)?;
+"""
+new = """
+    rename(dir, &dir.join(KEYS_NEXT), &dir.join(KEYS), d)?;
+    faults.at(Step::RecoveryRenamed)?;
+    rename(
+        dir,
+        &dir.join(KEYS_RECOVERY_NEXT),
+        &dir.join(KEYS_RECOVERY),
+        d,
+    )?;
+"""
+test = { package = "pneuma-vault", target = "rotation", name = "a_crash_at_each_rotation_step_leaves_a_vault_that_opens" }
+
+[[mutant]]
+name = "vault rotation: the start-up leaves the next recovery copy where a cut change wrote it"
+file = "crates/pneuma-vault/src/custody.rs"
+old = "            if read_if_any(&copy)?.is_some() {"
+new = "            if read_if_any(&copy)?.is_some() && false {"
+test = { package = "pneuma-vault", target = "rotation", name = "a_crash_at_each_rotation_step_leaves_a_vault_that_opens" }
+
 # The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
 # rules the derived passes added, each against the test that runs the
 # timeout vectors from spikes/subject-walk.toml itself.

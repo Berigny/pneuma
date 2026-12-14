@@ -1,0 +1,44 @@
+# The two candidate similarity models of design 12, item 3, for the F6.4
+# comparison (docs/spikes/similarity-models.md). The similarity-models
+# workflow fetches each file from the model's repository at `revision` and
+# records the size, the sha256 and the repository commit it saw. The design
+# gives no sha256 for either model, so none is pinned here; a `sha256` added
+# to a file's table makes the fetch refuse any other bytes.
+#
+# A file's `paths` are tried in order, and the first that the repository
+# serves is the one fetched and recorded.
+
+[[model]]
+name = "multilingual-e5-small"
+repository = "intfloat/multilingual-e5-small"
+revision = "main"
+dimensions = "384"
+max_tokens = "512"
+# The model's card asks for these prefixes on stored text and on queries.
+entry_prefix = "passage: "
+query_prefix = "query: "
+
+[[model.file]]
+role = "model"
+paths = ["onnx/model.onnx", "model.onnx"]
+
+[[model.file]]
+role = "tokenizer"
+paths = ["tokenizer.json", "onnx/tokenizer.json"]
+
+[[model]]
+name = "paraphrase-multilingual-MiniLM-L12-v2"
+repository = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+revision = "main"
+dimensions = "384"
+max_tokens = "128"
+entry_prefix = ""
+query_prefix = ""
+
+[[model.file]]
+role = "model"
+paths = ["onnx/model.onnx", "model.onnx"]
+
+[[model.file]]
+role = "tokenizer"
+paths = ["tokenizer.json", "onnx/tokenizer.json"]
