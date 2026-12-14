@@ -76,13 +76,20 @@ fn check_vault<L: Ledger>(
     for from in (1..=at).step_by(CHUNK) {
         lines.extend(log.lines(from, CHUNK)?.into_iter().map(|(_, line)| line));
     }
-    let read = Read::lines(lines.iter().map(String::as_bytes), at);
+    let mut read = Read::lines(lines.iter().map(String::as_bytes), at);
     let mut found = cer_findings(&verify_log(log, CER_OPTIONS)?, at);
+    // A blob erased after `as_of` is listed as erased (reading 3): its
+    // tombstone is past the lines read, so the vault's state names it.
+    let mut later = Vec::new();
     for item in read.facts.upto(Seq(at)) {
         if !matches!(item.record.content, Content::Blob { .. }) {
             continue;
         }
         let finding = match v.blob_detail(&item.id) {
+            Ok(BlobDetail::Erased) => {
+                later.push(item.id.clone());
+                None
+            }
             Ok(detail) => blob_finding(detail),
             Err(VaultError::UnknownRecord) => None,
             Err(e) => return Err(e.into()),
@@ -94,6 +101,7 @@ fn check_vault<L: Ledger>(
             factor: "blob".to_string(),
         }));
     }
+    read.erased.extend(later);
     report(read, at, found, without, |_| Vec::new())
 }
 
