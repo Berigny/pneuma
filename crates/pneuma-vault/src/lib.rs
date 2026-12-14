@@ -53,8 +53,15 @@
 //! - [`Vault::export`] writes CER's export with each record's codes and the
 //!   rule-set records beside it (section 12).
 //!
-//! Erasure, recovery, checkpoints and the anchor file are later steps
-//! (F5); they append sections to the contract and modules to this crate.
+//! Part 3 (F5) appends erasure, recovery, checkpoints and the anchor file,
+//! each as sections of the contract and modules of this crate. Step F5.1a
+//! adds key-file rotation:
+//!
+//! - [`Vault::rotate`] changes the vault's key file to the next generation
+//!   under a new key-encryption key, with a new snapshot key, writing the
+//!   recovery copy of the new key through the [`RecoverySeal`] seam before
+//!   the previous key, file and recovery copy are deleted, with a fault
+//!   point after each [`Step`] (section 13).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -74,6 +81,7 @@ mod key;
 mod keyfile;
 mod ledger;
 mod reads;
+mod rotation;
 mod store;
 mod sweep;
 mod vault;
@@ -83,7 +91,8 @@ pub use blob::{
     BLOB_FORMAT, BLOB_HEADER, BLOB_ID_LEN, IDEM_LEN, PLAIN_MIN, SALT_LEN, WITNESS_LEN,
 };
 pub use custody::{
-    create_keys, open_keys, resume, rotate, BatchStep, FaultPoint, NoFaults, Step, KEYS, KEYS_NEXT,
+    create_keys, open_keys, resume, rotate, BatchStep, FaultPoint, NoFaults, RecoverySeal, Step,
+    KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT,
 };
 pub use durable::{sync_durable, Durable, SyncDurable};
 pub use entropy::{Entropy, OsEntropy, SeededEntropy};

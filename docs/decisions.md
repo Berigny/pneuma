@@ -99,6 +99,32 @@ Found at [E34-T10](../development/epics/epic-34-kinds/tickets/E34-T10-status-bui
 - **Earlier stages.** A status built-in adds an edge to the stages; `status-not-earlier` refuses one whose claim shares its rule's class or is reached from it, and `loop` and `conflict-across-stages` leave those edges out, so each cycle has one code.
 - **The new lints' fixtures** are L15 to L17, since L13 and L14 already name cases of several lints and of the edges.
 
+### Readings of key-file rotation
+
+Found at F5.1a ([E08-T01](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T01-key-file-rotation.md)): readings of the foundation where it is silent, recorded as RULE-08-01 asks. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. No open question is due at F5.1a: question 7, recovery with a key-encryption key that changes at each erasure, is taken at F5.5 ([E08-T06](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)), and this step leaves its default whole. Each is in full in [docs/contracts/vault.md](contracts/vault.md), section 13 and "Readings", 32 to 36.
+
+- **The recovery copy through a seam.** A change takes a `RecoverySeal`, which seals the new key-encryption key to the key file's recovery public key, and writes its bytes as `keys.recovery.next`, renamed over `keys.recovery` at the end. Its layout, question 7's sealing, generation 1's copy at init and `restore` are F5.5's, which may make the seal the vault's own. Until then a vault has no recovery copy before its first change, and the tests seal with a stand-in.
+- **The copy before the key is put**, a change to part 1's section 6.1, which had it between the put and the delete: foundation 3.3's erasure step 2 seals the new key as it writes generation n + 1, before step 3 puts it. So the start-up never seals, a copy whose key was never put is left with its `keys.next` for the next change to overwrite, and every copy in the folder names a key file still there.
+- **Six steps, each with its fault point**: the next key file written, its recovery copy written, its key put, the previous key deleted, the copy renamed into place, the key file renamed into place.
+- **Deleting the previous generation** is the key store's delete of its key, then the two renames over its copy and its key file; a change has no removal call of its own.
+- **The map after a change** is not sealed again by the vault: its file, under the previous snapshot key, no longer opens, and the next start-up rebuilds it. Erasure's step 5 reseals it, and any caller may.
+- **After an error** the caller opens the vault again. From the new key's put, a batch that adds data keys to the vault in hand is refused with `wrong-generation`.
+
+### The similarity model comparison
+
+Built at F6.4 ([E09-T04](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)); the [spike note](spikes/similarity-models.md) has it in full. The spike's harness, `spikes/similarity/`, is outside the workspace, and its `similarity-models` workflow, outside `ci.yml`, runs only when started by hand and never blocks. It compares the two candidates of design 12, item 3, multilingual-e5-small and paraphrase-multilingual-MiniLM-L12-v2, on synthetic text only.
+
+- **The measurements are pending the job's first run.** For each model: build time, query time at 50,000 entries (median and p95), added size (the model's files, the index and the runtime's libraries), and whether two runs on one runner, in two processes, give identical lists. They will be recorded here and in the note with the run's id.
+
+| Model | Build time | Query median / p95 at 50,000 | Added size | Identical lists |
+|---|---|---|---|---|
+| multilingual-e5-small | pending | pending | pending | pending |
+| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending |
+
+- **No hash is pinned.** The design gives no sha256 for either model's files, so the job records the size, sha256 and repository commit it sees for each, and a later fetch can be pinned to them.
+- **The floor and the 0.01 step stay open.** The lists are kept at a floor of 0, with design 7's limit of 5 and whole hundredths rounded down from the 32-bit cosine, as `pneuma-similar`'s float adapter gives them. The 8-bit form and the choice of model stay open too; the choice on real text, with Mac timings, is [E21-T01](../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
+- **Until the job has run**, or if it cannot fetch a model's files, foundation 11's row on the real similarity model stands, and the note will say which files could not be fetched.
+
 ### Readings of turn close in full
 
 Found at F8.1a ([E14-T01](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md)): readings of foundation 3.3's "Turn close", "Witness", "Siblings" and "Late and out-of-order deliveries" where they are silent. They replace the thin capture's readings that refused siblings, late deliveries and other turn ids with `later-step`. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [docs/contracts/capture.md](contracts/capture.md), "Readings" 7 to 12 and 20 to 29.

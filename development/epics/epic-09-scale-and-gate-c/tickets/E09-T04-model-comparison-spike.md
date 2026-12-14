@@ -40,4 +40,44 @@ The choice on real text, with Mac timings, is [E21-T01](../../epic-21-model-and-
 
 ## Result
 
-Pending. Ticket verification not run.
+In progress, on 2026-12-14. Built `spikes/similarity/`, outside the workspace: `compare.py`, a harness that fetches each candidate's files and records their size, sha256 and repository commit (design 12, item 3 pins no hash), builds an index of 50,000 synthetic entries through the model with ONNX Runtime, times the build and 200 queries, lists each query's first 5 at a floor of 0 in whole hundredths rounded down from the 32-bit cosine, ties by entry id, and compares two runs made in two processes; `models.toml`, naming multilingual-e5-small and paraphrase-multilingual-MiniLM-L12-v2 as the design does; `requirements.txt`, the runtime pinned by version; and `test_compare.py`, 16 tests with a stub model and local files, two of which need numpy and run only on the runner. The manual `similarity-models` workflow, `.github/workflows/similarity-models.yml`, runs only when started by hand, installs the runtime from downloaded wheels whose sha256 it prints, runs the harness's tests, fetches, runs each model twice and keeps the results as an artefact; `ci.yml` is unchanged, and `tools/check_workflow.py`'s reader reads the new workflow (J18). The spike note is `docs/spikes/similarity-models.md` and the entry in `docs/decisions.md` is "The similarity model comparison", both with the measurements pending the job's first run and the floor and the 0.01 step open. No model file was fetched and no package installed on a developer's machine; the workflow has not run yet. No crate, `Cargo.toml` or `Cargo.lock` changed.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:model-comparison-spike"
+context = "epic-09"
+goal = "Compare the two candidate similarity models of design 12, item 3, on synthetic text outside CI and the workspace: build time, query time at 50,000 entries, added size and identical lists across two runs on one machine, recorded with the floor and the 0.01 step left open."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-09-07-measured"
+says = "For each model, build time, query time at 50,000 entries, added size and identical lists across two runs on one machine are recorded in the spike note and docs/decisions.md."
+artifacts = [{ path = "docs/spikes/similarity-models.md", section = "Results" }, { path = "docs/decisions.md", section = "The similarity model comparison" }, { path = "spikes/similarity/compare.py" }, { path = ".github/workflows/similarity-models.yml" }]
+checks = [{ command = "python3 -I -m unittest discover -s spikes/similarity -p 'test_*.py' -v", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-07-unfetched"
+says = "If the models' files cannot be fetched, the note says so, and foundation 11's row stands."
+artifacts = [{ path = "docs/spikes/similarity-models.md", section = "If the files cannot be fetched" }, { path = "spikes/similarity/compare.py" }]
+checks = [{ command = "python3 -I -m unittest discover -s spikes/similarity -p 'test_*.py' -v", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-07-outside"
+says = "The spike stays outside CI and the workspace, and the floor and the 0.01 step stay open."
+artifacts = [{ path = ".github/workflows/similarity-models.yml" }, { path = "docs/spikes/similarity-models.md", section = "What stays open" }, { path = "docs/decisions.md", section = "The similarity model comparison" }]
+checks = [{ command = "git diff --stat c6277dd -- crates Cargo.toml Cargo.lock", by = "local" }, { command = "python3 -I tools/check_workflow.py", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-09-01-green"
+says = "CI stays green, and the spike touches no workspace crate."
+artifacts = []
+checks = [{ command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }, { command = "git diff --stat c6277dd -- crates Cargo.toml Cargo.lock", by = "local" }]
+captured = []
+```
