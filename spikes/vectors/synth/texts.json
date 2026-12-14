@@ -1,0 +1,96 @@
+{
+  "about": "docs/contracts/synth.md section 2",
+  "contract": "synth",
+  "version": "1",
+  "cases": [
+    {
+      "name": "X1-ascii",
+      "input": {
+        "text": "Plain text."
+      },
+      "expect": {
+        "bytes": "506c61696e20746578742e"
+      }
+    },
+    {
+      "name": "X2-multilingual",
+      "input": {
+        "text": {
+          "utf8_hex": "4772c3bcc39f652c20e4b896e7958c3b20d0b4d0bed0b1d180d18bd0b920d0b4d0b5d0bdd18c",
+          "note": "written for these tests"
+        }
+      },
+      "expect": {
+        "bytes": "4772c3bcc39f652c20e4b896e7958c3b20d0b4d0bed0b1d180d18bd0b920d0b4d0b5d0bdd18c"
+      }
+    },
+    {
+      "name": "X3-words",
+      "input": {
+        "text": {
+          "words": {
+            "seed": "2002",
+            "count": "3"
+          }
+        }
+      },
+      "expect": {
+        "bytes": "6e6f6b616d756e6f20766f6e756e6f6c69206b756e75"
+      }
+    },
+    {
+      "name": "X4-joined",
+      "input": {
+        "text": [
+          "{\"cmd\":\"",
+          {
+            "words": {
+              "seed": "2003",
+              "count": "2"
+            }
+          },
+          "\"}"
+        ]
+      },
+      "expect": {
+        "bytes": "7b22636d64223a226d616d6f207669676f227d"
+      }
+    },
+    {
+      "name": "X5-empty",
+      "input": {
+        "text": []
+      },
+      "expect": {
+        "bytes": ""
+      }
+    },
+    {
+      "name": "X6-a-number",
+      "input": {
+        "text": 7
+      },
+      "error": "bad-text"
+    },
+    {
+      "name": "X7-only-a-note",
+      "input": {
+        "text": {
+          "note": "no text"
+        }
+      },
+      "error": "bad-text"
+    },
+    {
+      "name": "X8-unknown-member",
+      "input": {
+        "text": {
+          "words": {
+            "seed": "1"
+          }
+        }
+      },
+      "error": "bad-text"
+    }
+  ]
+}

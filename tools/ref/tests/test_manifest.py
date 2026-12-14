@@ -46,6 +46,7 @@ class Repository(unittest.TestCase):
             "similar": "tools/make_similar_vectors.py",
             "state": "tools/make_state_vectors.py",
             "subject-walk": "tools/make_subject_vectors.py",
+            "synth": "tools/make_synth_vectors.py",
             "vault": "tools/make_vault_vectors.py",
         })
         self.assertEqual(manifest.unclaimed(ROOT, folders), [])
@@ -57,7 +58,7 @@ class Repository(unittest.TestCase):
                           "tools/make_profile_vectors.py", "tools/make_reason_vectors.py",
                           "tools/make_recall_vectors.py", "tools/make_screen_vectors.py",
                           "tools/make_similar_vectors.py", "tools/make_state_vectors.py", "tools/make_subject_vectors.py",
-                          "tools/make_vault_vectors.py"])
+                          "tools/make_synth_vectors.py", "tools/make_vault_vectors.py"])
 
 
 class Job(unittest.TestCase):

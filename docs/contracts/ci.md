@@ -281,7 +281,7 @@ The workflow has a manual trigger, `workflow_dispatch`, with one boolean input, 
 1. `cargo check --workspace --all-targets --locked`;
 2. after it, `cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth`: the spike's tests in a debug build, where the all-pairs depth test stays ignored as in any debug run. The test report's prefix may stand before it (section 12), and in `ci.yml` does.
 
-Neither step has `if` or `continue-on-error`. There is no network namespace. F4.1 and F4.2a add `pneuma-vault`'s tests to this job and F4.7 the spine; a later `cargo test` step, or more crates in this one, leave the rule satisfied.
+Neither step has `if` or `continue-on-error`. There is no network namespace. F4.1 and F4.2a add `pneuma-vault`'s tests to this job, and F4.7 a step of its own for the spine, `cargo test --locked -p pneuma-synth --test spine` through the test report's prefix ([synth.md](synth.md), section 6); a later `cargo test` step, or more crates in this one, leave the rule satisfied. On Linux the `rust` job runs the spine with the rest of the workspace, in a debug and a release build.
 
 ### 9.2 Tests
 

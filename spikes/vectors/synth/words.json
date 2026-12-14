@@ -1,0 +1,87 @@
+{
+  "about": "docs/contracts/synth.md section 2",
+  "contract": "synth",
+  "version": "1",
+  "cases": [
+    {
+      "name": "W1-seed-1",
+      "input": {
+        "seed": "1",
+        "count": "8"
+      },
+      "expect": {
+        "words": "riruli vivorilo muki ruvuraki nazamuli gukovuna mala lozila",
+        "outputs": [
+          "5180492295206395165",
+          "12380297144915551517",
+          "13389498078930870103",
+          "5599127315341312413"
+        ]
+      }
+    },
+    {
+      "name": "W2-largest-seed",
+      "input": {
+        "seed": "18446744073709551615",
+        "count": "8"
+      },
+      "expect": {
+        "words": "niko mivuzi vunamizo kikuraki gonozu gogomura gavozi kunozo",
+        "outputs": [
+          "17954947803125907456",
+          "10373061909235543779",
+          "3777559059212774342",
+          "14219777844791603904"
+        ]
+      }
+    },
+    {
+      "name": "W3-no-words",
+      "input": {
+        "seed": "7",
+        "count": "0"
+      },
+      "expect": {
+        "words": ""
+      }
+    },
+    {
+      "name": "W4-spine-seed",
+      "input": {
+        "seed": "2002",
+        "count": "12"
+      },
+      "expect": {
+        "words": "nokamuno vonunoli kunu zami nava gavama kuvi namanumo zumira mivo kumalugo gulimi",
+        "outputs": [
+          "16888612710983893070",
+          "10687840997162669903"
+        ]
+      }
+    },
+    {
+      "name": "W5-seed-0",
+      "input": {
+        "seed": "0",
+        "count": "1"
+      },
+      "error": "bad-decimal"
+    },
+    {
+      "name": "W6-seed-2-64",
+      "input": {
+        "seed": "18446744073709551616",
+        "count": "1"
+      },
+      "error": "bad-decimal"
+    },
+    {
+      "name": "W7-leading-zero",
+      "input": {
+        "seed": "01",
+        "count": "1"
+      },
+      "error": "bad-decimal"
+    }
+  ]
+}

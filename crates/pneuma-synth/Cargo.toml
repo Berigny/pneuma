@@ -1,0 +1,36 @@
+[package]
+name = "pneuma-synth"
+description = "Tests only: the pneuma-scenario/0 format, seeded pseudo-words, a runner that plays a scenario through the crates under test on MemLog and SqliteLog, and the spine of foundation 6.1."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# Foundation 3.2: pneuma-synth depends on everything and nothing depends on
+# it. CER at the pinned commit gives the logs, the scripted clock and the
+# signer the runner's vault is made with.
+[dependencies]
+evidence-core.workspace = true
+evidence-log.workspace = true
+evidence-store.workspace = true
+pneuma-capture = { path = "../pneuma-capture" }
+pneuma-decide.workspace = true
+pneuma-grade.workspace = true
+pneuma-match.workspace = true
+pneuma-profile.workspace = true
+pneuma-recall = { path = "../pneuma-recall" }
+pneuma-state.workspace = true
+pneuma-vault.workspace = true
+pneuma-verify = { path = "../pneuma-verify" }
+serde_json.workspace = true
+
+# rusqlite at CER's exact version with `bundled`, for spine check 11's
+# hand-edited log.db: the one direct use of SQLite foundation 3.2 allows,
+# which `pneuma-scan deps` checks.
+[dev-dependencies]
+rusqlite = { version = "=0.43", default-features = false, features = ["bundled"] }
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -21,6 +21,7 @@ members = [
     "crates/pneuma-capture",
     "crates/pneuma-recall",
     "crates/pneuma-verify",
+    "crates/pneuma-synth",
 ]
 
 [workspace.package]
