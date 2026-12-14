@@ -1,0 +1,71 @@
+name: similarity-models
+
+# The comparison of the two candidate similarity models of design 12, item 3
+# (F6.4; docs/spikes/similarity-models.md), on synthetic text only. Started
+# by hand only, in a workflow of its own: no push or pull request starts it,
+# no other job needs it and no branch rule requires it, so it never blocks.
+# It is outside the workspace and outside ci.yml, and builds no crate.
+#
+# It fetches each model's files from the model's repository, records each
+# file's size, sha256 and repository commit in the log and the results (the
+# design pins no hash), then runs each model twice, in two processes, on one
+# runner: build time, query time at the given number of entries, added size,
+# and whether the two runs gave identical lists.
+on:
+  workflow_dispatch:
+    inputs:
+      entries:
+        description: Synthetic entries in each index
+        type: string
+        default: "50000"
+      queries:
+        description: Timed queries in each run
+        type: string
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  similarity-models:
+    name: the two candidate similarity models on synthetic text
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    # The inputs reach the commands through the environment, never pasted
+    # into them; the harness refuses anything but a decimal string.
+    env:
+      ENTRIES: ${{ inputs.entries }}
+      QUERIES: ${{ inputs.queries }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The wheels are downloaded first and each one's sha256 printed, then
+      # installed from those files alone.
+      - name: The runtime, with each wheel's sha256
+        run: |
+          python3 -m pip download --only-binary=:all: -d "$RUNNER_TEMP/wheels" -r spikes/similarity/requirements.txt
+          sha256sum "$RUNNER_TEMP"/wheels/*
+          python3 -m pip install --no-index --find-links "$RUNNER_TEMP/wheels" -r spikes/similarity/requirements.txt
+          python3 -m pip freeze
+      - name: The harness's own tests, with the stub model
+        run: python3 -I -m unittest discover -s spikes/similarity -p 'test_*.py' -v
+      - name: Each model's files, with their sizes, sha256 and commits
+        run: python3 -I spikes/similarity/compare.py fetch --files "$RUNNER_TEMP/similarity-files" --out "$RUNNER_TEMP/similarity"
+      - name: Two runs of each model, in two processes
+        run: |
+          for model in $(python3 -I spikes/similarity/compare.py names); do
+            for k in 1 2; do
+              python3 -I spikes/similarity/compare.py run --model "$model" --run "$k" --files "$RUNNER_TEMP/similarity-files" --out "$RUNNER_TEMP/similarity" --entries "$ENTRIES" --queries "$QUERIES"
+            done
+          done
+      - name: The two runs compared, and the summary
+        run: python3 -I spikes/similarity/compare.py summary --out "$RUNNER_TEMP/similarity" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: similarity-models
+          path: ${{ runner.temp }}/similarity
+          if-no-files-found: warn

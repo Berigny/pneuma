@@ -9,6 +9,7 @@ mod common;
 
 use chacha20poly1305::aead::AeadInOut;
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
+use common::rotation::TestSeal;
 use common::*;
 use pneuma_profile::RecordId;
 use pneuma_vault::{
@@ -288,6 +289,7 @@ fn v23_is_the_next_generation_and_what_rotate_writes() {
         &mut e,
         &SyncDurable,
         &mut NoFaults,
+        &TestSeal,
         |data| {
             data.remove(&drop);
         },

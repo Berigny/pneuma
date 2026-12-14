@@ -17,6 +17,7 @@ use pneuma_vault::{Durable, VaultError};
 use serde_json::Value;
 
 pub mod reads;
+pub mod rotation;
 pub mod writes;
 
 /// The repository's root.
