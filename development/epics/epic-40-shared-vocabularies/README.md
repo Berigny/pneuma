@@ -10,6 +10,8 @@ Use shared vocabulary and durable entity references to connect a reporting oblig
 
 **Handoff** Provide the versioned profiles and mappings, identifier and relation contract, synthetic case, query output, verified exports and ticket Results at the checked revision.
 
+The [design-system evidence pilot](../../../docs/spikes/design-system-pagination.md) starts with the AIBU package check for `CerPagination` and synthetic admission and rule tests. It records the shared naming conventions and the sequence toward captured design evidence and vault replay.
+
 ## Demo
 
 1. On a synthetic reporting workflow, pin a requirement revision that permits saving and submitting without an evidence reference. Verify the version of the API and the upload pattern used in that snapshot.

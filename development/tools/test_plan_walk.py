@@ -486,6 +486,27 @@ class GradeInputs(unittest.TestCase):
     tearDown = Snapshots.tearDown
     snapshot = Snapshots.snapshot
 
+    def test_spike_tickets_count_their_contract_and_successor(self):
+        spike = self.root / "spikes/spike-01-example"
+        (spike / "tickets").mkdir(parents=True)
+        plan = spike / "plan.spl"
+        plan.write_text(PLAN.replace("E99-", "S01-"))
+        ticket = spike / "tickets/S01-T01-a.md"
+        ticket.write_text("# S01-T01\n")
+        later = self.root / "spikes/spike-02-example"
+        (later / "tickets").mkdir(parents=True)
+        (later / "tickets/S02-T01-b.md").write_text("Depends on S01-T01-a.md.\n")
+        (later / "plan.spl").write_text("(claims agent:reviewer (given spike-01-handoff-accepted))\n")
+        rec = record([{"id": "rule-01-01", "says": "s"}])
+        rec["context"] = "spike-01"
+        _, meta = plan_walk.pneuma_conclusions(plan)
+        self.assertEqual(plan_walk.ticket_file(plan, meta["task-a"]), ticket)
+        inputs = plan_walk.grade_inputs(plan, "a", ticket, rec,
+                                        {"rule-01-01": ("unknown", [])}, set(), meta, None)
+        self.assertTrue(inputs["plan_match"] and inputs["handoff"])
+        self.assertEqual(inputs["rule_claims"], ["rule-01-01"])
+        self.assertEqual(len(inputs["later_tickets"]), 1)
+
     def test_inputs_come_from_the_record_git_and_the_plans(self):
         g = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True,  # noqa: E731
                                       capture_output=True)

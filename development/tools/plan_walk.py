@@ -37,7 +37,7 @@ artifact of the run (docs/contracts/ci.md, section 12), checks it against the
 sha256 GitHub's record gives it, and finds the test there with result ok.
 
 Usage, from the repository root:
-    python3 -I development/tools/plan_walk.py [--hence PATH] [--strict] [--offline] FILE.spl...
+    python3 -I development/tools/plan_walk.py [--root REPO] [--hence PATH] [--strict] [--offline] FILE.spl...
     python3 -I development/tools/plan_walk.py --no-hence FILE.spl...   translate and run only
     python3 -I development/tools/plan_walk.py --offline --emit DIR FILE.spl...
                                        also write each run's rule set, facts and held
@@ -208,7 +208,7 @@ WORKFLOW = ".github/workflows/ci.yml"
 
 
 def ticket_file(plan, description):
-    m = re.match(r"(E\d+-T\d+)\b", description or "")
+    m = re.match(r"([ES]\d+-T\d+)\b", description or "")
     if not m:
         return None
     found = sorted((Path(plan).parent / "tickets").glob(m.group(1) + "-*.md"))
@@ -769,9 +769,9 @@ def on_main(commit):
     return False
 
 
-def handoff_asserted(epic):
-    pattern = re.compile(r"\(given epic-" + epic + r"-handoff-accepted\)")
-    for spl in (ROOT / "development" / "epics").glob("*/*.spl"):
+def handoff_asserted(context, plans):
+    pattern = re.compile(r"\(given " + re.escape(context) + r"-handoff-accepted\)")
+    for spl in plans.glob("*/*.spl"):
         text = "\n".join(l for l in spl.read_text(encoding="utf-8").splitlines()
                          if not l.lstrip().startswith(";"))
         if pattern.search(text):
@@ -782,7 +782,10 @@ def handoff_asserted(epic):
 def grade_inputs(plan, task, ticket, record, status, hence_held, meta, commit):
     """What the grade counts, read from the record, git, the plans and the
     claims' derived statuses as of the record's commit."""
-    epic = (re.search(r"epic-(\d+)-", str(Path(plan).resolve().parent.name)) or [None, ""])[1]
+    directory = Path(plan).resolve().parent
+    context_match = re.match(r"((?:epic|spike)-(\d+))-", directory.name)
+    context, number = context_match.groups() if context_match else ("", "")
+    plans = directory.parent
     text = ticket.read_text(encoding="utf-8")
     _, differ = record_facts(record, commit)
     claims = record["claim"]
@@ -796,19 +799,19 @@ def grade_inputs(plan, task, ticket, record, status, hence_held, meta, commit):
         f = ticket_file(plan, meta.get(f"task-{d}"))
         if f is not None:
             later.add(f.resolve())
-    for other in (ROOT / "development" / "epics").glob("*/tickets/*.md"):
+    for other in plans.glob("*/tickets/*.md"):
         if other.resolve() != ticket.resolve() and ticket.name in other.read_text(encoding="utf-8"):
             later.add(other.resolve())
     result = section_text(text, "Result")
     runs = {str(cap["run"]) for c in claims for cap in c.get("captured", [])}
     return {
         "valid": True,
-        "plan_match": record.get("context") == f"epic-{epic}" and bool(record.get("goal")),
+        "plan_match": bool(context) and record.get("context") == context and bool(record.get("goal")),
         "pinned": all(c.get("artifacts") for c in claims) and all("sha256" in a for a in arts),
         "mismatch": any(differ.get(c["id"]) for c in claims),
         "commit": bool(commit),
         "result_names_run": bool(commit) and commit[:7] in result and any(r in result for r in runs),
-        "rule_claims": [c["id"] for c in claims if c["id"].startswith(f"rule-{epic}-")],
+        "rule_claims": [c["id"] for c in claims if c["id"].startswith(f"rule-{number}-")],
         "rule_sections": sorted({(a["path"], a["section"]) for a in arts if a.get("section")
                                  and (a["path"] == "docs/design.md" or a["path"].startswith("docs/contracts/"))}),
         "dependencies": [b for b in ready["body"] if b.startswith("completed-") or b.endswith("-handoff-accepted")],
@@ -818,7 +821,7 @@ def grade_inputs(plan, task, ticket, record, status, hence_held, meta, commit):
                            for cap in c.get("captured", [])}),
         "merged": bool(commit) and on_main(commit),
         "completed": f"completed-{task}" in hence_held,
-        "handoff": bool(epic) and handoff_asserted(epic),
+        "handoff": bool(context) and handoff_asserted(context, plans),
         "built_on": [d for d in dependents if f"completed-{d}" in hence_held],
     }
 
@@ -955,14 +958,19 @@ def hence_conclusions(path, hence):
 
 
 def main(argv):
+    global ROOT
     hence = os.path.expanduser("~/.local/bin/hence")
     use_hence = True
     strict = offline = False
     at = pin_paths = emit = None
+    explicit_root = False
     paths = []
     it = iter(argv)
     for a in it:
-        if a == "--hence":
+        if a == "--root":
+            ROOT = Path(next(it)).resolve()
+            explicit_root = True
+        elif a == "--hence":
             hence = next(it)
         elif a == "--no-hence":
             use_hence = False
@@ -978,6 +986,11 @@ def main(argv):
             pin_paths = list(it)
         else:
             paths.append(a)
+    if explicit_root:
+        for path in pin_paths if pin_paths is not None else paths:
+            if not Path(path).resolve().is_relative_to(ROOT):
+                print(f"error: {path} is outside --root {ROOT}")
+                return 1
     if pin_paths is not None:
         return pin(pin_paths, at)
     fetch = None if offline else github_fetch()

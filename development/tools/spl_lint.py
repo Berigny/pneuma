@@ -71,7 +71,7 @@ def literals(expr):
     return ['?' + str(h)]
 
 ROLES = {'engineer', 'reviewer'}
-EXTERNAL = [r'^epic-\d\d-handoff-accepted$', r'^claim-\d\d-\d\d-(reviewed|remediation-verified)$',
+EXTERNAL = [r'^(epic|spike)-\d\d-handoff-accepted$', r'^claim-\d\d-\d\d-(reviewed|remediation-verified)$',
             r'^contract-rules-hold$', r'^review-evidence-recorded$', r'^stretch-[a-z0-9-]+-selected$',
             r'^[a-z0-9-]+-approved$', r'^gate-[a-d]-(holds|recorded|amended)$',
             # Facts Hence's own propagation rules read, which it appends when a
@@ -136,8 +136,8 @@ def lint(path, root=None, profile='hence'):
         fields, ml = m
         for k in ('description', 'acceptance'):
             if not fields.get(k): errs.append(f'{path}:{ml}: {t} meta lacks {k}')
-        tid = re.match(r'^(E\d\d-T\d\d)\b', fields.get('description', ''))
-        if not tid: errs.append(f'{path}:{ml}: {t} description must start with a ticket id like E01-T01')
+        tid = re.match(r'^([ES]\d\d-T\d\d)\b', fields.get('description', ''))
+        if not tid: errs.append(f'{path}:{ml}: {t} description must start with a ticket id like E01-T01 or S01-T01')
         elif ticket_files and not any(fn.startswith(tid.group(1) + '-') for fn in ticket_files):
             errs.append(f'{path}:{ml}: no ticket file for {tid.group(1)} in tickets/')
         r = rules.get('r-ready-' + x)
@@ -166,7 +166,7 @@ def lint(path, root=None, profile='hence'):
             if l.startswith('?'): errs.append(f'{path}:{line}: {rid} body has an unsupported form {l[1:]}')
             elif l.startswith('completed-'):
                 if 'task-' + l[len('completed-'):] not in given:
-                    errs.append(f'{path}:{line}: {rid} uses {l} but task-{l[len("completed-"):]} is not in this plan (cross-epic prerequisites go through epic-NN-handoff-accepted)')
+                    errs.append(f'{path}:{line}: {rid} uses {l} but task-{l[len("completed-"):]} is not in this plan (use a handoff fact across plans)')
             elif l in given or l in heads: pass
             elif any(re.match(p, l) for p in EXTERNAL): pass
             else:

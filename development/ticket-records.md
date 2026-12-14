@@ -14,6 +14,12 @@ python3 -I development/tools/plan_walk.py --offline --strict development/epics/*
 
 Each plan is translated into a `pneuma-reason/0` rule set and run.
 
+A sibling repository can keep plans under `spikes/spike-NN-*/` and name its
+tickets `SNN-TNN`. Run the checker from that repository with `--root .`.
+The checker reads artifacts, Git history and the CI remote from the selected
+repository, while using the rule engine in the Pneuma checkout. Spike
+records use context `spike-NN` and handoff facts `spike-NN-handoff-accepted`.
+
 | SPL | pneuma |
 |---|---|
 | `(given x)`, also inside a `(claims ...)` block | a checked fact |

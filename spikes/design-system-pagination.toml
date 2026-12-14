@@ -1,0 +1,81 @@
+id = "pneuma-rules-design-system-pagination/0"
+engine = "pneuma-reason/1"
+
+[limits]
+max_facts = 32
+max_candidates = 32
+max_held = 32
+
+[enums]
+component = ["CerPagination"]
+version = ["1.0.0", "1.0.1"]
+viewport = ["320", "1440"]
+status = ["satisfied", "review-needed"]
+
+[[predicate]]
+name = "pagination_candidate"
+args = ["enum:component", "enum:version", "record"]
+origin = "checked"
+
+[[predicate]]
+name = "pagination_keyboard_passed"
+args = ["enum:component", "enum:version", "record", "enum:viewport"]
+origin = "checked"
+
+[[predicate]]
+name = "pagination_keyboard_failed"
+args = ["enum:component", "enum:version", "record", "enum:viewport"]
+origin = "checked"
+
+[[predicate]]
+name = "pagination_status"
+args = ["enum:component", "enum:version", "record", "enum:status"]
+origin = "derived"
+
+[[predicate]]
+name = "check_pagination"
+args = ["enum:component", "enum:version", "record"]
+origin = "request"
+
+[[conflict]]
+id = "pagination-verdict"
+predicate = "pagination_status"
+key = [0, 1, 2]
+may_be_undecided = true
+
+[[rule]]
+id = "keyboard-checks-pass"
+kind = "default"
+head = ["pagination_status", "?component", "?version", "?build", "satisfied"]
+body = [
+    ["pagination_candidate", "?component", "?version", "?build"],
+    ["pagination_keyboard_passed", "?component", "?version", "?build", "320"],
+    ["pagination_keyboard_passed", "?component", "?version", "?build", "1440"],
+]
+
+[[rule]]
+id = "keyboard-regression-observed"
+kind = "default"
+head = ["pagination_status", "?component", "?version", "?build", "review-needed"]
+body = [
+    ["pagination_candidate", "?component", "?version", "?build"],
+    ["pagination_keyboard_failed", "?component", "?version", "?build", "?viewport"],
+]
+
+[[rule]]
+id = "request-missing-keyboard-check"
+kind = "default"
+head = ["check_pagination", "?component", "?version", "?build"]
+body = [
+    ["pagination_candidate", "?component", "?version", "?build"],
+    ["unknown:pagination_status", "?component", "?version", "?build", "satisfied"],
+]
+
+[[rule]]
+id = "request-conflicting-keyboard-check"
+kind = "default"
+head = ["check_pagination", "?component", "?version", "?build"]
+body = [
+    ["pagination_candidate", "?component", "?version", "?build"],
+    ["unresolved:pagination_status", "?component", "?version", "?build", "satisfied"],
+]
