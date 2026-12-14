@@ -650,6 +650,18 @@ The first run of the second half, of 478 mutants, missed four and timed out on f
 - The match guards in `read_blob` that take a missing folder for `Missing` and a plaintext's hash for its record's, each replaced with `true`: test gaps. `reads::a_blob_is_live_erased_missing_or_altered` now puts a file where a folder should be (`io`) and seals another plaintext as the record's under its own blob id and data key (`Altered`).
 - `>` to `>=` in `batch_of`'s walk back, and the four timeouts, steps of the walks in `follow` and `batch_of` that could stall (`+` to `-` or `*`, `-=` to `/=`, `+=` to `*=`): both walks now run over ranges, which have no step to change, and a seq the log does not hold gives no receipt.
 
+Part 3's step F5.3, on 2026-12-15, `cargo mutants --in-diff` over this step's changes to `pneuma-vault` and `pneuma-verify`, with the same configuration and no exclusion:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| The whole diff | 93 | 0 | 73 | 18 | 2 | 0 |
+| `anchor_file.rs` again, after the changes below | 58 | 0 | 54 | 4 | 0 | 0 |
+
+Both misses were in `anchor_file.rs`, and neither is excluded:
+
+- `&&` to `||` in `AnchorFile::of`'s choice of the witness line by the store key: CER writes that line straight after the checkpoint, so it is always the first, and either test chose it. The purpose and the key are now two filters, each of whose comparisons, turned round, leaves no line (`store: S_IO`), which every test that writes an anchor file catches.
+- The match guard that took an empty parent for the working folder, replaced with `true`: no test wrote to a bare file name. The folder is now the parent joined to `.`, which has no guard to change and gives the same folder for every path.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.

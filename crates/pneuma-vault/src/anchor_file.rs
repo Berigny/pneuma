@@ -140,15 +140,15 @@ impl AnchorFile {
         let newest = log.checkpoints()?.pop().ok_or(VaultError::NoCheckpoint)?;
         let held = log.object(&newest.id)?.ok_or(VaultError::Store("S_IO"))?;
         let key = log.genesis().key.clone();
+        // The witness lines among the checkpoint's attestations, then the
+        // one by the store key.
         let witness = log
             .attestations(&newest.id)?
             .into_iter()
-            .find(|a| {
-                attest::parse(a.line.as_bytes()).is_ok_and(|p| {
-                    p.purpose == "witness"
-                        && p.value.get("key").and_then(Value::as_str) == Some(&key)
-                })
-            })
+            .filter_map(|a| attest::parse(a.line.as_bytes()).ok().map(|p| (a, p)))
+            .filter(|(_, p)| p.purpose == "witness")
+            .find(|(_, p)| p.value.get("key").and_then(Value::as_str) == Some(&key))
+            .map(|(a, _)| a)
             .ok_or(VaultError::Store("S_IO"))?;
         Ok(AnchorFile {
             log_id: log.log_id().to_string(),
@@ -317,10 +317,9 @@ pub fn write_anchor_file(
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or(VaultError::Io(std::io::ErrorKind::InvalidInput))?;
-    let dir = match path.parent() {
-        Some(p) if !p.as_os_str().is_empty() => p,
-        _ => Path::new("."),
-    };
+    // A bare file name has an empty parent: the working folder.
+    let dir = Path::new(".").join(path.parent().unwrap_or(Path::new("")));
+    let dir = dir.as_path();
     if let Some(found) = read_if_any(path)? {
         if found != bytes {
             return Err(VaultError::Exists);
