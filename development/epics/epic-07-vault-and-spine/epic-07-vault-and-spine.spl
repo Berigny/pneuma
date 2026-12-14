@@ -244,3 +244,7 @@
 (claims agent:engineer
   :at "2026-12-14T01:06:30Z"
   (given completed-thin-verify))
+
+(claims agent:engineer
+  :at "2026-12-14T05:26:32Z"
+  (given completed-three-turns-spine))
