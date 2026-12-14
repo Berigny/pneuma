@@ -1,4 +1,5 @@
-//! Section 5's properties (docs/contracts/screen.md) with `proptest`.
+//! The properties of foundation section 5.7 (docs/foundation.md) with
+//! `proptest`.
 
 #![allow(clippy::unwrap_used)]
 

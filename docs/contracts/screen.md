@@ -13,7 +13,7 @@ This contract fixes the secret screen of design 6 and foundation section 3.3's `
 | `spikes/vectors/screen/cases.json` | S1-S21: a hit and a near miss per class, placeholder exclusions, a nested secret that needs a second pass, a secret nested three deep that takes all 3 passes, hashes and citations kept, and a near miss caught only by leftovers. |
 | `crates/pneuma-screen/` | The crate (F4.3): a pure crate with `scan`, `redact`, `leftovers`, `scan_without`, `VERSION`, `Class`, `Pattern` and `Hit`. |
 | `crates/pneuma-screen/tests/vectors.rs` | Every vector case through the crate. |
-| `crates/pneuma-screen/tests/props.rs` | The properties of section 5 with `proptest`. |
+| `crates/pneuma-screen/tests/props.rs` | The properties of [foundation 5.7](../foundation.md#57-pneuma-screen) with `proptest`. |
 | `crates/pneuma-screen/tests/canary.rs` | A planted secret appears in no error, event or report. |
 
 Every offset and count in these files is a JSON string. Every secret-shaped input is carried as `utf8_hex`.
