@@ -1,6 +1,6 @@
 # Epic 34 · Kinds and subject walks
 
-**Status** Front-loaded. The ontology, walk flow rules and defeasible logic are integrated into the design and contracts now rather than deferred to Phase 3. In code, the rule engine's defeasible logic is built and in use; subjects, assertion statuses, O/X passes and revision exist only in the Python [synthetic subject walk](../../../docs/spikes/subject-walk.md) ([finding 03](findings/03-ontology-integration.md)). E34-T07 to E34-T10 can run now, before Epic 30's handoff, and give E34-T04 a reference to match.
+**Status** Front-loaded. The ontology, walk flow rules and defeasible logic are integrated into the design and contracts now rather than deferred to Phase 3. In code, the rule engine's defeasible logic is built and in use; subjects, assertion statuses, O/X passes and revision exist only in the Python [synthetic subject walk](../../../docs/spikes/subject-walk.md) ([finding 03](findings/03-ontology-integration.md)). E34-T07 to E34-T10 are done, before Epic 30's handoff, and give E34-T04 a reference to match.
 
 Add kinds in their parents' dictionaries, shared-kind links, subject walks with replay and revision, and inline record cards. The record-walk centre halves previously called Truth and Care are now Constraint and Adaptation throughout the design and contracts.
 
@@ -52,5 +52,5 @@ Open a kind under an open category and show a link it confirms, with its event.
 | [E34-T07 · Settle what constraint and adaptation mean in the logic](tickets/E34-T07-constraint-adaptation-meaning.md) | reviewer | None (owner's decision) | Done |
 | [E34-T08 · Write the subject status reference and its vectors](tickets/E34-T08-subject-status-reference.md) | engineer | None | Done |
 | [E34-T09 · Derive the O and X passes from the rule run](tickets/E34-T09-derive-passes.md) | engineer | [E34-T08](tickets/E34-T08-subject-status-reference.md) | Done |
-| [E34-T10 · Let a rule read a claim's status from an earlier stage](tickets/E34-T10-status-built-ins.md) | engineer | [E34-T08](tickets/E34-T08-subject-status-reference.md) | Planned |
+| [E34-T10 · Let a rule read a claim's status from an earlier stage](tickets/E34-T10-status-built-ins.md) | engineer | [E34-T08](tickets/E34-T08-subject-status-reference.md) | Done |
 | [E34-T99 · Finalise and hand off](tickets/E34-T99-finalise.md) | reviewer | [E34-T02](tickets/E34-T02-shared-kind-links.md), [E34-T03](tickets/E34-T03-record-cards.md), [E34-T07](tickets/E34-T07-constraint-adaptation-meaning.md) and [E34-T10](tickets/E34-T10-status-built-ins.md) | Outline |

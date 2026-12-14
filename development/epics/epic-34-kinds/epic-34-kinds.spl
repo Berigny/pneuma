@@ -254,3 +254,7 @@
 (claims agent:engineer
   :at "2026-12-13T14:06:33Z"
   (given completed-derive-passes))
+
+(claims agent:engineer
+  :at "2026-12-14T01:06:30Z"
+  (given completed-status-built-ins))

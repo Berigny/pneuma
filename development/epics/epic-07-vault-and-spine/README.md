@@ -1,6 +1,6 @@
 # Epic 07 · Vault and spine
 
-**Status** In progress. [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) and [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) are done. [E07-T02](tickets/E07-T02-vault-writes.md) (F4.2a) and [E07-T03](tickets/E07-T03-vault-reads.md) (F4.2b) are done too. [E07-T05](tickets/E07-T05-thin-capture.md) (F4.4) and [E07-T06](tickets/E07-T06-thin-recall.md) (F4.5) are done, each leaving its spine criterion to [E07-T08](tickets/E07-T08-three-turns-spine.md). [E07-T07](tickets/E07-T07-thin-verify.md) (F4.6) is next.
+**Status** In progress. [E07-T04](tickets/E07-T04-secret-screen.md) (F4.3) and [E07-T01](tickets/E07-T01-vault-core.md) (F4.1) are done. [E07-T02](tickets/E07-T02-vault-writes.md) (F4.2a) and [E07-T03](tickets/E07-T03-vault-reads.md) (F4.2b) are done too. [E07-T05](tickets/E07-T05-thin-capture.md), [E07-T06](tickets/E07-T06-thin-recall.md) and [E07-T07](tickets/E07-T07-thin-verify.md) (F4.4 to F4.6) are done, each leaving its spine criterion to [E07-T08](tickets/E07-T08-three-turns-spine.md) (F4.7), which is next.
 
 Build the vault over CER store/0, the secret screen, and thin capture, recall and verify, joined by the three-turns spine. F4.1 and F4.3 can start before F3 is accepted; the rest waits for it.
 
@@ -47,7 +47,7 @@ Run three-turns on SqliteLog: A Thin, B Established, C Thin, and one changed byt
 | [E07-T04 · F4.3 pneuma-screen with contract and vectors](tickets/E07-T04-secret-screen.md) | engineer | [E01-T99](../epic-01-guards-and-plumbing/tickets/E01-T99-finalise.md) | Done |
 | [E07-T05 · F4.4 pneuma-capture thin: hook events to one batch](tickets/E07-T05-thin-capture.md) | engineer | [E07-T03](tickets/E07-T03-vault-reads.md), [E07-T04](tickets/E07-T04-secret-screen.md), [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) and [E04-T99](../epic-04-place-and-match/tickets/E04-T99-finalise.md) | Done |
 | [E07-T06 · F4.5 pneuma-recall thin: text view, exact index, filters, order, abstain, hit verification and use facts](tickets/E07-T06-thin-recall.md) | engineer | [E07-T03](tickets/E07-T03-vault-reads.md), [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) and [E04-T99](../epic-04-place-and-match/tickets/E04-T99-finalise.md) | Done |
-| [E07-T07 · F4.6 pneuma-verify thin and the export checker binary](tickets/E07-T07-thin-verify.md) | engineer | [E07-T03](tickets/E07-T03-vault-reads.md) and [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) | Planned |
+| [E07-T07 · F4.6 pneuma-verify thin and the export checker binary](tickets/E07-T07-thin-verify.md) | engineer | [E07-T03](tickets/E07-T03-vault-reads.md) and [E06-T99](../epic-06-decide-and-state/tickets/E06-T99-finalise.md) | Done |
 | [E07-T08 · F4.7 pneuma-synth scenario format and the three-turns spine](tickets/E07-T08-three-turns-spine.md) | engineer | [E07-T05](tickets/E07-T05-thin-capture.md), [E07-T06](tickets/E07-T06-thin-recall.md) and [E07-T07](tickets/E07-T07-thin-verify.md) | Planned |
 | [E07-T99 · Finalise and hand off](tickets/E07-T99-finalise.md) | reviewer | [E07-T08](tickets/E07-T08-three-turns-spine.md) | Planned |
 
