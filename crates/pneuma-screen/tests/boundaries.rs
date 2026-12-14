@@ -159,3 +159,28 @@ fn shell_variable_long_excluded() {
 fn angle_placeholder_long_excluded() {
     no_hit(b"token=<PLACEHOLDER>");
 }
+
+#[test]
+#[allow(
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    reason = "a test, not the crate: it times the scan so a quadratic one fails"
+)]
+fn many_urls_with_no_userinfo_scan_in_linear_time() {
+    // Each scheme's search for its userinfo stops at the next `/` or `@`.
+    // A search to the next `@` alone made this input quadratic: about
+    // 200,000 searches of the 6 MB that follow each, hours in a debug
+    // build. In linear time it takes well under a minute.
+    let mut b = Vec::new();
+    for i in 0..200_000u32 {
+        b.extend_from_slice(format!("see https://example.org/p{i} ok\n").as_bytes());
+    }
+    b.extend_from_slice(b"and https://ann:SecretValue123@example.com\n");
+    let started = std::time::Instant::now();
+    let hits = scan(&b);
+    let left = leftovers(&b);
+    assert!(started.elapsed() < std::time::Duration::from_secs(60));
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].class, Class::UrlUserinfo);
+    assert_eq!(left[&Class::UrlUserinfo], 1);
+}

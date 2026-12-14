@@ -413,10 +413,16 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
             continue;
         }
         let userinfo_start = i + scheme_len;
-        let Some(at) = find_at(b, userinfo_start) else {
+        // The userinfo ends at the next `@`, and holds no `/`: so the scan
+        // stops at whichever comes first, which keeps the whole scan
+        // linear. With neither left, no later URL can hit.
+        let Some(at) = find_at_or_slash(b, userinfo_start) else {
+            break;
+        };
+        if b[at] == b'/' {
             i += 1;
             continue;
-        };
+        }
         let userinfo_end = at;
         let userinfo = &b[userinfo_start..userinfo_end];
         let Some(colon) = userinfo.iter().position(|&c| c == b':') else {
@@ -424,10 +430,6 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
             continue;
         };
         if colon == 0 || colon + 1 == userinfo.len() {
-            i += 1;
-            continue;
-        }
-        if userinfo.iter().any(|&c| c == b'@' || c == b'/') {
             i += 1;
             continue;
         }
@@ -455,8 +457,12 @@ fn scan_url_userinfo(b: &[u8]) -> Vec<Hit> {
     hits
 }
 
-fn find_at(b: &[u8], start: usize) -> Option<usize> {
-    let at = b.get(start..)?.iter().position(|&c| c == b'@')?;
+/// The first `@` or `/` at or after `start`.
+fn find_at_or_slash(b: &[u8], start: usize) -> Option<usize> {
+    let at = b
+        .get(start..)?
+        .iter()
+        .position(|&c| c == b'@' || c == b'/')?;
     Some(start + at)
 }
 

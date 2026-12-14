@@ -7,6 +7,7 @@ six classes, the placeholder exclusions, scan order, redaction to a fixed point
 
 from __future__ import annotations
 
+import re
 from collections import namedtuple
 from enum import Enum
 
@@ -255,6 +256,9 @@ def _scan_provider_key(b: bytes, pmin: int, pmax: int) -> list[Hit]:
     return hits
 
 
+_AT_OR_SLASH = re.compile(rb"[@/]")
+
+
 def _scan_url_userinfo(b: bytes) -> list[Hit]:
     hits = []
     i = 0
@@ -268,8 +272,14 @@ def _scan_url_userinfo(b: bytes) -> list[Hit]:
         if scheme_len == 0:
             i += 1
             continue
-        at = b.find(b"@", i + scheme_len)
-        if at == -1:
+        # The userinfo ends at the next @ and holds no /: stop at whichever
+        # comes first, which keeps the scan linear. With neither left, no
+        # later URL can hit.
+        stop = _AT_OR_SLASH.search(b, i + scheme_len)
+        if stop is None:
+            break
+        at = stop.start()
+        if b[at] == ord("/"):
             i += 1
             continue
         userinfo_start = i + scheme_len
@@ -281,10 +291,7 @@ def _scan_url_userinfo(b: bytes) -> list[Hit]:
         if colon == -1 or colon == 0 or colon == len(userinfo) - 1:
             i += 1
             continue
-        # No @ or / in the userinfo, and no forbidden byte in the password.
-        if b"@" in userinfo or b"/" in userinfo:
-            i += 1
-            continue
+        # No forbidden byte in the password.
         password = userinfo[colon + 1:]
         if any(c in _URL_PASSWORD_FORBIDDEN for c in password):
             i += 1
