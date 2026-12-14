@@ -8,9 +8,9 @@ This contract fixes the secret screen of design 6 and foundation section 3.3's `
 
 | Path | What it holds |
 |---|---|
-| `tools/make_screen_vectors.py` | The generator. Before it writes anything it asserts the grammar's six classes, the placeholder exclusions, that redaction reaches a fixed point in at most 3 passes on every case except the pinned four-layer break, that a 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 hex>` citation are kept with zero leftovers, and that removing any one class changes some case. `--check` fails when a committed file differs from a fresh run, a case id below has no vector case, or the "Ablation" table does not match the reference. There are no checks against CER (`--cer`). |
+| `tools/make_screen_vectors.py` | The generator. Before it writes anything it asserts the grammar's six classes, the placeholder exclusions, that redaction reaches a fixed point in at most 3 passes on every case except S17, which pins a secret nested three deep, that a 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 hex>` citation are kept with zero leftovers, and that removing any one class changes some case. `--check` fails when a committed file differs from a fresh run, a case id below has no vector case, or the "Ablation" table does not match the reference. There are no checks against CER (`--cer`). |
 | `tools/ref/screen.py` | The reference: the declared grammar for the six classes, placeholder exclusions, `scan`, `redact` (fixed point, at most 3 passes), `leftovers` (looser lengths), `scan_without` and `VERSION`. Standard library only. |
-| `spikes/vectors/screen/cases.json` | S1-S21: a hit and a near miss per class, placeholder exclusions, a nested secret that needs a second pass, the four nested layers that break the 3-pass bound, hashes and citations kept, and a near miss caught only by leftovers. |
+| `spikes/vectors/screen/cases.json` | S1-S21: a hit and a near miss per class, placeholder exclusions, a nested secret that needs a second pass, a secret nested three deep that takes all 3 passes, hashes and citations kept, and a near miss caught only by leftovers. |
 | `crates/pneuma-screen/` | The crate (F4.3): a pure crate with `scan`, `redact`, `leftovers`, `scan_without`, `VERSION`, `Class`, `Pattern` and `Hit`. |
 | `crates/pneuma-screen/tests/vectors.rs` | Every vector case through the crate. |
 | `crates/pneuma-screen/tests/props.rs` | The properties of section 5 with `proptest`. |
@@ -125,7 +125,7 @@ A 40-hex commit hash, a 64-hex SHA-256 and a `record://sha256:<64 lowercase hex>
 - `passes`: the number of passes run.
 - `fixed`: true when the last pass found no hit, false otherwise.
 
-Each pass replaces its hits in start order, and clears its own working copy once the next pass's bytes are built. A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). Four nested layers break the 3-pass bound and are pinned by S17.
+Each pass replaces its hits in start order, and clears its own working copy once the next pass's bytes are built. A nested secret may need a second pass because the inner hit is replaced first and the outer hit still matches in the next pass (section 1.7). A secret nested three deep takes all 3 passes; no fourth scan runs, so `fixed` is false even when nothing is left, and a fourth layer would stay in the bytes. S17 pins the three-deep case.
 
 ### 3.2 `leftovers`
 
@@ -222,7 +222,7 @@ pub struct Redacted {
 | S14 | A URL whose password is `<password>` | No hit; the angle-bracket placeholder is excluded |
 | S15 | `secret=placeholder` | No hit; the dummy word is excluded |
 | S16 | A private-key block containing a JWT | One `jwt` hit; the outer `private-key` block is redacted on the second pass, so `redact` is fixed in 2 passes |
-| S17 | A private-key block containing a URL containing a secret-assign containing a JWT | Fixed is false after 3 passes; the outer `private-key` remains |
+| S17 | A private-key block containing a URL whose password holds a JWT | Redacted in 3 passes, the `jwt`, then the `url-userinfo`, then the `private-key`, to `[redacted:private-key]` alone; `fixed` is false, since the third pass found a hit |
 | S18 | A 40-hex commit hash | No hit, zero leftovers |
 | S19 | A 64-hex SHA-256 | No hit, zero leftovers |
 | S20 | `record://sha256:<64 hex>` | No hit, zero leftovers |
