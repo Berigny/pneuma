@@ -27,6 +27,7 @@ This contract fixes the CI checks that foundation steps F0.5 and F0.6 add and th
 | `.github/workflows/ci.yml`, jobs `rust`, `macos`, `vectors`, `purity`, `no-network` | The jobs that write and keep a test report (section 12). |
 | `tools/tests/test_test_report.py` | The tests of section 12. |
 | `.github/workflows/ci.yml`, job `vectors`, step "The Epic 40 spike and its tests" | The Epic 40 spike's tests, `tools/tests/test_spike_epic40_query.py`, kept for the job's report (reading 48). They are the spike's, not cases of this contract. |
+| `.github/workflows/ci.yml`, job `vectors`, step "The design-system evidence pilot's tests" | The [design-system evidence pilot](../spikes/design-system-pagination.md)'s tests, `tools/tests/test_design_system_evidence.py`, kept for the job's report (reading 49). They are the pilot's, not cases of this contract. |
 | `.github/workflows/ci.yml` and `mutants.yml`, `env` | The fetch of CER's private repository (section 11). |
 | `.github/workflows/cer-access.yml` | A check, run by hand, of what the token can see of CER's repository (section 11). |
 
@@ -331,7 +332,7 @@ The jobs of `ci.yml` that run libtest or unittest tests write a report: `rust`, 
 
 ### 12.2 Keeping a command's output
 
-In those jobs, every command that runs tests is run through `python3 -I tools/test_report.py run COMMAND...`: `cargo test` in each of its forms, and `python3 -B -m unittest discover` for the tools' tests, the reference package's tests, the Epic 40 spike's tests and the planning tools' tests. The prefix runs the command with its output and errors on one stream, passes that stream through to the job's log as it comes, keeps a copy in `target/test-report/command-<n>.log` with a line for it in `target/test-report/commands.jsonl` (its arguments, exit status and log), and exits with the command's own exit status: 128 plus the signal's number for a command a signal ended, 127 for one that could not start. No pipe stands between the command and the step's shell, so the step fails exactly when the command does. The command's text after the prefix is unchanged. The rules of sections 3 and 10 compare the commands they name with the prefix, exactly; the `macos` rule takes the spike's tests with it or without it (section 9.1).
+In those jobs, every command that runs tests is run through `python3 -I tools/test_report.py run COMMAND...`: `cargo test` in each of its forms, and `python3 -B -m unittest discover` for the tools' tests, the reference package's tests, the Epic 40 spike's tests, the design-system evidence pilot's tests and the planning tools' tests. The prefix runs the command with its output and errors on one stream, passes that stream through to the job's log as it comes, keeps a copy in `target/test-report/command-<n>.log` with a line for it in `target/test-report/commands.jsonl` (its arguments, exit status and log), and exits with the command's own exit status: 128 plus the signal's number for a command a signal ended, 127 for one that could not start. No pipe stands between the command and the step's shell, so the step fails exactly when the command does. The command's text after the prefix is unchanged. The rules of sections 3 and 10 compare the commands they name with the prefix, exactly; the `macos` rule takes the spike's tests with it or without it (section 9.1).
 
 ### 12.3 The report
 
@@ -559,6 +560,7 @@ E42-T10 takes no default of foundation section 12; these are its own readings.
 E40-T07 takes no default of foundation section 12; this is its own reading.
 
 48. **The Epic 40 spike in the vectors job.** The ticket asks that CI's `vectors` job run the spike, so that the epic's claims can cite a capture. Reading: a step after the reference package's tests, by the prefix of section 12.2, runs `tools/tests/test_spike_epic40_query.py`, one of whose tests runs the spike's script itself and requires it to pass. A ticket cites the test by its id in `test-report-vectors`. The script's run is not a step of its own, since its output names no test the report could read. The step is not one of `rule_guards`' third commands. The test file checks that the job keeps it, with no `if`, `continue-on-error` or `shell`, which a local run of every test in `tools/tests` catches when the step is gone; CI itself cannot, since the check runs in that step.
+49. **The design-system evidence pilot in the vectors job.** The pilot's records can cite only tests that a job's report names. Reading: a step after the Epic 40 spike's, by the prefix of section 12.2, runs `tools/tests/test_design_system_evidence.py`, and a record cites a test by its id in `test-report-vectors`. As with reading 48, the step is not one of `rule_guards`' third commands, and the test file checks that the job keeps it, with no `if`, `continue-on-error` or `shell`.
 
 ## Done when
 

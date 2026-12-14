@@ -1,13 +1,26 @@
-"""Synthetic admission and reasoning cases for the package keyboard report."""
+"""Synthetic admission and reasoning cases for the package keyboard report.
+
+    python3 -B -m unittest discover -s tools/tests -t tools -p test_design_system_evidence.py -v
+
+CI's vectors job runs these, so a record can cite them from its report.
+"""
 
 import json
 from pathlib import Path
+import sys
 import unittest
 
 from ref import ontology, reason
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import check_workflow  # noqa: E402
+
+# The vectors job's step that runs these tests.
+STEP = ("python3 -I tools/test_report.py run python3 -B -m unittest discover -s tools/tests -t tools"
+        " -p test_design_system_evidence.py -v")
 BUILD = "sha256:" + "1" * 64
 OTHER_BUILD = "sha256:" + "2" * 64
 COMPONENT = ("CerPagination", "1.0.0", BUILD)
@@ -88,3 +101,17 @@ class DesignSystemEvidence(unittest.TestCase):
             with self.subTest(refusal=refusal), self.assertRaises(ontology.Refused) as caught:
                 self.evaluate(captured)
             self.assertEqual(caught.exception.code, refusal)
+
+    def test_ci_s_vectors_job_runs_these_tests(self):
+        jobs = check_workflow.load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+        job = jobs["vectors"]
+        for key in ("if", "continue-on-error"):
+            self.assertNotIn(key, job)
+        steps = [s for s in job["steps"] if s.get("run") == STEP]
+        self.assertEqual(len(steps), 1)
+        for key in ("if", "continue-on-error", "shell"):
+            self.assertNotIn(key, steps[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
