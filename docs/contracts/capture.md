@@ -1,19 +1,19 @@
-# Capture, thin: contract
+# Capture: contract
 
-This contract fixes the thin capture of foundation section 3.3's `pneuma-capture` (step F4.4): the hook events a client delivers, each session's open turn and what closes it, the secret screen on every stream a capture seals, the display-hook witness, the stored default place, the grade inputs, and one write batch per closed turn through the vault's idempotency lookup. It implements design 6 ("Each write is one store/0 batch, all or nothing: the prompt if new, the turn's record ..., the witness if any, the place and the grade inputs") for the spine's turns (foundation 6.1). Full capture, with siblings, late deliveries, idle timeouts, pastes, capture cards, acts, taint sources, verified use and unused counts, is F8 ([W14-T01](../../development/epics/epic-14-capture-and-verified-use/tickets/W14-T01-turn-close.md)). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes foundation section 3.3's `pneuma-capture`: the thin capture of step F4.4, and turn close in full of step F8.1a. It covers the hook events a client delivers, each session's open turn and the four causes that close it (the next prompt, the session's end, the idle timeout and a late delivery), every version of a reply as its own record linked as a sibling, display copies, the secret screen on every stream a capture seals, the stored default place, the grade inputs, one write batch per closed turn or late delivery through the vault's idempotency lookup, and each batch's copy groups. It implements design 6 ("Each write is one store/0 batch, all or nothing: the prompt if new, the turn's record ..., the witness if any, the place and the grade inputs") for the spine's turns (foundation 6.1) and for foundation 3.3's "Turn close", "Witness", "Siblings" and "Late and out-of-order deliveries". Pastes, capture cards and acts (F8.1b), taint sources (F8.1c), verified use and unused counts (F8.2) are later steps of full capture ([E14-T01](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md) and the tickets after it). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Design sections 3 ("Who picks the place"), 5 ("Intact") and 6; foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal, mutants), 3.2 (dependencies), 3.3 (`pneuma-capture`, `pneuma-vault`, `pneuma-screen`, `pneuma-state`), 5.9, 6.1 (checks 1 to 6 and 12), 7.1 (F4.4) and 12 (question 28); `docs/decisions.md`, 2026-12-08 ("One time for two batches") and 2026-12-14; [profile.md](profile.md) (records, keys, the deterministic `at`), [vault.md](vault.md) (batches, the idempotency map, blobs), [screen.md](screen.md), [match.md](match.md) (the witness normalisation), [place.md](place.md) and [decide.md](decide.md) (the stored default), [state.md](state.md) (write batches, the fold). CER is used unchanged at its pinned commit: its clock seam and its millisecond form (`crates/evidence-log/src/clock.rs`).
+**Sources.** Design sections 3 ("Who picks the place"), 5 ("Intact") and 6; foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal, mutants), 3.2 (dependencies), 3.3 (`pneuma-capture`, `pneuma-vault`, `pneuma-screen`, `pneuma-state`), 5.9, 6.1 (checks 1 to 6 and 12), 7.1 (F4.4 and F8.1a) and 12 (question 28); `docs/decisions.md`, 2026-12-08 ("One time for two batches") and 2026-12-14 (with "Readings of turn close in full"); [profile.md](profile.md) (records, keys, the deterministic `at`), [vault.md](vault.md) (batches, the idempotency map, blobs), [screen.md](screen.md), [match.md](match.md) (the witness normalisation), [place.md](place.md) and [decide.md](decide.md) (the stored default), [state.md](state.md) (write batches, the fold). CER is used unchanged at its pinned commit: its clock seam and its millisecond form (`crates/evidence-log/src/clock.rs`).
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
 | `tools/make_capture_vectors.py` | The generator. Before it writes anything it asserts the spine's three turns: A Thin 60 and C Thin 48 at `b1`, B Established 120 at `b1` also `b6`, three batches with A's next prompt in A's batch, B's planted tool tokens redacted with zero leftovers, and a second delivery of every event writing nothing and returning the first receipts. The grades are the Python fold's (`tools/ref/state.py`) over the records the reference writes. `--check` fails when the committed file differs from a fresh run or a case id below has no vector case. There are no checks against CER (`--cer`). |
-| `tools/ref/capture.py` | The reference: `encode_body`, `decode_body`, `screen_streams`, `build_batch`, a `Capturer` over a modelled vault (its keys from its seed, its idempotency map, its log's seqs and times), `same_text` and `CaptureError`. Standard library only, no floating point, no clock or network access. |
-| `spikes/vectors/capture/turns.json` | W1-W12: scripted sessions, from their seeds and clocks to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place and screen counts; R1-R8: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T5: pure batches. |
-| `crates/pneuma-capture/` | The crate (F4.4): `HookEvent` and its parts, `Capturer`, `build_batch`, `ClosedTurn`, the stored parts and the screen counts, `CaptureError`. |
+| `tools/ref/capture.py` | The reference: `encode_body`, `decode_body`, `screen_streams`, `build_batch`, `copy_groups`, a `Capturer` over a modelled vault (its keys from its seed, its idempotency map, its log's seqs and times) with its settings and its `without` seam, `same_text`, `CLOSE_CAUSES` and `CaptureError`. Standard library only, no floating point, no clock or network access. |
+| `spikes/vectors/capture/turns.json` | W1-W22: scripted sessions, from their seeds, clocks and settings to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place, actor, flags and screen counts; R1-R6: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T13: pure batches; N1-N8: copy groups. Before it writes, the generator checks that leaving out each close cause changes some W case. |
+| `crates/pneuma-capture/` | The crate (F4.4, F8.1a): `HookEvent` and its parts, `Capturer` and its `Settings`, `CloseCause`, `build_batch`, `ClosedTurn`, `copy_groups`, the stored parts and the screen counts, `CaptureError`. |
 | `crates/pneuma-capture/tests/vectors.rs` | Every vector case through the crate: W on `MemLog` and on `SqliteLog`, record for record. |
-| `crates/pneuma-capture/tests/capture.rs` | Re-ingest on both logs, the screen on every stream, two write batches under a clock that repeats or stays in one millisecond, the clock and the fold. |
+| `crates/pneuma-capture/tests/capture.rs` | Re-ingest on both logs, the screen on every stream, two write batches under a clock that repeats or stays in one millisecond, the clock and the fold, and the removal of each close cause. |
 | `crates/pneuma-vault/src/reads.rs` | Three reads for the capturer: `holder`, `idem_key` and `witness_hash` ([vault.md](vault.md), section 9.2). |
 
 Every count, seq and record id in these files is a JSON string. Every secret-shaped input is carried as `utf8_hex`, planted from the screen vectors' synthetic tokens. The sessions are scripted and synthetic.
@@ -24,16 +24,18 @@ Every count, seq and record id in these files is a JSON string. Every secret-sha
 
 `HookEvent` is foundation 3.3's nine events: `PromptSubmitted(Turn)`, `ReplyStopped(Turn)`, `ReplyDisplayed(Turn)`, `PasteReceived(Paste)`, `CardCalled(Card)`, `ActTaken(Act)`, `ToolUsed(ToolUse)`, `SessionEnded(SessionRef)` and `Tick(Timestamp)`. A `SessionRef` is a `Client` (`claude-code`, `codex-cli`, `cursor`, `desktop`, `other`) and the client's session id. A `Turn` carries its session, the client's turn id, the client's own event or message id when the hook gives one, its bytes as delivered, the provenance labels the client's data gave (`actor`, `client`, `model`, `prompt-origin`, `turn-id`; design 5, "Intact") and, for a prompt, its origin (`person` or `automated`). A `ToolUse` carries its session and turn id, its kind and its input and output, each with its form, text or JSON (reading 1). Ids are the client's, as bytes; hook input is unauthenticated, and nothing here takes an identity from it. The Debug form of a `Turn`, `ToolPart`, `Paste` or `Card` shows its bytes as their count only, so captured text never reaches a panic message or a log line that way.
 
-### 1.2 What the thin capture takes
+`ReplyEdited(Turn)` is a tenth: the person's edit of a reply, as the client reports it (reading 26).
 
-A prompt, a stop, a display copy, a tool use of a kind the evidence set lists and is not a taint source, a session's end and a tick. A paste, a capture card, an act and a tool of a taint source are refused with `later-step`, and a tool of a kind the evidence set does not list with `unknown-tool`; a refused event changes nothing (reading 16). That holds for refusals of the event itself; a close the vault or the fold refuses keeps the prompt that would have closed the turn, as section 4.2 says. A tick changes nothing: the idle timeout is full capture's.
+### 1.2 What capture takes
+
+A prompt, a stop, a person's edit, a display copy, a tool use of a kind the evidence set lists and is not a taint source, a session's end and a tick. A paste, a capture card, an act and a tool of a taint source are refused with `later-step`, and a tool of a kind the evidence set does not list with `unknown-tool`; an edit when no person is set is refused with `record` (reading 26); a refused event changes nothing (reading 16). That holds for refusals of the event itself; a close the vault or the fold refuses keeps the prompt that would have closed the turn, as section 4.2 says. A tick closes each session idle for the timeout (section 4.6).
 
 ### 1.3 Tests
 
 | Test | What it checks |
 |---|---|
-| `vectors::refusals_change_nothing` | R1-R8: each refusal's code, its message opening with the code, and the log head unchanged. |
-| `capture::each_later_step_names_its_step` | Each `later-step` refusal's message names what full capture takes. |
+| `vectors::refusals_change_nothing` | R1-R6: each refusal's code, its message opening with the code, and the log head unchanged. |
+| `capture::each_later_step_names_its_step` | Each `later-step` refusal's message names the step that takes it. |
 | `capture::names_and_codes` | Every client, label, origin and path name round trips; the error codes in this contract's order; a vault or fold refusal carries its code. |
 | `capture::an_event_s_debug_output_holds_no_captured_bytes` | A prompt, a stop and a tool use holding planted tokens: their Debug form holds none of the tokens' bytes, only counts. |
 
@@ -63,13 +65,13 @@ The witness compare and the reply's key read the bytes before the screen (sectio
 
 ### 4.1 Open turns
 
-`Capturer::new(vault, shipped, scope, entropy, clock)` keeps, for each session, its key, its turns' keys by the client's turn id, its open turn (a prompt, a stop, a display copy and the tools used) and the reply carried forward as `previous`. The open turn's id is its prompt's, else its stop's, display copy's or first tool's. A stop, display copy or tool use that names another turn id is refused with `later-step` (reading 7). A prompt that names the open turn's id is kept if the turn had none, and otherwise is a second delivery that changes nothing. A second stop or display copy with the same bytes and ids changes nothing; with others it is refused with `later-step` (reading 8).
+`Capturer::new(vault, shipped, scope, entropy, clock)` keeps, for each session, its key, its turns' keys by the client's turn id, its open turn (its prompt and the stops, edits, display copies and tool uses that arrived, in arrival order), the version carried forward as `previous`, and what it keeps of each closed turn (reading 28). `Capturer::with_settings` sets the idle timeout and the person's id (section 4.6, reading 26). The open turn's id is its prompt's, else its first arrival's. A prompt that names the open turn's id is kept if the turn had none, and otherwise is a second delivery that changes nothing. A stop or edit equal in bytes and ids to one that arrived, a display copy equal to one that arrived, and a tool use equal to one that arrived are second deliveries that change nothing; any other is kept (reading 8). An event that names a turn already closed is a late delivery (section 4.5). Any other stop, edit, display copy or tool use that names another turn id closes the open turn as a prompt would, with no closing prompt, and opens its own (reading 7).
 
 ### 4.2 Closing a turn
 
-A prompt with another turn id closes the open turn and opens its own; `SessionEnded` closes it with no prompt. The stopped reply is the turn's reply, captured by the `hook-stop` path. A display copy equal to it, after the witness normalisation over the bytes before the screen (reading 11), gives a witness; one that differs is kept as its own capture, by the `display-hook` path (reading 10). With no stop, the display copy is the reply, by the `display-hook` path, with no witness (reading 9). A turn with no reply writes its prompt alone (reading 18); a turn with neither writes nothing.
+A prompt with another turn id closes the open turn and opens its own; `SessionEnded` closes it with no prompt; so does the idle timeout (section 4.6). The turn's versions are its stops and edits, in arrival order, each by the `hook-stop` path; with neither, its display copies, one per text after the witness normalisation, by the `display-hook` path (readings 9 and 25). Each version is its own record naming the turn's prompt, with the turn's key: the versions are siblings (foundation 3.3, "Siblings"; reading 23). The last version is carried forward: the closing prompt's `next-prompt` names it, and it is the next turn's `previous`. Each tool use goes with the version that arrived after it; those after the last version go with the last (reading 27). With stops or edits, a display copy equal to a version, after the witness normalisation over the bytes before the screen (reading 11), is that version's witness: the last equal version that arrived before it, else the first after it. One equal to none is kept as its own capture, by the `display-hook` path, named in a `display-differs` check on the carried version (reading 10). A version equal to an earlier version of the turn is witnessed by it, so the two are one copy group (section 7; reading 24). A turn with no version writes its prompt alone (reading 18); a turn with neither writes nothing.
 
-Before it seals anything the capturer asks the vault's idempotency map. The reply's key decides, else the prompt's (reading 12): when it is held, `on_event` returns `Written::Already` with the receipts of the batch that wrote it, writes nothing, and carries the held reply forward. Otherwise it builds the batch (section 5), seals each blob for its record (`Vault::seal_blob`), writes it with `Vault::write_capture`, folds what the log gained (section 4.4) and returns the vault's `Written::New`. Any other event returns `Written::New` with no receipt. The session changes only once the batch is written or found held: a write the vault or the fold refuses leaves the open turn, so the next event tries again. When the close was a prompt of another turn, that prompt is kept, waiting: the session's next prompt, stop, display copy, tool use or end first closes the open turn again with it, so it opens the next turn as it would have, and is refused with that close's error, the prompt still waiting, if the close is refused again. The event then returns that close's `Written`. What the event closes itself can only be the waiting prompt's turn, whose prompt that batch already holds, so it writes nothing new (`capture::an_event_after_a_refused_close_returns_the_close_s_new_batch`). A refusal of the closing prompt itself (`record`) drops it, as any refused event is dropped (W11; reading 16).
+Before it seals anything the capturer asks the vault's idempotency map. Each version's and copy's key decides for it, and the prompt's for a turn with no version (reading 12): when every version is held and no copy is new, `on_event` returns `Written::Already` with the receipts of the batch that wrote the last, writes nothing, and carries the held version forward. Otherwise it builds the batch of what is new (section 5), naming held versions by `Vault::holder`'s record id, seals each blob for its record (`Vault::seal_blob`), writes it with `Vault::write_capture`, folds what the log gained (section 4.4) and returns the vault's `Written::New`. Any other event returns `Written::New` with no receipt. The session changes only once the batch is written or found held: a write the vault or the fold refuses leaves the open turn, so the next event tries again. When the close was a prompt of another turn, that prompt is kept, waiting: the session's next prompt, stop, edit, display copy, tool use or end first closes the open turn again with it, so it opens the next turn as it would have, and is refused with that close's error, the prompt still waiting, if the close is refused again. The event then returns that close's `Written`. What the event closes itself can only be the waiting prompt's turn, whose prompt that batch already holds, so it writes nothing new (`capture::an_event_after_a_refused_close_returns_the_close_s_new_batch`). A refusal of the closing prompt itself (`record`) drops it, as any refused event is dropped (W11; reading 16).
 
 ### 4.3 Keys and draws
 
@@ -79,17 +81,49 @@ Every random value comes from the capturer's own entropy seam, 16 bytes as 32 lo
 
 ### 4.4 The clock and the fold
 
-The capturer reads its clock once per batch it writes, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; a witness or check takes the deterministic `at` of the head before the batch (section 5.2; reading 14). After each batch it folds the fact log's new items into a `pneuma-state` fold, numbered from 1 in log order (reading 4), so each capture's record ids and grade are known at once (`Capturer::view`): nothing waits (spine check 6). A fold that refuses an item is `fold`, with the fold's code; the batch is in the log by then.
+The capturer reads its clock once per batch it writes, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; a witness or check takes the deterministic `at` of the head before the batch (section 5.2; reading 14). A tick reads no clock: it carries its own time (section 4.6). After each batch it folds the fact log's new items into a `pneuma-state` fold, numbered from 1 in log order (reading 4), so each capture's record ids and grade are known at once (`Capturer::view`): nothing waits (spine check 6). A fold that refuses an item is `fold`, with the fold's code; the batch is in the log by then.
 
-### 4.5 Tests
+### 4.5 Late deliveries
+
+A stop, edit, display copy, tool use or prompt that names a turn already closed is a late delivery (foundation 3.3, "Late and out-of-order deliveries"). It is written at once as its own capture, in a batch of its own; the batch that closed the turn is never reopened. When the session's end or the idle timeout closed the turn, the record is flagged `late`, and CER sets its `received_at` at ingest; when the next prompt closed it, it is not flagged, since it is a version the client sent out of order or a rewind (reading 21). By what it is:
+
+- A stop or edit is a version of the turn, naming the turn's prompt, with the turn's key. When the turn had no version, it is the turn's reply: it takes the tool uses that waited with the turn, its `previous` is the turn's own, it is carried forward if the turn is the session's last closed one, and when a prompt closed the turn that prompt, if new, and its `next-prompt` on the version are in its batch, so a stop delivered after its next prompt is closed at once with that prompt's next-prompt (reading 22). Otherwise it is a sibling, carried forward by nothing; one equal to an earlier version is witnessed by it.
+- A display copy equal to a version is that version's witness, written alone, if the version has none yet; equal to a copy kept before, it changes nothing; otherwise it is its own capture, with a `display-differs` check on the turn's carried version. With no version yet, it is the turn's reply, as a stop would be.
+- A tool use waits with the turn for its reply, and is stored with it; it writes nothing.
+- A prompt of a turn that had none is written alone.
+
+A late delivery whose key is held returns `Written::Already` with the batch's receipts and writes nothing.
+
+### 4.6 The idle timeout
+
+The idle timeout is a setting, in milliseconds (`Settings::idle_ms`), never a rule input; with none set, no tick closes a turn (reading 20). The capturer reads no clock for it: a `Tick(t)` carries its time. The first tick after a session's last event marks when it was last heard; every event of the session clears that mark. At each tick, in the order of the clients' names in section 1.1 then the session ids' bytes, each session with an open turn or a waiting prompt that was last heard the timeout or more before the tick's time is closed: the waiting prompt's close first, then the open turn, with no closing prompt. The tick returns every receipt of the batches it wrote or found held, `Written::New` when any was written and `Written::Already` otherwise.
+
+### 4.7 Close causes
+
+`CloseCause::ALL` is the four, in this order; `CloseCause::name` gives each name and `from_name` reads it.
+
+| Cause | What closes | Flags a later delivery `late` |
+|---|---|---|
+| `next-prompt` | A prompt, or another event, of a new turn id | No |
+| `session-end` | `SessionEnded` | Yes |
+| `idle-timeout` | A tick the timeout after the session was last heard | Yes |
+| `late` | Each delivery for a turn already closed, written at once | |
+
+`Capturer::without(cause)` is the removal seam of foundation 2.5: the event that would close by the cause changes nothing. The reference's `Capturer(..., without=cause)` is the same.
+
+### 4.8 Tests
 
 | Test | What it checks |
 |---|---|
-| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W1-W12 on each log: every event's outcome, every record id each batch wrote, each turn's grade, score, counts, place, also and screen counts, and the head. |
+| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W1-W22 on each log: every event's outcome, every record id each batch wrote, each turn's grade, score, counts, place, also, actor, flags and screen counts, and the head. W22 delivers every event of W14 to W19 twice and writes each once. |
+| `vectors::leaving_out_any_close_cause_fails_a_vector` | For each of `CloseCause::ALL`, a capturer `without` it gives some W case another outcome, record or grade. |
+| `capture::a_tick_without_an_idle_timeout_closes_nothing` | With no timeout set, ticks an hour apart write nothing; the end writes the turn. |
+| `capture::a_person_s_id_is_checked` | `with_settings` refuses a person's id that is not `human:` and 32 lowercase hex, with `record`. |
 | `capture::reingest_returns_the_original_receipts_on_mem_log`, `..._on_sqlite_log` | The spine twice: the second pass returns the first receipts, each marked a duplicate, leaves the head unchanged and makes no blob file; a turn after it names C as its previous turn. |
 | `capture::each_capture_returns_its_record_ids_and_grade` | A Thin 60, B Established 120 and C Thin 48, read from the fold as each batch returns. |
 | `capture::a_prompt_without_a_reply_is_written_alone_and_held_after` | A prompt with no reply, written alone; the next turn's batch; that prompt delivered again with the next is `Already`. |
 | `capture::a_session_end_with_nothing_open_writes_nothing` | An unknown session's end, a tick, and a second end write nothing. |
+| `capture::close_cause_names_round_trip` | Each close cause's name, in the order of section 4.7's table. |
 | `capture::a_batch_the_vault_cannot_open_is_refused_and_writes_nothing` | A vault clock that never passes the last batch: `vault: clock-behind`, the head unchanged, no blob file. |
 | `capture::a_closing_prompt_whose_close_is_refused_opens_the_next_turn` | A's close by B's prompt refused with `vault: clock-behind`; B's stop closes A again, with B's prompt, and is kept; the end writes B: two turns and two prompts (K11). |
 | `capture::an_event_after_a_refused_close_returns_the_close_s_new_batch` | As above, but C's prompt follows B's refused one: it closes A again, a new batch, then B, whose prompt that batch holds, and returns `Written::New` with A's batch, not B's `Already`. |
@@ -102,26 +136,25 @@ The capturer reads its clock once per batch it writes, and every record of a kin
 
 ### 5.1 A closed turn
 
-`ClosedTurn` holds what its batch is built from: the client, the project's scope key, the session's key, the clock reading, the fact log's head before the batch (its seq and `received_at`), the prompt (new, with its fields, or held, by its record id), the reply (its fields, path and parts), the display copy (none, a witness, or a differing copy with its fields), the reply carried forward and the closing prompt (new or held). A captured record's fields are its `self` key, its blob's content hash, the turn's key, its labels and its screen counts.
+`ClosedTurn` holds what its batch is built from: the client, the project's scope key, the session's key, the clock reading, the fact log's head before the batch (its seq and `received_at`), the prompt (new, with its fields, or held, by its record id), the new versions (each with its fields, path, parts and, for the person's edit, the person's id), the differing display copies (likewise), the witness events as (subject, copy) pairs, each a ref to the batch's own version `i` or to a held record, the version carried forward (a ref), the reply carried forward from the turn before, and the closing prompt (new or held). A captured record's fields are its `self` key, its blob's content hash, the turn's key, its labels, its screen counts and whether it is late.
 
 ### 5.2 Order and records
 
 `build_batch(turn, shipped)` is pure: the same closed turn gives the same records, in this order (reading 6):
 
-1. the prompt, if new: `prompt`, subject its own key, its `client`, `scope`, `session`, `turn`, `origin`, `labels`, `screen` and no flags;
-2. the reply: `turn`, subject its own key, with `path`, `prompt` (the prompt's id, new or held, or none), `previous` (the session's reply carried forward, or none) and the same fields;
-3. if the display copy matched: `witness`, subject the reply, `copy` the reply, read at the head before the batch, its `at` derived from that item's `received_at`, its `period` that item's, and no rule run ([state.md](state.md), reading 7);
-4. the reply's stored default place: `place-claim` by the service, `address` the default and `also` the rest, from the place set's type list with nothing open (`Shipped::stored_default`; [place.md](place.md), section 2);
-5. if the display copy differed: the copy as its own `turn` with path `display-hook`, its own default place, and a `check` of `display-differs` on the reply naming the copy, read as the witness is (foundation 3.3, "Witness");
-6. if a prompt closed the turn: that prompt, if new, then `next-prompt` on the reply, naming it (foundation 3.3, "Turn close").
+1. the prompt, if new: `prompt`, subject its own key, its `client`, `scope`, `session`, `turn`, `origin`, `labels`, `screen` and `flags`, `["late"]` for a late delivery and otherwise none;
+2. each version, in order: `turn`, subject its own key, with `path`, `prompt` (the prompt's id, new or held, or none), `previous` (the session's reply carried forward, or none) and the same fields, its actor the person for an edit and otherwise the service; then each `witness` whose subject it is, `copy` the version named, read at the head before the batch, its `at` derived from that item's `received_at`, its `period` that item's, and no rule run ([state.md](state.md), reading 7); then its stored default place: `place-claim` by the service, `address` the default and `also` the rest, from the place set's type list with nothing open (`Shipped::stored_default`; [place.md](place.md), section 2);
+3. each witness whose subject is a held record, read as above;
+4. each differing display copy as its own `turn` with path `display-hook`, its own default place, and a `check` of `display-differs` on the carried version naming the copy, read as the witness is (foundation 3.3, "Witness");
+5. if a prompt closed the turn: that prompt, if new, then `next-prompt` on the carried version, naming it (foundation 3.3, "Turn close").
 
-With no reply, the batch is the prompt alone, if new, and no closing prompt. Every record's actor is the service. The grade inputs are these facts, which the fold counts; the batch holds no grade event (reading 5). `record` when the profile refuses a record.
+With no version, copy or witness, the batch is the prompt alone, if new. The grade inputs are these facts, which the fold counts; the batch holds no grade event (reading 5). `record` when the profile refuses a record, a ref names a version not yet in the batch, a copy has no carried version, or a closing prompt's carried version is not the batch's own.
 
 ### 5.3 Tests
 
 | Test | What it checks |
 |---|---|
-| `vectors::pure_batches` | T1-T5: each closed turn's record ids and kinds, in order. |
+| `vectors::pure_batches` | T1-T13: each closed turn's record ids and kinds, in order, or its error. |
 | `test_capture.Batch` (`tools/ref/tests`) | Every T record passes the profile check; the orders; a tool places a reply with Actions in "also"; the witness reads at the head before the batch. |
 
 ## 6. Two write batches
@@ -133,16 +166,26 @@ With no reply, the batch is the prompt alone, if new, and no closing prompt. Eve
 | `capture::a_repeated_reading_gives_two_write_batches` | A vault clock that gives one reading three times: the two captures' items are two runs of one `received_at` each, in order, on `MemLog` and `SqliteLog`, and the fold takes every item. |
 | `capture::a_reading_in_the_same_millisecond_gives_two_write_batches` | A vault clock whose next reading falls in the last batch's millisecond: likewise. |
 
-## 7. Refusals
+## 7. Copy groups
+
+`copy_groups(items, batch)` lists the copy groups of the batch whose record ids are `batch`, from the log `items` through the batch's last item (decide contract, readings 74 and 80): the turns the witness events join. A display witness, a turn's own, joins nothing; a witness after the batch's last item joins nothing; a turn erased before the batch's first item is left out. Each group that holds a turn of the batch and another turn is listed, in the order of the batch's first turn in it, as record ids in log order. A group past `COPY_GROUP` (128) turns is cut as the decide contract's reference cuts it: every turn of the batch's own, the two earliest of the log's of each capture path, then the earliest others, 128 at most (`cut`). When the batch's own turns and those two of each path pass 128, it is `copy-group` (reading 29). Capture lists the groups; verified use (F8.2) reads them into the evidence batch.
+
+| Test | What it checks |
+|---|---|
+| `vectors::copy_groups_of_a_batch` | N1-N8: each batch's groups, or its error. |
+| `capture::a_batch_s_copy_groups_are_read_from_the_log` | W17 on `MemLog`: the third version's batch lists the first and third versions as one group. |
+
+## 8. Refusals
 
 | Code | When |
 |---|---|
-| `later-step` | A paste, a capture card, an act, a tool of a taint source, a stop, display copy or tool use of another turn id, or a second stop or display copy with other bytes: full capture's (F8). |
+| `later-step` | A paste, a capture card or an act (F8.1b), or a tool of a taint source (F8.1c). |
 | `unknown-tool` | A tool kind the evidence set does not list. |
-| `record` | A record the profile refuses, an attachment stored, or a part of 2^32 bytes or more. |
+| `record` | A record the profile refuses, an attachment stored, a part of 2^32 bytes or more, a batch whose refs do not hold (section 5.2), a person's id that is not one, or an edit with no person set. |
 | `bad-body` | A body that is not the stored parts layout. |
 | `vault` | The vault refused, with its code (`vault: clock-behind`). |
 | `fold` | The fold refused an item the vault wrote, with its code. |
+| `copy-group` | A copy group's own turns and the two earliest of the log's of each path pass 128 (section 7). |
 
 No message carries captured bytes, a key or a path.
 
@@ -164,14 +207,22 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | W10 | An empty prompt and an empty reply with an empty display copy | Captured as values with a witness; the next prompt, already held, `already` at the session's end |
 | W11 | A, then B's prompt while the vault's clock repeats the setting's reading for 100 readings, then B's stop and the session's end | B's prompt `vault`; B's stop closes A again with B's prompt, `new`; the end writes B, `new`; two turns |
 | W12 | A file edit whose JSON input holds a private-key block as one line with `\n` escapes | One turn whose screen data is version "2" with one `private-key` redacted and no leftovers |
+| W13 | A turn with a matching display copy, ticks before and at the five-minute timeout, the stop again, then a second turn closed by ticks | The tick a timeout after the first tick past the last event closes each turn, with its witness and no next prompt; the stop again `already`; the second turn's previous is the first |
+| W14 | A prompt closed by the timeout, the next prompt, then a tool use and a stop of the first turn, the stop again, and the next turn | The prompt alone; the next prompt waits; the stop, with its tool, `new` at once, flagged `late`, with that prompt and its next-prompt; the stop again `already`; the next turn's previous is the late stop |
+| W15 | A turn closed by the session's end, then a stop, a display copy equal to the first reply, one that differs, each again, and a tool use | The stop a sibling flagged `late`; the equal copy its witness alone; the differing copy its own late capture with a `display-differs` check on the reply; each repeat and the tool use write nothing |
+| W16 | A prompt, the next prompt, then the first turn's tool use, stop and display copy | The first prompt alone; the stop closed at once, not flagged, with the next prompt and its next-prompt in its batch; the copy its witness, alone |
+| W17 | Three stops, the third equal to the first after the witness normalisation, each display copy after its stop, a tool use before each of the first two, a stop again, then the next turn | Three siblings with the turn's prompt and key, each with its tool and witness; the third witnessed by the first, which `copy_groups` lists as one group; the last carried forward |
+| W18 | A stop of a turn already answered and closed by its next prompt | A sibling written at once, not flagged, with no next-prompt, carried forward by nothing |
+| W19 | A stop, its display copy and the person's edit, then the next turn and a later edit of the first | The edit a version written by the person and carried forward; the later edit a sibling by the person |
+| W20 | A stop of a new turn id, then that turn's prompt | The open turn closed with no closing prompt; the new turn's prompt its own |
+| W21 | Three display copies and no stop, the second equal to the first after the witness normalisation | Two versions by `display-hook`, the tool with the first |
+| W22 | Every event of W14 to W19 delivered twice in a row | The base case's log and grades; each second delivery `none` or `already` |
 | R1 | A paste | `later-step` |
 | R2 | A capture card | `later-step` |
 | R3 | An act | `later-step` |
 | R4 | A tool of a kind the evidence set does not list | `unknown-tool` |
 | R5 | A `web-fetch` tool | `later-step` |
-| R6 | A second stop with other bytes | `later-step` |
-| R7 | A stop of another turn id | `later-step` |
-| R8 | A second display copy with other bytes | `later-step` |
+| R6 | An edit with no person set | `record` |
 | P1 | Text, a JSON tool use and an empty tool result | The body |
 | P2 | No parts | The empty body |
 | P3 | A kind byte of 9 | `bad-body` |
@@ -185,6 +236,22 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | T3 | An automated prompt and no reply | The prompt alone |
 | T4 | A `display-hook` reply and no prompt | Turn and place |
 | T5 | Nothing | No record |
+| T6 | Two versions, the second witnessed by the first, and a new closing prompt | Turn, witness, place, turn, witness, place, prompt, next-prompt on the second |
+| T7 | A late edit by the person, witnessed by a held version | Turn by the person flagged `late`, witness, place |
+| T8 | A witness of a held version, alone | The witness |
+| T9 | A late display copy and a held carried version | Turn flagged `late`, place, check |
+| T10 | A late prompt | The prompt flagged `late` |
+| T11 | A closing prompt with a held carried version | `record` |
+| T12 | A copy with no carried version | `record` |
+| T13 | A witness of a version not yet in the batch | `record` |
+| N1 | A display witness | No group |
+| N2 | Two equal versions in one batch | One group of both |
+| N3 | A late version equal to the first | One group of both |
+| N4 | A turn equal to 70 pastes and 70 imports | Cut to 128: the turn, every paste, the first 57 imports |
+| N5 | 127 own turns and two pastes before | `copy-group` |
+| N6 | A group whose first turn was erased before the batch | The other two |
+| N7 | A witness after the batch | No group |
+| N8 | Two groups | In the order of the batch's turns |
 
 ## Claims
 
@@ -202,19 +269,26 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Two captures under a clock that repeats a reading, and one within the same millisecond, are two write batches to `pneuma-state` | Section 6's tests on both logs | Confirmed |
 | An empty reply is captured as a value | W10 | Confirmed |
 | A close the vault refuses keeps its closing prompt, which opens the next turn once the close is written | W11, `capture::a_closing_prompt_whose_close_is_refused_opens_the_next_turn` | Confirmed |
+| A turn closes by the next prompt, the session's end or the idle timeout, a setting; the closing prompt is in the same batch as the next-prompt event (F8.1a) | W1, W13, W14, W16; the removal test over `CloseCause::ALL` | Confirmed |
+| Every version from repeated stops, rewinds and edits is its own record linked as a sibling; the last before the next prompt is carried forward; the person's edit is written by the person | W17, W18, W19, T6, T7 | Confirmed |
+| A display copy equal to the stopped reply is a witness; one that differs is its own capture named in a `check` | W2, W15, W17, W21 | Confirmed |
+| A stop after its next prompt is closed at once with that prompt's next-prompt in its batch | W14, W16 | Confirmed |
+| A delivery for an ended session or an idle-closed turn is its own capture flagged `late`; a written batch is never reopened | W14, W15, T7, T9, T10 | Confirmed |
+| Every event delivered twice writes once | W1, W5, W13, W22 | Confirmed |
+| Each batch's copy groups are listed from the log, a group past 128 cut | N1-N8, W17 | Confirmed |
 
 ## Conformance
 
-- **Files and envelope.** `turns.json` follows the envelope in [README.md](README.md). W: `{vault_seed, capture_seed, scope, setting_at, vault_clock, capture_clock, events}` to `{steps, turns, head}`; each step `{outcome: none}`, `{outcome: new | already, records}` or `{error}`. R: the same input to an error. P: `{parts}` to `{body}`, or `{body}` to an error. S: `{streams}` to `{parts, screen}`. T: `{turn}` to `{records, ids}`.
-- **Events.** `{event, session, turn, text, event_id, labels, origin, client}`, a tool's `{kind, input, output}` with `{form, text}`; `text` is plain ASCII or a `utf8_hex` carrier. A missing `labels` is all five, a missing `origin` is `person` and a missing `client` is `claude-code`.
+- **Files and envelope.** `turns.json` follows the envelope in [README.md](README.md). W: `{vault_seed, capture_seed, scope, setting_at, vault_clock, capture_clock, events}`, with `idle_ms` (a decimal string) and `person` when set, to `{steps, turns, head}`; each step `{outcome: none}`, `{outcome: new | already, records}` or `{error}`; each turn its `actor` and `flags` with its grade. R: the same input to an error. P: `{parts}` to `{body}`, or `{body}` to an error. S: `{streams}` to `{parts, screen}`. T: `{turn}`, with `versions`, `copies`, `witnesses`, `carried` and refs `{in: i}` or `{held: id}`, to `{records, ids}` or an error. N: `{entries, batch}`, each entry `{seq, id, kind}` with a turn's `path`, a witness's `subject` and `copy` or an erasure's `subject`, to `{groups}` or an error.
+- **Events.** `{event, session, turn, text, event_id, labels, origin, client}`, a tool's `{kind, input, output}` with `{form, text}`, a tick's `{time}`; `event` is `prompt`, `stop`, `edit`, `display`, `tool`, `end`, `tick`, `paste`, `card` or `act`; `text` is plain ASCII or a `utf8_hex` carrier. A missing `labels` is all five, a missing `origin` is `person` and a missing `client` is `claude-code`.
 - **The modelled vault.** The vault's seed draws the key-encryption key, then the witness key and the id key; the vault's clock gives the genesis (two lines), the six shipped sets and the setting its first three readings, and each batch the next.
-- **Error codes.** `CaptureError::ALL`, in this order: `later-step`, `unknown-tool`, `record`, `bad-body`, `vault`, `fold`. The generator passes the same list from `tools/ref/capture.py`, `test_capture` checks this line against it, and `capture::names_and_codes` checks it against `CaptureError::ALL`.
-- **Decimal members.** `head`, `counts`, `score`, every screen count, every seq and every `read` are decimal strings.
+- **Error codes.** `CaptureError::ALL`, in this order: `later-step`, `unknown-tool`, `record`, `bad-body`, `vault`, `fold`, `copy-group`. The generator passes the same list from `tools/ref/capture.py`, `test_capture` checks this line against it, and `capture::names_and_codes` checks it against `CaptureError::ALL`.
+- **Decimal members.** `head`, `counts`, `score`, `idle_ms`, every screen count, every seq and every `read` are decimal strings.
 - **Byte for byte.** Record ids are compared as text, so every field of every record, every key and salt drawn, and every blob's content hash are compared with them.
 
 ## Ablation
 
-None. The thin capture has no rule-like part of its own: the default place and the tool kinds are the shipped sets' ([decide.md](decide.md)), the screen's classes are [screen.md](screen.md)'s, and the batch's order and fields are fixed by the vectors record for record. The hand list below changes what cargo-mutants cannot.
+The close causes are the one removable part (section 4.7): `vectors::leaving_out_any_close_cause_fails_a_vector` and the generator's own check show that leaving out any of them changes some W case. Beyond them capture has no rule-like part of its own: the default place and the tool kinds are the shipped sets' ([decide.md](decide.md)), the screen's classes are [screen.md](screen.md)'s, and the batch's order and fields are fixed by the vectors record for record. The hand list below changes what cargo-mutants cannot.
 
 ## Mutants
 
@@ -227,7 +301,8 @@ Changes that cargo-mutants cannot make, each in `tools/hand_mutants.toml` with t
 | `crates/pneuma-capture/src/streams.rs` | leftovers scanned over the redacted bytes | over the bytes as delivered | `capture::every_stream_is_screened_before_it_is_sealed` |
 | `crates/pneuma-capture/src/streams.rs` | the stored part's bytes, redacted | the bytes as delivered | `capture::every_stream_is_screened_before_it_is_sealed` |
 | `crates/pneuma-capture/src/capturer.rs` | the blob's witness hash over the bytes before the screen | over the stored parts | `vectors::scripted_sessions_on_mem_log` |
-| `crates/pneuma-capture/src/capturer.rs` | the witness compare of the stop with its display copy | the stop with itself | `vectors::scripted_sessions_on_mem_log` |
+| `crates/pneuma-capture/src/capturer.rs` | the witness compare of each version's text hash with a display copy's | each version's with itself | `vectors::scripted_sessions_on_mem_log` |
+| `crates/pneuma-capture/src/capturer.rs` | a text hash over the witness-normalised text | over the text as delivered | `vectors::scripted_sessions_on_mem_log` |
 
 ### cargo-mutants
 
@@ -254,12 +329,12 @@ The first run, of 122 mutants over an earlier draft, missed four, each a test ga
 4. **Numbering the fold.** `pneuma-state` folds each item at the seq one above its head ([state.md](state.md), reading 2), and the vault's fact log leaves out CER's genesis lines and checkpoints ([vault.md](vault.md), reading 25), so its first record is at seq 3. Reading: the capturer folds the fact log's items numbered from 1 in log order; only order and `received_at` reach a count or a grade, and the records' own `read` stays CER's seq. The spine (F4.7) and recall (F4.5) meet the same gap; a reading in the state contract that lets the fold start at the log's first record would replace this one.
 5. **Grade inputs, not a grade record.** Foundation 3.3's vault paragraph lists "the grade record" among a capture batch's records, design 6 "the grade inputs", and the fold lists a grade event only for a record of an earlier write batch ([state.md](state.md), reading 40). Reading: the batch holds the facts the fold counts and no grade event; `Capturer::view` gives each capture's grade as soon as its batch is folded, and the grade events the fold lists as due are written by full capture's idle pass (F8).
 6. **`build_batch`'s shape.** The sketch's `build_batch(state, t, keys) -> CaptureBatch` seals blobs, which needs the vault's entropy and keys. Reading: `build_batch(t, shipped)` returns the records, pure, and the capturer seals each blob once for its record ([vault.md](vault.md), reading 10). The thin batch reads nothing of the fold; F8's verified use adds it.
-7. **One turn id.** Reading: a stop, display copy or tool use names the open turn's id; one that names another turn is a sibling or a late delivery, full capture's, and is refused with `later-step`. The open turn's id is its prompt's, else the first of its stop, display copy or tool use.
-8. **Second stops and copies.** Foundation 3.3 makes every version its own record, linked as a sibling (F8). Reading: the thin capture keeps the first, takes a second with the same bytes and ids as a second delivery, and refuses one with other bytes with `later-step`.
-9. **A display copy with no stop.** Reading: it is the reply, by the `display-hook` path, with no witness, since there is nothing for it to match.
-10. **A display copy that differs.** Foundation 3.3 keeps it "as its own capture and named in a `check` fact". Reading: a `turn` of path `display-hook` with the reply's prompt and previous, its own stored default place, and a `check` of `display-differs` on the reply naming it, read at the head before the batch, in the reply's batch. Its key is its own path's, so it is held apart from the reply.
+7. **Turn ids.** The thin capture refused a stop, display copy or tool use of another turn id. Reading, at F8.1a: one that names a turn the session already closed is a late delivery (section 4.5); one that names a turn not yet met closes the open turn as a prompt would, with no closing prompt, and opens its own, since the client has moved on and its prompt may come later (W20). The open turn's id is its prompt's, else its first arrival's.
+8. **Second deliveries.** Foundation 3.3 makes every version its own record, linked as a sibling. Reading: within the open turn, a stop or edit equal in bytes and ids to one that arrived, a display copy equal in bytes and ids to one that arrived, and a tool use equal to one that arrived are second deliveries and change nothing; any other is kept. A delivery after the turn closed is a second delivery when its key is held (`Already`), or, for a display copy, when it equals a copy or witness the turn already has (`none`). So every event delivered twice writes once (W22).
+9. **A display copy with no stop.** Reading: with no stop or edit, each display copy that differs from the others after the witness normalisation is a version of the reply, by the `display-hook` path, with no witness, since there is nothing for it to match (W3, W21).
+10. **A display copy that differs.** Foundation 3.3 keeps it "as its own capture and named in a `check` fact". Reading: a `turn` of path `display-hook` with the turn's prompt and previous, its own stored default place, and a `check` of `display-differs` on the carried version naming it, read at the head before the batch, in the turn's batch, or in its own batch when it arrives late. Its key is its own path's, so it is held apart from the versions.
 11. **The witness compare.** Foundation 3.3 compares "before redaction"; [match.md](match.md) normalises text. Reading: when both are UTF-8, `witness_equal` over the bytes before the screen; otherwise equal bytes.
-12. **Which key decides.** The vault's `lookup` returns the receipts of the first held key. Reading: the reply's key decides, and the prompt's for a turn with no reply; when it is held, nothing is sealed or written, the held reply is carried forward, and `on_event` returns `Written::Already`. A prompt whose key is held is named in a new batch by `Vault::holder`'s record id. A prompt with no reply whose key is held, a closing prompt written in the turn before, returns `Already` at the session's end (W10).
+12. **Which key decides.** The vault's `lookup` returns the receipts of the first held key. Reading: each version's and copy's own key decides for it, and the prompt's for a turn with no reply; when every version is held and no copy is new, nothing is sealed or written, the held last version is carried forward, and `on_event` returns `Written::Already` with the receipts of the batch that wrote it. Otherwise the batch writes what is new and names what is held by its record id. A prompt whose key is held is named in a new batch by `Vault::holder`'s record id. A prompt with no reply whose key is held, a closing prompt written in the turn before, returns `Already` at the session's end (W10).
 13. **Random keys.** Profile reading: `self` and `session` keys are 32 lowercase hex. Reading: each is 16 bytes from the capturer's own entropy seam, in section 4.3's order, so a test seeds it and the reference reproduces every record. The thin capturer keeps session and turn keys in memory only: a restarted capturer mints new ones, and full capture (F8) keeps them across restarts.
 14. **Times.** Reading: the capturer reads its own clock once per written batch, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; derived events take the deterministic `at` of the head before the batch, as the state vectors' writer does. CER sets `received_at`; the vault opens each batch past the last.
 15. **The vault's reads for the capturer.** The capturer needs keys under the vault's id and witness keys, and the record a held prompt's key names, and foundation 3.3 gives it neither the key file nor a read for them. Reading: `Vault::idem_key`, `Vault::witness_hash` and `Vault::holder` ([vault.md](vault.md), section 9.2), so no key leaves the vault.
@@ -267,7 +342,16 @@ The first run, of 122 mutants over an earlier draft, missed four, each a test ga
 17. **Labels and origin.** Design 5's provenance items "come from client data only". Reading: a turn's `labels` are the event's, as the hook delivered them; a prompt's `origin` is the event's; the client is the session's.
 18. **A prompt alone.** Reading: a turn with a prompt and no reply, closed by the next prompt or the session's end, writes its prompt alone, with no `next-prompt`, which names a reply; the next turn's reply names its own prompt.
 19. **What carries forward.** Reading: `previous` is the session's last reply written or found held; a prompt alone does not change it, and the session's end does not clear it.
-20. **A session's end.** Reading: it closes the open turn and keeps the session's keys, so a later prompt of the same session id continues it; whether that delivery is late is F8's.
+20. **A session's end and the idle timeout.** Reading: the end closes the open turn and keeps the session's keys, so a later prompt of a new turn id of the same session continues it, and an event of a turn it closed is late (section 4.5). Foundation 3.3 names an idle timeout and gives it no value or clock. Reading: it is a setting in milliseconds, with no default, so a capturer with none set closes no turn by time (`capture::a_tick_without_an_idle_timeout_closes_nothing`); the vectors use five minutes. It reads the ticks' own times, not the capture clock, so a test scripts it: the first tick after a session's last event marks when it was last heard, and the session closes at the first tick the timeout or more after that (W13). Measuring from the first tick, not from the event, keeps hook events free of a time of their own.
+21. **What is late.** Foundation 3.3 flags `late` "a delivery for an ended session or an idle-closed turn". Reading: a delivery for a turn the session's end or the idle timeout closed is flagged; one for a turn the next prompt closed is not, since the session was live: it is a rewind or a delivery out of order. Either is written at once in a batch of its own, and the batch that closed the turn is never reopened. A late record's `received_at` is CER's at ingest, as every record's is.
+22. **A stop after its next prompt.** Foundation 3.3 keeps "per session the prompts that arrived before the stop they close". Reading: the prompt that closed a turn with no reply is kept with that turn; when the turn's first version arrives, it is closed at once, and its batch holds that prompt, if new, and the `next-prompt` event naming the version. The prompt also opened the next turn as usual, so the next turn's batch names it as held (W14, W16). Tool uses that arrived for the turn wait with it and are stored with that version.
+23. **Siblings.** Foundation 3.3 links every version as a sibling. Reading: siblings are versions with the same turn key and prompt ([state.md](state.md), reading 16); no event links them. Each is its own record with its own key and default place. The version carried forward is the last to arrive before the turn closed; a version that arrives after it, the rewind, is carried forward by nothing, unless it is the turn's first.
+24. **Equal versions.** Reading: a new version equal to an earlier version of the same turn, after the witness normalisation, gets a `witness` with the new version as subject and the earlier as copy, so the fold counts them as one copy group rather than as two independent writes (W17).
+25. **Display versions.** Reading: with no stop, display copies equal to one another after the witness normalisation are one version, the first; with a stop, a display copy matches the last equal version that arrived before it, else the first after it, so a copy shown after a regenerated reply witnesses that reply (W17).
+26. **The person's edit.** Foundation 3.3 writes the person's edit "as a new record with a `human` actor" and gives no hook event for it. Reading: `HookEvent::ReplyEdited` carries it as a stop does, and its actor is the person's id from the capturer's settings (`Settings::person`, `human:` and 32 lowercase hex), since hook input is unauthenticated and nothing takes an identity from it. With no person set, an edit is refused with `record` (R6). An edit is a version like a stop, by the `hook-stop` path; one equal in bytes and ids to a stop is a second delivery of it.
+27. **Tool uses and versions.** Reading: each tool use is stored with the version that arrived after it, and those after the last version with the last; a turn with no version keeps its tool uses for a late reply. A tool use delivered after its turn's reply is written changes nothing.
+28. **What is kept of a closed turn.** Reading: the capturer keeps, in memory, for each closed turn: its cause, its prompt's and versions' record ids, the version carried forward, a closing prompt that waits for a reply, the tool uses that wait, and for each version and kept copy a text hash, the keyed witness hash of its witness-normalised text (of its bytes when they are not UTF-8), so it compares later copies without keeping any text. Like the keys (reading 13), it does not survive a restart; a late delivery after a restart is met as a new turn id.
+29. **The copy-group cut.** The decide contract cuts a copy group at `COPY_GROUP` (128) and refuses the batch when its own turns and the two earliest of each path pass it. Reading: capture lists each batch's groups from the log, with the same cut, and refuses with `copy-group` when that check fails; it writes nothing for them, since the groups are read from the witness events the log already holds, and verified use (F8.2) carries them into the evidence batch.
 
 ## Done when
 

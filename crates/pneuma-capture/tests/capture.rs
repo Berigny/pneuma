@@ -1,6 +1,7 @@
-//! The capturer through a real vault (contract sections 4, 6 and 7):
+//! The capturer through a real vault (contract sections 4, 6, 7 and 8):
 //! re-ingest, the screen on every sealed stream, two write batches under a
-//! clock that repeats or stays in one millisecond, and the refusals.
+//! clock that repeats or stays in one millisecond, the idle timeout, the
+//! settings, copy groups from the log, and the refusals.
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -10,8 +11,8 @@ mod common;
 use common::*;
 use evidence_store::{Clock, MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
-    decode_body, encode_body, same_text, CaptureError, CapturePath, Capturer, Client, HookEvent,
-    Label, Origin, StoredPart, KEY_BYTES, PART_HEADER,
+    copy_groups, decode_body, encode_body, same_text, CaptureError, CapturePath, Capturer, Client,
+    CloseCause, HookEvent, Label, Origin, Settings, StoredPart, KEY_BYTES, PART_HEADER,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -643,6 +644,7 @@ fn names_and_codes() {
         CaptureError::BadBody,
         CaptureError::Vault("store"),
         CaptureError::Fold("seq-order"),
+        CaptureError::CopyGroup,
     ];
     let codes: Vec<&str> = errors.iter().map(CaptureError::code).collect();
     assert_eq!(codes, CaptureError::ALL);
@@ -684,9 +686,6 @@ fn each_later_step_names_its_step() {
         record: RecordId::parse(&format!("sha256:{}", "0".repeat(64))).unwrap(),
     });
     let cases = [
-        (stop("s1", "t1", b"Two."), "second-stop"),
-        (display("s1", "t1", b"Two."), "second-display"),
-        (stop("s1", "t2", b"Other."), "other-turn"),
         (
             tool("s1", "t1", "web-search", b"{}", b"page"),
             "taint-source",
@@ -787,5 +786,143 @@ fn the_clock_is_read_once_per_written_batch() {
         reads.load(std::sync::atomic::Ordering::SeqCst),
         3,
         "a held turn reads no clock"
+    );
+}
+
+#[test]
+fn close_cause_names_round_trip() {
+    let names: Vec<&str> = CloseCause::ALL.iter().map(|c| c.name()).collect();
+    assert_eq!(
+        names,
+        ["next-prompt", "session-end", "idle-timeout", "late"]
+    );
+    for c in CloseCause::ALL {
+        assert_eq!(CloseCause::from_name(c.name()), Some(c));
+    }
+    assert_eq!(CloseCause::from_name("tick"), None);
+}
+
+#[test]
+fn a_tick_without_an_idle_timeout_closes_nothing() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    let mut c = capturer(&mut v);
+    let before = head(c.vault());
+    c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
+    c.on_event(stop("s1", "t1", b"One.")).unwrap();
+    for hour in 1..4 {
+        let w = c.on_event(HookEvent::Tick(t(9 * 3600 + hour * 3600, 0)));
+        assert!(w.unwrap().receipts().is_empty());
+    }
+    assert_eq!(head(c.vault()), before, "no tick closed the turn");
+    let w = c.on_event(end("s1")).unwrap();
+    assert!(matches!(w, Written::New(ref r) if !r.is_empty()));
+}
+
+#[test]
+fn a_tick_before_the_timeout_closes_nothing_and_at_it_closes() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    let mut c = capturer(&mut v)
+        .with_settings(Settings {
+            idle_ms: Some(1_000),
+            person: None,
+        })
+        .unwrap();
+    c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
+    c.on_event(stop("s1", "t1", b"One.")).unwrap();
+    let before = head(c.vault());
+    let tick = |ms: i64| {
+        HookEvent::Tick(t(
+            9 * 3600 + 10 + ms / 1000,
+            u32::try_from(ms % 1000).unwrap() * 1_000_000,
+        ))
+    };
+    assert!(c.on_event(tick(0)).unwrap().receipts().is_empty());
+    assert!(c.on_event(tick(999)).unwrap().receipts().is_empty());
+    assert_eq!(head(c.vault()), before);
+    let w = c.on_event(tick(1_000)).unwrap();
+    assert!(matches!(w, Written::New(ref r) if !r.is_empty()));
+    assert!(c.on_event(tick(5_000)).unwrap().receipts().is_empty());
+}
+
+#[test]
+fn a_person_s_id_is_checked() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    for bad in [
+        "human:ABCDEF0123456789abcdef0123456789",
+        "human:0123456789abcdef0123456789abcde",
+        "human:0123456789abcdef0123456789abcdef0",
+        "human:0123456789abcdef0123456789abcdeg",
+        "person:0123456789abcdef0123456789abcdef",
+        "0123456789abcdef0123456789abcdef",
+    ] {
+        let got = capturer(&mut v).with_settings(Settings {
+            idle_ms: None,
+            person: Some(bad.to_string()),
+        });
+        assert_eq!(got.err(), Some(CaptureError::Record), "{bad}");
+    }
+    let mut c = capturer(&mut v)
+        .with_settings(Settings {
+            idle_ms: None,
+            person: Some("human:0123456789abcdef0123456789abcdef".to_string()),
+        })
+        .unwrap();
+    c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
+    c.on_event(HookEvent::ReplyEdited(turn("s1", "t1", b"Edited.")))
+        .unwrap();
+    c.on_event(end("s1")).unwrap();
+    let turn = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Turn)
+        .unwrap();
+    assert_eq!(
+        turn.record.actor,
+        pneuma_profile::Actor::Human {
+            id: "human:0123456789abcdef0123456789abcdef".to_string()
+        }
+    );
+}
+
+#[test]
+fn an_edit_with_no_person_is_refused() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    let mut c = capturer(&mut v);
+    let got = c.on_event(HookEvent::ReplyEdited(turn("s1", "t1", b"Edited.")));
+    assert_eq!(got, Err(CaptureError::Record));
+}
+
+#[test]
+fn a_batch_s_copy_groups_are_read_from_the_log() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(3));
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Name it.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Aster.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Birch.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Aster.\n")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    let batch: Vec<RecordId> = ids(&w)
+        .iter()
+        .map(|id| RecordId::parse(id).unwrap())
+        .collect();
+    let items = c.vault().facts().items();
+    let turns: Vec<RecordId> = items
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| i.id.clone())
+        .collect();
+    assert_eq!(turns.len(), 3);
+    let groups = copy_groups(items, &batch).unwrap();
+    assert_eq!(groups, vec![vec![turns[0].clone(), turns[2].clone()]]);
+    assert_eq!(
+        copy_groups(items, &[]).unwrap(),
+        Vec::<Vec<RecordId>>::new()
     );
 }

@@ -46,4 +46,46 @@ Whether the hook side spools deliveries while the app is down is the app's quest
 
 ## Result
 
-Pending. Ticket verification not run.
+In progress, on 2026-12-14.
+
+Built turn close in full in `crates/pneuma-capture`, from the Python reference `tools/ref/capture.py` first: a turn closes by the next prompt (or another event of a new turn id), the session's end or the idle timeout, a setting in milliseconds read from the ticks' own times and never a rule input, and each delivery for a turn already closed is written at once as its own capture, flagged `late` when the end or the timeout closed the turn; a written batch is never reopened. Every version from repeated stops, rewinds and edits is its own record with the turn's key and prompt, the last before the close carried forward, a version equal to an earlier one witnessed by it, and the person's edit, a new `ReplyEdited` event, written with the person's id from the capturer's settings as a `human` actor. A display copy matching a version is its witness, and one that differs is its own `display-hook` capture named in a `display-differs` check. A prompt that closed a turn with no reply is kept with it, so a stop that arrives after its next prompt is closed at once with that prompt's `next-prompt` in its batch. `copy_groups` lists each batch's copy groups from the log and cuts a group past 128 turns as the decide reference's `copy_group` does, refusing with `copy-group` when the batch's own turns and the two earliest of each path pass it. `CloseCause::ALL` has a `without` seam, and `vectors::leaving_out_any_close_cause_fails_a_vector`, like the generator, shows that leaving out each cause changes a vector. `spikes/vectors/capture/turns.json` gains W13-W22 (W22 delivers every event of six scripts twice), T6-T13 and N1-N8; the thin refusals of siblings and other turn ids (R6-R8) are replaced by R6, an edit with no person set. The contract `docs/contracts/capture.md` and `docs/decisions.md` ("Readings of turn close in full", 2026-12-14) record the readings, among them the copy-group cut. The three-turns spine is unchanged, and the thin capture's result is [E07-T05](../../epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md), handed on by [E07-T99](../../epic-07-vault-and-spine/tickets/E07-T99-finalise.md).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:turn-close"
+context = "epic-14"
+goal = "Every turn closes by the next prompt, the session's end or the idle timeout, with every version, display copy and late delivery written once as its own capture at its grade."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-14-02-mvp-p"
+says = "Every capture is in the signed log at its grade with no person action."
+artifacts = [{ path = "docs/contracts/capture.md", section = "4. The capturer" }, { path = "crates/pneuma-capture/src/capturer.rs" }, { path = "crates/pneuma-capture/tests/capture.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-02-vectors"
+says = "The capture vectors for close, siblings, copies and lateness pass, and every event delivered twice writes once."
+artifacts = [{ path = "spikes/vectors/capture/turns.json" }, { path = "tools/ref/capture.py" }, { path = "tools/make_capture_vectors.py" }, { path = "crates/pneuma-capture/tests/vectors.rs" }]
+checks = [{ command = "python3 -B tools/make_capture_vectors.py --check", by = "local" }, { command = "cargo test --locked -p pneuma-capture --test vectors", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-02-removal"
+says = "Removing any CloseCause fails a test."
+artifacts = [{ path = "docs/contracts/capture.md", section = "4.7 Close causes" }, { path = "crates/pneuma-capture/tests/vectors.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test vectors leaving_out_any_close_cause_fails_a_vector", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-01-mutants-and-cut"
+says = "Zero unexplained mutants, CI is green, the capture generator's --check passes, and the copy-group cut is recorded in docs/decisions.md."
+artifacts = [{ path = "docs/decisions.md", section = "Readings of turn close in full" }, { path = "docs/contracts/capture.md", section = "Mutants" }, { path = "tools/hand_mutants.toml" }]
+checks = []
+captured = []
+```

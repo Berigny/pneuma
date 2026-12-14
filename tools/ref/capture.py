@@ -22,12 +22,20 @@ Every check is explicit, never `assert`, so `python3 -O` keeps them.
 
 from . import decide, match, profile, screen, vault
 
-ERRORS = ("later-step", "unknown-tool", "record", "bad-body", "vault", "fold")
+ERRORS = ("later-step", "unknown-tool", "record", "bad-body", "vault", "fold", "copy-group")
 PART_KINDS = {"text": 1, "tool-use": 2, "tool-result": 3}
 FORMS = {"text": 1, "json": 2}
 PATHS = ("hook-stop", "display-hook")
 LABELS = ("actor", "client", "model", "prompt-origin", "turn-id")
 ORIGINS = ("person", "automated")
+CLIENTS = ("claude-code", "codex-cli", "cursor", "desktop", "other")
+# The events a capturer takes, beside a tick and those full capture's later
+# steps take (section 1).
+EVENTS = ("prompt", "stop", "edit", "display", "tool", "end")
+# What closes a turn, in the order of CloseCause::ALL (section 4.6): the
+# next prompt or another event of a new turn id, the session's end, the
+# idle timeout, and a delivery for a turn already closed, written at once.
+CLOSE_CAUSES = ("next-prompt", "session-end", "idle-timeout", "late")
 # A key a capturer draws, in bytes: 32 lowercase hex.
 KEY_BYTES = 16
 # CER's genesis entry and its attestation, then the six shipped sets'
@@ -127,13 +135,20 @@ def _labels(labels):
     return [x for x in LABELS if x in labels]
 
 
+def _flags(captured):
+    return ["late"] if captured.get("late") else []
+
+
 def build_batch(t, place_set=None):
     """A closed turn's records (section 5.2). t is a dict: client, scope,
-    session, at, head {seq, received_at}, prompt, reply, display, previous,
-    closing. A prompt is None, {"held": id} or {"new": captured, "origin"};
-    a reply None or {captured..., "path", "parts"}; display "none",
-    "witness" or {"differs": reply}. captured is {key, hash, turn, labels,
-    screen}, screen the profile data's."""
+    session, at, head {seq, received_at}, prompt, versions, copies,
+    witnesses, carried, previous, closing. A prompt is None, {"held": id}
+    or {"new": captured, "origin"}; a version or a copy is {captured...,
+    "path", "parts"}, a version also "person", the person's id for an edit;
+    captured is {key, hash, turn, labels, screen, late}, screen the profile
+    data's. A ref is {"in": i}, the batch's own version i, or {"held": id}.
+    witnesses lists [subject, copy] refs; carried is the version carried
+    forward, the subject of a copy's check and of the next-prompt event."""
     rs = place_set or decide.load("place")
     out = []
 
@@ -151,43 +166,113 @@ def build_batch(t, place_set=None):
         c = p["new"]
         return push(_service("prompt", {"type": "self", "key": c["key"]}, {"hash": c["hash"]}, {
             "client": t["client"], "scope": t["scope"], "session": t["session"], "turn": c["turn"],
-            "origin": p["origin"], "labels": _labels(c["labels"]), "screen": c["screen"], "flags": []},
+            "origin": p["origin"], "labels": _labels(c["labels"]), "screen": c["screen"], "flags": _flags(c)},
             t["at"]))
 
     def turn_record(reply, prompt):
-        return _service("turn", {"type": "self", "key": reply["key"]}, {"hash": reply["hash"]}, {
+        rec = _service("turn", {"type": "self", "key": reply["key"]}, {"hash": reply["hash"]}, {
             "client": t["client"], "scope": t["scope"], "session": t["session"], "turn": reply["turn"],
             "path": reply["path"], "prompt": [prompt] if prompt else [],
             "previous": [t["previous"]] if t["previous"] else [], "labels": _labels(reply["labels"]),
-            "screen": reply["screen"], "flags": []}, t["at"])
+            "screen": reply["screen"], "flags": _flags(reply)}, t["at"])
+        if reply.get("person"):
+            rec["actor"] = {"kind": "human", "id": reply["person"]}
+        return rec
 
     def place_claim(reply, rid):
         got = decide.stored_default(rs, [{"kind": k} for k in reply["parts"]], [])
         return _service("place-claim", _record(rid),
                         {"inline": {"address": [got["place"]], "also": got["also"]}}, {}, t["at"])
 
-    prompt = prompt_id(t["prompt"]) if t["prompt"] else None
-    reply = t["reply"]
-    if reply is None:
-        return out
-    turn = push(turn_record(reply, prompt))
-    def derived(kind, inline):
+    def derived(kind, subject, inline):
         read = profile.parse_at(t["head"]["received_at"])
-        return _service(kind, _record(turn), {"inline": inline}, {
+        return _service(kind, _record(subject), {"inline": inline}, {
             "read": t["head"]["seq"], "period": str(profile.period_of(read)), "rules": [], "engine": [],
             "conclusions": [], "model": []}, profile.deterministic_at(read))
 
-    if t["display"] == "witness":
-        push(derived("witness", {"copy": turn}))
-    push(place_claim(reply, turn))
-    if isinstance(t["display"], dict):
-        copy = t["display"]["differs"]
+    ids = []
+
+    def resolve(ref):
+        if "held" in ref:
+            return ref["held"]
+        if ref["in"] >= len(ids):
+            raise CaptureError("record", "a ref to a version not yet in the batch")
+        return ids[ref["in"]]
+
+    def witness(w):
+        push(derived("witness", resolve(w[0]), {"copy": resolve(w[1])}))
+
+    prompt = prompt_id(t["prompt"]) if t["prompt"] else None
+    for i, v in enumerate(t["versions"]):
+        ids.append(push(turn_record(v, prompt)))
+        for w in t["witnesses"]:
+            if w[0] == {"in": i}:
+                witness(w)
+        push(place_claim(v, ids[i]))
+    for w in t["witnesses"]:
+        if "held" in w[0]:
+            witness(w)
+    for copy in t["copies"]:
+        if t["carried"] is None:
+            raise CaptureError("record", "a copy with no reply")
         cid = push(turn_record(copy, prompt))
         push(place_claim(copy, cid))
-        push(derived("check", {"check": "display-differs", "record": [cid]}))
+        push(derived("check", resolve(t["carried"]), {"check": "display-differs", "record": [cid]}))
     if t["closing"]:
+        if t["carried"] is None or "in" not in t["carried"]:
+            raise CaptureError("record", "a next prompt with no reply in the batch")
         closing = prompt_id(t["closing"])
-        push(_service("next-prompt", _record(turn), {"inline": {"prompt": closing}}, {}, t["at"]))
+        push(_service("next-prompt", _record(resolve(t["carried"])), {"inline": {"prompt": closing}}, {},
+                      t["at"]))
+    return out
+
+
+# -- 6. Copy groups ----------------------------------------------------------
+
+def copy_groups(items, batch):
+    """The copy groups of the batch whose record ids are `batch`, from the
+    log `items` ({seq, id, record}) through the batch's last item (section
+    6; decide contract, reading 74): the turns the witness events join, a
+    display witness (a turn's own) left out and a turn erased before the
+    batch left out, each group that holds a turn of the batch and another
+    turn, in the order of the batch's first turn in each. Each is listed by
+    decide.copy_group, so a group past 128 turns is cut; CaptureError
+    copy-group when the batch's own turns and the two earliest of the log's
+    of each capture path pass 128."""
+    mine = set(batch)
+    seqs = {i["id"]: int(i["seq"]) for i in items}
+    first, last = min(seqs[r] for r in batch), max(seqs[r] for r in batch)
+    turns = {i["id"]: i["record"] for i in items if i["record"]["kind"] == "turn"}
+    gone = {i["record"]["subject"]["key"] for i in items
+            if i["record"]["kind"] == "erasure" and int(i["seq"]) < first}
+    label = {}
+    for i in items:
+        rec = i["record"]
+        if rec["kind"] != "witness" or int(i["seq"]) > last:
+            continue
+        a, b = rec["subject"]["key"], rec["content"]["inline"]["copy"]
+        if a == b:
+            continue
+        la, lb = label.setdefault(a, a), label.setdefault(b, b)
+        for x in label:
+            if label[x] == lb:
+                label[x] = la
+    out, done = [], set()
+    for rid in batch:
+        if rid not in turns or rid not in label or label[rid] in done:
+            continue
+        done.add(label[rid])
+        group = sorted((x for x in label if label[x] == label[rid] and x in turns and x not in gone),
+                       key=lambda x: seqs[x])
+        own = [{"id": x, "seq": seqs[x], "path": turns[x]["data"]["path"]} for x in group if x in mine]
+        log = [{"id": x, "seq": seqs[x], "path": turns[x]["data"]["path"]} for x in group
+               if x not in mine and seqs[x] < first]
+        if len(own) + len(log) < 2:
+            continue
+        try:
+            out.append(decide.copy_group(own, log))
+        except ValueError as e:
+            raise CaptureError("copy-group", str(e)) from None
     return out
 
 
@@ -258,18 +343,27 @@ class Vault:
 
 
 class Capturer:
-    """Section 4: each session's open turn, closed by the next prompt of
-    another turn id or the session's end, then written through the vault's
-    idempotency map. Keys and salts come from the capture seed: a session's
-    key, then a turn's key, each the first time the capturer meets it; and
-    for each new blob record of a batch, its own key and then its salt, in
-    batch order. The clock is read once per written batch."""
+    """Section 4: each session's open turn, closed by the next prompt or
+    another event of a new turn id, the session's end or an idle timeout,
+    then written through the vault's idempotency map; and each turn already
+    closed, whose later deliveries are written at once (section 4.4). Keys
+    and salts come from the capture seed: a session's key, then a turn's
+    key, each the first time the capturer meets it; and for each new blob
+    record of a batch, its own key and then its salt, in batch order. The
+    clock is read once per written batch. `idle` is the idle timeout in
+    milliseconds, a setting (None: none); `person` the person's id, for
+    edits; `without` a close cause the capturer leaves out (section 4.6)."""
 
-    def __init__(self, v, scope, seed, clock):
+    def __init__(self, v, scope, seed, clock, idle=None, person=None, without=None):
+        if without is not None and without not in CLOSE_CAUSES:
+            raise ValueError(f"no close cause {without!r}")
         self.vault = v
         self.scope = scope
         self.draw = vault.Seeded(seed).draw
         self.clock = list(clock)
+        self.idle = idle
+        self.person = person
+        self.without = without
         self.sessions = {}
         ev = decide.load("evidence")
         self.tools = set(decide.tool_kinds(ev))
@@ -289,10 +383,21 @@ class Capturer:
         if kind in ("paste", "card", "act"):
             raise CaptureError("later-step", kind)
         if kind == "tick":
-            return None
+            return self.tick(profile.parse_at(e["time"]))
+        if kind not in EVENTS:
+            raise ValueError(f"unknown event {kind!r}")
+        if kind == "tool":
+            if e["kind"] not in self.tools:
+                raise CaptureError("unknown-tool")
+            if e["kind"] in self.taint:
+                raise CaptureError("later-step", "taint-source")
+        if kind == "edit" and self.person is None:
+            raise CaptureError("record", "an edit with no person")
         sref = (e.get("client", "claude-code"), e["session"])
         settled = self.settle(sref)
         got = self.take(e, kind, sref)
+        if sref in self.sessions:
+            self.sessions[sref]["heard"] = None
         return settled if settled is not None else got
 
     def settle(self, sref):
@@ -304,67 +409,93 @@ class Capturer:
 
     def close_by(self, sref, p):
         try:
-            return self.close(sref, p)
+            return self.close(sref, p, "next-prompt")
         except CaptureError as err:
             if err.code in ("vault", "fold"):
                 self.sessions[sref]["waiting"] = p
             raise
 
+    # 4.1 Events of a turn
+
     def take(self, e, kind, sref):
         if kind == "end":
-            return self.close(sref, None) if sref in self.sessions else None
-        if kind == "tool":
-            if e["kind"] not in self.tools:
-                raise CaptureError("unknown-tool")
-            if e["kind"] in self.taint:
-                raise CaptureError("later-step", "taint-source")
-        if kind in ("stop", "display", "tool"):
-            open_id = self._open_id(sref)
-            if open_id is not None and open_id != e["turn"]:
-                raise CaptureError("later-step", "other-turn")
+            if sref not in self.sessions or self.without == "session-end":
+                return None
+            return self.close(sref, None, "session-end")
         self.meet(sref, e["turn"])
         s = self.sessions[sref]
+        open_id = self.open_id(sref)
+        tid = e["turn"]
+        if kind == "prompt":
+            return self.prompt(sref, e, open_id)
+        if open_id != tid and tid in s["seen"]:
+            return self.late(sref, e, kind)
+        if open_id not in (None, tid):
+            # Another event of a new turn id closes the open turn as a
+            # prompt would, with no closing prompt.
+            if self.without == "next-prompt":
+                return None
+            got = self.close(sref, None, "next-prompt")
+            self.arrive(sref, e, kind)
+            return got
+        self.arrive(sref, e, kind)
+        return None
+
+    def prompt(self, sref, e, open_id):
+        s = self.sessions[sref]
         o = s["open"]
-        if kind == "tool":
-            o["tools"].append(e)
-            return None
-        if kind in ("stop", "display"):
-            held = o[kind]
-            if held is None:
-                o[kind] = e
-                return None
-            if held == e:
-                return None
-            raise CaptureError("later-step", "second-" + kind)
-        if kind != "prompt":
-            raise ValueError(f"unknown event {kind!r}")
-        open_id = self._open_id(sref)
-        if open_id == e["turn"]:
+        tid = e["turn"]
+        if open_id == tid:
             if o["prompt"] is None:
                 o["prompt"] = e
             return None
+        seen = s["seen"].get(tid)
+        if seen is not None and seen["prompt"] is None:
+            return self.late(sref, e, "prompt")
         if open_id is None:
-            o["prompt"] = e
+            self.opened_by(sref, e)
+            return None
+        if self.without == "next-prompt":
             return None
         return self.close_by(sref, e)
 
-    def _open_id(self, sref):
+    def arrive(self, sref, e, kind):
+        """A stop, edit, display copy or tool use of the open turn: a second
+        delivery of an arrival changes nothing."""
+        o = self.sessions[sref]["open"]
+        same = {"stop": ("stop", "edit"), "edit": ("stop", "edit"), "display": ("display",), "tool": ("tool",)}[kind]
+        if any(k in same and _bare(x) == _bare(e) for k, x in o["arrivals"]):
+            return
+        o["arrivals"].append((kind, e))
+
+    def opened_by(self, sref, p):
+        """A prompt opens the next turn; the last turn closed, when it has
+        no reply and no closing prompt, keeps it as its closing prompt."""
+        s = self.sessions[sref]
+        s["open"] = _empty()
+        s["open"]["prompt"] = p
+        last = s["seen"].get(s["last"]) if s["last"] is not None else None
+        if p is not None and last is not None and last["carried"] is None and last["closing"] is None:
+            last["closing"] = p
+
+    def open_id(self, sref):
         s = self.sessions.get(sref)
         if s is None:
             return None
         o = s["open"]
-        for t in (o["prompt"], o["stop"], o["display"]):
-            if t is not None:
-                return t["turn"]
-        return o["tools"][0]["turn"] if o["tools"] else None
+        if o["prompt"] is not None:
+            return o["prompt"]["turn"]
+        return o["arrivals"][0][1]["turn"] if o["arrivals"] else None
 
     def meet(self, sref, turn):
         if sref not in self.sessions:
             self.sessions[sref] = {"key": self.key(), "turns": {}, "open": _empty(), "previous": None,
-                                   "waiting": None}
+                                   "waiting": None, "heard": None, "seen": {}, "last": None}
         s = self.sessions[sref]
         if turn not in s["turns"]:
             s["turns"][turn] = self.key()
+
+    # 4.3 Keys
 
     def prompt_key(self, p):
         prompt = p.get("event_id", p["turn"])
@@ -379,72 +510,264 @@ class Capturer:
         return self.vault.idem_key(profile.turn_fields(r.get("client", "claude-code"), r["session"].encode(),
                                                        r["turn"].encode(), path, delivery))
 
-    def close(self, sref, closing):
+    def text_hash(self, data):
+        """What the capturer keeps of a reply's text to compare it later:
+        the keyed witness hash of its witness normalisation, so two texts
+        share a text hash just when same_text holds, and no text is kept."""
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            return self.vault.witness_hash(b"b" + data)
+        return self.vault.witness_hash(b"u" + match.normalise(text, "witness").encode("utf-8"))
+
+    # 4.2 Closing a turn
+
+    def close(self, sref, closing, cause):
         s = self.sessions[sref]
         o = s["open"]
-        stop, display = o["stop"], o["display"]
-        if stop is not None and display is not None and same_text(_bytes(stop), _bytes(display)):
-            reply, path, copy = stop, "hook-stop", "witness"
-        elif stop is not None:
-            reply, path, copy = stop, "hook-stop", display
-        else:
-            reply, path, copy = display, "display-hook", None
-        prompt_key = self.prompt_key(o["prompt"]) if o["prompt"] else None
-        reply_key = self.turn_key(reply, path) if reply else None
-        first = reply_key or prompt_key
-        if first is None:
-            self.reopen(sref, closing, None)
+        tid = self.open_id(sref)
+        if tid is None:
+            self.opened_by(sref, closing)
             return None
-        if first in self.vault.map:
-            previous = self.vault.map.get(reply_key) if reply_key else None
-            self.reopen(sref, closing, previous)
-            return ("already", self.vault.batches[first])
-        keys = {}
-        prompt = self.new_prompt(sref, o["prompt"], prompt_key, keys)
-        if reply is None:
-            t = self.closed(sref, prompt, None, "none", None)
-            ids = self.vault.write(build_batch(t), keys)
-            self.reopen(sref, closing, None)
-            return ("new", ids)
-        reply_ref = self.new_reply(sref, reply, path, o["tools"], reply_key, keys)
-        if copy is None:
-            disp = "none"
-        elif copy == "witness":
-            disp = "witness"
+        seen = s["seen"].get(tid) or _seen()
+        stops = [(k, e) for k, e in o["arrivals"] if k in ("stop", "edit")]
+        displays, hashes = [], []
+        for k, e in o["arrivals"]:
+            if k == "display" and self.text_hash(_bytes(e)) not in hashes:
+                displays.append(e)
+                hashes.append(self.text_hash(_bytes(e)))
+        if stops:
+            versions = [(e, "hook-stop", k == "edit") for k, e in stops]
+            copies = displays
         else:
-            dkey = self.turn_key(copy, "display-hook")
-            disp = "none" if dkey in self.vault.map else {
-                "differs": self.new_reply(sref, copy, "display-hook", [], dkey, keys)}
-        closing_ref = self.new_prompt(sref, closing, self.prompt_key(closing), keys) if closing else None
-        t = self.closed(sref, prompt, reply_ref, disp, closing_ref)
+            versions = [(e, "display-hook", False) for e in displays]
+            copies = []
+        tools, left = _tools(o["arrivals"], [v[0] for v in versions])
+        prompt_key = self.prompt_key(o["prompt"]) if o["prompt"] else None
+        if not versions:
+            return self.close_alone(sref, tid, seen, o, prompt_key, closing, cause, left)
+        keys = [self.turn_key(e, path) for e, path, _ in versions]
+        held = [self.vault.map.get(k) for k in keys]
+        vprints = [self.text_hash(_bytes(e)) for e, _, _ in versions]
+        # Display copies: each one equal to a version is its witness, the
+        # last such version to arrive before it, else the first after it;
+        # the others are kept as their own captures.
+        pos = {id(e): n for n, (_, e) in enumerate(o["arrivals"])}
+        shown, kept = [], []
+        for d, dp in zip(copies, hashes):
+            equal = [i for i, vp in enumerate(vprints) if vp == dp]
+            before = [i for i in equal if pos[id(versions[i][0])] < pos[id(d)]]
+            if equal:
+                shown.append(before[-1] if before else equal[0])
+            else:
+                kept.append(d)
+        ckeys = [self.turn_key(d, "display-hook") for d in kept]
+        new_copies = [(d, k) for d, k in zip(kept, ckeys) if k not in self.vault.map]
+        carried = len(versions) - 1
+        witnessed = [held[i] for i in shown if held[i] is not None]
+        if all(h is not None for h in held) and not new_copies:
+            self.closed_turn(sref, tid, seen, cause, o, held, vprints, kept, witnessed, closing)
+            return ("already", self.vault.batches[keys[carried]])
+        sealed = {}
+        prompt = self.new_prompt(sref, o["prompt"], prompt_key, sealed)
+        index, new = {}, []
+        for i, ((e, path, edit), key) in enumerate(zip(versions, keys)):
+            if held[i] is None:
+                index[i] = len(new)
+                new.append(self.new_reply(sref, e, path, tools[i], key, sealed, edit=edit))
+
+        def ref(i):
+            return {"in": index[i]} if i in index else {"held": held[i]}
+
+        witnesses = []
+        earlier = list(seen["versions"])
+        for i in range(len(versions)):
+            if i in index:
+                if i in shown:
+                    witnesses.append([ref(i), ref(i)])
+                twin = next((r for r, p in earlier if p == vprints[i]), None)
+                if twin is not None:
+                    witnesses.append([ref(i), twin])
+            earlier.append((ref(i), vprints[i]))
+        copy_refs = [self.new_reply(sref, d, "display-hook", [], k, sealed) for d, k in new_copies]
+        closing_ref = None
+        if closing is not None and carried in index:
+            closing_ref = self.new_prompt(sref, closing, self.prompt_key(closing), sealed)
+        t = self.closed(sref, prompt, new, copy_refs, witnesses, ref(carried), s["previous"], closing_ref)
         records = build_batch(t)
-        turn = next(profile.seal(r)[0] for r in records if r["kind"] == "turn")
-        ids = self.vault.write(records, keys)
-        self.reopen(sref, closing, turn)
+        ids = self.vault.write(records, sealed)
+        written = _turn_ids(records, ids)
+        got = [held[i] if held[i] is not None else written[index[i]] for i in range(len(versions))]
+        self.closed_turn(sref, tid, seen, cause, o, got, vprints, kept, [got[i] for i in shown], closing)
         return ("new", ids)
 
-    def reopen(self, sref, closing, previous):
+    def close_alone(self, sref, tid, seen, o, prompt_key, closing, cause, left):
+        """A turn with no reply: its prompt alone, if new, else nothing
+        (reading 18). Its tools wait with it for a late reply."""
         s = self.sessions[sref]
-        s["open"] = _empty()
-        s["open"]["prompt"] = closing
-        if previous is not None:
-            s["previous"] = previous
+        out = None
+        prompt = seen["prompt"]
+        if prompt_key is not None:
+            if prompt_key in self.vault.map:
+                prompt = self.vault.map[prompt_key]
+                out = ("already", self.vault.batches[prompt_key])
+            else:
+                sealed = {}
+                p = self.new_prompt(sref, o["prompt"], prompt_key, sealed)
+                t = self.closed(sref, p, [], [], [], None, s["previous"], None)
+                records = build_batch(t)
+                ids = self.vault.write(records, sealed)
+                prompt = ids[0]
+                out = ("new", ids)
+        seen.update(cause=cause, prompt=prompt, previous=s["previous"], closing=closing,
+                    tools=seen["tools"] + left)
+        s["seen"][tid] = seen
+        s["last"] = tid
+        self.opened_by(sref, closing)
+        return out
 
-    def new_prompt(self, sref, p, key, keys):
+    def closed_turn(self, sref, tid, seen, cause, o, ids, hashes, kept, shown, closing):
+        """After a close with a reply: what the capturer keeps of the turn,
+        and the version carried forward."""
+        s = self.sessions[sref]
+        prompt = seen["prompt"]
+        if o["prompt"] is not None:
+            prompt = self.vault.map.get(self.prompt_key(o["prompt"]), prompt)
+        known = [r for r, _ in seen["versions"]]
+        for rid, p in zip(ids, hashes):
+            if {"held": rid} not in known:
+                seen["versions"].append(({"held": rid}, p))
+        seen["copies"] += [self.text_hash(_bytes(d)) for d in kept]
+        seen["shown"].update(shown)
+        seen.update(cause=cause, prompt=prompt, previous=s["previous"], closing=None, carried=ids[-1], tools=[])
+        s["seen"][tid] = seen
+        s["last"] = tid
+        s["previous"] = ids[-1]
+        self.opened_by(sref, closing)
+
+    # 4.4 Late deliveries
+
+    def late(self, sref, e, kind):
+        """A delivery for a turn already closed: written at once as its own
+        capture, never into the batch that closed the turn. Flagged late
+        when the session's end or the idle timeout closed it."""
+        if self.without == "late":
+            return None
+        s = self.sessions[sref]
+        tid = e["turn"]
+        seen = s["seen"][tid]
+        late = seen["cause"] in ("session-end", "idle-timeout")
+        if kind == "tool":
+            if e not in seen["tools"]:
+                seen["tools"].append(e)
+            return None
+        if kind == "prompt":
+            key = self.prompt_key(e)
+            if key in self.vault.map:
+                seen["prompt"] = self.vault.map[key]
+                return ("already", self.vault.batches[key])
+            sealed = {}
+            p = self.new_prompt(sref, e, key, sealed, late=late)
+            t = self.closed(sref, p, [], [], [], None, seen["previous"], None)
+            ids = self.vault.write(build_batch(t), sealed)
+            seen["prompt"] = ids[0]
+            return ("new", ids)
+        path = "display-hook" if kind == "display" else "hook-stop"
+        key = self.turn_key(e, path)
+        if key in self.vault.map:
+            return ("already", self.vault.batches[key])
+        p = self.text_hash(_bytes(e))
+        prompt = {"held": seen["prompt"]} if seen["prompt"] else None
+        if kind == "display" and seen["carried"] is not None:
+            twins = [r for r, q in seen["versions"] if q == p]
+            if twins:
+                if twins[-1]["held"] in seen["shown"]:
+                    return None
+                t = self.closed(sref, None, [], [], [[twins[-1], twins[-1]]], None, seen["previous"], None)
+                ids = self.vault.write(build_batch(t), {})
+                seen["shown"].add(twins[-1]["held"])
+                return ("new", ids)
+            if p in seen["copies"]:
+                return None
+            sealed = {}
+            copy = self.new_reply(sref, e, path, [], key, sealed, late=late)
+            t = self.closed(sref, prompt, [], [copy], [], {"held": seen["carried"]}, seen["previous"], None)
+            ids = self.vault.write(build_batch(t), sealed)
+            seen["copies"].append(p)
+            return ("new", ids)
+        # A reply: the turn's first, which the closing prompt follows, or a
+        # sibling of the reply written before.
+        first = seen["carried"] is None
+        sealed = {}
+        reply = self.new_reply(sref, e, path, seen["tools"], key, sealed, edit=kind == "edit", late=late)
+        twin = next((r for r, q in seen["versions"] if q == p), None)
+        witnesses = [[{"in": 0}, twin]] if twin is not None else []
+        closing = None
+        if first and seen["closing"] is not None:
+            closing = self.new_prompt(sref, seen["closing"], self.prompt_key(seen["closing"]), sealed)
+        t = self.closed(sref, prompt, [reply], [], witnesses, {"in": 0}, seen["previous"], closing)
+        records = build_batch(t)
+        ids = self.vault.write(records, sealed)
+        rid = _turn_ids(records, ids)[0]
+        seen["versions"].append(({"held": rid}, p))
+        seen["tools"] = []
+        if first:
+            seen["carried"], seen["closing"] = rid, None
+            if s["last"] == tid:
+                s["previous"] = rid
+        return ("new", ids)
+
+    # 4.5 The idle timeout
+
+    def tick(self, now):
+        """Time passed. The first tick after a session's last event marks
+        when it was last heard; a session whose open turn was last heard
+        the idle timeout or more before `now` is closed by it, in session
+        order. Gives the receipts of every batch written or found held."""
+        outs = []
+        for sref in sorted(self.sessions, key=_session_order):
+            s = self.sessions[sref]
+            if s["heard"] is None:
+                s["heard"] = now
+            if self.idle is None or self.without == "idle-timeout":
+                continue
+            if self.open_id(sref) is None and s["waiting"] is None:
+                continue
+            if _elapsed_ms(s["heard"], now) < self.idle:
+                continue
+            got = self.settle(sref)
+            if got is not None:
+                outs.append(got)
+            got = self.close(sref, None, "idle-timeout")
+            if got is not None:
+                outs.append(got)
+        if not outs:
+            return None
+        outcome = "new" if any(o[0] == "new" for o in outs) else "already"
+        return (outcome, [rid for o in outs for rid in o[1]])
+
+    # Sealing
+
+    def new_prompt(self, sref, p, key, sealed, late=False):
         if p is None:
             return None
         if key in self.vault.map:
             return {"held": self.vault.map[key]}
-        captured = self.sealing(sref, p, [("text", "text", _bytes(p))], key, keys)
+        captured = self.sealing(sref, p, [("text", "text", _bytes(p))], key, sealed)
+        captured["late"] = late
         return {"new": captured, "origin": p.get("origin", "person")}
 
-    def new_reply(self, sref, r, path, tools, key, keys):
+    def new_reply(self, sref, r, path, tools, key, sealed, edit=False, late=False):
         streams = [("text", "text", _bytes(r))]
         for t in tools:
             streams.append(("tool-use", t["input"]["form"], _bytes(t["input"])))
             streams.append(("tool-result", t["output"]["form"], _bytes(t["output"])))
-        captured = self.sealing(sref, r, streams, key, keys)
-        return dict(captured, path=path, parts=[k for k, _, _ in streams])
+        captured = self.sealing(sref, r, streams, key, sealed)
+        captured["late"] = late
+        out = dict(captured, path=path, parts=[k for k, _, _ in streams])
+        if edit:
+            out["person"] = self.person
+        return out
 
     def sealing(self, sref, t, streams, key, keys):
         parts, counts = screen_streams(streams)
@@ -457,16 +780,65 @@ class Capturer:
         return {"key": own, "hash": h, "turn": self.sessions[sref]["turns"][t["turn"]],
                 "labels": t.get("labels", list(LABELS)), "screen": screen_data(counts)}
 
-    def closed(self, sref, prompt, reply, display, closing):
+    def closed(self, sref, prompt, versions, copies, witnesses, carried, previous, closing):
         s = self.sessions[sref]
         at = self.clock.pop(0)
         return {"client": sref[0], "scope": self.scope, "session": s["key"], "at": at,
-                "head": self.vault.head(), "prompt": prompt, "reply": reply, "display": display,
-                "previous": s["previous"], "closing": closing}
+                "head": self.vault.head(), "prompt": prompt, "versions": versions, "copies": copies,
+                "witnesses": witnesses, "carried": carried, "previous": previous, "closing": closing}
+
+
+def _bare(e):
+    """An event without its name: a stop and an edit with the same bytes
+    and ids are one delivery (reading 26), since they share a key."""
+    return {k: v for k, v in e.items() if k != "event"}
 
 
 def _empty():
-    return {"prompt": None, "stop": None, "display": None, "tools": []}
+    return {"prompt": None, "arrivals": []}
+
+
+def _seen():
+    """What the capturer keeps of a closed turn: what closed it, its
+    prompt's id, the record carried before it, the prompt that closed it
+    while it has no reply, its reply carried forward, its versions' ids
+    and hashes, its kept copies' hashes, the versions a display copy
+    witnessed later, and the tool uses waiting for a late reply."""
+    return {"cause": None, "prompt": None, "previous": None, "closing": None, "carried": None,
+            "versions": [], "copies": [], "shown": set(), "tools": []}
+
+
+def _tools(arrivals, versions):
+    """Each version's tool uses, those that arrived after the version
+    before it and before it; the last version also takes those after it.
+    With no version, they are left over. Versions are matched by identity."""
+    out = [[] for _ in versions]
+    pending = []
+    for kind, e in arrivals:
+        if kind == "tool":
+            pending.append(e)
+            continue
+        for i, v in enumerate(versions):
+            if v is e:
+                out[i], pending = pending, []
+    if versions:
+        out[-1] += pending
+        pending = []
+    return out, pending
+
+
+def _turn_ids(records, ids):
+    """The ids of a batch's turn records, in batch order."""
+    return [rid for rec, rid in zip(records, ids) if rec["kind"] == "turn"]
+
+
+def _session_order(sref):
+    return (CLIENTS.index(sref[0]), sref[1].encode())
+
+
+def _elapsed_ms(a, b):
+    """Whole milliseconds from a to b, each (secs, nanos), rounded down."""
+    return ((b[0] - a[0]) * 1_000_000_000 + b[1] - a[1]) // 1_000_000
 
 
 def _bytes(e):

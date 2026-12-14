@@ -1892,6 +1892,16 @@ test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessio
 [[mutant]]
 name = "capture: every display copy is a witness"
 file = "crates/pneuma-capture/src/capturer.rs"
-old = "if same_text(&stop.bytes, &display.bytes) =>"
-new = "if same_text(&stop.bytes, &stop.bytes) =>"
+old = "let equal: Vec<usize> = (0..versions.len()).filter(|&i| hashes[i] == p).collect();"
+new = "let equal: Vec<usize> = (0..versions.len()).filter(|&i| hashes[i] == hashes[i]).collect();"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+# Turn close in full (docs/contracts/capture.md, "Mutants"): the text hash a
+# closed turn keeps is of the witness-normalised text.
+
+[[mutant]]
+name = "capture: a text hash skips the witness normalisation"
+file = "crates/pneuma-capture/src/capturer.rs"
+old = ".witness_hash(&[b\"u\", witness_normalise(text).as_bytes()].concat()),"
+new = ".witness_hash(&[b\"u\", text.as_bytes()].concat()),"
 test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
