@@ -267,6 +267,14 @@ fn an_event_s_debug_output_holds_no_captured_bytes() {
         prompt("s1", "t1", PROVIDER_KEY),
         stop("s1", "t1", SECRET_ASSIGN),
         tool("s1", "t1", "file-edit", BEARER, PROVIDER_KEY),
+        HookEvent::PasteReceived(pneuma_capture::Paste {
+            session: session("s1"),
+            bytes: [SECRET_ASSIGN, BEARER].concat(),
+        }),
+        HookEvent::CardCalled(pneuma_capture::Card {
+            session: session("s1"),
+            bytes: [PROVIDER_KEY, SECRET_ASSIGN].concat(),
+        }),
     ] {
         let shown = format!("{e:?}");
         for secret in [PROVIDER_KEY, SECRET_ASSIGN, BEARER] {
