@@ -232,13 +232,14 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// The receipts of the batch that wrote the record the first held key
-    /// names, read back from the log, each with `duplicate: true`; None
+    /// names, read back from the log, each with `duplicate: true`, the log
+    /// synced first when any lies past the seq it is synced through; None
     /// when no key is held (contract section 9.2). The capturer looks up a
     /// delivery's keys before it seals a blob, and a prompt's key decides
     /// whether the prompt is new.
     pub fn lookup(&self, keys: &[IdemKey]) -> Result<Option<Vec<Receipt>>, VaultError> {
         match keys.iter().find_map(|key| self.map.get(key)) {
-            Some(record) => self.batch_of(record).map(Some),
+            Some(record) => self.synced_batch_of(record).map(Some),
             None => Ok(None),
         }
     }

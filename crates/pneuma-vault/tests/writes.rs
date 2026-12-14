@@ -549,12 +549,34 @@ fn faults_on<L: Ledger>() {
         );
         check_after_stop(&rig, &v, committed, &batch);
         // The same batch again succeeds: written, or, once committed, its
-        // original receipts from the idempotency map, with nothing synced.
+        // original receipts from the idempotency map. A reopened vault has
+        // synced nothing past seq 0, so on disk the log is synced once
+        // before those receipts are returned, and not again for the same
+        // receipts, nor for a lookup of them.
         let mut v = v;
         rig.syncs.take();
         let again = v.write_capture(&batch).unwrap();
         assert_eq!(matches!(again, Written::Already(_)), committed, "{step:?}");
         if committed {
+            let wal: Vec<Synced> = v
+                .log()
+                .wal()
+                .map(|_| Synced::Wal(before + 3))
+                .into_iter()
+                .collect();
+            assert_eq!(rig.syncs.take(), wal, "{step:?}");
+            assert!(matches!(
+                v.write_capture(&batch).unwrap(),
+                Written::Already(_)
+            ));
+            assert!(v.lookup(&[idem(1, 0)]).unwrap().is_some());
+            assert!(rig.syncs.take().is_empty(), "{step:?}");
+            // A lookup is the first read of them after a reopen: the same.
+            v = v.reopen(&shipped).unwrap();
+            rig.syncs.take();
+            assert!(v.lookup(&[idem(1, 1)]).unwrap().is_some());
+            assert_eq!(rig.syncs.take(), wal, "{step:?}");
+            assert!(v.lookup(&[idem(1, 0)]).unwrap().is_some());
             assert!(rig.syncs.take().is_empty(), "{step:?}");
         }
         assert_eq!(head(v.log()), before + 3, "{step:?}");

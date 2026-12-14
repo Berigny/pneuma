@@ -3,6 +3,7 @@
 //! the idempotency lookup before each capture, the durable sync after each
 //! commit, and the start-up sweep.
 
+use std::cell::Cell;
 use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io;
@@ -70,7 +71,9 @@ pub enum Written {
     New(Vec<Receipt>),
     /// Every blob record of the batch is held already, by an idempotency
     /// key: the receipts of the batch that wrote the last of them, read
-    /// back from the log, each with `duplicate: true`. Nothing was written.
+    /// back from the log, each with `duplicate: true`. Nothing was written;
+    /// the log was synced first if they lay past the seq it was synced
+    /// through.
     Already(Vec<Receipt>),
 }
 
@@ -114,6 +117,9 @@ pub struct Vault<L: Ledger> {
     pub(crate) erased: BTreeSet<RecordId>,
     /// The next seq to read into memory.
     pub(crate) next: u64,
+    /// The seq through which this vault has synced the log: 0 at each
+    /// start-up, which cannot know what a stop left unsynced.
+    synced: Cell<u64>,
 }
 
 impl<L: Ledger> Vault<L> {
@@ -205,6 +211,7 @@ impl<L: Ledger> Vault<L> {
             facts: MemFactLog::new(),
             erased: BTreeSet::new(),
             next: 1,
+            synced: Cell::new(0),
         };
         vault.load()?;
         if !vault.hits.damaged() {
@@ -318,10 +325,7 @@ impl<L: Ledger> Vault<L> {
         }
         self.follow()?;
         self.seams.faults.batch(BatchStep::Committed)?;
-        if let Some(wal) = self.log.wal() {
-            let f = File::open(&wal)?;
-            self.seams.durable.sync(&f, &wal)?;
-        }
+        self.sync_log()?;
         self.seams.faults.batch(BatchStep::Synced)?;
         Ok(Written::New(receipts))
     }
@@ -337,9 +341,34 @@ impl<L: Ledger> Vault<L> {
             .collect();
         match found.last() {
             None => Ok(None),
-            Some(record) if found.len() == plains.len() => self.batch_of(record).map(Some),
+            Some(record) if found.len() == plains.len() => self.synced_batch_of(record).map(Some),
             Some(_) => Err(VaultError::PartlyHeld),
         }
+    }
+
+    /// `sync_durable` on the log's write-ahead log, then the log is synced
+    /// through its head (foundation 3.3, "Durable on macOS").
+    fn sync_log(&self) -> Result<(), VaultError> {
+        let head = self.log.head()?.seq;
+        if let Some(wal) = self.log.wal() {
+            let f = File::open(&wal)?;
+            self.seams.durable.sync(&f, &wal)?;
+        }
+        self.synced.set(head);
+        Ok(())
+    }
+
+    /// The receipts of the batch that wrote this record, read back from
+    /// the log, with the log synced once first when any lies past the seq
+    /// it is synced through: no receipt is returned before its entry is
+    /// durable, whether it was written now or before a stop (contract
+    /// section 9.2, reading 23).
+    pub(crate) fn synced_batch_of(&self, record: &RecordId) -> Result<Vec<Receipt>, VaultError> {
+        let receipts = self.batch_of(record)?;
+        if receipts.iter().any(|r| r.seq > self.synced.get()) {
+            self.sync_log()?;
+        }
+        Ok(receipts)
     }
 
     /// Put each blob's data key in the key file, written again only when
