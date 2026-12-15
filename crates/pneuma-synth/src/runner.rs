@@ -644,7 +644,7 @@ impl<L: Ledger> Runner<L> {
             }
             let wrote = match c.on_event(d.event)? {
                 Written::New(r) => r.len(),
-                Written::Already(_) => 0,
+                Written::Already(_) | Written::Erased(_) => 0,
             };
             if writes != (wrote > 0) {
                 return Err(RunError::run("plan-mismatch"));
