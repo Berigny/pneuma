@@ -842,6 +842,15 @@ Both misses were in `anchor_file.rs`, and neither is excluded:
 - `&&` to `||` in `AnchorFile::of`'s choice of the witness line by the store key: CER writes that line straight after the checkpoint, so it is always the first, and either test chose it. The purpose and the key are now two filters, each of whose comparisons, turned round, leaves no line (`store: S_IO`), which every test that writes an anchor file catches.
 - The match guard that took an empty parent for the working folder, replaced with `true`: no test wrote to a bare file name. The folder is now the parent joined to `.`, which has no guard to change and gives the same folder for every path.
 
+Part 3's erasure (F5.1b), on 2026-12-16, `cargo mutants --in-diff -j 1` over this step's changes to `pneuma-vault`, with the same configuration and no exclusion:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| The whole diff | 129 | 0 | 91 | 37 | 1 | 0 |
+| `IdemMap::erase` again, after the change below (`--re`) | 5 | 0 | 5 | 0 | 0 | 0 |
+
+The miss, not excluded, was a test gap: `||` to `&&` in `IdemMap::erase`'s filter of key rows, which then dropped every other record's rows as well, and no test read another record's rows after an erasure. `erasure::an_erasure_removes_the_content_and_lists_the_copies_in_memory` and `…_on_disk` now check the prompt's and the paste's key rows and the paste's witness row, before and after a restart. Before the run, three checks whose mutants no test could tell apart were made simpler: a kept key is checked against the map alone, which holds every key of a live blob; siblings compare the four fields alone, since only a turn carries a `prompt` set; and step 1 writes the key file without asking whether it dropped a key. The orders of the steps, which cargo-mutants cannot change, are the hand list's three erasure mutants, each killed.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.

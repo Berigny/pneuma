@@ -162,6 +162,13 @@ fn erases_and_lists_copies<L: Ledger>() {
     assert_eq!(v.open_blob(&s.turn).unwrap().0, BlobState::Erased);
     assert_eq!(ids.ids, set(&[&s.prompt, &s.other]));
     check_vault(&rig, &v, &s.kept);
+    // Every other record keeps its rows.
+    let others = |v: &Vault<L>| {
+        assert_eq!(v.holder(&idem(1, 0)), Some(s.prompt.clone()));
+        assert_eq!(v.holder(&idem(3, 0)), Some(s.paste.clone()));
+        assert!(v.witness_of(&s.paste).is_some());
+    };
+    others(&v);
 
     // The vault opened again from its folder holds the same.
     let v = restart(&rig, &s.halt, v);
@@ -169,6 +176,7 @@ fn erases_and_lists_copies<L: Ledger>() {
     assert_eq!(v.holder(&s.event), Some(s.turn.clone()));
     assert_eq!(v.holder(&s.witnessed), None);
     assert_eq!(v.witness_of(&s.turn), None);
+    others(&v);
     check_vault(&rig, &v, &s.kept);
 }
 
