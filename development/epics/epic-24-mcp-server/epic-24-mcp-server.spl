@@ -148,3 +148,7 @@
 (claims agent:engineer
   :at "2026-12-15T15:48:24Z"
   (given completed-thin-mcp-spike))
+
+(claims agent:engineer
+  :at "2026-12-15T21:08:12Z"
+  (given completed-code-tab-hooks))
