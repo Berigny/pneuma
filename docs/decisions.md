@@ -36,6 +36,16 @@ Found at F5.5 ([E08-T06](../development/epics/epic-08-erasure-and-recovery/ticke
 - **A restore** puts into an empty key store the key of the newest copy that opens a key file of its generation, `keys.recovery.next` before `keys.recovery`, and only reads the vault folder; the start-up finishes a change whose next copy it took.
 - **The secret is 32 raw bytes**, an X25519 secret. How the app shows it once and keeps the vault key in the keychain are E25-T03's and E22-T03's.
 
+### Readings of the erasure canary
+
+Found at F5.2 ([E08-T03](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T03-erasure-canary.md)): readings of foundation 5.8's "Erasure canary" and "Matching copies", and of MVP (e) and (k), where they are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 15.8 and readings 67 to 71.
+
+- **Where a hit lies.** A hit of the record id, content hash or blob id is placed by what holds it. In CER's SQLite files, and in an export made after the erasure, it lies in the classes of the log's lines that hold the id: the record's entry, its object, a checkpoint, an attestation, another record naming it (`events`), or the tombstone itself, which is always allowed; a hit there that no line holds has no class. An export made before is `exports`; an export's codes for the record are its `object`; a key row of the map naming it is the kept key's `idem-key`. Anything else, and any path's name, has no class, so a hit there fails.
+- **What is searched.** Each needle raw and as lowercase hex; the canary text whole and word by word; the wrapped key as its wrap and as the sealed bytes inside it; generation n's key-encryption key. The key file, the map and the derived snapshots are also opened under the vault's keys after the erasure and their bodies searched.
+- **Similarity folders.** None exists before F9, since `pneuma-similar` has no snapshot file; the search reads every file under the vault folder, so it covers them once they exist, and E09-T01 tests their entries.
+- **The old generation no longer opens.** The key store holds generation n + 1's key alone, no file holds generation n's, and n + 1's key does not open generation n's key file. A backup made before the erasure is the restore's concern, E08-T07.
+- **Recall finds the paste, read through the index and the vault's check.** The exact index reaches the paste alone once the tombstone is applied, the paste is the hit when it is a candidate recall would return, and the erased record is never a hit. For the owner: the fold grades a paste by the person Collapsed, and the matched paste of `pastes-and-siblings` stays Collapsed, so through the fold's own grades a paste whose hook capture is erased is skipped by recall, not found. Whether a matched paste should then be recalled, as foundation 5.8's "recall ... then finds the paste" reads, is a grade rule's question, not the canary's.
+
 ## 2026-12-15
 
 ### Owner's decision: a thin MCP spike before the freeze

@@ -18,6 +18,7 @@ This contract fixes the thin exact half of design 7 ("Recall") and foundation se
 | `crates/pneuma-recall/` | The crate (F4.5), an I/O crate: it reads the vault. |
 | `crates/pneuma-recall/tests/vectors.rs` | Every vector case through the crate. |
 | `crates/pneuma-recall/tests/spine.rs` | The state contract's scripted spine log (H1-spine) folded, indexed and asked as spine checks 7 to 9 ask, through `recall`, with a stub verifier; the order and the limit, the caller's form, another client's scope and `not-in-step`. |
+| `crates/pneuma-recall/tests/erasure.rs` | Recall of an erased record's words in a vault: the paste found, never the erased record (step F5.2). |
 | `crates/pneuma-recall/tests/parts.rs` | Text outside ASCII, the codes' divisibility tests against the filters, the vault as the verifier and the text source under its term key, the Unicode version beside the pinned toolchain, and error codes. |
 | `crates/pneuma-recall/tests/props.rs` | The properties of section 9 with `proptest`. |
 
@@ -206,6 +207,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Refusals for `limit` above 20 and `cites` above 16 | F2, F4, F6; `spine::check_7` | Confirmed |
 | A place at the core gives no hit | Q4; `spine::check_7`: it abstains `unknown-place` (reading 1) | Confirmed, as an abstention |
 | Each hit is verified on read | Q9, Q11; `parts::the_vault_checks_each_hit_and_gives_the_term_key_and_texts`; `spine::check_9` | Confirmed |
+| Recall of an erased record's words finds its paste copy and never the erased record (step F5.2; [vault.md](vault.md) section 15.8) | `erasure::recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record`: a hook capture and the person's paste of the same words in a vault on `MemLog`, joined by a witness event; the capture erased, its result naming the paste; the index kept in step through the tombstone equal to the index rebuilt from the log, both reaching the paste alone; the paste, as a matched candidate, the hit, checked by the vault; the erased record skipped as `erased`, and, named live, failed by the vault's check, so `none-verified` | Confirmed, with the paste's grade set as a hit's candidate (vault.md, reading 71) |
 | Every abstain reason alone and combined | Q3, Q4, Q5, Q10, Q11, Q13 here, and decide.md's L7 and L8 | Confirmed, for the reasons the thin query can give: `out-of-scope` waits for F9's `client` and `session_id` |
 | A different Unicode version fails with a message naming both | `parts::lowercasing_reads_the_recorded_unicode_version` | Confirmed |
 

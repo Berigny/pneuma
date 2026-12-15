@@ -17,6 +17,7 @@ This contract fixes the thin verifier of design 5 and 10 and foundation section 
 | `crates/pneuma-verify/src/bin/pneuma-verify-export.rs` | The binary (section 10). |
 | `crates/pneuma-verify/tests/common/mod.rs` | A synthetic vault of one session of three turns, A, B and C, with the grade events the fold lists after each capture, B's last one forged on request. |
 | `crates/pneuma-verify/tests/vault.rs` | Section 11.1's tests. |
+| `crates/pneuma-verify/tests/erasure.rs` | Section 11.4's test. |
 | `crates/pneuma-verify/tests/export.rs` | Section 11.2's tests, most through the binary in a fresh process. |
 | `crates/pneuma-verify/tests/contract.rs` | This contract's tables against the crate (section 11.3). |
 
@@ -186,6 +187,14 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 
 `tests/contract.rs`: section 1.1's table and the conformance line list `Finding::ALL` in order, by code; section 7's table names findings of `Finding::ALL`; each finding's `Display` is its code, and a `Found` reads as its code, seq, record and factor.
 
+### 11.4 An erasure by the vault
+
+`tests/erasure.rs`, over the session of section 11.1, with A erased through `Vault::erase` as the person asks (step F5.2; [vault.md](vault.md), section 15.8) and a stand-in for the recovery seal.
+
+| Test | What it checks |
+|---|---|
+| `erasure::a_record_the_vault_erases_is_listed_as_erased_never_as_a_finding` | On `MemLog` and `SqliteLog`, A erased through `Vault::erase` (step F5.2, [vault.md](vault.md) section 15.8): at the head and as of the seq before the tombstone, no finding, A listed and the report passed, with `"erased"` naming A and `"findings"` empty in its JSON; B and C still graded; an export made after, checked with no keys, the same; on `SqliteLog`, the vault opened again, the same. |
+
 ## Cases
 
 None as vector cases: section 11's tests plant each edit in a vault the test writes (reading 15). Spine check 10 runs these checks again over the spine's own export in `pneuma-synth`'s `spine` test, which arrives with step F4.7.
@@ -197,7 +206,7 @@ None as vector cases: section 11's tests plant each edit in a vault the test wri
 | Zero findings on a synthetic vault | `a_clean_vault_has_no_finding_and_recomputes_a_b_and_c`, on both logs | Confirmed |
 | Each kind of planted edit gives exactly its finding | Section 11.1's tests, each of the eight | Confirmed |
 | Removing any check leaves a planted edit unfound | Each test's `*_without` call | Confirmed |
-| An erased record is listed as erased | `an_erased_record_is_listed_as_erased_never_as_a_finding` | Confirmed |
+| An erased record is listed as erased | `an_erased_record_is_listed_as_erased_never_as_a_finding`, and over an erasure by the vault, its export and the vault opened again, `erasure::a_record_the_vault_erases_is_listed_as_erased_never_as_a_finding` (step F5.2) | Confirmed |
 | The report gives the unsigned tail's count, never as a finding | `the_unsigned_tail_is_counted_never_a_finding` | Confirmed |
 | One byte of a blob changed gives `blob-altered` (spine check 9) | `each_planted_blob_edit_gives_exactly_its_finding` | Confirmed on this crate's session; the spine's own is F4.7's |
 | The export verifies in a fresh process with no keys and recomputes A, B and C; a forged grade event calling B Durable gives `grade-mismatch` naming the linked factor; a hand-edited line fails CER's check; the canary finds no prompt or reply text (spine check 10; MVP (c)) | Section 11.2's tests | Confirmed on this crate's session; the spine's own is F4.7's |
