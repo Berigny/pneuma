@@ -208,6 +208,9 @@ pub enum HookEvent {
     PromptSubmitted(Turn),
     /// The model's reply stopped.
     ReplyStopped(Turn),
+    /// The person edited a reply, as the client reports it: a version of
+    /// its own, written with the person as actor (contract reading 26).
+    ReplyEdited(Turn),
     /// The client displayed a reply: the display hook's copy.
     ReplyDisplayed(Turn),
     /// The person pasted text.
@@ -220,7 +223,8 @@ pub enum HookEvent {
     ToolUsed(ToolUse),
     /// The session ended.
     SessionEnded(SessionRef),
-    /// Time passed: an idle timeout is full capture's (F8).
+    /// Time passed: a session idle for the timeout, a setting, is closed
+    /// (contract section 4.6).
     Tick(Timestamp),
 }
 

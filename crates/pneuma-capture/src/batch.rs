@@ -1,4 +1,5 @@
-//! One closed turn as its write batch (contract section 5): a pure
+//! One closed turn, or a late delivery, as its write batch (contract
+//! section 5): a pure
 //! function of the turn's ids, keys, content hashes and screen counts, the
 //! fact log's head before the batch, the capturer's clock reading and the
 //! shipped place set. The vectors pin it.
@@ -43,7 +44,8 @@ impl CapturePath {
 }
 
 /// What every blob record of a batch carries: its own key, its blob's
-/// content hash, the turn key, its provenance labels and its screen counts.
+/// content hash, the turn key, its provenance labels, its screen counts
+/// and whether it was delivered late.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Captured {
     /// Its `self` subject key: 32 lowercase hex, random.
@@ -56,6 +58,9 @@ pub struct Captured {
     pub labels: BTreeSet<Label>,
     /// Its screen counts.
     pub screen: ScreenCounts,
+    /// A delivery for a turn the session's end or the idle timeout closed
+    /// before it arrived: its profile data's `flags` hold `late`.
+    pub late: bool,
 }
 
 /// A prompt not yet in the log.
@@ -77,8 +82,8 @@ pub enum PromptRef {
     Held(RecordId),
 }
 
-/// A captured reply: a stopped reply, or a display copy kept as its own
-/// capture.
+/// A captured reply: a version of the turn's reply, or a display copy
+/// kept as its own capture.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reply {
     /// The record's fields.
@@ -87,18 +92,19 @@ pub struct Reply {
     pub path: CapturePath,
     /// Its declared parts, in body order, which its default place reads.
     pub parts: Vec<PartKind>,
+    /// For the person's edit, the person's id, `human:<32 hex>`: the
+    /// record's actor. None for the service's.
+    pub person: Option<String>,
 }
 
-/// What the display hook's copy of the reply gave.
+/// A version a batch names: the batch's own version `i`, or a record
+/// already in the log.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Display {
-    /// No copy arrived.
-    None,
-    /// A copy equal to the reply after the witness normalisation: a
-    /// witness event naming the reply as its own copy.
-    Witness,
-    /// A copy that differs, kept as its own capture.
-    Differs(Reply),
+pub enum Ref {
+    /// The batch's own version, by its index in [`ClosedTurn::versions`].
+    In(usize),
+    /// A record in the log.
+    Held(RecordId),
 }
 
 /// The fact log's last item before the batch: the seq an event of the batch
@@ -111,8 +117,8 @@ pub struct Head {
     pub received_at: Timestamp,
 }
 
-/// A turn closed by the next prompt or the session's end, with everything
-/// its batch is built from.
+/// A closed turn, or a late delivery of one, with everything its batch is
+/// built from (contract section 5.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClosedTurn {
     /// The client.
@@ -128,37 +134,57 @@ pub struct ClosedTurn {
     pub head: Head,
     /// The turn's prompt, if one arrived.
     pub prompt: Option<PromptRef>,
-    /// The reply, if one arrived.
-    pub reply: Option<Reply>,
-    /// The display hook's copy.
-    pub display: Display,
+    /// The versions of the reply the batch writes, in arrival order:
+    /// siblings, each naming the prompt.
+    pub versions: Vec<Reply>,
+    /// The display copies that differ from every version, each kept as its
+    /// own capture.
+    pub copies: Vec<Reply>,
+    /// Witness events, each (subject, copy): a version matched by a display
+    /// copy names itself; a version equal to an earlier one names that.
+    pub witnesses: Vec<(Ref, Ref)>,
+    /// The version carried forward: the subject of each copy's
+    /// `display-differs` check and of the next-prompt event.
+    pub carried: Option<Ref>,
     /// The session's turn before, carried forward.
     pub previous: Option<RecordId>,
-    /// The prompt that closed the turn, if a prompt did.
+    /// The prompt that closed the turn, if a prompt did: its next-prompt
+    /// event names the carried version, which must be the batch's own.
     pub closing: Option<PromptRef>,
 }
 
 /// The batch's records in batch order (contract section 5.2): the prompt if
-/// new; the reply, its witness if the display copy matched, its stored
-/// default place; a differing display copy, its default place and the
-/// reply's `display-differs` check; the closing prompt if new and the reply's next-prompt event. With no reply,
-/// only the prompt if new, and no closing prompt. `record` when the profile
-/// refuses one.
+/// new; each version, the witness events whose subject it is and its
+/// stored default place; the witness events of versions already written;
+/// each differing display copy, its default place and the carried
+/// version's `display-differs` check; the closing prompt if new and the
+/// carried version's next-prompt event. With no version, copy or witness,
+/// only the prompt if new. `record` when the profile refuses one, a ref
+/// names a version not yet in the batch, a copy has no carried version, or
+/// a closing prompt's carried version is not the batch's own.
 pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, CaptureError> {
     let mut out = Vec::new();
     let prompt = match &t.prompt {
         Some(p) => Some(prompt_id(t, p, &mut out)?),
         None => None,
     };
-    let Some(reply) = &t.reply else {
-        return Ok(out);
-    };
-    let turn = push(&mut out, turn_record(t, reply, prompt.as_ref()))?;
-    if t.display == Display::Witness {
-        push(&mut out, witness(t, &turn))?;
+    let mut ids: Vec<RecordId> = Vec::new();
+    for (i, version) in t.versions.iter().enumerate() {
+        ids.push(push(&mut out, turn_record(t, version, prompt.as_ref()))?);
+        for (subject, copy) in &t.witnesses {
+            if *subject == Ref::In(i) {
+                push(&mut out, witness(t, &ids, subject, copy)?)?;
+            }
+        }
+        push(&mut out, place_claim(t, version, &ids[i], shipped))?;
     }
-    push(&mut out, place_claim(t, reply, &turn, shipped))?;
-    if let Display::Differs(copy) = &t.display {
+    for (subject, copy) in &t.witnesses {
+        if matches!(subject, Ref::Held(_)) {
+            push(&mut out, witness(t, &ids, subject, copy)?)?;
+        }
+    }
+    for copy in &t.copies {
+        let carried = resolve(&ids, t.carried.as_ref().ok_or(CaptureError::Record)?)?;
         let id = push(&mut out, turn_record(t, copy, prompt.as_ref()))?;
         push(&mut out, place_claim(t, copy, &id, shipped))?;
         push(
@@ -166,7 +192,7 @@ pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, Cap
             derived(
                 t,
                 Kind::Check,
-                &turn,
+                &carried,
                 Data::map([
                     ("check", Data::text("display-differs")),
                     ("record", Data::List(vec![Data::text(id.as_str())])),
@@ -175,19 +201,50 @@ pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, Cap
         )?;
     }
     if let Some(closing) = &t.closing {
+        let Some(carried @ Ref::In(_)) = &t.carried else {
+            return Err(CaptureError::Record);
+        };
+        let carried = resolve(&ids, carried)?;
         let id = prompt_id(t, closing, &mut out)?;
         push(
             &mut out,
             clock_record(
                 t,
                 Kind::NextPrompt,
-                record_subject(&turn),
+                record_subject(&carried),
                 Content::Inline(Data::map([("prompt", Data::text(id.as_str()))])),
                 Data::Map(Default::default()),
             ),
         )?;
     }
     Ok(out)
+}
+
+/// The record a ref names: a held one's id, or the id of a version already
+/// pushed.
+fn resolve(ids: &[RecordId], r: &Ref) -> Result<RecordId, CaptureError> {
+    match r {
+        Ref::Held(id) => Ok(id.clone()),
+        Ref::In(i) => ids.get(*i).cloned().ok_or(CaptureError::Record),
+    }
+}
+
+/// A witness event: `subject` witnessed by `copy` (state contract,
+/// reading 7).
+fn witness(
+    t: &ClosedTurn,
+    ids: &[RecordId],
+    subject: &Ref,
+    copy: &Ref,
+) -> Result<Record, CaptureError> {
+    let subject = resolve(ids, subject)?;
+    let copy = resolve(ids, copy)?;
+    Ok(derived(
+        t,
+        Kind::Witness,
+        &subject,
+        Data::map([("copy", Data::text(copy.as_str()))]),
+    ))
 }
 
 /// Seal a record, push it, and give its id.
@@ -215,7 +272,7 @@ fn prompt_id(
                 ("origin", Data::text(new.origin.name())),
                 ("labels", labels(&c.labels)),
                 ("screen", c.screen.data()),
-                ("flags", Data::List(Vec::new())),
+                ("flags", flags(c)),
             ]);
             push(
                 out,
@@ -248,9 +305,9 @@ fn turn_record(t: &ClosedTurn, reply: &Reply, prompt: Option<&RecordId>) -> Reco
         ("previous", ids(t.previous.as_ref())),
         ("labels", labels(&c.labels)),
         ("screen", c.screen.data()),
-        ("flags", Data::List(Vec::new())),
+        ("flags", flags(c)),
     ]);
-    clock_record(
+    let mut record = clock_record(
         t,
         Kind::Turn,
         self_subject(c),
@@ -258,18 +315,11 @@ fn turn_record(t: &ClosedTurn, reply: &Reply, prompt: Option<&RecordId>) -> Reco
             hash: c.hash.clone(),
         },
         data,
-    )
-}
-
-/// The display witness: the reply as its own copy (state contract,
-/// reading 7).
-fn witness(t: &ClosedTurn, turn: &RecordId) -> Record {
-    derived(
-        t,
-        Kind::Witness,
-        turn,
-        Data::map([("copy", Data::text(turn.as_str()))]),
-    )
+    );
+    if let Some(id) = &reply.person {
+        record.actor = Actor::Human { id: id.clone() };
+    }
+    record
 }
 
 /// An event about the reply found while its batch is built, read at the
@@ -360,6 +410,11 @@ fn record_subject(id: &RecordId) -> Subject {
         kind: SubjectType::Record,
         key: id.as_str().to_string(),
     }
+}
+
+/// A captured record's `flags`: `late`, or none.
+fn flags(c: &Captured) -> Data {
+    Data::set(c.late.then(|| Data::text("late")))
 }
 
 fn labels(l: &BTreeSet<Label>) -> Data {
