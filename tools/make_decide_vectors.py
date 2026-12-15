@@ -39,7 +39,7 @@ that every links case with its places cut to their blocks writes no shared
 kind and forms no candidate of the shared-kind rule. For the six sets
 together it asserts that rules/ holds exactly the six, that each removal
 case lists every part of its set and each part changes some named case of
-its file, that the decay set holds parameters only, 71 parts in all; and
+its file, that the decay set holds parameters only, 73 parts in all; and
 that each decay window the recall builder reads, moved by one each way,
 gives its own hash and changes only the state facts of the recall cases it
 names, each of which then runs otherwise, while fade_every and period_secs,
@@ -787,6 +787,17 @@ def taint(session, seq, source="web-fetch"):
     return {"session": session, "seq": str(seq), "source": source}
 
 
+def flag(session, seq, start):
+    """A model's flag of a turn of its own session at seq `start`, written
+    at `seq`: the session tainted from that turn on."""
+    return {"session": session, "seq": str(seq), "source": "flag", "from": str(start)}
+
+
+def clear(record, seq):
+    """The person's clearing of a record's taint at seq."""
+    return {"record": record, "seq": str(seq)}
+
+
 def counted_by(y, session):
     return {"record": y, "session": session}
 
@@ -795,10 +806,10 @@ def tool_use(session, seq, kind):
     return {"session": session, "seq": str(seq), "kind": kind}
 
 
-def ev_batch(records, earlier=(), uses=(), copies=(), counted=(), taints=(), read_seq=None):
+def ev_batch(records, earlier=(), uses=(), copies=(), counted=(), taints=(), read_seq=None, cleared=()):
     """A batch of its own copies of the records and entries given, which
     cases share."""
-    seqs = [int(x["seq"]) for x in list(records) + list(earlier) + list(taints)]
+    seqs = [int(x["seq"]) for x in list(records) + list(earlier) + list(taints) + list(cleared)]
     return copy.deepcopy({
         "read_seq": str(read_seq if read_seq is not None else max(seqs) + 1),
         "records": list(records),
@@ -807,6 +818,7 @@ def ev_batch(records, earlier=(), uses=(), copies=(), counted=(), taints=(), rea
         "copies": [list(g) for g in copies],
         "counted": list(counted),
         "taints": list(taints),
+        "cleared": list(cleared),
     })
 
 
@@ -943,6 +955,53 @@ EVIDENCE_CASES = [
      dict([use(x, Y, "quote", refused("tainted"), refused("tainted")) for x in REPLIES[:3]]
           + [use(x, Y, "quote") for x in REPLIES[3:]]), {},
      {**{x: ("1", "1", "0") for x in REPLIES[3:]}, Y: ("3", "3", "3")}),
+    ("V3-flag", "a model's flag of the reply's own turn: its session is tainted from the flagged turn on, the "
+     "reply included, so neither record gains anything",
+     one_use(taints=[flag(S1, 12, 10)]),
+     [why_refused("cite-by-quote", ["citation", X, Y, "quote"], ("overturned", ["tainted"]))],
+     dict([use(X, Y, "quote", refused("tainted"), refused("tainted"))]), {},
+     {}),
+    ("V3-flag-earlier", "a flag of an earlier turn of the reply's session: the reply after it is tainted",
+     one_use(taints=[flag(S1, 12, 8)]),
+     [],
+     dict([use(X, Y, "quote", refused("tainted"), refused("tainted"))]), {},
+     {}),
+    ("V3-flag-later", "a flag of a later turn of the reply's session: the reply before it is not tainted, and the "
+     "use counts",
+     one_use(taints=[flag(S1, 12, 11)]),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V3-flag-other-session", "a flag in another session: the reply is not tainted",
+     one_use(taints=[flag(S3, 12, 8)]),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V3-cleared", "V3 read again after the person cleared the reply's taint: the clearing overturns its taint, "
+     "so at this recount the use counts",
+     one_use(taints=[taint(S1, 8)], cleared=[clear(X, 12)]),
+     [why_refused("taint-of-session", ["tainted", X], ("overturned", ["cleared"]))],
+     dict([use(X, Y, "quote")]), {},
+     {X: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V3-cleared-flag", "a flag's taint cleared by the person: lifted as any other",
+     one_use(taints=[flag(S1, 12, 10)], cleared=[clear(X, 13)]),
+     [],
+     dict([use(X, Y, "quote")]), {},
+     None),
+    ("V3-cleared-one-turn", "two replies of a tainted session, the person clearing the first: the second stays "
+     "tainted",
+     ev_batch([turn(X, 10), turn(X2, 11)], [Y_TURN, Y2_TURN], [quote(X, Y), quote(X2, Y2)],
+              taints=[taint(S1, 8)], cleared=[clear(X, 12)]),
+     [why_refused("used-by-quote", later_head(Y2, X2, "quote"), ("overturned", ["tainted"]))],
+     dict([use(X, Y, "quote"), use(X2, Y2, "quote", refused("tainted"), refused("tainted"))]), {},
+     {X: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V3-cleared-passed-on", "a reply cleared by the person after it passed its taint on: the reply of another "
+     "session that received it stays tainted until it is cleared too",
+     ev_batch([turn(X, 10), turn(X2, 12, session=S3)], [Y_TURN, Y2_TURN], [quote(X, Y), quote(X2, Y2)],
+              taints=[taint(S1, 8), taint(S3, 11, "received")], cleared=[clear(X, 13)]),
+     [why_refused("cite-by-quote", ["citation", X2, Y2, "quote"], ("overturned", ["tainted"]))],
+     dict([use(X, Y, "quote"), use(X2, Y2, "quote", refused("tainted"), refused("tainted"))]), {},
+     {X: ("1", "1", "0"), Y: ("1", "1", "1")}),
     ("V4", "a reply the person pasted, not a captured turn, quotes y: neither record gains anything",
      one_use(reply=turn(X, 10, path="paste")),
      [why_refused("cite-by-quote", ["citation", X, Y, "quote"], ("overturned", ["not-captured"])),
@@ -1145,7 +1204,7 @@ EVIDENCE_CASES = [
 # changed, and every problem each change gives, in reading order.
 def v11():
     return ev_batch([turn(X, 10), turn(W1, 11, path="paste")], [Y_TURN, written(N1, 6)], [quote(X, Y)],
-                    copies=[[Y, W1]], counted=[counted_by(Y, S3)], taints=[taint(S3, 7)])
+                    copies=[[Y, W1]], counted=[counted_by(Y, S3)], taints=[taint(S3, 7)], cleared=[clear(X, 12)])
 
 
 def v11_changed(*edits):
@@ -1163,7 +1222,7 @@ def v11_every(b):
     b["uses"][0]["how"] = "link"
     b["copies"][0].append(N1)
     b["counted"][0]["record"] = Y2
-    b["taints"][0]["seq"] = "13"
+    b["taints"][0]["seq"] = "14"
 
 
 def crowded_copies(b):
@@ -1203,11 +1262,20 @@ EVIDENCE_REFUSALS = [
      [("bad-input", "/taints/0/session")]),
     ("V11-repeated-id", lambda b: b["earlier"][1].update(id=X), [("repeated-id", "/earlier/1/id")]),
     ("V11-repeated-seq", lambda b: b["taints"][0].update(seq="5"), [("repeated-seq", "/taints/0/seq")]),
-    ("V11-after-read", lambda b: b.update(read_seq="10"), [("after-read", "/records/1/seq")]),
+    ("V11-after-read", lambda b: b.update(read_seq="10"),
+     [("after-read", "/records/1/seq"), ("after-read", "/cleared/0/seq")]),
     ("V11-unknown-record", lambda b: b["uses"][0].update(record=Y2), [("unknown-record", "/uses/0/record")]),
     ("V11-unknown-reply", lambda b: b["uses"][0].update(reply=Y), [("unknown-record", "/uses/0/reply")]),
     ("V11-unknown-copy", lambda b: b["copies"][0].append(Y2), [("unknown-record", "/copies/0/2")]),
     ("V11-unknown-counted", lambda b: b["counted"][0].update(record=Y2), [("unknown-record", "/counted/0/record")]),
+    ("V11-bad-input-flag-without-from", lambda b: b["taints"][0].update(source="flag"), [("bad-input", "/taints/0")]),
+    ("V11-bad-input-from-not-a-flag", lambda b: b["taints"][0].update({"from": "6"}),
+     [("bad-input", "/taints/0/from")]),
+    ("V11-bad-input-from-after-the-flag", lambda b: b["taints"][0].update({"source": "flag", "from": "8"}),
+     [("bad-input", "/taints/0/from")]),
+    ("V11-bad-input-cleared-member", lambda b: b["cleared"][0].update(by="agent"), [("bad-input", "/cleared/0/by")]),
+    ("V11-repeated-seq-cleared", lambda b: b["cleared"][0].update(seq="7"), [("repeated-seq", "/cleared/0/seq")]),
+    ("V11-unknown-cleared", lambda b: b["cleared"][0].update(record=Y2), [("unknown-record", "/cleared/0/record")]),
     ("V11-every", v11_every, [
         ("bad-input", "/note"),
         ("bad-input", "/records/0/seq"),
@@ -1295,6 +1363,11 @@ def check_evidence_case(name, out, why_not, uses, copies, want_items):
         if witness == ADMITTED:
             want_held.add(("witness", r, w))
             add(r, 1)
+    # Taint: each record its session's taint reaches and the person has not
+    # cleared.
+    facts = {tuple(a) for a in out["facts"]}
+    want_held.update(("tainted", f[1]) for f in facts
+                     if f[0] == "session_tainted" and ("taint_cleared", f[1]) not in facts)
     got_held = {tuple(a) for a in out["run"]["held"]}
     require(got_held == want_held, f"{name}: held {sorted(got_held)}")
     require(out["run"]["undecided"] == [], f"{name}: undecided {out['run']['undecided']}")
@@ -1309,7 +1382,7 @@ def check_evidence_case(name, out, why_not, uses, copies, want_items):
 
 def evidence_lists_of(b):
     """Every list of an evidence batch whose order carries no meaning."""
-    out = [("records",), ("earlier",), ("uses",), ("copies",), ("counted",), ("taints",)]
+    out = [("records",), ("earlier",), ("uses",), ("copies",), ("counted",), ("taints",), ("cleared",)]
     return out + [("copies", i) for i in range(len(b["copies"]))]
 
 
@@ -1317,8 +1390,8 @@ def build_evidence():
     rs = EVIDENCE_SET
     cs = reason.compile_set(rs)
     require(rs.id == "pneuma-rules-evidence/0", f"the evidence set is {rs.id}")
-    require(sorted(decide.tool_kinds(rs) + [decide.RECEIVED]) == TAINT_SOURCE_ENUM,
-            "the set's tool kinds and received are the taint event's sources")
+    require(sorted(decide.tool_kinds(rs) + [decide.RECEIVED, decide.FLAG]) == TAINT_SOURCE_ENUM,
+            "the set's tool kinds, received and flag are the taint event's sources")
     require(list(decide.PATHS) == TURN_PATH_ENUM, "the builder's capture paths are the turn's")
     require(decide.taint_sources(rs) == SHIPPED_SOURCES, f"the shipped taint sources are {decide.taint_sources(rs)}")
     cases, built, names = [], [], set()
@@ -1345,7 +1418,7 @@ def build_evidence():
     parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
     idle = [p["part"] for p in parts if not p["changes"]]
     require(not idle, f"removing {idle} changes no case")
-    require(len(parts) == 17, f"the evidence set has {len(parts)} parts")
+    require(len(parts) == 19, f"the evidence set has {len(parts)} parts")
     cases.append({"name": "V10", "input": {"set": "evidence"}, "expect": {"parts": parts}})
     codes = set()
     for name, edit, problems in EVIDENCE_REFUSALS:
@@ -2869,7 +2942,7 @@ def the_six_sets(files):
         # word-to-prime check refuses (docs/contracts/scan.md, section 11).
         entries.append({"set": name, "id": rs.id, "hash": cs.hash, "parts": parts, "stages": str(cs.stages),
                         "params": sorted(n for n, _ in rs.params), "removal": removal[1] if removal else None})
-    require(total == 71, f"the six sets have {total} parts")
+    require(total == 73, f"the six sets have {total} parts")
     return {"name": "U1", "input": {"sets": list(decide.SETS)}, "expect": {"sets": entries, "parts": str(total)}}
 
 

@@ -323,8 +323,8 @@
         }
       },
       "expect": {
-        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:2e1cc6185f9f5a5696f1c6fabf7022716dd8e1ddb5c23faaf6dd7e5b04a49fea\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\",\"ref\":\"pneuma/act@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
-        "id": "sha256:2e1cc6185f9f5a5696f1c6fabf7022716dd8e1ddb5c23faaf6dd7e5b04a49fea",
+        "canonical": "{\"actor\":{\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"kind\":\"human\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:de6f3060158f75c68f6683303284bd0d3ee6ab0056cdc9d0817059b54776dc51\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\",\"ref\":\"pneuma/act@1\"},\"subject\":{\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:de6f3060158f75c68f6683303284bd0d3ee6ab0056cdc9d0817059b54776dc51",
         "lane": "assert:pneuma/act"
       }
     },
@@ -754,8 +754,8 @@
         }
       },
       "expect": {
-        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:96e420b2ae436166a6704bf608fc6576baa118a1963595bbd6571fb073c3ccb5\",\"inline\":{\"record\":[],\"source\":\"web-fetch\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:89e4952a5981345a39aa3f117678b75150f47aad8a9664449bd8f29a40bc2b69\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:3620a521a8d542a8b401aa875c2851439efd89996d7d02505661cb2bbbca207e\",\"ref\":\"pneuma/taint@1\"},\"subject\":{\"key\":\"85de00ed331e583eecc3cba5e02fa052\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}",
-        "id": "sha256:89e4952a5981345a39aa3f117678b75150f47aad8a9664449bd8f29a40bc2b69",
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:96e420b2ae436166a6704bf608fc6576baa118a1963595bbd6571fb073c3ccb5\",\"inline\":{\"record\":[],\"source\":\"web-fetch\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:b20b1bf56cbb9622db167c1dfa733d782129267da1ac374769da81fc21fba685\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:b25a37013b41f8d74def57420a164b425bc880243afbd0409dfec7449aad0840\",\"ref\":\"pneuma/taint@1\"},\"subject\":{\"key\":\"85de00ed331e583eecc3cba5e02fa052\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:b20b1bf56cbb9622db167c1dfa733d782129267da1ac374769da81fc21fba685",
         "lane": "assert:pneuma/taint"
       }
     },
@@ -2485,7 +2485,7 @@
           {
             "kind": "act",
             "schema_ref": "pneuma/act@1",
-            "schema_hash": "sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d",
+            "schema_hash": "sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e",
             "lane": "assert:pneuma/act",
             "subject": [
               "record"
@@ -2637,7 +2637,7 @@
           {
             "kind": "taint",
             "schema_ref": "pneuma/taint@1",
-            "schema_hash": "sha256:3620a521a8d542a8b401aa875c2851439efd89996d7d02505661cb2bbbca207e",
+            "schema_hash": "sha256:b25a37013b41f8d74def57420a164b425bc880243afbd0409dfec7449aad0840",
             "lane": "assert:pneuma/taint",
             "subject": [
               "session"

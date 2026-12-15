@@ -226,7 +226,7 @@ class GeneratorTest(unittest.TestCase):
         markdown = CONTRACT.read_text(encoding="utf-8")
         files = build()
         plants = {
-            "an enum value dropped": ("`act` (`attach`, `copy`, `reuse`)", "`act` (`attach`, `copy`)"),
+            "an enum value dropped": ("`act` (`attach`, `copy`, `reuse`, `taint-cleared`)", "`act` (`attach`, `copy`, `reuse`)"),
             "a field the schema lacks": ("`with` (a set of records) |", "`with` (a set of records), `colour` |"),
             "a field left out": ("`also` (a set of addresses) |", "|"),
             "a list read as one value": ("`prompt` (at most one record), `previous`", "`prompt` (a record), `previous`"),
@@ -238,7 +238,7 @@ class GeneratorTest(unittest.TestCase):
             "a set's note left out": ("`with` (a set of records) |", "`with` |"),
             "an at-most-one list's note left out": ("`previous` (at most one record)", "`previous`"),
             "an enum's note left out": ("`origin` (`automated`, `person`)", "`origin`"),
-            "another enum's note left out": ("`act` (`attach`, `copy`, `reuse`)", "`act`"),
+            "another enum's note left out": ("`act` (`attach`, `copy`, `reuse`, `taint-cleared`)", "`act`"),
             "a set read as one value": ("`labels` is a set of", "`labels` is one of"),
             "one value read as a set": ("`client` is one of `claude-code`, `codex-cli`, `cursor`, `desktop` and",
                                         "`client` is a set of `claude-code`, `codex-cli`, `cursor`, `desktop` and"),

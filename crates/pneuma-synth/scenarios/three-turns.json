@@ -561,9 +561,9 @@
       "step": "idle",
       "expect": {
         "records": [
-          "sha256:a6ccaae40cfd46013c5dacc2d990e3bb99b7fbb462533f15d0a39897d02cf547",
-          "sha256:13aae2634e8e070fb5ea8cfd6679188cb874be3e7534ecb185bb8b819c1620f2",
-          "sha256:8151930c40a069d911d3cbf207f04ebaedb7bf883e708656b312d2f9289330d1"
+          "sha256:4cece1dd08c7c0b774c54307ea18e68539c0ae7b077798d01467951e829c5526",
+          "sha256:c8325cb2e71a99322eae132cae327639c56d6e203e4ab0d7a3137d27bc57cd4a",
+          "sha256:a1a5e322b4f77500bdcb981620bef507e2a3aa4980e93e49f1fae848f083374a"
         ]
       }
     },
@@ -1322,7 +1322,7 @@
               },
               {
                 "finding": "profile-invalid",
-                "record": "sha256:13aae2634e8e070fb5ea8cfd6679188cb874be3e7534ecb185bb8b819c1620f2"
+                "record": "sha256:c8325cb2e71a99322eae132cae327639c56d6e203e4ab0d7a3137d27bc57cd4a"
               },
               {
                 "finding": "grade-mismatch",

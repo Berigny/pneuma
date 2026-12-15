@@ -143,7 +143,7 @@ fn d26_each_place_case_agrees() {
 #[test]
 fn d26_each_evidence_case_agrees() {
     let (decided, refused) = agrees("evidence");
-    assert_eq!((decided, refused), (42, 28));
+    assert_eq!((decided, refused), (50, 34));
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn d27_a_batch_in_any_order_decides_alike() {
 }
 
 /// The orders D27 tries over the decided cases of the five sets.
-const D27_ORDERS: u64 = 55_210;
+const D27_ORDERS: u64 = 55_232;
 
 /// D28: `BuildError::ALL` is the Code table, in its order; each builder
 /// refuses with the codes of its own section and with each of them in some
@@ -538,8 +538,9 @@ fn refused_with(set: &str, batch: &Value) -> Value {
 /// a pair or trio under a mode may be listed open, and a mode or the core
 /// may not; in W1, adaptation counts of 2^32 - 1 in all are one count, and one
 /// more is not; in L1, a turn must name its path, and one on no known path
-/// may still say whether it was matched; and in P1, V1, W1, N1 and
-/// L4-durable, a seq, period or tick count of 2^53 - 1 is read.
+/// may still say whether it was matched; in V3-flag, a flag's `from` at
+/// its own seq is read; and in P1, V1, W1, N1 and L4-durable, a seq,
+/// period or tick count of 2^53 - 1 is read.
 #[test]
 fn d28_near_misses_are_decided_as_the_reference_decides_them() {
     let no_record = json!([
@@ -617,6 +618,20 @@ fn d28_near_misses_are_decided_as_the_reference_decides_them() {
             "{batch}"
         );
     }
+    // A flag's `from` may be its own seq, at the flag and not after it
+    // (reading 88): V3-flag's flag from its own seq is read, and taints no
+    // record of the batch, which are all before it.
+    let at_the_flag = changed("evidence", "V3-flag", |b| {
+        b["taints"][0]["from"] = b["taints"][0]["seq"].clone();
+    });
+    let untainted = changed("evidence", "V3-flag", |b| b["taints"] = json!([]));
+    let Ok(got) = through("evidence", &at_the_flag) else {
+        panic!("a flag from its own seq is refused");
+    };
+    assert_eq!(
+        got.decision,
+        through("evidence", &untainted).unwrap().decision
+    );
     // A seq, period or tick count of 2^53 - 1 is read, as the cases of
     // 2^53 are refused (reading 72): each builder's batch with its read seq
     // and its last seq there, and L4-durable's `now`, write period and

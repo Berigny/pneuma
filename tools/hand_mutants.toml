@@ -905,6 +905,22 @@ new = 'taint_sources = { enum = "tool", values = ["web-fetch", "web-search"] }'
 test = { package = "pneuma-rules", target = "decide", name = "taint_events_are_the_tool_uses_of_the_listed_kinds" }
 
 [[mutant]]
+name = "taint made a fixed rule, which the person's clearing cannot overturn"
+file = "rules/evidence.toml"
+after = 'id = "taint-of-session"'
+old = 'kind = "default"'
+new = 'kind = "fixed"'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
+name = "a clearing overturns the reply's own quote, not its taint"
+file = "rules/evidence.toml"
+after = 'id = "cleared"'
+old = 'targets = ["taint-of-session"]'
+new = 'targets = ["cite-by-quote"]'
+test = { package = "pneuma-rules", target = "shipped", name = "each_case_holds_what_the_design_says" }
+
+[[mutant]]
 name = "a query abstains beside its hit when another match fails to verify"
 file = "rules/recall.toml"
 old = 'body = [["hit", "?h"]]'
@@ -1373,8 +1389,15 @@ test = { package = "pneuma-decide", target = "vectors", name = "d26_each_evidenc
 [[mutant]]
 name = "decide: a taint received in hits is no source"
 file = "crates/pneuma-decide/src/read.rs"
-old = "self.text(v, |k| k == RECEIVED || tools.contains(k), &w);"
-new = "self.text(v, |k| tools.contains(k), &w);"
+old = "self.text(v, |k| k == RECEIVED || k == FLAG || tools.contains(k), &w)"
+new = "self.text(v, |k| k == FLAG || tools.contains(k), &w)"
+test = { package = "pneuma-decide", target = "vectors", name = "d26_each_evidence_case_agrees" }
+
+[[mutant]]
+name = "decide: a model's flag is no source"
+file = "crates/pneuma-decide/src/read.rs"
+old = "self.text(v, |k| k == RECEIVED || k == FLAG || tools.contains(k), &w)"
+new = "self.text(v, |k| k == RECEIVED || tools.contains(k), &w)"
 test = { package = "pneuma-decide", target = "vectors", name = "d26_each_evidence_case_agrees" }
 
 [[mutant]]

@@ -5,7 +5,9 @@
 # (foundation step F3.3b): the batch plain code reads, the facts it writes
 # and the decision it reads back are docs/contracts/decide.md, section 4,
 # the cases spikes/vectors/decide/evidence.json, and the readings that
-# contract's and docs/contracts/reason.md's, section 9.
+# contract's and docs/contracts/reason.md's, section 9. Step F8.1c made
+# taint a conclusion, so the person's clearing can overturn it, in a new
+# version of the set (decide.md, reading 17).
 #
 # A use is one reply x quoting or citing one record y. Each use admits:
 #
@@ -96,13 +98,28 @@ name = "repeat_path"
 args = ["record", "record"]
 origin = "checked"
 
-# The record is tainted: its session has a taint event at an earlier seq,
-# from a tool of taint_sources or a tainted record received, and nothing
-# clears it.
+# The record's session is tainted at its seq: a taint event of the session
+# at an earlier seq, from a tool of taint_sources or a tainted record
+# received, or a model's flag of a turn of the session at or before it
+# (design 6, "Write tools"; design 7, "Taint").
+[[predicate]]
+name = "session_tainted"
+args = ["record"]
+origin = "checked"
+
+# The person cleared the record's taint: their act, which no model can
+# write (design 7, "Taint").
+[[predicate]]
+name = "taint_cleared"
+args = ["record"]
+origin = "checked"
+
+# The record is tainted: its session's taint reaches it and the person has
+# not cleared it.
 [[predicate]]
 name = "tainted"
 args = ["record"]
-origin = "checked"
+origin = "derived"
 
 # The record is not a captured turn but the person's copy, a turn by paste
 # or import. A record a model wrote is model_written instead, so each
@@ -164,6 +181,13 @@ args = ["record", "record"]
 origin = "derived"
 counted = true
 
+# Taint reaches each record its session's taint events reach.
+[[rule]]
+id = "taint-of-session"
+kind = "default"
+head = ["tainted", "?x"]
+body = [["session_tainted", "?x"]]
+
 [[rule]]
 id = "cite-by-quote"
 kind = "default"
@@ -199,6 +223,15 @@ id = "copy-witnesses"
 kind = "default"
 head = ["witness", "?r", "?w"]
 body = [["copy_match", "?r", "?w"]]
+
+# The person's clearing is an overturn condition on that record's taint
+# alone (design 7, "Taint"): the taint it passed on to a turn that received
+# it stays until that turn is cleared too, and a later record of its
+# session stays tainted.
+[[overturn]]
+id = "cleared"
+targets = ["taint-of-session"]
+body = [["taint_cleared", "?x"]]
 
 # A use counts only from a captured, untainted reply (design 5): a tainted
 # reply or the person's copy gains nothing from its own quote or id, and

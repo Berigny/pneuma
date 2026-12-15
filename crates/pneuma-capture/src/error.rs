@@ -8,17 +8,15 @@ use pneuma_vault::VaultError;
 /// A refusal of the capturer or of `build_batch`.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CaptureError {
-    /// An event a later step of full capture takes: a paste, a capture
-    /// card or an act (F8.1b), or a tool of a taint source (F8.1c).
-    /// Nothing is kept.
-    #[error("later-step: {0}")]
-    LaterStep(&'static str),
-    /// A tool kind the evidence set does not list.
+    /// A hook tool name of no kind, or a kind the evidence set does not
+    /// list.
     #[error("unknown-tool")]
     UnknownTool,
     /// A record the profile refuses, a stored part longer than a
     /// four-byte length holds, a batch whose refs do not hold, a person's
-    /// id that is not one, or an edit with no person set.
+    /// id that is not one, an edit, a paste or an act with no person set,
+    /// an act or a flag naming a record the fold does not grade, or a
+    /// clearing with records `with` it.
     #[error("record")]
     Record,
     /// A turn body that is not the stored parts layout.
@@ -35,30 +33,34 @@ pub enum CaptureError {
     /// log's of each capture path pass the cut (contract section 7).
     #[error("copy-group")]
     CopyGroup,
+    /// A model's flag of a record that is not a turn of its own session
+    /// (contract section 9.2): the `why_not` the flag tool returns.
+    #[error("not-own-session")]
+    NotOwnSession,
 }
 
 impl CaptureError {
     /// The codes, in the order of the contract's table.
     pub const ALL: [&'static str; 7] = [
-        "later-step",
         "unknown-tool",
         "record",
         "bad-body",
         "vault",
         "fold",
         "copy-group",
+        "not-own-session",
     ];
 
     /// The stable code.
     pub fn code(&self) -> &'static str {
         match self {
-            CaptureError::LaterStep(_) => "later-step",
             CaptureError::UnknownTool => "unknown-tool",
             CaptureError::Record => "record",
             CaptureError::BadBody => "bad-body",
             CaptureError::Vault(_) => "vault",
             CaptureError::Fold(_) => "fold",
             CaptureError::CopyGroup => "copy-group",
+            CaptureError::NotOwnSession => "not-own-session",
         }
     }
 }

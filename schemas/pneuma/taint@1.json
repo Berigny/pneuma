@@ -18,6 +18,7 @@
       "enum": [
         "file-edit",
         "file-read",
+        "flag",
         "outside-tool",
         "received",
         "shell",

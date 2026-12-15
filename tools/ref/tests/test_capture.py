@@ -3,7 +3,7 @@
 import unittest
 
 import make_capture_vectors as gen
-from ref import ROOT, capture, profile, screen
+from ref import ROOT, capture, decide, profile, reason, screen
 from ref.capture import CaptureError
 
 CONTRACT = ROOT / "docs" / "contracts" / "capture.md"
@@ -102,9 +102,11 @@ class Capturer(unittest.TestCase):
 
     def test_refusals(self):
         for name, code in (("R1-paste-without-person", "record"), ("R2-act-of-an-unknown-record", "record"),
-                           ("R3-act-without-person", "record"), ("R4-unknown-tool", "unknown-tool"),
-                           ("R5-taint-source", "later-step"), ("R6-edit-without-person", "record"),
-                           ("R7-act-with-an-ungraded-record", "record")):
+                           ("R3-act-without-person", "record"), ("R4-a-hook-tool-of-no-kind", "unknown-tool"),
+                           ("R5-a-flag-of-another-session-s-turn", "not-own-session"),
+                           ("R6-edit-without-person", "record"), ("R7-act-with-an-ungraded-record", "record"),
+                           ("R8-a-flag-of-an-unknown-record", "record"), ("R9-a-clearing-without-person", "record"),
+                           ("R10-a-clearing-with-a-record-with-it", "record")):
             self.assertEqual(case(name)["error"], code)
 
     def test_a_refused_close_keeps_its_closing_prompt(self):
@@ -186,7 +188,8 @@ class TurnClose(unittest.TestCase):
 class Adaptation(unittest.TestCase):
     def test_capture_rules(self):
         self.assertEqual(capture.CAPTURE_RULES,
-                         ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage"))
+                         ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage",
+                          "taint-read", "flag", "clear"))
         text = CONTRACT.read_text(encoding="utf-8")
         for rule in capture.CAPTURE_RULES:
             self.assertIn(f"| `{rule}` |", text)
@@ -227,6 +230,42 @@ class Adaptation(unittest.TestCase):
             c.on_event(e)
         with self.assertRaises(ValueError):
             c.on_event(gen.act("e1", "share", v.items[-3]["id"]))
+
+
+class Taint(unittest.TestCase):
+    def test_the_tool_kinds_are_the_evidence_set_s(self):
+        self.assertEqual(list(capture.TOOL_KINDS), decide.tool_kinds(decide.load("evidence")))
+        for client, name, kind in capture.HOOK_TOOLS:
+            self.assertEqual(capture.tool_kind(client, name), kind)
+        for client in capture.CLIENTS:
+            self.assertEqual(capture.tool_kind(client, "mcp__notes__search"), "outside-tool")
+            for name in ("mcp__pneuma__recall", "mcp__notes", "TodoWrite"):
+                with self.assertRaises(capture.CaptureError):
+                    capture.tool_kind(client, name)
+        self.assertEqual(capture.tool_kind("other", "shell"), "shell")
+
+    def test_a_read_taints_from_its_seq_on(self):
+        self.assertEqual([t["tainted"] for t in case("W31-a-read-before-a-reply")["expect"]["turns"]],
+                         [True, False, True])
+        self.assertEqual([t["tainted"] for t in case("W31-a-read-after-a-reply")["expect"]["turns"]],
+                         [False, True, True])
+        self.assertEqual([t["tainted"] for t in case("W32-kinds-not-listed")["expect"]["turns"]], [False])
+
+    def test_a_flag_taints_its_own_session_from_the_turn(self):
+        expect = case("W33-a-flag")["expect"]
+        self.assertEqual([t["tainted"] for t in expect["turns"]], [False, True, True, False])
+        self.assertEqual([s.get("error") for s in expect["steps"][-2:]], ["not-own-session"] * 2)
+
+    def test_a_clearing_lifts_one_turn_s_taint(self):
+        self.assertEqual([t["tainted"] for t in case("W34-a-clearing")["expect"]["turns"]], [False, True])
+
+    def test_a_changed_taint_list_is_a_new_rule_version(self):
+        rs = decide.load("evidence")
+        text = (ROOT / "rules" / "evidence.toml").read_text(encoding="utf-8")
+        line = 'taint_sources = { enum = "tool", values = ["web-fetch", "web-search", "outside-tool"] }'
+        self.assertIn(line, text)
+        changed = text.replace(line, line.replace('"outside-tool"]', '"outside-tool", "shell"]'))
+        self.assertNotEqual(reason.digest(reason.parse_toml(changed)), reason.digest(rs))
 
 
 class Contract(unittest.TestCase):

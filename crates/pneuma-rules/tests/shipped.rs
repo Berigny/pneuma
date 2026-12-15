@@ -242,8 +242,9 @@ fn rules_holds_the_six_sets_and_each_passes_the_checker() {
     }
 }
 
-/// Each shipped set's hash before `pneuma-reason/1` (contract, reading
-/// 71); `pneuma-decide`'s `SHIPPED` pins the same.
+/// Each shipped set's hash under `pneuma-reason/0` (contract, reading 71),
+/// the evidence set's since its clearing (decide contract, reading 89);
+/// `pneuma-decide`'s `SHIPPED` pins the same.
 const HASHES: [(&str, &str); 6] = [
     (
         "decay",
@@ -251,7 +252,7 @@ const HASHES: [(&str, &str); 6] = [
     ),
     (
         "evidence",
-        "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637",
+        "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f",
     ),
     (
         "links",
@@ -332,7 +333,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (204, 172));
+    assert_eq!((count, queries), (212, 176));
 }
 
 #[test]
@@ -403,7 +404,7 @@ fn removing_any_part_changes_some_case() {
     // Rules, overturn conditions, conflicts and outranking pairs of the five
     // sets with rules; the decay windows have none.
     assert!(load("decay").parts().is_empty());
-    assert_eq!(removed, 71);
+    assert_eq!(removed, 73);
     assert!(refused > 0 && refused < removed, "{refused}");
 }
 
@@ -897,8 +898,12 @@ fn each_predicate_is_of_the_design_s_class() {
                 // The log's capture paths.
                 row("repeat_path", &[rec, rec], c, false, false),
                 row("same_path", &[rec, rec], c, false, false),
-                // Taint.
-                row("tainted", &[rec], c, false, false),
+                // The log's taint events of the record's session.
+                row("session_tainted", &[rec], c, false, false),
+                // The person's act on the record's taint.
+                row("taint_cleared", &[rec], c, false, false),
+                // Taint: a session's taint, less the person's clearing.
+                row("tainted", &[rec], d, false, false),
                 // A byte match: a paste no capture matches.
                 row("unmatched_paste", &[rec], c, false, false),
                 // A verify result.
@@ -1014,7 +1019,7 @@ fn each_rule_is_of_the_kind_the_design_names() {
     }
     fixed.sort();
     assert_eq!(fixed, ["recall:hit", "standing:demote"]);
-    assert_eq!(default, 26);
+    assert_eq!(default, 27);
 }
 
 /// An enum-list parameter of `enum_name` holding `values`.

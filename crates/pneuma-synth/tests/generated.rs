@@ -122,6 +122,12 @@ fn p4_p5_a_text_s_prefix() {
     }
 }
 
+/// A tool's kind's name, which capture's kind gives too.
+fn kind_of(x: &pneuma_synth::generate::ToolPlan) -> &'static str {
+    assert_eq!(x.kind().name(), TOOL_KINDS[x.kind]);
+    TOOL_KINDS[x.kind]
+}
+
 /// A turn as the vectors give it.
 fn turn_value(k: usize, i: usize, t: &pneuma_synth::generate::TurnPlan) -> Value {
     let words = |(seed, count): (u64, u64)| serde_json::json!({"seed": seed.to_string(), "count": count.to_string()});
@@ -135,7 +141,7 @@ fn turn_value(k: usize, i: usize, t: &pneuma_synth::generate::TurnPlan) -> Value
         "reply_seed": t.reply_seed.to_string(),
         "display": t.display,
         "tools": t.tools.iter().map(|x| serde_json::json!({
-            "kind": TOOL_KINDS[x.kind],
+            "kind": kind_of(x),
             "input": words(x.input),
             "output": words(x.output),
         })).collect::<Vec<_>>(),

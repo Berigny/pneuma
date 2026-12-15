@@ -15,9 +15,9 @@ use common::*;
 use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
     build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, CaptureError,
-    CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Head, HookEvent, Label,
-    NewPrompt, Origin, Paste, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings, Shown,
-    StoredPart, Stream, ToolPart, ToolUse, Turn,
+    CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Flag, Head, HookEvent,
+    Label, NewPrompt, Origin, Paste, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings,
+    Shown, StoredPart, Stream, ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -122,8 +122,11 @@ fn tool_part(v: &Value) -> ToolPart {
     }
 }
 
-fn event(e: &Value) -> HookEvent {
-    match s(&e["event"]) {
+/// A case's event as a hook delivers it; a tool named by the hook's tool
+/// name is mapped to its kind first, which may refuse it (contract section
+/// 9.4).
+fn event(e: &Value) -> Result<HookEvent, CaptureError> {
+    Ok(match s(&e["event"]) {
         "prompt" => HookEvent::PromptSubmitted(turn_of(e)),
         "stop" => HookEvent::ReplyStopped(turn_of(e)),
         "edit" => HookEvent::ReplyEdited(turn_of(e)),
@@ -131,7 +134,10 @@ fn event(e: &Value) -> HookEvent {
         "tool" => HookEvent::ToolUsed(ToolUse {
             session: session_of(e),
             turn: s(&e["turn"]).as_bytes().to_vec(),
-            kind: s(&e["kind"]).to_string(),
+            kind: match e["hook"].as_str() {
+                Some(hook) => ToolKind::of_hook(session_of(e).client, hook)?,
+                None => ToolKind::from_name(s(&e["kind"])).unwrap(),
+            },
             input: tool_part(&e["input"]),
             output: tool_part(&e["output"]),
         }),
@@ -164,8 +170,12 @@ fn event(e: &Value) -> HookEvent {
                 .map(|id| RecordId::parse(s(id)).unwrap())
                 .collect(),
         }),
+        "flag" => HookEvent::TurnFlagged(Flag {
+            session: session_of(e),
+            record: RecordId::parse(s(&e["record"])).unwrap(),
+        }),
         other => panic!("event {other}"),
-    }
+    })
 }
 
 fn clock(v: &Value) -> ScriptClock {
@@ -237,7 +247,7 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
         .as_array()
         .unwrap()
         .iter()
-        .map(|e| step(c.on_event(event(e))))
+        .map(|e| step(event(e).and_then(|e| c.on_event(e))))
         .collect();
     let steps = Value::from(steps);
     if check {
@@ -268,6 +278,7 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
             "place": place.place,
             "also": place.also,
             "screen": screen_of(&item.record.data),
+            "tainted": view.tainted,
         });
         if let Some(matched) = view.matched {
             turn["matched"] = Value::from(matched);
@@ -355,10 +366,10 @@ fn refusals_change_nothing() {
         let events = input["events"].as_array().unwrap();
         let (last, before) = events.split_last().unwrap();
         for e in before {
-            c.on_event(event(e)).unwrap();
+            c.on_event(event(e).unwrap()).unwrap();
         }
         let head = head(c.vault());
-        let err = c.on_event(event(last)).unwrap_err();
+        let err = event(last).and_then(|e| c.on_event(e)).unwrap_err();
         assert_eq!(err.code(), s(&case["error"]), "{name}");
         assert!(err.to_string().starts_with(err.code()), "{name}");
         drop(c);
@@ -538,7 +549,7 @@ fn every_case_is_read() {
     let names: Vec<String> = cases().iter().map(|c| s(&c["name"]).to_string()).collect();
     for n in &names {
         assert!(
-            ["W", "R", "P", "S", "T", "N"]
+            ["W", "R", "P", "S", "T", "N", "K"]
                 .iter()
                 .any(|p| n.starts_with(p)),
             "{n} is read by no test"
@@ -610,6 +621,26 @@ fn copy_groups_of_a_batch() {
     }
 }
 
+/// K: each client's hook tool names, each with its kind or
+/// `unknown-tool` (contract section 9.4).
+#[test]
+fn hook_tool_names() {
+    for case in named("K") {
+        let name = s(&case["name"]);
+        let client = Client::from_name(s(&case["input"]["client"])).unwrap();
+        let got: Vec<Value> = case["input"]["names"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| match ToolKind::of_hook(client, s(n)) {
+                Ok(kind) => Value::from(kind.name()),
+                Err(e) => serde_json::json!({ "error": e.code() }),
+            })
+            .collect();
+        assert_eq!(Value::from(got), case["expect"]["kinds"], "{name}");
+    }
+}
+
 /// Foundation 2.5's removal test (contract section 4.7).
 #[test]
 fn leaving_out_any_close_cause_fails_a_vector() {
@@ -637,6 +668,9 @@ fn leaving_out_any_capture_rule_fails_a_vector() {
             CaptureRule::PasteRepeat => &["W26-"],
             CaptureRule::CardChain | CaptureRule::CardWitness => &["W27-"],
             CaptureRule::Lineage => &["W24-", "W28-"],
+            CaptureRule::TaintRead => &["W31-"],
+            CaptureRule::Flag => &["W33-"],
+            CaptureRule::Clear => &["W34-"],
         }
     };
     let ws = named("W");

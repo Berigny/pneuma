@@ -88,11 +88,18 @@ pub(crate) fn later(items: &[(u64, String)]) -> Vec<(String, String)> {
     out
 }
 
-/// Whether a record was written in a session tainted before it: some taint
-/// of its session at an earlier seq (design 7, "Taint").
-pub(crate) fn tainted(session: Option<&str>, seq: Option<u64>, taints: &[(String, u64)]) -> bool {
+/// A taint of a batch: its session, the seq it taints from, and whether it
+/// taints a record at that seq too, as a model's flag of a turn does.
+pub(crate) type TaintFrom = (String, u64, bool);
+
+/// Whether a record's session is tainted at its seq: some taint event of
+/// its session at an earlier seq, or a flag from its seq or before
+/// (design 7, "Taint").
+pub(crate) fn tainted(session: Option<&str>, seq: Option<u64>, taints: &[TaintFrom]) -> bool {
     match (session, seq) {
-        (Some(s), Some(at)) => taints.iter().any(|(t, from)| t == s && *from < at),
+        (Some(s), Some(at)) => taints
+            .iter()
+            .any(|(t, from, own)| t == s && (*from < at || (*own && *from == at))),
         _ => false,
     }
 }
@@ -295,22 +302,42 @@ impl Reader {
     }
 
     /// The batch's taints, `{session, seq, source}` each, the source one
-    /// of the evidence set's tool kinds or `received` (contract, sections
-    /// 4.1, 5.1 and 7.1).
-    pub(crate) fn taints(&mut self, batch: &Value, tools: &BTreeSet<String>) -> Vec<(String, u64)> {
+    /// of the evidence set's tool kinds, `received` or `flag`, and a
+    /// flag's `from`, the seq of the turn it flagged, at or before its own
+    /// (contract, sections 4.1, 5.1 and 7.1).
+    pub(crate) fn taints(&mut self, batch: &Value, tools: &BTreeSet<String>) -> Vec<TaintFrom> {
         let mut out = Vec::new();
         for (i, t) in self.list(batch.get("taints"), "/taints").iter().enumerate() {
             let at = entry("/taints", i);
-            if !self.members(t, &["session", "seq", "source"], &[], &at) {
+            if !self.members(t, &["session", "seq", "source"], &["from"], &at) {
                 continue;
             }
             let s = member(t, "session", &at).and_then(|(v, w)| self.session_key(v, &w));
             let seq = member(t, "seq", &at).and_then(|(v, w)| self.new_seq(v, &w));
-            if let Some((v, w)) = member(t, "source", &at) {
-                self.text(v, |k| k == RECEIVED || tools.contains(k), &w);
+            let source = member(t, "source", &at).and_then(|(v, w)| {
+                self.text(v, |k| k == RECEIVED || k == FLAG || tools.contains(k), &w)
+            });
+            let start = member(t, "from", &at).and_then(|(v, w)| self.decimal(v, &w, SAFE_INT));
+            let flag = source.as_deref() == Some(FLAG);
+            let has_from = t.get("from").is_some();
+            if flag && !has_from {
+                self.bad(BuildError::BadInput, &at);
+                continue;
             }
-            if let (Some(s), Some(seq)) = (s, seq) {
-                out.push((s, seq));
+            if source.is_some() && !flag && has_from {
+                self.bad(BuildError::BadInput, &pointer(&at, "from"));
+                continue;
+            }
+            if let (Some(start), Some(seq)) = (start, seq) {
+                if start > seq {
+                    self.bad(BuildError::BadInput, &pointer(&at, "from"));
+                    continue;
+                }
+            }
+            match (s, seq, flag, start) {
+                (Some(s), Some(_), true, Some(start)) => out.push((s, start, true)),
+                (Some(s), Some(seq), false, _) => out.push((s, seq, false)),
+                _ => {}
             }
         }
         out
@@ -331,3 +358,7 @@ impl Reader {
 /// A taint's source beside the tool kinds: a tainted record received in
 /// `hits[]` or from `get` (design 7, "Taint").
 pub const RECEIVED: &str = "received";
+
+/// A taint's source for a model's flag of a turn of its own session: the
+/// session is tainted from the flagged turn on (design 6, "Write tools").
+pub const FLAG: &str = "flag";

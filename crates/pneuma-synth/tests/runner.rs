@@ -103,7 +103,7 @@ fn a_scenario_event_as_the_hook_delivers_it() {
     .unwrap() else {
         panic!("tool")
     };
-    assert_eq!(u.kind, "shell");
+    assert_eq!(u.kind.name(), "shell");
     assert_eq!(
         (u.input.form, u.input.bytes.as_slice()),
         (Form::Json, &b"{}"[..])
