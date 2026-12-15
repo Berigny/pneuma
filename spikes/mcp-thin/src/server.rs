@@ -14,11 +14,17 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use tokio::sync::oneshot;
 
+use pneuma_capture::Client;
+
 use crate::args::Paths;
 use crate::held::{Call, Held, Outcome, Refusal};
 
-/// What the model is told when the server starts.
+/// What the model is told when the server starts as the desktop chat's.
 pub const INSTRUCTIONS: &str = "pneuma keeps a person's chats as records with grades. Call capture_answer once with each answer you give and this chat's session id: it is written at once, at the grade its evidence gives it. recall searches the records by their words and abstains, with reasons, when none qualifies; get reads one record by id; verify checks the whole vault. Every code is a decimal string. A tool that refuses says why in why_not.";
+
+/// What the model is told when the server starts as the Code tab's, whose
+/// hooks capture each turn.
+pub const CODE_INSTRUCTIONS: &str = "pneuma keeps a person's chats as records with grades. This project's hooks capture each prompt and reply, so do not call capture_answer for them. recall searches the records by their words and abstains, with reasons, when none qualifies; get reads one record by id; verify checks the whole vault. Every code is a decimal string. A tool that refuses says why in why_not.";
 
 /// One call and where its answer goes.
 pub struct Job {
@@ -29,12 +35,12 @@ pub struct Job {
 /// Start the thread that holds the vault: it opens or makes it, says
 /// whether it could, then runs each job in the order they come until every
 /// sender is gone, and closes the vault, which releases the log's lease.
-pub fn start(paths: Paths) -> Result<(mpsc::Sender<Job>, JoinHandle<()>), Refusal> {
+pub fn start(paths: Paths, client: Client) -> Result<(mpsc::Sender<Job>, JoinHandle<()>), Refusal> {
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), Refusal>>();
     let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
     let worker = thread::Builder::new()
         .name("vault".into())
-        .spawn(move || match Held::open(&paths) {
+        .spawn(move || match Held::open(&paths, client) {
             Err(e) => {
                 let _ = ready_tx.send(Err(e));
             }
@@ -113,6 +119,7 @@ pub struct GetArgs {
 #[derive(Clone)]
 pub struct Server {
     jobs: Arc<Mutex<mpsc::Sender<Job>>>,
+    client: Client,
     tool_router: ToolRouter<Server>,
 }
 
@@ -128,10 +135,11 @@ pub fn result_of(out: Outcome) -> CallToolResult {
 
 #[tool_router]
 impl Server {
-    /// A server whose tools send their calls to this thread.
-    pub fn new(jobs: mpsc::Sender<Job>) -> Server {
+    /// A server for `client` whose tools send their calls to this thread.
+    pub fn new(jobs: mpsc::Sender<Job>, client: Client) -> Server {
         Server {
             jobs: Arc::new(Mutex::new(jobs)),
+            client,
             tool_router: Self::tool_router(),
         }
     }
@@ -202,7 +210,13 @@ impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         let mut info = ServerConfig::new(ServerCapabilities::builder().enable_tools().build());
         info.server_info = Implementation::new("pneuma-mcp-thin", env!("CARGO_PKG_VERSION"));
-        info.instructions = Some(INSTRUCTIONS.to_string());
+        info.instructions = Some(
+            match self.client {
+                Client::ClaudeCode => CODE_INSTRUCTIONS,
+                _ => INSTRUCTIONS,
+            }
+            .to_string(),
+        );
         info
     }
 }
