@@ -50,17 +50,17 @@ impl Gate {
 
     /// Open the next batch: read the clock until its reading, cut to the
     /// millisecond, is past `last`, pausing after each that is not, at most
-    /// [`CLOCK_READS`] times; then keep that reading for CER's commit.
-    /// `clock-behind` when no reading is past it. With no `last`, the first
-    /// reading opens the batch.
-    pub(crate) fn open_past(&self, last: Option<Timestamp>) -> Result<(), VaultError> {
+    /// [`CLOCK_READS`] times; then keep that reading for CER's commit, and
+    /// return it. `clock-behind` when no reading is past it. With no
+    /// `last`, the first reading opens the batch.
+    pub(crate) fn open_past(&self, last: Option<Timestamp>) -> Result<Timestamp, VaultError> {
         let mut inner = self.inner();
         inner.ready = None;
         for _ in 0..CLOCK_READS {
             let now = inner.clock.now();
             if last.is_none_or(|last| truncate_millis(now) > last) {
                 inner.ready = Some(now);
-                return Ok(());
+                return Ok(now);
             }
             std::thread::sleep(CLOCK_PAUSE);
         }

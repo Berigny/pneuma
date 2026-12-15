@@ -1,6 +1,6 @@
 # Vault: contract
 
-This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. Part 3's step F5.1b is section 15: erasure in seven steps, each with its fault point, the matching copies, the tombstone `pneuma/erasure@1` and question 26's erased row; its cases are T1-T7. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design section 6 ("Writing", "Erasure"); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies and the delete guard), 3.3 (`pneuma-vault`: the blob, the key file, recovery's public key and the seams), 4.3 (the pinned crates), 5.8 (the crate's tests) and 7.1 (F4.1); [profile.md](profile.md) section 9, for the idempotency key the blob carries and the keyed witness hash it leaves to this step; [scan.md](scan.md) section 12, for the delete guard. RFC 8439 section 2.8.2 and draft-irtf-cfrg-xchacha-03 appendix A.3.1 for the AEAD vectors. Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, and Ayva `packages/evidence/dss_evidence/activity_peo.py:31` for the minimum key length, as foundation 3.3 cites them; no Ayva code is used. No CER code is used in part 1.
 
@@ -10,10 +10,11 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 |---|---|
 | `tools/make_vault_vectors.py` | The generator. Before it writes anything it checks the Python cipher against the published vectors, seals every blob and key-file vector from its seed, opens each back and parses its layout, and gives every refusal its code. `--check` fails when a committed file differs from a fresh run, a case id below has no vector case, or "Conformance" lists other error codes than `tools/ref/vault.py`. There are no checks against CER (`--cer`). |
 | `tools/ref/xchacha.py` | A Python ChaCha20, HChaCha20 and Poly1305 and their two AEADs, standard library only, for the vectors (section 1.2). |
-| `tools/ref/vault.py` | The layouts: the seeded stream, the blob's plaintext and file, the key file's body and file, the witness and content hashes, and `ERRORS`. Standard library only, sealing through `tools/ref/xchacha.py`. |
+| `tools/ref/vault.py` | The layouts: the seeded stream, the blob's plaintext and file, the key file's body and file, the witness and content hashes, the anchor file, the tombstone (`tombstone`, section 15.3), and `ERRORS`. Standard library only, sealing through `tools/ref/xchacha.py`. |
 | `spikes/vectors/vault/aead.json` | V1-V6: the published vectors, and refusals of an altered tag, an altered AAD and keys of 31 and 33 bytes. |
 | `spikes/vectors/vault/blob.json` | V7-V20 and V39: three blobs sealed from seeds, and the refusals of section 3.4. |
 | `spikes/vectors/vault/keys.json` | V21-V38: two key files created from seeds and the next generation of one, and the refusals of section 4.4. |
+| `spikes/vectors/vault/tombstone.json` | T1-T7: tombstones from what an erasure found, sealed by `tools/ref/profile.py`, and the profile's refusals (section 15.3). |
 | `spikes/vectors/vault/anchor-file.json` | A1-A24: the anchor file of a scripted log, each verdict of its check, and the refusals of its layout (section 14). |
 | `tools/ref/ed25519.py`, `tools/ref/cerlog.py` | Ed25519 (RFC 8032) and a model of CER's `MemLog`, its objects, attestations, entries, trees and consistency proofs, standard library only, for the anchor file's vectors (reading 43). |
 | `crates/pneuma-vault/` | The crate: an impure crate, since it writes files and reads the system's randomness. |
@@ -31,6 +32,9 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `crates/pneuma-vault/tests/common/reads.rs` | `Edited`, a log whose reads give edited lines and objects, as edited rows of `log.db` would; deliveries built from chosen idempotency keys; tombstones; and the helpers that edit a copy of `log.db`. |
 | `crates/pneuma-vault/src/rotation.rs` | Part 3, F5.1a: `Vault::rotate` and `Vault::generation` (section 13). The steps of a change, `RecoverySeal` and `resume` stay in `custody.rs`. |
 | `crates/pneuma-vault/tests/rotation.rs` | The crash and custody tests of section 13.3, on `MemLog` and `SqliteLog`. |
+| `crates/pneuma-vault/src/erasure.rs` | Part 3, F5.1b: `Vault::erase`, its steps and fault points, `Derived`, the matching copies and the tombstone (section 15). With `sweep.rs`, the only module that removes files. |
+| `crates/pneuma-vault/tests/erasure.rs` | The erasure, crash, removal, re-delivery, refusal and tombstone tests of section 15.7, on `MemLog` and `SqliteLog`. |
+| `crates/pneuma-vault/tests/common/erasure.rs` | `Halt`, a fault point that stops an erasure after a step; `Ids`, a derived store that keeps record ids; a vault with each kind of matching copy; and `problems`, what an erasure left that it should have removed. |
 | `crates/pneuma-vault/tests/common/rotation.rs` | `TestSeal`, a stand-in for the recovery seal whose copy a test opens; `Watch`, a fault point that records what the key store and the vault folder hold after each step and stops a change at one; and vaults built with them. |
 
 Every generation is a JSON string. Keys, nonces, ids and files are lowercase hex; texts are `utf8_hex` carriers.
@@ -530,6 +534,100 @@ A read of the checkpoints that fails, and a proof CER refuses as damage, are `Ro
 
 `tests/vectors.rs` plays each case's script on CER's `MemLog` with `SeedSigner` and `ScriptClock`, and checks A1's file byte for byte, every verdict and consistency proof, and every refusal's code. [verify.md](verify.md) section 11 checks the export after a checkpoint in a fresh process, and `anchor-mismatch`.
 
+## 15. Erasure
+
+Part 3's step F5.1b: the erasure of one blob record in foundation 3.3's seven steps, the matching copies it lists, the tombstone `pneuma/erasure@1` it appends, and question 26's erased row. Its sources are foundation 3.3 (`pneuma-vault`: "Erasure", "Matching copies", "Recovery", "Seams"), 5.8 ("Fault points", "Idempotency"), 7.1 (F5.1b) and open questions 20 and 26, whose defaults it takes ([decisions.md](../decisions.md), 2026-12-15); design 6 ("Erasure"); and [profile.md](profile.md) for the tombstone's kind. The canary that checks no file keeps the erased text, the remains check and the verifier's `erased` are F5.2's ([E08-T03](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T03-erasure-canary.md)). `src/erasure.rs` holds this section; with the start-up sweep it is the only place the vault removes a file ([scan.md](scan.md), section 12).
+
+### 15.1 The call and its refusals
+
+`Vault::erase(self, record, why, recovery, derived)` takes the vault and gives it back in `Erased { vault, result }`, since step 6 drops the log's writer (reading 47). `why` is an `ErasureReason`: `by`, the person who asks, `human:` and 32 lowercase hex, the tombstone's actor; and `kept`, the record's key built from a client event id, if it has one (reading 46). `recovery` seals the new key-encryption key at step 2, as for a change (section 13.1). `derived` are the stores derived from the log beside the map (reading 50). The result is an `Erasure`: the tombstone, whose `copies` are the matching copies, and CER's receipt of it. `Vault::is_erased(record)` says whether a tombstone names a record.
+
+Before step 1, with nothing changed, the vault refuses:
+
+| Check, in this order | Code |
+|---|---|
+| The fact log holds a blob record of that id | `unknown-record` |
+| No tombstone names it | `already-erased` |
+| Each derived store's role is one to 32 of `a`-`z`, `0`-`9` and `-`, not `idem`, `keys`, `store`, `blobs` or `similarity`, and no other store's | `bad-role` |
+| A key to keep names no other record in the map; and when the record's keys are known, from its live blob or else from the map, it is one of them | `wrong-key` |
+| The profile takes the tombstone, built with the next generation and the last batch's time | `record` |
+
+The last check runs before any content is gone, so a tombstone the profile would refuse, such as one whose actor is not a person, stops nothing half done (reading 55).
+
+### 15.2 Matching copies
+
+`Vault::matching_copies(record)` lists, before step 1 (reading 52):
+
+- its siblings: each turn with the record's `client`, `session`, `turn` and `prompt` (the capture contract's versions of one reply);
+- the records a witness event joins to it, either way: the event's subject when its `copy` is the record, and its `copy` when its subject is;
+- the versions a fold names with it;
+- each record whose keyed witness hash in the map is the record's own, read from the map and never from plaintext.
+
+The record itself and records already erased are not copies. The vault erases none of them: the result returns them, and the caller may erase each in turn (`erase-one`, F5.4). Each stays, and the tombstone names it.
+
+### 15.3 The tombstone
+
+The tombstone is a record of kind `erasure`: subject the record, actor the person, `at` its batch's clock reading, no `prev`, and inline content:
+
+| Member | What it holds |
+|---|---|
+| `generation` | The key file's generation once the erasure has changed it, a decimal string |
+| `remains` | A set of `entry`, `exports` and `object`, always; `attestations` when the log holds one of the record's object, `checkpoints` when a checkpoint covers its entry, `events` when another record names it in its subject, content or profile data; `copies` when it has a matching copy; `idem-key` when a key is kept |
+| `removed` | `blob`, `data-key`, `idem-rows`, `index-rows` and `similarity`, always |
+| `copies` | The matching copies, a set of record ids, at most 1024 |
+| `kept` | The kept key, 64 lowercase hex, or nothing |
+
+`Tombstone::new(record, by, at, generation, found)` builds it from what the erasure found, and `Tombstone::seal` gives its id and canonical bytes, `record` when the profile refuses it (reading 51). `tools/ref/vault.py`'s `tombstone` builds the same from the same inputs; T1-T7 are its vectors, which `tests/vectors.rs` reproduces byte for byte.
+
+### 15.4 The steps
+
+Each step ends with `FaultPoint::erasure(step)`; `ErasureStep::ALL` lists them in order.
+
+| `ErasureStep` | What it does |
+|---|---|
+| `DataKeyDeleted` | The data key of each blob file in the record's folder is dropped, unless another record's folder holds the same blob id, and the key file is written again at generation n (reading 48). |
+| `NextWritten` | A change of generation (section 13.1) starts from that key file: `keys.next` at n + 1, with a new key-encryption key and a new snapshot key, then its recovery copy. The fault point follows the change's `RecoveryWritten`. |
+| `KeyChanged` | The change ends: the new key put, key n deleted, the copy and the key file renamed into place. The vault holds generation n + 1. |
+| `Removed` | The record's folder under `blobs/` is removed and `blobs/` synced; the map drops the record's witness row and every key row naming it but the kept one, which it holds as an erased row (section 15.5); each derived store drops the record. |
+| `Resealed` | The map's file `idem` is sealed under the new snapshot key (section 9.3), and each derived store's snapshot, with its role and seq, as `pneuma-snapshot/0` in the vault folder under its role's name. |
+| `LogReopened` | With `store/` holding only CER's names (`foreign-file` otherwise, before anything is dropped), the log's writer is dropped and opened again through the log's own open: on disk `SqliteLog::open`, so SQLite folds `log.db-wal` into `log.db` when the last connection closes (question 20). The writer's epoch goes up by one. |
+| `Tombstoned` | The tombstone is appended as a batch of its own, past the last batch's time (section 8.3), read on and synced. |
+
+`Vault::erase_without(…, Some(step))` runs every step but one: the removal seam of foundation 2.5, for the test that leaving out any step fails. Without `KeyChanged`, the change stops after its recovery copy, as a crash there would.
+
+### 15.5 Question 26: the kept key and a re-delivery
+
+The map keeps the kept key as an erased row: a key row that names the erased record, with no witness row. Its file's layout is unchanged (section 9.3). The tombstone names the key, so a map rebuilt from the log keeps the row: reading a tombstone, the start-up drops the record's rows but the kept key and adds that one (reading 57).
+
+A batch every blob record of which is held, the last by an erased row, is `Written::Erased`: the receipts of the batch that wrote the erased record, read back from the log, each with `duplicate: true`, and nothing written (reading 56). A key built from the witness hash is dropped, so a re-delivery keyed by it writes a new record. `Vault::lookup` and `Vault::holder` read the erased row as any other.
+
+### 15.6 A crash, and retries
+
+A stop after any step, or a crash between two, leaves a vault that opens and verifies: every other blob live, every hit verified, CER's checks clean. The caller opens the vault again and erases the record again, which finishes it (reading 53):
+
+- before `KeyChanged`'s put, `resume` leaves or finishes the change as section 13.2 says;
+- the data key is gone from step 1, so the blob no longer opens and the start-up's rebuilt map holds no row for it; the kept key is then accepted unless the map names another record by it (reading 54);
+- a retry changes generation again when step 3 had already passed, and removes again what is still there;
+- a same-hash copy is found again only while the map still holds the record's witness row, that is when the crash came before `KeyChanged`; siblings, witness-joined copies and folds are found from the log every time;
+- once the tombstone is appended, a retry is `already-erased`.
+
+### 15.7 Tests
+
+`tests/erasure.rs`, on `MemLog` and `SqliteLog` unless named, over a vault holding a turn whose blob carries an event key and a witness key, its prompt, a checkpoint, a witness event of the turn by its prompt, a sibling, a paste with the turn's witness bytes, a quote whose witness event names the turn as its copy, an unrelated capture whose turn a fold names with the turn, a prompt and a turn whose data names it, and the map sealed. `tests/common/erasure.rs` holds `Halt`, a fault point that stops an erasure after a step once; `Ids`, a derived store that keeps record ids; the vault; and `problems`, what an erasure left that it should have removed.
+
+| Test | What it checks |
+|---|---|
+| `erasure::an_erasure_removes_the_content_and_lists_the_copies_in_memory`, `…_on_disk` | Every step's fault point in order; the copies are the prompt, the sibling, the paste, the quote and the folded turn; the tombstone's remains, removed, generation, kept key and actor; its receipt at the next seq, with its id; the writer's epoch one higher; no problem: no data key, generation n + 1 with one key-encryption key and no `.next` file, no blob folder, the event key held as an erased row and the witness key and witness row gone, the derived store without the record, `idem` and the derived snapshot opening under the new snapshot key, the tombstone at an epoch past the last entry's; `open_blob` gives `Erased`; every other blob live and verified; CER's checks clean; the same after a restart. |
+| `erasure::a_crash_at_each_erasure_step_leaves_a_vault_that_verifies_in_memory`, `…_on_disk` | A stop after each `ErasureStep`: the steps up to it seen; the vault, opened again, verifies with every other blob live; erased only after `Tombstoned`. Erasing again finishes it, with the paste listed only before `KeyChanged`, or is `already-erased`; then no problem, and after another restart the event key is held. |
+| `erasure::leaving_out_any_erasure_step_fails_in_memory`, `…_on_disk` | `erase_without` each step: the steps seen are the others, and the problems name that step's: a data key, the key file unchanged, a `.next` file, the blob, the map's seal, the writer's epoch, the tombstone. |
+| `erasure::a_redelivery_after_erasure_keeps_question_26s_default_in_memory`, `…_on_disk` | A delivery keyed by the event key is `Written::Erased` with the original receipts marked duplicate and the head unchanged, before and after a restart with `idem` removed; one keyed by the witness key writes a new record. |
+| `erasure::an_erasure_is_refused_before_its_first_step` | `unknown-record` for an id the log does not hold and for an event; `wrong-key` for the prompt's key and for a key nothing holds; `record` for an agent actor and a short id; `bad-role` for eleven roles and a role twice; nothing changed after any; roles of 32 characters and with a digit and `-` taken; then `already-erased`. On `MemLog`. |
+| `erasure::a_kept_key_is_checked_against_the_map_once_the_blob_is_gone` | After a stop at `KeyChanged`, the prompt's key is `wrong-key` and the event key is kept; after a stop at `DataKeyDeleted`, the blob `Missing`, a key nothing holds is `wrong-key` and the witness key, which the map still names, is kept. On `MemLog`. |
+| `erasure::each_tombstone_lists_what_names_its_record` | Erased in turn: the paste lists the turn as its copy and nothing found; the prompt a turn's data names lists events; the quote lists the turn and events; the turn then lists neither erased copy, and checkpoints; the turn that named the prompt lists nothing found. On `MemLog`. |
+| `erasure::an_attestation_of_the_record_is_listed_as_remaining` | Through `Edited` on `MemLog`, an author attestation of the turn: `attestations` remains. |
+| `erasure::a_data_key_another_record_folder_holds_stays` | The turn's blob copied into the paste's folder, and a file named as a record folder under `blobs/`: the data key stays, and the turn's folder is gone. On `MemLog`. |
+| `erasure::a_foreign_file_in_the_store_stops_the_erasure_before_the_writer_is_dropped` | `foreign-file` at step 6, the epoch unchanged and no tombstone. On `MemLog`. |
+
 ## Cases
 
 Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`.
@@ -599,6 +697,13 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | A22 | `size` 2^53 | `bad-layout` |
 | A23 | `head` in capitals | `bad-layout` |
 | A24 | `store_key` with a character added | `bad-layout` |
+| T1 | A tombstone of an erasure that found nothing, at generation 2 | `remains` `entry`, `exports` and `object`; its canonical bytes and id |
+| T2 | Attestations, checkpoints and events found, three copies out of order with one twice, and a kept key | Every class remains; the copies once each in byte order; the key in `kept` |
+| T3 | Events found and two copies | `copies` and `events` remain beside the three |
+| T4 | A checkpoint found and a kept key, no copy | `checkpoints` and `idem-key` remain beside the three |
+| T5 | An agent as the actor | `record` |
+| T6 | A person's id one digit short | `record` |
+| T7 | 1025 copies | `record` |
 
 ## Claims
 
@@ -621,20 +726,25 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | A second delivery of a turn, and of its prompt, returns the original receipts, creates no blob file and leaves the head unchanged; two stops with different bytes give two records (F4.2b) | `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing`, on both logs | Confirmed |
 | A crash between the blob's sync and `commit`, then the same delivery, gives one record and no orphan | `reads::a_crash_between_the_blob_s_sync_and_commit_leaves_one_record`, on both logs | Confirmed |
 | A crash after `commit` with the map's file lost, then the same delivery, returns the original receipts | `reads::a_crash_after_commit_with_the_map_s_file_lost_returns_the_original_receipts`, on both logs | Confirmed |
-| After erasure, a delivery keyed by a client event id returns the original receipt marked erased | Not checked: erasure is part 3's (F5.1b) | Open |
+| After erasure, a delivery keyed by a client event id returns the original receipt marked erased and writes nothing, also after a rebuild; one keyed by the witness hash writes a new record (F5.1b) | `erasure::a_redelivery_after_erasure_keeps_question_26s_default_in_memory` and `…_on_disk` | Confirmed |
 | A crash at each rotation step leaves a vault that opens (F5.1a) | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens`, on both logs, and `custody::a_fault_at_each_step_leaves_keys_that_open` on both stores | Confirmed |
 | At most two generations, and their recovery copies, exist during a change, and the previous one opens its file until the change ends (F5.1a) | `rotation::at_most_two_generations_during_a_change_and_the_previous_one_opens_its_file`, on both logs, and section 6.2's tests on both stores | Confirmed |
 | The recovery copy is written at every rotation before the previous one is deleted | The order, by the watched change and the hand list's first rotation mutant; the copy's layout and `restore` are F5.5's | Confirmed for the order; the layout open |
+| A crash at every erasure step leaves a vault that opens and verifies, and erasing again finishes it (F5.1b) | `erasure::a_crash_at_each_erasure_step_leaves_a_vault_that_verifies_in_memory` and `…_on_disk` | Confirmed |
+| Removing any `ErasureStep` fails a test, and the hand mutants that drop a step fail (F5.1b) | `erasure::leaving_out_any_erasure_step_fails_in_memory` and `…_on_disk`; the hand list's three erasure mutants | Confirmed |
+| The erasure result lists sibling, witness and same-hash copies, and the tombstone names each that stays (F5.1b) | `erasure::an_erasure_removes_the_content_and_lists_the_copies_in_memory` and `…_on_disk`, and `erasure::each_tombstone_lists_what_names_its_record` | Confirmed |
+| The tombstone lists what remains and what was removed | T1-T7 in Python and Rust, and the remains of each erasure in section 15.7 | Confirmed for what the vault finds; the canary's check of every file against it is F5.2's |
 | An object row edited in a copy of `log.db` fails that record's hits and leaves every other hit verified | `reads::an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit` on `SqliteLog`, and the same through `Edited` on both logs | Confirmed |
 | An edited entry fails the open-time root check for the records its checkpoint covers; with no checkpoint, entries are checked along the chain from the first | `reads::an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check`, `reads::an_edited_object_fails_only_its_own_hit_and_an_edited_entry_the_open_time_check` and `reads::with_no_checkpoint_entries_are_checked_along_the_chain_from_the_first` | Confirmed |
 
 ## Conformance
 
-- **Files and envelope.** Each file under `spikes/vectors/vault/` follows the envelope in [README.md](README.md). `aead.json`: `input` is `{aead, key, nonce, aad, plaintext}` to `{ciphertext, tag}`, or `{aead, key, nonce, aad, sealed}` to an error. `blob.json`: `{seed, witness_key, record, witness, idem_keys, redacted}` to `{salt, witness_hash, plaintext, content_hash, blob_id, data_key, nonce, file}`; `{file, blob_id, record, data_key}` or `{witness_key, witness}` to an error. `keys.json`: `{seed, recovery, data}` or, for V23, `{file, generation, kek, seed, drop}`, to `{generation, kek, witness_key, id_key, term_key, snapshot_key, recovery, data, body, file}`; `{file, generation, kek}` to an error. `anchor-file.json`: `{log}` to `{file, log_id, store_key, size, head, root, signer}` or an error; `{log, anchor_file}` to `{verdict, size}` (`equal`), `{verdict, size, proof}` (`grown`) or `{verdict, mismatch}`; `{file}` to an error. A `log` is `{name, seed, clock, steps}`: the store's name, its seed in hex, one clock reading per batch, the first the genesis's, and each step `{append}`, an object's canonical text appended as one batch, or `{checkpoint: "1"}`.
-- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`, `partly-held`, `unknown-record`, `bad-code`, `no-checkpoint`.
+- **Files and envelope.** Each file under `spikes/vectors/vault/` follows the envelope in [README.md](README.md). `aead.json`: `input` is `{aead, key, nonce, aad, plaintext}` to `{ciphertext, tag}`, or `{aead, key, nonce, aad, sealed}` to an error. `blob.json`: `{seed, witness_key, record, witness, idem_keys, redacted}` to `{salt, witness_hash, plaintext, content_hash, blob_id, data_key, nonce, file}`; `{file, blob_id, record, data_key}` or `{witness_key, witness}` to an error. `keys.json`: `{seed, recovery, data}` or, for V23, `{file, generation, kek, seed, drop}`, to `{generation, kek, witness_key, id_key, term_key, snapshot_key, recovery, data, body, file}`; `{file, generation, kek}` to an error. `tombstone.json` (section 15.3): `{record, by, at, generation, found, copies, kept}`, where `found` lists what the erasure found of `attestations`, `checkpoints` and `events`, `copies` the matching copies in any order and `kept` at most one key in hex, to `{remains, canonical, id}`, or to `record`. `anchor-file.json`: `{log}` to `{file, log_id, store_key, size, head, root, signer}` or an error; `{log, anchor_file}` to `{verdict, size}` (`equal`), `{verdict, size, proof}` (`grown`) or `{verdict, mismatch}`; `{file}` to an error. A `log` is `{name, seed, clock, steps}`: the store's name, its seed in hex, one clock reading per batch, the first the genesis's, and each step `{append}`, an object's canonical text appended as one batch, or `{checkpoint: "1"}`.
+- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`, `partly-held`, `unknown-record`, `bad-code`, `no-checkpoint`, `already-erased`, `wrong-key`, `bad-role`.
   The generator passes the same list from `tools/ref/vault.py`, checks this line against it, and the crate's test checks it against `VaultError::ALL`. `io` carries the system's kind of error; no message carries a key, a path's contents or a blob's bytes.
   `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file` and `store` are part 2's, and no vector carries them; `store` carries CER's code (`store: S_STALE_HEADS`), never CER's detail, which may name a path (reading 19).
   `partly-held`, `unknown-record` and `bad-code` are part 2's second half, and no vector carries them either.
+  `already-erased`, `wrong-key` and `bad-role` are part 3's erasure (step F5.1b, section 15.1), and no vector carries them; T5-T7 carry `record`, the profile's refusal of a tombstone.
   `no-checkpoint` is part 3's (step F5.3), and A2 carries it; A16-A24 carry `bad-format` and `bad-layout` for the anchor file. An anchor's mismatch is a verdict, not an error: `log-id`, `signature`, `size` and `root` are `AnchorMismatch`'s codes, in the order the check runs.
 - **Decimal members.** None beyond the envelope's: `generation` is a decimal string. An anchor's `size`, in its file and in the vectors, is a decimal string. An export's `pneuma.json` holds `size`, each rule-set record's `seq` and every code as decimal strings (section 12.1).
 - **Byte for byte.** Every sealed file, body, plaintext, key, id, nonce and hash is compared as bytes; the content hash as its text. An anchor file is compared as its bytes, and a consistency proof as its hashes' texts.
@@ -642,13 +752,23 @@ Every named case, one row each. A vector case covers an id when its name is the 
 
 ## Ablation
 
-None. Part 1 has no rule-like part: its formats are layouts, which the vectors fix byte for byte, and each custody check is one comparison that cargo-mutants removes and a test of section 6.2 kills. Part 2 has none either: its guards are comparisons and orders, which cargo-mutants and the hand list below change. Part 3's erasure steps add rows here with `ErasureStep::ALL` (foundation 5.1). Step F5.3 adds none: the anchor check is four comparisons in order, which cargo-mutants changes and A3-A15 and section 14.6 kill, and each `AnchorStep` is a fault point, which section 14.6 stops at.
+Part 1 has no rule-like part: its formats are layouts, which the vectors fix byte for byte, and each custody check is one comparison that cargo-mutants removes and a test of section 6.2 kills. Part 2 has none either: its guards are comparisons and orders, which cargo-mutants and the hand list below change. Step F5.3 adds none: the anchor check is four comparisons in order, which cargo-mutants changes and A3-A15 and section 14.6 kill, and each `AnchorStep` is a fault point, which section 14.6 stops at. Part 3's erasure steps are the rows below, one per `ErasureStep` in `ErasureStep::ALL` (foundation 5.1): `Vault::erase_without` leaves the step out, and `erasure::leaving_out_any_erasure_step_fails_in_memory` and `…_on_disk` each find what it leaves.
+
+| Step left out | What the test finds |
+|---|---|
+| `DataKeyDeleted` | The record's data key in the next generation's key file |
+| `NextWritten` | The key file at its generation, under the same snapshot key |
+| `KeyChanged` | `keys.next` and `keys.recovery.next` left, and the key file unchanged |
+| `Removed` | The record's blob folder |
+| `Resealed` | `idem` that does not open under the new snapshot key, and no derived snapshot |
+| `LogReopened` | The tombstone at the epoch of the entry before it |
+| `Tombstoned` | No tombstone, and the record not erased |
 
 ## Mutants
 
 ### Hand list
 
-Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause; part 3's change the order of a change's steps, and how the start-up finishes one.
+Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD, and the vectors must fail; part 2's change the batch clock's comparison at the millisecond and its pause; part 3's change the order of a change's steps and how the start-up finishes one, drop an erasure step from every erasure, and drop the kept key from a rebuilt map.
 
 | File | Text | Replacement | Test that must fail |
 |---|---|---|---|
@@ -660,6 +780,9 @@ Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD,
 | `crates/pneuma-vault/src/custody.rs` | the recovery copy written, then the new KEK put | the KEK put first | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
 | `crates/pneuma-vault/src/custody.rs` | `keys.recovery.next` renamed into place, then `keys.next` | `keys.next` first | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
 | `crates/pneuma-vault/src/custody.rs` | `resume` renames a `keys.recovery.next` it finds | left where it is | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
+| `crates/pneuma-vault/src/erasure.rs` | step 1, the record's data key deleted | never run | `erasure::an_erasure_removes_the_content_and_lists_the_copies_in_memory` |
+| `crates/pneuma-vault/src/erasure.rs` | step 6, the log's writer dropped and opened again | never run | `erasure::an_erasure_removes_the_content_and_lists_the_copies_on_disk` |
+| `crates/pneuma-vault/src/idem.rs` | the kept key added back when a tombstone is read | not added | `erasure::a_redelivery_after_erasure_keeps_question_26s_default_in_memory` |
 
 ### cargo-mutants
 
@@ -726,7 +849,8 @@ Both misses were in `anchor_file.rs`, and neither is excluded:
 - `cargo test --locked -p pneuma-vault --test reads` runs part 2's second half on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only; the hit tests edit the log's text through `Edited`, and two edit a closed copy of a `SqliteLog`'s `log.db`.
 - `cargo test --locked -p pneuma-vault --test rotation --test custody` runs section 13.3's tests on `MemLog` and `SqliteLog` and section 6.2's on both key stores, in temporary folders, with synthetic records and keys only.
 - `cargo test --locked -p pneuma-vault --test anchor_file --test vectors` runs section 14.6's tests on `MemLog` and `SqliteLog`, and plays A1-A15's scripts on CER's own `MemLog`; `python3 -B -m unittest discover -s tools/ref/tests -t tools` runs `test_anchor_file.py` (RFC 8032's first test vector, RFC 9162's proofs, the scripted log and the anchor file's refusals).
-- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons; the reads remove nothing; a change removes nothing itself, the key store's `delete` being the one removal it calls.
+- `cargo test --locked -p pneuma-vault --test erasure` runs section 15.7's tests on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records and keys only; `--test vectors` reproduces T1-T7, and `test_vault.py` builds them in Python.
+- `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, and the erasure's one, of the record's blob folder, in `erasure.rs`, each with `DELETE-OK` and its reason; the reads remove nothing; a change removes nothing itself, the key store's `delete` being the one removal it calls.
 - `cargo mutants -p pneuma-vault` checks for unexplained mutants.
 
 ## Readings
@@ -779,6 +903,18 @@ Both misses were in `anchor_file.rs`, and neither is excluded:
 43. **The anchor file's vectors.** Foundation 2.2 gives the vault's Python reference "blob, key-file, tombstone and anchor file layouts", and F5.3 builds `anchor-file.json` "with SeedSigner, MemLog and ScriptClock". An anchor file holds a signed checkpoint, so its layout cannot be written without a log and a signature. Reading: `tools/ref/cerlog.py` models what CER's `MemLog` writes for a scripted log (genesis, author attestation, one batch per note, checkpoints and witnesses), with `tools/ref/ed25519.py` for `SeedSigner`'s signatures and RFC 9162's trees and proofs, standard library only; `tests/vectors.rs` plays each script on CER's own `MemLog` with `SeedSigner` and `ScriptClock` and checks the bytes, so a model that drifts from CER fails. No CER code is used in Python. Added at F5.3.
 44. **No checkpoint.** An anchor file needs a checkpoint, and a vault may have none. Reading: `no-checkpoint`, a new error code, appended after `bad-code`, from `AnchorFile::of`, `Vault::anchor_file` and `Vault::write_anchor_file`, with nothing written. Added at F5.3.
 45. **Names.** Foundation 3.3 sketches `check_anchor`, and F5.3 names the vector file `anchor.json`; the leak scan refuses the design's term for the anchor file in a name pneuma declares unless "file" follows it (scan contract, sections 2.1 and 3). Reading: the function is `check_anchor_file`, the write `write_anchor_file`, the fault point `FaultPoint::anchor_file`, the module and test files `anchor_file.rs` and `test_anchor_file.py`, and the vector file `anchor-file.json`, with the same content the step asks for. Added at F5.3.
+46. **Which key is kept.** Question 26 keeps a key built from the client's own event id and drops one built from the witness hash. Both are HMACs under the id key, and the log keeps neither the client's ids nor which delivery a key came from, so the vault cannot tell them apart. Reading: the caller names the kept key in `ErasureReason::kept`, as the capturer, which built it, can; the vault checks it is the record's (`wrong-key`, a new error code after `already-erased`), and keeps at most one. A blob layout that tags each key with its delivery would let the vault choose; the owner may take that instead. Added at F5.1b.
+47. **The call takes the vault.** Foundation 3.3 sketches `erase(&mut self, id, why, derived) -> Result<Erasure, VaultError>`. Step 6 drops the log's writer, and `Ledger::reopen` takes it by value, as `Vault::reopen` does. Reading: `erase(self, record, &why, recovery, derived) -> Erased<L>`, which gives the vault back with the result; the vault is `None` only when the writer, once dropped, cannot be opened again, and then the caller opens the vault from its folder. `recovery` is the change's seal until F5.5 makes it the vault's own (reading 32). `already-erased`, a new error code after `no-checkpoint`, refuses a second erasure. Added at F5.1b.
+48. **Which data key.** Step 1 deletes "the record's data key". A record has one blob, whose id is its file's name; a copy of a live blob in another record's folder is kept by the sweep with its key (section 8.5). Reading: step 1 drops the key of each blob file in the record's folder that no other record folder holds, and writes the key file again at generation n, so a crash after it leaves a vault whose key file lacks the key and whose blob no longer opens. Step 2 starts its change from that file. Added at F5.1b.
+49. **Rebuilding the write-ahead log** (question 20's default). Reading: step 6 checks that `store/` holds only CER's names, then drops the writer and opens it again through `Ledger::reopen`: `SqliteLog::open` on disk, after which SQLite has folded `log.db-wal` into `log.db` on the last connection's close; `MemLog::reopen` in memory. The vault keeps no reader of its own open, so its readers are closed. CER is unchanged. The writer's epoch, one higher on the tombstone's entry, is what a test sees; that no stale page survives in any file is the canary's, F5.2's. Added at F5.1b.
+50. **Derived stores.** Foundation 3.3 sketches `Derived { drop_record, reseal(k) -> Vec<u8> }`. Reading: `Derived { role, drop_record, snapshot }`: the store gives its body and seq, and the vault seals them as `pneuma-snapshot/0` under the new snapshot key with the store's role, and writes them to the vault folder under the role's name, so no derived store holds a key. A role is one to 32 of `a`-`z`, `0`-`9` and `-`, not a name of the vault's own nor another store's; otherwise `bad-role`, a new error code after `wrong-key`. The exact index (`pneuma-recall`, whose sealed snapshot is F9.1a's) and the similarity index (`pneuma-similar`) hold no snapshot file yet; each implements `Derived` when it gets one, and its caller passes it to `erase`. Until then the map is the one store the vault reseals itself, and the tests pass a stand-in. Added at F5.1b.
+51. **What the tombstone lists.** Design 6 and foundation 3.3 list what remains and what was removed. Reading: the vault lists the record's object, its entry and exports always, since the object and entry stay in the log and exports made before lie outside the vault, which keeps no list of them; attestations, checkpoints and events only when the log holds them; copies when there is one; the kept key when there is one. `removed` lists all five classes always: a class the vault held none of, such as index rows before an index exists, is removed too, since none of it remains. The schema's sets are sorted by bytes, so the tombstone's order is fixed. `events` is any record whose subject, a pair's either half, content or profile data names the record; a `prev` names only records of an inline kind, never a blob record. Added at F5.1b.
+52. **Matching copies.** Foundation 3.3 lists records joined "by sibling or witness events" and same keyed witness hash. Reading: siblings are the turns of the record's client, session, turn key and prompt, the capture contract's versions of one reply, and the versions a fold names with the record; witness events join both ways; same-hash copies come from the map's witness rows. The vault erases none of them, and a record already erased is not listed. Added at F5.1b.
+53. **Retries.** Reading: after a stop the caller opens the vault again and calls `erase` again, which runs every step from the first; a step already done does nothing or does it again (a second change of generation when step 3 had passed, the folder already gone). A same-hash copy is found again only while the map, opened from its file, still holds the record's witness row: before step 3. After the tombstone, `already-erased`. Added at F5.1b.
+54. **A kept key on a retry.** Once the data key is gone and the map rebuilt, the record's keys are unknown. Reading: the key is then kept unless the map names another record by it; while the map or the blob still knows the record's keys, it must be one of them. Added at F5.1b.
+55. **The tombstone checked first.** The tombstone is appended last, after the content is gone, and the profile may refuse it (an actor that is not a person, more than 1024 copies). Reading: before step 1 the vault seals the tombstone it would append, with generation n + 1 and the last batch's time, and refuses with `record` if the profile does; the appended one differs only in its time and, after a retry, its generation, neither of which the profile can refuse. Added at F5.1b.
+56. **`Written::Erased`.** Question 26 returns "the original receipt marked erased". Reading: a new variant of `Written`, carrying the original batch's receipts each with `duplicate: true`, as `Already` does (reading 23), when the record the last blob's key names is erased; nothing is written. `lookup` and `holder` are unchanged. The capturer looks keys up before it builds a batch and returns `Already` for an erased row today; marking it erased there is the capture contract's to take up. Added at F5.1b.
+57. **A tombstone read at start-up.** Reading: reading a tombstone, the vault drops the record's rows from the map but the kept key, which it adds, whether the map was opened from its file or is being rebuilt; a map sealed after the tombstone holds that already, and erasing again changes nothing. Added at F5.1b.
 
 ## Done when
 

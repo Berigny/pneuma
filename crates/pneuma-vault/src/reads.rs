@@ -20,6 +20,7 @@ use zeroize::Zeroizing;
 
 use crate::blob::{open_blob, witness_hash, BlobId, BlobPlain, IdemKey, WITNESS_LEN};
 use crate::durable::{read_if_any, write_file};
+use crate::erasure::kept_of;
 use crate::error::VaultError;
 use crate::hits::{Hits, OpenCheck};
 use crate::idem::{IdemMap, IDEM_FILE};
@@ -189,7 +190,14 @@ impl<L: Ledger> Vault<L> {
             return Ok(());
         };
         if record.kind == Kind::Erasure {
-            self.erased.extend(RecordId::parse(&record.subject.key));
+            // A tombstone: its record is erased, and the map keeps only
+            // the key it names as kept, as an erased row (section 15.5).
+            // A map sealed after the tombstone holds that already, and
+            // erasing its rows again changes nothing.
+            if let Some(erased) = RecordId::parse(&record.subject.key) {
+                self.map.erase(&erased, kept_of(&record));
+                self.erased.insert(erased);
+            }
         }
         if let Content::Blob { hash } = &record.content {
             if seq > self.map.seq && !self.map.holds(&id) {

@@ -12,7 +12,8 @@ what was sealed, parses back to its layout, and that each refusal gives its
 code. The anchor file's vectors (section 14) play scripted logs on
 tools/ref/cerlog.py, a model of CER's MemLog signed with tools/ref/ed25519.py,
 and crates/pneuma-vault/tests/vectors.rs plays each script on CER's own
-MemLog and compares the bytes.
+MemLog and compares the bytes. The tombstone's vectors (section 15) give
+the record an erasure appends from what it found, sealed by tools/ref/profile.py.
 
     python3 tools/make_vault_vectors.py           write the files
     python3 tools/make_vault_vectors.py --check   fail if a fresh run differs
@@ -25,7 +26,7 @@ import json
 import re
 import sys
 
-from ref import cerlog, ed25519, run, vault, xchacha
+from ref import cerlog, ed25519, profile, run, vault, xchacha
 from ref.vault import ROLES, Seeded, VaultError
 
 ABOUT = "docs/contracts/vault.md"
@@ -428,6 +429,51 @@ def anchor_cases():
     return cases
 
 
+# -- Section 15: tombstones --------------------------------------------------
+
+PERSON = "human:" + hashlib.sha256(b"synthetic person").hexdigest()[:32]
+ERASED_AT = "2026-12-15T09:30:00.250Z"
+
+
+def tombstone_case(name, label, generation, found, copies, kept, by=PERSON):
+    """A tombstone of the synthetic record `label`, from what its erasure
+    found, or the profile's refusal."""
+    record = record_id(label)
+    case = {"name": name,
+            "input": {"record": record, "by": by, "at": ERASED_AT, "generation": str(generation),
+                      "found": list(found), "copies": list(copies), "kept": [k.hex() for k in kept]}}
+    try:
+        rec = vault.tombstone(record, by, ERASED_AT, generation, found, copies, kept[0] if kept else None)
+    except VaultError as err:
+        case["error"] = err.code
+        return case
+    rid, canonical = profile.seal(rec)
+    inline = rec["content"]["inline"]
+    assert inline["copies"] == sorted(set(copies)) and list(inline["removed"]) == list(vault.REMOVED)
+    case["expect"] = {"remains": inline["remains"], "canonical": canonical, "id": rid}
+    return case
+
+
+def tombstone_cases():
+    copies = [record_id(b"T2 paste"), record_id(b"T2 sibling")]
+    cases = [
+        tombstone_case("T1-nothing-names-it", b"T1", 2, [], [], []),
+        tombstone_case("T2-every-class", b"T2", 7, ["attestations", "checkpoints", "events"],
+                       list(reversed(copies)) + [copies[0]], [idem(b"T2")]),
+        tombstone_case("T3-copies-that-stay", b"T3", 3, ["events"], copies, []),
+        tombstone_case("T4-a-key-kept", b"T4", 4, ["checkpoints"], [], [idem(b"T4")]),
+        tombstone_case("T5-by-an-agent", b"T5", 2, [], [], [], by="agent:" + PERSON[6:]),
+        tombstone_case("T6-by-a-short-id", b"T6", 2, [], [], [], by=PERSON[:-1]),
+        tombstone_case("T7-1025-copies", b"T7", 2, ["events"],
+                       [record_id(b"T7 copy %d" % i) for i in range(1025)], []),
+    ]
+    # The classes found are what remains beside the three always listed.
+    assert cases[0]["expect"]["remains"] == ["entry", "exports", "object"]
+    assert cases[1]["expect"]["remains"] == list(vault.REMAINS)
+    assert [c.get("error") for c in cases[4:]] == ["record"] * 3
+    return cases
+
+
 ERROR_LINE = re.compile(r"^- \*\*Error codes\.\*\* `VaultError::ALL`, in this order: (.*)$", re.M)
 
 
@@ -451,6 +497,7 @@ def build():
         "blob.json": envelope("section 3", blob_cases()),
         "keys.json": envelope("section 4", keys_cases()),
         "anchor-file.json": envelope("section 14", anchor_cases()),
+        "tombstone.json": envelope("section 15", tombstone_cases()),
     }
 
 

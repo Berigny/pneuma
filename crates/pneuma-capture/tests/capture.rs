@@ -100,6 +100,7 @@ fn reingest<L: Ledger>() {
         match c.on_event(e).unwrap() {
             Written::Already(r) => again.push(r),
             Written::New(r) => assert!(r.is_empty(), "a second delivery writes nothing"),
+            Written::Erased(_) => panic!("nothing here is erased"),
         }
     }
     // The same receipts, each marked a duplicate (vault contract, reading

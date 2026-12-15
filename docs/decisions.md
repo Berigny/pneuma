@@ -2,6 +2,24 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-15
+
+### Readings of the erasure steps
+
+Found at F5.1b ([E08-T02](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T02-erasure-steps.md)) on 2026-12-15: readings of the foundation where it is silent, and the defaults of the two open questions due at this step. They are the plan's readings and defaults, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 15 and readings 46 to 57.
+
+- **Question 20, rebuilding the write-ahead log: default taken.** Step 6 checks that `store/` holds only CER's names, then drops CER's writer and opens it again through `SqliteLog::open`, so SQLite folds `log.db-wal` into `log.db` on the last connection's close; CER is unchanged, and the vault holds no reader of its own open. The writer's epoch, one higher on the tombstone's entry, is what the tests see; the canary that no stale page survives in any file is F5.2's ([E08-T03](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T03-erasure-canary.md)).
+- **Question 26, a re-delivery after erasure: default taken.** A key built from the client's own event id stays in the map as an erased row, a key row naming the erased record with no witness row, and the tombstone names it, so a map rebuilt from the log keeps it. A batch whose blob records are all held, the last by an erased row, returns `Written::Erased` with the original receipts, each marked duplicate, and writes nothing. A key built from the witness hash is dropped, so a re-delivery keyed by it writes a new record.
+- **The caller names the kept key.** Both kinds of key are HMACs under the id key, and the log keeps neither the client's ids nor which delivery a key came from, so the vault cannot tell them apart; `ErasureReason::kept` names it, and the vault refuses with `wrong-key` a key that is not the record's. A blob layout that tags each key with its delivery would let the vault choose instead.
+- **The call takes the vault and gives it back**, in `Erased { vault, result }`, since step 6 drops the writer, where foundation 3.3 sketches `&mut self`. It also takes the recovery seal, as a change does until F5.5.
+- **Step 1** drops the data key of each blob file in the record's folder that no other record folder holds, as the sweep keeps such a key, and writes the key file again at its generation; step 2's change starts from that file.
+- **Derived stores** give their body and seq, and the vault seals them under the new snapshot key with their role and writes each in the vault folder under its role's name, so no derived store holds a key; foundation 3.3 sketched `reseal(k)`. The exact and similarity indexes implement `Derived` when each gets a snapshot file.
+- **The tombstone** lists the record's object, its entry and exports always; attestations, checkpoints and events when the log holds them; copies and the kept key when there are any; and all five removed classes always. It is checked against the profile before step 1, so a tombstone the profile would refuse stops nothing half done.
+- **Matching copies** are the turns of the record's client, session, turn key and prompt, the versions a fold names with it, the records witness events join to it either way, and the records with its keyed witness hash in the map; none erased already, and none erased by the vault.
+- **A retry** after a crash runs every step again, changing generation again when step 3 had passed; a same-hash copy is found again only before step 3, while the map still holds the record's witness row; after the tombstone it is `already-erased`.
+- **New error codes**, after `no-checkpoint`: `already-erased`, `wrong-key` and `bad-role`.
+- **The capturer** looks keys up before it builds a batch, and still returns `Already` for an erased row; marking it erased there is the capture contract's to take up.
+
 ## 2026-12-14
 
 ### Owner's decisions from the F4 milestone review
