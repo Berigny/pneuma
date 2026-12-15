@@ -85,6 +85,11 @@ impl IdemKey {
     pub fn parse(text: &str) -> Option<IdemKey> {
         hex::decode_array(text).map(IdemKey)
     }
+
+    /// The key as 64 lowercase hex digits.
+    pub fn to_hex(&self) -> String {
+        hex::encode(&self.0)
+    }
 }
 
 /// HMAC-SHA256 under the witness key of the witness bytes before

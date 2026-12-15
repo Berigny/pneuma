@@ -11,6 +11,7 @@ use crate::anchor_file::AnchorStep;
 use crate::blob::BlobId;
 use crate::durable::{read_if_any, rename, write_file, Durable};
 use crate::entropy::Entropy;
+use crate::erasure::ErasureStep;
 use crate::error::VaultError;
 use crate::key::Key;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
@@ -103,8 +104,8 @@ impl BatchStep {
     ];
 }
 
-/// The seam tests use to stop a change or a batch after a step, as a crash
-/// would.
+/// The seam tests use to stop a change, a batch, a write of the anchor file
+/// or an erasure after a step, as a crash would.
 pub trait FaultPoint {
     /// Called after each step of a change; an error stops the change there.
     fn at(&mut self, step: Step) -> Result<(), VaultError>;
@@ -118,6 +119,12 @@ pub trait FaultPoint {
     /// Called after each step of a write of the anchor file; an error
     /// stops the write there. No fault by default.
     fn anchor_file(&mut self, _step: AnchorStep) -> Result<(), VaultError> {
+        Ok(())
+    }
+
+    /// Called after each step of an erasure; an error stops the erasure
+    /// there. No fault by default.
+    fn erasure(&mut self, _step: ErasureStep) -> Result<(), VaultError> {
         Ok(())
     }
 }

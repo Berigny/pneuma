@@ -1,11 +1,13 @@
-"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
-13): pneuma-blob/0, pneuma-keys/0 and pneuma-anchor/0, the seeded entropy
-stream that the vectors draw from, the keyed witness hash and the content
-hash. Standard library only; sealing goes through ref.xchacha, and the
-anchor file's log through ref.cerlog.
+"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4, 14
+and 15): pneuma-blob/0, pneuma-keys/0 and pneuma-anchor/0, the tombstone
+pneuma/erasure@1 an erasure appends, the seeded entropy stream that the
+vectors draw from, the keyed witness hash and the content hash. Standard
+library only; sealing goes through ref.xchacha, the anchor file's log
+through ref.cerlog, and the tombstone through ref.profile.
 
-This module holds layouts, and the anchor file's check against a log.
-Writing files, the key store, rotation and the rest of the vault live in
+This module holds layouts, the anchor file's check against a log, and what
+a tombstone lists from what an erasure found. Writing files, the key store,
+rotation, the erasure's steps and the rest of the vault live in
 crates/pneuma-vault and are not mirrored here.
 
     Seeded          the seeded stream: SHA-256(seed || counter), in order
@@ -14,6 +16,8 @@ crates/pneuma-vault and are not mirrored here.
     KeyFile         a key file's contents; seal_keys and open_keys
     Anchor          an anchor file: anchor_of(log), to_bytes, parse_anchor,
                     signed_by, and check_anchor_file(log, anchor)
+    tombstone       the tombstone of an erasure: what remains and what was
+                    removed, from what the erasure found
     ERRORS          the error codes vectors may carry, in the crate's order
 """
 
@@ -23,7 +27,7 @@ import json
 import re
 import struct
 
-from . import cerlog, xchacha
+from . import cerlog, profile, xchacha
 
 BLOB_FORMAT = b"pneuma-blob/0"
 KEYS_FORMAT = b"pneuma-keys/0"
@@ -76,6 +80,9 @@ ERRORS = (
     "unknown-record",
     "bad-code",
     "no-checkpoint",
+    "already-erased",
+    "wrong-key",
+    "bad-role",
 )
 
 
@@ -414,3 +421,55 @@ def check_anchor_file(log, anchor):
     if cerlog.verify_consistency(anchor.size, size, old, cerlog.root(leaves), proof):
         return ("grown", size, proof)
     return ("mismatch", "root")
+
+
+# -- The tombstone pneuma/erasure@1 ------------------------------------------
+
+# What a tombstone may list as remaining and as removed, in the schema's
+# order (schemas/pneuma/erasure@1.json).
+REMAINS = ("attestations", "checkpoints", "copies", "entry", "events", "exports", "idem-key", "object")
+REMOVED = ("blob", "data-key", "idem-rows", "index-rows", "similarity")
+# What every erasure leaves, whatever it found: the record's object and its
+# entry stay in the log, and exports and backups made before it lie outside
+# the vault, which keeps no list of them (contract reading 51).
+ALWAYS = ("entry", "exports", "object")
+# What an erasure found in the log that names the record: the classes it
+# lists only when it found them.
+FOUND = ("attestations", "checkpoints", "events")
+
+
+def tombstone(record, by, at, generation, found, copies, kept):
+    """The tombstone of an erasure of `record` by the person `by`, at `at`,
+    leaving the key file at `generation`: a record of kind erasure, as
+    ref.profile seals it. `found` names the classes of FOUND the erasure
+    found; `copies` are the matching copies that stay, listed as a set;
+    `kept` is the key built from a client event id the map keeps, if any.
+    remains lists ALWAYS, each class found, copies when there is one, and
+    idem-key when a key is kept; removed lists all five classes. Refused
+    as `record` when the profile refuses the record."""
+    assert set(found) <= set(FOUND), found
+    copies = sorted(set(copies), key=lambda c: c.encode("utf-8"))
+    remains = set(ALWAYS) | set(found)
+    if copies:
+        remains.add("copies")
+    if kept:
+        remains.add("idem-key")
+    rec = {
+        "kind": "erasure",
+        "subject": {"type": "record", "key": record},
+        "actor": {"kind": "human", "id": by},
+        "at": at,
+        "prev": [],
+        "content": {"inline": {
+            "generation": str(generation),
+            "remains": [c for c in REMAINS if c in remains],
+            "removed": list(REMOVED),
+            "copies": copies,
+            "kept": [kept.hex()] if kept else [],
+        }},
+        "data": {},
+    }
+    obj = profile.to_object(rec)
+    if profile.check(obj):
+        raise VaultError("record")
+    return rec

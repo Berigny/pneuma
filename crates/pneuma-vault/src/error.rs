@@ -97,11 +97,24 @@ pub enum VaultError {
     /// An anchor file asked of a log that holds no checkpoint.
     #[error("no-checkpoint")]
     NoCheckpoint,
+    /// An erasure of a record a tombstone already names.
+    #[error("already-erased")]
+    AlreadyErased,
+    /// A key an erasure was asked to keep that is not the record's: the
+    /// map names another record by it, or the record's blob holds other
+    /// keys.
+    #[error("wrong-key")]
+    WrongKey,
+    /// A derived store whose role is not a name the vault folder can give
+    /// its snapshot: not a short lowercase name, one of the vault's own,
+    /// or another store's.
+    #[error("bad-role")]
+    BadRole,
 }
 
 impl VaultError {
     /// One error of each code, in the contract's order ("Conformance").
-    pub const ALL: [VaultError; 27] = [
+    pub const ALL: [VaultError; 30] = [
         VaultError::ShortKey,
         VaultError::LongKey,
         VaultError::BadFormat,
@@ -129,6 +142,9 @@ impl VaultError {
         VaultError::UnknownRecord,
         VaultError::BadCode,
         VaultError::NoCheckpoint,
+        VaultError::AlreadyErased,
+        VaultError::WrongKey,
+        VaultError::BadRole,
     ];
 
     /// The stable code.
@@ -161,6 +177,9 @@ impl VaultError {
             VaultError::UnknownRecord => "unknown-record",
             VaultError::BadCode => "bad-code",
             VaultError::NoCheckpoint => "no-checkpoint",
+            VaultError::AlreadyErased => "already-erased",
+            VaultError::WrongKey => "wrong-key",
+            VaultError::BadRole => "bad-role",
         }
     }
 }

@@ -16,6 +16,7 @@ use std::rc::Rc;
 use pneuma_vault::{Durable, VaultError};
 use serde_json::Value;
 
+pub mod erasure;
 pub mod reads;
 pub mod rotation;
 pub mod writes;

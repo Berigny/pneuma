@@ -72,11 +72,7 @@ pub(crate) fn seal_snapshot(
 /// Open a snapshot of this role: its seq and body. `bad-format` for
 /// another format id or role, `bad-layout` when it is cut short,
 /// `open-failed` when its tag does not match.
-pub(crate) fn open_snapshot(
-    file: &[u8],
-    role: &str,
-    key: &Key,
-) -> Result<(u64, Vec<u8>), VaultError> {
+pub fn open_snapshot(file: &[u8], role: &str, key: &Key) -> Result<(u64, Vec<u8>), VaultError> {
     let rest = file
         .strip_prefix(SNAPSHOT_FORMAT.as_bytes())
         .and_then(|r| r.strip_prefix(&[0]))
@@ -115,6 +111,40 @@ impl IdemMap {
     /// A live record's keyed witness hash.
     pub(crate) fn witness(&self, record: &RecordId) -> Option<[u8; WITNESS_LEN]> {
         self.witness.get(record).copied()
+    }
+
+    /// The keys that name this record.
+    pub(crate) fn keys_of(&self, record: &RecordId) -> Vec<IdemKey> {
+        self.keys
+            .iter()
+            .filter(|(_, r)| *r == record)
+            .map(|(k, _)| *k)
+            .collect()
+    }
+
+    /// Every other record whose keyed witness hash is this record's, if
+    /// the map holds this record's.
+    pub(crate) fn same_witness(&self, record: &RecordId) -> Vec<RecordId> {
+        let Some(hash) = self.witness.get(record) else {
+            return Vec::new();
+        };
+        self.witness
+            .iter()
+            .filter(|(r, h)| *r != record && *h == hash)
+            .map(|(r, _)| r.clone())
+            .collect()
+    }
+
+    /// An erased record's rows (contract section 15.4): its witness row and
+    /// every key row that names it are dropped, except `kept`, which names
+    /// it from now on as an erased row, unless the map names another record
+    /// by it, as a key two records carry names the first.
+    pub(crate) fn erase(&mut self, record: &RecordId, kept: Option<IdemKey>) {
+        self.keys.retain(|key, r| r != record || Some(*key) == kept);
+        if let Some(key) = kept {
+            self.keys.entry(key).or_insert_with(|| record.clone());
+        }
+        self.witness.remove(record);
     }
 
     /// Add a live record's rows from its plaintext. A key that already

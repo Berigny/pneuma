@@ -1898,6 +1898,32 @@ old = "            if read_if_any(&copy)?.is_some() {"
 new = "            if read_if_any(&copy)?.is_some() && false {"
 test = { package = "pneuma-vault", target = "rotation", name = "a_crash_at_each_rotation_step_leaves_a_vault_that_opens" }
 
+# Vault part 3, the erasure steps (docs/contracts/vault.md, "Mutants"): a
+# step dropped from every erasure, which leaving one out through
+# erase_without does in one call only, each against the test of a whole
+# erasure; and the map's kept row not written back after a rebuild.
+
+[[mutant]]
+name = "vault erasure: the record's data key is not deleted"
+file = "crates/pneuma-vault/src/erasure.rs"
+old = "        if on(ErasureStep::DataKeyDeleted) {"
+new = "        if false {"
+test = { package = "pneuma-vault", target = "erasure", name = "an_erasure_removes_the_content_and_lists_the_copies_in_memory" }
+
+[[mutant]]
+name = "vault erasure: the log's writer is not dropped and opened again"
+file = "crates/pneuma-vault/src/erasure.rs"
+old = "        if on(ErasureStep::LogReopened) {"
+new = "        if false {"
+test = { package = "pneuma-vault", target = "erasure", name = "an_erasure_removes_the_content_and_lists_the_copies_on_disk" }
+
+[[mutant]]
+name = "vault erasure: a rebuilt map loses the key a tombstone keeps"
+file = "crates/pneuma-vault/src/idem.rs"
+old = "            self.keys.entry(key).or_insert_with(|| record.clone());"
+new = "            let _ = (key, record);"
+test = { package = "pneuma-vault", target = "erasure", name = "a_redelivery_after_erasure_keeps_question_26s_default_in_memory" }
+
 # The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
 # rules the derived passes added, each against the test that runs the
 # timeout vectors from spikes/subject-walk.toml itself.

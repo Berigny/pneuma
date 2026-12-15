@@ -76,6 +76,20 @@
 //!   to 14.4).
 //! - [`Vault::export`] run again over an export already written succeeds
 //!   only when its bytes are identical (section 14.5).
+//!
+//! Step F5.1b adds erasure:
+//!
+//! - [`Vault::erase`] removes a blob record's content in seven steps, each
+//!   followed by [`FaultPoint::erasure`] and listed in [`ErasureStep::ALL`]:
+//!   its data key, a change of generation, its blob, idempotency rows and
+//!   [`Derived`] entries, the map and each derived snapshot sealed again,
+//!   the log's writer dropped and opened again, and the [`Tombstone`]
+//!   appended. The vault is given back in [`Erased`] (section 15.4).
+//! - [`Vault::matching_copies`] lists the record's siblings, witness-joined
+//!   records and same-hash copies, which the tombstone names (section
+//!   15.2).
+//! - A key built from a client event id stays as an erased row, and a
+//!   re-delivery keyed by it is [`Written::Erased`] (section 15.5).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -87,6 +101,7 @@ mod blob;
 mod custody;
 mod durable;
 mod entropy;
+mod erasure;
 mod error;
 mod gate;
 mod hex;
@@ -115,10 +130,13 @@ pub use custody::{
 };
 pub use durable::{sync_durable, Durable, SyncDurable};
 pub use entropy::{Entropy, OsEntropy, SeededEntropy};
+pub use erasure::{
+    Derived, Erased, Erasure, ErasureReason, ErasureStep, Found, Remains, Removed, Tombstone,
+};
 pub use error::VaultError;
 pub use gate::{CLOCK_PAUSE, CLOCK_READS};
 pub use hits::OpenCheck;
-pub use idem::{IDEM_FILE, IDEM_ROLE, SNAPSHOT_FORMAT};
+pub use idem::{open_snapshot, IDEM_FILE, IDEM_ROLE, SNAPSHOT_FORMAT};
 pub use key::{Key, KEY_LEN};
 pub use keyfile::{
     KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_HEADER, RECOVERY_LEN, WRAP_LEN,

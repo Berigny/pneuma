@@ -1,5 +1,6 @@
-"""tools/ref/vault.py: the seeded stream, the blob and key-file layouts, and
-each refusal's code (docs/contracts/vault.md, sections 2 to 4)."""
+"""tools/ref/vault.py: the seeded stream, the blob and key-file layouts, the
+tombstone, and each refusal's code (docs/contracts/vault.md, sections 2 to
+4 and 15.3)."""
 
 import hashlib
 import unittest
@@ -100,6 +101,39 @@ class KeyFile(unittest.TestCase):
         self.assertEqual(code(lambda: vault.open_keys(bad, 5, KEK)), "bad-layout")
         moved = vault.seal_body(6, KEK, bytes(24), self.body)
         self.assertEqual(code(lambda: vault.open_keys(moved, 6, KEK)), "open-failed")
+
+
+class Tombstones(unittest.TestCase):
+    PERSON = "human:" + "5e" * 16
+    AT = "2026-12-15T00:00:00.000Z"
+
+    def inline(self, found=(), copies=(), kept=None, by=PERSON):
+        rec = vault.tombstone(RECORD, by, self.AT, 3, list(found), list(copies), kept)
+        self.assertEqual(rec["kind"], "erasure")
+        self.assertEqual(rec["subject"], {"type": "record", "key": RECORD})
+        self.assertEqual(rec["actor"], {"kind": "human", "id": by})
+        return rec["content"]["inline"]
+
+    def test_three_classes_always_remain_and_five_are_removed(self):
+        inline = self.inline()
+        self.assertEqual(inline["remains"], ["entry", "exports", "object"])
+        self.assertEqual(inline["removed"], list(vault.REMOVED))
+        self.assertEqual((inline["generation"], inline["copies"], inline["kept"]), ("3", [], []))
+
+    def test_each_class_found_remains(self):
+        for found in vault.FOUND:
+            self.assertIn(found, self.inline(found=[found])["remains"])
+        other = "sha256:" + "cd" * 32
+        inline = self.inline(copies=[other, other], kept=bytes(range(32)))
+        self.assertEqual(inline["remains"], ["copies", "entry", "exports", "idem-key", "object"])
+        self.assertEqual(inline["copies"], [other])
+        self.assertEqual(inline["kept"], [bytes(range(32)).hex()])
+
+    def test_the_profile_refuses_what_it_would_not_take(self):
+        agent = "agent:" + "5e" * 16
+        self.assertEqual(code(lambda: self.inline(by=agent)), "record")
+        many = ["sha256:%064x" % i for i in range(1025)]
+        self.assertEqual(code(lambda: self.inline(copies=many)), "record")
 
 
 if __name__ == "__main__":

@@ -76,20 +76,27 @@ pub enum Written {
     /// the log was synced first if they lay past the seq it was synced
     /// through.
     Already(Vec<Receipt>),
+    /// Every blob record of the batch is held already, and the last of them
+    /// by a key the map keeps for an erased record, as question 26's
+    /// default keeps a key built from a client event id (contract section
+    /// 15.5): the erased record's original receipts, read back from the
+    /// log, each with `duplicate: true`, marked erased by this variant.
+    /// Nothing was written, as for `Already`.
+    Erased(Vec<Receipt>),
 }
 
 impl Written {
     /// The receipts, either way.
     pub fn receipts(&self) -> &[Receipt] {
         match self {
-            Written::New(r) | Written::Already(r) => r,
+            Written::New(r) | Written::Already(r) | Written::Erased(r) => r,
         }
     }
 
     /// The receipts, either way, owned.
     pub fn into_receipts(self) -> Vec<Receipt> {
         match self {
-            Written::New(r) | Written::Already(r) => r,
+            Written::New(r) | Written::Already(r) | Written::Erased(r) => r,
         }
     }
 }
@@ -108,10 +115,10 @@ pub fn blob_folder(dir: &Path, record: &RecordId) -> PathBuf {
 pub struct Vault<L: Ledger> {
     pub(crate) dir: PathBuf,
     pub(crate) log: L,
-    gate: Gate,
+    pub(crate) gate: Gate,
     pub(crate) keys: KeyFile,
     pub(crate) seams: Seams,
-    last: Timestamp,
+    pub(crate) last: Timestamp,
     pub(crate) map: IdemMap,
     pub(crate) hits: Hits,
     pub(crate) facts: MemFactLog,
@@ -120,7 +127,7 @@ pub struct Vault<L: Ledger> {
     pub(crate) next: u64,
     /// The seq through which this vault has synced the log: 0 at each
     /// start-up, which cannot know what a stop left unsynced.
-    synced: Cell<u64>,
+    pub(crate) synced: Cell<u64>,
 }
 
 impl<L: Ledger> Vault<L> {
@@ -298,10 +305,23 @@ impl<L: Ledger> Vault<L> {
         if sealed.is_empty() {
             return Ok(Written::New(Vec::new()));
         }
-        if let Some(receipts) = self.held(&plains)? {
-            return Ok(Written::Already(receipts));
+        if let Some(written) = self.held(&plains)? {
+            return Ok(written);
         }
         self.gate.open_past(Some(self.last))?;
+        self.commit_opened(blobs, &sealed, &plains)
+    }
+
+    /// The rest of a write batch, once its clock has opened it past the
+    /// last batch's `received_at`: its blobs, its data keys, one `commit`,
+    /// the new lines read, then the log synced, with a fault point after
+    /// each step.
+    pub(crate) fn commit_opened(
+        &mut self,
+        blobs: &[(RecordId, SealedBlob)],
+        sealed: &[Sealed],
+        plains: &[(RecordId, BlobPlain)],
+    ) -> Result<Written, VaultError> {
         for (record, blob) in blobs {
             write_blob(&self.dir, record, blob, self.seams.durable.as_ref())?;
             self.seams.faults.batch(BatchStep::BlobWritten)?;
@@ -321,7 +341,7 @@ impl<L: Ledger> Vault<L> {
         if let Some(new) = receipts.iter().find(|r| !r.duplicate) {
             self.last = parse_time(&new.received_at)?;
         }
-        for (record, plain) in &plains {
+        for (record, plain) in plains {
             self.map.add(record, plain);
         }
         self.follow()?;
@@ -382,16 +402,24 @@ impl<L: Ledger> Vault<L> {
 
     /// The receipts of the batch that wrote the batch's blob records, when
     /// each has an idempotency key the map holds: those of the record the
-    /// last one's key names. None when none is held; `partly-held` when
+    /// last one's key names, `Erased` when a tombstone names that record
+    /// and `Already` otherwise. None when none is held; `partly-held` when
     /// some are and some are not.
-    fn held(&self, plains: &[(RecordId, BlobPlain)]) -> Result<Option<Vec<Receipt>>, VaultError> {
+    fn held(&self, plains: &[(RecordId, BlobPlain)]) -> Result<Option<Written>, VaultError> {
         let found: Vec<&RecordId> = plains
             .iter()
             .filter_map(|(_, plain)| plain.idem.iter().find_map(|key| self.map.get(key)))
             .collect();
         match found.last() {
             None => Ok(None),
-            Some(record) if found.len() == plains.len() => self.synced_batch_of(record).map(Some),
+            Some(record) if found.len() == plains.len() => {
+                let receipts = self.synced_batch_of(record)?;
+                Ok(Some(if self.erased.contains(*record) {
+                    Written::Erased(receipts)
+                } else {
+                    Written::Already(receipts)
+                }))
+            }
             Some(_) => Err(VaultError::PartlyHeld),
         }
     }
@@ -443,7 +471,7 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// Write the key file with these keys, then hold them.
-    fn rewrite(&mut self, keys: KeyFile) -> Result<(), VaultError> {
+    pub(crate) fn rewrite(&mut self, keys: KeyFile) -> Result<(), VaultError> {
         rewrite_keys(
             &self.dir,
             &keys,
@@ -522,7 +550,7 @@ impl<L: Ledger> Vault<L> {
 
 /// A record of a batch, sealed: its id, its canonical bytes, and for a kind
 /// that replaces its `prev`, the heads its subject and lane must have.
-struct Sealed {
+pub(crate) struct Sealed {
     id: RecordId,
     bytes: Vec<u8>,
     heads: Option<Vec<String>>,
@@ -530,7 +558,7 @@ struct Sealed {
 
 impl Sealed {
     /// `record` when the profile refuses it.
-    fn of(record: &Record) -> Result<Sealed, VaultError> {
+    pub(crate) fn of(record: &Record) -> Result<Sealed, VaultError> {
         let (id, bytes) = seal(record).map_err(|_| VaultError::Record)?;
         let heads = (record.kind.prev() == PrevForm::Replaces)
             .then(|| record.prev.iter().map(|p| p.as_str().to_string()).collect());
@@ -540,7 +568,7 @@ impl Sealed {
 
 /// `Ok(Ok(()))` when `dir` is absent or holds only these names, `Ok(Err(()))`
 /// when it holds another.
-fn only_names(dir: &Path, names: &[&str]) -> Result<Result<(), ()>, VaultError> {
+pub(crate) fn only_names(dir: &Path, names: &[&str]) -> Result<Result<(), ()>, VaultError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Ok(())),
@@ -617,7 +645,7 @@ fn make_dirs(dir: &Path, d: &dyn Durable) -> Result<(), VaultError> {
 }
 
 /// The `received_at` of the log's last entry.
-fn head_received(log: &dyn LogRead) -> Result<Timestamp, VaultError> {
+pub(crate) fn head_received(log: &dyn LogRead) -> Result<Timestamp, VaultError> {
     let head = log.head()?;
     let lines = log.lines(head.seq, 1)?;
     let (_, line) = lines.first().ok_or(VaultError::Store("S_IO"))?;

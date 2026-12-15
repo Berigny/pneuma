@@ -1,7 +1,8 @@
 //! Every case of `spikes/vectors/vault/` through the crate: the published
 //! AEAD vectors, the seeded blob and key-file vectors reproduced byte for
 //! byte from their seeds (contract sections 1, 3 and 4), and the anchor
-//! file's scripted logs played on CER's own MemLog (section 14).
+//! file's scripted logs played on CER's own MemLog (section 14), and the
+//! tombstones an erasure appends (section 15.3).
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -16,8 +17,8 @@ use evidence_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSi
 use pneuma_profile::RecordId;
 use pneuma_vault::{
     aead, check_anchor_file, create_keys, open_blob, rotate, seal_blob, witness_hash, AnchorFile,
-    AnchorVerdict, BlobId, BlobPlain, Entropy, IdemKey, Key, KeyFile, KeyStore, MemKeyStore,
-    NoFaults, SeededEntropy, SyncDurable, VaultError, KEYS, KEYS_HEADER,
+    AnchorVerdict, BlobId, BlobPlain, Entropy, Found, IdemKey, Key, KeyFile, KeyStore, MemKeyStore,
+    NoFaults, Remains, SeededEntropy, SyncDurable, Tombstone, VaultError, KEYS, KEYS_HEADER,
 };
 use serde_json::Value;
 
@@ -485,4 +486,63 @@ fn anchor_file_refusals_give_their_codes() {
         assert_eq!(code(&AnchorFile::parse(&file(f))), want, "{}", name(&case));
     }
     assert_eq!(seen, 9);
+}
+
+/// A list of strings.
+fn texts(v: &Value) -> Vec<&str> {
+    v.as_array()
+        .expect("a list")
+        .iter()
+        .map(|t| t.as_str().expect("text"))
+        .collect()
+}
+
+#[test]
+fn tombstones_seal_as_their_vectors_say() {
+    let cases = cases("tombstone.json");
+    assert_eq!(cases.len(), 7);
+    for case in cases {
+        let n = name(&case);
+        let input = &case["input"];
+        let found = texts(&input["found"]);
+        let kept = texts(&input["kept"]);
+        let t = Tombstone::new(
+            record(&input["record"]),
+            input["by"].as_str().unwrap(),
+            input["at"].as_str().unwrap(),
+            decimal(&input["generation"]),
+            Found {
+                attestations: found.contains(&"attestations"),
+                checkpoints: found.contains(&"checkpoints"),
+                events: found.contains(&"events"),
+                copies: input["copies"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(record)
+                    .collect(),
+                kept: kept.first().map(|k| IdemKey::parse(k).unwrap()),
+            },
+        );
+        let sealed = t.seal();
+        if let Some(code) = error(&case) {
+            assert_eq!(common::code(&sealed), code, "{n}");
+            continue;
+        }
+        let (id, canonical) = sealed.unwrap();
+        let expect = &case["expect"];
+        assert_eq!(id.as_str(), expect["id"].as_str().unwrap(), "{n}");
+        assert_eq!(
+            String::from_utf8(canonical).unwrap(),
+            expect["canonical"].as_str().unwrap(),
+            "{n}"
+        );
+        let remains: Vec<&str> = t.remains.iter().map(|r| r.name()).collect();
+        assert_eq!(remains, texts(&expect["remains"]), "{n}");
+        // The tombstone's classes are the schema's, in its order.
+        let all: Vec<&str> = Remains::ALL.iter().map(|r| r.name()).collect();
+        let mut sorted = all.clone();
+        sorted.sort_unstable();
+        assert_eq!(all, sorted, "{n}");
+    }
 }

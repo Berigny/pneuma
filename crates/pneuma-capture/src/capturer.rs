@@ -688,7 +688,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     shown: witnessed,
                 };
                 self.closed_turn(s, tid, seen, cause, closed, closing)?;
-                return Ok(self.already(receipts));
+                return Ok(self.already(&keys[carried], receipts));
             }
         }
         let mut sealing = Vec::new();
@@ -825,6 +825,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             if let Some(id) = self.vault.holder(&key) {
                 prompt = Some(id);
                 out = self.already(
+                    &key,
                     self.vault
                         .lookup(&[key])?
                         .ok_or(CaptureError::Vault("store"))?,
@@ -907,6 +908,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         let written = if let Some(id) = self.vault.holder(&key) {
             seen.prompt = Some(id);
             self.already(
+                &key,
                 self.vault
                     .lookup(&[key])?
                     .ok_or(CaptureError::Vault("store"))?,
@@ -950,7 +952,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         };
         let key = self.turn_key(&t, path)?;
         if let Some(receipts) = self.vault.lookup(&[key])? {
-            return Ok(self.already(receipts));
+            return Ok(self.already(&key, receipts));
         }
         let p = self.text_hash(&t.bytes);
         let prompt = seen.prompt.clone().map(PromptRef::Held);

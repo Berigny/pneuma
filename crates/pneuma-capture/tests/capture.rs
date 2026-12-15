@@ -101,6 +101,7 @@ fn reingest<L: Ledger>() {
         match c.on_event(e).unwrap() {
             Written::Already(r) => again.push(r),
             Written::New(r) => assert!(r.is_empty(), "a second delivery writes nothing"),
+            Written::Erased(_) => panic!("nothing here is erased"),
         }
     }
     // The same receipts, each marked a duplicate (vault contract, reading
@@ -1290,4 +1291,94 @@ fn capture_mode_mints_the_chat_s_session_id() {
         Some(&Data::List(Vec::new())),
         "numbered again"
     );
+}
+
+/// A recovery seal for the erasure's key change: the order of the writes
+/// is the vault's to test, so any bytes stand in.
+struct AnySeal;
+
+impl pneuma_vault::RecoverySeal for AnySeal {
+    fn seal(
+        &self,
+        generation: u64,
+        _kek: &pneuma_vault::Key,
+        _public: &[u8; pneuma_vault::RECOVERY_LEN],
+        _e: &mut dyn pneuma_vault::Entropy,
+    ) -> Result<Vec<u8>, VaultError> {
+        Ok(generation.to_be_bytes().to_vec())
+    }
+}
+
+/// Question 26's default through the capturer (vault contract, reading
+/// 56): a reply whose key was built from the client's event id, delivered
+/// again after its record is erased, gives the original receipts marked
+/// erased and writes nothing.
+fn erased_redelivery<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = vault::<L>(&rig, &seconds(12));
+    let with_event = |e: HookEvent, id: &[u8]| match e {
+        HookEvent::PromptSubmitted(mut t) => {
+            t.event = Some(id.to_vec());
+            HookEvent::PromptSubmitted(t)
+        }
+        HookEvent::ReplyStopped(mut t) => {
+            t.event = Some(id.to_vec());
+            HookEvent::ReplyStopped(t)
+        }
+        other => other,
+    };
+    let reply = || with_event(stop("s1", "t1", b"By area, then by change."), b"ev-2");
+    let events = [
+        with_event(
+            prompt("s1", "t1", b"How should the notes be grouped?"),
+            b"ev-1",
+        ),
+        reply(),
+        display("s1", "t1", b"By area, then by change."),
+        end("s1"),
+    ];
+    let mut c = capturer(&mut v);
+    let mut first = Vec::new();
+    for e in events {
+        first.extend(c.on_event(e).unwrap().into_receipts());
+    }
+    let memory = c.detach();
+    let s = session("s1");
+    let kept = v
+        .idem_key(&pneuma_profile::IdemParts::Turn {
+            client: s.client.name(),
+            session: &s.id,
+            turn: b"t1",
+            path: CapturePath::HookStop.name(),
+            delivery: pneuma_profile::Delivery::Event(b"ev-2"),
+        })
+        .unwrap();
+    let record = v.holder(&kept).expect("the reply's key is held");
+    let reason = pneuma_vault::ErasureReason {
+        by: PERSON.to_string(),
+        kept: Some(kept),
+    };
+    let erased = v.erase(&record, &reason, &AnySeal, &mut []);
+    erased.result.unwrap();
+    let mut v = erased.vault.unwrap();
+    let before = head(&v);
+    let mut c = Capturer::resume(&mut v, memory).unwrap();
+    let again = c.on_event(reply()).unwrap();
+    let Written::Erased(receipts) = &again else {
+        panic!("marked erased: {again:?}");
+    };
+    let named: Vec<&str> = receipts.iter().map(|r| r.reference.as_str()).collect();
+    assert!(named.contains(&record.as_str()), "{named:?}");
+    assert!(receipts.iter().all(|r| r.duplicate));
+    assert_eq!(head(c.vault()), before, "nothing written");
+}
+
+#[test]
+fn an_erased_reply_delivered_again_is_marked_erased_in_memory() {
+    erased_redelivery::<MemLog>();
+}
+
+#[test]
+fn an_erased_reply_delivered_again_is_marked_erased_on_disk() {
+    erased_redelivery::<SqliteLog>();
 }
