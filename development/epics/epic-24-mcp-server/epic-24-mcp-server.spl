@@ -4,6 +4,7 @@
 ; and E22-T99. mcp-crate-setup is the root task, with no-deps-mcp-crate-setup.
 ; thin-mcp-spike is a second root task, with no-deps-thin-mcp-spike, that waits
 ; only for epic-07-handoff-accepted, asserted after accepting E07-T99.
+; code-tab-hooks waits only for thin-mcp-spike.
 ; Complete a task with hence task complete only after its checks have evidence.
 ; Never write the claims blocks by hand.
 ; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded
@@ -63,6 +64,17 @@
   (and ready-thin-mcp-spike agent-engineer-available)
   assign-to-thin-mcp-spike-engineer)
 
+(given task-code-tab-hooks)
+(meta task-code-tab-hooks
+  (description "E24-T06 Code tab hook capture in the thin MCP spike")
+  (acceptance "pneuma-mcp-thin hook writes each Claude Code hook call as one entry in a spool beside the vault, never opening it, writing nothing on stdout and never exiting 2. The server drains the spool at start and before each tool call into one capturer kept across calls, after the project setting with capture on, and moves an entry that does not parse aside. A Code tab turn with Stop's own copy and the transcript's copy comes back from recall with codes as decimal strings and a grade above the lowest in every revision rmcp 3.12.1 offers; a stop with no second source has no witness; turn ids are the client's or minted, and labels only what the client's data gives; verify passes after the hooks have written."))
+(normally r-ready-code-tab-hooks
+  (and task-code-tab-hooks completed-thin-mcp-spike)
+  ready-code-tab-hooks)
+(normally r-assign-code-tab-hooks-engineer
+  (and ready-code-tab-hooks agent-engineer-available)
+  assign-to-code-tab-hooks-engineer)
+
 (given task-read-tools)
 (meta task-read-tools
   (description "E24-T02 Serve the read tools")
@@ -108,10 +120,10 @@
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-23-handoff-accepted epic-22-handoff-accepted completed-mcp-crate-setup completed-read-tools completed-write-tools completed-stdout-and-protocol-checks completed-thin-mcp-spike completed-finalise contract-rules-hold review-evidence-recorded claim-24-01-cleared)
+  (and epic-23-handoff-accepted epic-22-handoff-accepted completed-mcp-crate-setup completed-read-tools completed-write-tools completed-stdout-and-protocol-checks completed-thin-mcp-spike completed-code-tab-hooks completed-finalise contract-rules-hold review-evidence-recorded claim-24-01-cleared)
   epic-24-closure-ready)
 (meta r-closure
-  (description "Epic 24 closes when the four server tasks, the thin spike, the review facts and the claim hold")
+  (description "Epic 24 closes when the four server tasks, the thin spike and its Code tab hooks, the review facts and the claim hold")
   (justification "docs/foundation.md 11 MCP server, docs/design.md 6 and 7, docs/auth.md section 2, and the epic contract exit check"))
 
 (normally r-claim-24-01-reviewed
