@@ -39,10 +39,10 @@ MASK = (1 << 64) - 1
 MIN_SYLLABLES = 2
 MORE_SYLLABLES = 3
 
-STEPS = ("capture", "idle", "recall", "clock", "export", "verify", "expect")
-# The foundation's other steps, which the thin runner refuses with
-# later-step (reading 3).
-LATER = ("paste", "card", "get", "brief", "reply", "act", "place", "retract", "supersede", "contradict",
+STEPS = ("capture", "paste", "idle", "recall", "clock", "export", "verify", "expect")
+# The foundation's other steps, which the runner refuses with later-step
+# (reading 3).
+LATER = ("card", "get", "brief", "reply", "act", "place", "retract", "supersede", "contradict",
          "taint", "erase", "checkpoint")
 PLANTS = ("blob-byte", "object-row")
 TARGETS = ("vault", "export")
@@ -50,6 +50,8 @@ EVENTS = ("prompt", "stop", "display", "tool", "end")
 ERRORS = ("bad-format", "bad-member", "bad-text", "bad-decimal", "bad-step", "later-step", "bad-plant")
 SETUP = ("name", "client", "scope", "caller", "vault_seed", "capture_seed", "signer_seed",
          "recovery", "setting_at", "vault_clock", "capture_clock", "clock")
+# The person's id, for pastes: optional (reading 16).
+PERSON = re.compile(r"human:[0-9a-f]{32}")
 TOP = ("format", "name", "about", "setup", "names", "steps", "plants")
 HEX = re.compile(r"(?:[0-9a-f]{2})+")
 KEY = re.compile(r"[0-9a-f]{32}")
@@ -179,10 +181,16 @@ def _step(s, where):
         raise ScenarioError("later-step", f"{where}: {name}")
     if name not in STEPS:
         raise ScenarioError("bad-step", f"{where}: {name}")
-    more = {"capture": ("event",), "recall": ("query",), "clock": ("advance",), "verify": ("of",)}.get(name, ())
+    more = {"capture": ("event",), "paste": ("session", "id", "text"), "recall": ("query",),
+            "clock": ("advance",), "verify": ("of",)}.get(name, ())
     _members(s, ("step",) + more, ("expect",), where)
     if name == "capture":
         _event(s["event"], f"{where}.event")
+    elif name == "paste":
+        for m in ("session", "id"):
+            if not isinstance(s[m], str):
+                raise ScenarioError("bad-member", f"{where}.{m}")
+        text(s["text"], f"{where}.text")
     elif name == "recall":
         q = s["query"]
         _members(q, ("text",), ("place", "includes", "cites", "limit"), f"{where}.query")
@@ -205,7 +213,9 @@ def check(scenario):
     if scenario["format"] != FORMAT:
         raise ScenarioError("bad-format", "$.format")
     setup = scenario["setup"]
-    _members(setup, SETUP, (), "$.setup")
+    _members(setup, SETUP, ("person",), "$.setup")
+    if "person" in setup and not (isinstance(setup["person"], str) and PERSON.fullmatch(setup["person"])):
+        raise ScenarioError("bad-member", "$.setup.person")
     for m in ("vault_seed", "capture_seed", "signer_seed", "recovery"):
         if not isinstance(setup[m], str) or not HEX.fullmatch(setup[m]):
             raise ScenarioError("bad-member", f"$.setup.{m}")
@@ -290,13 +300,14 @@ class _Capturer(capture.Capturer):
     and keeping each sealed blob's stored parts by its content hash."""
 
     def __init__(self, run):
-        super().__init__(run.v, run.setup["scope"], bytes.fromhex(run.setup["capture_seed"]), [])
+        super().__init__(run.v, run.setup["scope"], bytes.fromhex(run.setup["capture_seed"]), [],
+                         person=run.setup.get("person"))
         self.draw = run.capture_draw
         self.clock = run.capture_clock
         self.bodies = run.bodies
 
-    def sealing(self, sref, t, streams, key, keys):
-        got = super().sealing(sref, t, streams, key, keys)
+    def sealing(self, sref, t, streams, key, keys, **more):
+        got = super().sealing(sref, t, streams, key, keys, **more)
         parts, _ = capture.screen_streams(streams)
         self.bodies[got["hash"]] = [(form, data.decode("utf-8")) for _, form, data in parts]
         return got
@@ -358,15 +369,21 @@ class Run:
 
     def step(self, s):
         """One step's outcome, as the scenario's `expect` holds it."""
-        name = s["step"]
-        if name != "capture":
-            self.capturer = None
-        return getattr(self, "_" + name)(s)
+        return getattr(self, "_" + s["step"])(s)
 
     def _capture(self, s):
+        return self._deliver(capture_event(s["event"]))
+
+    def _paste(self, s):
+        """The person's paste, delivered to the run's capturer as a
+        capture is (contract section 4.2)."""
+        return self._deliver({"event": "paste", "session": s["session"], "id": s["id"],
+                              "text": _hexed(s["text"], "text")})
+
+    def _deliver(self, e):
         if self.capturer is None:
             self.capturer = _Capturer(self)
-        got = self.capturer.on_event(capture_event(s["event"]))
+        got = self.capturer.on_event(e)
         self.catch_up()
         if got is None:
             return {"outcome": "none"}

@@ -172,16 +172,21 @@ pub struct ToolUse {
     pub output: ToolPart,
 }
 
-/// A paste, which full capture keeps (F8).
+/// The person's paste (contract section 8.2), as the app's paste box
+/// reports it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Paste {
     /// The session it was pasted in.
     pub session: SessionRef,
+    /// The app's own id for the paste.
+    pub id: Vec<u8>,
     /// The bytes.
     pub bytes: Vec<u8>,
 }
 
-/// A capture card's call, which full capture keeps (F8).
+/// A capture card's call (contract section 8.3). It carries no
+/// provenance item: what the model passes is never one (design 5,
+/// "Intact").
 #[derive(Clone, PartialEq, Eq)]
 pub struct Card {
     /// The chat's session.
@@ -190,15 +195,61 @@ pub struct Card {
     pub bytes: Vec<u8>,
 }
 
-/// The person's copy, reuse or attach, which full capture keeps (F8).
+/// A card's shown hash (contract section 8.3): what the chat rendered.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shown {
+    /// The chat's session.
+    pub session: SessionRef,
+    /// The card's number under the session, from 1.
+    pub card: u64,
+    /// `sha256:` and the hex of the rendered text's SHA-256.
+    pub hash: String,
+}
+
+/// The person's acts (design 5, "Adaptation").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ActKind {
+    /// Attached it to a prompt.
+    Attach,
+    /// Copied it.
+    Copy,
+    /// Opened it again.
+    Reuse,
+}
+
+impl ActKind {
+    /// Every act, in the order of its name.
+    pub const ALL: [ActKind; 3] = [ActKind::Attach, ActKind::Copy, ActKind::Reuse];
+
+    /// The act record's `act` name.
+    pub fn name(self) -> &'static str {
+        match self {
+            ActKind::Attach => "attach",
+            ActKind::Copy => "copy",
+            ActKind::Reuse => "reuse",
+        }
+    }
+
+    /// The act a name gives, if any.
+    pub fn from_name(name: &str) -> Option<ActKind> {
+        Self::ALL.into_iter().find(|a| a.name() == name)
+    }
+}
+
+/// The person's copy, reuse or attach (contract section 8.4), as the app
+/// reports it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Act {
     /// The session.
     pub session: SessionRef,
-    /// `copy`, `reuse` or `attach`.
-    pub act: String,
+    /// The app's own id for the act.
+    pub event: Vec<u8>,
+    /// What the person did.
+    pub act: ActKind,
     /// The record it names.
     pub record: RecordId,
+    /// The records attached or copied with it.
+    pub with: Vec<RecordId>,
 }
 
 /// A hook event (foundation 3.3, "Events").
@@ -215,8 +266,13 @@ pub enum HookEvent {
     ReplyDisplayed(Turn),
     /// The person pasted text.
     PasteReceived(Paste),
+    /// The person turned capture mode on for a chat: its session id is
+    /// minted (contract section 8.3).
+    CaptureMode(SessionRef),
     /// A model called the capture card.
     CardCalled(Card),
+    /// A chat rendered a capture card.
+    CardShown(Shown),
     /// The person copied, reused or attached a record.
     ActTaken(Act),
     /// The model used a tool.
@@ -264,6 +320,7 @@ impl fmt::Debug for Paste {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Paste")
             .field("session", &self.session)
+            .field("id", &self.id)
             .field("bytes", &Count(self.bytes.len()))
             .finish()
     }

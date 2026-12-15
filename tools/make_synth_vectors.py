@@ -36,6 +36,7 @@ from ref.synth import ScenarioError
 ABOUT = "docs/contracts/synth.md"
 CONTRACT = "synth"
 SCENARIO = "crates/pneuma-synth/scenarios/three-turns.json"
+PASTES = "crates/pneuma-synth/scenarios/pastes-and-siblings.json"
 DECIMAL_MEMBERS = ("seed", "advance", "after", "limit", "output", "size", "head", "score", "unknown")
 
 # 2026-12-05T09:00:00Z, in period 5198, which starts at 1,796,428,800 s
@@ -143,7 +144,7 @@ def build_vectors():
     forms = [form_case("F1-minimal", lambda s: None),
              form_case("F2-bad-format", lambda s: s.update(format="pneuma-scenario/1")),
              form_case("F3-unknown-member", lambda s: s.update(extra="x")),
-             form_case("F4-later-step", lambda s: s["steps"].append({"step": "paste"})),
+             form_case("F4-later-step", lambda s: s["steps"].append({"step": "card"})),
              form_case("F5-unknown-step", lambda s: s["steps"].append({"step": "wait"})),
              form_case("F6-leading-zero", lambda s: s["steps"][0].update(advance="01")),
              form_case("F7-bad-plant", lambda s: s.update(plants=[{"plant": "row", "record": "x", "after": "0",
@@ -347,6 +348,122 @@ def check_spine(s, got, ta, tb, tc):
     check(steps[late - 1]["step"] == "clock" and answer(late - 1)["period"] == "5199", "the clock in 5199")
 
 
+# -- pastes and siblings ------------------------------------------------------
+
+def paste_seed(part):
+    return hashlib.sha256(f"pneuma-synth/pastes-and-siblings/{part}".encode()).hexdigest()
+
+
+PASTED = w(5001, 10)
+
+
+def pastes_setup():
+    s = setup()
+    s.update(name="pastes-and-siblings", vault_seed=paste_seed("vault"), capture_seed=paste_seed("capture"),
+             signer_seed=paste_seed("signer"), person="human:" + paste_seed("person")[:32],
+             capture_clock=[at(60 * (3 + i) - 30) for i in range(24)])
+    return s
+
+
+def paste(pid, text):
+    return {"step": "paste", "session": "s1", "id": pid, "text": text}
+
+
+def pasted_word():
+    """A word of the pasted text that no other text of the scenario holds."""
+    others = set()
+    for seed_, count in ((5011, 6), (5012, 12), (5013, 12), (5014, 12), (5015, 12), (5021, 6), (5031, 6),
+                         (5032, 12), (5033, 12)):
+        others |= set(synth.words(seed_, count).split())
+    for word in synth.words(5001, 10).split():
+        if word not in others:
+            return word
+    raise AssertionError("the pasted text has no word of its own")
+
+
+def pastes_steps():
+    word = pasted_word()
+    return [
+        paste("x1", PASTED),
+        paste("x2", PASTED),
+        recall(word),
+        capture(ev("prompt", "t1", w(5011, 6))),
+        capture(ev("stop", "t1", w(5012, 12))),
+        capture(ev("display", "t1", w(5012, 12))),
+        capture(ev("stop", "t1", w(5013, 12))),
+        capture(ev("display", "t1", w(5014, 12))),
+        capture(ev("prompt", "t2", w(5021, 6))),
+        capture(ev("stop", "t2", PASTED)),
+        capture(ev("display", "t2", PASTED)),
+        capture(ev("prompt", "t3", w(5031, 6))),
+        capture(ev("stop", "t1", w(5015, 12))),
+        capture(ev("stop", "t3", w(5032, 12))),
+        capture({"event": "end", "session": "s1"}),
+        capture(ev("stop", "t3", w(5033, 12))),
+        recall(word),
+        {"step": "idle"},
+        {"step": "expect"},
+    ]
+
+
+def pastes():
+    steps = pastes_steps()
+    s = {"format": synth.FORMAT, "name": "pastes-and-siblings",
+         "about": "docs/foundation.md section 6.2; docs/contracts/synth.md section 6.2", "setup": pastes_setup(),
+         "steps": steps}
+    r = synth.Run(s, codes)
+    got = [r.step(x) for x in steps]
+    check(got == synth.outcomes(s, codes), "a run is its outcomes")
+    s["steps"] = fill(s, steps, got)
+    s["names"] = check_pastes(got, {i["id"]: i["record"] for i in r.v.items})
+    synth.check(s)
+    return s
+
+
+def check_pastes(got, by_id):
+    """The scenario's claims (foundation 6.2): repeated stops and a rewind
+    as siblings, a late stop, an unmatched paste kept out of recall, then
+    matched by the hook path, a second paste as adaptation and a display
+    copy that differs. Gives the records' names."""
+    def records(i, kind):
+        return [rid for rid in got[i]["records"] if by_id[rid]["kind"] == kind]
+
+    def inline(rid):
+        return by_id[rid]["content"]["inline"]
+
+    [x1], [x2] = records(0, "turn"), records(1, "turn")
+    check(by_id[x1]["actor"]["kind"] == "human" and by_id[x1]["data"]["path"] == "paste", "a paste by the person")
+    check(got[0]["turn"]["grade"] == "collapsed", "a paste is saved Collapsed")
+    [w] = records(1, "witness")
+    check(inline(w) == {"copy": x1}, "the second paste joins the first")
+    check([by_id[g]["subject"]["key"] for g in records(1, "grade")] == [x1], "the first paste's lineage event")
+    check(got[2]["hits"] == [] and "unmatched-paste" in got[2]["why_not"], "an unmatched paste is kept out")
+    t1a, t1b, d = records(8, "turn")
+    check([by_id[r]["data"]["path"] for r in (t1a, t1b, d)] == ["hook-stop", "hook-stop", "display-hook"],
+          "two stops and a display copy")
+    check(by_id[t1a]["data"]["turn"] == by_id[t1b]["data"]["turn"] and
+          by_id[t1a]["data"]["prompt"] == by_id[t1b]["data"]["prompt"], "the stops are siblings")
+    [ch] = records(8, "check")
+    check(inline(ch) == {"check": "display-differs", "record": [d]} and by_id[ch]["subject"]["key"] == t1b,
+          "the copy that differs")
+    [t2] = records(11, "turn")
+    check({"copy": x2} in [inline(r) for r in records(11, "witness")], "the hook capture matches the paste")
+    check([by_id[g]["subject"]["key"] for g in records(11, "grade")] == [x2], "the matched paste's lineage event")
+    [t1c] = records(12, "turn")
+    check(by_id[t1c]["data"]["turn"] == by_id[t1a]["data"]["turn"] and by_id[t1c]["data"]["flags"] == [],
+          "a rewind is a sibling, not flagged")
+    [t3a] = records(14, "turn")
+    [t3b] = records(15, "turn")
+    check(by_id[t3b]["data"]["turn"] == by_id[t3a]["data"]["turn"] and by_id[t3b]["data"]["flags"] == ["late"],
+          "a late stop is a sibling flagged late")
+    check([h["record"] for h in got[16]["hits"]] == [t2] and "unmatched-paste" not in got[16]["why_not"],
+          "the paste matched, the capture recalled")
+    rows = {row["record"]: row for row in got[-1]["records"]}
+    check(rows[x1]["counts"]["adaptation"] == "1" and rows[x1]["counts"]["constraint"] == "1",
+          "the second paste is adaptation, never a witness")
+    return {"x1": x1, "x2": x2, "t1a": t1a, "t1b": t1b, "d": d, "t1c": t1c, "t2": t2, "t3a": t3a, "t3b": t3b}
+
+
 def check(ok, what):
     if not ok:
         raise AssertionError(what)
@@ -359,6 +476,7 @@ def build():
     if not BUILT:
         BUILT["vectors"] = build_vectors()
         BUILT["spine"] = spine()
+        BUILT["pastes"] = pastes()
     return BUILT["vectors"]
 
 
@@ -367,17 +485,18 @@ def main(argv):
                       script="make_synth_vectors.py")
     if status != 0:
         return status
-    text = canon.dumps(BUILT["spine"])
-    path = ROOT / SCENARIO
-    if "--check" in argv:
-        if not path.is_file() or path.read_text(encoding="utf-8") != text:
-            sys.stderr.write(f"{CONTRACT}: {SCENARIO} differs from a fresh run\n")
-            return 1
-        sys.stderr.write(f"{CONTRACT}: {SCENARIO} matches a fresh run\n")
-        return 0
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    sys.stderr.write(f"{CONTRACT}: wrote {SCENARIO}\n")
+    for name, key in ((SCENARIO, "spine"), (PASTES, "pastes")):
+        text = canon.dumps(BUILT[key])
+        path = ROOT / name
+        if "--check" in argv:
+            if not path.is_file() or path.read_text(encoding="utf-8") != text:
+                sys.stderr.write(f"{CONTRACT}: {name} differs from a fresh run\n")
+                return 1
+            sys.stderr.write(f"{CONTRACT}: {name} matches a fresh run\n")
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        sys.stderr.write(f"{CONTRACT}: wrote {name}\n")
     return 0
 
 

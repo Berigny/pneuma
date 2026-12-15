@@ -1938,7 +1938,7 @@ test = { package = "pneuma-capture", target = "capture", name = "every_stream_is
 [[mutant]]
 name = "capture: the blob's witness hash reads the stored parts"
 file = "crates/pneuma-capture/src/capturer.rs"
-old = "witness: self.vault.witness_hash(&t.bytes),"
+old = "witness: self.vault.witness_hash(bytes),"
 new = "witness: self.vault.witness_hash(&body),"
 test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
 
@@ -1957,4 +1957,42 @@ name = "capture: a text hash skips the witness normalisation"
 file = "crates/pneuma-capture/src/capturer.rs"
 old = ".witness_hash(&[b\"u\", witness_normalise(text).as_bytes()].concat()),"
 new = ".witness_hash(&[b\"u\", text.as_bytes()].concat()),"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+# Adaptation events (docs/contracts/capture.md, section 8 and "Mutants"):
+# the parts of an event's record no cargo-mutants operator reaches.
+
+[[mutant]]
+name = "capture: a paste is written by the service"
+file = "crates/pneuma-capture/src/capturer/adapt.rs"
+old = "person: Some(person),"
+new = "person: None,"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+[[mutant]]
+name = "capture: a card is written as a paste"
+file = "crates/pneuma-capture/src/capturer/adapt.rs"
+old = "path: CapturePath::Card,"
+new = "path: CapturePath::Paste,"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+[[mutant]]
+name = "capture: a chat's setting applies to the project"
+file = "crates/pneuma-capture/src/capturer/adapt.rs"
+old = "(\"applies-to\", Data::text(\"chat\")),"
+new = "(\"applies-to\", Data::text(\"project\")),"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+[[mutant]]
+name = "capture: an act's check skips the records with it"
+file = "crates/pneuma-capture/src/capturer/adapt.rs"
+old = ".chain(a.with.iter().cloned())"
+new = ".chain(std::iter::empty())"
+test = { package = "pneuma-capture", target = "vectors", name = "refusals_change_nothing" }
+
+[[mutant]]
+name = "capture: a written event is not a lineage event"
+file = "crates/pneuma-capture/src/capturer/adapt.rs"
+old = "    \"written\","
+new = "    \"faded\","
 test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }

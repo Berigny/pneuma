@@ -10,7 +10,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use evidence_log::clock::format_millis;
 use evidence_store::{LogRead, ScriptClock, SeedSigner};
-use pneuma_capture::{Client, HookEvent, Label, Origin, SessionRef, ToolPart, ToolUse, Turn};
+use pneuma_capture::{
+    Capturer, Client, HookEvent, Label, Memory, Origin, Paste, SessionRef, Settings, ToolPart,
+    ToolUse, Turn,
+};
 use pneuma_decide::Shipped;
 use pneuma_match::Form;
 use pneuma_profile::{
@@ -85,6 +88,7 @@ pub struct Runner<L: Ledger> {
     exports: Vec<PathBuf>,
     forge: Option<Forge>,
     traces: Vec<Trace>,
+    capturer: Option<Memory>,
 }
 
 fn str_of<'v>(v: &'v Value, name: &str) -> Result<&'v str, RunError> {
@@ -218,6 +222,19 @@ pub fn hook_event(e: &Value) -> Result<HookEvent, RunError> {
     }
 }
 
+/// A paste step as the app's paste box delivers it (contract section
+/// 4.2): in the default client's session.
+pub fn paste_event(s: &Value) -> Result<HookEvent, RunError> {
+    Ok(HookEvent::PasteReceived(Paste {
+        session: SessionRef {
+            client: Client::ClaudeCode,
+            id: str_of(s, "session")?.as_bytes().to_vec(),
+        },
+        id: str_of(s, "id")?.as_bytes().to_vec(),
+        bytes: text(&s["text"], "text")?,
+    }))
+}
+
 /// The project setting that turns capture on (foundation 6.1, care "by
 /// your setting"), written before any capture.
 fn setting(setup: &Value) -> Result<Record, RunError> {
@@ -324,6 +341,7 @@ impl<L: Ledger> Runner<L> {
             exports: Vec::new(),
             forge: None,
             traces: Vec::new(),
+            capturer: None,
         };
         runner.catch_up()?;
         Ok(runner)
@@ -426,6 +444,8 @@ impl<L: Ledger> Runner<L> {
         self.watch = vault.log().watch();
         self.vault = Some(vault);
         self.root = root.to_path_buf();
+        // A restart: the capturer's memory is not kept across it.
+        self.capturer = None;
         self.catch_up()
     }
 
@@ -435,6 +455,7 @@ impl<L: Ledger> Runner<L> {
         let shipped = self.shipped;
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
         self.vault = Some(vault.reopen(&rules)?);
+        self.capturer = None;
         self.catch_up()
     }
 
@@ -473,11 +494,11 @@ impl<L: Ledger> Runner<L> {
         Ok(())
     }
 
-    /// Run steps in order and give each one's outcome. A run of capture
-    /// steps shares one capturer (reading 5).
+    /// Run steps in order and give each one's outcome. Capture and paste
+    /// steps go to one capturer, kept for the whole run (reading 5).
     pub fn run(&mut self, steps: &[Value]) -> Result<Vec<Value>, RunError> {
         let mut out = Vec::new();
-        let capture = |s: &Value| s["step"] == "capture";
+        let capture = |s: &Value| s["step"] == "capture" || s["step"] == "paste";
         for group in steps.chunk_by(|a, b| capture(a) && capture(b)) {
             if group.first().is_some_and(capture) {
                 out.extend(self.captures(group)?);
@@ -521,8 +542,22 @@ impl<L: Ledger> Runner<L> {
         let entropy = Box::new(self.entropy.clone());
         let clock = Box::new(self.capture_clock.clone());
         let shipped = self.shipped;
+        let person = self
+            .setup
+            .get("person")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let kept = self.capturer.take();
         let vault = self.vault_mut()?;
-        let mut c = pneuma_capture::Capturer::new(vault, shipped, &scope, entropy, clock)?;
+        let mut c = match kept {
+            Some(m) => Capturer::resume(vault, m)?,
+            None => {
+                Capturer::new(vault, shipped, &scope, entropy, clock)?.with_settings(Settings {
+                    idle_ms: None,
+                    person,
+                })?
+            }
+        };
         let count = || -> Result<usize, RunError> {
             let mut files = Vec::new();
             files_under(&root_blobs, &mut files)?;
@@ -536,7 +571,11 @@ impl<L: Ledger> Runner<L> {
         };
         for s in steps {
             let before = (head(c.vault())?, watch.commits(), count()?);
-            let got = c.on_event(hook_event(&s["event"])?)?;
+            let e = match s["step"].as_str() {
+                Some("paste") => paste_event(s)?,
+                _ => hook_event(&s["event"])?,
+            };
+            let got = c.on_event(e)?;
             let outcome = match &got {
                 Written::New(r) if r.is_empty() => json!({"outcome": "none"}),
                 w => {
@@ -570,7 +609,7 @@ impl<L: Ledger> Runner<L> {
                 index_same: None,
             });
         }
-        drop(c);
+        self.capturer = Some(c.detach());
         self.traces.extend(traces);
         self.catch_up()?;
         Ok(out)

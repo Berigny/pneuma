@@ -24,22 +24,34 @@ pub enum CapturePath {
     HookStop,
     /// The client's display hook.
     DisplayHook,
+    /// The person's paste (contract section 8.2).
+    Paste,
+    /// A capture card (contract section 8.3).
+    Card,
 }
 
 impl CapturePath {
+    /// Every path capture writes, in the contract's order.
+    pub const ALL: [CapturePath; 4] = [
+        CapturePath::HookStop,
+        CapturePath::DisplayHook,
+        CapturePath::Paste,
+        CapturePath::Card,
+    ];
+
     /// The profile's name.
     pub fn name(self) -> &'static str {
         match self {
             CapturePath::HookStop => "hook-stop",
             CapturePath::DisplayHook => "display-hook",
+            CapturePath::Paste => "paste",
+            CapturePath::Card => "card",
         }
     }
 
     /// The path of this name.
     pub fn from_name(name: &str) -> Option<CapturePath> {
-        [CapturePath::HookStop, CapturePath::DisplayHook]
-            .into_iter()
-            .find(|p| p.name() == name)
+        Self::ALL.into_iter().find(|p| p.name() == name)
     }
 }
 
@@ -92,8 +104,8 @@ pub struct Reply {
     pub path: CapturePath,
     /// Its declared parts, in body order, which its default place reads.
     pub parts: Vec<PartKind>,
-    /// For the person's edit, the person's id, `human:<32 hex>`: the
-    /// record's actor. None for the service's.
+    /// For the person's edit or paste, the person's id, `human:<32 hex>`:
+    /// the record's actor. None for the service's.
     pub person: Option<String>,
 }
 

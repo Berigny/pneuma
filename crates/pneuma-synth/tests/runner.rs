@@ -272,7 +272,7 @@ fn the_runner_s_refusals() {
         .unwrap_err();
     assert_eq!(e, RunError::run("no-export"));
     // A step the runner does not take.
-    let e = r.run(&[json!({"step": "paste"})]).unwrap_err();
+    let e = r.run(&[json!({"step": "card"})]).unwrap_err();
     assert_eq!(e.part, "scenario");
     // An expectation that differs names the step.
     let mut step = json!({"step": "clock", "advance": "1"});
