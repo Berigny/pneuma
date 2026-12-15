@@ -945,6 +945,14 @@ Part 3's erasure (F5.1b), on 2026-12-16, `cargo mutants --in-diff -j 1` over thi
 
 The miss, not excluded, was a test gap: `||` to `&&` in `IdemMap::erase`'s filter of key rows, which then dropped every other record's rows as well, and no test read another record's rows after an erasure. `erasure::an_erasure_removes_the_content_and_lists_the_copies_in_memory` and `…_on_disk` now check the prompt's and the paste's key rows and the paste's witness row, before and after a restart. Before the run, three checks whose mutants no test could tell apart were made simpler: a kept key is checked against the map alone, which holds every key of a live blob; siblings compare the four fields alone, since only a turn carries a `prompt` set; and step 1 writes the key file without asking whether it dropped a key. The orders of the steps, which cargo-mutants cannot change, are the hand list's three erasure mutants, each killed.
 
+Part 3's recovery (F5.5), on 2026-12-16, `cargo mutants --in-diff -j 1` over this step's changes to `pneuma-vault`, with the same configuration and no exclusion:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| The whole diff | 42 | 0 | 33 | 9 | 0 | 0 |
+
+Eight of the unviable mutants return `Default::default()` of a type that has no default (`Key`, `KeyFile`, `RecoverySecret`, `Restored`). The ninth turns a `+` in `RECOVERY_HEADER` into a `-`, which overflows at compile time. The hand list's two recovery mutants were killed. Before the run, a test was added that the secret's `Debug` hides its bytes.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.
