@@ -201,3 +201,7 @@
 (claims agent:engineer
   :at "2026-12-15T08:53:26Z"
   (given completed-checkpoint-and-export))
+
+(claims agent:engineer
+  :at "2026-12-15T17:26:26Z"
+  (given completed-erasure-steps))

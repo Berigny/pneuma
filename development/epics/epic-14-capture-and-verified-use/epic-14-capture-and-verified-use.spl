@@ -193,3 +193,7 @@
 (claims agent:engineer
   :at "2026-12-15T08:15:36Z"
   (given completed-turn-close))
+
+(claims agent:engineer
+  :at "2026-12-15T17:26:26Z"
+  (given completed-adaptation-events))
