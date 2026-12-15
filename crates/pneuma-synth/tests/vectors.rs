@@ -224,6 +224,23 @@ fn the_form_member_by_member() {
             "{name}"
         );
     }
+    let mut s = minimal();
+    s["setup"]["person"] = Value::from(format!("human:{}", "0f".repeat(16)));
+    assert_eq!(check(&s), Ok(()));
+    for value in [
+        Value::from(format!("human:{}", "0F".repeat(16))),
+        Value::from("human:0f"),
+        Value::from("0f".repeat(16)),
+        Value::from(format!("agent:{}", "0f".repeat(16))),
+        Value::from(7),
+    ] {
+        let e = member(&|s| s["setup"]["person"] = value.clone());
+        assert_eq!(
+            e,
+            ScenarioError::new("bad-member", "$.setup.person"),
+            "{value}"
+        );
+    }
     for name in ["vault_clock", "capture_clock"] {
         let e = member(&|s| s["setup"][name] = Value::from("x"));
         assert_eq!(e.at, format!("$.setup.{name}"));
@@ -307,6 +324,26 @@ fn the_form_member_by_member() {
             None,
         ),
         (
+            serde_json::json!({"step": "paste", "session": "s", "id": "p", "text": "hi"}),
+            None,
+        ),
+        (
+            serde_json::json!({"step": "paste", "session": "s", "id": "p"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "paste", "session": 1, "id": "p", "text": "hi"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "paste", "session": "s", "id": 1, "text": "hi"}),
+            Some("bad-member"),
+        ),
+        (
+            serde_json::json!({"step": "paste", "session": "s", "id": "p", "text": "\t"}),
+            Some("bad-text"),
+        ),
+        (
             serde_json::json!({"step": "capture", "event": {"event": "stop", "session": "s", "turn": "t", "text": "hi", "event_id": "e", "labels": [], "origin": "person"}}),
             None,
         ),
@@ -371,9 +408,9 @@ fn the_form_member_by_member() {
         "bad-plant"
     );
     assert_eq!(
-        plant(serde_json::json!([{"plant": "blob-byte", "record": "x", "after": "1", "steps": [{"step": "paste"}]}]))
+        plant(serde_json::json!([{"plant": "blob-byte", "record": "x", "after": "1", "steps": [{"step": "card"}]}]))
             .unwrap(),
-        ScenarioError::new("later-step", "$.plants[0].steps[0]: paste")
+        ScenarioError::new("later-step", "$.plants[0].steps[0]: card")
     );
     assert_eq!(
         plant(serde_json::json!([{"plant": "blob-byte", "record": "x", "after": "1"}])).unwrap(),

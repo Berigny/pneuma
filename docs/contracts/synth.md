@@ -1,8 +1,8 @@
 # Synth: contract
 
-This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7 and F6.2: the scenario format `pneuma-scenario/0`, its seeded pseudo-word generator, the runner that plays a scenario through the crates under test on `MemLog` and `SqliteLog`, the spine of foundation section 6.1, one scripted session of three turns and its twelve checks, and the generated vault of section 7, 50,000 records from seed 193 with the shape foundation 3.3 states, and its 2,000-record determinism check. The crate is tests only: nothing depends on it, not even as a dev-dependency (foundation 3.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7, F6.2 and F8.1b: the scenario format `pneuma-scenario/0`, its seeded pseudo-word generator, the runner that plays a scenario through the crates under test on `MemLog` and `SqliteLog`, the spine of foundation section 6.1, one scripted session of three turns and its twelve checks, foundation 6.2's `pastes-and-siblings` scenario, and the generated vault of section 7, 50,000 records from seed 193 with the shape foundation 3.3 states, and its 2,000-record determinism check. The crate is tests only: nothing depends on it, not even as a dev-dependency (foundation 3.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Foundation sections 1.2 (integers), 2.5 (mutants), 3.2 (dependencies; rusqlite), 3.3 (`pneuma-synth`, "Scenario format" and "Synthetic vault shape"), 4.5 (the `rust` and `scale` jobs), 5.1 (the crate's row), 5.11 (the paragraph after the table), 6.1 (the spine) and 8.2 (MVP (c) and (d)); steps F4.7 and F6.2 in [foundation-steps.json](../foundation-steps.json); [capture.md](capture.md) sections 2 and 4 (the stored parts, the capturer); [recall.md](recall.md) reading 13 (the text source); [verify.md](verify.md) sections 7 and 8 and readings 4 and 7; [vault.md](vault.md) sections 8 and 10 to 12; [profile.md](profile.md) reading 24; `docs/decisions.md`, 2026-12-14, "Readings of the spine" and "Readings of the generated vault"; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `evidence_store::{MemLog, SqliteLog, ScriptClock, verify_log, verify_store}` and its six guard triggers on `entries`, `objects` and `attestations`.
+**Sources.** Foundation sections 1.2 (integers), 2.5 (mutants), 3.2 (dependencies; rusqlite), 3.3 (`pneuma-synth`, "Scenario format" and "Synthetic vault shape"), 4.5 (the `rust` and `scale` jobs), 5.1 (the crate's row), 5.11 (the paragraph after the table), 6.1 (the spine) and 8.2 (MVP (c) and (d)); steps F4.7, F6.2 and F8.1b in [foundation-steps.json](../foundation-steps.json); [capture.md](capture.md) sections 2 and 4 (the stored parts, the capturer); [recall.md](recall.md) reading 13 (the text source); [verify.md](verify.md) sections 7 and 8 and readings 4 and 7; [vault.md](vault.md) sections 8 and 10 to 12; [profile.md](profile.md) reading 24; `docs/decisions.md`, 2026-12-14, "Readings of the spine" and "Readings of the generated vault"; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `evidence_store::{MemLog, SqliteLog, ScriptClock, verify_log, verify_store}` and its six guard triggers on `entries`, `objects` and `attestations`.
 
 **Files.**
 
@@ -15,12 +15,14 @@ This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7 and F
 | `crates/pneuma-synth/src/texts.rs` | `VaultTexts`: recall's text source over the vault's blobs (section 4.4). |
 | `crates/pneuma-synth/src/watched.rs` | `Watched`, a log whose commits are counted and whose reads can be edited (section 4.8). |
 | `crates/pneuma-synth/scenarios/three-turns.json` | The spine's scenario, every step's outcome and the two plants written by the Python reference. |
+| `crates/pneuma-synth/scenarios/pastes-and-siblings.json` | Foundation 6.2's scenario of pastes, siblings and a late stop, every step's outcome written by the Python reference (section 6.2). |
 | `crates/pneuma-synth/tests/spine.rs` | The twelve checks, one test each on `MemLog` and on `SqliteLog` (section 6). |
+| `crates/pneuma-synth/tests/pastes.rs` | `pastes-and-siblings` on `MemLog` and on `SqliteLog`, and the records its outcomes name (section 6.2). |
 | `crates/pneuma-synth/tests/vectors.rs` | Every vector case, and the refusals the vector envelope cannot carry. |
 | `crates/pneuma-synth/tests/runner.rs` | The runner's parts the spine's outcomes do not reach: the caller's clock, events, reports as outcomes, the watched log, the text source, traces and refusals. |
 | `crates/pneuma-synth/tests/common/mod.rs` | The plants, the binary in a fresh process and the canary search. |
 | `tools/ref/synth.py` | The Python reference: the format, the generator and a run over the modelled vault of `tools/ref/capture.py`. |
-| `tools/make_synth_vectors.py` | The generator of `spikes/vectors/synth/` and of the scenario file; `--check` fails if either differs from a fresh run. |
+| `tools/make_synth_vectors.py` | The generator of `spikes/vectors/synth/` and of the scenario files; `--check` fails if any differs from a fresh run. |
 | `tools/ref/tests/test_synth.py` | The reference's own tests: the same edge cases as `tests/vectors.rs`, and the scenario file as a fresh run. |
 | `crates/pneuma-synth/src/generate.rs` | The generated vault's plan `pneuma-generated/0`: the draws, the plan, its events, the fixed query set and `build` (sections 7.2 to 7.4 and 7.6). |
 | `crates/pneuma-synth/src/shape.rs` | `Shape`, a plan's or a vault's statistics, and `BOUNDS`, the stated shape (section 7.5). |
@@ -62,7 +64,7 @@ A scenario is a JSON object:
 
 - `format`, `pneuma-scenario/0`, else `bad-format`; text that is not JSON is `bad-format` too;
 - `name`; `about` and `names`, optional (`names` maps a label such as `b` to a record id the scenario's tests name);
-- `setup`, with all twelve members and no other: `name` (the vault's), `client`, `scope` and `caller` (32 lowercase hex digits each), `vault_seed`, `capture_seed`, `signer_seed` and `recovery` (hex; the last two 32 bytes), `setting_at` and `clock` (times), `vault_clock` and `capture_clock` (lists of times);
+- `setup`, with all twelve members and no other but an optional `person`: `name` (the vault's), `client`, `scope` and `caller` (32 lowercase hex digits each), `vault_seed`, `capture_seed`, `signer_seed` and `recovery` (hex; the last two 32 bytes), `setting_at` and `clock` (times), `vault_clock` and `capture_clock` (lists of times), and `person`, `human:` and 32 lowercase hex digits, the capturer's person for pastes (reading 16);
 - `steps`, a list of at least one step, else `bad-step`;
 - `plants`, optional (section 5).
 
@@ -71,6 +73,7 @@ A member missing or not known is `bad-member` at its object's path. Each step is
 | Step | Members | What the runner does |
 |---|---|---|
 | `capture` | `event` | Delivers one hook event (section 4.2). |
+| `paste` | `session`, `id`, `text` | Delivers the person's paste (section 4.2). |
 | `idle` | | Writes the events the fold lists as due (section 4.3). |
 | `recall` | `query`: `text`, and optional `place`, `includes`, `cites`, `limit` | Runs recall and writes the use fact (section 4.4). |
 | `clock` | `advance`, milliseconds below 2^53 | Moves the caller's clock (section 4.5). |
@@ -78,7 +81,7 @@ A member missing or not known is `bad-member` at its object's path. Each step is
 | `verify` | `of`: `vault` or `export` | Runs the verifier (section 4.6). |
 | `expect` | | Gives each graded record's values (section 4.7). |
 
-An event is `{"event": "prompt" | "stop" | "display", "session", "turn", "text"}` with optional `client`, `event_id`, `labels` and `origin`; `{"event": "tool", "session", "turn", "kind", "input", "output"}`, each part `{"form": "text" | "json", "text"}`; or `{"event": "end", "session"}`. A step the foundation names that the thin runner does not take, `paste`, `card`, `get`, `brief`, `reply`, `act`, `place`, `retract`, `supersede`, `contradict`, `taint`, `erase` or `checkpoint`, is `later-step` (reading 3); any other name is `bad-step`. The codes, in order: `bad-format`, `bad-member`, `bad-text`, `bad-decimal`, `bad-step`, `later-step`, `bad-plant`. The first problem in document order is the refusal: the top members, the setup, each step, each plant.
+An event is `{"event": "prompt" | "stop" | "display", "session", "turn", "text"}` with optional `client`, `event_id`, `labels` and `origin`; `{"event": "tool", "session", "turn", "kind", "input", "output"}`, each part `{"form": "text" | "json", "text"}`; or `{"event": "end", "session"}`. A step the foundation names that the runner does not take, `card`, `get`, `brief`, `reply`, `act`, `place`, `retract`, `supersede`, `contradict`, `taint`, `erase` or `checkpoint`, is `later-step` (reading 3); any other name is `bad-step`. The codes, in order: `bad-format`, `bad-member`, `bad-text`, `bad-decimal`, `bad-step`, `later-step`, `bad-plant`. The first problem in document order is the refusal: the top members, the setup, each step, each plant.
 
 ## 4. The runner
 
@@ -88,7 +91,7 @@ An event is `{"event": "prompt" | "stop" | "display", "session", "turn", "text"}
 
 ### 4.2 Captures
 
-A run of consecutive capture steps shares one `Capturer` with the setup's scope, a `ScriptClock` of `capture_clock` and an entropy stream seeded from `capture_seed`. The stream and the clock are one through the whole run, so a capturer made after another step draws on where the last one stopped (reading 5). An outcome is `{"outcome": "none"}` for an event that wrote nothing, or `{"outcome": "new" | "already", "records": [ids]}`, and for a new batch with a turn record, `"turn": {"record", "grade", "score"}`, read from the capturer's fold as the call returns. The fold and the index catch up with the log after the run.
+Capture and paste steps go to one `Capturer` with the setup's scope and person, a `ScriptClock` of `capture_clock` and an entropy stream seeded from `capture_seed`, kept for the whole run: between them it is detached from the vault, which the other steps use, and resumed (capture contract, reading 36), so its sessions, open turns and copy index carry across them (reading 5). A paste step is `PasteReceived` in the `claude-code` client's session `session`, with the app's id `id`; it needs `person`. An outcome is `{"outcome": "none"}` for an event that wrote nothing, or `{"outcome": "new" | "already", "records": [ids]}`, and for a new batch with a turn record, `"turn": {"record", "grade", "score"}`, read from the capturer's fold as the call returns. The fold and the index catch up with the log after the run.
 
 ### 4.3 Idle
 
@@ -125,7 +128,9 @@ A plant is `{"plant", "record", "after", "steps"}`: play the first `after` steps
 
 The scenario's plants both edit B after the first `expect`; their steps recall B's, A's and C's words and verify the vault, and the reference answers them with B's check failing.
 
-## 6. The spine
+## 6. The scenarios
+
+### 6.1 The spine
 
 `scenarios/three-turns.json` is foundation 6.1's session: in session `s1`, turn A (a prompt and a reply, each delivered by the stop hook and the display hook), turn B (the same, and a `shell` tool whose JSON input carries a planted `SecretValue123` assignment and whose text output a planted provider key, both synthetic), and turn C, closed by the session's end. Each reply holds twelve pseudo-words, so each turn has a word of its own. The eleven events are delivered twice; then two idle passes; `expect`; recalls of B's word, a word no turn holds, B's word under `b0` and including `b0`, B's word citing 17 times, A's and C's words and the planted tokens' terms; `export`, `verify` of the export and of the vault; the caller's clock moved one period, to 5199; A's, C's and B's words again; and `expect`.
 
@@ -146,7 +151,15 @@ The scenario's plants both edit B after the first `expect`; their steps recall B
 | 11. A hand-edited log | `check_11_a_hand_edited_log` | On `SqliteLog`, the update refused while the triggers stand, six triggers dropped and created again, `verify_store` reporting B's line on the copy and nothing on the original; on `MemLog`, `verify_log` reporting B's line; then B's word abstains `none-verified`, A and C are returned, and `log-invalid` names B and no other record (reading 13) |
 | 12. B's tool tokens | `check_12_b_s_tool_tokens_are_redacted` | B's screen counts one `secret-assign` and one `provider-key` with no leftovers; B's blob holds the redaction markers and not the token; neither token's term is in the index, and their query abstains `unknown-terms` with two unknown; B's grade, score, product, levels, counts, place and codes equal those of a run whose tool carries plain words (reading 15) |
 
-`cargo test --locked -p pneuma-synth --test spine` runs the 24 tests. CI's `rust` job runs them with the workspace, in a debug and a release build, and the `macos` job in a step of its own through the test report's prefix ([ci.md](ci.md), section 9).
+`cargo test --locked -p pneuma-synth --test spine` runs the 24 tests.
+
+### 6.2 Pastes and siblings
+
+`scenarios/pastes-and-siblings.json` is foundation 6.2's scenario, in session `s1` with a person set: a paste and a second paste of the same text, which joins the first as the person's copy and is followed by the first's lineage event; a recall of a word only the pasted text holds, which returns nothing with `unmatched-paste` among the reasons; turn t1 with two stops, the first's display copy, and a display copy that differs from both; turn t2, whose reply is the pasted text and whose capture joins the second paste, followed by that paste's lineage event; a rewind, a third stop of t1 after t2 closed; turn t3 closed by the session's end, then a stop of t3 after the end; the same recall, which returns t2 and no longer gives `unmatched-paste`; an idle pass; and `expect`. The generator checks each of these before it writes, from the records the reference wrote, and names the records (`x1`, `x2`, `t1a`, `t1b`, `d`, `t1c`, `t2`, `t3a`, `t3b`).
+
+| Test | What it adds to the outcomes |
+|---|---|
+| `pastes::pastes_and_siblings_on_mem_log`, `..._on_sqlite_log` | Every outcome equals the reference's; the pastes by the person with the path `paste`, the second witnessing the first; the first recall empty with `unmatched-paste`; the stops and the rewind of t1 siblings, one turn key and prompt, not flagged; the differing copy by `display-hook`; t2 witnessed by the second paste and the only hit of the second recall; the late stop of t3 its sibling, flagged `late` | CI's `rust` job runs them with the workspace, in a debug and a release build, and the `macos` job in a step of its own through the test report's prefix ([ci.md](ci.md), section 9).
 
 ## 7. The generated vault
 
@@ -269,7 +282,7 @@ A vault built from a plan has the plan's shape, statistic for statistic: the per
 | F1 | The minimal scenario: the setup and one clock step | One step |
 | F2 | `format` of another version | `bad-format` |
 | F3 | A top-level member not known | `bad-member` |
-| F4 | A `paste` step | `later-step` |
+| F4 | A `card` step | `later-step` |
 | F5 | A step not known | `bad-step` |
 | F6 | A clock step's `advance` with a leading zero | `bad-decimal` |
 | F7 | A plant of a kind not known | `bad-plant` |
@@ -355,7 +368,7 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 
 ## How this was checked
 
-- `cargo test --locked -p pneuma-synth`, in debug and release: the spine on both logs in temporary folders, and every vector case.
+- `cargo test --locked -p pneuma-synth`, in debug and release: the spine and `pastes-and-siblings` on both logs in temporary folders, and every vector case.
 - `python3 -B tools/make_synth_vectors.py --check`, and `python3 -B -m unittest discover -s tools/ref/tests -t tools`.
 - `cargo run -p pneuma-scan -- deps` allows rusqlite only as this crate's dev-dependency, at `=0.43` with `bundled`.
 - Section 7, on 2026-12-14: `cargo test --locked -p pneuma-synth --test generated`, in debug and release, the release build running the 2,000-record vault in two processes; `python3 -B tools/make_synth_vectors.py --check` with P1-P10; and `pneuma-synth-vault` run by hand at 2,000 records and more (E09-T02's Result gives the times).
@@ -364,9 +377,9 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 
 1. **Where the expectations come from.** Foundation 3.3 says a scenario holds "expected outcomes". Reading: the Python reference plays the scenario over its own modelled vault, fold, exact index and recall set, and writes each step's outcome into the step's `expect`; the crate compares, and never writes one. A plant's verifier outcome follows section 5's rules, since the reference has no verifier.
 2. **Pseudo-words.** The foundation names the generator, not its algorithm. Reading: xorshift64* over the 32 syllables of section 2.2, two to four a word, seeded with a decimal string, so Python and Rust give the same words and none is all hex.
-3. **The thin runner's steps.** Foundation 3.3's step list includes steps of later milestones. Reading: the runner takes `capture`, `idle`, `recall`, `clock`, `export`, `verify` and `expect`, and refuses the others with `later-step`, so a scenario that needs them fails at once rather than skipping them.
+3. **The thin runner's steps.** Foundation 3.3's step list includes steps of later milestones. Reading: the runner takes `capture`, `idle`, `recall`, `clock`, `export`, `verify` and `expect`, and `paste` since F8.1b, and refuses the others with `later-step`, so a scenario that needs them fails at once rather than skipping them.
 4. **The text source.** [recall.md](recall.md) reading 13 leaves the implementation over capture's stored parts to the spine. Reading: `VaultTexts` here, since this crate depends on both; a blob that is not live gives no parts.
-5. **Capture's seams.** The capturer holds the vault while it lives. Reading: a run of capture steps shares one capturer, and its entropy and clock are one seeded stream and one scripted list for the whole run, so the scenario's record ids do not depend on where its other steps fall.
+5. **Capture's seams.** The capturer holds the vault while it lives. Reading: a run of capture steps shares one capturer, and its entropy and clock are one seeded stream and one scripted list for the whole run, so the scenario's record ids do not depend on where its other steps fall. At F8.1b, so that a paste and the capture that matches it can have a recall between them, the runner keeps one capturer for the whole run, detached while other steps use the vault (capture contract, reading 36); the spine's outcomes do not change, since its captures are all consecutive. Opening the vault again, as a plant does, forgets it, as a restart would.
 6. **The idle step.** F8 and F10 bring the idle pass. Reading: the thin pass writes exactly the events `due_events` lists at the head's period as one batch, with no budget and no checkpoint.
 7. **Use facts.** Each answered recall's use fact is written, as design 4 asks. Two recalls by the same session at the same time with the same hits give the same fact. Reading: it is appended as any batch is, and CER returns the first receipt as a duplicate; the batch still takes the vault clock's next reading, as the reference models it.
 8. **Clocks.** Reading: the vault and capture clocks are scripted lists in the setup, and `clock` moves only the caller's clock, which recall's period and the use facts' `at` read; so period 5199 is reached without a vault write at that time.
@@ -390,6 +403,8 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 26. **The output.** Foundation 5.11 asks two processes to "answer a fixed query set". Reading: the output holds the query set's answers, both shapes, the counts written and the log's head, whose entry hash chains every line and object; no `expect` or `verify` step, each of which folds the log from scratch again and together more than doubled the check's time.
 27. **What the reference covers.** Reading: the Python reference gives the plan, its events' digest and its shape, not a vault: its modelled vault serves the scenarios, and a vault of this size is checked against its own plan in Rust (section 7.5) and between two processes byte for byte.
 28. **Times.** Reading: each batch is read at its turn's slot, pushed to the vault's clock and the capturer's just before the event that closes the turn, and each use fact one millisecond after the last batch; the first period is 4900, so a 50,000-record vault ends about two years later.
+29. **The person for pastes.** A paste is written by the person (capture contract, reading 32), and the capturer takes the person's id as a setting. Reading: the setup's optional `person` sets it; a scenario with none refuses a paste step's event with `record`, as the capturer does.
+30. **Pastes and siblings.** Foundation 6.2 lists the scenario's parts and not its steps. Reading: one session of three turns with the parts in the order section 6.2 gives, a recall before and after the match so that "kept out of recall" is an outcome, and an `expect` at the end; the pastes stay Collapsed, since a paste names no prompt or previous turn and counts no linked item, so the second recall returns the capture and not the pastes, and its reasons no longer name `unmatched-paste`.
 
 ## Done when
 

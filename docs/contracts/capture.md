@@ -1,19 +1,19 @@
 # Capture: contract
 
-This contract fixes foundation section 3.3's `pneuma-capture`: the thin capture of step F4.4, and turn close in full of step F8.1a. It covers the hook events a client delivers, each session's open turn and the four causes that close it (the next prompt, the session's end, the idle timeout and a late delivery), every version of a reply as its own record linked as a sibling, display copies, the secret screen on every stream a capture seals, the stored default place, the grade inputs, one write batch per closed turn or late delivery through the vault's idempotency lookup, and each batch's copy groups. It implements design 6 ("Each write is one store/0 batch, all or nothing: the prompt if new, the turn's record ..., the witness if any, the place and the grade inputs") for the spine's turns (foundation 6.1) and for foundation 3.3's "Turn close", "Witness", "Siblings" and "Late and out-of-order deliveries". Pastes, capture cards and acts (F8.1b), taint sources (F8.1c), verified use and unused counts (F8.2) are later steps of full capture ([E14-T01](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md) and the tickets after it). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes foundation section 3.3's `pneuma-capture`: the thin capture of step F4.4, turn close in full of step F8.1a, and the adaptation events of step F8.1b. It covers the hook events a client delivers, each session's open turn and the four causes that close it (the next prompt, the session's end, the idle timeout and a late delivery), every version of a reply as its own record linked as a sibling, display copies, the secret screen on every stream a capture seals, the stored default place, the grade inputs, one write batch per closed turn or late delivery through the vault's idempotency lookup, each batch's copy groups, and the adaptation events: an automated prompt's origin, the person's pastes, kept out of recall until a capture by another path matches one, capture cards numbered under their chat's session id, the person's copies, reuses and attaches, and the lineage events that follow them (section 8). It implements design 6 ("Each write is one store/0 batch, all or nothing: the prompt if new, the turn's record ..., the witness if any, the place and the grade inputs") for the spine's turns (foundation 6.1) and for foundation 3.3's "Turn close", "Witness", "Siblings", "Late and out-of-order deliveries", "Pastes", "Capture cards", "Automated prompts" and "Provenance items". Taint sources (F8.1c), verified use and unused counts (F8.2) are later steps of full capture ([E14-T01](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T01-turn-close.md), [E14-T02](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md) and the tickets after them). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Design sections 3 ("Who picks the place"), 5 ("Intact") and 6; foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal, mutants), 3.2 (dependencies), 3.3 (`pneuma-capture`, `pneuma-vault`, `pneuma-screen`, `pneuma-state`), 5.9, 6.1 (checks 1 to 6 and 12), 7.1 (F4.4 and F8.1a) and 12 (question 28); `docs/decisions.md`, 2026-12-08 ("One time for two batches") and 2026-12-14 (with "Readings of turn close in full"); [profile.md](profile.md) (records, keys, the deterministic `at`), [vault.md](vault.md) (batches, the idempotency map, blobs), [screen.md](screen.md), [match.md](match.md) (the witness normalisation), [place.md](place.md) and [decide.md](decide.md) (the stored default), [state.md](state.md) (write batches, the fold). CER is used unchanged at its pinned commit: its clock seam and its millisecond form (`crates/evidence-log/src/clock.rs`).
+**Sources.** Design sections 3 ("Who picks the place"), 5 ("Intact", "Adaptation", "Witnesses", "Capture cards") and 6; foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (removal, mutants), 3.2 (dependencies), 3.3 (`pneuma-capture`, `pneuma-vault`, `pneuma-screen`, `pneuma-state`), 5.9, 6.1 (checks 1 to 6 and 12), 7.1 (F4.4, F8.1a and F8.1b), 8.2 (MVP (l) and (q)) and 12 (question 28); `docs/decisions.md`, 2026-12-08 ("One time for two batches"), 2026-12-14 (with "Readings of turn close in full") and 2026-12-15 ("Readings of adaptation events"); [profile.md](profile.md) (records, keys, the deterministic `at`), [vault.md](vault.md) (batches, the idempotency map, blobs), [screen.md](screen.md), [match.md](match.md) (the witness normalisation), [place.md](place.md) and [decide.md](decide.md) (the stored default), [state.md](state.md) (write batches, the fold). CER is used unchanged at its pinned commit: its clock seam and its millisecond form (`crates/evidence-log/src/clock.rs`).
 
 **Files.**
 
 | Path | What it holds |
 |---|---|
 | `tools/make_capture_vectors.py` | The generator. Before it writes anything it asserts the spine's three turns: A Thin 60 and C Thin 48 at `b1`, B Established 120 at `b1` also `b6`, three batches with A's next prompt in A's batch, B's planted tool tokens redacted with zero leftovers, and a second delivery of every event writing nothing and returning the first receipts. The grades are the Python fold's (`tools/ref/state.py`) over the records the reference writes. `--check` fails when the committed file differs from a fresh run or a case id below has no vector case. There are no checks against CER (`--cer`). |
-| `tools/ref/capture.py` | The reference: `encode_body`, `decode_body`, `screen_streams`, `build_batch`, `copy_groups`, a `Capturer` over a modelled vault (its keys from its seed, its idempotency map, its log's seqs and times) with its settings and its `without` seam, `same_text`, `CLOSE_CAUSES` and `CaptureError`. Standard library only, no floating point, no clock or network access. |
-| `spikes/vectors/capture/turns.json` | W1-W22: scripted sessions, from their seeds, clocks and settings to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place, actor, flags and screen counts; R1-R6: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T13: pure batches; N1-N9: copy groups. Before it writes, the generator checks that leaving out each close cause changes some W case. |
-| `crates/pneuma-capture/` | The crate (F4.4, F8.1a): `HookEvent` and its parts, `Capturer` and its `Settings`, `CloseCause`, `build_batch`, `ClosedTurn`, `copy_groups`, the stored parts and the screen counts, `CaptureError`. |
-| `crates/pneuma-capture/tests/vectors.rs` | Every vector case through the crate: W on `MemLog` and on `SqliteLog`, record for record. |
-| `crates/pneuma-capture/tests/capture.rs` | Re-ingest on both logs, the screen on every stream, two write batches under a clock that repeats or stays in one millisecond, the clock and the fold, and the removal of each close cause. |
+| `tools/ref/capture.py` | The reference: `encode_body`, `decode_body`, `screen_streams`, `build_batch`, `copy_groups`, a `Capturer` over a modelled vault (its keys from its seed, its idempotency map, its log's seqs and times) with its settings and its `without` and `rule_off` seams, the adaptation events, `same_text`, `CLOSE_CAUSES`, `CAPTURE_RULES` and `CaptureError`. Standard library only, no floating point, no clock or network access. |
+| `spikes/vectors/capture/turns.json` | W1-W30: scripted sessions, from their seeds, clocks and settings to every event's outcome, the record ids each batch wrote, and each turn's grade, score, counts, place, actor, flags, screen counts and, for a paste, whether it is matched; R1-R7: refusals; P1-P6: stored parts; S1-S2: screened streams; T1-T15: pure batches; N1-N9: copy groups. Before it writes, the generator checks that leaving out each close cause and each capture rule changes some W case. |
+| `crates/pneuma-capture/` | The crate (F4.4, F8.1a, F8.1b): `HookEvent` and its parts, `Capturer` and its `Settings` and `Memory`, `CloseCause`, `CaptureRule`, `build_batch`, `ClosedTurn`, `copy_groups`, the stored parts and the screen counts, `CaptureError`. The adaptation events are `src/capturer/adapt.rs`. |
+| `crates/pneuma-capture/tests/vectors.rs` | Every vector case through the crate: W on `MemLog` and on `SqliteLog`, record for record, and the removal of each close cause and each capture rule. |
+| `crates/pneuma-capture/tests/capture.rs` | Re-ingest on both logs, the screen on every stream, two write batches under a clock that repeats or stays in one millisecond, the clock and the fold, and the adaptation events' parts the vectors do not reach. |
 | `crates/pneuma-vault/src/reads.rs` | Three reads for the capturer: `holder`, `idem_key` and `witness_hash` ([vault.md](vault.md), section 9.2). |
 
 Every count, seq and record id in these files is a JSON string. Every secret-shaped input is carried as `utf8_hex`, planted from the screen vectors' synthetic tokens. The sessions are scripted and synthetic.
@@ -24,20 +24,20 @@ Every count, seq and record id in these files is a JSON string. Every secret-sha
 
 `HookEvent` is foundation 3.3's nine events: `PromptSubmitted(Turn)`, `ReplyStopped(Turn)`, `ReplyDisplayed(Turn)`, `PasteReceived(Paste)`, `CardCalled(Card)`, `ActTaken(Act)`, `ToolUsed(ToolUse)`, `SessionEnded(SessionRef)` and `Tick(Timestamp)`. A `SessionRef` is a `Client` (`claude-code`, `codex-cli`, `cursor`, `desktop`, `other`) and the client's session id. A `Turn` carries its session, the client's turn id, the client's own event or message id when the hook gives one, its bytes as delivered, the provenance labels the client's data gave (`actor`, `client`, `model`, `prompt-origin`, `turn-id`; design 5, "Intact") and, for a prompt, its origin (`person` or `automated`). A `ToolUse` carries its session and turn id, its kind and its input and output, each with its form, text or JSON (reading 1). Ids are the client's, as bytes; hook input is unauthenticated, and nothing here takes an identity from it. The Debug form of a `Turn`, `ToolPart`, `Paste` or `Card` shows its bytes as their count only, so captured text never reaches a panic message or a log line that way.
 
-`ReplyEdited(Turn)` is a tenth: the person's edit of a reply, as the client reports it (reading 26).
+`ReplyEdited(Turn)` is a tenth: the person's edit of a reply, as the client reports it (reading 26). `CaptureMode(SessionRef)` and `CardShown(Shown)` are an eleventh and a twelfth: the person's capture mode turned on for a chat, and the hash of the text a chat rendered for a capture card (section 8.3; reading 35). A `Paste` carries its session, the app's id for it and its bytes; a `Card` its chat's session and its text, and no provenance item (reading 41); a `Shown` its session, the card's number and a content hash; an `Act` its session, the app's id for it, its kind (`ActKind`: `attach`, `copy` or `reuse`), the record it names and the records `with` it (reading 39).
 
 ### 1.2 What capture takes
 
-A prompt, a stop, a person's edit, a display copy, a tool use of a kind the evidence set lists and is not a taint source, a session's end and a tick. A paste, a capture card, an act and a tool of a taint source are refused with `later-step`, and a tool of a kind the evidence set does not list with `unknown-tool`; an edit when no person is set is refused with `record` (reading 26); a refused event changes nothing (reading 16). That holds for refusals of the event itself; a close the vault or the fold refuses keeps the prompt that would have closed the turn, as section 4.2 says. A tick closes each session idle for the timeout (section 4.6).
+A prompt, a stop, a person's edit, a display copy, a tool use of a kind the evidence set lists and is not a taint source, a session's end, a tick, and the adaptation events of section 8: a paste, a chat's capture mode, a capture card, its shown hash and an act. A tool of a taint source is refused with `later-step`, and a tool of a kind the evidence set does not list with `unknown-tool`; an edit, a paste or an act when no person is set is refused with `record` (reading 26), as is an act naming a record the fold does not grade (reading 39); a refused event changes nothing (reading 16). That holds for refusals of the event itself; a close the vault or the fold refuses keeps the prompt that would have closed the turn, as section 4.2 says. A tick closes each session idle for the timeout (section 4.6).
 
 ### 1.3 Tests
 
 | Test | What it checks |
 |---|---|
-| `vectors::refusals_change_nothing` | R1-R6: each refusal's code, its message opening with the code, and the log head unchanged. |
-| `capture::each_later_step_names_its_step` | Each `later-step` refusal's message names the step that takes it. |
-| `capture::names_and_codes` | Every client, label, origin and path name round trips; the error codes in this contract's order; a vault or fold refusal carries its code. |
-| `capture::an_event_s_debug_output_holds_no_captured_bytes` | A prompt, a stop and a tool use holding planted tokens: their Debug form holds none of the tokens' bytes, only counts. |
+| `vectors::refusals_change_nothing` | R1-R7: each refusal's code, its message opening with the code, and the log head unchanged by the refused event. |
+| `capture::each_later_step_names_its_step` | A taint source's tool is refused `later-step` naming the step that takes it. |
+| `capture::names_and_codes` | Every client, label, origin, path, act and capture rule name round trips; the error codes in this contract's order; a vault or fold refusal carries its code. |
+| `capture::an_event_s_debug_output_holds_no_captured_bytes` | A prompt, a stop, a tool use, a paste and a card holding planted tokens: their Debug form holds none of the tokens' bytes, only counts. |
 
 ## 2. Stored parts
 
@@ -50,7 +50,7 @@ A capture's blob holds its redacted bytes as its declared parts (reading 2). Eac
 
 ## 3. The screen on every stream
 
-Each part is screened on its own before it is stored: `pneuma-screen`'s `redact` to a fixed point, then `leftovers` over what `redact` returned. The record's profile data counts both by class, summed over its parts, with the screen's version: `screen: {version, redacted, leftovers}`, each count a decimal string. The version is the screen's `VERSION`, "2" since screen v2 ([screen.md](screen.md), section 5), which reads a JSON string's decoded value too, so a tool input's escaped private key is redacted and counted (W12). A leftover count above zero is written with the record, never held (foundation 3.3, "Streams"). The streams are the prompt, the reply's text, each tool's input and output, a display copy kept as its own capture, and the closing prompt; pastes and card text are refused before they reach a stream (section 1.2).
+Each part is screened on its own before it is stored: `pneuma-screen`'s `redact` to a fixed point, then `leftovers` over what `redact` returned. The record's profile data counts both by class, summed over its parts, with the screen's version: `screen: {version, redacted, leftovers}`, each count a decimal string. The version is the screen's `VERSION`, "2" since screen v2 ([screen.md](screen.md), section 5), which reads a JSON string's decoded value too, so a tool input's escaped private key is redacted and counted (W12). A leftover count above zero is written with the record, never held (foundation 3.3, "Streams"). The streams are the prompt, the reply's text, each tool's input and output, a display copy kept as its own capture, the closing prompt, a paste and a card's text (section 8).
 
 The witness compare and the reply's key read the bytes before the screen (section 4.2); nothing else does, and only the blob's redacted parts and the keyed witness hash reach the disk.
 
@@ -81,7 +81,7 @@ Every random value comes from the capturer's own entropy seam, 16 bytes as 32 lo
 
 ### 4.4 The clock and the fold
 
-The capturer reads its clock once per batch it writes, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; a witness or check takes the deterministic `at` of the head before the batch (section 5.2; reading 14). A tick reads no clock: it carries its own time (section 4.6). After each batch it folds the fact log's new items into a `pneuma-state` fold, numbered from 1 in log order (reading 4), so each capture's record ids and grade are known at once (`Capturer::view`): nothing waits (spine check 6). A fold that refuses an item is `fold`, with the fold's code; the batch is in the log by then.
+The capturer reads its clock once per batch it writes, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; a witness or check takes the deterministic `at` of the head before the batch (section 5.2; reading 14). A tick reads no clock: it carries its own time (section 4.6). After each batch it folds the fact log's new items into a `pneuma-state` fold, each at its own CER seq (reading 30), so each capture's record ids and grade are known at once (`Capturer::view`): nothing waits (spine check 6). A fold that refuses an item is `fold`, with the fold's code; the batch is in the log by then.
 
 ### 4.5 Late deliveries
 
@@ -115,7 +115,7 @@ The idle timeout is a setting, in milliseconds (`Settings::idle_ms`), never a ru
 
 | Test | What it checks |
 |---|---|
-| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W1-W22 on each log: every event's outcome, every record id each batch wrote, each turn's grade, score, counts, place, also, actor, flags and screen counts, and the head. W22 delivers every event of W14 to W19 twice and writes each once. |
+| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W1-W30 on each log: every event's outcome, every record id each batch wrote, each turn's grade, score, counts, place, also, actor, flags and screen counts, and the head. W22 delivers every event of W14 to W19 twice and writes each once. |
 | `vectors::leaving_out_any_close_cause_fails_a_vector` | For each of `CloseCause::ALL`, a capturer `without` it gives some W case another outcome, record or grade. |
 | `capture::a_tick_without_an_idle_timeout_closes_nothing` | With no timeout set, ticks an hour apart write nothing; the end writes the turn. |
 | `capture::a_person_s_id_is_checked` | `with_settings` refuses a person's id that is not `human:` and 32 lowercase hex, with `record`. |
@@ -182,13 +182,76 @@ With no version, copy or witness, the batch is the prompt alone, if new. The gra
 | `vectors::copy_groups_of_a_batch` | N1-N9: each batch's groups, or its error. |
 | `capture::a_batch_s_copy_groups_are_read_from_the_log` | W17 on `MemLog`: the third version's batch lists the first and third versions as one group. |
 
-## 8. Refusals
+## 8. Adaptation events
+
+The adaptation events (F8.1b) close no turn, settle no waiting prompt and clear no idle mark: each is written at once, in a batch of its own, or writes nothing.
+
+### 8.1 Automated prompts
+
+A prompt's origin is the event's, `person` or `automated` (reading 17); the record's actor is the service, as for every hook capture. The fold counts a `next-prompt` as adaptation only when the prompt that closed the turn has the origin `person`, so a turn closed by an automated prompt gains nothing from it (MVP (l); reading 31; W23).
+
+### 8.2 Pastes
+
+`PasteReceived(Paste)` needs the person's id (`Settings::person`), else `record`. The paste is written at once as a `turn` of the path `paste`, its actor the person, with no prompt, no previous turn and no provenance item, its text one stored part, screened as every stream is; its key is the profile's `turn` key of its client, session id, the app's id for the paste and the path, delivered by the keyed witness hash of its bytes (reading 32). Its batch is the turn, a witness if it joins a record, and its stored default place (T14). It meets the session as a turn of its own and changes nothing else of it.
+
+The capturer keeps, for each text by its text hash, the latest paste of it and the latest capture of it by another path (reading 34). A paste whose text a capture by another path holds joins the latest such capture, by a `witness` whose subject is the paste and whose copy is the capture: the match, which is a witness and a copy. Otherwise, a paste whose text an earlier paste holds joins the latest such paste the same way: the person's copy, which the fold counts as adaptation and never as a witness, since both turns have the path `paste` (decide contract, `same_path` and `repeat_path`; reading 42). A new version of a reply by the stop or display hook, or a capture card, whose text no capture by another path held before it joins the latest paste of its text, by a witness with the capture as subject (reading 33). Until a paste is in a copy group with a turn of another path, the fold keeps it out of recall (`unmatched-paste`; state contract, section 5.2; decide contract, L5). A display copy kept as its own capture joins no paste.
+
+### 8.3 Capture cards
+
+`CaptureMode(SessionRef)` mints the chat's session id, a key from the capturer's entropy, and writes alone a `setting` whose subject is a `scope` keyed by that id, by the service, at the capture clock, with `{client, applies-to: chat, capture: on, session: [id]}`; the chat's cards are numbered again from the first (reading 35). A chat met first by a card has a session id no setting names.
+
+`CardCalled(Card)` writes the card at once as a `turn` of the path `card` by the service, under the chat's session id, with a turn key of its own drawn for it, no prompt and no provenance item; its previous turn is the session's card before it, if any; its key is the profile's `turn` key of its client, session id, its number under the session as a decimal and the path, delivered by the keyed witness hash of its bytes (T15; reading 37). It joins an equal paste as a capture by another path does (section 8.2). The capturer keeps the keyed hash of the content hash of its bytes.
+
+`CardShown(Shown)` carries the content hash of the text the chat rendered for card `n` of its session. When it equals what the capturer keeps of that card and the card has no witness yet, it writes alone the card's `witness`, its subject and copy the card, read at the head before the batch; any other hash, a second one, a number not met or a session not met writes nothing (reading 38). The fold grades a card Collapsed at write, since it counts no witness and no `previous-turn`, `turn-id` or setting item until a chat setting names its session; once both are logged it is Thin (state contract, reading 15; W27).
+
+### 8.4 Acts
+
+`ActTaken(Act)` needs the person's id, else `record`, and every record it names, its own and those `with` it, must be graded by the capturer's fold, else `record`. It writes an `act` at once, alone: subject the record, its actor the person, at the capture clock, with `{act, with}`, `with` as a set. The app's id for the act keys it in the capturer's memory: a second delivery returns `Written::Already` with the first receipts and writes nothing. The fold counts each kind once per record per UTC day: a copy as `copy`, an attach as `attach` for each record it names, and a reuse as `open` on a day with no attach of that record (state contract, section 4.2; reading 39; W28).
+
+### 8.5 Lineage events
+
+After a batch with an act, or with a witness that joins a paste or a capture of an earlier batch, the capturer folds the batch, takes the events `State::due_events` lists at the head's period, keeps the `grade` events whose inline `event` is `written`, `promoted`, `demoted`, `marked-disputed` or `restored` and whose subject is a record the batch named, and writes them as one batch of their own (state contract, reading 40): a copy, reuse or attach, or a paste's match, that raises a record's grade is followed by its lineage event (MVP (q), its write side; reading 40). The event returns the receipts of both batches, `Written::New`; a second delivery of the first returns both, `Written::Already`. An act or match that raises no grade writes no lineage event. Age events, even when due for a record the batch named, are left to the idle pass (W30).
+
+### 8.6 Provenance items
+
+A turn's provenance items are the event's labels, which the client's data gives (reading 17); a paste and a card carry none, since what the person types and what a model passes are never provenance items (reading 41).
+
+### 8.7 Capture rules
+
+`CaptureRule::ALL` is the six parts of this section a removal test leaves out, in this order; `CaptureRule::name` gives each name and `from_name` reads it.
+
+| Rule | What it does | Without it |
+|---|---|---|
+| `automated` | A prompt's origin is the event's | Every prompt is written with origin `person` |
+| `paste-match` | A paste and a capture of its text by another path join | No such witness is written |
+| `paste-repeat` | A paste joins the earlier paste of its text | No such witness is written |
+| `card-chain` | A card names the card before it | A card has no previous turn |
+| `card-witness` | A card's shown hash, equal to its text's, is its witness | No shown hash writes anything |
+| `lineage` | The lineage events due for the records a batch named follow it | None is written |
+
+`Capturer::without_rule(rule)` is the removal seam of foundation 2.5; the reference's `Capturer(..., rule_off=rule)` is the same.
+
+### 8.8 Tests
+
+| Test | What it checks |
+|---|---|
+| `vectors::scripted_sessions_on_mem_log`, `..._on_sqlite_log` | W23-W30 as section 4.8 says: the automated prompt, pastes before and after their capture, a second paste, cards and their shown hashes, acts across two UTC days, every event of W24 to W26 and W28 delivered twice, and a copy thirty days later that writes no age event. |
+| `vectors::leaving_out_any_capture_rule_fails_a_vector` | For each of `CaptureRule::ALL`, a capturer without it gives the W cases the rule's row names another outcome, record or grade: `automated` W23, `paste-match` W25 and W26 (a paste after its capture, and a capture after its pastes), `paste-repeat` W26, `card-chain` and `card-witness` W27, `lineage` W24 and W28; the generator checks the same. |
+| `capture::a_paste_or_an_act_needs_the_person` | With no person set, a paste and an act are `record`. |
+| `capture::a_card_is_written_by_the_service_with_no_provenance_item` | A card: a turn of the path `card` by the service, its labels empty, and its place. |
+| `capture::a_shown_hash_of_no_card_writes_nothing` | A shown hash before any card, of card 0, 2 or 2^64 - 1, writes nothing; of card 1, its witness alone. |
+| `capture::capture_mode_mints_the_chat_s_session_id` | Each capture mode writes a setting naming a new session id, which the next card carries; after a second, the cards are numbered again. |
+| `capture::an_act_and_its_lineage_event_read_at_cer_seqs` | An act by the person, then its lineage event, which reads at the act's CER seq; the fold's head is the event's seq; the act again returns both receipts. |
+| `capture::a_restart_finds_a_paste_and_its_lineage_event_held` | A paste and the capture that matches it: the capture's batch is followed by the paste's lineage event; the paste again is held; a restarted capturer finds the capture held. |
+| `test_capture.Adaptation` (`tools/ref/tests`) | The rules' names in this table, the removal of each, the automated prompt's counts, a paste out of recall until matched, a card Thin once witnessed and resolved, a shown hash of another text, and an act of an unknown kind. |
+
+## 9. Refusals
 
 | Code | When |
 |---|---|
-| `later-step` | A paste, a capture card or an act (F8.1b), or a tool of a taint source (F8.1c). |
+| `later-step` | A tool of a taint source (F8.1c). |
 | `unknown-tool` | A tool kind the evidence set does not list. |
-| `record` | A record the profile refuses, an attachment stored, a part of 2^32 bytes or more, a batch whose refs do not hold (section 5.2), a person's id that is not one, or an edit with no person set. |
+| `record` | A record the profile refuses, an attachment stored, a part of 2^32 bytes or more, a batch whose refs do not hold (section 5.2), a person's id that is not one, an edit, a paste or an act with no person set, or an act naming a record the fold does not grade. |
 | `bad-body` | A body that is not the stored parts layout. |
 | `vault` | The vault refused, with its code (`vault: clock-behind`). |
 | `fold` | The fold refused an item the vault wrote, with its code. |
@@ -224,12 +287,21 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | W20 | A stop of a new turn id, then that turn's prompt | The open turn closed with no closing prompt; the new turn's prompt its own |
 | W21 | Three display copies and no stop, the second equal to the first after the witness normalisation | Two versions by `display-hook`, the tool with the first |
 | W22 | Every event of W14 to W19 delivered twice in a row | The base case's log and grades; each second delivery `none` or `already` |
-| R1 | A paste | `later-step` |
-| R2 | A capture card | `later-step` |
-| R3 | An act | `later-step` |
+| W23 | Four turns, the third's prompt automated | The automated prompt written by the service with origin `automated`; the turn it closes counts no next-prompt item, Thin with one adaptation item; the turns a person's prompt closes count it |
+| W24 | A paste, then a turn whose reply is its text, another turn, a third whose reply is the text again, the paste again, and a second paste of it | The paste by the person, a `paste` turn with no prompt, previous or provenance item, Collapsed and unmatched; the first hook capture joins it, followed by the paste's `written` lineage event; the third turn joins nothing, since a capture of the text came before it; the paste again `already`; the second paste joins the latest capture, the third turn, followed by its lineage event; both pastes matched |
+| W25 | A turn, then a paste of its text with two spaces and a line end, the same text again, and another text | The first paste joins the capture, followed by its lineage event; the second joins it with no lineage event, since a copy counts once per record per day; the other text unmatched |
+| W26 | Two pastes of one text, then a turn whose reply is it | The second paste joins the first, followed by the first's lineage event, and both stay unmatched: a copy, never a witness; the capture joins the second, and both pastes are matched |
+| W27 | A chat's capture mode, two cards and their shown hashes (one of another text), a shown hash again and of a card not met; a card of another chat, shown, then that chat's capture mode and a card | The setting names a new session id; each card Collapsed at write, the second naming the first; the first card's shown hash its witness, Thin; the others write nothing; the other chat's card, witnessed but unresolved, stays Collapsed; its mode mints a new id for its next card |
+| W28 | Three turns, then the person's acts: a copy of the second, a paste of its text, the copy again, two reuses of the third, an attach of the first `with` the third, and copies of the third that day and the next, under a capture clock that crosses a UTC day | Each act by the person; the copy followed by the second turn's `written` event, and the paste that matches it by `promoted`, to Established; the copy again `already`; the first reuse followed by the third turn's `written`; the second reuse only the act; the attach followed by `written` for the first turn and nothing for the third, whose reuse that day it holds; each copy only the act, the next day's counting again |
+| W29 | Every event of W24, W25, W26 and W28 delivered twice in a row | The base case's log and grades; each second delivery `none` or `already` |
+| W30 | A turn lifted to Established by a copy and a paste of it, then copied again thirty days later | The later copy writes the act alone: the fade tick the fold lists as due for the turn is an age event, left to the idle pass |
+| R1 | A paste with no person set | `record` |
+| R2 | An act of a record the log does not hold | `record` |
+| R3 | An act with no person set | `record` |
 | R4 | A tool of a kind the evidence set does not list | `unknown-tool` |
 | R5 | A `web-fetch` tool | `later-step` |
 | R6 | An edit with no person set | `record` |
+| R7 | An attach `with` a record the log does not hold | `record` |
 | P1 | Text, a JSON tool use and an empty tool result | The body |
 | P2 | No parts | The empty body |
 | P3 | A kind byte of 9 | `bad-body` |
@@ -251,6 +323,8 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | T11 | A closing prompt with a held carried version | `record` |
 | T12 | A copy with no carried version | `record` |
 | T13 | A witness of a version not yet in the batch | `record` |
+| T14 | A paste by the person, joining a held record | Turn by the person, witness, place |
+| T15 | A card naming the card before it | Turn by the service with no provenance item, place |
 | N1 | A display witness | No group |
 | N2 | Two equal versions in one batch | One group of both |
 | N3 | A late version equal to the first | One group of both |
@@ -263,7 +337,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 
 ## Claims
 
-| Claim (foundation 3.3, 5.9, 6.1 and 7.1's F4.4) | Recomputed | Verdict |
+| Claim (foundation 3.3, 5.9, 6.1, 7.1's F4.4, F8.1a and F8.1b, and 8.2) | Recomputed | Verdict |
 |---|---|---|
 | A second delivery returns the original receipts, creates no blob file and leaves the head unchanged (spine check 5) | `capture::reingest_*` on both logs; W1 and W5 | Confirmed |
 | Three capture batches, one `commit` each, with A's next prompt in A's batch (spine check 1) | W1 on both logs; the generator asserts the first batch's kinds | Confirmed here; the spine test is F4.7's |
@@ -282,21 +356,27 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | A display copy equal to the stopped reply is a witness; one that differs is its own capture named in a `check` | W2, W15, W17, W21 | Confirmed |
 | A stop after its next prompt is closed at once with that prompt's next-prompt in its batch | W14, W16 | Confirmed |
 | A delivery for an ended session or an idle-closed turn is its own capture flagged `late`; a written batch is never reopened | W14, W15, T7, T9, T10 | Confirmed |
-| Every event delivered twice writes once | W1, W5, W13, W22 | Confirmed |
+| Every event delivered twice writes once | W1, W5, W13, W22, W29 | Confirmed |
 | Each batch's copy groups are listed from the log, a group past 128 cut | N1-N9, W17 | Confirmed |
+| An automated prompt has a non-person actor and adds no adaptation (MVP (l)) | W23 on both logs; `test_capture.Adaptation` | Confirmed |
+| A paste is kept as saved, not yet in recall, until a capture by another path matches it; the match is a witness and a copy; a second paste counts as adaptation, never as a witness (F8.1b) | W24, W25, W26; the synth scenario `pastes-and-siblings` | Confirmed |
+| The session id is minted per chat; cards are numbered under it, each linking to the one before; a card is Collapsed at write and Thin once its witness arrives and its session id resolves | W27, T15, `capture::capture_mode_mints_the_chat_s_session_id` | Confirmed |
+| Copy, reuse and attach count once per record per UTC day, and each that raises a grade is followed by a lineage event, and by no age event (MVP (q), its write side) | W28, W24, W30, `capture::an_act_and_its_lineage_event_read_at_cer_seqs` | Confirmed |
+| Provenance items come from client data only | W24 and W27 (no item on a paste or card), T14, T15, `capture::a_card_is_written_by_the_service_with_no_provenance_item` | Confirmed |
+| Leaving out any capture rule changes some vector | `vectors::leaving_out_any_capture_rule_fails_a_vector`; the generator | Confirmed |
 
 ## Conformance
 
 - **Files and envelope.** `turns.json` follows the envelope in [README.md](README.md). W: `{vault_seed, capture_seed, scope, setting_at, vault_clock, capture_clock, events}`, with `idle_ms` (a decimal string) and `person` when set, to `{steps, turns, head}`; each step `{outcome: none}`, `{outcome: new | already, records}` or `{error}`; each turn its `actor` and `flags` with its grade. R: the same input to an error. P: `{parts}` to `{body}`, or `{body}` to an error. S: `{streams}` to `{parts, screen}`. T: `{turn}`, with `versions`, `copies`, `witnesses`, `carried` and refs `{in: i}` or `{held: id}`, to `{records, ids}` or an error. N: `{entries, batch}`, each entry `{seq, id, kind}` with a turn's `path`, a witness's `subject` and `copy` or an erasure's `subject`, to `{groups}` or an error.
-- **Events.** `{event, session, turn, text, event_id, labels, origin, client}`, a tool's `{kind, input, output}` with `{form, text}`, a tick's `{time}`; `event` is `prompt`, `stop`, `edit`, `display`, `tool`, `end`, `tick`, `paste`, `card` or `act`; `text` is plain ASCII or a `utf8_hex` carrier. A missing `labels` is all five, a missing `origin` is `person` and a missing `client` is `claude-code`.
+- **Events.** `{event, session, turn, text, event_id, labels, origin, client}`, a tool's `{kind, input, output}` with `{form, text}`, a tick's `{time}`, a paste's `{id, text}`, a card's `{text}`, a shown hash's `{card, hash}`, an act's `{event_id, act, record, with}`; `event` is `prompt`, `stop`, `edit`, `display`, `tool`, `end`, `tick`, `paste`, `mode`, `card`, `shown` or `act`; an act's records are ids the generator resolved from the run before it; `text` is plain ASCII or a `utf8_hex` carrier. A missing `labels` is all five, a missing `origin` is `person` and a missing `client` is `claude-code`.
 - **The modelled vault.** The vault's seed draws the key-encryption key, then the witness key and the id key; the vault's clock gives the genesis (two lines), the six shipped sets and the setting its first three readings, and each batch the next.
 - **Error codes.** `CaptureError::ALL`, in this order: `later-step`, `unknown-tool`, `record`, `bad-body`, `vault`, `fold`, `copy-group`. The generator passes the same list from `tools/ref/capture.py`, `test_capture` checks this line against it, and `capture::names_and_codes` checks it against `CaptureError::ALL`.
-- **Decimal members.** `head`, `counts`, `score`, `idle_ms`, every screen count, every seq and every `read` are decimal strings.
+- **Decimal members.** `head`, `counts`, `score`, `idle_ms`, a shown hash's `card`, every screen count, every seq and every `read` are decimal strings.
 - **Byte for byte.** Record ids are compared as text, so every field of every record, every key and salt drawn, and every blob's content hash are compared with them.
 
 ## Ablation
 
-The close causes are the one removable part (section 4.7): `vectors::leaving_out_any_close_cause_fails_a_vector` and the generator's own check show that leaving out any of them changes some W case. Beyond them capture has no rule-like part of its own: the default place and the tool kinds are the shipped sets' ([decide.md](decide.md)), the screen's classes are [screen.md](screen.md)'s, and the batch's order and fields are fixed by the vectors record for record. The hand list below changes what cargo-mutants cannot.
+The close causes (section 4.7) and the capture rules (section 8.7) are the removable parts: `vectors::leaving_out_any_close_cause_fails_a_vector`, `vectors::leaving_out_any_capture_rule_fails_a_vector` and the generator's own check show that leaving out any of them changes some W case. Beyond them capture has no rule-like part of its own: the default place and the tool kinds are the shipped sets' ([decide.md](decide.md)), the screen's classes are [screen.md](screen.md)'s, and the batch's order and fields are fixed by the vectors record for record. The hand list below changes what cargo-mutants cannot.
 
 ## Mutants
 
@@ -311,6 +391,11 @@ Changes that cargo-mutants cannot make, each in `tools/hand_mutants.toml` with t
 | `crates/pneuma-capture/src/capturer.rs` | the blob's witness hash over the bytes before the screen | over the stored parts | `vectors::scripted_sessions_on_mem_log` |
 | `crates/pneuma-capture/src/capturer.rs` | the witness compare of each version's text hash with a display copy's | each version's with itself | `vectors::scripted_sessions_on_mem_log` |
 | `crates/pneuma-capture/src/capturer.rs` | a text hash over the witness-normalised text | over the text as delivered | `vectors::scripted_sessions_on_mem_log` |
+| `crates/pneuma-capture/src/capturer/adapt.rs` | a paste's actor, the person | the service | `vectors::scripted_sessions_on_mem_log` |
+| `crates/pneuma-capture/src/capturer/adapt.rs` | a card's path, `card` | `paste` | `vectors::scripted_sessions_on_mem_log` |
+| `crates/pneuma-capture/src/capturer/adapt.rs` | a chat setting's `applies-to`, `chat` | `project` | `vectors::scripted_sessions_on_mem_log` |
+| `crates/pneuma-capture/src/capturer/adapt.rs` | an act's check of the records `with` it | of its own record alone | `vectors::refusals_change_nothing` |
+| `crates/pneuma-capture/src/capturer/adapt.rs` | `written` among the lineage events | `faded` | `vectors::scripted_sessions_on_mem_log` |
 
 ### cargo-mutants
 
@@ -331,6 +416,16 @@ At F8.1a, on 2026-12-15, `cargo mutants --in-diff` over the change to `src/`, wi
 
 The twelve misses, each closed: seven were test gaps, now tested (a display copy matching the last equal version before it; a held reply with a new copy and a closing prompt; a late prompt; a rewind of a turn opened again; ticks at sub-second times; and vectors N7 and N9 for a witness after the batch and an erasure in it). Four were equivalent code, now removed: the dedupe of equal display copies on arrival, which the close does again; the closing-prompt test in `opened_by`, which is always met; the dedupe of a closed turn's versions, which changes no lookup; and the test that a group's turn not the batch's own is before it, which a batch as one run of the log makes always true. One is excluded in `.cargo/mutants.toml` as equivalent: `<` with `<=` in `Capturer::close`, since a version and a display copy are never the same arrival. The second run tested every mutant of the functions the twelve were in.
 
+At F8.1b, on 2026-12-16, `cargo mutants --in-diff` over the change to `crates/` (`pneuma-capture` and `pneuma-synth`), with `-j 1`:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| Adaptation events, first run, stopped at 50 when its output folder was removed | 50 of 90 | 0 | 22 | 25 | 3 | 0 |
+| Adaptation events, second run, after the first's three were closed | 90 | 0 | 57 | 32 | 1 | 0 |
+| `lineage` and `lineage_event`, third run, after the fourth was closed | 8 | 0 | 8 | 0 | 0 | 0 |
+
+The four misses, each a test gap, closed, none excluded: the `paste-match` arm of `paste` and of `paste_of` deleted, which the removal test did not see while any one case changed, now held to the cases each rule's removal must change, W25 for a paste after its capture and W26 for a capture after its pastes (section 8.8); `||` for `&&` in `paste_of`, by which a later capture of a pasted text joined the paste, now W24's third turn; and `lineage_event` replaced with `true`, by which a due age event was written after an act, now W30.
+
 ## How this was checked
 
 - `python3 -B tools/make_capture_vectors.py --check` builds every case from the reference and asserts the spine.
@@ -343,7 +438,7 @@ The twelve misses, each closed: seven were test gaps, now tested (a display copy
 1. **A tool's content.** Foundation 3.3's sketch gives `ToolUse` no content and says `ToolUsed { kind }` "reports a tool call by kind, never its content", yet its "Streams" screens "each tool input and output" before sealing, and spine check 12 plants tokens in B's tool input and output. Reading, a departure from the sketch: `ToolUse` carries its input and output, each with its form; the log never holds them, and no event names them; they are stored, screened, as `tool-use` and `tool-result` parts of the turn's blob, after the reply's text, in the order the tools arrived. So the turn's declared parts include them, and its default place reads Actions (B at `b1` also `b6`).
 2. **The stored parts.** The foundation says a blob holds "the redacted bytes" and a record has "declared parts", but not how a turn with several parts is laid out. Reading: section 2's layout, a kind byte, a form byte and a four-byte length per part. Recall (F4.5) reads the text view from it; `pneuma-recall` cannot depend on this crate (foundation 3.2), so it reads the same layout from this contract.
 3. **Screen counts.** Reading: each part is screened on its own, so a token never spans two parts, and the record's counts are the sums over its parts; a display copy kept as its own capture counts its own.
-4. **Numbering the fold.** `pneuma-state` folds each item at the seq one above its head ([state.md](state.md), reading 2), and the vault's fact log leaves out CER's genesis lines and checkpoints ([vault.md](vault.md), reading 25), so its first record is at seq 3. Reading: the capturer folds the fact log's items numbered from 1 in log order; only order and `received_at` reach a count or a grade, and the records' own `read` stays CER's seq. The spine (F4.7) and recall (F4.5) meet the same gap; a reading in the state contract that lets the fold start at the log's first record would replace this one.
+4. **Numbering the fold.** Replaced by reading 30 at F8.1b. `pneuma-state` folds each item at the seq one above its head ([state.md](state.md), reading 2), and the vault's fact log leaves out CER's genesis lines and checkpoints ([vault.md](vault.md), reading 25), so its first record is at seq 3. Reading: the capturer folds the fact log's items numbered from 1 in log order; only order and `received_at` reach a count or a grade, and the records' own `read` stays CER's seq. The spine (F4.7) and recall (F4.5) meet the same gap; a reading in the state contract that lets the fold start at the log's first record would replace this one.
 5. **Grade inputs, not a grade record.** Foundation 3.3's vault paragraph lists "the grade record" among a capture batch's records, design 6 "the grade inputs", and the fold lists a grade event only for a record of an earlier write batch ([state.md](state.md), reading 40). Reading: the batch holds the facts the fold counts and no grade event; `Capturer::view` gives each capture's grade as soon as its batch is folded, and the grade events the fold lists as due are written by full capture's idle pass (F8).
 6. **`build_batch`'s shape.** The sketch's `build_batch(state, t, keys) -> CaptureBatch` seals blobs, which needs the vault's entropy and keys. Reading: `build_batch(t, shipped)` returns the records, pure, and the capturer seals each blob once for its record ([vault.md](vault.md), reading 10). The thin batch reads nothing of the fold; F8's verified use adds it.
 7. **Turn ids.** The thin capture refused a stop, display copy or tool use of another turn id. Reading, at F8.1a: one that names a turn the session already closed is a late delivery (section 4.5); one that names a turn not yet met closes the open turn as a prompt would, with no closing prompt, and opens its own, since the client has moved on and its prompt may come later (W20). The open turn's id is its prompt's, else its first arrival's.
@@ -355,7 +450,7 @@ The twelve misses, each closed: seven were test gaps, now tested (a display copy
 13. **Random keys.** Profile reading: `self` and `session` keys are 32 lowercase hex. Reading: each is 16 bytes from the capturer's own entropy seam, in section 4.3's order, so a test seeds it and the reference reproduces every record. The thin capturer keeps session and turn keys in memory only: a restarted capturer mints new ones, and full capture (F8) keeps them across restarts.
 14. **Times.** Reading: the capturer reads its own clock once per written batch, and every record of a kind whose `at` takes the clock carries that reading in CER's millisecond form; derived events take the deterministic `at` of the head before the batch, as the state vectors' writer does. CER sets `received_at`; the vault opens each batch past the last.
 15. **The vault's reads for the capturer.** The capturer needs keys under the vault's id and witness keys, and the record a held prompt's key names, and foundation 3.3 gives it neither the key file nor a read for them. Reading: `Vault::idem_key`, `Vault::witness_hash` and `Vault::holder` ([vault.md](vault.md), section 9.2), so no key leaves the vault.
-16. **Refusing later steps.** Foundation 3.3 lists the nine events; F8 handles pastes, cards, acts and taint. Reading: the thin capture refuses what it would otherwise get wrong, with `later-step` naming the step, rather than dropping it: a taint source's tool is refused, so no reply that should be tainted is written untainted. A refused event changes nothing; a key drawn before a vault refusal is spent. The owner chose on 2026-12-14 (F4 milestone review, K11) that this holds only for refusals of the event itself: when the vault or the fold refuses a close, the closing prompt is kept as the next turn's start (section 4.2), so a refusal such as `clock-behind` cannot lose the next turn. The refused close spends its keys, salts and capture-clock reading, and the retry draws its own.
+16. **Refusing later steps.** Foundation 3.3 lists the nine events; F8 handles pastes, cards, acts and taint. At F8.1b pastes, cards and acts are taken (section 8), and only a taint source's tool is refused with `later-step`. Reading: the thin capture refuses what it would otherwise get wrong, with `later-step` naming the step, rather than dropping it: a taint source's tool is refused, so no reply that should be tainted is written untainted. A refused event changes nothing; a key drawn before a vault refusal is spent. The owner chose on 2026-12-14 (F4 milestone review, K11) that this holds only for refusals of the event itself: when the vault or the fold refuses a close, the closing prompt is kept as the next turn's start (section 4.2), so a refusal such as `clock-behind` cannot lose the next turn. The refused close spends its keys, salts and capture-clock reading, and the retry draws its own.
 17. **Labels and origin.** Design 5's provenance items "come from client data only". Reading: a turn's `labels` are the event's, as the hook delivered them; a prompt's `origin` is the event's; the client is the session's.
 18. **A prompt alone.** Reading: a turn with a prompt and no reply, closed by the next prompt or the session's end, writes its prompt alone, with no `next-prompt`, which names a reply; the next turn's reply names its own prompt.
 19. **What carries forward.** Reading: `previous` is the session's last reply written or found held; a prompt alone does not change it, and the session's end does not clear it.
@@ -369,6 +464,19 @@ The twelve misses, each closed: seven were test gaps, now tested (a display copy
 27. **Tool uses and versions.** Reading: each tool use is stored with the version that arrived after it, and those after the last version with the last; a turn with no version keeps its tool uses for a late reply. A tool use delivered after its turn's reply is written changes nothing.
 28. **What is kept of a closed turn.** Reading: the capturer keeps, in memory, for each closed turn: its cause, its prompt's and versions' record ids, the version carried forward, a closing prompt that waits for a reply, the tool uses that wait, and for each version and kept copy a text hash, the keyed witness hash of its witness-normalised text (of its bytes when they are not UTF-8), so it compares later copies without keeping any text. Like the keys (reading 13), it does not survive a restart; a late delivery after a restart is met as a new turn id.
 29. **The copy-group cut.** The decide contract cuts a copy group at `COPY_GROUP` (128) and refuses the batch when its own turns and the two earliest of each path pass it. Reading: capture lists each batch's groups from the log, with the same cut, and refuses with `copy-group` when that check fails; it writes nothing for them, since the groups are read from the witness events the log already holds, and verified use (F8.2) carries them into the evidence batch.
+30. **Folding at CER seqs.** State reading 54 lets the fold take any seq after its head, the gaps being CER's own lines. Reading, replacing reading 4 at F8.1b: the capturer folds each fact log item at its own CER seq, so the lineage events it lists read at the seq they name (section 8.5), and a restarted capturer's fold equals one built by hand from the log (`capture::a_restarted_capturer_folds_the_log_it_finds`). Order and `received_at` were all that reached a count or a grade, so no W1-W22 vector changed.
+31. **An automated prompt's actor.** Foundation 3.3 gives an automated prompt "a non-person actor and no care" (MVP (l)). Every hook capture's record is written by the service (profile reading 8), so the person's prompts are too. Reading: the non-person actor is the prompt's `origin`, `automated`, the client's own report (reading 17); the fold already counts `next-prompt` only from a prompt of origin `person` (state contract, section 4.2), so the capturer's part is to carry the origin as the event gives it. Without the `automated` rule it is written `person`, and W23 fails.
+32. **A paste's event and key.** Foundation 3.3's sketch gives `Paste` no id. Reading: the app's paste box gives each paste an id of its own, which the turn key is minted for and which keys the paste with the path `paste` and the keyed witness hash of its bytes, so a paste delivered again is `Already` and a second paste of the same text, with its own id, is a new record. A paste needs the person's id as its actor (profile reading 8), so with none set it is `record` (R1). It is written at once, alone, since nothing closes it, and it changes nothing of the session's turns: no turn names it as previous, and it settles no waiting prompt.
+33. **Which capture matches a paste.** Foundation 3.3 keeps a paste "until a capture by another path matches". Reading: equal after the witness normalisation (reading 11); a paste joins the latest capture of its text by another path written before it, else the latest paste of it; a new version of a reply, or a card, joins the latest paste of its text only while no capture by another path holds that text, so each text's pastes and captures form one copy group joined by a chain of witnesses, and the fold reads `matched` and the copies from the group (state contract, reading 11). A display copy kept as its own capture joins nothing: it is named in a `display-differs` check, and it is not the reply.
+34. **The copy index.** Reading: the capturer keeps, in memory, for each text hash (reading 28) the latest paste and the latest capture by another path, and never the text. Like the keys (reading 13), it does not survive a restart, so a paste before a restart and its capture after it stay apart, and that paste stays out of recall; keeping the index across a restart is left to the step that keeps the keys.
+35. **A chat's session id.** Design 6 mints the session id per chat at `/capture-mode` and has a capture card's session "resolve" through a chat setting; foundation 3.3 gives no event for the mode. Reading: `HookEvent::CaptureMode` mints the id and writes the chat setting alone. A setting replaces its `prev` within its subject and lane, and the vault refuses a `prev` that is not the lane's heads, so each chat setting has a subject of its own: a `scope` keyed by the session id it names. A second mode for the chat mints a new id, and its cards are numbered again from 1 under it (W27).
+36. **Memory between loans of the vault.** The capturer holds the vault while it lives, and the synth runner lends the vault to recall and the idle pass between captures. Reading: `Capturer::detach` gives the vault back and keeps the rest as `Memory`, and `Capturer::resume` takes it again and folds what the log gained, so a run's sessions, open turns and copy index outlive a recall step (synth reading 5).
+37. **A card's record.** Reading: a card is a `turn` of the path `card` by the service, since the model calls it, with a turn key drawn for each card, no prompt, no provenance item, and as its previous turn the card before it under the session; its idempotency key names its number under the session. The fold, not the capturer, decides when its session resolves (state contract, reading 15), so a card is Collapsed at write.
+38. **A card's shown hash.** Design 6 counts "a capture card's hash" as a witness; foundation 3.3 gives no event for it. Reading: `HookEvent::CardShown` carries the card's number and the content hash of the text the chat rendered; the capturer keeps the keyed witness hash of each card's own content hash, so it compares the two without keeping the text. An equal hash writes the card's witness of itself, once, as a display copy's does; another writes nothing, since a hash is not a capture the capturer could keep.
+39. **The person's acts.** Foundation 3.3's `Act` names a record and a kind as text. Reading: the kind is `ActKind` (`attach`, `copy`, `reuse`, the act schema's names); the event carries the app's id for it, which keys a second delivery in memory, and the records `with` it, written as a set; every record it names must be graded in the capturer's fold, else `record` (R2, R7), so no act names a record the log does not hold. The fold counts the once-per-record-per-UTC-day rule (state contract, reading 11), so the capturer writes every act, and a second the same day changes no count.
+40. **Lineage events at capture.** Reading 5 left grade events to the idle pass; MVP (q) asks that a copy or reuse raise the grade "by a lineage event". Reading, at F8.1b: after an act, or a batch whose witness joins a paste or a capture of an earlier batch, the capturer writes the lineage events the fold lists as due for the records it named, in a batch of its own after it (state reading 40), and returns both batches' receipts. It writes no age event and no event of another record, which the idle pass writes. A batch found held returns the receipts of the lineage events written after it, so a second delivery returns what the first did.
+41. **Provenance items.** Design 5 takes provenance items "from client data only, never typed by the person or passed by a model". Reading: a turn's items are the hook event's labels (reading 17); `Paste` and `Card` carry no labels member, so a paste, which the person typed or chose, and a card, whose text a model passed, have none, and no item comes from a turn's text.
+42. **A second paste.** Design 5: "Another paste never matches it." Reading: capture writes the second paste's witness of the first, as for any copy, and the evidence set refuses a witness between two turns of one path (`same_path`), so the fold counts it as the person's copy, adaptation, never as a constraint item, and both pastes stay unmatched (W26).
 
 ## Done when
 
@@ -377,4 +485,5 @@ The twelve misses, each closed: seven were test gaps, now tested (a display copy
 - Every hand mutant fails its test.
 - `cargo mutants -p pneuma-capture` finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.
 - `cargo test --locked -p pneuma-synth --test spine` passes checks 1 to 6 (F4.7).
+- `cargo test --locked -p pneuma-synth --test pastes` passes `pastes-and-siblings` on `MemLog` and `SqliteLog` (F8.1b).
 - Every reading has a default.

@@ -11,12 +11,13 @@ mod common;
 use common::*;
 use evidence_store::{Clock, MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
-    copy_groups, decode_body, encode_body, same_text, CaptureError, CapturePath, Capturer, Client,
-    CloseCause, HookEvent, Label, Origin, Settings, StoredPart, KEY_BYTES, PART_HEADER,
+    copy_groups, decode_body, encode_body, same_text, Act, ActKind, CaptureError, CapturePath,
+    CaptureRule, Capturer, Card, Client, CloseCause, HookEvent, Label, Origin, Paste, Settings,
+    Shown, StoredPart, KEY_BYTES, PART_HEADER,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
-use pneuma_profile::{Content, FactLog, Kind, RecordId, Timestamp};
+use pneuma_profile::{Content, Data, FactLog, Kind, RecordId, Timestamp};
 use pneuma_screen::{leftovers, Class};
 use pneuma_state::State;
 use pneuma_vault::{BlobState, Ledger, SeededEntropy, Vault, VaultError, Written};
@@ -331,11 +332,12 @@ fn an_event_s_debug_output_holds_no_captured_bytes() {
         prompt("s1", "t1", PROVIDER_KEY),
         stop("s1", "t1", SECRET_ASSIGN),
         tool("s1", "t1", "file-edit", BEARER, PROVIDER_KEY),
-        HookEvent::PasteReceived(pneuma_capture::Paste {
+        HookEvent::PasteReceived(Paste {
             session: session("s1"),
+            id: b"x1".to_vec(),
             bytes: [SECRET_ASSIGN, BEARER].concat(),
         }),
-        HookEvent::CardCalled(pneuma_capture::Card {
+        HookEvent::CardCalled(Card {
             session: session("s1"),
             bytes: [PROVIDER_KEY, SECRET_ASSIGN].concat(),
         }),
@@ -462,7 +464,8 @@ fn two_write_batches(then: &[Timestamp]) {
         let sizes: Vec<usize> = runs.iter().map(|(_, n)| *n).collect();
         assert_eq!(sizes, [6, 1, 6, 3], "two write batches to the fold");
         assert!(runs.windows(2).all(|w| w[0].0 < w[1].0));
-        assert_eq!(folded.unwrap().0, 16, "the fold takes every item");
+        // At its CER seq: the genesis's two lines come first.
+        assert_eq!(folded.unwrap().0, 18, "the fold takes every item");
     }
 }
 
@@ -633,12 +636,36 @@ fn names_and_codes() {
     assert_eq!(Origin::from_name("automated"), Some(Origin::Automated));
     assert_eq!(Origin::from_name("model"), None);
     assert_eq!(Origin::Automated.name(), "automated");
-    for p in [CapturePath::HookStop, CapturePath::DisplayHook] {
+    for p in CapturePath::ALL {
         assert_eq!(CapturePath::from_name(p.name()), Some(p));
     }
-    assert_eq!(CapturePath::from_name("paste"), None);
+    let names: Vec<&str> = CapturePath::ALL.iter().map(|p| p.name()).collect();
+    assert_eq!(names, ["hook-stop", "display-hook", "paste", "card"]);
+    assert_eq!(CapturePath::from_name("import"), None);
+    for a in ActKind::ALL {
+        assert_eq!(ActKind::from_name(a.name()), Some(a));
+    }
+    let names: Vec<&str> = ActKind::ALL.iter().map(|a| a.name()).collect();
+    assert_eq!(names, ["attach", "copy", "reuse"]);
+    assert_eq!(ActKind::from_name("open"), None);
+    for r in CaptureRule::ALL {
+        assert_eq!(CaptureRule::from_name(r.name()), Some(r));
+    }
+    let names: Vec<&str> = CaptureRule::ALL.iter().map(|r| r.name()).collect();
+    assert_eq!(
+        names,
+        [
+            "automated",
+            "paste-match",
+            "paste-repeat",
+            "card-chain",
+            "card-witness",
+            "lineage"
+        ]
+    );
+    assert_eq!(CaptureRule::from_name("x"), None);
     let errors = [
-        CaptureError::LaterStep("paste"),
+        CaptureError::LaterStep("taint-source"),
         CaptureError::UnknownTool,
         CaptureError::Record,
         CaptureError::BadBody,
@@ -657,8 +684,8 @@ fn names_and_codes() {
         CaptureError::Fold("seq-order")
     );
     assert_eq!(
-        CaptureError::LaterStep("paste").to_string(),
-        "later-step: paste"
+        CaptureError::LaterStep("taint-source").to_string(),
+        "later-step: taint-source"
     );
     assert_eq!(KEY_BYTES * 2, 32);
     assert_eq!(PART_HEADER, 6);
@@ -672,32 +699,12 @@ fn each_later_step_names_its_step() {
     c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
     c.on_event(stop("s1", "t1", b"One.")).unwrap();
     c.on_event(display("s1", "t1", b"One.")).unwrap();
-    let paste = HookEvent::PasteReceived(pneuma_capture::Paste {
-        session: session("s1"),
-        bytes: b"pasted".to_vec(),
-    });
-    let card = HookEvent::CardCalled(pneuma_capture::Card {
-        session: session("s1"),
-        bytes: b"card".to_vec(),
-    });
-    let act = HookEvent::ActTaken(pneuma_capture::Act {
-        session: session("s1"),
-        act: "copy".to_string(),
-        record: RecordId::parse(&format!("sha256:{}", "0".repeat(64))).unwrap(),
-    });
-    let cases = [
-        (
-            tool("s1", "t1", "web-search", b"{}", b"page"),
-            "taint-source",
-        ),
-        (paste, "paste"),
-        (card, "card"),
-        (act, "act"),
-    ];
-    for (e, step) in cases {
-        let err = c.on_event(e).unwrap_err();
-        assert_eq!(err, CaptureError::LaterStep(step));
-        assert_eq!(err.to_string(), format!("later-step: {step}"));
+    for kind in ["web-search", "web-fetch"] {
+        let err = c
+            .on_event(tool("s1", "t1", kind, b"{}", b"page"))
+            .unwrap_err();
+        assert_eq!(err, CaptureError::LaterStep("taint-source"));
+        assert_eq!(err.to_string(), "later-step: taint-source");
     }
     assert_eq!(
         c.on_event(tool("s1", "t1", "calendar", b"{}", b"ok")),
@@ -737,22 +744,15 @@ fn a_restarted_capturer_folds_the_log_it_finds() {
     }
     let shipped = pneuma_decide::shipped().unwrap();
     let c = capturer(&mut v);
-    let numbered: Vec<_> = c
-        .vault()
-        .facts()
-        .items()
-        .iter()
-        .enumerate()
-        .map(|(n, i)| pneuma_profile::LogItem {
-            seq: pneuma_profile::Seq(n as u64 + 1),
-            ..i.clone()
-        })
-        .collect();
     let mut by_hand = State::new(shipped);
-    for item in &numbered {
+    for item in c.vault().facts().items() {
         by_hand.apply(item).unwrap();
     }
     assert_eq!(c.state(), &by_hand);
+    assert_eq!(
+        c.state().head(),
+        c.vault().facts().items().last().unwrap().seq
+    );
 }
 
 #[test]
@@ -1067,4 +1067,227 @@ fn a_rewind_of_a_turn_opened_again_writes_no_next_prompt() {
         .map(|i| i.record.kind)
         .collect();
     assert_eq!(kinds, [Kind::PlaceClaim, Kind::Turn]);
+}
+
+// -- Section 8: adaptation events
+
+const PERSON: &str = "human:0123456789abcdef0123456789abcdef";
+
+fn person<L: Ledger>(v: &mut Vault<L>) -> Capturer<'_, L> {
+    capturer(v)
+        .with_settings(Settings {
+            idle_ms: None,
+            person: Some(PERSON.to_string()),
+        })
+        .unwrap()
+}
+
+fn paste(s: &str, id: &str, bytes: &[u8]) -> HookEvent {
+    HookEvent::PasteReceived(Paste {
+        session: session(s),
+        id: id.as_bytes().to_vec(),
+        bytes: bytes.to_vec(),
+    })
+}
+
+fn card(s: &str, bytes: &[u8]) -> HookEvent {
+    HookEvent::CardCalled(Card {
+        session: session(s),
+        bytes: bytes.to_vec(),
+    })
+}
+
+fn shown(s: &str, card: u64, bytes: &[u8]) -> HookEvent {
+    HookEvent::CardShown(Shown {
+        session: session(s),
+        card,
+        hash: pneuma_vault::content_hash(bytes),
+    })
+}
+
+fn act(event: &str, kind: ActKind, record: &RecordId, with: &[RecordId]) -> HookEvent {
+    HookEvent::ActTaken(Act {
+        session: session("v1"),
+        event: event.as_bytes().to_vec(),
+        act: kind,
+        record: record.clone(),
+        with: with.to_vec(),
+    })
+}
+
+/// The records a step wrote, by kind.
+fn kinds_of<L: Ledger>(v: &Vault<L>, w: &Written) -> Vec<&'static str> {
+    let wrote = ids(w);
+    v.facts()
+        .items()
+        .iter()
+        .filter(|i| wrote.contains(&i.id.as_str().to_string()))
+        .map(|i| i.record.kind.name())
+        .collect()
+}
+
+#[test]
+fn a_shown_hash_of_no_card_writes_nothing() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    assert_eq!(
+        c.on_event(shown("c1", 1, b"One.")),
+        Ok(Written::New(Vec::new()))
+    );
+    c.on_event(card("c1", b"One.")).unwrap();
+    for n in [0, 2, u64::MAX] {
+        let w = c.on_event(shown("c1", n, b"One.")).unwrap();
+        assert!(w.receipts().is_empty(), "card {n}");
+    }
+    let w = c.on_event(shown("c1", 1, b"One.")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["witness"]);
+}
+
+#[test]
+fn a_card_is_written_by_the_service_with_no_provenance_item() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    let w = c.on_event(card("c1", b"Keep the second draft.")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["turn", "place-claim"]);
+    let item = &c.vault().facts().items()[c.vault().facts().items().len() - 2];
+    assert_eq!(item.record.actor, pneuma_profile::Actor::Service);
+    assert_eq!(
+        item.record.data.get("labels"),
+        Some(&Data::List(Vec::new()))
+    );
+    assert_eq!(
+        item.record.data.get("path").and_then(Data::as_text),
+        Some("card")
+    );
+}
+
+#[test]
+fn a_paste_or_an_act_needs_the_person() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    assert_eq!(
+        c.on_event(paste("p1", "x1", b"One.")),
+        Err(CaptureError::Record)
+    );
+    let id = RecordId::parse(&format!("sha256:{}", "0".repeat(64))).unwrap();
+    assert_eq!(
+        c.on_event(act("e1", ActKind::Copy, &id, &[])),
+        Err(CaptureError::Record)
+    );
+}
+
+#[test]
+fn an_act_and_its_lineage_event_read_at_cer_seqs() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = person(&mut v);
+    c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
+    c.on_event(stop("s1", "t1", b"One.")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    let reply = RecordId::parse(&ids(&w)[1]).unwrap();
+    let w = c.on_event(act("e1", ActKind::Copy, &reply, &[])).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["act", "grade"]);
+    let items = c.vault().facts().items();
+    let [.., act_item, grade] = items else {
+        panic!("two items");
+    };
+    assert_eq!(
+        act_item.record.actor,
+        pneuma_profile::Actor::Human {
+            id: PERSON.to_string()
+        }
+    );
+    assert_eq!(
+        grade.record.data.get("read").and_then(Data::as_text),
+        Some(act_item.seq.0.to_string().as_str()),
+        "the lineage event reads at the act's CER seq"
+    );
+    assert_eq!(c.state().head(), grade.seq);
+    let again = c.on_event(act("e1", ActKind::Copy, &reply, &[])).unwrap();
+    assert_eq!(again, Written::Already(w.into_receipts()));
+}
+
+#[test]
+fn a_restart_finds_a_paste_and_its_lineage_event_held() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let first = {
+        let mut c = person(&mut v);
+        c.on_event(paste("p1", "x1", b"One.")).unwrap();
+        c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
+        c.on_event(stop("s1", "t1", b"One.")).unwrap();
+        let w = c.on_event(end("s1")).unwrap();
+        assert_eq!(
+            kinds_of(c.vault(), &w),
+            ["prompt", "turn", "witness", "place-claim", "grade"]
+        );
+        let again = c.on_event(paste("p1", "x1", b"One.")).unwrap();
+        assert!(matches!(again, Written::Already(_)));
+        w
+    };
+    let mut c = person(&mut v);
+    c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
+    c.on_event(stop("s1", "t1", b"One.")).unwrap();
+    let again = c.on_event(end("s1")).unwrap();
+    assert!(matches!(again, Written::Already(_)));
+    assert_eq!(
+        ids(&again)[..ids(&first).len() - 1],
+        ids(&first)[..ids(&first).len() - 1]
+    );
+}
+
+#[test]
+fn capture_mode_mints_the_chat_s_session_id() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    let mode = |c: &mut Capturer<'_, MemLog>| {
+        let w = c.on_event(HookEvent::CaptureMode(session("c1"))).unwrap();
+        let item = c.vault().facts().items().last().unwrap().clone();
+        assert_eq!(ids(&w), [item.id.as_str()]);
+        assert_eq!(item.record.kind, Kind::Setting);
+        let Content::Inline(inline) = &item.record.content else {
+            panic!("inline");
+        };
+        let key = item.record.subject.key.clone();
+        assert_eq!(
+            inline.get("session"),
+            Some(&Data::List(vec![Data::text(key.clone())]))
+        );
+        key
+    };
+    let first = mode(&mut c);
+    let w = c.on_event(card("c1", b"One.")).unwrap();
+    let card_item = |c: &Capturer<'_, MemLog>, w: &Written| {
+        let id = ids(w)[0].clone();
+        c.vault()
+            .facts()
+            .items()
+            .iter()
+            .find(|i| i.id.as_str() == id)
+            .unwrap()
+            .record
+            .clone()
+    };
+    let one = card_item(&c, &w);
+    assert_eq!(
+        one.data.get("session").and_then(Data::as_text),
+        Some(first.as_str())
+    );
+    let second = mode(&mut c);
+    assert_ne!(first, second);
+    let w = c.on_event(card("c1", b"Two.")).unwrap();
+    let two = card_item(&c, &w);
+    assert_eq!(
+        two.data.get("session").and_then(Data::as_text),
+        Some(second.as_str())
+    );
+    assert_eq!(
+        two.data.get("previous"),
+        Some(&Data::List(Vec::new())),
+        "numbered again"
+    );
 }

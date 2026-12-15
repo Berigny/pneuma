@@ -28,6 +28,22 @@ Found at E24-T05: readings where the design and foundation are silent or the spi
 - **In CI.** The spike's tests run in the `macos` job, the platform of its first client, and the `deny` job checks its graph and that `chrono` is absent. [CI contract](contracts/ci.md), reading 50.
 - **Left out.** The capture card, `card_shown`, `/capture-mode`, `place`, `flag_turn` and the `record_*` tools are Epic 24's and Epic 26's. The similarity half, the idle pass and taint marking are also left out.
 
+### Readings of adaptation events
+
+Found at F8.1b ([E14-T02](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T02-adaptation-events.md)): readings of foundation 3.3's "Pastes", "Capture cards", "Automated prompts" and "Provenance items", and of MVP (l) and (q), where they are silent. They replace the thin capture's refusal of pastes, cards and acts with `later-step`. They are the plan's readings, not the owner's; [capture.md](contracts/capture.md), readings 30 to 42, and [synth.md](contracts/synth.md), readings 29 and 30, hold them in full.
+
+- **Folding at CER seqs.** The capturer folds each log item at its own seq, as the state contract now allows, so the lineage events it lists read at real seqs. This replaces numbering the fold from 1.
+- **An automated prompt** is the client's report: its `origin` is `automated`, the record's actor the service as for every hook capture, and the fold counts no next-prompt adaptation from it.
+- **A paste** carries the app's id for it, is written at once by the person (a person must be set) as a `paste` turn with no prompt, previous turn or provenance item, and is kept out of recall until its copy group holds a capture by another path. It joins the latest capture of its text by another path, else the latest paste of it; a reply or card joins the latest paste of its text while no capture of it came before. A second paste is the person's copy, never a witness.
+- **The copy index** of each text's latest paste and capture is kept in memory, as the keys are, by keyed text hash; it does not survive a restart.
+- **A chat's capture mode** is an event: it mints the chat's session id and writes a chat setting, whose subject is a scope keyed by that id, since each setting replaces the one before it in its own subject. Cards are numbered again under the new id.
+- **A capture card** is a `card` turn by the service with no prompt or provenance item, naming the card before it. Its shown hash, a content hash of the text the chat rendered, is its witness when equal, once; anything else writes nothing. The fold makes it Thin once the witness and the setting naming its session are both logged.
+- **The person's acts** carry the app's id, a kind (`attach`, `copy`, `reuse`) and the records `with` them; each named record must be graded. The fold counts each kind once per record per UTC day.
+- **Lineage events at capture.** After an act or a batch whose witness joins a paste or a capture of an earlier batch, the capturer writes, in a batch of its own, the lineage events the fold lists as due for the records it named. Age events stay with the idle pass.
+- **Provenance items** are the hook event's labels only; a paste and a card carry none.
+- **The capture rules** (`automated`, `paste-match`, `paste-repeat`, `card-chain`, `card-witness`, `lineage`) are `CaptureRule::ALL`, each with a removal test that fails a vector when it is left out.
+- **A capturer's memory** can be detached from the vault and resumed, so the synth runner keeps one capturer for a whole run, and a recall can come between a paste and the capture that matches it.
+
 ## 2026-12-14
 
 ### Owner's decisions from the F4 milestone review

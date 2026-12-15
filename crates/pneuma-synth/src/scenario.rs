@@ -10,14 +10,13 @@ use crate::words::words;
 /// The format's name, a scenario's `format` member.
 pub const FORMAT: &str = "pneuma-scenario/0";
 
-/// The steps the thin runner takes.
-pub const STEPS: [&str; 7] = [
-    "capture", "idle", "recall", "clock", "export", "verify", "expect",
+/// The steps the runner takes.
+pub const STEPS: [&str; 8] = [
+    "capture", "paste", "idle", "recall", "clock", "export", "verify", "expect",
 ];
 
 /// The foundation's other steps, refused with `later-step` (reading 3).
-pub const LATER: [&str; 13] = [
-    "paste",
+pub const LATER: [&str; 12] = [
     "card",
     "get",
     "brief",
@@ -233,6 +232,7 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
     }
     let more: &[&str] = match name {
         "capture" => &["step", "event"],
+        "paste" => &["step", "session", "id", "text"],
         "recall" => &["step", "query"],
         "clock" => &["step", "advance"],
         "verify" => &["step", "of"],
@@ -241,6 +241,14 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
     let m = members(s, more, &["expect"], at)?;
     match name {
         "capture" => event(&m["event"], &format!("{at}.event"))?,
+        "paste" => {
+            for name in ["session", "id"] {
+                if !m[name].is_string() {
+                    return Err(ScenarioError::new("bad-member", &format!("{at}.{name}")));
+                }
+            }
+            text(&m["text"], &format!("{at}.text"))?;
+        }
         "recall" => {
             let where_ = format!("{at}.query");
             let q = members(
@@ -273,6 +281,13 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
     Ok(())
 }
 
+/// The person's id, for pastes: `human:` and 32 lowercase hex (reading 16).
+fn is_person(v: &Value) -> bool {
+    v.as_str()
+        .and_then(|s| s.strip_prefix("human:"))
+        .is_some_and(|k| is_key(&Value::from(k)))
+}
+
 fn is_key(v: &Value) -> bool {
     v.as_str().is_some_and(|s| s.len() == 32 && is_hex(s))
 }
@@ -296,7 +311,10 @@ pub fn check(scenario: &Value) -> Result<(), ScenarioError> {
     if top["format"].as_str() != Some(FORMAT) {
         return Err(ScenarioError::new("bad-format", "$.format"));
     }
-    let setup = members(&top["setup"], &SETUP, &[], "$.setup")?;
+    let setup = members(&top["setup"], &SETUP, &["person"], "$.setup")?;
+    if setup.get("person").is_some_and(|p| !is_person(p)) {
+        return Err(ScenarioError::new("bad-member", "$.setup.person"));
+    }
     for name in ["vault_seed", "capture_seed", "signer_seed", "recovery"] {
         hex_bytes(&setup[name], &format!("$.setup.{name}"))?;
     }

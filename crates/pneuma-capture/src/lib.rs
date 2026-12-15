@@ -1,6 +1,7 @@
 //! Client-neutral capture (foundation 3.3, `pneuma-capture`): thin at
-//! step F4.4, with turn close in full at F8.1a. Hook events to one write
-//! batch per closed turn or late delivery. The contract is
+//! step F4.4, with turn close in full at F8.1a and the adaptation events
+//! at F8.1b. Hook events to one write batch per closed turn or late
+//! delivery. The contract is
 //! `docs/contracts/capture.md`; the Python reference `tools/ref/capture.py`
 //! is the first implementation of its layout, its screen counts, its keys
 //! and its batches, and this crate the second.
@@ -20,9 +21,14 @@
 //!   carried version's next-prompt event (section 5).
 //! - [`copy_groups`] lists a batch's copy groups from the log, cut as the
 //!   reference cuts them (section 7).
+//! - The adaptation events (section 8): an automated prompt's origin, the
+//!   person's pastes, kept out of recall until a capture by another path
+//!   matches one, capture cards numbered under their chat's session id,
+//!   the person's acts, and the lineage events that follow them, each
+//!   part a [`CaptureRule`].
 //!
-//! Pastes, capture cards, acts, taint sources, verified use and unused
-//! counts are later steps of full capture (F8.1b to F8.2).
+//! Taint sources, verified use and unused counts are later steps of full
+//! capture (F8.1c to F8.2).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -40,10 +46,11 @@ pub use batch::{
     build_batch, CapturePath, Captured, ClosedTurn, Head, NewPrompt, PromptRef, Ref, Reply,
 };
 pub use body::{decode_body, encode_body, StoredPart, PART_HEADER};
-pub use capturer::{same_text, Capturer, CloseCause, Settings, KEY_BYTES};
+pub use capturer::{same_text, CaptureRule, Capturer, CloseCause, Memory, Settings, KEY_BYTES};
 pub use error::CaptureError;
 pub use event::{
-    Act, Card, Client, HookEvent, Label, Origin, Paste, SessionRef, ToolPart, ToolUse, Turn,
+    Act, ActKind, Card, Client, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolPart,
+    ToolUse, Turn,
 };
 pub use groups::{copy_groups, cut};
 pub use streams::{screen_streams, ScreenCounts, Stream};

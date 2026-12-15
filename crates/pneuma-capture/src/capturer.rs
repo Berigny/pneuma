@@ -1,20 +1,20 @@
 //! The capturer (contract section 4): each session's open turn, kept until
 //! the next prompt, the session's end or the idle timeout closes it, then
 //! written as one batch through the vault's idempotency lookup; each turn
-//! already closed, whose later deliveries are written at once; and the
-//! fold of the log, kept as each batch lands, which gives a capture's
-//! grade at once.
+//! already closed, whose later deliveries are written at once; the
+//! adaptation events of section 8, in [`adapt`]; and the fold of the log,
+//! kept as each batch lands, which gives a capture's grade at once.
+
+mod adapt;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use evidence_log::clock::format_millis;
-use evidence_store::Clock;
+use evidence_store::{Clock, Receipt};
 use pneuma_decide::{taint_sources, Shipped};
 use pneuma_match::{witness_equal, witness_normalise, Form};
 use pneuma_place::PartKind;
-use pneuma_profile::{
-    seal, Content, Delivery, IdemParts, Kind, LogItem, Record, RecordId, Seq, Timestamp,
-};
+use pneuma_profile::{seal, Content, Delivery, IdemParts, Kind, Record, RecordId, Timestamp};
 use pneuma_state::{RecordView, State};
 use pneuma_vault::{
     BlobPlain, CaptureBatch, Entropy, IdemKey, Ledger, Vault, Written, SALT_LEN, WITNESS_LEN,
@@ -26,8 +26,11 @@ use crate::batch::{
 };
 use crate::body::encode_body;
 use crate::error::CaptureError;
-use crate::event::{HookEvent, Origin, SessionRef, ToolUse, Turn};
+use crate::event::{Act, Card, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolUse, Turn};
 use crate::streams::{screen_streams, Stream};
+
+pub use adapt::CaptureRule;
+use adapt::{CardSeen, Copies};
 
 /// A key's length in bytes: 32 lowercase hex.
 pub const KEY_BYTES: usize = 16;
@@ -166,7 +169,8 @@ struct Seen {
 /// What the capturer keeps of a session: its key, its turns' keys by the
 /// client's turn id, its open turn, the record carried forward, a closing
 /// prompt whose close the vault or the fold refused, when it was last
-/// heard, its closed turns and the last of them.
+/// heard, its closed turns and the last of them, and its capture cards
+/// (contract section 8.3).
 #[derive(Clone, Debug)]
 struct Session {
     key: String,
@@ -177,6 +181,24 @@ struct Session {
     heard: Option<Timestamp>,
     seen: BTreeMap<Vec<u8>, Seen>,
     last: Option<Vec<u8>>,
+    cards: Vec<CardSeen>,
+}
+
+impl Session {
+    /// A session met for the first time, with its key.
+    fn new(key: String) -> Session {
+        Session {
+            key,
+            turns: BTreeMap::new(),
+            open: OpenTurn::default(),
+            previous: None,
+            waiting: None,
+            heard: None,
+            seen: BTreeMap::new(),
+            last: None,
+            cards: Vec::new(),
+        }
+    }
 }
 
 /// A blob record of a batch being built: its fields, its plaintext and its
@@ -196,7 +218,30 @@ pub struct Capturer<'v, L: Ledger> {
     clock: Box<dyn Clock>,
     settings: Settings,
     without: Option<CloseCause>,
+    rule_off: Option<CaptureRule>,
     sessions: BTreeMap<SessionRef, Session>,
+    copies: BTreeMap<TextHash, Copies>,
+    acts: BTreeMap<(SessionRef, Vec<u8>), Vec<Receipt>>,
+    follows: BTreeMap<String, Vec<Receipt>>,
+    state: State,
+    folded: usize,
+}
+
+/// What a detached capturer keeps while its vault is lent elsewhere: all
+/// of it but the vault.
+pub struct Memory {
+    shipped: &'static Shipped,
+    taint: BTreeSet<String>,
+    scope: String,
+    entropy: Box<dyn Entropy>,
+    clock: Box<dyn Clock>,
+    settings: Settings,
+    without: Option<CloseCause>,
+    rule_off: Option<CaptureRule>,
+    sessions: BTreeMap<SessionRef, Session>,
+    copies: BTreeMap<TextHash, Copies>,
+    acts: BTreeMap<(SessionRef, Vec<u8>), Vec<Receipt>>,
+    follows: BTreeMap<String, Vec<Receipt>>,
     state: State,
     folded: usize,
 }
@@ -223,7 +268,11 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             clock,
             settings: Settings::default(),
             without: None,
+            rule_off: None,
             sessions: BTreeMap::new(),
+            copies: BTreeMap::new(),
+            acts: BTreeMap::new(),
+            follows: BTreeMap::new(),
             state: State::new(shipped),
             folded: 0,
         };
@@ -250,6 +299,58 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     pub fn without(mut self, cause: CloseCause) -> Capturer<'v, L> {
         self.without = Some(cause);
         self
+    }
+
+    /// The capturer with one capture rule left out (contract section
+    /// 8.7): a removal test's seam.
+    pub fn without_rule(mut self, rule: CaptureRule) -> Capturer<'v, L> {
+        self.rule_off = Some(rule);
+        self
+    }
+
+    /// Give the vault back and keep the rest (contract reading 36): the
+    /// sessions, the copy index and the fold, for [`Capturer::resume`].
+    pub fn detach(self) -> Memory {
+        Memory {
+            shipped: self.shipped,
+            taint: self.taint,
+            scope: self.scope,
+            entropy: self.entropy,
+            clock: self.clock,
+            settings: self.settings,
+            without: self.without,
+            rule_off: self.rule_off,
+            sessions: self.sessions,
+            copies: self.copies,
+            acts: self.acts,
+            follows: self.follows,
+            state: self.state,
+            folded: self.folded,
+        }
+    }
+
+    /// A detached capturer over its vault again, its fold caught up with
+    /// what the log gained meanwhile.
+    pub fn resume(vault: &'v mut Vault<L>, m: Memory) -> Result<Capturer<'v, L>, CaptureError> {
+        let mut c = Capturer {
+            vault,
+            shipped: m.shipped,
+            taint: m.taint,
+            scope: m.scope,
+            entropy: m.entropy,
+            clock: m.clock,
+            settings: m.settings,
+            without: m.without,
+            rule_off: m.rule_off,
+            sessions: m.sessions,
+            copies: m.copies,
+            acts: m.acts,
+            follows: m.follows,
+            state: m.state,
+            folded: m.folded,
+        };
+        c.fold()?;
+        Ok(c)
     }
 
     /// The vault, for reading.
@@ -279,10 +380,17 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     /// event closes itself is the waiting prompt's turn, whose prompt that
     /// batch already holds, so it writes nothing new.
     pub fn on_event(&mut self, e: HookEvent) -> Result<Written, CaptureError> {
+        // The adaptation events close no turn and settle no waiting prompt
+        // (contract section 8).
+        let e = match e {
+            HookEvent::PasteReceived(p) => return self.paste(p),
+            HookEvent::CaptureMode(s) => return self.mode(s),
+            HookEvent::CardCalled(c) => return self.card(c),
+            HookEvent::CardShown(x) => return self.shown(&x),
+            HookEvent::ActTaken(a) => return self.act(a),
+            other => other,
+        };
         let s = match &e {
-            HookEvent::PasteReceived(_) => return Err(CaptureError::LaterStep("paste")),
-            HookEvent::CardCalled(_) => return Err(CaptureError::LaterStep("card")),
-            HookEvent::ActTaken(_) => return Err(CaptureError::LaterStep("act")),
             HookEvent::Tick(now) => return self.tick(*now),
             HookEvent::ToolUsed(t) => {
                 if !self.shipped.tool_kinds().contains(&t.kind) {
@@ -302,7 +410,11 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             HookEvent::PromptSubmitted(t)
             | HookEvent::ReplyStopped(t)
             | HookEvent::ReplyDisplayed(t) => t.session.clone(),
-            HookEvent::SessionEnded(s) => s.clone(),
+            HookEvent::SessionEnded(s) | HookEvent::CaptureMode(s) => s.clone(),
+            HookEvent::PasteReceived(Paste { session, .. })
+            | HookEvent::CardCalled(Card { session, .. })
+            | HookEvent::CardShown(Shown { session, .. })
+            | HookEvent::ActTaken(Act { session, .. }) => session.clone(),
         };
         let settled = self.settle(&s)?;
         let written = self.take(e)?;
@@ -349,7 +461,9 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 self.close(&s, None, CloseCause::SessionEnd)
             }
             HookEvent::PasteReceived(_)
+            | HookEvent::CaptureMode(_)
             | HookEvent::CardCalled(_)
+            | HookEvent::CardShown(_)
             | HookEvent::ActTaken(_)
             | HookEvent::Tick(_) => Ok(nothing()),
         }
@@ -444,19 +558,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     fn meet(&mut self, s: &SessionRef, turn: &[u8]) -> Result<(), CaptureError> {
         if !self.sessions.contains_key(s) {
             let key = self.draw_key()?;
-            self.sessions.insert(
-                s.clone(),
-                Session {
-                    key,
-                    turns: BTreeMap::new(),
-                    open: OpenTurn::default(),
-                    previous: None,
-                    waiting: None,
-                    heard: None,
-                    seen: BTreeMap::new(),
-                    last: None,
-                },
-            );
+            self.sessions.insert(s.clone(), Session::new(key));
         }
         if !self.session(s).turns.contains_key(turn) {
             let key = self.draw_key()?;
@@ -586,7 +688,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     shown: witnessed,
                 };
                 self.closed_turn(s, tid, seen, cause, closed, closing)?;
-                return Ok(Written::Already(receipts));
+                return Ok(self.already(receipts));
             }
         }
         let mut sealing = Vec::new();
@@ -623,6 +725,10 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             .iter()
             .map(|(id, p)| (Ref::Held(id.clone()), *p))
             .collect();
+        // A new version joins the latest equal paste no capture matched
+        // before it, here or earlier in the batch (section 8.2).
+        let mut joined = Vec::new();
+        let mut fresh = BTreeSet::new();
         for (i, &p) in hashes.iter().enumerate() {
             if index.contains_key(&i) {
                 if shown.contains(&i) {
@@ -631,6 +737,11 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 if let Some((twin, _)) = earlier.iter().find(|e| e.1 == p) {
                     witnesses.push((refer(i), twin.clone()));
                 }
+                if let Some(paste) = self.paste_of(&p, &fresh) {
+                    witnesses.push((refer(i), Ref::Held(paste.clone())));
+                    joined.push(paste);
+                }
+                fresh.insert(p);
             }
             earlier.push((refer(i), p));
         }
@@ -679,6 +790,9 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 (None, None) => unreachable!("a version is new or held"),
             })
             .collect();
+        for &i in index.keys() {
+            self.captured(hashes[i], &ids[i]);
+        }
         let witnessed = shown.iter().map(|&i| ids[i].clone()).collect();
         let closed = Closed {
             open_prompt: open.prompt.as_ref(),
@@ -688,7 +802,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             shown: witnessed,
         };
         self.closed_turn(s, tid, seen, cause, closed, closing)?;
-        Ok(written)
+        self.followed(written, &joined)
     }
 
     /// A turn with no reply: its prompt alone, if new, else nothing
@@ -710,7 +824,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         if let Some(key) = prompt_key {
             if let Some(id) = self.vault.holder(&key) {
                 prompt = Some(id);
-                out = Written::Already(
+                out = self.already(
                     self.vault
                         .lookup(&[key])?
                         .ok_or(CaptureError::Vault("store"))?,
@@ -792,7 +906,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         let key = self.prompt_key(&p)?;
         let written = if let Some(id) = self.vault.holder(&key) {
             seen.prompt = Some(id);
-            Written::Already(
+            self.already(
                 self.vault
                     .lookup(&[key])?
                     .ok_or(CaptureError::Vault("store"))?,
@@ -836,7 +950,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         };
         let key = self.turn_key(&t, path)?;
         if let Some(receipts) = self.vault.lookup(&[key])? {
-            return Ok(Written::Already(receipts));
+            return Ok(self.already(receipts));
         }
         let p = self.text_hash(&t.bytes);
         let prompt = seen.prompt.clone().map(PromptRef::Held);
@@ -880,6 +994,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 let tools = seen.tools.clone();
                 let reply = self.new_reply(s, &t, path, &tools, key, person, late, &mut sealing)?;
                 let twin = seen.versions.iter().find(|v| v.1 == p).map(|v| v.0.clone());
+                let paste = self.paste_of(&p, &BTreeSet::new());
                 let closing = match &seen.closing {
                     Some(c) if first => {
                         let key = self.prompt_key(c)?;
@@ -891,8 +1006,9 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 let mut batch = Batch::of_prompt(prompt, previous);
                 batch.versions = vec![reply];
                 batch.witnesses = twin
-                    .map(|id| (Ref::In(0), Ref::Held(id)))
                     .into_iter()
+                    .chain(paste.clone())
+                    .map(|id| (Ref::In(0), Ref::Held(id)))
                     .collect();
                 batch.carried = Some(Ref::In(0));
                 batch.closing = closing;
@@ -903,6 +1019,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     .next()
                     .ok_or(CaptureError::Record)?;
                 let written = self.write_records(records, sealing)?;
+                self.captured(p, &rid);
                 seen.versions.push((rid.clone(), p));
                 seen.tools.clear();
                 if first {
@@ -913,7 +1030,8 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                         session.previous = Some(rid);
                     }
                 }
-                written
+                self.session_mut(s).seen.insert(tid.to_vec(), seen);
+                return self.followed(written, &Vec::from_iter(paste));
             }
         };
         self.session_mut(s).seen.insert(tid.to_vec(), seen);
@@ -1017,7 +1135,13 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         }
         let mut sealing = self.sealing(&p.session, p, &[text(&p.bytes)], key)?;
         sealing.captured.late = late;
-        Ok(Some(PromptPlan::New(Box::new(sealing), p.origin)))
+        // Without the rule, an automated prompt is written as the
+        // person's (contract section 8.1).
+        let origin = match self.rule_off {
+            Some(CaptureRule::Automated) => Origin::Person,
+            _ => p.origin,
+        };
+        Ok(Some(PromptPlan::New(Box::new(sealing), origin)))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1058,15 +1182,35 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         })
     }
 
-    /// Screen a record's streams, then draw its key and salt and build its
-    /// plaintext: the salt, the keyed witness hash of its own bytes before
-    /// the screen, its idempotency key and its stored parts.
+    /// Screen a turn's streams and seal them under the session's key for
+    /// its turn id, with the turn's provenance items.
     fn sealing(
         &mut self,
         s: &SessionRef,
         t: &Turn,
         streams: &[Stream<'_>],
         key: IdemKey,
+    ) -> Result<Sealing, CaptureError> {
+        let turn = self
+            .session(s)
+            .turns
+            .get(&t.turn)
+            .cloned()
+            .unwrap_or_else(|| unreachable!("a turn is met before it is sealed"));
+        self.seal_streams(&t.bytes, streams, key, turn, t.labels.clone())
+    }
+
+    /// Screen a record's streams, then draw its key and salt and build its
+    /// plaintext: the salt, the keyed witness hash of its own bytes before
+    /// the screen, its idempotency key and its stored parts. `turn` is its
+    /// turn key and `labels` its provenance items.
+    fn seal_streams(
+        &mut self,
+        bytes: &[u8],
+        streams: &[Stream<'_>],
+        key: IdemKey,
+        turn: String,
+        labels: BTreeSet<Label>,
     ) -> Result<Sealing, CaptureError> {
         let (parts, screen) = screen_streams(streams);
         let body = Zeroizing::new(encode_body(&parts)?);
@@ -1075,22 +1219,16 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         self.entropy.fill(&mut salt)?;
         let plain = BlobPlain {
             salt,
-            witness: self.vault.witness_hash(&t.bytes),
+            witness: self.vault.witness_hash(bytes),
             idem: vec![key],
             bytes: body,
         };
-        let turn = self
-            .session(s)
-            .turns
-            .get(&t.turn)
-            .cloned()
-            .unwrap_or_else(|| unreachable!("a turn is met before it is sealed"));
         Ok(Sealing {
             captured: Captured {
                 key: own,
                 hash: plain.content_hash()?,
                 turn,
-                labels: t.labels.clone(),
+                labels,
                 screen,
                 late: false,
             },
@@ -1154,18 +1292,14 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         Ok(written)
     }
 
-    /// Fold every item of the vault's fact log not yet folded, numbered
-    /// from 1 in log order: the fold reads each seq one above its head, and
-    /// the log's genesis and checkpoint lines hold no record (contract reading 4).
+    /// Fold every item of the vault's fact log not yet folded, at its own
+    /// seq: the fold takes the gaps CER's own lines leave (contract
+    /// reading 30).
     fn fold(&mut self) -> Result<(), CaptureError> {
         let items = self.vault.facts().items();
         for (n, item) in items.iter().enumerate().skip(self.folded) {
-            let numbered = LogItem {
-                seq: Seq(u64::try_from(n).map_err(|_| CaptureError::Record)? + 1),
-                ..item.clone()
-            };
             self.state
-                .apply(&numbered)
+                .apply(item)
                 .map_err(|r| CaptureError::from(r.error))?;
             self.folded = n + 1;
         }
