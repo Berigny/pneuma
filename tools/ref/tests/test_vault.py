@@ -1,11 +1,11 @@
 """tools/ref/vault.py: the seeded stream, the blob and key-file layouts, the
-tombstone, and each refusal's code (docs/contracts/vault.md, sections 2 to
-4 and 15.3)."""
+tombstone, the recovery copy, and each refusal's code
+(docs/contracts/vault.md, sections 2 to 4, 15.3 and 16)."""
 
 import hashlib
 import unittest
 
-from ref import vault
+from ref import vault, x25519
 from ref.vault import Seeded, VaultError
 
 RECORD = "sha256:" + "ab" * 32
@@ -134,6 +134,50 @@ class Tombstones(unittest.TestCase):
         self.assertEqual(code(lambda: self.inline(by=agent)), "record")
         many = ["sha256:%064x" % i for i in range(1025)]
         self.assertEqual(code(lambda: self.inline(copies=many)), "record")
+
+
+class Recovery(unittest.TestCase):
+    SECRET = hashlib.sha256(b"a test recovery secret").digest()
+
+    def copy(self, generation=4, kek=KEK):
+        public = x25519.public_key(self.SECRET)
+        return vault.seal_recovery(generation, kek, public, Seeded(b"copy").draw)
+
+    def test_a_copy_opens_with_the_secret_alone(self):
+        ephemeral, shared, wrap_key, file = self.copy()
+        self.assertEqual(len(file), vault.RECOVERY_FILE_LEN)
+        self.assertEqual(vault.open_recovery(file, self.SECRET), (4, KEK))
+        # The first draw is the ephemeral secret, whose public key the
+        # header holds; the second is the nonce.
+        drawn = Seeded(b"copy").draw(56)
+        self.assertEqual(drawn[:32], ephemeral)
+        self.assertEqual(file[vault.RECOVERY_HEADER - 32:vault.RECOVERY_HEADER], x25519.public_key(ephemeral))
+        self.assertEqual(file[vault.RECOVERY_HEADER:vault.RECOVERY_HEADER + 24], drawn[32:])
+        self.assertEqual(shared, x25519.x25519(self.SECRET, x25519.public_key(ephemeral)))
+        self.assertEqual(len(wrap_key), 32)
+
+    def test_each_copy_draws_its_own_ephemeral_key(self):
+        public = x25519.public_key(self.SECRET)
+        draw = Seeded(b"twice").draw
+        one = vault.seal_recovery(1, KEK, public, draw)[3]
+        two = vault.seal_recovery(1, KEK, public, draw)[3]
+        self.assertNotEqual(one[:vault.RECOVERY_HEADER], two[:vault.RECOVERY_HEADER])
+
+    def test_refusals_in_order(self):
+        file = self.copy()[3]
+        other = hashlib.sha256(b"another secret").digest()
+        self.assertEqual(code(lambda: vault.open_recovery(file, other)), "open-failed")
+        self.assertEqual(code(lambda: vault.open_recovery(file, self.SECRET[:31])), "short-key")
+        self.assertEqual(code(lambda: vault.open_recovery(b"pneuma-keys/0\x00" + file[18:], self.SECRET)),
+                         "bad-format")
+        self.assertEqual(code(lambda: vault.open_recovery(file[:-1], self.SECRET)), "bad-layout")
+        head = len(vault.RECOVERY_FORMAT) + 1 + 8
+        low = file[:head] + bytes(32) + file[head + 32:]
+        self.assertEqual(code(lambda: vault.open_recovery(low, self.SECRET)), "low-order-key")
+        self.assertEqual(code(lambda: vault.seal_recovery(1, KEK, bytes(32), Seeded(b"low").draw)),
+                         "low-order-key")
+        self.assertEqual(code(lambda: vault.seal_recovery(1, KEK[:31], x25519.public_key(self.SECRET),
+                                                          Seeded(b"short").draw)), "short-key")
 
 
 if __name__ == "__main__":

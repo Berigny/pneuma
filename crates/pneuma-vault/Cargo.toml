@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-vault"
-description = "The vault of design 6: sealed blobs, the key file, the key store, the seams for entropy and durable writes, and the writes over CER: init and open, rule-set records and batches; and the reads: the idempotency map, the fact log, blob states, hit checks and export; and checkpoints, the anchor file and retries of anchor files and exports."
+description = "The vault of design 6: sealed blobs, the key file, the key store, the seams for entropy and durable writes, and the writes over CER: init and open, rule-set records and batches; and the reads: the idempotency map, the fact log, blob states, hit checks and export; and checkpoints, the anchor file and retries of anchor files and exports; erasure; and recovery: the recovery copy and restore."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,11 @@ hmac.workspace = true
 pneuma-profile.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
+# X25519 key agreement for the recovery copy (foundation 4.3, step F5.5).
+# Default features off, so no precomputed tables; `static_secrets` lets a
+# secret drawn through the Entropy seam agree a key, and `zeroize` clears
+# secrets when dropped.
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["zeroize", "static_secrets"] }
 zeroize = { version = "1.9", features = ["derive"] }
 
 # The tests write the shipped rule sets, and one with a changed hash, as

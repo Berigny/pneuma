@@ -1,19 +1,23 @@
-"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4, 14
-and 15): pneuma-blob/0, pneuma-keys/0 and pneuma-anchor/0, the tombstone
-pneuma/erasure@1 an erasure appends, the seeded entropy stream that the
+"""The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
+14 to 16): pneuma-blob/0, pneuma-keys/0, pneuma-anchor/0 and the recovery
+copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure appends, the seeded entropy stream that the
 vectors draw from, the keyed witness hash and the content hash. Standard
-library only; sealing goes through ref.xchacha, the anchor file's log
-through ref.cerlog, and the tombstone through ref.profile.
+library only; sealing goes through ref.xchacha, the recovery copy's key
+agreement through ref.x25519, the anchor file's log through ref.cerlog, and
+the tombstone through ref.profile.
 
 This module holds layouts, the anchor file's check against a log, and what
 a tombstone lists from what an erasure found. Writing files, the key store,
-rotation, the erasure's steps and the rest of the vault live in
+rotation, the erasure's steps, restore and the rest of the vault live in
 crates/pneuma-vault and are not mirrored here.
 
     Seeded          the seeded stream: SHA-256(seed || counter), in order
     blob_plain      the blob's plaintext; parse_blob_plain reads it back
     seal_blob       a blob file; open_blob reads one, checking each layer
     KeyFile         a key file's contents; seal_keys and open_keys
+    seal_recovery   a recovery copy: a generation's KEK sealed to the
+                    recovery public key; open_recovery reads one with the
+                    recovery secret
     Anchor          an anchor file: anchor_of(log), to_bytes, parse_anchor,
                     signed_by, and check_anchor_file(log, anchor)
     tombstone       the tombstone of an erasure: what remains and what was
@@ -27,7 +31,7 @@ import json
 import re
 import struct
 
-from . import cerlog, profile, xchacha
+from . import cerlog, profile, x25519, xchacha
 
 BLOB_FORMAT = b"pneuma-blob/0"
 KEYS_FORMAT = b"pneuma-keys/0"
@@ -83,6 +87,7 @@ ERRORS = (
     "already-erased",
     "wrong-key",
     "bad-role",
+    "low-order-key",
 )
 
 
@@ -292,6 +297,74 @@ def open_keys(file, generation, kek):
         named[role] = _unwrap(kek, generation, role, body[at:at + WRAP_LEN])
     data = {e[:BLOB_ID_LEN]: _unwrap(kek, generation, "data", e[BLOB_ID_LEN:], e[:BLOB_ID_LEN]) for e in entries}
     return KeyFile(generation, named, body[:RECOVERY_LEN], data), body
+
+
+# -- pneuma-recovery/0 -------------------------------------------------------
+
+RECOVERY_FORMAT = b"pneuma-recovery/0"
+# The header: the format id, a zero byte, the generation and the ephemeral
+# public key. It is the AAD.
+RECOVERY_HEADER = len(RECOVERY_FORMAT) + 1 + 8 + RECOVERY_LEN
+RECOVERY_FILE_LEN = RECOVERY_HEADER + NONCE_LEN + KEY_LEN + TAG_LEN
+
+
+def recovery_aad(generation, ephemeral):
+    """format || 0 || generation (8, big-endian) || the ephemeral public
+    key (32): the copy's first bytes and its AAD."""
+    return RECOVERY_FORMAT + b"\x00" + struct.pack(">Q", generation) + ephemeral
+
+
+def recovery_wrap_key(shared, ephemeral, public):
+    """HKDF-SHA256 (RFC 5869) of the agreed secret, salted with the
+    ephemeral and recovery public keys, with the format id as info: one
+    block, so HMAC(HMAC(salt, shared), info || 1)."""
+    prk = hmac.new(ephemeral + public, shared, hashlib.sha256).digest()
+    return hmac.new(prk, RECOVERY_FORMAT + b"\x01", hashlib.sha256).digest()
+
+
+def agree(secret, public):
+    """X25519 of a secret and a public key, or low-order-key when the
+    public key is of small order and gives all zeros."""
+    shared = x25519.x25519(key(secret), public)
+    if shared == bytes(KEY_LEN):
+        raise VaultError("low-order-key")
+    return shared
+
+
+def seal_recovery(generation, kek, public, draw):
+    """A recovery copy of generation's KEK sealed to the recovery public
+    key: draw(32) gives the ephemeral secret, then draw(24) the nonce.
+    Returns (ephemeral secret, shared, wrap key, file)."""
+    kek = key(kek)
+    ephemeral_secret = draw(KEY_LEN)
+    nonce = draw(NONCE_LEN)
+    ephemeral = x25519.public_key(ephemeral_secret)
+    shared = agree(ephemeral_secret, public)
+    wrap_key = recovery_wrap_key(shared, ephemeral, public)
+    head = recovery_aad(generation, ephemeral)
+    return ephemeral_secret, shared, wrap_key, head + nonce + xchacha.xseal(wrap_key, nonce, head, kek)
+
+
+def open_recovery(file, secret):
+    """(generation, KEK), checking in the contract's order: the secret's
+    length, the format id and zero byte, the file's length, the ephemeral
+    key's order, then the tag."""
+    secret = key(secret)
+    prefix = RECOVERY_FORMAT + b"\x00"
+    if file[:len(prefix)] != prefix:
+        raise VaultError("bad-format")
+    if len(file) != RECOVERY_FILE_LEN:
+        raise VaultError("bad-layout")
+    (generation,) = struct.unpack(">Q", file[len(prefix):len(prefix) + 8])
+    ephemeral = file[len(prefix) + 8:RECOVERY_HEADER]
+    shared = agree(secret, ephemeral)
+    wrap_key = recovery_wrap_key(shared, ephemeral, x25519.public_key(secret))
+    nonce = file[RECOVERY_HEADER:RECOVERY_HEADER + NONCE_LEN]
+    try:
+        kek = xchacha.xopen(wrap_key, nonce, file[:RECOVERY_HEADER], file[RECOVERY_HEADER + NONCE_LEN:])
+    except xchacha.OpenError:
+        raise VaultError("open-failed") from None
+    return generation, kek
 
 
 # -- pneuma-anchor/0 ---------------------------------------------------------

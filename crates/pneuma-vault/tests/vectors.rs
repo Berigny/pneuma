@@ -1,8 +1,9 @@
 //! Every case of `spikes/vectors/vault/` through the crate: the published
 //! AEAD vectors, the seeded blob and key-file vectors reproduced byte for
 //! byte from their seeds (contract sections 1, 3 and 4), and the anchor
-//! file's scripted logs played on CER's own MemLog (section 14), and the
-//! tombstones an erasure appends (section 15.3).
+//! file's scripted logs played on CER's own MemLog (section 14), the
+//! tombstones an erasure appends (section 15.3), and the recovery copies
+//! sealed from their seeds (section 16).
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -16,9 +17,11 @@ use common::*;
 use evidence_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSigner};
 use pneuma_profile::RecordId;
 use pneuma_vault::{
-    aead, check_anchor_file, create_keys, open_blob, rotate, seal_blob, witness_hash, AnchorFile,
-    AnchorVerdict, BlobId, BlobPlain, Entropy, Found, IdemKey, Key, KeyFile, KeyStore, MemKeyStore,
-    NoFaults, Remains, SeededEntropy, SyncDurable, Tombstone, VaultError, KEYS, KEYS_HEADER,
+    aead, check_anchor_file, create_keys, open_blob, open_recovery, rotate, seal_blob,
+    seal_recovery, witness_hash, AnchorFile, AnchorVerdict, BlobId, BlobPlain, Entropy, Found,
+    IdemKey, Key, KeyFile, KeyStore, MemKeyStore, NoFaults, RecoverySeal, RecoverySecret, Remains,
+    SeededEntropy, SyncDurable, Tombstone, VaultError, X25519Seal, KEYS, KEYS_HEADER,
+    KEYS_RECOVERY, RECOVERY_HEADER,
 };
 use serde_json::Value;
 
@@ -324,7 +327,13 @@ fn key_file_refusals_give_their_codes() {
 #[test]
 fn every_vector_error_is_a_code_of_the_crate() {
     let codes: Vec<&str> = VaultError::ALL.iter().map(VaultError::code).collect();
-    for file in ["aead.json", "blob.json", "keys.json", "anchor-file.json"] {
+    for file in [
+        "aead.json",
+        "blob.json",
+        "keys.json",
+        "anchor-file.json",
+        "recovery.json",
+    ] {
         for case in cases(file) {
             if let Some(e) = error(&case) {
                 assert!(codes.contains(&e), "{}: {e}", name(&case));
@@ -545,4 +554,111 @@ fn tombstones_seal_as_their_vectors_say() {
         sorted.sort_unstable();
         assert_eq!(all, sorted, "{n}");
     }
+}
+
+#[test]
+fn recovery_copies_reproduce_from_their_seed() {
+    let mut seen = 0;
+    for case in cases("recovery.json") {
+        let Some(expect) = case.get("expect") else {
+            continue;
+        };
+        seen += 1;
+        let n = name(&case);
+        let input = &case["input"];
+        let secret = RecoverySecret::new(&bytes(&input["recovery_secret"])).unwrap();
+        let public = secret.public();
+        assert_eq!(public, array::<32>(&expect["recovery_public"]), "{n}");
+        let generation = decimal(&input["generation"]);
+        let kek = key(&input["kek"]).unwrap();
+        let seed = bytes(&input["seed"]);
+        let file =
+            seal_recovery(generation, &kek, &public, &mut SeededEntropy::new(&seed)).unwrap();
+        assert_eq!(file, bytes(&expect["file"]), "{n}");
+        // The vault's seal gives the same bytes from the same draws.
+        let sealed = X25519Seal
+            .seal(generation, &kek, &public, &mut SeededEntropy::new(&seed))
+            .unwrap();
+        assert_eq!(sealed, file, "{n}");
+        // The ephemeral key is the first draw's public key, and the nonce
+        // the second draw, each where the layout puts it.
+        let ephemeral = RecoverySecret::new(&bytes(&expect["ephemeral_secret"])).unwrap();
+        assert_eq!(
+            ephemeral.public(),
+            array::<32>(&expect["ephemeral_public"]),
+            "{n}"
+        );
+        assert_eq!(
+            file[RECOVERY_HEADER - 32..RECOVERY_HEADER],
+            ephemeral.public(),
+            "{n}"
+        );
+        assert_eq!(
+            file[RECOVERY_HEADER..RECOVERY_HEADER + 24],
+            bytes(&expect["nonce"]),
+            "{n}"
+        );
+        let mut drawn = [0; 56];
+        SeededEntropy::new(&seed).fill(&mut drawn).unwrap();
+        assert_eq!(drawn[..32], bytes(&expect["ephemeral_secret"]), "{n}");
+        // The copy is the key sealed under the wrap key, as the vectors say.
+        let wrap = key(&expect["wrap_key"]).unwrap();
+        let nonce: [u8; 24] = array(&expect["nonce"]);
+        let opened = aead::open(
+            &wrap,
+            &nonce,
+            &file[..RECOVERY_HEADER],
+            &file[RECOVERY_HEADER + 24..],
+        )
+        .unwrap();
+        assert_eq!(opened.as_slice(), kek.as_bytes(), "{n}");
+        let (g, back) = open_recovery(&file, &secret).unwrap();
+        assert_eq!((g, back.as_bytes()), (generation, kek.as_bytes()), "{n}");
+    }
+    assert_eq!(seen, 3);
+}
+
+#[test]
+fn recovery_refusals_give_their_codes() {
+    let mut seen = 0;
+    for case in cases("recovery.json") {
+        let Some(want) = error(&case) else { continue };
+        seen += 1;
+        let input = &case["input"];
+        let got = if input.get("file").is_some() {
+            RecoverySecret::new(&bytes(&input["recovery_secret"]))
+                .and_then(|s| open_recovery(&bytes(&input["file"]), &s))
+                .map(|_| ())
+        } else {
+            seal_recovery(
+                decimal(&input["generation"]),
+                &key(&input["kek"]).unwrap(),
+                &array(&input["recovery_public"]),
+                &mut SeededEntropy::new(&bytes(&input["seed"])),
+            )
+            .map(|_| ())
+        };
+        assert_eq!(code(&got), want, "{}", name(&case));
+    }
+    assert_eq!(seen, 12);
+}
+
+#[test]
+fn create_keys_writes_generation_1s_copy() {
+    let case = &cases("recovery.json")[0];
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = MemKeyStore::new();
+    let secret = RecoverySecret::new(&bytes(&case["input"]["recovery_secret"])).unwrap();
+    create_keys(
+        dir.path(),
+        &mut store,
+        &mut SeededEntropy::new(b"copy at create"),
+        &SyncDurable,
+        secret.public(),
+    )
+    .unwrap();
+    let copy = std::fs::read(dir.path().join(KEYS_RECOVERY)).unwrap();
+    let (g, kek) = open_recovery(&copy, &secret).unwrap();
+    assert_eq!(g, 1);
+    assert_eq!(kek.as_bytes(), store.current().unwrap().1.as_bytes());
 }

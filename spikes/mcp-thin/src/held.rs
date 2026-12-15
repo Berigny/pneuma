@@ -23,8 +23,8 @@ use pneuma_profile::{
 use pneuma_recall::{recall, Caller, ExactIndex, Query, RecallError, Reply, TextSource, LIMIT};
 use pneuma_state::{RecordView, State};
 use pneuma_vault::{
-    BlobState, Durable, Entropy, FileKeyStore, HitCheck, Ledger, NoFaults, OsEntropy, Seams,
-    SyncDurable, Vault, VaultError, Written, KEYS, KEYS_NEXT,
+    BlobState, Durable, Entropy, FileKeyStore, HitCheck, Ledger, NoFaults, OsEntropy,
+    RecoverySecret, Seams, SyncDurable, Vault, VaultError, Written, KEYS, KEYS_NEXT,
 };
 use pneuma_verify::{codes_as_of, verify_vault};
 use serde_json::{json, Map, Value};
@@ -293,16 +293,18 @@ pub fn open_vault(paths: &Paths) -> Result<Vault<SqliteLog>, Refusal> {
         )?);
     }
     let signer = store_key(&paths.keys)?;
-    // No recovery key yet: its format and the screen that shows it are
-    // step F5.5's (E08-T06), so the key file holds an all-zero recovery
-    // public key and the vault has no recovery copy.
+    // The screen that shows the recovery secret once is the app's
+    // (E25-T03), so the spike draws a secret, gives the vault its public
+    // key, and keeps the secret nowhere: the vault's recovery copies open
+    // for no one, and losing the key folder still loses the vault.
+    let recovery = RecoverySecret::draw(&mut OsEntropy)?.public();
     Ok(Vault::init(
         &paths.vault,
         seams,
         Box::new(SystemClock),
         NAME,
         &signer,
-        [0; 32],
+        recovery,
         &rules,
     )?)
 }

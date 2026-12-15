@@ -867,9 +867,9 @@ fn sync_durable_runs_after_every_commit_and_before_any_receipt() {
     let rig = Rig::new();
     let mut v = rig.init::<SqliteLog>(Ticks::default());
     let syncs = rig.syncs.take();
-    // The key file (two), store/ and blobs/ made (one), the rule sets'
-    // batch (one).
-    assert_eq!(syncs.len(), 4, "{syncs:?}");
+    // The key file and its recovery copy (two each), store/ and blobs/
+    // made (one), the rule sets' batch (one).
+    assert_eq!(syncs.len(), 6, "{syncs:?}");
     assert_eq!(syncs.last(), Some(&Synced::Wal(AFTER_INIT)));
 
     let batch = capture(&mut v, 1);
@@ -908,7 +908,7 @@ fn sync_durable_runs_after_every_commit_and_before_any_receipt() {
 fn a_memory_log_syncs_its_blobs_and_key_file_only() {
     let rig = Rig::new();
     let mut v = rig.init::<MemLog>(Ticks::default());
-    assert_eq!(rig.syncs.take().len(), 3);
+    assert_eq!(rig.syncs.take().len(), 5);
     let batch = capture(&mut v, 1);
     v.write_capture(&batch).unwrap().into_receipts();
     let syncs = rig.syncs.take();
@@ -920,7 +920,7 @@ fn a_memory_log_syncs_its_blobs_and_key_file_only() {
     fs::create_dir_all(rig.dir().join(STORE)).unwrap();
     fs::create_dir_all(rig.dir().join(BLOBS)).unwrap();
     let _v = rig.init::<MemLog>(Ticks::default());
-    assert_eq!(rig.syncs.take().len(), 2);
+    assert_eq!(rig.syncs.take().len(), 4);
 }
 
 #[test]

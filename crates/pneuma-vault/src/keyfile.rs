@@ -76,7 +76,8 @@ pub struct KeyFile {
     pub term: Key,
     /// The snapshot key.
     pub snapshot: Key,
-    /// The recovery public key, held as a field until recovery (F5.5).
+    /// The recovery public key, to which each generation's key-encryption
+    /// key is sealed as its recovery copy (contract section 16).
     pub recovery: [u8; RECOVERY_LEN],
     /// Each record's data key, by its blob id.
     pub data: BTreeMap<BlobId, Key>,
