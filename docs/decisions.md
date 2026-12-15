@@ -2,6 +2,32 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-15
+
+### Owner's decision: a thin MCP spike before the freeze
+
+The owner chose to run a thin MCP server over the vault as it stands now, early and in parallel with the foundation, rather than wait for Epic 24's server after the E23 and E22 handoffs. The Claude desktop app is its first client. The spike lives outside the workspace at `spikes/mcp-thin/` and serves `capture_answer`, `recall`, `get` and `verify` over stdio. It waits only for the Epic 07 handoff in the Epic 24 plan. Epic 24's server, through the ingester, replaces it. [E24-T05](../development/epics/epic-24-mcp-server/tickets/E24-T05-thin-mcp-spike.md), [docs/spikes/mcp-thin.md](spikes/mcp-thin.md).
+
+### Readings of the thin MCP spike
+
+Found at E24-T05: readings where the design and foundation are silent or the spike cannot follow them yet. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [docs/spikes/mcp-thin.md](spikes/mcp-thin.md).
+
+- **The server writes the vault.** The design makes the app's ingester the vault's only writer. There is no app yet, so the spike holds the vault itself, as the synth runner does. Epic 24's server writes through the ingester.
+- **One server per vault folder.** CER's SQLite log holds an exclusive lease on `store/LOCK` while open, so a second server on the same folder is refused with `S_LOCKED`.
+- **A file key store.** The keys are in a file key store beside the vault folder, by default `<vault>.keys`; the keychain is E22-T03's. The store key is a random seed kept there as `store-key`. The recovery public key is all zeros until E08-T06 sets its format, so the vault has no recovery copy.
+- **The folders.** `--vault` is required. A vault or key folder inside the repository is refused (`inside-repository`), and a new vault is made only in a folder that is absent or holds what an earlier start that stopped part-way left (`folder-not-empty` otherwise).
+- **A capture is a stop and the session's end.** `capture_answer` gives the capturer a stop event with the text, then the session's end, so the turn is written at once as one batch. The turn number is the log's next seq, unique and in log order. The client is the desktop chat. The origin is automated, and there are no labels.
+- **The grade stays the capturer's.** The server sees no prompt, host id or displayed copy, and writes no setting, so a capture keeps the lowest grade, which recall skips. `why_not` holds `session-unknown`, as design 7 says when the session id resolves to no logged setting, and then each reason recall would skip the record.
+- **One capturer per call.** The capturer borrows the vault, and recall and `get` write use facts between captures, so each capture makes its own capturer with fresh session and turn keys. A turn links to no previous turn, which the design does not link without a logged setting either.
+- **One scope.** Every record and query uses one fixed project scope key. Use facts carry a session key drawn once per process.
+- **`get` is served.** The vault offers one record's blob and its hit check, so `get` returns a record's redacted parts after the check recall makes, with the reasons recall would skip it, and writes a use fact with call `get`.
+- **Results.** Each result's JSON is both its text and its structured content. Every code, count, seq, score and turn is a decimal string, and no result holds a JSON number. A refusal is a tool result with `isError`. Input that breaks a tool's schema is the library's invalid-params protocol error, since the tool never sees it.
+- **The log.** The server writes every log event to standard error, at `warn` by default. At `debug` and `trace` the library quotes whole messages, captured text included.
+- **Protocol revisions.** rmcp 3.12.1 offers all five revisions from 2024-11-05 to 2026-07-28, and the tests run in each. 2026-07-28 has no `initialize`; its requests carry the revision in `_meta`.
+- **`rmcp-macros` 3.12.1.** rmcp 3.12.1 allows `rmcp-macros` 3.14.0, whose code calls what rmcp 3.12.1 lacks, so the lock file holds `rmcp-macros` at 3.12.1.
+- **In CI.** The spike's tests run in the `macos` job, the platform of its first client, and the `deny` job checks its graph and that `chrono` is absent. [CI contract](contracts/ci.md), reading 50.
+- **Left out.** The capture card, `card_shown`, `/capture-mode`, `place`, `flag_turn` and the `record_*` tools are Epic 24's and Epic 26's. The similarity half, the idle pass and taint marking are also left out.
+
 ## 2026-12-14
 
 ### Owner's decisions from the F4 milestone review
