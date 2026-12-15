@@ -8,16 +8,17 @@ use pneuma_vault::VaultError;
 /// A refusal of the capturer or of `build_batch`.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CaptureError {
-    /// An event the thin capture does not take: a paste, a capture card, an
-    /// act, a tool of a taint source, or a second stop or display copy of
-    /// an open turn. Full capture (F8) takes them. Nothing is kept.
+    /// An event a later step of full capture takes: a paste, a capture
+    /// card or an act (F8.1b), or a tool of a taint source (F8.1c).
+    /// Nothing is kept.
     #[error("later-step: {0}")]
     LaterStep(&'static str),
     /// A tool kind the evidence set does not list.
     #[error("unknown-tool")]
     UnknownTool,
-    /// A record the profile refuses, or a stored part longer than a
-    /// four-byte length holds.
+    /// A record the profile refuses, a stored part longer than a
+    /// four-byte length holds, a batch whose refs do not hold, a person's
+    /// id that is not one, or an edit with no person set.
     #[error("record")]
     Record,
     /// A turn body that is not the stored parts layout.
@@ -30,17 +31,22 @@ pub enum CaptureError {
     /// log.
     #[error("fold: {0}")]
     Fold(&'static str),
+    /// A copy group whose batch's own turns and the two earliest of the
+    /// log's of each capture path pass the cut (contract section 7).
+    #[error("copy-group")]
+    CopyGroup,
 }
 
 impl CaptureError {
     /// The codes, in the order of the contract's table.
-    pub const ALL: [&'static str; 6] = [
+    pub const ALL: [&'static str; 7] = [
         "later-step",
         "unknown-tool",
         "record",
         "bad-body",
         "vault",
         "fold",
+        "copy-group",
     ];
 
     /// The stable code.
@@ -52,6 +58,7 @@ impl CaptureError {
             CaptureError::BadBody => "bad-body",
             CaptureError::Vault(_) => "vault",
             CaptureError::Fold(_) => "fold",
+            CaptureError::CopyGroup => "copy-group",
         }
     }
 }

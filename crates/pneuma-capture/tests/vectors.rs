@@ -1,6 +1,7 @@
 //! Every case of `spikes/vectors/capture/turns.json` through the crate: the
 //! scripted sessions on MemLog and SqliteLog, record for record, the stored
-//! parts, the screen counts and the pure batches (contract sections 2 to 5).
+//! parts, the screen counts, the pure batches and the copy groups (contract
+//! sections 2 to 7).
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -13,14 +14,17 @@ use std::path::PathBuf;
 use common::*;
 use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
-    build_batch, decode_body, encode_body, screen_streams, Act, CaptureError, CapturePath,
-    Captured, Capturer, Card, Client, ClosedTurn, Display, Head, HookEvent, Label, NewPrompt,
-    Origin, Paste, PromptRef, Reply, ScreenCounts, SessionRef, StoredPart, Stream, ToolPart,
-    ToolUse, Turn,
+    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, CaptureError,
+    CapturePath, Captured, Capturer, Card, Client, ClosedTurn, Head, HookEvent, Label, NewPrompt,
+    Origin, Paste, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings, StoredPart, Stream,
+    ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
-use pneuma_profile::{seal, Kind, RecordId, Seq, Timestamp};
+use pneuma_profile::{
+    seal, Actor, Content, Data, Kind, LogItem, Record, RecordId, Seq, Subject, SubjectType,
+    Timestamp,
+};
 use pneuma_screen::Class;
 use pneuma_vault::{Ledger, SeededEntropy, Written};
 use serde_json::Value;
@@ -122,6 +126,7 @@ fn event(e: &Value) -> HookEvent {
     match s(&e["event"]) {
         "prompt" => HookEvent::PromptSubmitted(turn_of(e)),
         "stop" => HookEvent::ReplyStopped(turn_of(e)),
+        "edit" => HookEvent::ReplyEdited(turn_of(e)),
         "display" => HookEvent::ReplyDisplayed(turn_of(e)),
         "tool" => HookEvent::ToolUsed(ToolUse {
             session: session_of(e),
@@ -162,6 +167,7 @@ fn rig<L: Ledger>(rig: &Rig, input: &Value) -> pneuma_vault::Vault<L> {
     v
 }
 
+/// A scripted case's capturer, with the case's idle timeout and person.
 fn capturer<'v, L: Ledger>(v: &'v mut pneuma_vault::Vault<L>, input: &Value) -> Capturer<'v, L> {
     Capturer::new(
         v,
@@ -170,6 +176,11 @@ fn capturer<'v, L: Ledger>(v: &'v mut pneuma_vault::Vault<L>, input: &Value) -> 
         Box::new(SeededEntropy::new(&hex(s(&input["capture_seed"])))),
         Box::new(clock(&input["capture_clock"])),
     )
+    .unwrap()
+    .with_settings(Settings {
+        idle_ms: input["idle_ms"].as_str().map(|n| n.parse().unwrap()),
+        person: input["person"].as_str().map(str::to_string),
+    })
     .unwrap()
 }
 
@@ -196,17 +207,28 @@ fn counts_json(c: &pneuma_grade::Counts) -> Value {
 fn script<L: Ledger>(case: &Value) {
     let name = s(&case["name"]);
     let input = &case["input"];
-    let expect = &case["expect"];
     let r = Rig::new();
     let mut v = rig::<L>(&r, input);
     let mut c = capturer(&mut v, input);
+    assert!(scripted(&mut c, case, true), "{name}");
+}
+
+/// Whether a scripted case's events through `c` give its steps, turns and
+/// head; with `check`, assert each instead.
+fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bool {
+    let name = s(&case["name"]);
+    let input = &case["input"];
+    let expect = &case["expect"];
     let steps: Vec<Value> = input["events"]
         .as_array()
         .unwrap()
         .iter()
         .map(|e| step(c.on_event(event(e))))
         .collect();
-    assert_eq!(Value::from(steps), expect["steps"], "{name}: steps");
+    let steps = Value::from(steps);
+    if check {
+        assert_eq!(steps, expect["steps"], "{name}: steps");
+    }
     let mut turns = Vec::new();
     for item in c.vault().facts().items() {
         if item.record.kind != Kind::Turn {
@@ -214,9 +236,18 @@ fn script<L: Ledger>(case: &Value) {
         }
         let view = c.view(&item.id).unwrap();
         let place = view.place.as_ref().unwrap();
+        let flags: Vec<&str> = match item.record.data.get("flags") {
+            Some(Data::List(l)) => l.iter().map(|d| d.as_text().unwrap()).collect(),
+            _ => panic!("{name}: flags"),
+        };
         turns.push(serde_json::json!({
             "id": item.id.as_str(),
             "path": item.record.data.get("path").and_then(|d| d.as_text()).unwrap(),
+            "actor": match item.record.actor {
+                Actor::Human { .. } => "human",
+                _ => "service",
+            },
+            "flags": flags,
             "grade": view.graded.grade.name(),
             "score": view.score.to_string(),
             "counts": counts_json(&view.counts),
@@ -225,19 +256,29 @@ fn script<L: Ledger>(case: &Value) {
             "screen": screen_of(&item.record.data),
         }));
     }
-    for (got, want) in turns.iter().zip(expect["turns"].as_array().unwrap()) {
-        assert_eq!(got, want, "{name}: turn");
+    let head = c.vault().facts().items().last().unwrap().seq.0.to_string();
+    if check {
+        for (got, want) in turns.iter().zip(expect["turns"].as_array().unwrap()) {
+            assert_eq!(got, want, "{name}: turn");
+        }
+        assert_eq!(
+            turns.len(),
+            expect["turns"].as_array().unwrap().len(),
+            "{name}"
+        );
+        assert_eq!(head, s(&expect["head"]), "{name}: head");
     }
-    assert_eq!(
-        turns.len(),
-        expect["turns"].as_array().unwrap().len(),
-        "{name}"
-    );
-    assert_eq!(
-        c.vault().facts().items().last().unwrap().seq.0.to_string(),
-        s(&expect["head"]),
-        "{name}: head"
-    );
+    steps == expect["steps"] && Value::from(turns) == expect["turns"] && head == s(&expect["head"])
+}
+
+/// Whether a scripted case on `MemLog`, with `cause` left out, gives its
+/// expected steps, turns and head.
+fn holds_without(case: &Value, cause: pneuma_capture::CloseCause) -> bool {
+    let input = &case["input"];
+    let r = Rig::new();
+    let mut v = rig::<MemLog>(&r, input);
+    let mut c = capturer(&mut v, input).without(cause);
+    scripted(&mut c, case, false)
 }
 
 fn screen_of(data: &pneuma_profile::Data) -> Value {
@@ -365,6 +406,7 @@ fn captured(v: &Value) -> Captured {
         turn: s(&v["turn"]).to_string(),
         labels: labels(&v["labels"]),
         screen: zero,
+        late: v["late"].as_bool().unwrap(),
     };
     assert_eq!(
         screen_of(&pneuma_profile::Data::map([("screen", c.screen.data())])),
@@ -396,7 +438,20 @@ fn reply_of(v: &Value) -> Reply {
             .iter()
             .map(part_kind)
             .collect(),
+        person: v["person"].as_str().map(str::to_string),
     }
+}
+
+fn ref_of(v: &Value) -> Ref {
+    match (v.get("in"), v.get("held")) {
+        (Some(i), None) => Ref::In(usize::try_from(i.as_u64().unwrap()).unwrap()),
+        (None, Some(id)) => Ref::Held(RecordId::parse(s(id)).unwrap()),
+        _ => panic!("ref {v}"),
+    }
+}
+
+fn replies(v: &Value) -> Vec<Reply> {
+    v.as_array().unwrap().iter().map(reply_of).collect()
 }
 
 #[test]
@@ -414,18 +469,26 @@ fn pure_batches() {
                 received_at: time(&t["head"]["received_at"]),
             },
             prompt: prompt_ref(&t["prompt"]),
-            reply: (!t["reply"].is_null()).then(|| reply_of(&t["reply"])),
-            display: match &t["display"] {
-                Value::String(x) if x == "none" => Display::None,
-                Value::String(x) if x == "witness" => Display::Witness,
-                other => Display::Differs(reply_of(&other["differs"])),
-            },
+            versions: replies(&t["versions"]),
+            copies: replies(&t["copies"]),
+            witnesses: t["witnesses"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|w| (ref_of(&w[0]), ref_of(&w[1])))
+                .collect(),
+            carried: (!t["carried"].is_null()).then(|| ref_of(&t["carried"])),
             previous: t["previous"]
                 .as_str()
                 .map(|id| RecordId::parse(id).unwrap()),
             closing: prompt_ref(&t["closing"]),
         };
-        let records = build_batch(&closed, pneuma_decide::shipped().unwrap()).unwrap();
+        let got = build_batch(&closed, pneuma_decide::shipped().unwrap());
+        if let Some(code) = case["error"].as_str() {
+            assert_eq!(got.unwrap_err().code(), code, "{name}");
+            continue;
+        }
+        let records = got.unwrap();
         let ids: Vec<Value> = records
             .iter()
             .map(|r| Value::from(seal(r).unwrap().0.as_str()))
@@ -447,8 +510,87 @@ fn every_case_is_read() {
     let names: Vec<String> = cases().iter().map(|c| s(&c["name"]).to_string()).collect();
     for n in &names {
         assert!(
-            ["W", "R", "P", "S", "T"].iter().any(|p| n.starts_with(p)),
+            ["W", "R", "P", "S", "T", "N"]
+                .iter()
+                .any(|p| n.starts_with(p)),
             "{n} is read by no test"
+        );
+    }
+}
+
+/// An N case's entries as log items: a turn by its path, a witness by its
+/// subject and copy, an erasure by its subject. Their ids are the entries'
+/// own, not the records' seals: `copy_groups` reads ids, kinds, subjects,
+/// copies and paths only.
+fn entries(v: &Value) -> Vec<LogItem> {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            let id = s(&e["id"]);
+            let mut data = Vec::new();
+            if let Some(path) = e["path"].as_str() {
+                data.push(("path", Data::text(path)));
+            }
+            let content = match e["copy"].as_str() {
+                Some(copy) => Content::Inline(Data::map([("copy", Data::text(copy))])),
+                None => Content::Inline(Data::Map(Default::default())),
+            };
+            LogItem {
+                seq: Seq(s(&e["seq"]).parse().unwrap()),
+                received_at: Timestamp { secs: 0, nanos: 0 },
+                id: RecordId::parse(id).unwrap(),
+                record: Record {
+                    kind: Kind::from_name(s(&e["kind"])).unwrap(),
+                    subject: Subject {
+                        kind: SubjectType::Record,
+                        key: e["subject"].as_str().unwrap_or(id).to_string(),
+                    },
+                    actor: Actor::Service,
+                    at: String::new(),
+                    prev: Vec::new(),
+                    content,
+                    data: Data::map(data),
+                },
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn copy_groups_of_a_batch() {
+    for case in named("N") {
+        let name = s(&case["name"]);
+        let items = entries(&case["input"]["entries"]);
+        let batch: Vec<RecordId> = case["input"]["batch"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| RecordId::parse(s(id)).unwrap())
+            .collect();
+        let got = copy_groups(&items, &batch);
+        if let Some(code) = case["error"].as_str() {
+            assert_eq!(got.unwrap_err().code(), code, "{name}");
+            continue;
+        }
+        let got: Vec<Vec<String>> = got
+            .unwrap()
+            .iter()
+            .map(|g| g.iter().map(|id| id.as_str().to_string()).collect())
+            .collect();
+        assert_eq!(serde_json::json!(got), case["expect"]["groups"], "{name}");
+    }
+}
+
+/// Foundation 2.5's removal test (contract section 4.7).
+#[test]
+fn leaving_out_any_close_cause_fails_a_vector() {
+    let ws = named("W");
+    for cause in pneuma_capture::CloseCause::ALL {
+        assert!(
+            ws.iter().any(|case| !holds_without(case, cause)),
+            "leaving out {} changes no vector",
+            cause.name()
         );
     }
 }

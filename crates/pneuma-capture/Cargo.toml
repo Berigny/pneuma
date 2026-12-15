@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-capture"
-description = "Client-neutral capture, thin: hook events, a turn closed by the next prompt or the session's end, the secret screen on every stream it seals, the display-hook witness, the default place and grade inputs, and one write batch through the vault's idempotency lookup."
+description = "Client-neutral capture: hook events, a turn closed by the next prompt, the session's end or the idle timeout, every version as a sibling, display copies, late deliveries, the secret screen on every stream it seals, the default place and grade inputs, one write batch through the vault's idempotency lookup, and each batch's copy groups."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
