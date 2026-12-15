@@ -2,6 +2,20 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-16
+
+### Readings of the recovery key
+
+Found at F5.5 ([E08-T06](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)) on 2026-12-16: the default of the open question due at this step, and readings of the foundation where it is silent. They are the plan's readings and default, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 16 and readings 58 to 66.
+
+- **Question 7, recovery with a key-encryption key that changes at each erasure: default taken.** Each generation's key-encryption key is sealed to the recovery public key, at init and at every change, as `keys.recovery`; a change is given the public key alone, so no rotation reads the recovery secret. The secret opens the copy in the vault folder, which each change replaces, so a restore opens every record not erased and none that is. A copy kept outside the folder from before an erasure still opens its own generation; that is a backup made before, which the tombstone lists, and erasure across a restored backup is E08-T07's.
+- **The copy `pneuma-recovery/0`**: the format id, a zero byte, the generation, an ephemeral X25519 public key drawn fresh for each copy, a nonce, and the key sealed with XChaCha20-Poly1305 under a wrap key that HKDF-SHA256 derives from the agreed secret, salted with both public keys. The header is the AAD. HKDF is built from `hmac` and `sha2`, already in use; `x25519-dalek` 3.0.0 is the one new crate, with default features off and `zeroize` and `static_secrets`, so the ephemeral secret comes through the entropy seam.
+- **Keys of small order are refused** with a new error code, `low-order-key`, at the seal and when a copy is opened, since X25519 with such a key agrees a secret anyone can compute. The thin MCP spike, whose vault carried an all-zero key, now draws a secret, gives the vault its public key and keeps the secret nowhere until the app's screen shows it once.
+- **Generation 1's copy is written at init**, with the vault's own seal, after `keys` and before its key is put, so `init` takes no new parameter. Its two draws move every later draw of a seeded vault, which changes the record ids a seeded test sees but no vector.
+- **The seal stays a parameter of a change and an erasure**, and the caller passes `X25519Seal`, which holds nothing; tests can still make a seal fail. The tests' stand-in is gone.
+- **A restore** puts into an empty key store the key of the newest copy that opens a key file of its generation, `keys.recovery.next` before `keys.recovery`, and only reads the vault folder; the start-up finishes a change whose next copy it took.
+- **The secret is 32 raw bytes**, an X25519 secret. How the app shows it once and keeps the vault key in the keychain are E25-T03's and E22-T03's.
+
 ## 2026-12-15
 
 ### Owner's decision: a thin MCP spike before the freeze
