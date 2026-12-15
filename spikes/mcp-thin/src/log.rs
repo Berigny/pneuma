@@ -77,3 +77,29 @@ impl Subscriber for Stderr {
 pub fn install(max: Level) -> bool {
     tracing::subscriber::set_global_default(Stderr::new(max)).is_ok()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The metadata of an info span, taken from a real call site.
+    fn info_metadata() -> &'static Metadata<'static> {
+        tracing::subscriber::with_default(Stderr { max: Level::TRACE }, || {
+            tracing::info_span!("probe")
+                .metadata()
+                .expect("an enabled span has metadata")
+        })
+    }
+
+    #[test]
+    fn levels_above_the_most_verbose_are_off() {
+        let meta = info_metadata();
+        assert!(Stderr { max: Level::INFO }.enabled(meta));
+        assert!(Stderr { max: Level::TRACE }.enabled(meta));
+        assert!(!Stderr { max: Level::WARN }.enabled(meta));
+        assert_eq!(
+            Stderr { max: Level::WARN }.max_level_hint(),
+            Some(LevelFilter::WARN)
+        );
+    }
+}
