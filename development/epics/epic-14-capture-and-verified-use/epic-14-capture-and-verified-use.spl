@@ -197,3 +197,7 @@
 (claims agent:engineer
   :at "2026-12-15T17:26:26Z"
   (given completed-adaptation-events))
+
+(claims agent:engineer
+  :at "2026-12-15T23:57:04Z"
+  (given completed-taint-sources))
