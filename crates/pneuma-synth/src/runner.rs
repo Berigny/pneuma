@@ -20,13 +20,14 @@ use pneuma_profile::{
 use pneuma_recall::{recall, terms, Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_state::State;
 use pneuma_vault::{
-    blob_folder, Entropy, FileKeyStore, Ledger, NoFaults, Seams, SeededEntropy, SyncDurable, Vault,
-    VaultError, Written, BLOBS,
+    blob_folder, Durable, Entropy, FileKeyStore, Ledger, NoFaults, Seams, SeededEntropy,
+    SyncDurable, Vault, VaultError, Written, BLOBS,
 };
 use pneuma_verify::{codes_as_of, verify_export, verify_vault, Report};
 use serde_json::{json, Map, Value};
 
 use crate::error::{RunError, ScenarioError};
+use crate::generate::Delivery;
 use crate::scenario::{decimal_u64, hex_bytes, text, Scenario};
 use crate::texts::VaultTexts;
 use crate::watched::{Watch, Watched};
@@ -85,6 +86,7 @@ pub struct Runner<L: Ledger> {
     exports: Vec<PathBuf>,
     forge: Option<Forge>,
     traces: Vec<Trace>,
+    sync: bool,
 }
 
 fn str_of<'v>(v: &'v Value, name: &str) -> Result<&'v str, RunError> {
@@ -109,13 +111,30 @@ fn clock_of(v: &Value) -> Result<ScriptClock, RunError> {
     Ok(ScriptClock::from_timestamps(times))
 }
 
-fn seams(root: &Path, seed: &[u8]) -> Result<Seams, RunError> {
+fn seams(root: &Path, seed: &[u8], sync: bool) -> Result<Seams, RunError> {
+    let durable: Box<dyn Durable> = if sync {
+        Box::new(SyncDurable)
+    } else {
+        Box::new(NoSync)
+    };
     Ok(Seams {
         keys: Box::new(FileKeyStore::open(&root.join(KEK), &[], SyncDurable)?),
         entropy: Box::new(SeededEntropy::new(seed)),
-        durable: Box::new(SyncDurable),
+        durable,
         faults: Box::new(NoFaults),
     })
+}
+
+/// A durability seam that never syncs, for the per-push determinism check
+/// only (contract section 7.6, reading 24): a sync orders writes against a
+/// power loss and changes no byte a run writes or reads.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoSync;
+
+impl Durable for NoSync {
+    fn sync(&self, _f: &std::fs::File, _path: &Path) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 /// Every file under a folder; none when it is not there.
@@ -287,6 +306,12 @@ impl<L: Ledger> Runner<L> {
     /// A new vault under `root` for the scenario's setup, the project
     /// setting written, and the fold and index caught up with the log.
     pub fn new(scenario: &Scenario, root: &Path) -> Result<Runner<L>, RunError> {
+        Runner::with_syncs(scenario, root, true)
+    }
+
+    /// [`Runner::new`], with the vault's durability seam syncing as the
+    /// vault does, or never ([`NoSync`]) when `sync` is false.
+    pub fn with_syncs(scenario: &Scenario, root: &Path, sync: bool) -> Result<Runner<L>, RunError> {
         let setup = scenario.setup().clone();
         let shipped = pneuma_decide::shipped()?;
         let vault_clock = clock_of(&setup["vault_clock"])?;
@@ -299,7 +324,7 @@ impl<L: Ledger> Runner<L> {
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
         let mut vault = Vault::<Watched<L>>::init(
             &root.join(VAULT),
-            seams(root, &seed)?,
+            seams(root, &seed, sync)?,
             Box::new(vault_clock.clone()),
             str_of(&setup, "name")?,
             &signer,
@@ -324,6 +349,7 @@ impl<L: Ledger> Runner<L> {
             exports: Vec::new(),
             forge: None,
             traces: Vec::new(),
+            sync,
         };
         runner.catch_up()?;
         Ok(runner)
@@ -419,7 +445,7 @@ impl<L: Ledger> Runner<L> {
         let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
         let vault = Vault::<Watched<L>>::open(
             &root.join(VAULT),
-            seams(root, &seed)?,
+            seams(root, &seed, self.sync)?,
             Box::new(self.vault_clock.clone()),
             &rules,
         )?;
@@ -574,6 +600,64 @@ impl<L: Ledger> Runner<L> {
         self.traces.extend(traces);
         self.catch_up()?;
         Ok(out)
+    }
+
+    /// Add a reading after the last of the vault's clock and of the
+    /// capturer's, for a batch a later step writes, such as a recall's use
+    /// fact.
+    pub fn push_reading(&self, t: Timestamp) {
+        self.vault_clock.push(t);
+        self.capture_clock.push(t);
+    }
+
+    /// Deliver a generated vault's events through one capturer (contract
+    /// section 7.4): before each event that writes a batch, its reading is
+    /// pushed to the vault's and the capturer's clocks. An event with a
+    /// reading must write a new batch and one without must write nothing,
+    /// else `run: plan-mismatch`; a reading left unread is `run:
+    /// clock-unread`. Gives the batches and the records written; the fold
+    /// and the index then catch up with the log.
+    pub fn deliver<I>(&mut self, events: I) -> Result<(u64, u64), RunError>
+    where
+        I: IntoIterator<Item = Result<Delivery, ScenarioError>>,
+    {
+        let scope = str_of(&self.setup, "scope")?.to_string();
+        let entropy = Box::new(self.entropy.clone());
+        let clock = self.capture_clock.clone();
+        let vault_clock = self.vault_clock.clone();
+        let shipped = self.shipped;
+        let vault = self.vault_mut()?;
+        let mut c = pneuma_capture::Capturer::new(
+            vault,
+            shipped,
+            &scope,
+            entropy,
+            Box::new(clock.clone()),
+        )?;
+        let (mut batches, mut records) = (0, 0);
+        for d in events {
+            let d = d?;
+            let writes = d.reading.is_some();
+            if let Some(t) = d.reading {
+                vault_clock.push(t);
+                clock.push(t);
+            }
+            let wrote = match c.on_event(d.event)? {
+                Written::New(r) => r.len(),
+                Written::Already(_) => 0,
+            };
+            if writes != (wrote > 0) {
+                return Err(RunError::run("plan-mismatch"));
+            }
+            batches += u64::from(writes);
+            records += u64::try_from(wrote).unwrap_or(u64::MAX);
+        }
+        drop(c);
+        if clock.remaining().max(vault_clock.remaining()) > 0 {
+            return Err(RunError::run("clock-unread"));
+        }
+        self.catch_up()?;
+        Ok((batches, records))
     }
 
     /// One step other than a capture: its outcome, and for a recall that
