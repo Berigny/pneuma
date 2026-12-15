@@ -1,0 +1,79 @@
+//! The log: every event of the server and of the MCP library at or above
+//! the level asked for, one line each, on standard error. Standard output
+//! carries the protocol alone at every level.
+//!
+//! The server's own events name codes, counts and ids, never what a person
+//! or a model wrote. The library's events at `debug` and `trace` quote the
+//! messages it receives and sends, captured text among them, so those two
+//! levels are for synthetic runs; the default is `warn`.
+
+use std::fmt::{self, Write as _};
+use std::io::Write as _;
+
+use tracing::field::{Field, Visit};
+use tracing::level_filters::LevelFilter;
+use tracing::span::{Attributes, Id, Record};
+use tracing::{Event, Level, Metadata, Subscriber};
+
+/// A subscriber that writes each enabled event as one line on standard
+/// error. Spans are not kept.
+#[derive(Clone, Copy, Debug)]
+pub struct Stderr {
+    max: Level,
+}
+
+impl Stderr {
+    /// A subscriber for events at `max` or less verbose.
+    pub fn new(max: Level) -> Stderr {
+        Stderr { max }
+    }
+}
+
+/// The line an event is written as: its level, its target and its fields.
+pub fn line(event: &Event<'_>) -> String {
+    let m = event.metadata();
+    let mut out = format!("{} {}:", m.level(), m.target());
+    event.record(&mut Fields(&mut out));
+    out
+}
+
+struct Fields<'a>(&'a mut String);
+
+impl Visit for Fields<'_> {
+    fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
+        let _ = write!(self.0, " {}={value:?}", field.name());
+    }
+}
+
+impl Subscriber for Stderr {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        *metadata.level() <= self.max
+    }
+
+    fn max_level_hint(&self) -> Option<LevelFilter> {
+        Some(LevelFilter::from_level(self.max))
+    }
+
+    fn new_span(&self, _span: &Attributes<'_>) -> Id {
+        Id::from_u64(1)
+    }
+
+    fn record(&self, _span: &Id, _values: &Record<'_>) {}
+
+    fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
+
+    fn event(&self, event: &Event<'_>) {
+        let text = line(event);
+        let _ = writeln!(std::io::stderr().lock(), "{text}");
+    }
+
+    fn enter(&self, _span: &Id) {}
+
+    fn exit(&self, _span: &Id) {}
+}
+
+/// Make [`Stderr`] at `max` the process's subscriber. False when one was
+/// set already.
+pub fn install(max: Level) -> bool {
+    tracing::subscriber::set_global_default(Stderr::new(max)).is_ok()
+}
