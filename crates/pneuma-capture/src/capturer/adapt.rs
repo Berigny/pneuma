@@ -10,7 +10,7 @@ use pneuma_place::PartKind;
 use pneuma_profile::{
     Actor, Content, Data, Delivery, IdemParts, Kind, Record, RecordId, Subject, SubjectType,
 };
-use pneuma_vault::{content_hash, Ledger, Written};
+use pneuma_vault::{content_hash, IdemKey, Ledger, Written};
 
 use super::{nothing, text, turn_ids, Batch, Capturer, Session, TextHash};
 use crate::batch::{build_batch, CapturePath, Ref, Reply};
@@ -116,7 +116,7 @@ impl<L: Ledger> Capturer<'_, L> {
             delivery: Delivery::Witness(&witness),
         })?;
         if let Some(receipts) = self.vault.lookup(&[key])? {
-            return Ok(self.already(receipts));
+            return Ok(self.already(&key, receipts));
         }
         let h = self.text_hash(&p.bytes);
         let turn = self.session(&s).turns[&p.id].clone();
@@ -230,7 +230,7 @@ impl<L: Ledger> Capturer<'_, L> {
             delivery: Delivery::Witness(&witness),
         })?;
         if let Some(receipts) = self.vault.lookup(&[key])? {
-            return Ok(self.already(receipts));
+            return Ok(self.already(&key, receipts));
         }
         let turn = self.draw_key()?;
         let h = self.text_hash(&c.bytes);
@@ -349,16 +349,20 @@ impl<L: Ledger> Capturer<'_, L> {
 
     // -- 8.5 Lineage events
 
-    /// A batch found held: its receipts, then those of the lineage events
-    /// written after it.
-    pub(super) fn already(&self, mut receipts: Vec<Receipt>) -> Written {
+    /// A batch found held under `key`: its receipts, then those of the
+    /// lineage events written after it, `Erased` when a tombstone names the
+    /// record the key names (question 26's default) and `Already` otherwise.
+    pub(super) fn already(&self, key: &IdemKey, mut receipts: Vec<Receipt>) -> Written {
         if let Some(more) = receipts
             .first()
             .and_then(|r| self.follows.get(&r.reference))
         {
             receipts.extend(more.iter().cloned());
         }
-        Written::Already(receipts)
+        match self.vault.holder(key) {
+            Some(record) if self.vault.is_erased(&record) => Written::Erased(receipts),
+            _ => Written::Already(receipts),
+        }
     }
 
     /// A written batch, then the lineage events due for the records of

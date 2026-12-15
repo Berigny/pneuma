@@ -137,6 +137,7 @@ The idle timeout is a setting, in milliseconds (`Settings::idle_ms`), never a ru
 | `capture::a_restarted_capturer_folds_the_log_it_finds` | A new capturer's fold equals a fold of the fact log numbered from 1. |
 | `capture::the_clock_is_read_once_per_written_batch` | Three readings for the spine, none for its second delivery. |
 | `capture::same_text_reads_utf8_through_the_witness_normalisation` | UTF-8 compared after the witness normalisation; other bytes compared as bytes. |
+| `capture::an_erased_reply_delivered_again_is_marked_erased_in_memory`, `..._on_disk` | A turn whose prompt and stop carry event ids, closed by the session's end; its reply erased with the stop's key kept; the stop again, through a capturer resumed after the erasure, is `Erased` with its original receipts, each a duplicate, and the head unchanged (reading 43). |
 | `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing` (`pneuma-vault`) | `holder`, `idem_key` and `witness_hash` against the key file. |
 
 ## 5. The batch
@@ -477,6 +478,7 @@ The four misses, each a test gap, closed, none excluded: the `paste-match` arm o
 40. **Lineage events at capture.** Reading 5 left grade events to the idle pass; MVP (q) asks that a copy or reuse raise the grade "by a lineage event". Reading, at F8.1b: after an act, or a batch whose witness joins a paste or a capture of an earlier batch, the capturer writes the lineage events the fold lists as due for the records it named, in a batch of its own after it (state reading 40), and returns both batches' receipts. It writes no age event and no event of another record, which the idle pass writes. A batch found held returns the receipts of the lineage events written after it, so a second delivery returns what the first did.
 41. **Provenance items.** Design 5 takes provenance items "from client data only, never typed by the person or passed by a model". Reading: a turn's items are the hook event's labels (reading 17); `Paste` and `Card` carry no labels member, so a paste, which the person typed or chose, and a card, whose text a model passed, have none, and no item comes from a turn's text.
 42. **A second paste.** Design 5: "Another paste never matches it." Reading: capture writes the second paste's witness of the first, as for any copy, and the evidence set refuses a witness between two turns of one path (`same_path`), so the fold counts it as the person's copy, adaptation, never as a constraint item, and both pastes stay unmatched (W26).
+43. **A re-delivery after erasure.** Foundation question 26's default returns "the original receipt marked erased", and the capturer looks a delivery's keys up before it builds a batch (vault contract, reading 56). Reading: a batch found held under a key whose record a tombstone names returns `Written::Erased` with its receipts and writes nothing; any other held batch returns `Already`. A key built from the witness hash was dropped by the erasure, so such a re-delivery is not found held and writes a new record. `capture::an_erased_reply_delivered_again_is_marked_erased_in_memory` and `_on_disk` check it. Added at F5.1b.
 
 ## Done when
 

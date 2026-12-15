@@ -58,7 +58,7 @@ Found at F5.1b ([E08-T02](../development/epics/epic-08-erasure-and-recovery/tick
 - **Matching copies** are the turns of the record's client, session, turn key and prompt, the versions a fold names with it, the records witness events join to it either way, and the records with its keyed witness hash in the map; none erased already, and none erased by the vault.
 - **A retry** after a crash runs every step again, changing generation again when step 3 had passed; a same-hash copy is found again only before step 3, while the map still holds the record's witness row; after the tombstone it is `already-erased`.
 - **New error codes**, after `no-checkpoint`: `already-erased`, `wrong-key` and `bad-role`.
-- **The capturer** looks keys up before it builds a batch, and still returns `Already` for an erased row; marking it erased there is the capture contract's to take up.
+- **The capturer** looks keys up before it builds a batch, and returns `Written::Erased` when the record a held key names is erased, so a re-delivery through capture is marked erased too.
 
 ## 2026-12-14
 
