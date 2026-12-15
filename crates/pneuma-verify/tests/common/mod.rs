@@ -255,7 +255,7 @@ impl<L: Ledger> Session<L> {
     /// Turn `n`: its prompt, the previous turn's next prompt, the turn, its
     /// display witness and its stored default `b1` with `also`, in one
     /// capture batch.
-    fn turn(&mut self, n: u64, also: &[&str]) {
+    pub fn turn(&mut self, n: u64, also: &[&str]) {
         let read = self.head();
         let received = self.vault.last_received();
         let at = self.clock_at();
@@ -372,6 +372,13 @@ impl<L: Ledger> Session<L> {
             .find(|i| i.record.kind == Kind::Grade && i.record.subject.key == record.as_str())
             .unwrap();
         (item.id.clone(), item.record.clone())
+    }
+
+    /// Turn `n`, and the grade events due after it.
+    pub fn another(&mut self, n: u64) {
+        self.turn(n, &[]);
+        let due = self.due();
+        self.vault.append_events(&due).unwrap();
     }
 
     /// Each placed record's codes as of the head.

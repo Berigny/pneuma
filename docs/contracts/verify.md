@@ -12,7 +12,7 @@ This contract fixes the thin verifier of design 5 and 10 and foundation section 
 | `crates/pneuma-verify/src/read.rs` | The lines of a log or an export read into a fact log (section 3). |
 | `crates/pneuma-verify/src/logrules.rs` | The profile's log rules over the fact log (section 4.2). |
 | `crates/pneuma-verify/src/recompute.rs` | The fold, the replay of written events, and each placed record's codes (sections 5 and 6); `codes_as_of` and `code_name`. |
-| `crates/pneuma-verify/src/check.rs` | `verify_vault`, `verify_export` and their removal seams (sections 7 to 9). |
+| `crates/pneuma-verify/src/check.rs` | `verify_vault`, `verify_export` and their removal seams (sections 7 to 9), and `verify_vault_anchored` (section 1.3). |
 | `crates/pneuma-verify/src/report.rs` | A report as canonical JSON (section 2.2). |
 | `crates/pneuma-verify/src/bin/pneuma-verify-export.rs` | The binary (section 10). |
 | `crates/pneuma-verify/tests/common/mod.rs` | A synthetic vault of one session of three turns, A, B and C, with the grade events the fold lists after each capture, B's last one forged on request. |
@@ -45,7 +45,17 @@ No vector file: the thin verifier's cases are planted edits of a vault the tests
 - The unsigned tail is a count, `Report::unsigned_tail`, never a finding (question 24's default; section 2.1).
 - A written event whose replay differs under one of `pneuma-state`'s other codes, `decay-mismatch`, `demotion-mismatch`, `rule-replay-mismatch` or `rule-set-unshipped`, is listed in `Report::deferred` with its seq, subject and field. These are the full verifier's findings; the thin verifier lists them so that no difference passes unseen, and a report that lists any has not passed (reading 9).
 
-### 1.3 Errors
+### 1.3 The anchor file
+
+Step F5.3 adds `anchor-mismatch`, foundation 3.3's ninth finding, for the anchor file the person keeps ([vault.md](vault.md), section 14). `verify_vault_anchored(vault, as_of, anchor)` runs `verify_vault` and checks the anchor against the vault's log with `pneuma_vault::check_anchor_file`; `verify_vault_anchored_without` is its removal seam. A mismatch is one `Found`:
+
+| Finding | Given when | Factor |
+|---|---|---|
+| `anchor-mismatch` | The anchor names another log; its signature line does not sign its checkpoint under the log's store key and signer; the log's newest checkpoint is older than the anchor or there is none; or the log's entries do not give the anchor's root at equal size, or a consistency proof from it after growth | `log-id`, `signature`, `size` or `root`, in the order the check runs; the seq is the anchor's size |
+
+A log grown past the anchor is no finding when the proof holds. `anchor-mismatch` follows the eight in `Finding`'s order, and so in a report's, but is not in `Finding::ALL`: the full verifier (F10.3) adds it there with the rest, and checks the anchor over an export (reading 18).
+
+### 1.4 Errors
 
 `VerifyError` is for a source that cannot be read at all, never for damage to what was read: `store` with CER's code (`S_NOT_A_STORE`, `S_IO`) and never CER's detail, which may name a path; `vault` with the vault's code, for a blob folder or key file that cannot be read; `shipped` when the shipped rule sets or the dictionaries do not load; and `refused` with `pneuma-state`'s code when the fold refuses a call that names no item it could leave out.
 
@@ -152,6 +162,8 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 | `an_object_that_breaks_the_profile_is_profile_invalid` | A setting whose profile data holds a JSON number, appended to a closed `SqliteLog`: CER takes it, and it is `profile-invalid` naming `unknown-field`. |
 | `an_item_the_fold_refuses_is_profile_invalid_and_the_fold_goes_on` | Two next prompts naming prompts the log does not hold: each `profile-invalid` naming `unknown-record`, and A, B and C still graded. |
 | `a_forged_grade_event_is_a_grade_mismatch_naming_the_linked_factor` | B's grade event after C's capture calling B Durable with one more linked turn: `grade-mismatch` at its seq for B naming `inline.counts.linked`, and nothing else; left out, the vault passes. |
+| `an_anchor_file_that_does_not_match_the_log_is_a_mismatch_finding` | On both logs, an anchor of a checkpoint written by `Vault::checkpoint`: no finding at equal size or after growth, and the report is `verify_vault`'s; another log id, a flipped signature, and a root that is not the signed checkpoint's: `anchor-mismatch` at the anchor's size naming `log-id`, `signature` and `signature`; a vault of the same calls with no checkpoint, `size`; the same genesis with other records, `root`; each left out by the seam passes, and another left out keeps it. |
+| `the_mismatch_finding_follows_the_eight_and_is_not_yet_in_finding_all` | Its code, its order after the eight, and that `Finding::ALL` does not hold it (section 1.3). |
 | `the_unsigned_tail_is_counted_never_a_finding` | A checkpoint written to a closed `SqliteLog`: tail 2, the checkpoint's own lines, the same as the vault's open-time check; as of the seq before it, the whole log; after a batch of two, 4; never a finding. |
 | `an_edited_row_of_log_db_is_log_invalid` | The setting's line edited in `log.db`: `log-invalid` naming `S_LINE_INVALID`; left out, no `log-invalid`. |
 
@@ -166,6 +178,7 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 | `a_forged_grade_event_fails_the_export_with_grade_mismatch` | B's forged grade event, exported: exit 1 and exactly `grade-mismatch` at its seq for B naming `inline.counts.linked`; left out, the export passes (spine check 10, forged event). |
 | `a_hand_edited_line_fails_cer_s_check` | The setting's `capture` changed in a segment file: exit 1; CER's `S_SEGMENT_HASH` for the file and `S_OBJECT_INVALID` at seq 9; every other finding a replay or code that differs downstream (spine check 10, edited line; reading 7). |
 | `each_edit_of_pneuma_json_is_its_finding` | A's code changed, B's `also-b6` dropped, a code the walk does not give, a record that has none: `code-mismatch` naming the record and code name; not canonical, the wrong profile, size or rule sets, a code that is a number, a renamed member, the file removed: `profile-invalid` naming the member. |
+| `an_export_after_a_checkpoint_verifies_offline_and_its_retry_changes_nothing` | A checkpoint through `Vault::checkpoint` and a fourth turn, exported: exit 0 in a fresh process, the tail the entries past the checkpoint's size, five codes; the same export again writes nothing, and the binary's report is the same (MVP (c), step F5.3). |
 | `the_binary_refuses_no_export_or_the_wrong_arguments` | No folder, two, a folder with no export, and a folder name that is not UTF-8: exit 2, nothing on standard output; `verify_export` gives an error. |
 | `the_binary_gives_the_reason_when_standard_output_fails` | A clean export with standard output closed: exit 2, the reason on standard error. |
 
@@ -189,11 +202,13 @@ None as vector cases: section 11's tests plant each edit in a vault the test wri
 | One byte of a blob changed gives `blob-altered` (spine check 9) | `each_planted_blob_edit_gives_exactly_its_finding` | Confirmed on this crate's session; the spine's own is F4.7's |
 | The export verifies in a fresh process with no keys and recomputes A, B and C; a forged grade event calling B Durable gives `grade-mismatch` naming the linked factor; a hand-edited line fails CER's check; the canary finds no prompt or reply text (spine check 10; MVP (c)) | Section 11.2's tests | Confirmed on this crate's session; the spine's own is F4.7's |
 | A log without set n's record gives `rule-set-unknown` | Not checked: F10.3's | Open |
+| The anchor file is checked after growth and at equal size, and a mismatched log id, signature or root gives `anchor-mismatch` (step F5.3) | `an_anchor_file_that_does_not_match_the_log_is_a_mismatch_finding`, and [vault.md](vault.md) section 14 | Confirmed over a vault; over an export it is F10.3's |
+| Exports verify offline in a fresh process (step F5.3, MVP (c)) | `an_export_after_a_checkpoint_verifies_offline_and_its_retry_changes_nothing` and section 11.2's other tests | Confirmed |
 
 ## Conformance
 
 - **Files and envelope.** No vector file (reading 15). The report's JSON is section 2.2's.
-- **Error codes.** `Finding::ALL`, in this order: `log-invalid`, `profile-invalid`, `hash-mismatch`, `decrypt-failed`, `blob-missing`, `blob-altered`, `code-mismatch`, `grade-mismatch`. `tests/contract.rs` checks this line and section 1.1's table against the crate. `VerifyError`'s codes are `store`, `vault`, `shipped` and `refused`.
+- **Error codes.** `Finding::ALL`, in this order: `log-invalid`, `profile-invalid`, `hash-mismatch`, `decrypt-failed`, `blob-missing`, `blob-altered`, `code-mismatch`, `grade-mismatch`. `tests/contract.rs` checks this line and section 1.1's table against the crate. `VerifyError`'s codes are `store`, `vault`, `shipped` and `refused`. `anchor-mismatch` is a finding outside `Finding::ALL` until F10.3 (section 1.3).
 - **Decimal members.** Every seq and count of the report, `as_of`, `unsigned_tail`, `records`, `events`, `codes` and each finding's `seq`, and every code of `pneuma.json`, is a decimal string.
 - **Byte for byte.** The report is canonical JSON. `pneuma.json` is compared as canonical bytes, then its codes as strings.
 - **Carried as text or hex.** Nothing: a report holds no record text.
@@ -203,6 +218,7 @@ None as vector cases: section 11's tests plant each edit in a vault the test wri
 | Part | `ALL` list | Seam | A test that fails without it |
 |---|---|---|---|
 | Each finding | `Finding::ALL` | `verify_vault_without`, `verify_export_without` | Section 11's, one per finding: `each_planted_blob_edit_gives_exactly_its_finding` (four blob findings), `a_record_that_breaks_a_log_rule_is_profile_invalid`, `a_forged_grade_event_is_a_grade_mismatch_naming_the_linked_factor`, `an_edited_row_of_log_db_is_log_invalid`, `a_forged_grade_event_fails_the_export_with_grade_mismatch`, `each_edit_of_pneuma_json_is_its_finding` |
+| `anchor-mismatch` | Not yet in `Finding::ALL` (section 1.3) | `verify_vault_anchored_without` | `an_anchor_file_that_does_not_match_the_log_is_a_mismatch_finding` |
 
 ## Mutants
 
@@ -261,6 +277,7 @@ The first run, of 122 mutants, missed ten and timed out on one:
 15. **No vector file.** Foundation 5.1 gives the crate `verify/` vectors, "expected findings per planted edit". Reading: the thin verifier's planted edits need a vault, keys and blobs that only the crate's tests write, so they are tests, not vectors; F10.3 adds `spikes/vectors/verify/` with the full verifier's edits to logs.
 16. **The seqs a vault's log skips.** A vault's fact log starts after CER's genesis and skips the seqs of checkpoints, and `pneuma-state`'s fold took only seq head + 1. Reading, a change to [state.md](state.md) (its reading 54): the fold takes any seq after the head, so a vault's fact log folds as written; the Python reference, the state vectors (`Q1-seq-repeat` for the case that was `Q1-seq-gap`) and the state contract changed with it.
 17. **Blob details.** [vault.md](vault.md) section 10.2 gives four states, which cannot tell `hash-mismatch` from `blob-altered` or `decrypt-failed` from `blob-missing`. Reading: the vault gives `Vault::blob_detail` with the reason for each state, and section 7's table maps it; a blob file that does not open under its data key is `blob-altered` (spine check 9), not `decrypt-failed`, which is kept for a blob with no data key.
+18. **The anchor finding before the full verifier.** Foundation 3.3 lists `anchor-mismatch` among the full verifier's findings, and step F5.3 adds it with the anchor file. Reading: F5.3 gives the `Finding` and reports it from `verify_vault_anchored`, and F10.3 puts it in `Finding::ALL`, which this contract's section 1.1 and its conformance line still list as the eight ([E16-T03](../../development/epics/epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md)). An export carries no anchor file and `pneuma-verify-export` takes none, so the anchor is checked over a vault, whose log the check reads; F10.3 checks it over an export. Added at F5.3 ([E08-T04](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)).
 
 ## Done when
 

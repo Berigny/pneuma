@@ -1,6 +1,7 @@
 //! Every case of `spikes/vectors/vault/` through the crate: the published
-//! AEAD vectors, and the seeded blob and key-file vectors reproduced byte
-//! for byte from their seeds (contract sections 1, 3 and 4).
+//! AEAD vectors, the seeded blob and key-file vectors reproduced byte for
+//! byte from their seeds (contract sections 1, 3 and 4), and the anchor
+//! file's scripted logs played on CER's own MemLog (section 14).
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -11,11 +12,12 @@ use chacha20poly1305::aead::AeadInOut;
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
 use common::rotation::TestSeal;
 use common::*;
+use evidence_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSigner};
 use pneuma_profile::RecordId;
 use pneuma_vault::{
-    aead, create_keys, open_blob, rotate, seal_blob, witness_hash, BlobId, BlobPlain, Entropy,
-    IdemKey, Key, KeyFile, KeyStore, MemKeyStore, NoFaults, SeededEntropy, SyncDurable, VaultError,
-    KEYS, KEYS_HEADER,
+    aead, check_anchor_file, create_keys, open_blob, rotate, seal_blob, witness_hash, AnchorFile,
+    AnchorVerdict, BlobId, BlobPlain, Entropy, IdemKey, Key, KeyFile, KeyStore, MemKeyStore,
+    NoFaults, SeededEntropy, SyncDurable, VaultError, KEYS, KEYS_HEADER,
 };
 use serde_json::Value;
 
@@ -321,7 +323,7 @@ fn key_file_refusals_give_their_codes() {
 #[test]
 fn every_vector_error_is_a_code_of_the_crate() {
     let codes: Vec<&str> = VaultError::ALL.iter().map(VaultError::code).collect();
-    for file in ["aead.json", "blob.json", "keys.json"] {
+    for file in ["aead.json", "blob.json", "keys.json", "anchor-file.json"] {
         for case in cases(file) {
             if let Some(e) = error(&case) {
                 assert!(codes.contains(&e), "{}: {e}", name(&case));
@@ -360,4 +362,127 @@ fn seeded_draws_do_not_depend_on_how_they_are_cut() {
     want.extend([0; 8]);
     use sha2::Digest;
     assert_eq!(&whole[..32], sha2::Sha256::digest(&want).as_slice());
+}
+
+/// A case's log, played on CER's MemLog: the genesis at the first clock
+/// reading, then one batch or checkpoint per step at the next.
+fn play(script: &Value) -> MemLog {
+    let text = |v: &Value| v.as_str().expect("text").to_string();
+    let signer = SeedSigner::from_hex(&text(&script["seed"])).unwrap();
+    let clock: Vec<String> = script["clock"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(text)
+        .collect();
+    let readings: Vec<&str> = clock.iter().map(String::as_str).collect();
+    let mut log = MemLog::init(
+        &text(&script["name"]),
+        &signer,
+        Box::new(ScriptClock::new(&readings)),
+    )
+    .unwrap();
+    for step in script["steps"].as_array().unwrap() {
+        match step.get("append") {
+            Some(object) => {
+                let bytes = text(object).into_bytes();
+                log.commit(&[Item::Object {
+                    bytes: &bytes,
+                    if_heads: None,
+                }])
+                .unwrap();
+            }
+            None => {
+                assert_eq!(step["checkpoint"], "1");
+                log.checkpoint(&signer).unwrap();
+            }
+        }
+    }
+    log
+}
+
+fn file(v: &Value) -> Vec<u8> {
+    v.as_str().expect("file text").as_bytes().to_vec()
+}
+
+#[test]
+fn anchor_files_reproduce_from_their_scripted_logs() {
+    let cases = cases("anchor-file.json");
+    let a1 = &cases[0];
+    assert!(name(a1).starts_with("A1-"));
+    let log = play(&a1["input"]["log"]);
+    let a = AnchorFile::of(&log).unwrap();
+    let expect = &a1["expect"];
+    assert_eq!(a.to_bytes(), file(&expect["file"]));
+    assert_eq!(a.log_id, expect["log_id"].as_str().unwrap());
+    assert_eq!(a.store_key, expect["store_key"].as_str().unwrap());
+    assert_eq!(a.size, decimal(&expect["size"]));
+    assert_eq!(a.head, expect["head"].as_str().unwrap());
+    assert_eq!(a.root, expect["root"].as_str().unwrap());
+    assert_eq!(a.signed_by().as_deref(), expect["signer"].as_str());
+    assert_eq!(AnchorFile::parse(&a.to_bytes()).unwrap(), a);
+
+    let a2 = &cases[1];
+    assert!(name(a2).starts_with("A2-"));
+    let got = AnchorFile::of(&play(&a2["input"]["log"]));
+    assert_eq!(code(&got), error(a2).unwrap());
+}
+
+#[test]
+fn anchor_file_checks_give_each_vector_s_verdict() {
+    let mut seen = 0;
+    for case in cases("anchor-file.json") {
+        let input = &case["input"];
+        let Some(anchor) = input.get("anchor_file") else {
+            continue;
+        };
+        seen += 1;
+        let n = name(&case);
+        let log = play(&input["log"]);
+        let a = AnchorFile::parse(&file(anchor)).unwrap();
+        let expect = &case["expect"];
+        let got = check_anchor_file(&log, &a);
+        match expect["verdict"].as_str().unwrap() {
+            "equal" => assert_eq!(got, AnchorVerdict::Equal, "{n}"),
+            "grown" => {
+                let size = decimal(&expect["size"]);
+                assert_eq!(got, AnchorVerdict::Grown(size), "{n}");
+                let p = prove::consistency(&log, a.size, size).unwrap();
+                let texts: Vec<String> =
+                    p.proof.iter().map(evidence_log::merkle::to_text).collect();
+                let want: Vec<&str> = expect["proof"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_str().unwrap())
+                    .collect();
+                assert_eq!(texts, want, "{n}");
+            }
+            _ => {
+                let AnchorVerdict::Mismatch(m) = got else {
+                    panic!("{n}: {got:?}");
+                };
+                assert_eq!(Some(m.code()), expect["mismatch"].as_str(), "{n}");
+            }
+        }
+        if expect["verdict"] == "equal" {
+            let size = log.checkpoints().unwrap().last().unwrap().size;
+            assert_eq!(decimal(&expect["size"]), size, "{n}");
+        }
+    }
+    assert_eq!(seen, 13);
+}
+
+#[test]
+fn anchor_file_refusals_give_their_codes() {
+    let mut seen = 0;
+    for case in cases("anchor-file.json") {
+        let Some(f) = case["input"].get("file") else {
+            continue;
+        };
+        seen += 1;
+        let want = error(&case).unwrap();
+        assert_eq!(code(&AnchorFile::parse(&file(f))), want, "{}", name(&case));
+    }
+    assert_eq!(seen, 9);
 }
