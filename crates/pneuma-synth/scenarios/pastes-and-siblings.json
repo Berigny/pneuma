@@ -1,0 +1,876 @@
+{
+  "format": "pneuma-scenario/0",
+  "name": "pastes-and-siblings",
+  "about": "docs/foundation.md section 6.2; docs/contracts/synth.md section 6.2",
+  "setup": {
+    "name": "pastes-and-siblings",
+    "client": "claude-code",
+    "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+    "caller": "ca11e4ca11e4ca11e4ca11e4ca11e400",
+    "vault_seed": "2d27badd472a272de373633ff220148d689f56bf9c946dfa6502350f3ae9c744",
+    "capture_seed": "8c8e0fd399b21830a3d23c09c938872ff42b0a7c892489565d74e3aa7f3529ff",
+    "signer_seed": "6be881875e897183992ab2d64dbd257f2d363c4b7e0345128c0a379f10c219fc",
+    "recovery": "0707070707070707070707070707070707070707070707070707070707070707",
+    "setting_at": "2026-12-05T09:00:01.000Z",
+    "vault_clock": [
+      "2026-12-05T09:00:00.000Z",
+      "2026-12-05T09:01:00.000Z",
+      "2026-12-05T09:02:00.000Z",
+      "2026-12-05T09:03:00.000Z",
+      "2026-12-05T09:04:00.000Z",
+      "2026-12-05T09:05:00.000Z",
+      "2026-12-05T09:06:00.000Z",
+      "2026-12-05T09:07:00.000Z",
+      "2026-12-05T09:08:00.000Z",
+      "2026-12-05T09:09:00.000Z",
+      "2026-12-05T09:10:00.000Z",
+      "2026-12-05T09:11:00.000Z",
+      "2026-12-05T09:12:00.000Z",
+      "2026-12-05T09:13:00.000Z",
+      "2026-12-05T09:14:00.000Z",
+      "2026-12-05T09:15:00.000Z",
+      "2026-12-05T09:16:00.000Z",
+      "2026-12-05T09:17:00.000Z",
+      "2026-12-05T09:18:00.000Z",
+      "2026-12-05T09:19:00.000Z",
+      "2026-12-05T09:20:00.000Z",
+      "2026-12-05T09:21:00.000Z",
+      "2026-12-05T09:22:00.000Z",
+      "2026-12-05T09:23:00.000Z",
+      "2026-12-05T09:24:00.000Z",
+      "2026-12-05T09:25:00.000Z",
+      "2026-12-05T09:26:00.000Z",
+      "2026-12-05T09:27:00.000Z",
+      "2026-12-05T09:28:00.000Z",
+      "2026-12-05T09:29:00.000Z",
+      "2026-12-05T09:30:00.000Z",
+      "2026-12-05T09:31:00.000Z",
+      "2026-12-05T09:32:00.000Z",
+      "2026-12-05T09:33:00.000Z",
+      "2026-12-05T09:34:00.000Z",
+      "2026-12-05T09:35:00.000Z",
+      "2026-12-05T09:36:00.000Z",
+      "2026-12-05T09:37:00.000Z",
+      "2026-12-05T09:38:00.000Z",
+      "2026-12-05T09:39:00.000Z",
+      "2026-12-05T09:40:00.000Z",
+      "2026-12-05T09:41:00.000Z",
+      "2026-12-05T09:42:00.000Z",
+      "2026-12-05T09:43:00.000Z",
+      "2026-12-05T09:44:00.000Z",
+      "2026-12-05T09:45:00.000Z",
+      "2026-12-05T09:46:00.000Z",
+      "2026-12-05T09:47:00.000Z",
+      "2026-12-05T09:48:00.000Z",
+      "2026-12-05T09:49:00.000Z",
+      "2026-12-05T09:50:00.000Z",
+      "2026-12-05T09:51:00.000Z",
+      "2026-12-05T09:52:00.000Z",
+      "2026-12-05T09:53:00.000Z",
+      "2026-12-05T09:54:00.000Z",
+      "2026-12-05T09:55:00.000Z",
+      "2026-12-05T09:56:00.000Z",
+      "2026-12-05T09:57:00.000Z",
+      "2026-12-05T09:58:00.000Z",
+      "2026-12-05T09:59:00.000Z",
+      "2026-12-05T10:00:00.000Z",
+      "2026-12-05T10:01:00.000Z",
+      "2026-12-05T10:02:00.000Z",
+      "2026-12-05T10:03:00.000Z"
+    ],
+    "capture_clock": [
+      "2026-12-05T09:02:30.000Z",
+      "2026-12-05T09:03:30.000Z",
+      "2026-12-05T09:04:30.000Z",
+      "2026-12-05T09:05:30.000Z",
+      "2026-12-05T09:06:30.000Z",
+      "2026-12-05T09:07:30.000Z",
+      "2026-12-05T09:08:30.000Z",
+      "2026-12-05T09:09:30.000Z",
+      "2026-12-05T09:10:30.000Z",
+      "2026-12-05T09:11:30.000Z",
+      "2026-12-05T09:12:30.000Z",
+      "2026-12-05T09:13:30.000Z",
+      "2026-12-05T09:14:30.000Z",
+      "2026-12-05T09:15:30.000Z",
+      "2026-12-05T09:16:30.000Z",
+      "2026-12-05T09:17:30.000Z",
+      "2026-12-05T09:18:30.000Z",
+      "2026-12-05T09:19:30.000Z",
+      "2026-12-05T09:20:30.000Z",
+      "2026-12-05T09:21:30.000Z",
+      "2026-12-05T09:22:30.000Z",
+      "2026-12-05T09:23:30.000Z",
+      "2026-12-05T09:24:30.000Z",
+      "2026-12-05T09:25:30.000Z"
+    ],
+    "clock": "2026-12-05T09:30:00.000Z",
+    "person": "human:3bc5e60c893c5d2ac0cd1663dca1564b"
+  },
+  "steps": [
+    {
+      "step": "paste",
+      "session": "s1",
+      "id": "x1",
+      "text": {
+        "words": {
+          "seed": "5001",
+          "count": "10"
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:3189d4ba509b48babd8a8acceb41e4c2d649d01d8ce8a0fe754f9b13ddf2676f",
+          "sha256:0687bc9a81630821d4258c2cf35ced4748e8b32073a4fd89e0669a4c7379c60d"
+        ],
+        "turn": {
+          "record": "sha256:3189d4ba509b48babd8a8acceb41e4c2d649d01d8ce8a0fe754f9b13ddf2676f",
+          "grade": "collapsed",
+          "score": "0"
+        }
+      }
+    },
+    {
+      "step": "paste",
+      "session": "s1",
+      "id": "x2",
+      "text": {
+        "words": {
+          "seed": "5001",
+          "count": "10"
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:5d766901f728526de3843ae5c23dbe32109e2f820f79dd6122aa163f63103698",
+          "sha256:e38b7ec0893a1b7841828b8aee5cb7011929c867f99e4de1f2f21e738916f7a0",
+          "sha256:5daa6500d9a184fe941fa9c71e4c76af3151f8fedc0b170b1a8c781b6712a57c",
+          "sha256:9701d10680e3cb5c193a83c77d723058e442e050e9a8d70bc2c3b081933fe5f0"
+        ],
+        "turn": {
+          "record": "sha256:5d766901f728526de3843ae5c23dbe32109e2f820f79dd6122aa163f63103698",
+          "grade": "collapsed",
+          "score": "0"
+        }
+      }
+    },
+    {
+      "step": "recall",
+      "query": {
+        "text": "gino"
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "no-match",
+        "why_not": [
+          "no-match",
+          "collapsed",
+          "unmatched-paste"
+        ],
+        "unknown": "0",
+        "checked": [],
+        "use": "sha256:c6489b55965a1b5a663ff0606b98f8fcbcff09d90c0fe12eb03ad296c1eecc8e"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "prompt",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "5011",
+            "count": "6"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "5012",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "display",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "5012",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "5013",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "display",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "5014",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "prompt",
+        "session": "s1",
+        "turn": "t2",
+        "text": {
+          "words": {
+            "seed": "5021",
+            "count": "6"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:f768d76b55bf8f8e504d304dea1dcbb4c2395c7cef37d5cb95bd884b8382d6b8",
+          "sha256:088a676a03323a97e52d0775fa5963b67391bdb4d5050791c498ba204776fcd7",
+          "sha256:a35f15a278044cb4aa821b93405de0459c55e6fef69385c76e5bf53a03f4bfcf",
+          "sha256:4a3134ecd55171c858c34d509637fb407f37d5ce74c342317f0eb99e7c9334ac",
+          "sha256:c0c848bcf6328d2f1c48edf47b8bb35cc812684262489e83324c730227f2cf70",
+          "sha256:6de3ddfd7401f82785920814fd25ff4229f22d6e666740a2d16e92caac61e7fb",
+          "sha256:b9fc221ba9866e125f05922e45b6244bbf8ad4e76e539042729d36acb5074665",
+          "sha256:e75394335636c83a2285fb99fa30b41f08f2258f9a7d331b807b6e0990eaf02c",
+          "sha256:26d77f14423b7ff12c01bfc0125ed362e43bfc97afdb27c6e3222b73741919fd",
+          "sha256:cae0dd21a771d4a8de6ecc6199369c0bc0c2f675e6bb45d04e46264b8cea0b0a",
+          "sha256:1cca995223b65c120f0ee87a8f9e46026d1c14cb6c1f3c6e9efbf8c3c6ab53ff"
+        ],
+        "turn": {
+          "record": "sha256:088a676a03323a97e52d0775fa5963b67391bdb4d5050791c498ba204776fcd7",
+          "grade": "thin",
+          "score": "24"
+        }
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t2",
+        "text": {
+          "words": {
+            "seed": "5001",
+            "count": "10"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "display",
+        "session": "s1",
+        "turn": "t2",
+        "text": {
+          "words": {
+            "seed": "5001",
+            "count": "10"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "prompt",
+        "session": "s1",
+        "turn": "t3",
+        "text": {
+          "words": {
+            "seed": "5031",
+            "count": "6"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:de8e26ae27c640bc0525db7fdd60deaeb2ac0223827dd8db34643c78a4bd08ae",
+          "sha256:4bf8a1e60d5cf6373b11720e8b9bce53bef86ab59f97b5361dfff980d9112d5d",
+          "sha256:beff1c04bafea386a53cc599c16844e328a3a7f3e05cc82426f93bdd1c773c03",
+          "sha256:98505babd8d6b58e1c2e5c62294c5bb01df72ba2adc9a25db6f1e6afab23f760",
+          "sha256:e0335f68a2d55001cfd9e7bed14fe80f10c32234ca2c27b74aaa76666f4b895d",
+          "sha256:7dbe6892cf51246c93cf551a2ba94768cdebc34e2040b932706a41d45fba49fa",
+          "sha256:82530443f671db67e9b551bb9854c39c59568b735e779959675d842666959c99"
+        ],
+        "turn": {
+          "record": "sha256:de8e26ae27c640bc0525db7fdd60deaeb2ac0223827dd8db34643c78a4bd08ae",
+          "grade": "established",
+          "score": "120"
+        }
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "5015",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:901519a735e2d41a3cbfe68cda14dd6b51d9422c0ca1d55cbd8a104adb061410",
+          "sha256:eca9fa18efea448b3db0feab9410fd282c6fc951fd30dadcab535be1b674588a"
+        ],
+        "turn": {
+          "record": "sha256:901519a735e2d41a3cbfe68cda14dd6b51d9422c0ca1d55cbd8a104adb061410",
+          "grade": "collapsed",
+          "score": "0"
+        }
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t3",
+        "text": {
+          "words": {
+            "seed": "5032",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "end",
+        "session": "s1"
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:cf6ab3401c8bb0884380039b4f610b3f6f9cfaa9d6eb650307393d142d60ab81",
+          "sha256:18c8264fbf8ae1da147390e241087661dd1dcaed0c817e3ab321dc6710ea5c35"
+        ],
+        "turn": {
+          "record": "sha256:cf6ab3401c8bb0884380039b4f610b3f6f9cfaa9d6eb650307393d142d60ab81",
+          "grade": "collapsed",
+          "score": "0"
+        }
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t3",
+        "text": {
+          "words": {
+            "seed": "5033",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:12366f54748881ddbc19459a98acdd61b631fa4402a099286c6a017aca161a0c",
+          "sha256:243e424e6706da79d343f9e381ea8eeb1ccd85b5faab05b96f9e5f831f781c3b"
+        ],
+        "turn": {
+          "record": "sha256:12366f54748881ddbc19459a98acdd61b631fa4402a099286c6a017aca161a0c",
+          "grade": "collapsed",
+          "score": "0"
+        }
+      }
+    },
+    {
+      "step": "recall",
+      "query": {
+        "text": "gino"
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:de8e26ae27c640bc0525db7fdd60deaeb2ac0223827dd8db34643c78a4bd08ae",
+            "why": "under b1; terms 1 of 1; grade established; score 120"
+          }
+        ],
+        "abstain": null,
+        "why_not": [
+          "collapsed"
+        ],
+        "unknown": "0",
+        "checked": [
+          "sha256:de8e26ae27c640bc0525db7fdd60deaeb2ac0223827dd8db34643c78a4bd08ae"
+        ],
+        "use": "sha256:e4be9da34dc9829d078548622da82ffc8832411c864310b5d371216f25c2c6a3"
+      }
+    },
+    {
+      "step": "idle",
+      "expect": {
+        "records": [
+          "sha256:5c2c33573847cf09cac6277d384371c21f2271a2944bd7b2a1d856d966f7a4a2",
+          "sha256:0821fff70b35b0eaf679a585a9be8096ce4c9506c198c97837f033f01f5a4134",
+          "sha256:757d5b16bedf12a6a522950e5cccf93e086649bd5ba1d8daf795fcbe80369a80",
+          "sha256:e83601ba789697f62a51d1a6a7fa766f696543e88c8c511dc09788e7dfd41f23",
+          "sha256:0cfeb35069580804b071021006b82bd6c4671b610f90c19dd06b78553da03ad2",
+          "sha256:c1df2c4d5b529931d45706e5f19e5ebd870e3bab02865ab36aaadef90fa01d3f",
+          "sha256:948fe7a54294c55fea4848d32323e1c5caaa1d08ff80631b7949d6a9b29ca4b9"
+        ]
+      }
+    },
+    {
+      "step": "expect",
+      "expect": {
+        "head": "48",
+        "records": [
+          {
+            "record": "sha256:3189d4ba509b48babd8a8acceb41e4c2d649d01d8ce8a0fe754f9b13ddf2676f",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "2",
+              "0",
+              "1"
+            ],
+            "counts": {
+              "intact": "5",
+              "linked": "0",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "18340530"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:5d766901f728526de3843ae5c23dbe32109e2f820f79dd6122aa163f63103698",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "2",
+              "0",
+              "1"
+            ],
+            "counts": {
+              "intact": "5",
+              "linked": "0",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "18340530"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:088a676a03323a97e52d0775fa5963b67391bdb4d5050791c498ba204776fcd7",
+            "grade": "thin",
+            "score": "24",
+            "product": "1/9",
+            "levels": [
+              "3",
+              "1",
+              "1"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "18340530"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:c0c848bcf6328d2f1c48edf47b8bb35cc812684262489e83324c730227f2cf70",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "3",
+              "1",
+              "0"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "5"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:b9fc221ba9866e125f05922e45b6244bbf8ad4e76e539042729d36acb5074665",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "3",
+              "1",
+              "0"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "5"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:de8e26ae27c640bc0525db7fdd60deaeb2ac0223827dd8db34643c78a4bd08ae",
+            "grade": "established",
+            "score": "120",
+            "product": "4/9",
+            "levels": [
+              "3",
+              "2",
+              "2"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "2",
+              "adaptation": "3"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "18340530"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:901519a735e2d41a3cbfe68cda14dd6b51d9422c0ca1d55cbd8a104adb061410",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "3",
+              "1",
+              "0"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "5"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:cf6ab3401c8bb0884380039b4f610b3f6f9cfaa9d6eb650307393d142d60ab81",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "3",
+              "2",
+              "0"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "5"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          },
+          {
+            "record": "sha256:12366f54748881ddbc19459a98acdd61b631fa4402a099286c6a017aca161a0c",
+            "grade": "collapsed",
+            "score": "0",
+            "product": "0/1",
+            "levels": [
+              "3",
+              "2",
+              "0"
+            ],
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "codes": {
+              "place": "5"
+            },
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "names": {
+    "x1": "sha256:3189d4ba509b48babd8a8acceb41e4c2d649d01d8ce8a0fe754f9b13ddf2676f",
+    "x2": "sha256:5d766901f728526de3843ae5c23dbe32109e2f820f79dd6122aa163f63103698",
+    "t1a": "sha256:088a676a03323a97e52d0775fa5963b67391bdb4d5050791c498ba204776fcd7",
+    "t1b": "sha256:c0c848bcf6328d2f1c48edf47b8bb35cc812684262489e83324c730227f2cf70",
+    "d": "sha256:b9fc221ba9866e125f05922e45b6244bbf8ad4e76e539042729d36acb5074665",
+    "t1c": "sha256:901519a735e2d41a3cbfe68cda14dd6b51d9422c0ca1d55cbd8a104adb061410",
+    "t2": "sha256:de8e26ae27c640bc0525db7fdd60deaeb2ac0223827dd8db34643c78a4bd08ae",
+    "t3a": "sha256:cf6ab3401c8bb0884380039b4f610b3f6f9cfaa9d6eb650307393d142d60ab81",
+    "t3b": "sha256:12366f54748881ddbc19459a98acdd61b631fa4402a099286c6a017aca161a0c"
+  }
+}

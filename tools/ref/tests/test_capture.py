@@ -101,8 +101,10 @@ class Capturer(unittest.TestCase):
         self.assertEqual(len(v.items), 1 + 3)
 
     def test_refusals(self):
-        for name, code in (("R1-paste", "later-step"), ("R4-unknown-tool", "unknown-tool"),
-                           ("R5-taint-source", "later-step"), ("R6-edit-without-person", "record")):
+        for name, code in (("R1-paste-without-person", "record"), ("R2-act-of-an-unknown-record", "record"),
+                           ("R3-act-without-person", "record"), ("R4-unknown-tool", "unknown-tool"),
+                           ("R5-taint-source", "later-step"), ("R6-edit-without-person", "record"),
+                           ("R7-act-with-an-ungraded-record", "record")):
             self.assertEqual(case(name)["error"], code)
 
     def test_a_refused_close_keeps_its_closing_prompt(self):
@@ -176,9 +178,55 @@ class TurnClose(unittest.TestCase):
 
     def test_twice(self):
         for c in build()["turns.json"]["cases"]:
-            if c["name"].startswith("W22-"):
+            if c["name"].startswith(("W22-", "W29-")):
                 seconds = [s for s in c["expect"]["steps"][1::2]]
                 self.assertTrue(all(s.get("outcome") in ("none", "already") for s in seconds), c["name"])
+
+
+class Adaptation(unittest.TestCase):
+    def test_capture_rules(self):
+        self.assertEqual(capture.CAPTURE_RULES,
+                         ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage"))
+        text = CONTRACT.read_text(encoding="utf-8")
+        for rule in capture.CAPTURE_RULES:
+            self.assertIn(f"| `{rule}` |", text)
+        with self.assertRaises(ValueError):
+            capture.Capturer(None, "", b"", [], rule_off="no-such-rule")
+
+    def test_leaving_out_a_rule_changes_a_vector(self):
+        ws = [c for c in build()["turns.json"]["cases"] if c["name"].startswith("W")]
+        for rule in capture.CAPTURE_RULES:
+            changed = [c["name"] for c in ws if gen.run_script(c["name"], c["input"], rule_off=rule)[0] != c["expect"]]
+            self.assertTrue(changed, rule)
+
+    def test_an_automated_prompt_adds_no_adaptation(self):
+        turns = case("W23-automated-next-prompt")["expect"]["turns"]
+        self.assertEqual([t["counts"]["adaptation"] for t in turns], ["2", "1", "2", "1"])
+
+    def test_a_paste_stays_out_of_recall_until_matched(self):
+        self.assertEqual([t.get("matched") for t in case("W25-capture-then-its-pastes")["expect"]["turns"]],
+                         [None, None, True, True, False])
+
+    def test_a_card_is_thin_once_witnessed_and_resolved(self):
+        turns = case("W27-capture-cards")["expect"]["turns"]
+        self.assertEqual([(t["path"], t["grade"]) for t in turns],
+                         [("card", "thin"), ("card", "collapsed"), ("card", "collapsed"), ("card", "collapsed")])
+        self.assertTrue(all(t["actor"] == "service" for t in turns))
+
+    def test_a_shown_hash_of_another_text_writes_nothing(self):
+        events = [gen.mode("c1"), gen.card("c1", "One."), gen.shown("c1", 1, "Two."), gen.shown("c1", 2, "One.")]
+        expect, _ = run("shown", events)
+        self.assertEqual([s["outcome"] for s in expect["steps"]], ["new", "new", "none", "none"])
+
+    def test_an_act_of_an_unknown_kind_is_a_bug(self):
+        events = [gen.prompt("t1", "Ask."), gen.stop("t1", "One."), gen.end()]
+        inp = gen.scripted("act", events, 2, person=gen.PERSON)
+        v = capture.Vault(bytes.fromhex(inp["vault_seed"]), inp["vault_clock"], gen.setting(inp["setting_at"]))
+        c = gen.capturer(v, inp)
+        for e in events:
+            c.on_event(e)
+        with self.assertRaises(ValueError):
+            c.on_event(gen.act("e1", "share", v.items[-3]["id"]))
 
 
 class Contract(unittest.TestCase):

@@ -100,6 +100,11 @@ STEPS = [
     ({"step": "recall", "query": {"text": "a", "limit": "4294967296"}}, "bad-decimal"),
     ({"step": "recall", "query": {"text": "a", "place": 1}}, "bad-member"),
     ({"step": "recall", "query": {"text": "\t"}}, "bad-text"),
+    ({"step": "paste", "session": "s", "id": "p", "text": "hi"}, None),
+    ({"step": "paste", "session": "s", "id": "p"}, "bad-member"),
+    ({"step": "paste", "session": 1, "id": "p", "text": "hi"}, "bad-member"),
+    ({"step": "paste", "session": "s", "id": 1, "text": "hi"}, "bad-member"),
+    ({"step": "paste", "session": "s", "id": "p", "text": "\t"}, "bad-text"),
     ({"step": "capture", "event": {"event": "end", "session": "s"}}, None),
     ({"step": "capture", "event": {"event": "end", "session": "s", "client": "codex"}}, None),
     ({"step": "capture", "event": {"event": "end"}}, "bad-member"),
@@ -146,6 +151,10 @@ class Form(unittest.TestCase):
                             ("setting_at", "yesterday"), ("clock", "2026-12-05")]:
             self.assertEqual(self.refused(lambda s: s["setup"].__setitem__(name, value)),
                              ("bad-member", f"$.setup.{name}"), name)
+        self.assertIsNone(self.refused(lambda s: s["setup"].__setitem__("person", "human:" + "0f" * 16)))
+        for value in ("human:" + "0F" * 16, "human:0f", "0f" * 16, "agent:" + "0f" * 16, 7):
+            self.assertEqual(self.refused(lambda s: s["setup"].__setitem__("person", value)),
+                             ("bad-member", "$.setup.person"), value)
         for name in ("vault_clock", "capture_clock"):
             self.assertEqual(self.refused(lambda s: s["setup"].__setitem__(name, "x"))[1], f"$.setup.{name}")
             self.assertEqual(self.refused(lambda s: s["setup"].__setitem__(name, ["x"]))[1], f"$.setup.{name}[0]")
@@ -169,8 +178,8 @@ class Form(unittest.TestCase):
         self.assertIsNone(plant([{"plant": "blob-byte", "record": "x", "after": "1", "steps": []}]))
         self.assertIsNone(plant([{"plant": "object-row", "record": "x", "after": "0", "steps": [{"step": "idle"}]}]))
         self.assertEqual(plant([{"plant": "blob-byte", "record": "x", "after": "1", "steps": {}}])[0], "bad-plant")
-        self.assertEqual(plant([{"plant": "blob-byte", "record": "x", "after": "1", "steps": [{"step": "paste"}]}]),
-                         ("later-step", "$.plants[0].steps[0]: paste"))
+        self.assertEqual(plant([{"plant": "blob-byte", "record": "x", "after": "1", "steps": [{"step": "card"}]}]),
+                         ("later-step", "$.plants[0].steps[0]: card"))
         self.assertEqual(plant([{"plant": "blob-byte", "record": "x", "after": "1"}]), ("bad-member", "$.plants[0]"))
 
 

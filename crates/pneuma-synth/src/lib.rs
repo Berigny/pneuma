@@ -29,7 +29,9 @@ mod watched;
 pub mod words;
 
 pub use error::{RunError, ScenarioError};
-pub use runner::{advance, hook_event, report_outcome, NoSync, Runner, Trace, KEK, VAULT};
+pub use runner::{
+    advance, hook_event, paste_event, report_outcome, NoSync, Runner, Trace, KEK, VAULT,
+};
 pub use scenario::{Scenario, FORMAT};
 pub use texts::VaultTexts;
 pub use watched::{Watch, Watched};

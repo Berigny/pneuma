@@ -1,12 +1,14 @@
-"""Thin capture in Python (docs/contracts/capture.md).
+"""Capture in Python (docs/contracts/capture.md).
 
 Standard library only: no clock, file or network access beyond the shipped
 sets and schemas the other references read, and no floating point. This is
 the first implementation of the capture contract: the stored parts layout
 (section 2), the screen counts (section 3), the capturer's turns, keys and
-draws (section 4) and the batch of a closed turn (section 5).
-pneuma-capture (foundation step F4.4) is the second, and
-spikes/vectors/capture/turns.json comes from here.
+draws (section 4), the batch of a closed turn (section 5) and the
+adaptation events: automated prompts, pastes, capture cards and the
+person's acts (section 8). pneuma-capture (foundation steps F4.4, F8.1a
+and F8.1b) is the second, and spikes/vectors/capture/turns.json comes from
+here.
 
     encode_body(parts)         the stored parts, as a blob's redacted bytes (2)
     decode_body(body)          the parts again, or CaptureError bad-body (2)
@@ -20,18 +22,26 @@ A part or a stream is (kind, form, bytes): kind one of PART_KINDS, form
 Every check is explicit, never `assert`, so `python3 -O` keeps them.
 """
 
-from . import decide, match, profile, screen, vault
+from . import decide, match, profile, screen, state, vault
 
 ERRORS = ("later-step", "unknown-tool", "record", "bad-body", "vault", "fold", "copy-group")
 PART_KINDS = {"text": 1, "tool-use": 2, "tool-result": 3}
 FORMS = {"text": 1, "json": 2}
-PATHS = ("hook-stop", "display-hook")
+PATHS = ("hook-stop", "display-hook", "paste", "card")
 LABELS = ("actor", "client", "model", "prompt-origin", "turn-id")
 ORIGINS = ("person", "automated")
 CLIENTS = ("claude-code", "codex-cli", "cursor", "desktop", "other")
-# The events a capturer takes, beside a tick and those full capture's later
-# steps take (section 1).
+# The events of a turn a capturer takes, beside a tick (section 1).
 EVENTS = ("prompt", "stop", "edit", "display", "tool", "end")
+# The adaptation events (section 8): a paste, a chat's capture mode, a
+# capture card's call and its shown hash, and the person's act. None closes
+# a turn or settles a waiting prompt.
+ADAPTATION_EVENTS = ("paste", "mode", "card", "shown", "act")
+# The person's acts, the act kind's names.
+ACTS = ("attach", "copy", "reuse")
+# The parts of capture a removal test leaves out, in the order of
+# CaptureRule::ALL (section 8.7).
+CAPTURE_RULES = ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage")
 # What closes a turn, in the order of CloseCause::ALL (section 4.6): the
 # next prompt or another event of a new turn id, the session's end, the
 # idle timeout, and a delivery for a turn already closed, written at once.
@@ -353,11 +363,24 @@ class Capturer:
     record of a batch, its own key and then its salt, in batch order. The
     clock is read once per written batch. `idle` is the idle timeout in
     milliseconds, a setting (None: none); `person` the person's id, for
-    edits; `without` a close cause the capturer leaves out (section 4.6)."""
+    edits, pastes and acts; `without` a close cause the capturer leaves out
+    (section 4.7), and `rule_off` a capture rule (section 8.7)."""
 
-    def __init__(self, v, scope, seed, clock, idle=None, person=None, without=None):
+    def __init__(self, v, scope, seed, clock, idle=None, person=None, without=None, rule_off=None):
         if without is not None and without not in CLOSE_CAUSES:
             raise ValueError(f"no close cause {without!r}")
+        if rule_off is not None and rule_off not in CAPTURE_RULES:
+            raise ValueError(f"no capture rule {rule_off!r}")
+        self.rule_off = rule_off
+        # Section 8: each text's latest paste and latest capture by
+        # another path, by text hash; each act's receipts by its session
+        # and id; the lineage events that followed a batch, by its first
+        # record; and the fold of the log with its own seqs.
+        self.copies = {}
+        self.acts = {}
+        self.follows = {}
+        self.st = None
+        self.folded = 0
         self.vault = v
         self.scope = scope
         self.draw = vault.Seeded(seed).draw
@@ -381,8 +404,8 @@ class Capturer:
         event returns that close's outcome: what it closes itself is the
         waiting prompt's turn, whose prompt that batch already holds."""
         kind = e["event"]
-        if kind in ("paste", "card", "act"):
-            raise CaptureError("later-step", kind)
+        if kind in ADAPTATION_EVENTS:
+            return getattr(self, "_" + kind)(e)
         if kind == "tick":
             return self.tick(profile.parse_at(e["time"]))
         if kind not in EVENTS:
@@ -492,8 +515,7 @@ class Capturer:
 
     def meet(self, sref, turn):
         if sref not in self.sessions:
-            self.sessions[sref] = {"key": self.key(), "turns": {}, "open": _empty(), "previous": None,
-                                   "waiting": None, "heard": None, "seen": {}, "last": None}
+            self.sessions[sref] = _session(self.key())
         s = self.sessions[sref]
         if turn not in s["turns"]:
             s["turns"][turn] = self.key()
@@ -570,7 +592,7 @@ class Capturer:
         witnessed = [held[i] for i in shown if held[i] is not None]
         if all(h is not None for h in held) and not new_copies:
             self.closed_turn(sref, tid, seen, cause, o, held, vprints, kept, witnessed, closing)
-            return ("already", self.vault.batches[keys[carried]])
+            return self.already(self.vault.batches[keys[carried]])
         sealed = {}
         prompt = self.new_prompt(sref, o["prompt"], prompt_key, sealed)
         index, new = {}, []
@@ -582,7 +604,7 @@ class Capturer:
         def ref(i):
             return {"in": index[i]} if i in index else {"held": held[i]}
 
-        witnesses = []
+        witnesses, joined, fresh = [], [], set()
         earlier = list(seen["versions"])
         for i in range(len(versions)):
             if i in index:
@@ -591,6 +613,11 @@ class Capturer:
                 twin = next((r for r, p in earlier if p == vprints[i]), None)
                 if twin is not None:
                     witnesses.append([ref(i), twin])
+                paste = self.paste_of(vprints[i], fresh)
+                if paste is not None:
+                    witnesses.append([ref(i), {"held": paste}])
+                    joined.append(paste)
+                fresh.add(vprints[i])
             earlier.append((ref(i), vprints[i]))
         copy_refs = [self.new_reply(sref, d, "display-hook", [], k, sealed) for d, k in new_copies]
         closing_ref = None
@@ -601,8 +628,10 @@ class Capturer:
         ids = self.vault.write(records, sealed)
         written = _turn_ids(records, ids)
         got = [held[i] if held[i] is not None else written[index[i]] for i in range(len(versions))]
+        for i in sorted(index):
+            self.captured(vprints[i], got[i])
         self.closed_turn(sref, tid, seen, cause, o, got, vprints, kept, [got[i] for i in shown], closing)
-        return ("new", ids)
+        return self.followed(ids, joined)
 
     def close_alone(self, sref, tid, seen, o, prompt_key, closing, cause, left):
         """A turn with no reply: its prompt alone, if new, else nothing
@@ -613,7 +642,7 @@ class Capturer:
         if prompt_key is not None:
             if prompt_key in self.vault.map:
                 prompt = self.vault.map[prompt_key]
-                out = ("already", self.vault.batches[prompt_key])
+                out = self.already(self.vault.batches[prompt_key])
             else:
                 sealed = {}
                 p = self.new_prompt(sref, o["prompt"], prompt_key, sealed)
@@ -667,7 +696,7 @@ class Capturer:
             key = self.prompt_key(e)
             if key in self.vault.map:
                 seen["prompt"] = self.vault.map[key]
-                return ("already", self.vault.batches[key])
+                return self.already(self.vault.batches[key])
             sealed = {}
             p = self.new_prompt(sref, e, key, sealed, late=late)
             t = self.closed(sref, p, [], [], [], None, seen["previous"], None)
@@ -677,7 +706,7 @@ class Capturer:
         path = "display-hook" if kind == "display" else "hook-stop"
         key = self.turn_key(e, path)
         if key in self.vault.map:
-            return ("already", self.vault.batches[key])
+            return self.already(self.vault.batches[key])
         p = self.text_hash(_bytes(e))
         prompt = {"held": seen["prompt"]} if seen["prompt"] else None
         if kind == "display" and seen["carried"] is not None:
@@ -704,6 +733,9 @@ class Capturer:
         reply = self.new_reply(sref, e, path, seen["tools"], key, sealed, edit=kind == "edit", late=late)
         twin = next((r for r, q in seen["versions"] if q == p), None)
         witnesses = [[{"in": 0}, twin]] if twin is not None else []
+        paste = self.paste_of(p, ())
+        if paste is not None:
+            witnesses.append([{"in": 0}, {"held": paste}])
         closing = None
         if first and seen["closing"] is not None:
             closing = self.new_prompt(sref, seen["closing"], self.prompt_key(seen["closing"]), sealed)
@@ -711,13 +743,14 @@ class Capturer:
         records = build_batch(t)
         ids = self.vault.write(records, sealed)
         rid = _turn_ids(records, ids)[0]
+        self.captured(p, rid)
         seen["versions"].append(({"held": rid}, p))
         seen["tools"] = []
         if first:
             seen["carried"], seen["closing"] = rid, None
             if s["last"] == tid:
                 s["previous"] = rid
-        return ("new", ids)
+        return self.followed(ids, [paste] if paste is not None else [])
 
     # 4.5 The idle timeout
 
@@ -748,6 +781,188 @@ class Capturer:
         outcome = "new" if any(o[0] == "new" for o in outs) else "already"
         return (outcome, [rid for o in outs for rid in o[1]])
 
+    # 8. Adaptation events
+
+    def _paste(self, e):
+        """A paste (section 8.2): written at once as a turn of the paste
+        path by the person, with no prompt, previous turn or provenance
+        item, saved and not yet in recall. Equal to a capture by another
+        path written before it, it joins the latest such capture by a
+        witness: the match, a witness and the person's copy. Else, equal
+        to an earlier paste, it joins the latest, which the fold counts as
+        the person's copy and never as a witness."""
+        if self.person is None:
+            raise CaptureError("record", "a paste with no person")
+        sref = (e.get("client", "claude-code"), e["session"])
+        self.meet(sref, e["id"])
+        data = _bytes(e)
+        key = self.vault.idem_key(profile.turn_fields(sref[0], sref[1].encode(), e["id"].encode(), "paste",
+                                                      ("witness", self.vault.witness_hash(data))))
+        if key in self.vault.map:
+            return self.already(self.vault.batches[key])
+        h = self.text_hash(data)
+        sealed = {}
+        captured = self.sealing(sref, e, [("text", "text", data)], key, sealed,
+                                turn=self.sessions[sref]["turns"][e["id"]], labels=[])
+        captured["late"] = False
+        reply = dict(captured, path="paste", parts=["text"], person=self.person)
+        entry = self.copies.get(h, {"paste": None, "capture": None})
+        joined = []
+        if entry["capture"] is not None:
+            if self.rule_off != "paste-match":
+                joined.append(entry["capture"])
+        elif entry["paste"] is not None and self.rule_off != "paste-repeat":
+            joined.append(entry["paste"])
+        t = self.closed(sref, None, [reply], [], [[{"in": 0}, {"held": j}] for j in joined], {"in": 0}, None,
+                        None)
+        records = build_batch(t)
+        ids = self.vault.write(records, sealed)
+        self.copies.setdefault(h, {"paste": None, "capture": None})["paste"] = _turn_ids(records, ids)[0]
+        return self.followed(ids, joined)
+
+    def _mode(self, e):
+        """A chat's capture mode turned on (section 8.3): the chat's new
+        session id, minted here, and its setting naming it, which resolves
+        the session of the cards written under it. The cards are numbered
+        again from the first."""
+        sref = (e.get("client", "claude-code"), e["session"])
+        k = self.key()
+        if sref in self.sessions:
+            self.sessions[sref].update(key=k, cards=[])
+        else:
+            self.sessions[sref] = _session(k)
+        rec = {"kind": "setting", "subject": {"type": "scope", "key": k},
+               "actor": {"kind": "service", "id": profile.SERVICE}, "at": self.clock.pop(0), "prev": [],
+               "content": {"inline": {"client": sref[0], "applies-to": "chat", "capture": "on", "session": [k]}},
+               "data": {}}
+        return ("new", self.vault.write([rec], {}))
+
+    def _card(self, e):
+        """A capture card's call (section 8.3): the card written at once as
+        the next turn of its chat's session, numbered under it, by the card
+        path with no prompt or provenance item, its previous turn the
+        session's card before it. It joins an equal paste no capture has
+        matched, as a capture by another path does."""
+        sref = (e.get("client", "claude-code"), e["session"])
+        if sref not in self.sessions:
+            self.sessions[sref] = _session(self.key())
+        s = self.sessions[sref]
+        data = _bytes(e)
+        number = str(len(s["cards"]) + 1)
+        key = self.vault.idem_key(profile.turn_fields(sref[0], sref[1].encode(), number.encode(), "card",
+                                                      ("witness", self.vault.witness_hash(data))))
+        if key in self.vault.map:
+            return self.already(self.vault.batches[key])
+        turn = self.key()
+        h = self.text_hash(data)
+        sealed = {}
+        captured = self.sealing(sref, e, [("text", "text", data)], key, sealed, turn=turn, labels=[])
+        captured["late"] = False
+        reply = dict(captured, path="card", parts=["text"])
+        previous = s["cards"][-1]["id"] if s["cards"] and self.rule_off != "card-chain" else None
+        paste = self.paste_of(h, ())
+        witnesses = [[{"in": 0}, {"held": paste}]] if paste is not None else []
+        t = self.closed(sref, None, [reply], [], witnesses, {"in": 0}, previous, None)
+        records = build_batch(t)
+        ids = self.vault.write(records, sealed)
+        rid = _turn_ids(records, ids)[0]
+        self.captured(h, rid)
+        s["cards"].append({"id": rid, "shown": self.card_hash(vault.content_hash(data)), "witnessed": False})
+        return self.followed(ids, [paste] if paste is not None else [])
+
+    def card_hash(self, digest):
+        """What the capturer keeps of a card's text to match its shown
+        hash: the keyed witness hash of the content hash of its bytes."""
+        return self.vault.witness_hash(b"c" + digest.encode())
+
+    def _shown(self, e):
+        """A card's shown hash (section 8.3): the content hash of the text
+        it rendered. Equal to its own text's, its witness, written alone;
+        any other, a second one, or one of a card not met, writes
+        nothing."""
+        sref = (e.get("client", "claude-code"), e["session"])
+        s = self.sessions.get(sref)
+        n = int(e["card"])
+        if s is None or not 1 <= n <= len(s["cards"]) or self.rule_off == "card-witness":
+            return None
+        card = s["cards"][n - 1]
+        if card["witnessed"] or card["shown"] != self.card_hash(e["hash"]):
+            return None
+        t = self.closed(sref, None, [], [], [[{"held": card["id"]}, {"held": card["id"]}]], None, None, None)
+        ids = self.vault.write(build_batch(t), {})
+        card["witnessed"] = True
+        return ("new", ids)
+
+    def _act(self, e):
+        """The person's copy, reuse or attach (section 8.4): an act by the
+        person, naming graded records only, written at once and followed by
+        the lineage events due for the records it names. The app's id for
+        the act keeps a second delivery from writing it again."""
+        if self.person is None:
+            raise CaptureError("record", "an act with no person")
+        if e["act"] not in ACTS:
+            raise ValueError(f"unknown act {e['act']!r}")
+        sref = (e.get("client", "claude-code"), e["session"])
+        held = self.acts.get((sref, e["event_id"]))
+        if held is not None:
+            return ("already", held)
+        self.fold()
+        named = [e["record"]] + list(e.get("with", []))
+        if any(self.st.record(rid) is None for rid in named):
+            raise CaptureError("record", "an act of a record the fold does not grade")
+        rec = {"kind": "act", "subject": {"type": "record", "key": e["record"]},
+               "actor": {"kind": "human", "id": self.person}, "at": self.clock.pop(0), "prev": [],
+               "content": {"inline": {"act": e["act"], "with": sorted(set(e.get("with", [])))}}, "data": {}}
+        _, out = self.followed(self.vault.write([rec], {}), named)
+        self.acts[(sref, e["event_id"])] = out
+        return ("new", out)
+
+    # 8.5 Copies and lineage
+
+    def paste_of(self, h, fresh):
+        """The paste a new capture of text hash h joins: the latest paste of
+        its text, when no capture of it came before, here or in `fresh`,
+        the batch's own."""
+        entry = self.copies.get(h)
+        if entry is None or entry["paste"] is None or entry["capture"] is not None or h in fresh:
+            return None
+        return None if self.rule_off == "paste-match" else entry["paste"]
+
+    def captured(self, h, rid):
+        self.copies.setdefault(h, {"paste": None, "capture": None})["capture"] = rid
+
+    def already(self, ids):
+        """A batch found held: its receipts, then those of the lineage
+        events written after it."""
+        return ("already", list(ids) + self.follows.get(ids[0], []))
+
+    def followed(self, ids, named):
+        """A written batch, then the lineage events due for the records of
+        earlier batches it named, in a batch of their own."""
+        more = self.lineage(named)
+        if more:
+            self.follows[ids[0]] = more
+        return ("new", list(ids) + more)
+
+    def lineage(self, named):
+        """The lineage events the fold lists as due at the head for the
+        records named, written as one batch (section 8.5)."""
+        if self.rule_off == "lineage" or not named:
+            return []
+        self.fold()
+        due = self.st.due_events(self.st.head_period())
+        events = [e for e in due if e["kind"] == "grade" and e["content"]["inline"]["event"] in state.LINEAGE
+                  and e["subject"]["key"] in named]
+        return self.vault.write(events, {}) if events else []
+
+    def fold(self):
+        """The fold of the vault's log, with its own seqs, caught up."""
+        if self.st is None:
+            self.st = state.State(_shipped())
+        for item in self.vault.items[self.folded:]:
+            self.st.apply(item)
+        self.folded = len(self.vault.items)
+
     # Sealing
 
     def new_prompt(self, sref, p, key, sealed, late=False):
@@ -757,7 +972,10 @@ class Capturer:
             return {"held": self.vault.map[key]}
         captured = self.sealing(sref, p, [("text", "text", _bytes(p))], key, sealed)
         captured["late"] = late
-        return {"new": captured, "origin": p.get("origin", "person")}
+        origin = p.get("origin", "person")
+        if self.rule_off == "automated":
+            origin = "person"
+        return {"new": captured, "origin": origin}
 
     def new_reply(self, sref, r, path, tools, key, sealed, edit=False, late=False):
         streams = [("text", "text", _bytes(r))]
@@ -771,7 +989,11 @@ class Capturer:
             out["person"] = self.person
         return out
 
-    def sealing(self, sref, t, streams, key, keys):
+    def sealing(self, sref, t, streams, key, keys, turn=None, labels=None):
+        """A blob record's fields: its own key and salt drawn, its streams
+        screened, its plaintext's content hash. `turn` is the turn key,
+        the session's for the event's turn id unless given; `labels` the
+        provenance items, the event's unless given."""
         parts, counts = screen_streams(streams)
         body = encode_body(parts)
         own = self.key()
@@ -779,8 +1001,11 @@ class Capturer:
         plain = vault.blob_plain(salt, self.vault.witness_hash(_bytes(t)), [bytes.fromhex(key)], body)
         h = vault.content_hash(plain)
         keys[h] = key
-        return {"key": own, "hash": h, "turn": self.sessions[sref]["turns"][t["turn"]],
-                "labels": t.get("labels", list(LABELS)), "screen": screen_data(counts)}
+        if turn is None:
+            turn = self.sessions[sref]["turns"][t["turn"]]
+        if labels is None:
+            labels = t.get("labels", list(LABELS))
+        return {"key": own, "hash": h, "turn": turn, "labels": labels, "screen": screen_data(counts)}
 
     def closed(self, sref, prompt, versions, copies, witnesses, carried, previous, closing):
         s = self.sessions[sref]
@@ -788,6 +1013,25 @@ class Capturer:
         return {"client": sref[0], "scope": self.scope, "session": s["key"], "at": at,
                 "head": self.vault.head(), "prompt": prompt, "versions": versions, "copies": copies,
                 "witnesses": witnesses, "carried": carried, "previous": previous, "closing": closing}
+
+
+_SHIPPED = []
+
+
+def _shipped():
+    """The fold's shipped sets, loaded once."""
+    if not _SHIPPED:
+        _SHIPPED.append(state.Shipped())
+    return _SHIPPED[0]
+
+
+def _session(key):
+    """What the capturer keeps of a session (section 4.1): its key, its
+    turns' keys, its open turn, the reply carried forward, a waiting
+    closing prompt, when it was last heard, its closed turns and the last
+    of them, and its capture cards (section 8.3)."""
+    return {"key": key, "turns": {}, "open": _empty(), "previous": None, "waiting": None, "heard": None,
+            "seen": {}, "last": None, "cards": []}
 
 
 def _bare(e):

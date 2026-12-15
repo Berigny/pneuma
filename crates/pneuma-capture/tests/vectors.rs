@@ -1,7 +1,7 @@
 //! Every case of `spikes/vectors/capture/turns.json` through the crate: the
 //! scripted sessions on MemLog and SqliteLog, record for record, the stored
-//! parts, the screen counts, the pure batches and the copy groups (contract
-//! sections 2 to 7).
+//! parts, the screen counts, the pure batches, the copy groups and the
+//! adaptation events (contract sections 2 to 8).
 
 // Helpers outside #[test] functions unwrap as the tests do.
 #![allow(clippy::unwrap_used)]
@@ -14,10 +14,10 @@ use std::path::PathBuf;
 use common::*;
 use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
-    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, CaptureError,
-    CapturePath, Captured, Capturer, Card, Client, ClosedTurn, Head, HookEvent, Label, NewPrompt,
-    Origin, Paste, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings, StoredPart, Stream,
-    ToolPart, ToolUse, Turn,
+    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, CaptureError,
+    CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Head, HookEvent, Label,
+    NewPrompt, Origin, Paste, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings, Shown,
+    StoredPart, Stream, ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -139,16 +139,30 @@ fn event(e: &Value) -> HookEvent {
         "tick" => HookEvent::Tick(time(&e["time"])),
         "paste" => HookEvent::PasteReceived(Paste {
             session: session_of(e),
+            id: s(&e["id"]).as_bytes().to_vec(),
             bytes: bytes(&e["text"]),
         }),
+        "mode" => HookEvent::CaptureMode(session_of(e)),
         "card" => HookEvent::CardCalled(Card {
             session: session_of(e),
             bytes: bytes(&e["text"]),
         }),
+        "shown" => HookEvent::CardShown(Shown {
+            session: session_of(e),
+            card: s(&e["card"]).parse().unwrap(),
+            hash: s(&e["hash"]).to_string(),
+        }),
         "act" => HookEvent::ActTaken(Act {
             session: session_of(e),
-            act: s(&e["act"]).to_string(),
+            event: s(&e["event_id"]).as_bytes().to_vec(),
+            act: ActKind::from_name(s(&e["act"])).unwrap(),
             record: RecordId::parse(s(&e["record"])).unwrap(),
+            with: e["with"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|id| RecordId::parse(s(id)).unwrap())
+                .collect(),
         }),
         other => panic!("event {other}"),
     }
@@ -240,7 +254,7 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
             Some(Data::List(l)) => l.iter().map(|d| d.as_text().unwrap()).collect(),
             _ => panic!("{name}: flags"),
         };
-        turns.push(serde_json::json!({
+        let mut turn = serde_json::json!({
             "id": item.id.as_str(),
             "path": item.record.data.get("path").and_then(|d| d.as_text()).unwrap(),
             "actor": match item.record.actor {
@@ -254,7 +268,11 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
             "place": place.place,
             "also": place.also,
             "screen": screen_of(&item.record.data),
-        }));
+        });
+        if let Some(matched) = view.matched {
+            turn["matched"] = Value::from(matched);
+        }
+        turns.push(turn);
     }
     let head = c.vault().facts().items().last().unwrap().seq.0.to_string();
     if check {
@@ -278,6 +296,16 @@ fn holds_without(case: &Value, cause: pneuma_capture::CloseCause) -> bool {
     let r = Rig::new();
     let mut v = rig::<MemLog>(&r, input);
     let mut c = capturer(&mut v, input).without(cause);
+    scripted(&mut c, case, false)
+}
+
+/// Whether a scripted case on `MemLog`, with `rule` left out, gives its
+/// expected steps, turns and head.
+fn holds_without_rule(case: &Value, rule: CaptureRule) -> bool {
+    let input = &case["input"];
+    let r = Rig::new();
+    let mut v = rig::<MemLog>(&r, input);
+    let mut c = capturer(&mut v, input).without_rule(rule);
     scripted(&mut c, case, false)
 }
 
@@ -323,13 +351,13 @@ fn refusals_change_nothing() {
         let input = &case["input"];
         let r = Rig::new();
         let mut v = rig::<MemLog>(&r, input);
-        let head = head(&v);
         let mut c = capturer(&mut v, input);
         let events = input["events"].as_array().unwrap();
         let (last, before) = events.split_last().unwrap();
         for e in before {
             c.on_event(event(e)).unwrap();
         }
+        let head = head(c.vault());
         let err = c.on_event(event(last)).unwrap_err();
         assert_eq!(err.code(), s(&case["error"]), "{name}");
         assert!(err.to_string().starts_with(err.code()), "{name}");
@@ -592,5 +620,37 @@ fn leaving_out_any_close_cause_fails_a_vector() {
             "leaving out {} changes no vector",
             cause.name()
         );
+    }
+}
+
+/// Foundation 2.5's removal test over the adaptation events (contract
+/// section 8.7).
+#[test]
+fn leaving_out_any_capture_rule_fails_a_vector() {
+    // The cases each rule's removal must change, as the generator checks:
+    // one for each path of the paste match, a paste after its capture (W25)
+    // and a capture after its pastes (W26).
+    let must = |rule: CaptureRule| -> &'static [&'static str] {
+        match rule {
+            CaptureRule::Automated => &["W23-"],
+            CaptureRule::PasteMatch => &["W25-", "W26-"],
+            CaptureRule::PasteRepeat => &["W26-"],
+            CaptureRule::CardChain | CaptureRule::CardWitness => &["W27-"],
+            CaptureRule::Lineage => &["W24-", "W28-"],
+        }
+    };
+    let ws = named("W");
+    for rule in CaptureRule::ALL {
+        for prefix in must(rule) {
+            let case = ws
+                .iter()
+                .find(|c| c["name"].as_str().unwrap().starts_with(prefix))
+                .unwrap();
+            assert!(
+                !holds_without_rule(case, rule),
+                "leaving out {} leaves {prefix} as it is",
+                rule.name()
+            );
+        }
     }
 }

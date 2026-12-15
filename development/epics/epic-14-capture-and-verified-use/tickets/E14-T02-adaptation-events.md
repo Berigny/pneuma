@@ -41,6 +41,50 @@ Design 11 names the risk: hooks cannot always tell automated prompts from the pe
 
 Capture cards ship in the first slice only if their phase 0 test passes ([design 12](../../../../docs/design.md#decided), "Pastes; capture cards").
 
+Turn close in full, which this ticket builds on, is [E14-T01's Result](E14-T01-turn-close.md#result).
+
 ## Result
 
-Pending. Ticket verification not run.
+In progress, on 2026-12-15.
+
+Built the adaptation events in `crates/pneuma-capture`, from the Python reference `tools/ref/capture.py` first. A prompt's origin is the client's report, so an automated prompt is written with origin `automated` and the turn it closes counts no next-prompt adaptation. A paste, `PasteReceived` with the app's id for it, is written at once by the person as a `paste` turn with no prompt, previous turn or provenance item; it joins the latest capture of its text by another path, else the latest paste of it, and a reply or card joins the latest paste of its text while no capture of it came before, so the fold keeps a paste out of recall until its copy group holds a capture by another path, and a second paste is the person's copy, never a witness. `CaptureMode` mints the chat's session id and writes its chat setting; `CardCalled` writes a `card` turn by the service naming the card before it, Collapsed at write, and `CardShown` with an equal hash writes its witness, after which the fold grades it Thin. `ActTaken` writes the person's attach, copy or reuse of graded records, counted by the fold once per record per UTC day, and after an act or a batch whose witness joins an earlier record the capturer writes the lineage events the fold lists as due for those records, in a batch of its own. `CaptureRule::ALL` (`automated`, `paste-match`, `paste-repeat`, `card-chain`, `card-witness`, `lineage`) has a `without_rule` seam, and `vectors::leaving_out_any_capture_rule_fails_a_vector`, like the generator, shows that leaving out each changes a vector. The capturer now folds at CER seqs, and `Capturer::detach` and `resume` keep its memory across a loan of the vault, so the synth runner keeps one capturer for a run and takes a `paste` step; `crates/pneuma-synth/scenarios/pastes-and-siblings.json` passes on `MemLog` and `SqliteLog`. `spikes/vectors/capture/turns.json` gains W23-W30, T14, T15 and the refusals R1-R3 and R7, which replace the refusals of pastes, cards and acts with `later-step`. The contracts `docs/contracts/capture.md` (section 8, readings 30 to 42) and `docs/contracts/synth.md` (section 6.2, readings 29 and 30) and `docs/decisions.md` ("Readings of adaptation events", 2026-12-15) record the readings. A local `cargo mutants --in-diff` over the change tested 90 mutants: 57 caught, 32 unviable and 1 missed, after an earlier run had missed three; all four were test gaps, now tested (per-rule removal cases, W24's later capture and W30), and a third run over the lineage functions caught all 8 of its mutants (contract, "cargo-mutants"). The capture's ten hand mutants are killed, five of them new. The three-turns spine is unchanged.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:adaptation-events"
+context = "epic-14"
+goal = "Every automated prompt, paste, capture card and act is written as it arrives, with its actor, and only the person's own acts and matched copies add adaptation, each grade it raises followed by a lineage event."
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-14-03-mvp-l"
+says = "MVP (l): an automated prompt has a non-person actor and adds no adaptation."
+artifacts = [{ path = "docs/contracts/capture.md", section = "8.1 Automated prompts" }, { path = "spikes/vectors/capture/turns.json" }, { path = "crates/pneuma-capture/tests/vectors.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test vectors scripted_sessions", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-03-vectors-and-scenario"
+says = "The capture vectors for adaptation pass, and pastes-and-siblings passes on MemLog and SqliteLog."
+artifacts = [{ path = "spikes/vectors/capture/turns.json" }, { path = "tools/ref/capture.py" }, { path = "tools/make_capture_vectors.py" }, { path = "crates/pneuma-synth/scenarios/pastes-and-siblings.json" }, { path = "crates/pneuma-synth/tests/pastes.rs" }, { path = "docs/contracts/synth.md", section = "6.2 Pastes and siblings" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test vectors", by = "local" }, { command = "cargo test --locked -p pneuma-synth --test pastes", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-02-mvp-q-write"
+says = "A copy or reuse raises the grade by a lineage event, the write side of MVP (q)."
+artifacts = [{ path = "docs/contracts/capture.md", section = "8.5 Lineage events" }, { path = "crates/pneuma-capture/src/capturer/adapt.rs" }, { path = "crates/pneuma-capture/tests/capture.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test capture an_act_and_its_lineage_event_read_at_cer_seqs", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-01-mutants"
+says = "Zero unexplained mutants, CI is green, and the capture generator's --check passes."
+artifacts = [{ path = "docs/contracts/capture.md", section = "Mutants" }, { path = "docs/decisions.md", section = "Readings of adaptation events" }, { path = "tools/hand_mutants.toml" }]
+checks = []
+captured = []
+```
