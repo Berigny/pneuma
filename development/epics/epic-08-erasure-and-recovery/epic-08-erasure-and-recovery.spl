@@ -197,3 +197,7 @@
 (claims agent:engineer
   :at "2026-12-14T13:29:49Z"
   (given completed-key-file-rotation))
+
+(claims agent:engineer
+  :at "2026-12-15T08:53:26Z"
+  (given completed-checkpoint-and-export))

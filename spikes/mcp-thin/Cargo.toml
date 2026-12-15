@@ -1,0 +1,66 @@
+[package]
+name = "pneuma-mcp-thin"
+description = "A thin MCP server over stdio for trying pneuma from a desktop client before Epic 24: capture_answer, recall, get and verify over a folder vault. A spike, outside the workspace (docs/spikes/mcp-thin.md)."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+
+# Its own workspace, so the repository's workspace neither builds it nor
+# takes its dependencies: no workspace crate pulls tokio or rmcp
+# (foundation 3.2). Its lock file is its own and committed.
+[workspace]
+
+[dependencies]
+# The library, features and versions of foundation 11's MCP server row:
+# default features off, since they pull chrono.
+# rmcp-macros is held at 3.12.1 in Cargo.lock: 3.14.0, which rmcp's
+# requirement also allows, writes calls that rmcp 3.12.1 does not have.
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "macros", "transport-io"] }
+schemars = "=1.2.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.54.1", features = ["rt", "macros", "io-std", "sync"] }
+# The library logs through tracing; the spike's own subscriber writes each
+# event to standard error and never to standard output.
+tracing = "0.1"
+
+# CER at the repository's pinned commit, through the workspace crates, which
+# are used unchanged by path.
+evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+evidence-store = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+pneuma-capture = { path = "../../crates/pneuma-capture" }
+pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-grade = { path = "../../crates/pneuma-grade" }
+pneuma-match = { path = "../../crates/pneuma-match" }
+pneuma-profile = { path = "../../crates/pneuma-profile" }
+pneuma-recall = { path = "../../crates/pneuma-recall" }
+pneuma-state = { path = "../../crates/pneuma-state" }
+pneuma-vault = { path = "../../crates/pneuma-vault" }
+pneuma-verify = { path = "../../crates/pneuma-verify" }
+
+[dev-dependencies]
+tempfile = "3"
+
+# The workspace's lint floor, repeated: a crate outside the workspace cannot
+# inherit it (foundation 4.2).
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+
+# As in the workspace: CER's coordinate arithmetic and SHA-256 dominate
+# each call's codes and checks in an unoptimised build.
+[profile.dev.package.evidence-coordinate]
+opt-level = 3
+
+[profile.dev.package.evidence-core]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3

@@ -30,14 +30,15 @@ import sys
 
 import make_codes_walks_vectors as walks
 from make_capture_vectors import PROVIDER_KEY, SECRET_ASSIGN
-from ref import ROOT, canon, profile, run, synth
+from ref import ROOT, canon, generated, profile, run, synth
 from ref.synth import ScenarioError
 
 ABOUT = "docs/contracts/synth.md"
 CONTRACT = "synth"
 SCENARIO = "crates/pneuma-synth/scenarios/three-turns.json"
 PASTES = "crates/pneuma-synth/scenarios/pastes-and-siblings.json"
-DECIMAL_MEMBERS = ("seed", "advance", "after", "limit", "output", "size", "head", "score", "unknown")
+DECIMAL_MEMBERS = ("seed", "advance", "after", "limit", "output", "size", "head", "score", "unknown", "records",
+                   "batches", "length", "median", "cap")
 
 # 2026-12-05T09:00:00Z, in period 5198, which starts at 1,796,428,800 s
 # (foundation 6.1).
@@ -161,7 +162,83 @@ def build_vectors():
         return {"about": f"{ABOUT} {section}", "contract": CONTRACT, "version": "1", "cases": cases}
 
     return {"words.json": envelope("section 2", words), "texts.json": envelope("section 2", texts),
-            "forms.json": envelope("section 3", forms)}
+            "forms.json": envelope("section 3", forms), "generated.json": envelope("section 7", build_generated())}
+
+
+# -- the generated vault (section 7) -----------------------------------------
+
+def g_turn(k, i, t):
+    def words_(seed_, count):
+        return {"seed": str(seed_), "count": str(count)}
+    return {"session": f"s{k}", "turn": f"t{i}", "prompt": words_(*t_prompt(t)), "reply": t.reply, "empty": t.empty,
+            "length": str(t.length), "reply_seed": str(t.reply_seed), "display": t.display,
+            "tools": [{"kind": generated.TOOL_KINDS[x.kind], "input": words_(x.input_seed, x.input_words),
+                       "output": words_(x.output_seed, x.output_words)} for x in t.tools],
+            "slot": generated._ms(t.slot), "records": str(t.records), "batch": t.batch, "closed_by_prompt": t.closed_by == "prompt"}
+
+
+def t_prompt(t):
+    return t.prompt_seed, t.prompt_words
+
+
+def plan_case(name, seed_, records, first=0):
+    p = generated.Plan(seed_, records)
+    s = generated.shape(p)
+    expect = {"records": str(p.records), "batches": str(sum(1 for t in p.turns() if t.batch)),
+              "sessions": str(len(p.sessions)), "turns": str(len(p.turns())), "shape": s,
+              "problems": generated.problems(s)}
+    if first:
+        turns = [g_turn(k, i, t) for k, ts in enumerate(p.sessions) for i, t in enumerate(ts)][:first]
+        expect.update(setup=p.setup(), first_turns=turns, digest=generated.digest(p),
+                      periods=[[str(q), str(c)] for q, c in p.periods])
+    return {"name": name, "input": {"seed": str(seed_), "records": str(records)}, "expect": expect}
+
+
+def plan_error(name, seed_, records):
+    try:
+        generated.Plan(seed_, records)
+    except ScenarioError as err:
+        return {"name": name, "input": {"seed": str(seed_), "records": str(records)}, "error": err.code}
+    raise AssertionError(name)
+
+
+def build_generated():
+    g = synth.Words(generated.SEED)
+    draws = [str(generated.lognormal(g, generated.REPLY_MEDIAN, generated.REPLY_K16, generated.REPLY_CAP))
+             for _ in range(8)]
+    after = str(g.next())
+    pairs = [(0, 300), (1 << 16, 300), (-(1 << 16), 300), (1 << 15, 300), (-(1 << 15), 300), (12345, 1),
+             (-1, 300), (13 * (1 << 16) + 65535, 300), (-14 * (1 << 16), 300), (5 * (1 << 16) + 4321, 150_000)]
+    cases = [
+        {"name": "P1-roots", "input": {}, "expect": {"roots": [str(r) for r in generated.ROOTS]}},
+        {"name": "P2-pow2", "input": {"exponents": [[str(e), str(m)] for e, m in pairs]},
+         "expect": {"values": [str(generated.pow2(e, m)) for e, m in pairs]}},
+        {"name": "P3-lognormal", "input": {"seed": str(generated.SEED), "median": str(generated.REPLY_MEDIAN),
+                                           "k16": str(generated.REPLY_K16), "cap": str(generated.REPLY_CAP),
+                                           "count": "8"},
+         "expect": {"values": draws, "next": after}},
+        {"name": "P4-prefix-empty", "input": {"seed": "7", "length": "0"}, "expect": {"text": ""}},
+        {"name": "P5-prefix-cut", "input": {"seed": "7", "length": "30"},
+         "expect": {"text": generated.prefix(7, 30).decode()}},
+        plan_case("P6-plan-2000", generated.SEED, generated.CHECK_RECORDS, first=12),
+        plan_case("P7-plan-50000", generated.SEED, generated.RECORDS),
+        plan_error("P8-seed-0", 0, generated.CHECK_RECORDS),
+        plan_error("P9-no-records", generated.SEED, 0),
+        {"name": "P10-bounds", "input": {},
+         "expect": {"bounds": [{"name": n, "statistic": a, "share_of": b or "", "low": str(lo), "high": str(hi)}
+                               for n, a, b, lo, hi in generated.BOUNDS]}},
+    ]
+    # Section 7.5: the 50,000-record plan from seed 193 keeps the stated
+    # shape; the 2,000-record plan is a prefix of it.
+    check(cases[6]["expect"]["problems"] == [], "the 50,000-record plan keeps the stated shape")
+    small, large = generated.Plan(generated.SEED, generated.CHECK_RECORDS), generated.Plan(generated.SEED,
+                                                                                           generated.RECORDS)
+    def fields(t):
+        return {k: v for k, v in vars(t).items() if k != "tools"}, [vars(x) for x in t.tools]
+    check(all(fields(a) == fields(b) for a, b in zip(small.turns()[:-1], large.turns())),
+          "the 2,000-record plan is a prefix of the 50,000-record plan")
+    check(small.records >= generated.CHECK_RECORDS and large.records >= generated.RECORDS, "the plans' records")
+    return cases
 
 
 # -- the spine ---------------------------------------------------------------

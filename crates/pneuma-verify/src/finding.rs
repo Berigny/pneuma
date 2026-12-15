@@ -7,8 +7,9 @@ use pneuma_profile::{RecordId, Seq};
 use pneuma_state::WrittenFinding;
 
 /// A finding of the thin verifier: foundation 3.3's first eight
-/// (`pneuma-verify`), in the order of the contract's table. The full
-/// verifier (F10.3) adds the rest.
+/// (`pneuma-verify`), in the order of the contract's table, and
+/// `anchor-mismatch`, which step F5.3 reports and the full verifier
+/// (F10.3) adds to [`Finding::ALL`] with the rest (contract section 1.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Finding {
     /// CER's verifier reports the line: an edited line, a broken chain, a
@@ -32,6 +33,10 @@ pub enum Finding {
     CodeMismatch,
     /// A grade event differs from its replay as of the seq its stamp names.
     GradeMismatch,
+    /// The anchor file the person keeps does not match the log: another
+    /// log id, a signature that does not hold, a log behind it, or a root
+    /// its entries do not give.
+    AnchorMismatch,
 }
 
 impl Finding {
@@ -58,6 +63,7 @@ impl Finding {
             Finding::BlobAltered => "blob-altered",
             Finding::CodeMismatch => "code-mismatch",
             Finding::GradeMismatch => "grade-mismatch",
+            Finding::AnchorMismatch => "anchor-mismatch",
         }
     }
 }

@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::anchor_file::AnchorStep;
 use crate::blob::BlobId;
 use crate::durable::{read_if_any, rename, write_file, Durable};
 use crate::entropy::Entropy;
@@ -111,6 +112,12 @@ pub trait FaultPoint {
     /// Called after each step of a write batch; an error stops the batch
     /// there. No fault by default.
     fn batch(&mut self, _step: BatchStep) -> Result<(), VaultError> {
+        Ok(())
+    }
+
+    /// Called after each step of a write of the anchor file; an error
+    /// stops the write there. No fault by default.
+    fn anchor_file(&mut self, _step: AnchorStep) -> Result<(), VaultError> {
         Ok(())
     }
 }

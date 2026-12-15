@@ -1,0 +1,688 @@
+{
+  "about": "docs/contracts/synth.md section 7",
+  "contract": "synth",
+  "version": "1",
+  "cases": [
+    {
+      "name": "P1-roots",
+      "input": {},
+      "expect": {
+        "roots": [
+          "6074000999",
+          "5107605666",
+          "4683695047",
+          "4485121743",
+          "4389014833",
+          "4341736423",
+          "4318288543",
+          "4306612133",
+          "4300785773",
+          "4297875549",
+          "4296421176",
+          "4295694174",
+          "4295330719",
+          "4295149003",
+          "4295058148",
+          "4295012721"
+        ]
+      }
+    },
+    {
+      "name": "P2-pow2",
+      "input": {
+        "exponents": [
+          [
+            "0",
+            "300"
+          ],
+          [
+            "65536",
+            "300"
+          ],
+          [
+            "-65536",
+            "300"
+          ],
+          [
+            "32768",
+            "300"
+          ],
+          [
+            "-32768",
+            "300"
+          ],
+          [
+            "12345",
+            "1"
+          ],
+          [
+            "-1",
+            "300"
+          ],
+          [
+            "917503",
+            "300"
+          ],
+          [
+            "-917504",
+            "300"
+          ],
+          [
+            "332001",
+            "150000"
+          ]
+        ]
+      },
+      "expect": {
+        "values": [
+          "300",
+          "600",
+          "150",
+          "424",
+          "212",
+          "1",
+          "299",
+          "4915147",
+          "0",
+          "5024456"
+        ]
+      }
+    },
+    {
+      "name": "P3-lognormal",
+      "input": {
+        "seed": "193",
+        "median": "300",
+        "k16": "42",
+        "cap": "150000",
+        "count": "8"
+      },
+      "expect": {
+        "values": [
+          "339",
+          "137",
+          "1512",
+          "55",
+          "76",
+          "1112",
+          "3323",
+          "2174"
+        ],
+        "next": "15143906887290122627"
+      }
+    },
+    {
+      "name": "P4-prefix-empty",
+      "input": {
+        "seed": "7",
+        "length": "0"
+      },
+      "expect": {
+        "text": ""
+      }
+    },
+    {
+      "name": "P5-prefix-cut",
+      "input": {
+        "seed": "7",
+        "length": "30"
+      },
+      "expect": {
+        "text": "zigo lumivuki virirura kalozuv"
+      }
+    },
+    {
+      "name": "P6-plan-2000",
+      "input": {
+        "seed": "193",
+        "records": "2000"
+      },
+      "expect": {
+        "records": "2002",
+        "batches": "423",
+        "sessions": "76",
+        "turns": "433",
+        "shape": {
+          "sessions": "76",
+          "single": "3",
+          "short": "73",
+          "long": "0",
+          "longest_session": "10",
+          "prompts": "433",
+          "replies": "423",
+          "empty": "12",
+          "length_median": "351",
+          "length_p90": "3398",
+          "length_p99": "16535",
+          "longest_reply": "67274",
+          "tool_turns": "100",
+          "tool_uses": "207",
+          "periods": "10",
+          "period_median": "50",
+          "period_peak": "57"
+        },
+        "problems": [
+          "a few sessions of several hundred turns",
+          "the longest session",
+          "a tail to about 150,000 characters",
+          "bursty periods: the peak over the median"
+        ],
+        "setup": {
+          "name": "generated-193",
+          "client": "claude-code",
+          "scope": "9e4e4a7ed9e4e4a7ed9e4e4a7ed90000",
+          "caller": "ca11e4ca11e4ca11e4ca11e4ca11e401",
+          "vault_seed": "309d62317f7c284dc6292474f9090da93f22f6b3083d83585b2503a03f1b3a5d",
+          "capture_seed": "00b5b45a85010f77db65b656f652408c668c6656f242852aa20cb0cb485d3d92",
+          "signer_seed": "ec73b5b78246522388ac70acc715b3843e73a6515b6805f2e7faa9f388c20e87",
+          "recovery": "7d15b1a4010a03b2bcf997531442b92e9012eb20cf70ebf19b3ad0f21e8b5939",
+          "setting_at": "2023-08-31T00:00:00.002Z",
+          "clock": "2023-10-06T02:45:25.839Z",
+          "vault_clock": [
+            "2023-08-31T00:00:00.000Z",
+            "2023-08-31T00:00:00.001Z",
+            "2023-08-31T00:00:00.002Z"
+          ],
+          "capture_clock": []
+        },
+        "first_turns": [
+          {
+            "session": "s0",
+            "turn": "t0",
+            "prompt": {
+              "seed": "1881365260593666107",
+              "count": "21"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "214",
+            "reply_seed": "13939202927287463969",
+            "display": true,
+            "tools": [
+              {
+                "kind": "shell",
+                "input": {
+                  "seed": "9272028757644433337",
+                  "count": "6"
+                },
+                "output": {
+                  "seed": "2008953061411277873",
+                  "count": "27"
+                }
+              },
+              {
+                "kind": "shell",
+                "input": {
+                  "seed": "1210214498641008629",
+                  "count": "5"
+                },
+                "output": {
+                  "seed": "14396568713136322221",
+                  "count": "39"
+                }
+              },
+              {
+                "kind": "shell",
+                "input": {
+                  "seed": "16683756039545533285",
+                  "count": "13"
+                },
+                "output": {
+                  "seed": "2151060106093306453",
+                  "count": "33"
+                }
+              }
+            ],
+            "slot": "2023-08-31T04:10:26.086Z",
+            "records": "6",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s0",
+            "turn": "t1",
+            "prompt": {
+              "seed": "543305950364402169",
+              "count": "19"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "2489",
+            "reply_seed": "1675076996927686121",
+            "display": true,
+            "tools": [],
+            "slot": "2023-08-31T08:20:52.172Z",
+            "records": "5",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s0",
+            "turn": "t2",
+            "prompt": {
+              "seed": "11941314035156561033",
+              "count": "17"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "20163",
+            "reply_seed": "5145493383433067207",
+            "display": true,
+            "tools": [],
+            "slot": "2023-08-31T12:31:18.258Z",
+            "records": "5",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s0",
+            "turn": "t3",
+            "prompt": {
+              "seed": "15844625821246355939",
+              "count": "13"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "943",
+            "reply_seed": "1068673882355174227",
+            "display": false,
+            "tools": [],
+            "slot": "2023-08-31T16:41:44.344Z",
+            "records": "4",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s0",
+            "turn": "t4",
+            "prompt": {
+              "seed": "17929561994270177761",
+              "count": "26"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "5767",
+            "reply_seed": "14803700168635231635",
+            "display": false,
+            "tools": [
+              {
+                "kind": "shell",
+                "input": {
+                  "seed": "3252078151514253903",
+                  "count": "13"
+                },
+                "output": {
+                  "seed": "6267630762665117713",
+                  "count": "35"
+                }
+              },
+              {
+                "kind": "file-edit",
+                "input": {
+                  "seed": "7936178049166207065",
+                  "count": "3"
+                },
+                "output": {
+                  "seed": "11253524168644929453",
+                  "count": "12"
+                }
+              },
+              {
+                "kind": "file-edit",
+                "input": {
+                  "seed": "11961015596421337849",
+                  "count": "11"
+                },
+                "output": {
+                  "seed": "2339948418698637341",
+                  "count": "51"
+                }
+              }
+            ],
+            "slot": "2023-08-31T20:52:10.430Z",
+            "records": "2",
+            "batch": true,
+            "closed_by_prompt": false
+          },
+          {
+            "session": "s1",
+            "turn": "t0",
+            "prompt": {
+              "seed": "1050368156238230061",
+              "count": "21"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "2159",
+            "reply_seed": "6777479074222245989",
+            "display": true,
+            "tools": [],
+            "slot": "2023-09-01T01:02:36.516Z",
+            "records": "6",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s1",
+            "turn": "t1",
+            "prompt": {
+              "seed": "5086565811881736329",
+              "count": "18"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "1452",
+            "reply_seed": "16883236258309829703",
+            "display": false,
+            "tools": [],
+            "slot": "2023-09-01T05:13:02.602Z",
+            "records": "2",
+            "batch": true,
+            "closed_by_prompt": false
+          },
+          {
+            "session": "s2",
+            "turn": "t0",
+            "prompt": {
+              "seed": "2515709803004687495",
+              "count": "24"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "614",
+            "reply_seed": "14266259496483761539",
+            "display": true,
+            "tools": [],
+            "slot": "2023-09-01T09:23:28.688Z",
+            "records": "6",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s2",
+            "turn": "t1",
+            "prompt": {
+              "seed": "10733648654931175755",
+              "count": "24"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "609",
+            "reply_seed": "14126046240404111759",
+            "display": true,
+            "tools": [
+              {
+                "kind": "shell",
+                "input": {
+                  "seed": "3646472686586241075",
+                  "count": "2"
+                },
+                "output": {
+                  "seed": "3963010418135169697",
+                  "count": "34"
+                }
+              },
+              {
+                "kind": "file-read",
+                "input": {
+                  "seed": "14788200521985454737",
+                  "count": "5"
+                },
+                "output": {
+                  "seed": "10699904908111667483",
+                  "count": "52"
+                }
+              },
+              {
+                "kind": "file-read",
+                "input": {
+                  "seed": "439000265649895127",
+                  "count": "6"
+                },
+                "output": {
+                  "seed": "3961446255648211265",
+                  "count": "34"
+                }
+              }
+            ],
+            "slot": "2023-09-01T13:33:54.774Z",
+            "records": "5",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s2",
+            "turn": "t2",
+            "prompt": {
+              "seed": "16125657074796286133",
+              "count": "14"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "92",
+            "reply_seed": "9242677247971470153",
+            "display": false,
+            "tools": [],
+            "slot": "2023-09-01T17:44:20.860Z",
+            "records": "4",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s2",
+            "turn": "t3",
+            "prompt": {
+              "seed": "13431977836475971617",
+              "count": "24"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "29",
+            "reply_seed": "14788364266351036969",
+            "display": true,
+            "tools": [],
+            "slot": "2023-09-01T21:54:46.946Z",
+            "records": "5",
+            "batch": true,
+            "closed_by_prompt": true
+          },
+          {
+            "session": "s2",
+            "turn": "t4",
+            "prompt": {
+              "seed": "2475463828375390379",
+              "count": "10"
+            },
+            "reply": true,
+            "empty": false,
+            "length": "340",
+            "reply_seed": "4967781015943605081",
+            "display": true,
+            "tools": [],
+            "slot": "2023-09-02T02:05:13.032Z",
+            "records": "5",
+            "batch": true,
+            "closed_by_prompt": true
+          }
+        ],
+        "digest": "sha256:92d2bfb3866ae44d6f45e3490940f87f900d90e43f56b0543e4343e8f8717b7b",
+        "periods": [
+          [
+            "4900",
+            "22"
+          ],
+          [
+            "4901",
+            "49"
+          ],
+          [
+            "4902",
+            "57"
+          ],
+          [
+            "4903",
+            "54"
+          ],
+          [
+            "4904",
+            "55"
+          ],
+          [
+            "4905",
+            "33"
+          ],
+          [
+            "4906",
+            "52"
+          ],
+          [
+            "4907",
+            "42"
+          ],
+          [
+            "4908",
+            "58"
+          ],
+          [
+            "4909",
+            "382"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "P7-plan-50000",
+      "input": {
+        "seed": "193",
+        "records": "50000"
+      },
+      "expect": {
+        "records": "50001",
+        "batches": "10480",
+        "sessions": "1318",
+        "turns": "10628",
+        "shape": {
+          "sessions": "1318",
+          "single": "87",
+          "short": "1224",
+          "long": "7",
+          "longest_session": "591",
+          "prompts": "10628",
+          "replies": "10473",
+          "empty": "329",
+          "length_median": "296",
+          "length_p90": "3200",
+          "length_p99": "19567",
+          "longest_reply": "146019",
+          "tool_turns": "2122",
+          "tool_uses": "4301",
+          "periods": "188",
+          "period_median": "41",
+          "period_peak": "407"
+        },
+        "problems": []
+      }
+    },
+    {
+      "name": "P8-seed-0",
+      "input": {
+        "seed": "0",
+        "records": "2000"
+      },
+      "error": "bad-decimal"
+    },
+    {
+      "name": "P9-no-records",
+      "input": {
+        "seed": "193",
+        "records": "0"
+      },
+      "error": "bad-decimal"
+    },
+    {
+      "name": "P10-bounds",
+      "input": {},
+      "expect": {
+        "bounds": [
+          {
+            "name": "about one prompt per reply",
+            "statistic": "prompts",
+            "share_of": "replies",
+            "low": "100",
+            "high": "105"
+          },
+          {
+            "name": "sessions mostly of 2 to 10 turns",
+            "statistic": "short",
+            "share_of": "sessions",
+            "low": "80",
+            "high": "100"
+          },
+          {
+            "name": "a few sessions of several hundred turns",
+            "statistic": "long",
+            "share_of": "",
+            "low": "3",
+            "high": "30"
+          },
+          {
+            "name": "the longest session",
+            "statistic": "longest_session",
+            "share_of": "",
+            "low": "200",
+            "high": "599"
+          },
+          {
+            "name": "reply lengths around a few hundred characters",
+            "statistic": "length_median",
+            "share_of": "",
+            "low": "200",
+            "high": "500"
+          },
+          {
+            "name": "a log-normal tail: the 90th centile over the median",
+            "statistic": "length_p90",
+            "share_of": "length_median",
+            "low": "700",
+            "high": "1400"
+          },
+          {
+            "name": "a log-normal tail: the 99th centile over the median",
+            "statistic": "length_p99",
+            "share_of": "length_median",
+            "low": "4000",
+            "high": "10000"
+          },
+          {
+            "name": "a tail to about 150,000 characters",
+            "statistic": "longest_reply",
+            "share_of": "",
+            "low": "100000",
+            "high": "150000"
+          },
+          {
+            "name": "a share of empty replies",
+            "statistic": "empty",
+            "share_of": "replies",
+            "low": "1",
+            "high": "6"
+          },
+          {
+            "name": "tool turns",
+            "statistic": "tool_turns",
+            "share_of": "replies",
+            "low": "10",
+            "high": "30"
+          },
+          {
+            "name": "bursty periods: the peak over the median",
+            "statistic": "period_peak",
+            "share_of": "period_median",
+            "low": "800",
+            "high": "1300"
+          }
+        ]
+      }
+    }
+  ]
+}

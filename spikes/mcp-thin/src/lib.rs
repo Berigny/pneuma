@@ -1,0 +1,34 @@
+//! A thin MCP server over stdio, a spike outside the workspace
+//! (`docs/spikes/mcp-thin.md`; ticket E24-T05). It serves four tools over
+//! a folder vault as the vault stands today, so a person can try pneuma
+//! from a desktop client before Epic 24's server:
+//!
+//! - `capture_answer` writes a model's answer as a session's next turn
+//!   through `pneuma-capture`, at the grade the capturer gives it;
+//! - `recall` is thin recall's exact half, with its filters, abstention
+//!   and the use fact it writes;
+//! - `get` reads one record's redacted text from its blob, with its grade,
+//!   codes and the reasons recall would skip it;
+//! - `verify` is the thin verifier's report over the vault.
+//!
+//! Every code, count and seq in a result is a decimal string, and every
+//! refusal is a tool result with its `why_not` codes. The server writes the
+//! vault itself and holds the log's writer lease for as long as it runs, so
+//! a second server on the same folder is refused.
+//!
+//! - [`args`] reads the command line and refuses a vault or key folder
+//!   inside the repository.
+//! - [`log`] writes the library's and the server's log events to standard
+//!   error at the level asked for, never to standard output.
+//! - [`held`] opens or makes the vault and runs each tool over it.
+//! - [`server`] serves the tools over stdio, with the vault on a thread of
+//!   its own.
+
+// pneuma denies float arithmetic in every crate but the test-data crate
+// (foundation 1.2 and 3.2); the spike keeps the rule.
+#![deny(clippy::float_arithmetic)]
+
+pub mod args;
+pub mod held;
+pub mod log;
+pub mod server;

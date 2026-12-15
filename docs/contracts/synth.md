@@ -1,8 +1,8 @@
 # Synth: contract
 
-This contract fixes foundation section 3.3's `pneuma-synth` and step F4.7: the scenario format `pneuma-scenario/0`, its seeded pseudo-word generator, the runner that plays a scenario through the crates under test on `MemLog` and `SqliteLog`, the spine of foundation section 6.1, one scripted session of three turns and its twelve checks, and foundation 6.2's `pastes-and-siblings` scenario (F8.1b). The crate is tests only: nothing depends on it, not even as a dev-dependency (foundation 3.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7, F6.2 and F8.1b: the scenario format `pneuma-scenario/0`, its seeded pseudo-word generator, the runner that plays a scenario through the crates under test on `MemLog` and `SqliteLog`, the spine of foundation section 6.1, one scripted session of three turns and its twelve checks, foundation 6.2's `pastes-and-siblings` scenario, and the generated vault of section 7, 50,000 records from seed 193 with the shape foundation 3.3 states, and its 2,000-record determinism check. The crate is tests only: nothing depends on it, not even as a dev-dependency (foundation 3.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Foundation sections 1.2 (integers), 2.5 (mutants), 3.2 (dependencies; rusqlite), 3.3 (`pneuma-synth`, "Scenario format"), 5.1 (the crate's row), 6.1 (the spine) and 8.2 (MVP (c) and (d)); step F4.7 in [foundation-steps.json](../foundation-steps.json); [capture.md](capture.md) sections 2 and 4 (the stored parts, the capturer); [recall.md](recall.md) reading 13 (the text source); [verify.md](verify.md) sections 7 and 8 and readings 4 and 7; [vault.md](vault.md) sections 8 and 10 to 12; [profile.md](profile.md) reading 24; `docs/decisions.md`, 2026-12-14, "Readings of the spine"; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `evidence_store::{MemLog, SqliteLog, ScriptClock, verify_log, verify_store}` and its six guard triggers on `entries`, `objects` and `attestations`.
+**Sources.** Foundation sections 1.2 (integers), 2.5 (mutants), 3.2 (dependencies; rusqlite), 3.3 (`pneuma-synth`, "Scenario format" and "Synthetic vault shape"), 4.5 (the `rust` and `scale` jobs), 5.1 (the crate's row), 5.11 (the paragraph after the table), 6.1 (the spine) and 8.2 (MVP (c) and (d)); steps F4.7, F6.2 and F8.1b in [foundation-steps.json](../foundation-steps.json); [capture.md](capture.md) sections 2 and 4 (the stored parts, the capturer); [recall.md](recall.md) reading 13 (the text source); [verify.md](verify.md) sections 7 and 8 and readings 4 and 7; [vault.md](vault.md) sections 8 and 10 to 12; [profile.md](profile.md) reading 24; `docs/decisions.md`, 2026-12-14, "Readings of the spine" and "Readings of the generated vault"; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `evidence_store::{MemLog, SqliteLog, ScriptClock, verify_log, verify_store}` and its six guard triggers on `entries`, `objects` and `attestations`.
 
 **Files.**
 
@@ -24,8 +24,14 @@ This contract fixes foundation section 3.3's `pneuma-synth` and step F4.7: the s
 | `tools/ref/synth.py` | The Python reference: the format, the generator and a run over the modelled vault of `tools/ref/capture.py`. |
 | `tools/make_synth_vectors.py` | The generator of `spikes/vectors/synth/` and of the scenario files; `--check` fails if any differs from a fresh run. |
 | `tools/ref/tests/test_synth.py` | The reference's own tests: the same edge cases as `tests/vectors.rs`, and the scenario file as a fresh run. |
+| `crates/pneuma-synth/src/generate.rs` | The generated vault's plan `pneuma-generated/0`: the draws, the plan, its events, the fixed query set and `build` (sections 7.2 to 7.4 and 7.6). |
+| `crates/pneuma-synth/src/shape.rs` | `Shape`, a plan's or a vault's statistics, and `BOUNDS`, the stated shape (section 7.5). |
+| `crates/pneuma-synth/src/bin/pneuma-synth-vault.rs` | The binary that builds a generated vault and writes its output (section 7.6). |
+| `crates/pneuma-synth/tests/generated.rs` | Every case of `generated.json`, the stated shape at 50,000 records, small vaults on both logs, the binary, and in a release build the 2,000-record vault in two processes (section 7.7). |
+| `tools/ref/generated.py` | The Python reference of the plan and its shape: the first implementation of section 7, standard library only. |
+| `tools/ref/tests/test_generated.py` | The reference's own tests of section 7. |
 
-Every words spec's seed, and every count, seq, period and code, in a scenario and in a vector file is a decimal string. The setup's `vault_seed`, `capture_seed` and `signer_seed` are bytes, so they are hex (section 3).
+Every words spec's seed, and every count, seq, period, length and code, in a scenario and in a vector file is a decimal string. The setup's `vault_seed`, `capture_seed` and `signer_seed` are bytes, so they are hex (section 3).
 
 ## 1. What runs where
 
@@ -155,6 +161,105 @@ The scenario's plants both edit B after the first `expect`; their steps recall B
 |---|---|
 | `pastes::pastes_and_siblings_on_mem_log`, `..._on_sqlite_log` | Every outcome equals the reference's; the pastes by the person with the path `paste`, the second witnessing the first; the first recall empty with `unmatched-paste`; the stops and the rewind of t1 siblings, one turn key and prompt, not flagged; the differing copy by `display-hook`; t2 witnessed by the second paste and the only hit of the second recall; the late stop of t3 its sibling, flagged `late` | CI's `rust` job runs them with the workspace, in a debug and a release build, and the `macos` job in a step of its own through the test report's prefix ([ci.md](ci.md), section 9).
 
+## 7. The generated vault
+
+Foundation 3.3's "Synthetic vault shape" and 5.11's 50,000-record vault: from one seed, a plan of sessions, turns, texts and batch times, `pneuma-generated/0`, built into a vault through the real write path, the runner's capturer over the vault. Every draw is integer arithmetic on one xorshift64* generator (section 2.1) seeded with the plan's seed, so the Python reference gives the same plan: [tools/ref/generated.py](../../tools/ref/generated.py) is the first implementation of the plan and its shape, and writes `spikes/vectors/synth/generated.json`. The reference models no vault at this size; the vault is checked against its own plan (section 7.5, reading 27).
+
+### 7.1 What is fixed
+
+| | Value |
+|---|---|
+| Seed | 193 |
+| Records | 50,000 for foundation 5.11's vault; 2,000 for each push's check |
+| First period | 4900, which starts at 1,693,440,000 s (2023-08-31) |
+| Client, scope, caller | `claude-code`, `9e4e4a7ed9e4e4a7ed9e4e4a7ed90000`, `ca11e4ca11e4ca11e4ca11e4ca11e401` |
+
+### 7.2 Draws
+
+- `below(n)`: the next output's top 32 bits mod n.
+- `seed_of()`: the next output with its low bit set, so a text's seed is never 0.
+- `pow2(e, m)`: m times 2^(e / 2^16), rounded down, in integers. The whole part n = e >> 16 (rounded toward minus infinity) shifts; each set bit j of the 16 fraction bits, from the top, multiplies a Q32 value, from 2^32, by the root 2^(2^-j), rounded down. The roots are the integer square roots `c_j = isqrt(c_{j-1} << 32)` from `c_0 = 2 << 32`. The product times m, shifted by n, is shifted down 32 bits.
+- `lognormal(median, k16, cap)`: z is the sum of twelve outputs' top 16 bits less 6 * 2^16, about a standard normal in units of 2^-16 (Irwin-Hall); the exponent is floor(z * k16 / 16); the draw is `pow2(exponent, median)`, at least 1 and at most cap. k16 / 16 is sigma / ln 2.
+- `prefix(seed, length)`: the first `length` bytes of the pseudo-words from `seed`, one space apart; a reply cut mid-word keeps the cut.
+
+### 7.3 The plan
+
+The first sixteen outputs are the setup's keys, four outputs each, big-endian: the vault's seed, the capturer's seed, the signer's seed and the recovery bytes. Then sessions are drawn, each in full before the next, until the records capture writes reach the count asked for:
+
+| Draw | Value |
+|---|---|
+| A session's turns | `below(128)`: 0 gives 200 + `below(400)`; 1 to 8 give one turn; else 2 + `below(9)` |
+| A trailing prompt | `below(8)` = 0: the session's last turn is a prompt with no reply |
+| Each turn's prompt | `seed_of()`, and 3 + `below(38)` words |
+| Each reply | `below(32)` = 0: empty; else its length `lognormal(300, 42, 150000)` and `seed_of()`; then `below(8)` > 0: a display copy equal to it; then `below(5)` = 0: 1 + `below(3)` tools |
+| Each tool | its kind `below(3)`: `shell`, `file-read` or `file-edit`; its input's `seed_of()` and 2 + `below(12)` words; its output's `seed_of()` and 1 + `below(60)` words |
+| Each turn's slot | the next slot of the open period (below), drawn after the turn's other draws |
+
+A period opens when the last is full: `below(20)` = 0 is a burst of 40 * (750 + `below(301)`) / 100 slots, else a calm one of 40 * (50 + `below(101)`) / 100, each rounded down; slot k of c, from 1, is at the period's start plus k * floor(345,600,000 / (c + 1)) ms.
+
+A turn's batch writes, by capture's rules ([capture.md](capture.md), sections 4.2 and 5.2): its prompt if it is the session's first turn, every later prompt being written by the batch it closes; with a reply, its turn, its stored place and, with a display copy, its witness; and when the session's next prompt closes it, that prompt and the `next-prompt` event, two more. A turn with no reply that is not the session's first writes no batch: its prompt is held. The plan ends at the first turn whose batch brings the records to at least the count asked for, and the session's end closes that turn, so the count is reached with at most four records over. A plan of fewer records is a prefix of a plan of more from the same seed, but for its last turn's close. A seed of 0, or a count of records of 0 or of 2^32 or more, is `bad-decimal`.
+
+### 7.4 Building the vault
+
+`Plan::setup` is a scenario's setup (section 3) with the keys above, the setting and the vault clock's first three readings in the first period's first three milliseconds, no capture readings, and the caller's clock at the last batch. Each session gives its events in order: for each turn, its prompt; with a reply, each tool use, the stop, and the display copy if it has one; then the session's end. The session is `s<k>`, the turn `t<i>`, with no event id, every label and the person as origin. The event that closes a turn which writes a batch carries the turn's slot as its reading.
+
+`Runner::deliver` gives every event to one capturer over the runner's vault, and before an event with a reading pushes it to the vault's clock and the capturer's, so each batch is read at its slot. An event with a reading must write a new batch, and one without must write nothing, else `run: plan-mismatch`; a reading left unread is `run: clock-unread`. The fold and the index then catch up with the log.
+
+The events' digest is `sha256:` and the hex sha256 of every event's bytes, in order: each field as its length in decimal, a colon and its bytes: the reading (empty when none), the event's name, the session, the turn and the tool's kind (empty where the event has none), then the text, or a tool's input form and bytes and its output form and bytes.
+
+### 7.5 The shape
+
+`Shape` reads, from a plan or from a vault's fact log: the sessions and their counts of prompts (one, 2 to 10, 200 or more, the most); the prompts; the replies, empty ones included, and the empty ones; the median, 90th and 99th centiles and the longest of the lengths of the replies that are not empty, each the value at index floor(n * centile / 100) of the sorted lengths; the replies with a tool use and the tool uses; and the periods holding a reply, with the median and the most replies a period holds, over each but the last, which the plan cuts short. From a vault, a prompt's session is its record's `session`, and a turn's length and tool uses are read from its blob's stored parts (the text, then each tool's input and output), its period from its `received_at`; a blob not live or out of the layout is `run: shape-unreadable`.
+
+The stated shape is eleven bounds on a vault of at least 50,000 records (reading 21). A share is the statistic times 100 over another, rounded down; a share of 0 never holds.
+
+| Foundation 3.3 | Statistic | Bound |
+|---|---|---|
+| About one prompt per reply | prompts per 100 replies | 100 to 105 |
+| Sessions mostly of 2 to 10 turns | short sessions per 100 | 80 to 100 |
+| A few sessions of several hundred | sessions of 200 or more | 3 to 30 |
+| The longest session | its prompts | 200 to 599 |
+| Reply lengths around a few hundred characters | the median | 200 to 500 |
+| A log-normal tail | the 90th centile per 100 medians | 700 to 1,400 |
+| A log-normal tail | the 99th centile per 100 medians | 4,000 to 10,000 |
+| A tail to about 150,000 characters | the longest | 100,000 to 150,000 |
+| A share of empty replies | empty per 100 replies | 1 to 6 |
+| Tool turns with JSON payloads | tool turns per 100 replies | 10 to 30 |
+| Bursty periods, peaks about ten times the median | the peak per 100 medians | 800 to 1,300 |
+
+Sigma is 42/16 ln 2, about 1.82, so a log-normal's 90th and 99th centiles are about 10.3 and 69 times its median. From seed 193 the 50,000-record plan gives:
+
+| Statistic | Value | Statistic | Value |
+|---|---|---|---|
+| Records, batches | 50,001, 10,480 | Prompts, replies, empty | 10,628, 10,473, 329 |
+| Sessions: all, one, 2 to 10, 200 or more | 1,318, 87, 1,224, 7 | The longest session | 591 |
+| Length median, 90th, 99th, longest | 296, 3,200, 19,567, 146,019 | Tool turns, tool uses | 2,122, 4,301 |
+| Periods, median, peak | 188, 41, 407 | | |
+
+A vault built from a plan has the plan's shape, statistic for statistic: the per-push check compares the two at 2,000 records, the in-process tests at 60 and 120 on both logs, and the binary at any size.
+
+### 7.6 The output and the binary
+
+`build::<L>(plan, root, syncs)` builds the vault under `root` on log `L`, with the vault's syncs or none (reading 24), reads its shape, and answers the fixed query set through recall at the caller's clock, each answered recall writing its use fact one millisecond after the last. The fixed query set, from the plan: a word from the middle of the last reply holding three whole words, alone and under the place `b1`; the first two words of the last tool input; such a word of the first reply; that word with the last reply's; `unseen`, whose letters are not all in the syllable table, so no plan writes it; and the last reply's word citing 17 times, refused. The output is one JSON object, naming no folder: the plan's name, seed and records; the batches and records written; the plan's shape and the vault's; the log's head, its seq and entry hash, which chains every line; the query steps; and each answer as a scenario's recall outcome (section 4.4). It holds when the vault's shape is the plan's and a plan of 50,000 records or more keeps the stated shape.
+
+`pneuma-synth-vault --root <folder> [--seed <n>] [--records <n>] [--log sqlite|mem] [--syncs on|off]` builds the plan's vault through `build` and writes the output as one line to standard output; the seed is 193, the records 50,000, the log `SqliteLog` and the syncs on unless given. It exits 0 when the output holds, 1 when it does not, the output written still, and 2 on an argument it does not take or a run that failed, with the reason on standard error. Foundation 5.11's vault is its run with no option but `--root`; the `scale` job, with the timing binaries, is E09-T03's (reading 23).
+
+### 7.7 Tests
+
+| Test (`tests/generated.rs`) | What it checks |
+|---|---|
+| `p1_the_roots` to `p10_the_bounds_are_the_reference_s` | P1-P10: the roots, `pow2`, the log-normal draws and the twelve outputs each takes, a prefix, the 2,000-record plan turn for turn with its periods, setup and events' digest, the 50,000-record plan's statistics, the refusals, and the bounds, against the reference. |
+| `p7_the_50000_record_plan_keeps_the_stated_shape` | The 50,000-record plan from seed 193 is within every bound, its records 50,000 to 50,004. |
+| `the_2000_record_plan_is_a_prefix_of_the_50000_record_plan` | Turn for turn, but the last turn's close. |
+| `each_bound_fails_outside_its_range` | Each bound holds at its least and most value and fails one past each. |
+| `a_small_vault_on_mem_log_has_its_plan_s_shape`, `..._on_sqlite_log_...` | A 120-record vault built in-process: its shape is the plan's, it wrote the plan's batches and records, the last reply's word is found, `unseen` abstains and 17 citations are refused. |
+| `the_same_small_vault_on_both_logs_gives_the_same_output` | `MemLog` without syncs and `SqliteLog` with them give the same output, byte for byte. |
+| `an_event_that_writes_against_the_plan_is_refused`, `a_reading_the_events_leave_unread_is_refused` | `run: plan-mismatch` both ways, and `run: clock-unread`. |
+| `the_query_set_takes_the_middle_whole_word_of_the_first_and_last_long_replies`, `use_facts_follow_the_last_batch_a_millisecond_apart` | The fixed query set's words, and the readings its use facts take. |
+| `the_binary_refuses_arguments_it_does_not_take`, `the_binary_takes_each_log_and_each_sync_setting`, `the_binary_exits_0_when_the_vault_s_shape_is_the_plan_s`, `an_output_holds_when_...` | The binary's exits, `--log` and `--syncs` each way, and the output's rule. |
+| `two_processes_build_the_2000_record_vault_byte_for_byte` | In a release build only (reading 25): the binary run twice at once, as two processes in two folders, at seed 193 and 2,000 records on `SqliteLog`, exits 0 both times with the same bytes, the vault's shape the plan's. |
+| `each_push_runs_only_the_2000_record_check` | No workflow that a push or pull request starts runs the binary or this package's ignored tests, and the `rust` job runs the workspace's tests in a release build. |
+
 ## Cases
 
 | Case | Input | Expect |
@@ -184,6 +289,16 @@ The scenario's plants both edit B after the first `expect`; their steps recall B
 | F8 | A plant after more steps than there are | `bad-plant` |
 | F9 | A capture of an event not known | `bad-member` |
 | F10 | A recall query without its text | `bad-member` |
+| P1 | The sixteen Q32 roots | Their values |
+| P2 | `pow2` at ten exponents, both signs, whole and fraction | The values |
+| P3 | Eight `lognormal(300, 42, 150000)` draws from seed 193 | The values, and the generator's next output |
+| P4 | A prefix of no bytes | `""` |
+| P5 | A prefix cut mid-word | Its text |
+| P6 | The plan from seed 193 for 2,000 records | Its records, batches, sessions, turns and shape; its setup, first twelve turns, periods and events' digest |
+| P7 | The plan from seed 193 for 50,000 records | Its records, batches, sessions, turns and shape, and no bound left |
+| P8 | Seed 0 | `bad-decimal` |
+| P9 | No records | `bad-decimal` |
+| P10 | The bounds | Each one's name, statistic, denominator and range |
 
 The refusals the envelope cannot carry, text that is not printable ASCII outside a carrier and a carrier that is not lowercase hex of UTF-8, are in `tests/vectors.rs` and `tools/ref/tests/test_synth.py`, which run the same list.
 
@@ -201,10 +316,10 @@ The refusals the envelope cannot carry, text that is not printable ASCII outside
 
 ## Conformance
 
-- **Files and envelope.** `spikes/vectors/synth/words.json`, `texts.json` and `forms.json`, in the common envelope; the scenario file is canonical JSON, written by the same generator.
+- **Files and envelope.** `spikes/vectors/synth/words.json`, `texts.json`, `forms.json` and `generated.json`, in the common envelope; the scenario file is canonical JSON, written by the same generator.
 - **Error codes.** `ScenarioError::CODES`: `bad-format`, `bad-member`, `bad-text`, `bad-decimal`, `bad-step`, `later-step`, `bad-plant`, as `ERRORS` in the reference.
-- **Decimal members.** `seed`, `count`, `advance`, `after`, `limit`, `size`, `head`, `score` and `unknown`, and every count of a step's outcome.
-- **Byte for byte.** A text's bytes as hex; a scenario's outcomes as JSON values, compared whole.
+- **Decimal members.** `seed`, `count`, `advance`, `after`, `limit`, `size`, `head`, `score`, `unknown`, `records`, `batches`, `length`, `median` and `cap`, and every count of a step's outcome and statistic of a shape.
+- **Byte for byte.** A text's bytes as hex; a scenario's outcomes as JSON values, compared whole; a plan's events by their digest; two processes' outputs of the 2,000-record vault as bytes.
 - **Carried as text or hex.** Line ends, the planted tokens and text that is not ASCII, as `utf8_hex`.
 
 ## Mutants
@@ -230,11 +345,33 @@ The first run, of 350 mutants, missed 25 and timed out on six:
 - `||` to `&&` in a words spec's members: a spec with a seed and another member is now refused in both implementations' tests. `&&` to `||` in `decimal`, equivalent, is gone with the empty-string test it guarded, which `parse` makes.
 - The four timeouts in `run`'s counters: `run` now groups the steps with `chunk_by`, and has no counter. The two in `Words::word` are excluded.
 
+#### Section 7, the generated vault
+
+`cargo mutants --workspace --in-diff` over E09-T02's change, with `-j 1`, on 2026-12-14: 284 mutants in `generate.rs`, `shape.rs`, the binary and `runner.rs`. Those of the first three ran against `tests/generated.rs` (`-- --test generated`), those of `runner.rs` against the whole crate.
+
+| Run | Mutants | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|
+| `generate.rs`, `shape.rs`, the binary | 262 | 243 | 10 | 7 | 2 |
+| `runner.rs` | 22 | 17 | 5 | 0 | 0 |
+| Again, the functions the misses named | 25 | 25 | 0 | 0 | 0 |
+
+The misses and timeouts of the first run:
+
+- `%` to `/` or `+` in `below` timed out: a draw up to 2^32 makes a session, a text or a period that size. Excluded in `.cargo/mutants.toml` as endless.
+- `<` to `<=` in `prefix`: one more word past the length, which the truncate cuts off. Excluded as equivalent.
+- `<<` to `>>` in `pow2`'s fraction mask, equivalent since only the 16 bits below the whole part are read: the mask is gone, and the bits are read from the exponent.
+- `*` to `+` or `/` in `Plan::last_batch`'s fallback, which no plan reaches, since a session's first turn always writes a batch: the fallback is now 0.
+- `/` to `%` in `queries`' middle word, either end: `the_query_set_takes_the_middle_whole_word_of_the_first_and_last_long_replies` now pins both words.
+- `+` to `*` in the use facts' readings: they are now `Plan::use_times`, which `use_facts_follow_the_last_batch_a_millisecond_apart` checks.
+
+The two-process check is compiled for release only, so cargo-mutants, which builds for debug, never runs it; the binary's mutants are caught by its debug tests over small vaults.
+
 ## How this was checked
 
 - `cargo test --locked -p pneuma-synth`, in debug and release: the spine and `pastes-and-siblings` on both logs in temporary folders, and every vector case.
 - `python3 -B tools/make_synth_vectors.py --check`, and `python3 -B -m unittest discover -s tools/ref/tests -t tools`.
 - `cargo run -p pneuma-scan -- deps` allows rusqlite only as this crate's dev-dependency, at `=0.43` with `bundled`.
+- Section 7, on 2026-12-14: `cargo test --locked -p pneuma-synth --test generated`, in debug and release, the release build running the 2,000-record vault in two processes; `python3 -B tools/make_synth_vectors.py --check` with P1-P10; and `pneuma-synth-vault` run by hand at 2,000 records and more (E09-T02's Result gives the times).
 
 ## Readings
 
@@ -253,12 +390,26 @@ The first run, of 350 mutants, missed 25 and timed out on six:
 13. **"For B only" after a hand edit.** [verify.md](verify.md) reading 7 reports findings that follow from another rather than tracing them. Reading: `log-invalid` names B and no other record, and one names none (the projection, kept by verify reading 4); the records whose subject is B are `profile-invalid`, and C's grade event, which counted B as linked, is `grade-mismatch`. No finding names A. The scenario holds the whole report.
 14. **The forged grade event.** Reading: B's event is forged in the first idle pass and the vault exported after it; a second pass would write B's grade again, which the verifier also reports, as `nothing-due`.
 15. **"Grades and codes unchanged" by the screen.** Reading: compared with a run of the same scenario whose tool parts carry plain words where the tokens were.
-16. **The person for pastes.** A paste is written by the person (capture contract, reading 32), and the capturer takes the person's id as a setting. Reading: the setup's optional `person` sets it; a scenario with none refuses a paste step's event with `record`, as the capturer does.
-17. **Pastes and siblings.** Foundation 6.2 lists the scenario's parts and not its steps. Reading: one session of three turns with the parts in the order section 6.2 gives, a recall before and after the match so that "kept out of recall" is an outcome, and an `expect` at the end; the pastes stay Collapsed, since a paste names no prompt or previous turn and counts no linked item, so the second recall returns the capture and not the pastes, and its reasons no longer name `unmatched-paste`.
+16. **What a record is.** Foundation 5.11 counts "50,000 records in capture batches". Reading: the records capture's batches write; the vault's genesis, the shipped sets, the project setting and the query set's use facts are not counted. The plan ends at the first turn whose batch reaches the count, so a vault holds it with at most four records over.
+17. **The shape's numbers.** Foundation 3.3 states the shape in words, from aggregate counts of archived ledgers that this repository does not hold. Reading: the draws of section 7.3, chosen so that the 50,000-record plan from seed 193 keeps every bound of section 7.5; the owner may change any of them, and the vectors with them.
+18. **"About one prompt per reply."** Reading: one session in eight ends with a prompt that has no reply, and no other prompt lacks one: 101 prompts per 100 replies at 50,000 records.
+19. **Lengths.** Reading: a length is in bytes, which are characters, since every text is pseudo-words; log-normal in integers (section 7.2), with a median of 300 and sigma about 1.82, capped at 150,000. Irwin-Hall's twelve uniforms reach six sigma at most, past the cap. An empty reply is a draw of its own, one in 32, never a log-normal draw, which is at least 1.
+20. **Bursty periods.** Reading: each period's count of turn slots is drawn as it opens, one in 20 a burst of 7.5 to 10.5 times the calm base of 40, and its turns are spread evenly across it; sessions are delivered one after another, never interleaved, and a long one spans periods.
+21. **The stated shape as bounds.** Reading: eleven ranges around the foundation's words (section 7.5), held by a vault of 50,000 records or more. A 2,000-record vault has no session of several hundred and no tail near 150,000, so the per-push check holds the vault to its plan's shape, statistic for statistic, and the 50,000-record plan is held to the bounds in every build.
+22. **Tool turns with JSON payloads.** Reading: one reply in five uses one to three tools of the kinds `shell`, `file-read` and `file-edit`, which the evidence set lists and names no taint source, so thin capture takes them; each input is JSON with one member, and each output text, or JSON for a file edit.
+23. **The 50,000-record run.** Foundation 4.5 runs it in the `scale` job, nightly and by hand, with the timing binaries of F6.3; question 23's default is the same, with each push running only the 2,000-record check. Reading: this step gives the binary, whose run with no option but `--root` builds that vault, and adds no job; E09-T03 adds the `scale` job and times it.
+24. **Syncs in the per-push check.** Reading: the per-push check builds with `NoSync`, a durability seam that never syncs, and the binary syncs unless given `--syncs off`. A sync orders writes against a power loss and changes no byte a run writes or reads; on macOS each is `F_FULLFSYNC`, and with them one 2,000-record build took about three minutes.
+25. **A release build only.** Reading: the two-process check is compiled only without debug assertions, so the `rust` job's release tests run it on each push and its debug tests do not: in a debug build `pneuma-state`'s fold, which derives every graded record again at each item it folds, made one 2,000-record build take 346 s, against 108 s in release, on a loaded Mac. The in-process vaults of 60 and 120 records run in both builds, and cargo-mutants, which builds for debug, runs those.
+26. **The output.** Foundation 5.11 asks two processes to "answer a fixed query set". Reading: the output holds the query set's answers, both shapes, the counts written and the log's head, whose entry hash chains every line and object; no `expect` or `verify` step, each of which folds the log from scratch again and together more than doubled the check's time.
+27. **What the reference covers.** Reading: the Python reference gives the plan, its events' digest and its shape, not a vault: its modelled vault serves the scenarios, and a vault of this size is checked against its own plan in Rust (section 7.5) and between two processes byte for byte.
+28. **Times.** Reading: each batch is read at its turn's slot, pushed to the vault's clock and the capturer's just before the event that closes the turn, and each use fact one millisecond after the last batch; the first period is 4900, so a 50,000-record vault ends about two years later.
+29. **The person for pastes.** A paste is written by the person (capture contract, reading 32), and the capturer takes the person's id as a setting. Reading: the setup's optional `person` sets it; a scenario with none refuses a paste step's event with `record`, as the capturer does.
+30. **Pastes and siblings.** Foundation 6.2 lists the scenario's parts and not its steps. Reading: one session of three turns with the parts in the order section 6.2 gives, a recall before and after the match so that "kept out of recall" is an outcome, and an `expect` at the end; the pastes stay Collapsed, since a paste names no prompt or previous turn and counts no linked item, so the second recall returns the capture and not the pastes, and its reasons no longer name `unmatched-paste`.
 
 ## Done when
 
-- `cargo test --locked -p pneuma-synth`, in debug and release, and `python3 -B tools/make_synth_vectors.py --check` pass.
+- `cargo test --locked -p pneuma-synth`, in debug and release, and `python3 -B tools/make_synth_vectors.py --check` pass; the release build runs the 2,000-record vault in two processes.
+- The 50,000-record plan from seed 193 keeps every bound of section 7.5, and a vault built from a plan has the plan's shape.
 - `cargo run -p pneuma-scan -- deps` passes with rusqlite as this crate's dev-dependency.
 - `cargo mutants -p pneuma-synth` finds no missed or timed-out mutant that is not explained.
 - Every reading has a default.

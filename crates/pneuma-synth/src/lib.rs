@@ -12,19 +12,26 @@
 //! - [`Runner`] plays a scenario's steps over a vault on a [`Watched`] log
 //!   and gives each step's outcome (section 4); [`VaultTexts`] is recall's
 //!   text source over the vault's blobs.
+//! - [`generate`] is the generated vault's plan, `pneuma-generated/0`, from
+//!   one seed and a count of records, and [`shape`] its statistics, read
+//!   from a plan or from the vault built from it (section 7).
 //!
 //! Nothing depends on this crate, not even as a dev-dependency (foundation
 //! 3.2). The spine of foundation 6.1 is `tests/spine.rs`.
 
 mod error;
+pub mod generate;
 mod runner;
 pub mod scenario;
+pub mod shape;
 mod texts;
 mod watched;
 pub mod words;
 
 pub use error::{RunError, ScenarioError};
-pub use runner::{advance, hook_event, paste_event, report_outcome, Runner, Trace, KEK, VAULT};
+pub use runner::{
+    advance, hook_event, paste_event, report_outcome, NoSync, Runner, Trace, KEK, VAULT,
+};
 pub use scenario::{Scenario, FORMAT};
 pub use texts::VaultTexts;
 pub use watched::{Watch, Watched};

@@ -2,7 +2,7 @@
 
 Step F6.4 ([E09-T04](../../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)): the two candidate similarity models of [design 12, item 3](../design.md#still-to-decide), compared on synthetic text only. It measures, for each model, build time, query time at 50,000 entries, added size, and whether two runs on one machine give identical lists. It picks no model and sets no floor: the choice on real text, with Mac timings, is [E21-T01](../../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
 
-**The measurements are pending the job's first run.** The spike and its workflow are built and their harness is tested with a stub model; no model file has been fetched yet, and every figure under "Results" waits for the owner to start the `similarity-models` workflow.
+**Measured on 2026-12-15 by run [49541340825](https://github.com/Berigny/pneuma/actions/runs/49541340825)** of the `similarity-models` workflow, at `af8fe89`. Both models' files were fetched, both ran twice in two processes on one runner, and each gave identical vectors and identical lists across its two runs.
 
 ## The candidates
 
@@ -57,12 +57,20 @@ The runtime is ONNX Runtime through its Python binding. It measures the model's 
 
 ## Results
 
-Pending the job's first run. Each cell is filled from the run's summary and its `summary.json`, with the run's id, and the same figures go into [docs/decisions.md](../decisions.md).
+From run [49541340825](https://github.com/Berigny/pneuma/actions/runs/49541340825)'s `summary.json`: 50,000 synthetic entries from seed 193, 200 timed queries, 384 dimensions, a limit of 5 and a floor of 0, on a GitHub-hosted runner with 4 processors (AMD EPYC 9V45, Linux x86_64), ONNX Runtime 1.20.1, tokenizers 0.21.0, and an exact search in numpy 2.2.1. Each cell gives run 1, then run 2.
 
 | Model | Build time | Query median / p95 at 50,000 | Added size (model, index, runtime) | Identical lists | Identical indexes |
 |---|---|---|---|---|---|
-| multilingual-e5-small | pending | pending | pending | pending | pending |
-| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending | pending |
+| multilingual-e5-small | 191.9 s, 192.1 s | 8.0 / 12.7 ms, 10.0 / 16.5 ms | 607.3 MB (487.4, 76.8, 43.2) | yes | yes |
+| paraphrase-multilingual-MiniLM-L12-v2 | 182.6 s, 180.9 s | 8.0 / 10.2 ms, 10.5 / 19.4 ms | 599.3 MB (479.4, 76.8, 43.2) | yes | yes |
+
+- **Build time** is almost all embedding: 190.5 s and 181.2 s of the first runs went to embedding the 50,000 entries, about 3.8 ms and 3.6 ms an entry, with about 1 s to load the model and 0.4 s to write the index.
+- **Query time** splits into embedding the query (medians 5.0 to 8.5 ms) and the exact search over the index (medians 2.5 to 3.1 ms). The second run of each model was slower in its tails, on the same runner, so the p95 figures carry the runner's noise; neither model is clearly faster.
+- **Added size** is the model's ONNX file and tokenizer, an index of 50,000 vectors of 384 32-bit values (76.8 MB), and the runtime's libraries. Megabytes here are 10^6 bytes.
+- **Determinism**: each model's two runs gave the same sha256 over its vectors and over its result lists, so on one machine a rebuild gives the same index and the same lists.
+- **Files**: the files were fetched from the repositories' main revisions, at commits `614241f622f53c4eeff9890bdc4f31cfecc418b3` and `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, and their sizes and sha256 are in the run's `fetch-*.json`. None is pinned yet.
+
+On this runner the two candidates are close on every measure, and both are deterministic; the figures do not pick one. Quality on real text and Mac timings are [E21-T01](../../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s and [Epic 20](../../development/epics/epic-20-mac-timings-and-idle/README.md)'s.
 
 ## If the files cannot be fetched
 

@@ -11,12 +11,13 @@ use std::path::{Path, PathBuf};
 
 use evidence_core::json;
 use evidence_log::SubjectKey;
-use evidence_store::{Clock, Item, LogRead, Receipt, Signer};
+use evidence_store::{CheckpointInfo, Clock, Item, LogRead, Receipt, Signer};
 use pneuma_profile::{
     seal, Content, Data, Kind, MemFactLog, PrevForm, Record, RecordId, Seq, Timestamp, PROFILE,
     SYSTEM,
 };
 
+use crate::anchor_file::{check_anchor_file, write_anchor_file, AnchorFile, AnchorVerdict};
 use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
 use crate::custody::{open_keys, resume, rewrite_keys, write_new_keys, BatchStep, FaultPoint};
 use crate::durable::{read_if_any, write_file, Durable};
@@ -328,6 +329,55 @@ impl<L: Ledger> Vault<L> {
         self.sync_log()?;
         self.seams.faults.batch(BatchStep::Synced)?;
         Ok(Written::New(receipts))
+    }
+
+    /// Write a checkpoint over every entry so far (contract section 14.1;
+    /// foundation 3.3, "Checkpoint"): CER's `checkpoint` through the store
+    /// key's signer, as a batch of its own, opened past the last batch's
+    /// `received_at`, then the new lines read and the log synced before
+    /// the checkpoint is returned. A signer that is not the store key's is
+    /// refused (`store: S_STORE_KEY`) before the clock is read, so nothing
+    /// is written. The fault points of a batch's last two steps,
+    /// `Committed` and `Synced`, stop it as they stop an event batch.
+    pub fn checkpoint(&mut self, signer: &dyn Signer) -> Result<CheckpointInfo, VaultError> {
+        if signer.public_key() != self.log.genesis().key {
+            return Err(VaultError::Store("S_STORE_KEY"));
+        }
+        self.gate.open_past(Some(self.last))?;
+        let info = self.log.checkpoint(signer)?;
+        self.last = head_received(&self.log)?;
+        self.follow()?;
+        self.seams.faults.batch(BatchStep::Committed)?;
+        self.sync_log()?;
+        self.seams.faults.batch(BatchStep::Synced)?;
+        Ok(info)
+    }
+
+    /// The anchor file of the log's newest checkpoint (contract section
+    /// 14.2): `no-checkpoint` when the log has none.
+    pub fn anchor_file(&self) -> Result<AnchorFile, VaultError> {
+        AnchorFile::of(&self.log)
+    }
+
+    /// Write the anchor file of the log's newest checkpoint to `path`,
+    /// which the person keeps off the machine, through the durable seam
+    /// and the fault points of [`AnchorStep`](crate::AnchorStep) (contract
+    /// section 14.4); a retry succeeds only on identical bytes. Returns the
+    /// file written.
+    pub fn write_anchor_file(&mut self, path: &Path) -> Result<AnchorFile, VaultError> {
+        let anchor = self.anchor_file()?;
+        write_anchor_file(
+            path,
+            &anchor,
+            self.seams.durable.as_ref(),
+            self.seams.faults.as_mut(),
+        )?;
+        Ok(anchor)
+    }
+
+    /// Check an anchor file against this vault's log ([`check_anchor_file`]).
+    pub fn check_anchor_file(&self, anchor: &AnchorFile) -> AnchorVerdict {
+        check_anchor_file(&self.log, anchor)
     }
 
     /// The receipts of the batch that wrote the batch's blob records, when
