@@ -156,3 +156,7 @@
 (claims agent:engineer
   :at "2026-12-15T08:53:26Z"
   (given completed-record-generator))
+
+(claims agent:engineer
+  :at "2026-12-15T13:15:23Z"
+  (given completed-model-comparison-spike))
