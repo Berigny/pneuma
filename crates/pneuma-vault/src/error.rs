@@ -94,11 +94,14 @@ pub enum VaultError {
     /// an empty name, or of a record the log does not hold.
     #[error("bad-code")]
     BadCode,
+    /// An anchor file asked of a log that holds no checkpoint.
+    #[error("no-checkpoint")]
+    NoCheckpoint,
 }
 
 impl VaultError {
     /// One error of each code, in the contract's order ("Conformance").
-    pub const ALL: [VaultError; 26] = [
+    pub const ALL: [VaultError; 27] = [
         VaultError::ShortKey,
         VaultError::LongKey,
         VaultError::BadFormat,
@@ -125,6 +128,7 @@ impl VaultError {
         VaultError::PartlyHeld,
         VaultError::UnknownRecord,
         VaultError::BadCode,
+        VaultError::NoCheckpoint,
     ];
 
     /// The stable code.
@@ -156,6 +160,7 @@ impl VaultError {
             VaultError::PartlyHeld => "partly-held",
             VaultError::UnknownRecord => "unknown-record",
             VaultError::BadCode => "bad-code",
+            VaultError::NoCheckpoint => "no-checkpoint",
         }
     }
 }

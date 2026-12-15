@@ -121,4 +121,10 @@ exclude_re = [
     # Equivalent: a version's arrival index and a display copy's are never
     # the same arrival, so a version before the copy is found with < or <=.
     'pneuma-capture/src/capturer\.rs:\d+:\d+: replace < with <= in Capturer<.v, L>::close$',
+    # The generated vault (E09-T02). Endless: a draw below n taken as the
+    # top 32 bits over n, or plus n, is up to 2^32, so a session, a text or
+    # a period of that size can only time out.
+    'pneuma-synth/src/generate\.rs:\d+:\d+: replace % with [/+] in below$',
+    # Equivalent: one more word past the length is cut off by the truncate.
+    'pneuma-synth/src/generate\.rs:\d+:\d+: replace < with <= in prefix$',
 ]

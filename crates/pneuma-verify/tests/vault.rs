@@ -17,7 +17,10 @@ use pneuma_profile::{
     period_of, Actor, Content, Data, Kind, Record, RecordId, Seq, Subject, SubjectType,
 };
 use pneuma_vault::{aead, open_keys, BlobId, FileKeyStore, Ledger, SyncDurable, BLOB_FORMAT};
-use pneuma_verify::{verify_vault, verify_vault_without, Finding, Found, Report};
+use pneuma_verify::{
+    verify_vault, verify_vault_anchored, verify_vault_anchored_without, verify_vault_without,
+    Finding, Found, Report,
+};
 
 /// The findings as (finding, seq, record, factor).
 pub fn found(r: &Report) -> Vec<(Finding, Option<u64>, Option<String>, String)> {
@@ -625,4 +628,118 @@ fn a_code_reads_the_record_s_constraint_and_adaptation_items() {
     let none = b1_code(true, false);
     assert_ne!(none, "18340530");
     assert_eq!(without(Kind::Setting)[c]["place"], none);
+}
+
+/// The vault's store key.
+fn store_signer() -> SeedSigner {
+    SeedSigner::from_hex(&"5e".repeat(32)).unwrap()
+}
+
+fn anchored_on<L: Ledger>() {
+    let mut s = Session::<L>::new();
+    s.vault.checkpoint(&store_signer()).unwrap();
+    let a = s.vault.anchor_file().unwrap();
+    // At equal size, and after growth: no finding.
+    let r = verify_vault_anchored(&s.vault, s.head(), &a).unwrap();
+    assert!(r.passed(), "{:?}", found(&r));
+    assert_eq!(r, verify_vault(&s.vault, s.head()).unwrap());
+    let n = s.head();
+    s.another(4);
+    s.vault.checkpoint(&store_signer()).unwrap();
+    assert!(s.head() > n);
+    let r = verify_vault_anchored(&s.vault, s.head(), &a).unwrap();
+    assert!(r.passed(), "{:?}", found(&r));
+
+    // Each mismatch at the anchor's size, naming which.
+    let newest = s.vault.anchor_file().unwrap();
+    let sig = newest.signature.find("\"sig\":\"").unwrap() + 7;
+    let mut flipped = newest.signature.clone().into_bytes();
+    flipped[sig] = if flipped[sig] == b'A' { b'B' } else { b'A' };
+    let edits = [
+        (
+            "log-id",
+            pneuma_vault::AnchorFile {
+                log_id: a.head.clone(),
+                ..newest.clone()
+            },
+        ),
+        (
+            "signature",
+            pneuma_vault::AnchorFile {
+                signature: String::from_utf8(flipped).unwrap(),
+                ..newest.clone()
+            },
+        ),
+        (
+            "signature",
+            pneuma_vault::AnchorFile {
+                root: a.root.clone(),
+                ..newest.clone()
+            },
+        ),
+    ];
+    for (code, e) in edits {
+        let r = verify_vault_anchored(&s.vault, s.head(), &e).unwrap();
+        assert_eq!(
+            found(&r),
+            [(
+                Finding::AnchorMismatch,
+                Some(newest.size),
+                None,
+                code.to_string()
+            )]
+        );
+        assert!(!r.passed());
+        assert_eq!(
+            r.findings[0].to_string(),
+            format!("anchor-mismatch at seq {}: {code}", newest.size)
+        );
+        // Left out, it passes; another check left out leaves it.
+        let r = verify_vault_anchored_without(&s.vault, s.head(), &e, Finding::AnchorMismatch);
+        assert!(r.unwrap().passed());
+        let r = verify_vault_anchored_without(&s.vault, s.head(), &e, Finding::LogInvalid);
+        assert!(!r.unwrap().passed());
+    }
+    // A log behind the anchor: another vault of the same calls, with fewer
+    // checkpoints.
+    let behind = Session::<L>::new();
+    let r = verify_vault_anchored(&behind.vault, behind.head(), &a).unwrap();
+    assert_eq!(
+        found(&r),
+        [(
+            Finding::AnchorMismatch,
+            Some(a.size),
+            None,
+            "size".to_string()
+        )]
+    );
+    // The same genesis with other records: its roots differ.
+    let mut other = Session::<L>::new();
+    other.another(5);
+    other.vault.checkpoint(&store_signer()).unwrap();
+    other.vault.checkpoint(&store_signer()).unwrap();
+    assert_eq!(other.vault.log().log_id(), s.vault.log().log_id());
+    let r = verify_vault_anchored(&other.vault, other.head(), &newest).unwrap();
+    assert_eq!(
+        found(&r),
+        [(
+            Finding::AnchorMismatch,
+            Some(newest.size),
+            None,
+            "root".to_string()
+        )]
+    );
+}
+
+#[test]
+fn an_anchor_file_that_does_not_match_the_log_is_a_mismatch_finding() {
+    anchored_on::<MemLog>();
+    anchored_on::<SqliteLog>();
+}
+
+#[test]
+fn the_mismatch_finding_follows_the_eight_and_is_not_yet_in_finding_all() {
+    assert_eq!(Finding::AnchorMismatch.code(), "anchor-mismatch");
+    assert!(!Finding::ALL.contains(&Finding::AnchorMismatch));
+    assert!(Finding::ALL.iter().all(|f| *f < Finding::AnchorMismatch));
 }

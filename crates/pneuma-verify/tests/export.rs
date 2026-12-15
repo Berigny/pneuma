@@ -384,3 +384,37 @@ fn the_binary_gives_the_reason_when_standard_output_fails() {
     let stderr = String::from_utf8(done.stderr).unwrap();
     assert!(stderr.contains("standard output"), "{stderr}");
 }
+
+#[test]
+fn an_export_after_a_checkpoint_verifies_offline_and_its_retry_changes_nothing() {
+    let (mut s, _) = exported(&|_| {});
+    let signer = evidence_store::SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
+    let info = s.vault.checkpoint(&signer).unwrap();
+    s.another(4);
+    let out = s.root.path().join("checked");
+    s.export(&out);
+    let r = run(&[&out]);
+    assert_eq!(r.code, 0, "{}", r.stdout);
+    let report = r.report.unwrap();
+    assert_eq!(report["passed"], Value::Bool(true));
+    let head = s.head().0;
+    assert_eq!(report["as_of"], head.to_string().as_str());
+    // The checkpoint signs everything before its own two lines.
+    assert_eq!(
+        report["unsigned_tail"],
+        (head - info.size).to_string().as_str()
+    );
+    assert_eq!(report["codes"], "5");
+    // The same export again writes nothing and verifies the same.
+    let files = files_under(&out);
+    s.export(&out);
+    assert_eq!(files_under(&out), files);
+    assert_eq!(run(&[&out]).stdout, r.stdout);
+    // The anchor file is the vault's: the full verifier checks it over an
+    // export; here the vault's own check holds.
+    let a = s.vault.anchor_file().unwrap();
+    assert_eq!(
+        s.vault.check_anchor_file(&a),
+        pneuma_vault::AnchorVerdict::Equal
+    );
+}

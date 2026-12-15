@@ -1,0 +1,602 @@
+{
+  "about": "docs/contracts/vault.md section 14",
+  "contract": "vault",
+  "version": "1",
+  "cases": [
+    {
+      "name": "A1-anchor-of-the-newest-checkpoint",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}",
+        "log_id": "sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7",
+        "store_key": "ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y",
+        "size": "4",
+        "head": "sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827",
+        "root": "sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958",
+        "signer": "service:evidence-store/anchor-vault"
+      }
+    },
+    {
+      "name": "A2-log-with-no-checkpoint",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            }
+          ]
+        }
+      },
+      "error": "no-checkpoint"
+    },
+    {
+      "name": "A3-equal-size",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "equal",
+        "size": "4"
+      }
+    },
+    {
+      "name": "A4-equal-size-entries-after",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z",
+            "2026-12-14T00:01:04.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:03.000Z\",\"content\":{\"hash\":\"sha256:100ee0ee850c1a65d8658eb90daf482ad4508a6ccd83605a3af188943790f7c2\",\"inline\":{\"text\":\"synthetic note 3\"},\"media_type\":\"application/json\"},\"id\":\"sha256:bee050b14825790a9c36f550a833c40e4b09d7c478df24cefa1dc2174a8e79ba\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n3\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "equal",
+        "size": "4"
+      }
+    },
+    {
+      "name": "A5-grown",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z",
+            "2026-12-14T00:01:04.250500Z",
+            "2026-12-14T00:01:05.250500Z",
+            "2026-12-14T00:01:06.250500Z",
+            "2026-12-14T00:01:07.250500Z",
+            "2026-12-14T00:01:08.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:03.000Z\",\"content\":{\"hash\":\"sha256:100ee0ee850c1a65d8658eb90daf482ad4508a6ccd83605a3af188943790f7c2\",\"inline\":{\"text\":\"synthetic note 3\"},\"media_type\":\"application/json\"},\"id\":\"sha256:bee050b14825790a9c36f550a833c40e4b09d7c478df24cefa1dc2174a8e79ba\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n3\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:04.000Z\",\"content\":{\"hash\":\"sha256:30d5a53edbccc9cfc82690edd3e34272155ece261a86d625569ca3417ae53fbe\",\"inline\":{\"text\":\"synthetic note 4\"},\"media_type\":\"application/json\"},\"id\":\"sha256:de834181d8c588127942d04879fc63f5b68101e59636cb485359a7fccc2ecc2e\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n4\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:05.000Z\",\"content\":{\"hash\":\"sha256:fdd75cda61c3cd9b4370cd675a2dab5723ad4592660886ede97aec9554468521\",\"inline\":{\"text\":\"synthetic note 5\"},\"media_type\":\"application/json\"},\"id\":\"sha256:9d3b0b3425400fcdc9b766d70ecac193c6ca3958946752acdee859a14bce9123\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n5\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "grown",
+        "size": "11",
+        "proof": [
+          "sha256:0c4707eb57773f597bbcd6bc0b32775fb810fa2799e9e2c9ceea3281b7aaa9e7",
+          "sha256:a3d392995b57cfbf58f0c8613f74012af8ba291687ba16cc3cc0ac81cf7e1791"
+        ]
+      }
+    },
+    {
+      "name": "A6-grown-from-the-middle",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z",
+            "2026-12-14T00:01:04.250500Z",
+            "2026-12-14T00:01:05.250500Z",
+            "2026-12-14T00:01:06.250500Z",
+            "2026-12-14T00:01:07.250500Z",
+            "2026-12-14T00:01:08.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:03.000Z\",\"content\":{\"hash\":\"sha256:100ee0ee850c1a65d8658eb90daf482ad4508a6ccd83605a3af188943790f7c2\",\"inline\":{\"text\":\"synthetic note 3\"},\"media_type\":\"application/json\"},\"id\":\"sha256:bee050b14825790a9c36f550a833c40e4b09d7c478df24cefa1dc2174a8e79ba\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n3\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:04.000Z\",\"content\":{\"hash\":\"sha256:30d5a53edbccc9cfc82690edd3e34272155ece261a86d625569ca3417ae53fbe\",\"inline\":{\"text\":\"synthetic note 4\"},\"media_type\":\"application/json\"},\"id\":\"sha256:de834181d8c588127942d04879fc63f5b68101e59636cb485359a7fccc2ecc2e\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n4\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:05.000Z\",\"content\":{\"hash\":\"sha256:fdd75cda61c3cd9b4370cd675a2dab5723ad4592660886ede97aec9554468521\",\"inline\":{\"text\":\"synthetic note 5\"},\"media_type\":\"application/json\"},\"id\":\"sha256:9d3b0b3425400fcdc9b766d70ecac193c6ca3958946752acdee859a14bce9123\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n5\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:05.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:6f0ebe9082e3276dbbb08e3f1c1962ac412849126faf49dc561a9f2e416e040c\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:bb9542b2b4c062068d4bdef73c1cedc9143ef18834b077143cf4e57d7ff61f7f\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:477c222774a75b71b6077f6b96a30f5fa06ef44f3e69aaea3dddf391037c5d77\\\",\\\"size\\\":7,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:dd97367c3070ad65597080716f5376cd638683e4ff297b5e1d26d26afd326b8f\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\"],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:bb9542b2b4c062068d4bdef73c1cedc9143ef18834b077143cf4e57d7ff61f7f\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:477c222774a75b71b6077f6b96a30f5fa06ef44f3e69aaea3dddf391037c5d77\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:05.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:dd97367c3070ad65597080716f5376cd638683e4ff297b5e1d26d26afd326b8f\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"wBZ4r1XPjTxOGgIoekwQ4PYHJNKA6u-Oi-_yx6zYZPKdclh8awTHAryDdhIGFH0oHRNSiNabbeQatrjeFDLBAA\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"7\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "grown",
+        "size": "11",
+        "proof": [
+          "sha256:d474774e3b0a5cdda4c36fde45648d02d507f6bb3486f2444e99c124122dae80",
+          "sha256:e86a026aaf0bd5840d0e2ebc10bd64669a7d50daa8192c344a94a9447dc145d0",
+          "sha256:4935a60d46e869e097dcfe5146cd30eb873d724669d7174e3f4e87ba67156b6a",
+          "sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958",
+          "sha256:a3d392995b57cfbf58f0c8613f74012af8ba291687ba16cc3cc0ac81cf7e1791"
+        ]
+      }
+    },
+    {
+      "name": "A7-other-log-id",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/other-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:c335e1bc77c4811f7f04ad4c29401eb483d7a8c0500d24cb035d99d8e9ffcd51\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:85613fc0a12b4294663af297adb68acb9a6997471b314a5ba6e052a0b74fd3e1\\\",\\\"log\\\":\\\"sha256:0467dc5440889a061d63d884ba783a3985287bcefe6ed21896d0e3be58202188\\\",\\\"root\\\":\\\"sha256:dd07a372a52268ca18eab1d5df6aaf428bf2c9c08e5acc19f298703eaa1cb95c\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:88bd988d58e69d5b6330f92d1438ff1d29c8cf8d925a1a209a1aa076cf5b2752\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:0467dc5440889a061d63d884ba783a3985287bcefe6ed21896d0e3be58202188\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:85613fc0a12b4294663af297adb68acb9a6997471b314a5ba6e052a0b74fd3e1\",\"log_id\":\"sha256:0467dc5440889a061d63d884ba783a3985287bcefe6ed21896d0e3be58202188\",\"root\":\"sha256:dd07a372a52268ca18eab1d5df6aaf428bf2c9c08e5acc19f298703eaa1cb95c\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:88bd988d58e69d5b6330f92d1438ff1d29c8cf8d925a1a209a1aa076cf5b2752\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"V51Ui_pjMtfNbI1SjrkVsAI6XPyljpwpUYnLkcVm2biEurlzBpeD25P9fcYPTLBFMWd2x0yH7kGUKGEbpS_VCA\\\",\\\"signer\\\":\\\"service:evidence-store/other-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "log-id"
+      }
+    },
+    {
+      "name": "A8-signature-altered",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"As1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "signature"
+      }
+    },
+    {
+      "name": "A9-other-store-key",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:UVC8ka3_z4JDxhEI_8-_MxvtUUhjZzlZOvJdHrmXZMc\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"vg7-FMA2gCdtmrVixSMoOEmdaWR1rdPpXCDPUt8eIeTC0U7NiNXTHcaW4JnwyxAa_XT0_eheLn4x18QoAyqGBA\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:UVC8ka3_z4JDxhEI_8-_MxvtUUhjZzlZOvJdHrmXZMc\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "signature"
+      }
+    },
+    {
+      "name": "A10-size-not-the-checkpoint-s",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"3\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "signature"
+      }
+    },
+    {
+      "name": "A11-root-not-the-checkpoint-s",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:751dbed06e8077798849c83d20b6e6c4b9c70c4149e62ac41ebc1d75e79a95b2\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "signature"
+      }
+    },
+    {
+      "name": "A12-log-behind-the-anchor",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:08.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:b552c6a105c28a91b7cf6a4a37c1a2e3daafa4dd10e47e8a4668e70bdb76414d\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:92922e8dde3a494d56e411f5d220982b4ed2e7ff234dd8fe22f4f8fe24818d2a\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:751dbed06e8077798849c83d20b6e6c4b9c70c4149e62ac41ebc1d75e79a95b2\\\",\\\"size\\\":11,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:a624a2481e6d9e71ca3ea13317510a6f8185e9e7ac7e05b31715a1b0c999f6a9\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[\\\"sha256:dd97367c3070ad65597080716f5376cd638683e4ff297b5e1d26d26afd326b8f\\\"],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:92922e8dde3a494d56e411f5d220982b4ed2e7ff234dd8fe22f4f8fe24818d2a\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:751dbed06e8077798849c83d20b6e6c4b9c70c4149e62ac41ebc1d75e79a95b2\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:08.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:a624a2481e6d9e71ca3ea13317510a6f8185e9e7ac7e05b31715a1b0c999f6a9\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"a80-p-nOjhDFwNl2T-Z0h3qx_jDcINZA2jBz0Y0c9ozEhdlZGzIOjh4wdV7ezUqQoKEgAE9CFfAm59JeD1z-Dw\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"11\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "size"
+      }
+    },
+    {
+      "name": "A13-log-without-a-checkpoint",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "size"
+      }
+    },
+    {
+      "name": "A14-other-entries-at-equal-size",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:06.000Z\",\"content\":{\"hash\":\"sha256:1232bdc62c74d26ec02d83974f42275cd747e7e54668bf22ee5682734f7864c0\",\"inline\":{\"text\":\"synthetic note 6\"},\"media_type\":\"application/json\"},\"id\":\"sha256:2c5db4103cc06484b6c8b973b8dac59aa1dcffd3e5d48f9a4e4f7ee944dffa6e\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n6\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "root"
+      }
+    },
+    {
+      "name": "A15-other-entries-after-growth",
+      "input": {
+        "log": {
+          "name": "anchor-vault",
+          "seed": "55568b27913f846364d8fa73a8a1d272011af2c88ed7e53c95483994c0164198",
+          "clock": [
+            "2026-12-14T00:01:00.250500Z",
+            "2026-12-14T00:01:01.250500Z",
+            "2026-12-14T00:01:02.250500Z",
+            "2026-12-14T00:01:03.250500Z",
+            "2026-12-14T00:01:04.250500Z",
+            "2026-12-14T00:01:05.250500Z",
+            "2026-12-14T00:01:06.250500Z",
+            "2026-12-14T00:01:07.250500Z",
+            "2026-12-14T00:01:08.250500Z"
+          ],
+          "steps": [
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:01.000Z\",\"content\":{\"hash\":\"sha256:b6f4613b5af7b3b9d8d9f5293cb8a32289145c25063dbfb1b511cc2aaa01bb8f\",\"inline\":{\"text\":\"synthetic note 1\"},\"media_type\":\"application/json\"},\"id\":\"sha256:5d0eb25af3dc75d0990b85ba2e268043125ccd71ff2066c69102257d75a70aa7\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n1\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:02.000Z\",\"content\":{\"hash\":\"sha256:fdc0d0416eb4efc5b64ff74e6080ced78f5dbba015d8c6d91c13bb721a2aaa9f\",\"inline\":{\"text\":\"synthetic note 2\"},\"media_type\":\"application/json\"},\"id\":\"sha256:d5b7e309b5936213182e0922c507b945d11c7f3492935cbec7cceb620f81ea7c\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n2\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:03.000Z\",\"content\":{\"hash\":\"sha256:100ee0ee850c1a65d8658eb90daf482ad4508a6ccd83605a3af188943790f7c2\",\"inline\":{\"text\":\"synthetic note 3\"},\"media_type\":\"application/json\"},\"id\":\"sha256:bee050b14825790a9c36f550a833c40e4b09d7c478df24cefa1dc2174a8e79ba\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n3\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:04.000Z\",\"content\":{\"hash\":\"sha256:30d5a53edbccc9cfc82690edd3e34272155ece261a86d625569ca3417ae53fbe\",\"inline\":{\"text\":\"synthetic note 4\"},\"media_type\":\"application/json\"},\"id\":\"sha256:de834181d8c588127942d04879fc63f5b68101e59636cb485359a7fccc2ecc2e\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n4\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "append": "{\"actor\":{\"id\":\"service:example\",\"kind\":\"service\"},\"at\":\"2026-12-14T00:00:05.000Z\",\"content\":{\"hash\":\"sha256:fdd75cda61c3cd9b4370cd675a2dab5723ad4592660886ede97aec9554468521\",\"inline\":{\"text\":\"synthetic note 5\"},\"media_type\":\"application/json\"},\"id\":\"sha256:9d3b0b3425400fcdc9b766d70ecac193c6ca3958946752acdee859a14bce9123\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:d8ff0ccb02780f87641f4c703b6bca0461abe5ed523c3e00fae93ecc0e2791d0\",\"ref\":\"example/note@0\"},\"subject\":{\"key\":\"n5\",\"system\":\"example\",\"type\":\"note\"},\"v\":\"evidence/0\"}"
+            },
+            {
+              "checkpoint": "1"
+            }
+          ]
+        },
+        "anchor_file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:9c1828b358fba88f67c28bbc92f7bdba97ee73bf001a1bb6f4bd459f2190aaac\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:de4d55e45815b1c3b122385818b610cad395a639d735483ba3c8a4397e3d3e31\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:0745772d4c0a05d29782329c6e69d350f4211c9c8fde07eb59688d4cd890712b\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:70db3a741f12a7e19c6dfc72c118eb04eba2a6634a6dd4b25266718ab1bd9b5d\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:de4d55e45815b1c3b122385818b610cad395a639d735483ba3c8a4397e3d3e31\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:0745772d4c0a05d29782329c6e69d350f4211c9c8fde07eb59688d4cd890712b\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:70db3a741f12a7e19c6dfc72c118eb04eba2a6634a6dd4b25266718ab1bd9b5d\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"GY-9fmDgCE_SsFAOPTov-ftdaMEpY1tBBffF5Whb4NMKK2KXmxDY3FCfE61QycfazZrpfjWLTBSwC2JYwPVqDQ\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "expect": {
+        "verdict": "mismatch",
+        "mismatch": "root"
+      }
+    },
+    {
+      "name": "A16-not-json",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\""
+      },
+      "error": "bad-format"
+    },
+    {
+      "name": "A17-other-format",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/9\"}"
+      },
+      "error": "bad-format"
+    },
+    {
+      "name": "A18-not-canonical",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\", \"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "A19-extra-member",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"tombstones\":\"none\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "A20-size-with-a-leading-zero",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"04\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "A21-size-zero",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"0\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "A22-size-past-2-to-the-53",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"9007199254740992\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "A23-head-not-a-hash",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"SHA256:A3404E7B564A4BD4C1C038D7B5D7FBB07AE54C536C7656FB03E10327CA738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "A24-store-key-not-a-key",
+      "input": {
+        "file": "{\"checkpoint\":\"{\\\"actor\\\":{\\\"id\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"kind\\\":\\\"service\\\"},\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"content\\\":{\\\"hash\\\":\\\"sha256:aea2103d10bd84ec464531f39922916c4a1c9b9250b97ce919d3ff3e86785767\\\",\\\"inline\\\":{\\\"head\\\":\\\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\\\",\\\"log\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"root\\\":\\\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\\\",\\\"size\\\":4,\\\"v\\\":\\\"checkpoint/0\\\"},\\\"media_type\\\":\\\"application/json\\\"},\\\"id\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"op\\\":\\\"assert\\\",\\\"prev\\\":[],\\\"schema\\\":{\\\"hash\\\":\\\"sha256:fa9f7b8bcfc8d2adba92090d2722e0ab9e89de8eb298d5641b7a074bc91ee540\\\",\\\"ref\\\":\\\"evidence-store/checkpoint@0\\\"},\\\"subject\\\":{\\\"key\\\":\\\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\\\",\\\"system\\\":\\\"evidence-store\\\",\\\"type\\\":\\\"checkpoint\\\"},\\\"v\\\":\\\"evidence/0\\\"}\",\"head\":\"sha256:a3404e7b564a4bd4c1c038d7b5d7fbb07ae54c536c7656fb03e10327ca738827\",\"log_id\":\"sha256:17f9094cf069c5abaf58f0c2d9d654ecde0676af3bb8a6e0093a893c7b3717f7\",\"root\":\"sha256:89793a413c30ad3e40c1ccbf1658356ff1fe62b1054b76b433131dcc69c97958\",\"signature\":\"{\\\"at\\\":\\\"2026-12-14T00:01:03.250Z\\\",\\\"key\\\":\\\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1Y\\\",\\\"object\\\":\\\"sha256:5b505d759c6fe68ac2817479afa9cbe0c3a1596f96b9b3a07019e6cff351412b\\\",\\\"purpose\\\":\\\"witness\\\",\\\"sig\\\":\\\"js1SbJNzGc-DwK-etUrwiXJ_PLOdv9VDrthr3k9zPoS5-5CvOZMFlGXMc6IGUWXNTSXHaoNOr2U7npsPRDCtDg\\\",\\\"signer\\\":\\\"service:evidence-store/anchor-vault\\\",\\\"v\\\":\\\"attestation/0\\\"}\",\"size\":\"4\",\"store_key\":\"ed25519:BU_C2DTIHOlr3czzracDdsH_RzUFdLW8MPcEiK4kk1YA\",\"v\":\"pneuma-anchor/0\"}"
+      },
+      "error": "bad-layout"
+    }
+  ]
+}

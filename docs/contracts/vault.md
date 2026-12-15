@@ -1,6 +1,6 @@
 # Vault: contract
 
-This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation section 3.3's `pneuma-vault`. Part 1, written for step F4.1, fixes the cipher, the blob format `pneuma-blob/0`, the key file `pneuma-keys/0`, the seams for keys, entropy and durable writes, and key custody across a change of generation. Later parts append their own sections after section 6: part 2 (F4.2a and F4.2b) the writes, batches, the idempotency map and reads; part 3 (F5) erasure, recovery, checkpoints and the anchor file. Each part adds its cases after the last id here. Part 2's first half, written for step F4.2a, is sections 7 and 8: init and open over a CER log, rule-set records, write batches, batch times, the durable sync after each commit, the start-up sweep, fault points and retries. Part 2's second half, written for step F4.2b, is sections 9 to 12: the idempotency map and `Written`, the fact log and blob states, hit verification, and export. Part 3 begins with section 13, written for step F5.1a: key-file rotation of a vault, the recovery copy's place in a change, and a fault point at each of its steps. Part 3's step F5.3 is section 14: checkpoints, the anchor file `pneuma-anchor/0` and its check, and retries of anchor files and exports; its cases are A1-A24. It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design section 6 ("Writing", "Erasure"); foundation sections 1.2 (integers), 2.2 (vectors), 2.5 (mutants), 3.2 (dependencies and the delete guard), 3.3 (`pneuma-vault`: the blob, the key file, recovery's public key and the seams), 4.3 (the pinned crates), 5.8 (the crate's tests) and 7.1 (F4.1); [profile.md](profile.md) section 9, for the idempotency key the blob carries and the keyed witness hash it leaves to this step; [scan.md](scan.md) section 12, for the delete guard. RFC 8439 section 2.8.2 and draft-irtf-cfrg-xchacha-03 appendix A.3.1 for the AEAD vectors. Ayva `deploy/ubuntu/appdeploy/tests/test_e55_t29_seal_custody.py:78`, `:97` and `:112` for the shape of the custody tests, and Ayva `packages/evidence/dss_evidence/activity_peo.py:31` for the minimum key length, as foundation 3.3 cites them; no Ayva code is used. No CER code is used in part 1.
 
@@ -14,6 +14,8 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `spikes/vectors/vault/aead.json` | V1-V6: the published vectors, and refusals of an altered tag, an altered AAD and keys of 31 and 33 bytes. |
 | `spikes/vectors/vault/blob.json` | V7-V20 and V39: three blobs sealed from seeds, and the refusals of section 3.4. |
 | `spikes/vectors/vault/keys.json` | V21-V38: two key files created from seeds and the next generation of one, and the refusals of section 4.4. |
+| `spikes/vectors/vault/anchor-file.json` | A1-A24: the anchor file of a scripted log, each verdict of its check, and the refusals of its layout (section 14). |
+| `tools/ref/ed25519.py`, `tools/ref/cerlog.py` | Ed25519 (RFC 8032) and a model of CER's `MemLog`, its objects, attestations, entries, trees and consistency proofs, standard library only, for the anchor file's vectors (reading 43). |
 | `crates/pneuma-vault/` | The crate: an impure crate, since it writes files and reads the system's randomness. |
 | `crates/pneuma-vault/tests/vectors.rs` | Every vector case through the crate. |
 | `crates/pneuma-vault/tests/custody.rs` | The custody, key-store and durability tests of sections 5 and 6. |
@@ -24,6 +26,8 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `crates/pneuma-vault/tests/common/writes.rs` | Synthetic records, rule sets and seams for the write tests. |
 | `crates/pneuma-vault/src/idem.rs`, `hits.rs`, `reads.rs` | Part 2's second half: the idempotency map and its snapshot file, the open-time check, and the reads (the fact log, blob states, hit checks and export). |
 | `crates/pneuma-vault/tests/reads.rs` | The idempotency, crash, map-file, fact-log, blob-state, hit-verification and export tests of sections 9.5, 10.3, 11.3 and 12.2. |
+| `crates/pneuma-vault/src/anchor_file.rs` | Part 3: the anchor file, its layout, its offline signature check, `check_anchor_file` and its write (section 14). |
+| `crates/pneuma-vault/tests/anchor_file.rs` | The checkpoint, anchor-file, fault-point and retry tests of section 14.6. |
 | `crates/pneuma-vault/tests/common/reads.rs` | `Edited`, a log whose reads give edited lines and objects, as edited rows of `log.db` would; deliveries built from chosen idempotency keys; tombstones; and the helpers that edit a copy of `log.db`. |
 | `crates/pneuma-vault/src/rotation.rs` | Part 3, F5.1a: `Vault::rotate` and `Vault::generation` (section 13). The steps of a change, `RecoverySeal` and `resume` stay in `custody.rs`. |
 | `crates/pneuma-vault/tests/rotation.rs` | The crash and custody tests of section 13.3, on `MemLog` and `SqliteLog`. |
@@ -459,6 +463,73 @@ Either way every blob opens under its data key, which both generations hold, and
 | `rotation::at_most_two_generations_during_a_change_and_the_previous_one_opens_its_file` | One change watched after each step: the generations held, the key files and the recovery copies are section 6.1's table, never more than two of each; six syncs in order, none of them the log's; a new KEK, under which `keys` opens and under the old one does not; a new snapshot key and every other key kept; a capture after it adds its data keys at generation 3; after `seal_map` and a restart the map holds that capture's keys. Stopped at each step: KEK 2 opens `keys` with every data key before `OldDeleted`, no held key opens it from `OldDeleted` until `Renamed`, and a third generation is refused while two are held. |
 | `rotation::a_rotation_its_recovery_seal_refuses_leaves_the_vault_at_its_generation` | A seal that fails: the vault stays at generation 2 with one KEK held and writes on; the next change overwrites `keys.next` and runs to its end. |
 
+## 14. Checkpoints and the anchor file
+
+Part 3's step F5.3: a checkpoint written through the vault, the anchor file the person keeps off the machine, its check against the log, and retries of anchor files and exports that succeed only on identical bytes. Only the anchor file detects a rebuilt store (design 5, "Checks and limits"): a log rebuilt from its first entry with its own key signs its own checkpoints, so every check inside the vault passes.
+
+### 14.1 The checkpoint
+
+`Vault::checkpoint(signer)` writes CER's checkpoint over every entry so far through a `&dyn Signer`, which must hold the store key: another key is `store: S_STORE_KEY`, before the clock is read, with nothing written. The checkpoint is a batch of its own: the batch clock opens it past the last batch's `received_at` (section 8.3), CER writes its object and witness at one `received_at`, the vault reads the two lines, and the log is synced before `CheckpointInfo` is returned. The fault points `Committed` and `Synced` stop it as they stop an event batch (section 8.6); the checkpoint is then in the log, and the next open checks against it (section 11.1).
+
+### 14.2 The anchor file `pneuma-anchor/0`
+
+`AnchorFile::of(log)` is the log's newest checkpoint: `no-checkpoint` when it has none, and `store: S_IO` when its object or a witness line by the store key is not held. The file is canonical JSON of eight members, each a string, with no final line feed:
+
+| Member | What it holds |
+|---|---|
+| `checkpoint` | The checkpoint object's canonical text, as CER stores it |
+| `head` | The entry hash of the entry at `size` |
+| `log_id` | The log id, the genesis object's id |
+| `root` | The tree hash over entries 1 to `size`, `sha256:` and hex |
+| `signature` | The witness attestation line that signs the checkpoint, as CER stores it |
+| `size` | The entries the checkpoint covers, a decimal from 1 to 2^53 - 1 |
+| `store_key` | The genesis's store key, `ed25519:` and its base64url |
+| `v` | `pneuma-anchor/0` |
+
+`AnchorFile::parse` refuses with `bad-format` what is not JSON or has another `v`, and with `bad-layout` what is not canonical, has other members, a member that is not a string, a `log_id`, `head` or `root` that is not a hash, a `store_key` that is not a store key, or a `size` that is not a decimal from 1 to 2^53 - 1 with no leading zero (reading 38). The tombstone list is E08-T07's, as `pneuma-anchor/1`.
+
+`AnchorFile::signed_by()` checks the file offline, with nothing but its bytes, and gives the signer or nothing: the line is a witness attestation over the checkpoint object's id under the file's `store_key`, and its signature verifies; the object passes CER's object check, its canonical text is the file's, its actor is the line's signer, and CER reads it as a checkpoint of the file's `log_id`, `size`, `head` and `root` (reading 39).
+
+### 14.3 The check
+
+`check_anchor_file(log, anchor)`, and `Vault::check_anchor_file`, give `Equal`, `Grown(size)` or `Mismatch`, checking in this order (reading 37):
+
+| Step | Mismatch | Code |
+|---|---|---|
+| The file's `log_id` is the log's | `LogId` | `log-id` |
+| The file's `store_key` is the genesis key, and `signed_by()` is the genesis signer | `Signature` | `signature` |
+| The log's newest checkpoint covers at least the file's `size` | `Size` | `size` |
+| At equal size, the root of entries 1 to `size` (CER's `prove::inclusion`) is the file's; after growth, CER's `prove::consistency` from the file's size to the newest checkpoint's verifies against the file's root | `Root` | `root` |
+
+A read of the checkpoints that fails, and a proof CER refuses as damage, are `Root`. The verifier reports a mismatch as `anchor-mismatch` naming the code ([verify.md](verify.md), section 1.3).
+
+### 14.4 Writing it, and retries
+
+`Vault::write_anchor_file(path)` writes the newest checkpoint's file to a path the caller names, never inside the vault folder's layout (reading 40): the bytes to `.<name>.tmp` beside it with mode 0600, synced; renamed over `path`; the folder synced. `FaultPoint::anchor_file` stops it after each `AnchorStep`: `Written`, `Renamed` and `Synced`. A retry that finds `path` with identical bytes writes nothing, syncs the folder once, since a stop after the rename may have left it unsynced, and succeeds; other bytes there are `exists`, and the file is kept. A path with no file name is `io`.
+
+### 14.5 Export retries
+
+`Vault::export(out, codes)` to a folder that exists is a retry (reading 42). It checks the codes first, as section 12.1 says, then builds the export in memory with CER's `export_files`: every name in `out` must be one of its files, `pneuma.json` or `.pneuma.json.tmp`; every one of CER's files must be there with identical bytes; and `pneuma.json`, when there, must be identical. A missing `pneuma.json`, which an export cut after CER's files leaves, is written through the durable seam. Anything else is `store: S_EXISTS`, CER's refusal of a path that exists, with nothing written. A retry of an export that matches writes nothing and syncs nothing.
+
+### 14.6 Tests
+
+`tests/anchor_file.rs`, on `MemLog` and `SqliteLog` unless named:
+
+| Test | What it checks |
+|---|---|
+| `anchor_file::a_checkpoint_goes_through_the_store_key_s_signer_as_a_batch_of_its_own` | Another key: `store: S_STORE_KEY`, nothing written or synced, the batch time unmoved; the store key's: the object and witness after the head at one `received_at` past the last batch's, the write-ahead log synced through them, and the next batch past it; a reopen checks against it. |
+| `anchor_file::a_checkpoint_stopped_after_its_commit_leaves_a_vault_that_opens_and_verifies` | Stopped at `Committed` and `Synced`: the vault reopens with the checkpoint, its root holds, CER finds nothing, and its anchor is `Equal`. |
+| `anchor_file::the_anchor_file_is_the_newest_checkpoint_with_its_signature_line` | `no-checkpoint` before any, with no file written; after two, the newest's object, witness line, size, head and root; its signer; its bytes canonical with every member a string, read back as written; the temporary file and the folder synced, and no temporary file left. |
+| `anchor_file::the_anchor_file_is_checked_after_growth_and_at_equal_size` | `Equal` at equal size, and with entries after it and no newer checkpoint; `Grown` after each of two more checkpoints; the newest `Equal`; the same after a reopen. |
+| `anchor_file::a_sqlite_vault_opened_from_its_folder_checks_the_anchor_file_it_wrote` | On `SqliteLog`, the file read back from disk after a fresh open is `Grown`. |
+| `anchor_file::a_mismatched_log_id_signature_root_or_size_gives_its_mismatch` | Two vaults of the same calls hold the same log; one grown is behind neither, the other behind it (`size`), and a vault with no checkpoint is behind every anchor; the same genesis with other entries, at equal size and after growth (`root`); another vault's name (`log-id`) and its file renamed to this log (`signature`); ten edits of the file, each `signature` and `signed_by()` none; a signature by another key, and by another signer name, over the same checkpoint (`signature`). |
+| `anchor_file::an_edited_entry_the_anchor_file_covers_gives_a_root_mismatch` | Through `Edited`, a covered entry's `received_at` changed: `root` at equal size and after growth, and the check holds again once the edit is gone. |
+| `anchor_file::a_fault_at_each_step_of_an_anchor_file_write_leaves_a_vault_that_opens_and_verifies` | A stop after each `AnchorStep`: no file before the rename and the whole file after; the vault reopens and CER finds nothing; the same write again succeeds, writing again from the start or syncing the folder once. |
+| `anchor_file::a_crash_at_each_step_of_an_anchor_file_write_leaves_a_sqlite_vault_that_opens_from_its_folder` | On `SqliteLog`, the same with the vault opened afresh from its folder. |
+| `anchor_file::retries_of_anchor_files_and_exports_succeed_only_on_identical_bytes` | An anchor written again: nothing written; a newer anchor over it, or a file cut short: `exists`, the file kept; a path with no file name: `io`. An export written again: the same `ExportInfo`, nothing written or synced; `pneuma.json` removed with a temporary file left: written alone; other codes, a segment changed or removed, a stray file, another `pneuma.json`, a file in place of the folder, and a log grown since: `store: S_EXISTS`. |
+
+`tests/vectors.rs` plays each case's script on CER's `MemLog` with `SeedSigner` and `ScriptClock`, and checks A1's file byte for byte, every verdict and consistency proof, and every refusal's code. [verify.md](verify.md) section 11 checks the export after a checkpoint in a fresh process, and `anchor-mismatch`.
+
 ## Cases
 
 Every named case, one row each. A vector case covers an id when its name is the id or begins with the id and `-`.
@@ -504,6 +575,30 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | V37 | A body with a named wrap altered | `open-failed` |
 | V38 | V22's body sealed as generation 2 | `open-failed` |
 | V39 | V7's file cut to 70 bytes, the least a blob file holds | `open-failed`, since its tag no longer matches |
+| A1 | A log of two notes and a checkpoint, from a seed and a script of clock readings | Its anchor file's bytes, log id, store key, size, head, root and signer |
+| A2 | A log of two notes and no checkpoint | `no-checkpoint` |
+| A3 | A1's anchor against A1's log | `equal`, size 4 |
+| A4 | A1's anchor against its log with a note after the checkpoint | `equal`, size 4 |
+| A5 | A1's anchor against its log grown by two more checkpoints | `grown`, size 11, and the consistency proof |
+| A6 | The anchor of the second checkpoint against the same log | `grown`, size 11, and the consistency proof |
+| A7 | The anchor of another log name | `log-id` |
+| A8 | A1's anchor with the first character of its signature changed | `signature` |
+| A9 | A1's anchor signed again by another key, under the log's signer name | `signature` |
+| A10 | A1's anchor with a size the checkpoint does not name | `signature` |
+| A11 | A1's anchor with a root the checkpoint does not name | `signature` |
+| A12 | A5's newest anchor against A1's log | `size` |
+| A13 | A1's anchor against A2's log | `size` |
+| A14 | A1's anchor against the same genesis with another second note | `root` |
+| A15 | A14's anchor against A5's log | `root` |
+| A16 | A1's file without its last byte | `bad-format` |
+| A17 | `v` another format | `bad-format` |
+| A18 | A space after a comma | `bad-layout` |
+| A19 | A ninth member | `bad-layout` |
+| A20 | `size` with a leading zero | `bad-layout` |
+| A21 | `size` zero | `bad-layout` |
+| A22 | `size` 2^53 | `bad-layout` |
+| A23 | `head` in capitals | `bad-layout` |
+| A24 | `store_key` with a character added | `bad-layout` |
 
 ## Claims
 
@@ -518,6 +613,9 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Batch, duplicate, stale-heads, rule-set-record and fault-point tests pass on `MemLog` and `SqliteLog` (F4.2a) | Sections 7.4 and 8.7, each on both logs | Confirmed |
 | The counting seam shows `sync_durable` before every receipt | `writes::sync_durable_runs_after_every_commit_and_before_any_receipt`, which reads the head from a fresh reader at each sync of the write-ahead log | Confirmed on `SqliteLog`; a log in memory has no file to sync (reading 13) |
 | Retries succeed only on identical bytes | `writes::retries_succeed_only_on_identical_bytes` and the retries after every fault point | Confirmed for blobs; exports and anchor files are part 3's |
+| Retries of anchor files and exports succeed only on identical bytes (F5.3) | `anchor_file::retries_of_anchor_files_and_exports_succeed_only_on_identical_bytes` and the retries after each `AnchorStep` | Confirmed |
+| The anchor file is checked after growth and at equal size, and a mismatched log id, signature or root gives its mismatch | A3-A15 in Python and Rust; `anchor_file::the_anchor_file_is_checked_after_growth_and_at_equal_size`, `anchor_file::a_mismatched_log_id_signature_root_or_size_gives_its_mismatch` and `anchor_file::an_edited_entry_the_anchor_file_covers_gives_a_root_mismatch`; the verifier's `anchor-mismatch` in [verify.md](verify.md) section 11.1 | Confirmed |
+| `spikes/vectors/vault/anchor-file.json` is built with `SeedSigner`, `MemLog` and `ScriptClock` | `vectors::anchor_files_reproduce_from_their_scripted_logs` plays each script on CER's own and compares the bytes | Confirmed |
 | Under a clock that repeats, steps back or moves less than a millisecond, no two batches share a `received_at` | Section 8.7's `clock` tests | Confirmed |
 | The orphan sweep removes a blob left by a crash before `commit` | `writes::the_start_up_sweep_removes_orphan_blobs_and_their_data_keys` and the fault-point tests | Confirmed |
 | A second delivery of a turn, and of its prompt, returns the original receipts, creates no blob file and leaves the head unchanged; two stops with different bytes give two records (F4.2b) | `reads::a_second_delivery_returns_the_original_receipts_and_writes_nothing`, on both logs | Confirmed |
@@ -532,18 +630,19 @@ Every named case, one row each. A vector case covers an id when its name is the 
 
 ## Conformance
 
-- **Files and envelope.** Each file under `spikes/vectors/vault/` follows the envelope in [README.md](README.md). `aead.json`: `input` is `{aead, key, nonce, aad, plaintext}` to `{ciphertext, tag}`, or `{aead, key, nonce, aad, sealed}` to an error. `blob.json`: `{seed, witness_key, record, witness, idem_keys, redacted}` to `{salt, witness_hash, plaintext, content_hash, blob_id, data_key, nonce, file}`; `{file, blob_id, record, data_key}` or `{witness_key, witness}` to an error. `keys.json`: `{seed, recovery, data}` or, for V23, `{file, generation, kek, seed, drop}`, to `{generation, kek, witness_key, id_key, term_key, snapshot_key, recovery, data, body, file}`; `{file, generation, kek}` to an error.
-- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`, `partly-held`, `unknown-record`, `bad-code`.
+- **Files and envelope.** Each file under `spikes/vectors/vault/` follows the envelope in [README.md](README.md). `aead.json`: `input` is `{aead, key, nonce, aad, plaintext}` to `{ciphertext, tag}`, or `{aead, key, nonce, aad, sealed}` to an error. `blob.json`: `{seed, witness_key, record, witness, idem_keys, redacted}` to `{salt, witness_hash, plaintext, content_hash, blob_id, data_key, nonce, file}`; `{file, blob_id, record, data_key}` or `{witness_key, witness}` to an error. `keys.json`: `{seed, recovery, data}` or, for V23, `{file, generation, kek, seed, drop}`, to `{generation, kek, witness_key, id_key, term_key, snapshot_key, recovery, data, body, file}`; `{file, generation, kek}` to an error. `anchor-file.json`: `{log}` to `{file, log_id, store_key, size, head, root, signer}` or an error; `{log, anchor_file}` to `{verdict, size}` (`equal`), `{verdict, size, proof}` (`grown`) or `{verdict, mismatch}`; `{file}` to an error. A `log` is `{name, seed, clock, steps}`: the store's name, its seed in hex, one clock reading per batch, the first the genesis's, and each step `{append}`, an object's canonical text appended as one batch, or `{checkpoint: "1"}`.
+- **Error codes.** `VaultError::ALL`, in this order: `short-key`, `long-key`, `bad-format`, `bad-layout`, `open-failed`, `wrong-blob`, `wrong-generation`, `generation-overflow`, `no-generation`, `third-generation`, `stale-generation`, `delete-newest`, `under-backup`, `exists`, `missing`, `entropy`, `io`, `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file`, `store`, `partly-held`, `unknown-record`, `bad-code`, `no-checkpoint`.
   The generator passes the same list from `tools/ref/vault.py`, checks this line against it, and the crate's test checks it against `VaultError::ALL`. `io` carries the system's kind of error; no message carries a key, a path's contents or a blob's bytes.
   `clock-behind`, `blob-differs`, `blob-mismatch`, `record`, `foreign-file` and `store` are part 2's, and no vector carries them; `store` carries CER's code (`store: S_STALE_HEADS`), never CER's detail, which may name a path (reading 19).
   `partly-held`, `unknown-record` and `bad-code` are part 2's second half, and no vector carries them either.
-- **Decimal members.** None beyond the envelope's: `generation` is a decimal string. An export's `pneuma.json` holds `size`, each rule-set record's `seq` and every code as decimal strings (section 12.1).
-- **Byte for byte.** Every sealed file, body, plaintext, key, id, nonce and hash is compared as bytes; the content hash as its text.
-- **Carried as text or hex.** Witness and redacted bytes and the published plaintext are `utf8_hex` carriers; everything else that is bytes is plain lowercase hex. The keys are synthetic, drawn from seeds that are SHA-256 of fixed labels.
+  `no-checkpoint` is part 3's (step F5.3), and A2 carries it; A16-A24 carry `bad-format` and `bad-layout` for the anchor file. An anchor's mismatch is a verdict, not an error: `log-id`, `signature`, `size` and `root` are `AnchorMismatch`'s codes, in the order the check runs.
+- **Decimal members.** None beyond the envelope's: `generation` is a decimal string. An anchor's `size`, in its file and in the vectors, is a decimal string. An export's `pneuma.json` holds `size`, each rule-set record's `seq` and every code as decimal strings (section 12.1).
+- **Byte for byte.** Every sealed file, body, plaintext, key, id, nonce and hash is compared as bytes; the content hash as its text. An anchor file is compared as its bytes, and a consistency proof as its hashes' texts.
+- **Carried as text or hex.** Witness and redacted bytes and the published plaintext are `utf8_hex` carriers; everything else that is bytes is plain lowercase hex. The keys are synthetic, drawn from seeds that are SHA-256 of fixed labels. An anchor file, a log's notes and its clock readings are ASCII text, carried as JSON strings.
 
 ## Ablation
 
-None. Part 1 has no rule-like part: its formats are layouts, which the vectors fix byte for byte, and each custody check is one comparison that cargo-mutants removes and a test of section 6.2 kills. Part 2 has none either: its guards are comparisons and orders, which cargo-mutants and the hand list below change. Part 3's erasure steps add rows here with `ErasureStep::ALL` (foundation 5.1).
+None. Part 1 has no rule-like part: its formats are layouts, which the vectors fix byte for byte, and each custody check is one comparison that cargo-mutants removes and a test of section 6.2 kills. Part 2 has none either: its guards are comparisons and orders, which cargo-mutants and the hand list below change. Part 3's erasure steps add rows here with `ErasureStep::ALL` (foundation 5.1). Step F5.3 adds none: the anchor check is four comparisons in order, which cargo-mutants changes and A3-A15 and section 14.6 kill, and each `AnchorStep` is a fault point, which section 14.6 stops at.
 
 ## Mutants
 
@@ -606,6 +705,18 @@ Part 3's key-file rotation (F5.1a), on 2026-12-14, with the same configuration. 
 
 `--in-diff` mutates only changed lines, so the two files the change touches were also run whole (`-f custody.rs -f rotation.rs`): 16 mutants, 12 caught, 4 unviable, none missed and no timeouts. The comparison in `resume` that picks a `keys.next` of the newest generation is among those caught. The orders of the steps, which cargo-mutants cannot change, are the hand list's three rotation mutants, each killed.
 
+Part 3's step F5.3, on 2026-12-15, `cargo mutants --in-diff` over this step's changes to `pneuma-vault` and `pneuma-verify`, with the same configuration and no exclusion:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| The whole diff | 93 | 0 | 73 | 18 | 2 | 0 |
+| `anchor_file.rs` again, after the changes below | 58 | 0 | 54 | 4 | 0 | 0 |
+
+Both misses were in `anchor_file.rs`, and neither is excluded:
+
+- `&&` to `||` in `AnchorFile::of`'s choice of the witness line by the store key: CER writes that line straight after the checkpoint, so it is always the first, and either test chose it. The purpose and the key are now two filters, each of whose comparisons, turned round, leaves no line (`store: S_IO`), which every test that writes an anchor file catches.
+- The match guard that took an empty parent for the working folder, replaced with `true`: no test wrote to a bare file name. The folder is now the parent joined to `.`, which has no guard to change and gives the same folder for every path.
+
 ## How this was checked
 
 - `python3 tools/make_vault_vectors.py --check` checks the Python cipher against V1 and V2, seals V7-V9 and V21-V23 from their seeds, opens and parses each back, and gives every refusal its code; it runs in under a second.
@@ -614,6 +725,7 @@ Part 3's key-file rotation (F5.1a), on 2026-12-14, with the same configuration. 
 - `cargo test --locked -p pneuma-vault --test writes --test clock` runs part 2's tests on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only.
 - `cargo test --locked -p pneuma-vault --test reads` runs part 2's second half on `MemLog` and `SqliteLog`, in temporary folders, with synthetic records only; the hit tests edit the log's text through `Edited`, and two edit a closed copy of a `SqliteLog`'s `log.db`.
 - `cargo test --locked -p pneuma-vault --test rotation --test custody` runs section 13.3's tests on `MemLog` and `SqliteLog` and section 6.2's on both key stores, in temporary folders, with synthetic records and keys only.
+- `cargo test --locked -p pneuma-vault --test anchor_file --test vectors` runs section 14.6's tests on `MemLog` and `SqliteLog`, and plays A1-A15's scripts on CER's own `MemLog`; `python3 -B -m unittest discover -s tools/ref/tests -t tools` runs `test_anchor_file.py` (RFC 8032's first test vector, RFC 9162's proofs, the scripted log and the anchor file's refusals).
 - `cargo run -p pneuma-scan -- deletes` passes: the sweep's removals are in `sweep.rs`, with `DELETE-OK` and their reasons; the reads remove nothing; a change removes nothing itself, the key store's `delete` being the one removal it calls.
 - `cargo mutants -p pneuma-vault` checks for unexplained mutants.
 
@@ -658,6 +770,15 @@ Part 3's key-file rotation (F5.1a), on 2026-12-14, with the same configuration. 
 34. **Deleting the previous generation.** Foundation 3.3's erasure step 3 deletes generation n's KEK "and its recovery copy". Reading: KEK n is deleted from the key store, whose `delete` is the one removal a change calls; generation n's recovery copy and key file are replaced by the renames of `keys.recovery.next` and `keys.next` over them, after that delete. A change has no removal call of its own, so `pneuma-scan deletes` has nothing new to allow. The two renames are two steps, each with its fault point, the copy's first, so a `keys.recovery.next` never outlives its `keys.next`.
 35. **The map after a change.** A change gives a new snapshot key, and the map's file is sealed under the previous one. Reading: `Vault::rotate` does not seal the map (reading 21); its file no longer opens, and the next start-up rebuilds the map from the first entry, which reads every live blob once and loses nothing, since the map is derived. Erasure's step 5 reseals it; a caller that changes generation for another reason may call `seal_map`.
 36. **After an error.** Reading: `Vault::rotate` holds the new key file only when the change ends, and after any error its caller opens the vault again, whose start-up finishes or leaves the change as section 13.2 says. Before `KekPut` the vault in hand is still whole and writes on. From `KekPut`, a batch that adds data keys is refused with `wrong-generation`, since the store's newest key is no longer the key file's, so nothing is sealed under a generation the store has moved past; the blobs such a batch wrote are orphans, which the start-up sweeps.
+37. **The size an anchor is checked at.** Foundation 3.3 checks the anchor file "with consistency proof after growth and root compare at equal size". A checkpoint's own object and witness follow the entries it covers, so the log's head is never a checkpoint's size. Reading: the log's size is its newest checkpoint's, the newest size it has signed; at equal size the roots are compared, through CER's `prove::inclusion`, which also checks the newest checkpoint; after growth CER's `prove::consistency` runs to the newest checkpoint's size, and the proof is checked against the file's root. A log with no checkpoint, or whose newest covers less than the file, is behind it: `size`. Added at F5.3.
+38. **The anchor file's layout.** Foundation 3.3 lists the file's members, "log_id, store_key, checkpoint object, signature line, size, head, root", without a layout. Reading: canonical JSON with each member a string, the checkpoint object and the witness line carried as the exact texts CER stores, so the file holds no JSON number and the signed bytes are kept as signed; `size` is a decimal string; no final line feed, so the file's bytes are its canonical form. The tombstone list of design 6 ("Erasure") is E08-T07's, which gives it as `pneuma-anchor/1` and reads both. Added at F5.3.
+39. **What the signature check covers.** The file names its own store key and log id, which a rebuilt store could name too. Reading: "signature" fails when the line does not verify, and also when the file does not hold together (the checkpoint's own log, size, head or root differ from the file's, its text is not canonical, or its actor is not the line's signer) and when the key or signer is not the log's genesis's, so a file signed by another key over the same checkpoint does not match. `signed_by()` needs only the file. Added at F5.3.
+40. **Where the anchor file lies.** Design 5 has the person keep the anchor file, and only that copy detects a rebuilt store. Reading: `Vault::write_anchor_file` writes to a path its caller names and the vault keeps no copy, since a copy beside the log is rebuilt with it; the write is the vault's durable one (section 14.4), with the folder synced once on a retry that finds identical bytes. Another anchor over a kept one is `exists`, never an overwrite: the caller names a new path for each, and keeps the older. Added at F5.3.
+41. **The checkpoint as a batch.** Foundation 3.3 writes a checkpoint "through a `&dyn Signer`". Reading: the vault checks the signer's key before the gate opens, so a wrong key reads no clock and writes nothing, then writes the checkpoint as it writes an event batch: past the last batch's time, read on, and synced before it returns, with the `Committed` and `Synced` fault points. The vault does not decide when to checkpoint; its caller does. Added at F5.3.
+42. **Export retries.** Reading 30 left an export written again, and one cut short, to F5.3. Reading: an export to a folder that exists succeeds when it holds this export, CER's files byte for byte and `pneuma.json` identical or missing, which it writes; any other file, any byte that differs, a missing CER file, or a log grown since gives CER's `store: S_EXISTS`, with nothing written. An export cut inside CER's files is still for its caller to remove, since the vault removes nothing outside its folder. Added at F5.3.
+43. **The anchor file's vectors.** Foundation 2.2 gives the vault's Python reference "blob, key-file, tombstone and anchor file layouts", and F5.3 builds `anchor-file.json` "with SeedSigner, MemLog and ScriptClock". An anchor file holds a signed checkpoint, so its layout cannot be written without a log and a signature. Reading: `tools/ref/cerlog.py` models what CER's `MemLog` writes for a scripted log (genesis, author attestation, one batch per note, checkpoints and witnesses), with `tools/ref/ed25519.py` for `SeedSigner`'s signatures and RFC 9162's trees and proofs, standard library only; `tests/vectors.rs` plays each script on CER's own `MemLog` with `SeedSigner` and `ScriptClock` and checks the bytes, so a model that drifts from CER fails. No CER code is used in Python. Added at F5.3.
+44. **No checkpoint.** An anchor file needs a checkpoint, and a vault may have none. Reading: `no-checkpoint`, a new error code, appended after `bad-code`, from `AnchorFile::of`, `Vault::anchor_file` and `Vault::write_anchor_file`, with nothing written. Added at F5.3.
+45. **Names.** Foundation 3.3 sketches `check_anchor`, and F5.3 names the vector file `anchor.json`; the leak scan refuses the design's term for the anchor file in a name pneuma declares unless "file" follows it (scan contract, sections 2.1 and 3). Reading: the function is `check_anchor_file`, the write `write_anchor_file`, the fault point `FaultPoint::anchor_file`, the module and test files `anchor_file.rs` and `test_anchor_file.py`, and the vector file `anchor-file.json`, with the same content the step asks for. Added at F5.3.
 
 ## Done when
 

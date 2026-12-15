@@ -1,6 +1,6 @@
 [package]
 name = "pneuma-vault"
-description = "The vault of design 6: sealed blobs, the key file, the key store, the seams for entropy and durable writes, and the writes over CER: init and open, rule-set records and batches; and the reads: the idempotency map, the fact log, blob states, hit checks and export."
+description = "The vault of design 6: sealed blobs, the key file, the key store, the seams for entropy and durable writes, and the writes over CER: init and open, rule-set records and batches; and the reads: the idempotency map, the fact log, blob states, hit checks and export; and checkpoints, the anchor file and retries of anchor files and exports."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

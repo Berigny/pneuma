@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate spikes/vectors/vault/ from docs/contracts/vault.md, part 1.
+"""Generate spikes/vectors/vault/ from docs/contracts/vault.md, parts 1
+and 3.
 
 The contract is the source. tools/ref/xchacha.py is a Python ChaCha20,
 HChaCha20 and Poly1305, checked against the published vectors in its tests
@@ -8,7 +9,10 @@ published AEAD vectors (RFC 8439 section 2.8.2, draft-irtf-cfrg-xchacha-03
 appendix A.3.1), seals the blob and key-file vectors from seeded streams,
 and asserts, before anything is written, that every sealed file opens to
 what was sealed, parses back to its layout, and that each refusal gives its
-code.
+code. The anchor file's vectors (section 14) play scripted logs on
+tools/ref/cerlog.py, a model of CER's MemLog signed with tools/ref/ed25519.py,
+and crates/pneuma-vault/tests/vectors.rs plays each script on CER's own
+MemLog and compares the bytes.
 
     python3 tools/make_vault_vectors.py           write the files
     python3 tools/make_vault_vectors.py --check   fail if a fresh run differs
@@ -17,10 +21,11 @@ There are no checks against CER for this contract.
 """
 
 import hashlib
+import json
 import re
 import sys
 
-from ref import run, vault, xchacha
+from ref import cerlog, ed25519, run, vault, xchacha
 from ref.vault import ROLES, Seeded, VaultError
 
 ABOUT = "docs/contracts/vault.md"
@@ -300,6 +305,129 @@ def keys_cases():
     return cases
 
 
+# -- Section 14: the anchor file ---------------------------------------------
+
+STORE_SEED = hashlib.sha256(b"synthetic store seed").digest()
+OTHER_SEED = hashlib.sha256(b"synthetic other store seed").digest()
+NOTE_SCHEMA = ("example/note@0", cerlog.digest({"about": "a synthetic note"}))
+
+
+def note(n):
+    """The canonical text of synthetic object n: a note about subject n."""
+    inline = {"text": f"synthetic note {n}"}
+    return cerlog.canonical(cerlog.seal({
+        "v": "evidence/0", "op": "assert",
+        "schema": {"ref": NOTE_SCHEMA[0], "hash": NOTE_SCHEMA[1]},
+        "subject": {"system": "example", "type": "note", "key": f"n{n}"},
+        "content": {"media_type": "application/json", "hash": cerlog.digest(inline), "inline": inline},
+        "actor": {"id": "service:example", "kind": "service"},
+        "at": f"2026-12-14T00:00:{n:02d}.000Z", "prev": []}))
+
+
+def script(steps, name="anchor-vault", s=STORE_SEED):
+    """A log: its name, seed, one clock reading per batch and its steps,
+    each "c" for a checkpoint or a note's number. Each reading is a second
+    past the last, with a fraction CER truncates."""
+    out = []
+    for step in steps:
+        out.append({"checkpoint": "1"} if step == "c" else {"append": note(step)})
+    clock = [f"2026-12-14T00:01:{i:02d}.250500Z" for i in range(len(steps) + 1)]
+    return {"name": name, "seed": s.hex(), "clock": clock, "steps": out}
+
+
+def verdict(result):
+    if result[0] == "mismatch":
+        return {"verdict": "mismatch", "mismatch": result[1]}
+    out = {"verdict": result[0], "size": str(result[1])}
+    if result[0] == "grown":
+        out["proof"] = [cerlog.to_text(d) for d in result[2]]
+    return out
+
+
+def check_case(name, log_script, anchor):
+    got = vault.check_anchor_file(cerlog.play(log_script), anchor)
+    return {"name": name, "input": {"log": log_script, "anchor_file": anchor.to_bytes().decode("ascii")},
+            "expect": verdict(got)}
+
+
+def parse_case(name, data, code):
+    return {"name": name, "input": {"file": data.decode("ascii")},
+            "error": refused(code, lambda: vault.parse_anchor(data))}
+
+
+def anchor_cases():
+    first = script([1, 2, "c"])
+    log = cerlog.play(first)
+    a = vault.anchor_of(log)
+    data = a.to_bytes()
+    assert vault.parse_anchor(data).to_bytes() == data
+    assert vault.signed_by(a) == log.signer and ed25519.verify(
+        ed25519.public_key(STORE_SEED), b"", ed25519.sign(STORE_SEED, b""))
+    grown = script([1, 2, "c", 3, "c", 4, 5, "c"])
+    behind = cerlog.play(grown)
+    newest = vault.anchor_of(behind)
+    # The same genesis with another note at seq 4.
+    other = cerlog.play(script([1, 6, "c"]))
+    other_anchor = vault.anchor_of(other)
+    named = vault.anchor_of(cerlog.play(script([1, 2, "c"], name="other-vault")))
+    # The witness line's signature with its first character changed.
+    at = a.signature.index('"sig":"') + 7
+    sig = a.signature[:at] + ("B" if a.signature[at] == "A" else "A") + a.signature[at + 1:]
+    foreign = cerlog.play(script([1, 2, "c"], s=OTHER_SEED))
+    signed_by_other = a.replace(store_key=foreign.key, signature=cerlog.canonical(cerlog.attest(
+        OTHER_SEED, json.loads(a.checkpoint)["id"], "witness", log.signer, json.loads(a.checkpoint)["at"])))
+    assert vault.signed_by(signed_by_other) == log.signer
+    v = json.loads(data.decode("ascii"))
+
+    def layout(**changes):
+        return cerlog.canonical(dict(v, **changes)).encode("ascii")
+
+    cases = [
+        {"name": "A1-anchor-of-the-newest-checkpoint", "input": {"log": first},
+         "expect": {"file": data.decode("ascii"), "log_id": a.log_id, "store_key": a.store_key,
+                    "size": str(a.size), "head": a.head, "root": a.root, "signer": log.signer}},
+        {"name": "A2-log-with-no-checkpoint", "input": {"log": script([1, 2])},
+         "error": refused("no-checkpoint", lambda: vault.anchor_of(cerlog.play(script([1, 2]))))},
+        check_case("A3-equal-size", first, a),
+        check_case("A4-equal-size-entries-after", script([1, 2, "c", 3]), a),
+        check_case("A5-grown", grown, a),
+        check_case("A6-grown-from-the-middle", grown, vault.anchor_of(cerlog.play(script([1, 2, "c", 3, "c"])))),
+        check_case("A7-other-log-id", first, named),
+        check_case("A8-signature-altered", first, a.replace(signature=sig)),
+        check_case("A9-other-store-key", first, signed_by_other),
+        check_case("A10-size-not-the-checkpoint-s", first, a.replace(size=a.size - 1)),
+        check_case("A11-root-not-the-checkpoint-s", first, a.replace(root=newest.root)),
+        check_case("A12-log-behind-the-anchor", first, newest),
+        check_case("A13-log-without-a-checkpoint", script([1, 2]), a),
+        check_case("A14-other-entries-at-equal-size", script([1, 6, "c"]), a),
+        check_case("A15-other-entries-after-growth", grown, other_anchor),
+        parse_case("A16-not-json", data[:-1], "bad-format"),
+        parse_case("A17-other-format", layout(v="pneuma-anchor/9"), "bad-format"),
+        parse_case("A18-not-canonical", data.replace(b'","head"', b'", "head"', 1), "bad-layout"),
+        parse_case("A19-extra-member", layout(tombstones="none"), "bad-layout"),
+        parse_case("A20-size-with-a-leading-zero", layout(size="0" + str(a.size)), "bad-layout"),
+        parse_case("A21-size-zero", layout(size="0"), "bad-layout"),
+        parse_case("A22-size-past-2-to-the-53", layout(size=str(2 ** 53)), "bad-layout"),
+        parse_case("A23-head-not-a-hash", layout(head=a.head.upper()), "bad-layout"),
+        parse_case("A24-store-key-not-a-key", layout(store_key=a.store_key + "A"), "bad-layout"),
+    ]
+    # Size 2^53 - 1 is read; the check refuses it later.
+    assert vault.parse_anchor(layout(size=str(2 ** 53 - 1))).size == 2 ** 53 - 1
+    # A size held as a JSON number is not a string member.
+    numbered = data.decode("ascii").replace(f'"size":"{a.size}"', f'"size":{a.size}').encode("ascii")
+    assert refused("bad-layout", lambda: vault.parse_anchor(numbered)) == "bad-layout"
+    expected = {"A3": ("equal", "4"), "A5": ("grown", "11"), "A7": "log-id", "A8": "signature",
+                "A9": "signature", "A10": "signature", "A11": "signature", "A12": "size", "A13": "size",
+                "A14": "root", "A15": "root"}
+    for case in cases:
+        want = expected.get(case["name"].split("-")[0])
+        if isinstance(want, tuple):
+            assert (case["expect"]["verdict"], case["expect"]["size"]) == want, case
+        elif want is not None:
+            assert case["expect"] == {"verdict": "mismatch", "mismatch": want}, case
+    return cases
+
+
 ERROR_LINE = re.compile(r"^- \*\*Error codes\.\*\* `VaultError::ALL`, in this order: (.*)$", re.M)
 
 
@@ -322,6 +450,7 @@ def build():
         "aead.json": envelope("section 1", aead_cases()),
         "blob.json": envelope("section 3", blob_cases()),
         "keys.json": envelope("section 4", keys_cases()),
+        "anchor-file.json": envelope("section 14", anchor_cases()),
     }
 
 

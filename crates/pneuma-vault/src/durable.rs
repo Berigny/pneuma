@@ -4,7 +4,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::VaultError;
 
@@ -39,6 +39,18 @@ pub(crate) fn write_file(
     bytes: &[u8],
     d: &dyn Durable,
 ) -> Result<(), VaultError> {
+    let tmp = write_temp(dir, name, bytes, d)?;
+    rename(dir, &tmp, &dir.join(name), d)
+}
+
+/// Write `bytes` to `dir/.name.tmp`, readable by its owner only, and sync
+/// it: the first step of [`write_file`]. Returns the temporary file's path.
+pub(crate) fn write_temp(
+    dir: &Path,
+    name: &str,
+    bytes: &[u8],
+    d: &dyn Durable,
+) -> Result<PathBuf, VaultError> {
     let tmp = dir.join(format!(".{name}.tmp"));
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -47,8 +59,7 @@ pub(crate) fn write_file(
     let mut f = options.open(&tmp)?;
     f.write_all(bytes)?;
     d.sync(&f, &tmp)?;
-    drop(f);
-    rename(dir, &tmp, &dir.join(name), d)
+    Ok(tmp)
 }
 
 /// Rename `from` to `to` within `dir`, then sync `dir`.

@@ -41,6 +41,21 @@ The owner's choices on the findings of the F4 milestone review that needed a dec
 - **K11, a refused close keeps its closing prompt.** The owner chose that "a refused event changes nothing" applies only to refusals of the event itself: when the vault or the fold refuses a close, the closing prompt is kept as the next turn's start, and the session's next event first closes the open turn again with it. [docs/contracts/capture.md](contracts/capture.md), sections 1.2 and 4.2, reading 16, vector W11.
 - **K18, recall skips a record written after the caller's period.** The owner chose that recall skips a record written in a later period than the caller's `now`, rather than failing the query with `batch`. The skip shows in no hit, `why`, `why_not` or use fact: no skip reason of the recall set fits, and a new one would change a shipped rule set. [docs/contracts/recall.md](contracts/recall.md), section 4.1, reading 18, vector Q14.
 
+### Readings of the checkpoint, anchor file and export
+
+Found at F5.3 ([E08-T04](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)) on 2026-12-14: readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), readings 37 to 45, and [contracts/verify.md](contracts/verify.md), reading 18. No open question of foundation section 12 falls to this step.
+
+- **The size an anchor is checked at** is the log's newest checkpoint's, since a checkpoint's own two lines follow the entries it covers and the head is never a checkpoint's size. At equal size the roots are compared; after growth a consistency proof runs to the newest checkpoint; a log with no checkpoint, or an older one, is behind the file and does not match.
+- **The anchor file** is canonical JSON whose eight members are strings: the checkpoint object and its witness line are carried as the texts CER stores, `size` is a decimal string, and there is no final line feed. The tombstone list is E08-T07's, as `pneuma-anchor/1`.
+- **The signature check** also fails a file that does not hold together (its checkpoint names another size, head, root or log) and one signed by another key or signer than the log's genesis, so a rebuilt store's own anchor never matches.
+- **The anchor file lies where its caller says**, and the vault keeps no copy, since a copy beside the log is rebuilt with it. Another anchor over a kept one is `exists`; an identical one succeeds and syncs the folder once.
+- **A checkpoint is a batch of its own**: the signer's key is checked first, so a wrong key writes nothing; then it opens past the last batch's time and is synced before it returns. The caller decides when to write one.
+- **An export written again** succeeds when the folder holds this export byte for byte, and writes `pneuma.json` when an export cut after CER's files left it out; anything else is CER's `S_EXISTS`, with nothing written.
+- **The anchor file's vectors** come from a Python model of CER's `MemLog` with a pure Python Ed25519, standard library only, and the Rust tests play each script on CER's own `MemLog` and compare the bytes.
+- **A new error code**, `no-checkpoint`, for an anchor file of a log that has no checkpoint.
+- **Names**: `check_anchor_file`, `write_anchor_file` and `spikes/vectors/vault/anchor-file.json`, where foundation 3.3 and the step write `check_anchor` and `anchor.json`, since the leak scan refuses the design's term in a declared name unless "file" follows it.
+- **`anchor-mismatch` before the full verifier**: F5.3 reports it from `verify_vault_anchored`, naming `log-id`, `signature`, `size` or `root`; F10.3 adds it to `Finding::ALL` and checks the anchor over an export, as its ticket says.
+
 ### Readings of the thin capture
 
 Found at F4.4 ([E07-T05](../development/epics/epic-07-vault-and-spine/tickets/E07-T05-thin-capture.md)): readings of the foundation where it is silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them before the first vault. Each is in full in [docs/contracts/capture.md](contracts/capture.md), "Readings".
@@ -113,6 +128,18 @@ Found at F4.7 ([E07-T08](../development/epics/epic-07-vault-and-spine/tickets/E0
 - **No JSON number** reads every record's values but a rule-set record's inline set, which is the rule engine's own JSON (profile reading 24).
 - **The binary** is built by cargo from the spine test, since cargo names only a package's own binaries to its tests.
 
+### Readings of the generated vault
+
+Found at F6.2 ([E09-T02](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T02-record-generator.md)): readings of the foundation where it is silent, and the open questions' defaults this step meets. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [docs/contracts/synth.md](contracts/synth.md), section 7 and readings 16 to 28.
+
+- **A record** is one that capture's batches write; the genesis, the shipped sets, the project setting and the query set's use facts are not counted. A plan ends at the first turn whose batch brings the records to the count, so a vault holds it with at most four over: 50,001 for 50,000, 2,002 for 2,000.
+- **The shape's numbers.** Foundation 3.3 states the shape in words, from archived ledgers this repository does not hold. The plan `pneuma-generated/0` draws it in integers from one xorshift64* generator seeded with 193: sessions of one turn one time in 16, of 2 to 10 mostly, and of 200 to 599 one time in 128; one session in eight ending with a prompt and no reply; replies empty one time in 32, else log-normal in bytes with a median of 300, sigma about 1.82 and a cap of 150,000; one reply in five with one to three `shell`, `file-read` or `file-edit` tools, each input JSON; and periods of 20 to 60 turn slots, one in 20 a burst of 300 to 420.
+- **The stated shape as bounds.** Eleven ranges around the foundation's words, held by a vault of 50,000 records or more; the 50,000-record plan from seed 193 keeps every one in every build. A 2,000-record vault is too small for them, so the per-push check holds a vault to its own plan's shape, statistic for statistic.
+- **Integers only.** The log-normal is twelve uniforms summed (Irwin-Hall) and a power of two in Q32 fixed point from integer square roots, so the Python reference, `tools/ref/generated.py`, gives the same plan, events' digest and shape, which `spikes/vectors/synth/generated.json` fixes (P1-P10). The reference models no vault at this size.
+- **The per-push check** is foundation 5.11's: two processes build the 2,000-record vault from seed 193 on `SqliteLog` through the capturer and answer a fixed query set of seven recalls, and the outputs, which hold both shapes, the counts written, the log's head hash and the answers, are compared byte for byte. It runs in a release build only, in the `rust` job's release tests, since the debug fold takes minutes, and with a durability seam that never syncs, since a sync changes no byte and on macOS each is `F_FULLFSYNC`.
+- **Question 23, the 50,000-record run**, at its default: nightly and on demand, never on a push. This step gives the binary `pneuma-synth-vault`, whose run with no option but `--root` builds that vault with syncs; the `scale` job that runs it and times it is F6.3's ([E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)). A test over the workflows fails if a push or pull request runs the binary or this crate's ignored tests.
+- **What the 50,000-record run costs now.** Measured on 2026-12-14 on a loaded Mac, in release builds without syncs: 2,000 records took 108 s and 4,000 took 385 s, of which 46 s and 308 s were spent computing: the time grows at least as the square of the records. `pneuma-state`'s fold derives every graded record again at each item it folds, and the capturer folds each batch it writes, so at 4,000 records two thirds of the time is the fold. At that rate 50,000 records would take some 17 hours or more, so F6.3's `scale` job cannot build the vault until the fold is incremental: an early sign for gate C's "full recount" and "write 50,000 records" measures, which E09-T03 records.
+
 ### Readings of the status built-ins
 
 Found at [E34-T10](../development/epics/epic-34-kinds/tickets/E34-T10-status-built-ins.md): readings where the ticket, the subject walk contract and the proposal are silent. The owner confirmed the engine id `pneuma-reason/1` on 2026-12-14; the rest are the plan's readings, not the owner's decisions, and the owner may change any of them. The rules contract states them as readings 68 to 72 ([contracts/reason.md](contracts/reason.md)).
@@ -140,16 +167,16 @@ Found at F5.1a ([E08-T01](../development/epics/epic-08-erasure-and-recovery/tick
 
 Built at F6.4 ([E09-T04](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)); the [spike note](spikes/similarity-models.md) has it in full. The spike's harness, `spikes/similarity/`, is outside the workspace, and its `similarity-models` workflow, outside `ci.yml`, runs only when started by hand and never blocks. It compares the two candidates of design 12, item 3, multilingual-e5-small and paraphrase-multilingual-MiniLM-L12-v2, on synthetic text only.
 
-- **The measurements are pending the job's first run.** For each model: build time, query time at 50,000 entries (median and p95), added size (the model's files, the index and the runtime's libraries), and whether two runs on one runner, in two processes, give identical lists. They will be recorded here and in the note with the run's id.
+- **Measured on 2026-12-15 by run 49541340825**, at `af8fe89`, on a GitHub-hosted runner with 4 processors: 50,000 synthetic entries, 200 timed queries, two runs of each model in two processes. Each cell gives run 1, then run 2; the note has the breakdown.
 
 | Model | Build time | Query median / p95 at 50,000 | Added size | Identical lists |
 |---|---|---|---|---|
-| multilingual-e5-small | pending | pending | pending | pending |
-| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending |
+| multilingual-e5-small | 191.9 s, 192.1 s | 8.0 / 12.7 ms, 10.0 / 16.5 ms | 607.3 MB | yes |
+| paraphrase-multilingual-MiniLM-L12-v2 | 182.6 s, 180.9 s | 8.0 / 10.2 ms, 10.5 / 19.4 ms | 599.3 MB | yes |
 
 - **No hash is pinned.** The design gives no sha256 for either model's files, so the job records the size, sha256 and repository commit it sees for each, and a later fetch can be pinned to them.
 - **The floor and the 0.01 step stay open.** The lists are kept at a floor of 0, with design 7's limit of 5 and whole hundredths rounded down from the 32-bit cosine, as `pneuma-similar`'s float adapter gives them. The 8-bit form and the choice of model stay open too; the choice on real text, with Mac timings, is [E21-T01](../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
-- **Until the job has run**, or if it cannot fetch a model's files, foundation 11's row on the real similarity model stands, and the note will say which files could not be fetched.
+- **Both models' files were fetched**, so no row of foundation 11 needs to stand for want of them; had a fetch failed, the note would say which files, and foundation 11's row on the real similarity model would stand.
 
 ### Readings of turn close in full
 
