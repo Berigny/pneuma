@@ -128,3 +128,11 @@
   claim-24-01-cleared)
 (prefer d-mcp-stdout-unproven r-claim-24-01-reviewed)
 (prefer r-claim-24-01-remediated d-mcp-stdout-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-15T15:48:24Z"
+  (given epic-07-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-15T15:48:24Z"
+  (given completed-thin-mcp-spike))
