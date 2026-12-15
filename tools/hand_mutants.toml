@@ -1947,6 +1947,20 @@ old = "            self.keys.entry(key).or_insert_with(|| record.clone());"
 new = "            let _ = (key, record);"
 test = { package = "pneuma-vault", target = "erasure", name = "a_redelivery_after_erasure_keeps_question_26s_default_in_memory" }
 
+[[mutant]]
+name = "vault recovery: a restore reads the current copy before the next one"
+file = "crates/pneuma-vault/src/recovery.rs"
+old = "    for copy in [KEYS_RECOVERY_NEXT, KEYS_RECOVERY] {"
+new = "    for copy in [KEYS_RECOVERY, KEYS_RECOVERY_NEXT] {"
+test = { package = "pneuma-vault", target = "recovery", name = "a_restore_at_each_step_of_a_change_opens_the_vault" }
+
+[[mutant]]
+name = "vault recovery: the wrap key is not salted with the recovery public key"
+file = "crates/pneuma-vault/src/recovery.rs"
+old = "    salt[RECOVERY_LEN..].copy_from_slice(public);"
+new = "    let _ = public;"
+test = { package = "pneuma-vault", target = "vectors", name = "recovery_copies_reproduce_from_their_seed" }
+
 # The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
 # rules the derived passes added, each against the test that runs the
 # timeout vectors from spikes/subject-walk.toml itself.

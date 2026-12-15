@@ -59,6 +59,104 @@ pub fn run(args: &[&str]) -> (ExitStatus, String, String) {
     )
 }
 
+/// A run of `hook` with its arguments and these bytes on its standard
+/// input, to its end: its exit status, standard output and standard error.
+pub fn hook_with(args: &[&str], input: &[u8]) -> (ExitStatus, String, String) {
+    let mut child = Command::new(binary())
+        .arg("hook")
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the hook runs");
+    let mut stdin = child.stdin.take().expect("stdin");
+    stdin.write_all(input).expect("the input");
+    drop(stdin);
+    let out = child.wait_with_output().expect("the hook ends");
+    (
+        out.status,
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+/// One hook call for `vault` with a hook input: it must exit 0 and write
+/// nothing on standard output.
+pub fn hook(vault: &Path, input: &Value) {
+    let v = vault.to_str().expect("a path");
+    let (status, stdout, stderr) = hook_with(&["--vault", v], input.to_string().as_bytes());
+    assert_eq!(status.code(), Some(0), "{stderr}");
+    assert!(stdout.is_empty(), "{stdout}");
+}
+
+/// The spool folder beside a vault folder.
+pub fn spool(vault: &Path) -> PathBuf {
+    pneuma_mcp_thin::spool::spool_of(vault).expect("a spool")
+}
+
+/// The entries waiting in a spool: its files, not its folders.
+pub fn waiting(vault: &Path) -> Vec<PathBuf> {
+    let Ok(dir) = std::fs::read_dir(spool(vault)) else {
+        return Vec::new();
+    };
+    dir.filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .map(|e| e.path())
+        .collect()
+}
+
+/// A scripted Claude Code transcript: lines appended as the chat goes on.
+pub struct Transcript {
+    /// Its path.
+    pub path: PathBuf,
+}
+
+impl Transcript {
+    /// An empty transcript in `dir`.
+    pub fn new(dir: &Path) -> Transcript {
+        let path = dir.join("transcript.jsonl");
+        std::fs::write(&path, b"").expect("a transcript");
+        Transcript { path }
+    }
+
+    fn append(&self, v: Value) {
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&self.path)
+            .expect("the transcript");
+        writeln!(f, "{v}").expect("a line");
+    }
+
+    /// The person's prompt, under its prompt id.
+    pub fn prompt(&self, prompt_id: &str, text: &str) {
+        self.append(json!({"type": "user", "promptId": prompt_id,
+            "message": {"role": "user", "content": text}}));
+    }
+
+    /// The final assistant message of a turn, under its message id.
+    pub fn reply(&self, message_id: &str, text: &str) {
+        self.append(json!({"type": "assistant", "message": {
+            "id": message_id, "model": "synthetic-model", "role": "assistant",
+            "stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}));
+    }
+
+    /// A hook input of `event` in `session`, with this transcript's path.
+    pub fn input(&self, event: &str, session: &str, prompt_id: Option<&str>) -> Value {
+        let mut v = json!({
+            "session_id": session,
+            "transcript_path": self.path.to_str().expect("a path"),
+            "cwd": "/synthetic/project",
+            "permission_mode": "default",
+            "hook_event_name": event,
+        });
+        if let Some(p) = prompt_id {
+            v["prompt_id"] = json!(p);
+        }
+        v
+    }
+}
+
 /// Whether a line of standard output is one JSON-RPC 2.0 message: an
 /// object with `jsonrpc` "2.0" and a `method`, or an `id` with a `result`
 /// or an `error`.
@@ -157,10 +255,21 @@ pub struct Finished {
 impl Server {
     /// Start the server on `vault` with its default key folder at `level`.
     pub fn start(vault: &Path, level: &str) -> Server {
+        Server::start_with(vault, level, &[])
+    }
+
+    /// Start the server as the Code tab's: `--client claude-code`.
+    pub fn code(vault: &Path) -> Server {
+        Server::start_with(vault, "warn", &["--client", "claude-code"])
+    }
+
+    /// Start the server on `vault` at `level`, with more arguments.
+    pub fn start_with(vault: &Path, level: &str, more: &[&str]) -> Server {
         let mut child = Command::new(binary())
             .arg("--vault")
             .arg(vault)
             .args(["--log", level])
+            .args(more)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

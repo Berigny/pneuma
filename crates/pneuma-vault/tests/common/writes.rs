@@ -19,8 +19,25 @@ use pneuma_vault::{
     KeyStore, Ledger, Seams, SeededEntropy, Step, SyncDurable, Vault, VaultError,
 };
 
-/// The recovery public key every test vault carries.
-pub const RECOVERY: [u8; 32] = [7; 32];
+/// The recovery public key every test vault carries: the public key of
+/// [`recovery_secret`], which `recovery::init_writes_generation_1s_copy`
+/// checks.
+pub const RECOVERY: [u8; 32] = [
+    218, 174, 110, 218, 191, 63, 42, 200, 136, 137, 140, 125, 238, 105, 22, 56, 108, 231, 129, 14,
+    202, 57, 177, 238, 49, 24, 207, 24, 103, 111, 207, 115,
+];
+
+/// The test recovery secret's bytes: SHA-256 of a fixed label, made up for
+/// the tests.
+pub fn recovery_secret_bytes() -> [u8; 32] {
+    use sha2::Digest;
+    sha2::Sha256::digest(b"synthetic recovery secret").into()
+}
+
+/// The recovery secret whose public key is [`RECOVERY`].
+pub fn recovery_secret() -> pneuma_vault::RecoverySecret {
+    pneuma_vault::RecoverySecret::new(&recovery_secret_bytes()).unwrap()
+}
 
 /// The store's name.
 pub const NAME: &str = "test-vault";

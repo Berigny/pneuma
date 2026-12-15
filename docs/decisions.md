@@ -36,6 +36,48 @@ Found at F8.1c ([E14-T03](../development/epics/epic-14-capture-and-verified-use/
 | any | `mcp__<server>__<tool>`, the server not `pneuma` | `outside-tool` |
 | `other` | a kind's own name | that kind |
 
+### Owner's request: Code tab hook capture in the thin MCP spike
+
+The owner asked for the thin MCP spike to capture the Claude Code tab's turns through Claude Code's hooks, so a person's Code tab turns are written to the vault and come back from `recall`. The hooks write a spool beside the vault, and the spike's server drains it into the vault. Epic 26's Claude Code plugin, through the ingester, replaces it. [E24-T06](../development/epics/epic-24-mcp-server/tickets/E24-T06-code-tab-hooks.md), [docs/spikes/mcp-thin.md](spikes/mcp-thin.md#hooks-for-the-code-tab).
+
+### Readings of the Code tab hooks
+
+Found at E24-T06: readings where the design and foundation are silent or the spike cannot follow them yet. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in the spike note's [Hooks for the Code tab](spikes/mcp-thin.md#hooks-for-the-code-tab).
+
+- **The hook input.** Read from Claude Code's hooks reference on 2026-12-16: every event has `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and `prompt_id` once the person has typed; `UserPromptSubmit` adds `prompt`; `Stop` adds `last_assistant_message`, the final reply's text, and `stop_hook_active`; `SessionEnd` adds `reason`. No event gives a message id, a model or a prompt's origin, and the transcript's format is not documented.
+- **A spool, drained by the server.** `pneuma-mcp-thin hook --vault DIR` writes each hook call as one entry in `<vault>.spool` beside the vault, by a temporary file and a rename, and never opens the vault, which the server holds. It writes nothing on standard output and never exits 2. The server drains the spool at start and before each tool call, oldest first, removes an entry only once its events are in the vault, and moves one that does not parse or that capture refuses to `rejected`, reporting it with `spool-rejected`.
+- **One capturer.** The server feeds the hook entries to one capturer kept across calls, detached between them, so a session's turns link while the server runs.
+- **The opt-in.** Before its first hook capture the server writes the project setting with capture on for `claude-code`, as the synth runner does: installing the hooks in a project is the person's opt-in.
+- **The witness.** `Stop`'s own `last_assistant_message` is the reply's version. The transcript's last assistant message, read at hook time and only when the transcript shows it ends the turn of the hook's prompt id, is the displayed copy, the witness, and only beside the hook's own copy. With no `last_assistant_message`, the transcript's text is the version and there is no witness, so no witness comes from one source twice.
+- **Turn ids.** Claude Code's `prompt_id` is the turn id, with the `turn-id` label. The request read that Claude Code gives no turn id; its hooks reference documents `prompt_id`, so the spike takes it, and mints a number per session in spool order only when it is absent, with no label.
+- **Labels.** `actor` and `client` from the hook input, `turn-id` with `prompt_id`, and `model` when the transcript names the reply's model. `prompt-origin` is never set, since no hook input says whether the person typed the prompt, and every prompt is origin `person`.
+- **The grade.** A first turn with a witness is Thin, which recall returns: score 40 closed by the next prompt, 16 by the session's end. A stop with no witness stays at the lowest grade.
+- **A client per server.** Recall's read scope is the client and the project, so the server takes `--client claude-code` for the Code tab, from the person's configuration; its default stays the desktop chat.
+- **Install.** The spike note shows how to install the hooks and the server in one throwaway project's `.claude/settings.local.json` and `.mcp.json`, by hand. Nothing is installed in a real configuration.
+- **Left out.** Tool use and taint signals (E26-T01, E14-T03), session lineage (E14-T06), capture gaps and the capture-on event (E14-T07), and the idle timeout.
+
+### Readings of the recovery key
+
+Found at F5.5 ([E08-T06](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)) on 2026-12-16: the default of the open question due at this step, and readings of the foundation where it is silent. They are the plan's readings and default, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 16 and readings 58 to 66.
+
+- **Question 7, recovery with a key-encryption key that changes at each erasure: default taken.** Each generation's key-encryption key is sealed to the recovery public key, at init and at every change, as `keys.recovery`; a change is given the public key alone, so no rotation reads the recovery secret. The secret opens the copy in the vault folder, which each change replaces, so a restore opens every record not erased and none that is. A copy kept outside the folder from before an erasure still opens its own generation; that is a backup made before, which the tombstone lists, and erasure across a restored backup is E08-T07's.
+- **The copy `pneuma-recovery/0`**: the format id, a zero byte, the generation, an ephemeral X25519 public key drawn fresh for each copy, a nonce, and the key sealed with XChaCha20-Poly1305 under a wrap key that HKDF-SHA256 derives from the agreed secret, salted with both public keys. The header is the AAD. HKDF is built from `hmac` and `sha2`, already in use; `x25519-dalek` 3.0.0 is the one new crate, with default features off and `zeroize` and `static_secrets`, so the ephemeral secret comes through the entropy seam.
+- **Keys of small order are refused** with a new error code, `low-order-key`, at the seal and when a copy is opened, since X25519 with such a key agrees a secret anyone can compute. The thin MCP spike, whose vault carried an all-zero key, now draws a secret, gives the vault its public key and keeps the secret nowhere until the app's screen shows it once.
+- **Generation 1's copy is written at init**, with the vault's own seal, after `keys` and before its key is put, so `init` takes no new parameter. Its two draws move every later draw of a seeded vault, which changes the record ids a seeded test sees but no vector.
+- **The seal stays a parameter of a change and an erasure**, and the caller passes `X25519Seal`, which holds nothing; tests can still make a seal fail. The tests' stand-in is gone.
+- **A restore** puts into an empty key store the key of the newest copy that opens a key file of its generation, `keys.recovery.next` before `keys.recovery`, and only reads the vault folder; the start-up finishes a change whose next copy it took.
+- **The secret is 32 raw bytes**, an X25519 secret. How the app shows it once and keeps the vault key in the keychain are E25-T03's and E22-T03's.
+
+### Readings of the erasure canary
+
+Found at F5.2 ([E08-T03](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T03-erasure-canary.md)): readings of foundation 5.8's "Erasure canary" and "Matching copies", and of MVP (e) and (k), where they are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 15.8 and readings 67 to 71.
+
+- **Where a hit lies.** A hit of the record id, content hash or blob id is placed by what holds it. In CER's SQLite files, and in an export made after the erasure, it lies in the classes of the log's lines that hold the id: the record's entry, its object, a checkpoint, an attestation, another record naming it (`events`), or the tombstone itself, which is always allowed; a hit there that no line holds has no class. An export made before is `exports`; an export's codes for the record are its `object`; a key row of the map naming it is the kept key's `idem-key`. Anything else, and any path's name, has no class, so a hit there fails.
+- **What is searched.** Each needle raw and as lowercase hex; the canary text whole and word by word; the wrapped key as its wrap and as the sealed bytes inside it; generation n's key-encryption key. The key file, the map and the derived snapshots are also opened under the vault's keys after the erasure and their bodies searched.
+- **Similarity folders.** None exists before F9, since `pneuma-similar` has no snapshot file; the search reads every file under the vault folder, so it covers them once they exist, and E09-T01 tests their entries.
+- **The old generation no longer opens.** The key store holds generation n + 1's key alone, no file holds generation n's, and n + 1's key does not open generation n's key file. A backup made before the erasure is the restore's concern, E08-T07.
+- **Recall finds the paste, read through the index and the vault's check.** The exact index reaches the paste alone once the tombstone is applied, the paste is the hit when it is a candidate recall would return, and the erased record is never a hit. For the owner: the fold grades a paste by the person Collapsed, and the matched paste of `pastes-and-siblings` stays Collapsed, so through the fold's own grades a paste whose hook capture is erased is skipped by recall, not found. Whether a matched paste should then be recalled, as foundation 5.8's "recall ... then finds the paste" reads, is a grade rule's question, not the canary's.
+
 ## 2026-12-15
 
 ### Owner's decision: a thin MCP spike before the freeze

@@ -15,6 +15,7 @@ use crate::erasure::ErasureStep;
 use crate::error::VaultError;
 use crate::key::Key;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
+use crate::recovery::X25519Seal;
 use crate::store::KeyStore;
 
 /// The key file's name in the vault folder.
@@ -64,8 +65,9 @@ impl Step {
 
 /// The seam that seals a generation's key-encryption key to the recovery
 /// public key: what `keys.recovery` holds (foundation 3.3, "Recovery").
-/// A change writes the copy and orders it; its layout, and the recovery
-/// secret that opens it, are step F5.5's. A change never reads the secret.
+/// A change writes the copy and orders it; [`crate::X25519Seal`] is the
+/// vault's own, whose layout is `pneuma-recovery/0` (contract section 16).
+/// It is given the public key only, so a change never reads the secret.
 pub trait RecoverySeal {
     /// The recovery copy of `kek`, generation `generation`'s key, sealed to
     /// `public`, drawing what it needs from `e`.
@@ -140,7 +142,8 @@ impl FaultPoint for NoFaults {
 }
 
 /// Create generation 1: draw its key-encryption key, then the key file's
-/// keys, write `keys`, then put the key-encryption key in the store.
+/// keys, write `keys` and the key's recovery copy `keys.recovery`, then put
+/// the key-encryption key in the store.
 /// `exists` when the store holds a generation or the folder a key file.
 pub fn create_keys(
     dir: &Path,
@@ -158,9 +161,12 @@ pub fn create_keys(
     write_new_keys(dir, store, e, d, recovery)
 }
 
-/// Draw generation 1's KEK and keys, write `keys` over whatever is there,
-/// then put the KEK: [`create_keys`] once it has checked, and `init` over a
-/// key file whose KEK an init cut short never put (contract section 7).
+/// Draw generation 1's KEK and keys, seal `keys` and the KEK's recovery
+/// copy with the vault's own seal, then write `keys` and `keys.recovery`
+/// over whatever is there and put the KEK: [`create_keys`] once it has
+/// checked, and `init` over a key file whose KEK an init cut short never
+/// put (contract sections 7 and 16.3). A recovery key of small order is
+/// refused (`low-order-key`) before any file is written.
 pub(crate) fn write_new_keys(
     dir: &Path,
     store: &mut dyn KeyStore,
@@ -170,7 +176,10 @@ pub(crate) fn write_new_keys(
 ) -> Result<KeyFile, VaultError> {
     let kek = Key::draw(e)?;
     let keys = KeyFile::create(e, recovery)?;
-    write_file(dir, KEYS, &keys.seal(&kek, e)?, d)?;
+    let file = keys.seal(&kek, e)?;
+    let copy = X25519Seal.seal(keys.generation, &kek, &keys.recovery, e)?;
+    write_file(dir, KEYS, &file, d)?;
+    write_file(dir, KEYS_RECOVERY, &copy, d)?;
     store.put(keys.generation, kek)?;
     Ok(keys)
 }

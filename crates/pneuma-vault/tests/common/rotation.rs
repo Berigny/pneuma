@@ -1,49 +1,24 @@
-//! Shared by the rotation tests: a stand-in for the recovery seal, a fault
-//! point that watches each step of a change and may stop it there, and
-//! vaults built with them.
+//! Shared by the rotation tests: the recovery seal and the opener of its
+//! copies, a fault point that watches each step of a change and may stop it
+//! there, and vaults built with them.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use pneuma_vault::{
-    aead, Entropy, FaultPoint, FileKeyStore, Key, KeyStore, Ledger, RecoverySeal, Seams,
+    open_recovery, Entropy, FaultPoint, FileKeyStore, Key, KeyStore, Ledger, RecoverySeal, Seams,
     SeededEntropy, Step, SyncDurable, Vault, VaultError, KEYS, KEYS_NEXT, KEYS_RECOVERY,
     KEYS_RECOVERY_NEXT, RECOVERY_LEN,
 };
 
-use super::writes::{shipped, signer, Rig, Ticks, NAME, RECOVERY};
+use super::writes::{recovery_secret, shipped, signer, Rig, Ticks, NAME, RECOVERY};
 
-/// The stand-in's header: its own format id and a zero byte, then the
-/// generation in eight bytes.
-const FORMAT: &[u8] = b"test-recovery/0\0";
-
-/// A stand-in for the recovery seal of step F5.5: the key-encryption key
-/// sealed with XChaCha20-Poly1305 under the recovery public key itself,
-/// with its generation in a header that is the AAD. It only stands in for
-/// the order of the writes; its layout is not the vault's.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct TestSeal;
-
-impl RecoverySeal for TestSeal {
-    fn seal(
-        &self,
-        generation: u64,
-        kek: &Key,
-        public: &[u8; RECOVERY_LEN],
-        e: &mut dyn Entropy,
-    ) -> Result<Vec<u8>, VaultError> {
-        let mut head = FORMAT.to_vec();
-        head.extend(generation.to_be_bytes());
-        let mut nonce = [0; 24];
-        e.fill(&mut nonce)?;
-        let sealed = aead::seal(&Key::new(public)?, &nonce, &head, kek.as_bytes())?;
-        let mut out = head;
-        out.extend(nonce);
-        out.extend(sealed);
-        Ok(out)
-    }
-}
+/// The recovery seal the tests change generation with: the vault's own,
+/// `X25519Seal`, whose copies [`open_copy`] opens with the test recovery
+/// secret.
+#[allow(unused_imports)]
+pub use pneuma_vault::X25519Seal as TestSeal;
 
 /// A seal that always fails, as a recovery seam whose system refuses.
 #[derive(Clone, Copy, Debug, Default)]
@@ -61,20 +36,10 @@ impl RecoverySeal for FailingSeal {
     }
 }
 
-/// The generation and key a stand-in recovery copy holds.
+/// The generation and key a recovery copy holds, opened with the test
+/// recovery secret.
 pub fn open_copy(file: &[u8]) -> (u64, Key) {
-    let head = &file[..FORMAT.len() + 8];
-    assert_eq!(&head[..FORMAT.len()], FORMAT);
-    let generation = u64::from_be_bytes(head[FORMAT.len()..].try_into().unwrap());
-    let nonce: [u8; 24] = file[head.len()..head.len() + 24].try_into().unwrap();
-    let plain = aead::open(
-        &Key::new(&RECOVERY).unwrap(),
-        &nonce,
-        head,
-        &file[head.len() + 24..],
-    )
-    .unwrap();
-    (generation, Key::new(&plain).unwrap())
+    open_recovery(file, &recovery_secret()).unwrap()
 }
 
 /// The key files in a vault folder, in the order `keys`, `keys.next`.

@@ -1,0 +1,159 @@
+{
+  "about": "docs/contracts/vault.md section 16",
+  "contract": "vault",
+  "version": "1",
+  "cases": [
+    {
+      "name": "R1-a-copy-from-a-seed",
+      "input": {
+        "seed": "1cbd9f2e40e497a0643ccdc4cba28ab0246d48116fee4fb653040293d9d80d9c",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67",
+        "generation": "1",
+        "kek": "2bbb845fd2bfc94804ba97166555e0759a352b8656e492e40ae8c36ae3a00ad0"
+      },
+      "expect": {
+        "recovery_public": "daae6edabf3f2ac888898c7dee6916386ce7810eca39b1ee3118cf18676fcf73",
+        "ephemeral_secret": "ab569c0e22dce4536eae9af6331ea3df6bd7ba1fa310261d986993e438cafda6",
+        "ephemeral_public": "d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee12853",
+        "shared": "829a45cb9a7e9dba385d2d482a8514b545b6e66ba639b3e12d1276961b84c836",
+        "wrap_key": "34ae57c18359e698c979663134a324d3731217e8423d52e57b0e6339bace728e",
+        "nonce": "73142512a59a67d0d0258d19bdb585b6a37af9b43e91f075",
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59"
+      }
+    },
+    {
+      "name": "R2-to-rfc-7748s-alice",
+      "input": {
+        "seed": "431cd1935f20341a09cf65f19d5701305d51309b0887a705fef1788a4971b6ce",
+        "recovery_secret": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+        "generation": "7",
+        "kek": "edf46d26511844902b421907694f902443d33b5251033f0268639a9ea69fa215"
+      },
+      "expect": {
+        "recovery_public": "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a",
+        "ephemeral_secret": "c95e1de3ae9b804c076a45f7f356717868fd4ceb877c86cbc0463a473785ac8b",
+        "ephemeral_public": "08469696313376f9f80363e4488c33b9e999c1cf03f8fcba2ccc60d8a6ef1811",
+        "shared": "f6ba4fdf65ce8b102454e07db8913a0407013653e55519e8eebc613810ba9429",
+        "wrap_key": "6d2b767d1d2fd0d80b2510fad869cc6f911ec8d0f9ba5f6779bcc65d3b6b5999",
+        "nonce": "a3a25b6325e1488d6f1ae4d758cb28137da68c525f527091",
+        "file": "706e65756d612d7265636f766572792f3000000000000000000708469696313376f9f80363e4488c33b9e999c1cf03f8fcba2ccc60d8a6ef1811a3a25b6325e1488d6f1ae4d758cb28137da68c525f5270919434a13fc3e9e5e277e43a3fda90f30a153231a2922ff3b3223ff0591ae32572a0cb3ce1b65897f2ee0e3e4c23a99f79"
+      }
+    },
+    {
+      "name": "R3-the-largest-generation",
+      "input": {
+        "seed": "2cb415450e4cb4f5746be8789891004547f61e1ca3e5872c283f0ab4ccdda612",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67",
+        "generation": "18446744073709551615",
+        "kek": "095cae409409c3ad20cc2be3710ab157642444aa30d09806d3281388dd5c82a6"
+      },
+      "expect": {
+        "recovery_public": "daae6edabf3f2ac888898c7dee6916386ce7810eca39b1ee3118cf18676fcf73",
+        "ephemeral_secret": "3d2cfa973bc80e8f1b99906706f4312994b2be4fc37f416dc6f159f926db40c5",
+        "ephemeral_public": "0fc27f642e617b278359f210a3026e7cf9553c0bffe9015acd57918bb23d724a",
+        "shared": "f8c494106ceb70ad682274a77c29b7c126e200695e1f11d2c57e0d92d8731002",
+        "wrap_key": "6a80035506491b91b269c7996310d5bb32c7ee42b532b660392f91fd646acbe3",
+        "nonce": "9526c539806347f00e9e2ae0688fddbcd6af9cf0ad7ab210",
+        "file": "706e65756d612d7265636f766572792f3000ffffffffffffffff0fc27f642e617b278359f210a3026e7cf9553c0bffe9015acd57918bb23d724a9526c539806347f00e9e2ae0688fddbcd6af9cf0ad7ab2106e8e25b0133a54b5df79c081db2c55bb57bfe09c0aeb16be9a10cdfd373aef67c303552eb60f043756d905a6ced153d1"
+      }
+    },
+    {
+      "name": "R4-another-secret",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "6d992fc22be4a8340db06f0e4aa62af7ba951cd1d26d1c49e29c558e238752a0"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "R5-other-format",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f39000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "bad-format"
+    },
+    {
+      "name": "R6-cut-by-a-byte",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "R7-a-trailing-byte",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df5900",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "R8-generation-altered",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000000d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "R9-ephemeral-key-of-low-order",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001010000000000000000000000000000000000000000000000000000000000000073142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "low-order-key"
+    },
+    {
+      "name": "R10-ephemeral-key-altered",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d4b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "R11-sealed-byte-altered",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b1441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "open-failed"
+    },
+    {
+      "name": "R12-secret-31-bytes",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c"
+      },
+      "error": "short-key"
+    },
+    {
+      "name": "R13-format-id-alone",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f3000",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c67"
+      },
+      "error": "bad-layout"
+    },
+    {
+      "name": "R14-sealed-to-a-low-order-key",
+      "input": {
+        "seed": "396364c8d1b9bb34c4ce21f004851f89cb0c5e700a3c16019d4cd23ffa1117eb",
+        "recovery_public": "0100000000000000000000000000000000000000000000000000000000000000",
+        "generation": "1",
+        "kek": "9753d3a0a6df6463d93577b072d7f29eb1a1935dee054daa1dc9ef51f5ed527b"
+      },
+      "error": "low-order-key"
+    },
+    {
+      "name": "R15-secret-33-bytes",
+      "input": {
+        "file": "706e65756d612d7265636f766572792f30000000000000000001d5b91d05a863df1572a3b5d91e86e8b4b68dc4c620d31f0676ba9eb8dee1285373142512a59a67d0d0258d19bdb585b6a37af9b43e91f075b0441ace1f7988fa32524590c4460dc898e45079aa1631e4cd5e66d5e44b080dc44f75ee13d5e9f3dc1620f6a458df59",
+        "recovery_secret": "a78f808a0efd208529e49f0c8b4bceac4dedd012dda02da8b1ed63469dc75c6700"
+      },
+      "error": "long-key"
+    }
+  ]
+}

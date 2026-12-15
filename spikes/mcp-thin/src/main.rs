@@ -2,6 +2,10 @@
 //! server over stdio (`docs/spikes/mcp-thin.md`). Exit 0 when the client
 //! closes the channel, 1 when the vault is refused or the channel fails,
 //! 2 on a usage error. Standard output carries only the protocol.
+//!
+//! `pneuma-mcp-thin hook --vault DIR`: one Claude Code hook call, written
+//! into the spool beside the vault. Exit 0 when written, 1 otherwise, never
+//! 2, and nothing on standard output.
 
 use std::process::ExitCode;
 
@@ -10,7 +14,13 @@ use pneuma_mcp_thin::server::{start, Server};
 use rmcp::ServiceExt;
 
 fn main() -> ExitCode {
-    let args = match read(std::env::args_os().skip(1)) {
+    let argv: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    if let Some((first, rest)) = argv.split_first() {
+        if first == "hook" {
+            return pneuma_mcp_thin::hook::main(rest);
+        }
+    }
+    let args = match read(argv) {
         Read::Run(a) => a,
         Read::Help => {
             eprintln!("{USAGE}");
@@ -22,7 +32,7 @@ fn main() -> ExitCode {
         }
     };
     pneuma_mcp_thin::log::install(args.level);
-    let (jobs, worker) = match start(args.paths) {
+    let (jobs, worker) = match start(args.paths, args.client) {
         Ok(started) => started,
         Err(r) => {
             eprintln!("pneuma-mcp-thin: refused: {}: {}", r.code, r.detail);
@@ -41,7 +51,7 @@ fn main() -> ExitCode {
         }
     };
     let served = runtime.block_on(async move {
-        let service = Server::new(jobs)
+        let service = Server::new(jobs, args.client)
             .serve(rmcp::transport::stdio())
             .await
             .map_err(|e| e.to_string())?;

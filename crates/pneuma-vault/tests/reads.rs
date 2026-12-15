@@ -973,10 +973,13 @@ fn export_on<L: Ledger>() {
     let file: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(file["profile"], "pneuma/0");
     assert_eq!(file["size"], head(v.log()).to_string());
-    assert_eq!(file["codes"][1]["record"], turn.as_str());
-    assert_eq!(file["codes"][1]["codes"]["text"], "18340530");
-    assert_eq!(file["codes"][1]["codes"]["largest"], below.as_str());
-    assert_eq!(file["codes"][1]["codes"]["none"], "0");
+    // The records come in id order, so the turn's place is its id's.
+    let at = usize::from(turn > batch.blobs[0].0);
+    assert_eq!(file["codes"][at]["record"], turn.as_str());
+    assert_eq!(file["codes"][at]["codes"]["text"], "18340530");
+    assert_eq!(file["codes"][at]["codes"]["largest"], below.as_str());
+    assert_eq!(file["codes"][at]["codes"]["none"], "0");
+    assert_eq!(file["codes"][1 - at]["codes"], serde_json::json!({}));
     let rules: Vec<serde_json::Value> = v
         .facts()
         .upto(Seq(u64::MAX))
