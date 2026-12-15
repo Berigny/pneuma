@@ -1119,6 +1119,16 @@ class NearMissTest(unittest.TestCase):
                 b = self.changed("place", "P3-three", lambda b: b["records"][0].update(id=rid))
                 self.assertEqual(self.refused_with("place", b), no_record)
 
+    def test_a_flag_from_its_own_seq(self):
+        """A flag's `from` may be its own seq (reading 88): it is read, and
+        taints no record of V3-flag's batch, which are all before it."""
+        def at_the_flag(b):
+            b["taints"][0]["from"] = b["taints"][0]["seq"]
+
+        got = decide.decide_evidence(self.changed("evidence", "V3-flag", at_the_flag))
+        want = decide.decide_evidence(self.changed("evidence", "V3-flag", lambda b: b.update(taints=[])))
+        self.assertEqual(got["decision"], want["decision"])
+
     def test_a_retraction_at_the_seq_of_what_it_retracts(self):
         for kind, name, made in (("place", "P3-three", "claims"), ("standing", "W3", "records")):
             def edit(b):

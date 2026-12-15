@@ -139594,6 +139594,6053 @@
           "due": []
         }
       }
+    },
+    {
+      "name": "H54-flagged-turn",
+      "input": {
+        "log": [
+          {
+            "seq": "1",
+            "received_at": "2026-12-05T09:00:01.000Z",
+            "id": "sha256:730e25d89d8dac0b04d3826987b1c35a4ff655ade8f0a38c031321cab0fc6524",
+            "record": {
+              "kind": "setting",
+              "subject": {
+                "type": "scope",
+                "key": "98ba2b1cc3b0db2e80e64a6089799372"
+              },
+              "content": {
+                "inline": {
+                  "client": "claude-code",
+                  "applies-to": "project",
+                  "capture": "on",
+                  "session": []
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:00.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "2",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:9e8db0d800f70aa6bfc53a0efef3bbcc865a142acdb70617d09de74dd6a6dcbb",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "fe44ff5517b43b4949a266a9f3ce5fdd"
+              },
+              "content": {
+                "hash": "sha256:11187201cc090e3b210c4ad091db4871ac9ecbde9a072d259ebf553a7863718a"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "3e0b69a46ad6388cd2ececdf321cf588",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "3",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "c372927bc697fabe16b6be5bc583086a"
+              },
+              "content": {
+                "hash": "sha256:5f2c8ab08a023065ff2e7de29593ce7863a595d1131aeda86b7af563538d6118"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "55fcd8c5e8c7cbdd3f0d1cdf2d29d97d",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:9e8db0d800f70aa6bfc53a0efef3bbcc865a142acdb70617d09de74dd6a6dcbb"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "4",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:77187cad6bd550ef607266e8241003a628d90134911153aebaa2376f07439ce1",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:01.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e"
+                }
+              },
+              "data": {
+                "read": "1",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "5",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:5b290f0cbec616134fbc26a45941ed9b624b861a57932e6b0a8f04902ad36998",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "6",
+            "received_at": "2026-12-05T09:00:03.000Z",
+            "id": "sha256:223b781fc12a4e276f9681e8a9e41a0adaa6f474f6db4da53a88c16ad64003c7",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "constraint": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "5",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "7",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:0a208f08a65811cbf4c7408bbb66880e93312d23c728daee5467c07457c3ef54",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "5427e7c2f107d6334c407db6bddfb9f5"
+              },
+              "content": {
+                "hash": "sha256:4fc87510164275c500a330b78617696beca27645bdf0a81e7511e8aff5206576"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "bd7da31bfe8a765e8df5e14e2c2afeff",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "8",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "c16b739334881e4ab3ce3fd2109ba5e2"
+              },
+              "content": {
+                "hash": "sha256:68820dae9108cc6d4aef9ce0614a22879b7538ff35432527f85b9459095145c2"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "e841e4a2dc1e01d7b3005c2d1f3a6853",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:0a208f08a65811cbf4c7408bbb66880e93312d23c728daee5467c07457c3ef54"
+                ],
+                "previous": [
+                  "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:6c832d63d154426bc51f364b37326fe8f4a0cc96119e61bc66904da4dd2eaa2b",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:03.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad"
+                }
+              },
+              "data": {
+                "read": "6",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "10",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:81e75e7295edc60f130115e3330374c2ae1702f00c367b71308cd0d753250c99",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "11",
+            "received_at": "2026-12-05T09:00:05.000Z",
+            "id": "sha256:25fe64e8230f6b0e15b3ec1cd755e832a39fa9bc4bcf596047fb1b6bd9e8a0a1",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "constraint": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "10",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "12",
+            "received_at": "2026-12-05T09:00:06.000Z",
+            "id": "sha256:15529dc629b1ea6ac3679fbdaa4b35f0641732ac40da3e18e316b62a8db8bb49",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "872be317f76cab5514bcebe8490b6e82"
+              },
+              "content": {
+                "hash": "sha256:4226192afef6c68981be80a4c8fa0db87c79487f4e6a22e5f085dc081867b107"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "307c311d56d92fc66d5182e9814d5c19",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "13",
+            "received_at": "2026-12-05T09:00:06.000Z",
+            "id": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "f46c57e94ba880f17f3f97944a2c250e"
+              },
+              "content": {
+                "hash": "sha256:47b15d520e38d5672daed3c9dba7a666e8eefda493e61b0a9d32c3a5cbf2dc66"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "98ee78fcd3b35f5e4b58f16d2d5676c3",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:15529dc629b1ea6ac3679fbdaa4b35f0641732ac40da3e18e316b62a8db8bb49"
+                ],
+                "previous": [
+                  "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "14",
+            "received_at": "2026-12-05T09:00:06.000Z",
+            "id": "sha256:0b10e91424879481c470bcaa2ccffaaa7a77f14ea46996802f7ff217c9a81337",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:05.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d"
+                }
+              },
+              "data": {
+                "read": "11",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "15",
+            "received_at": "2026-12-05T09:00:06.000Z",
+            "id": "sha256:9db3197d2afcd038da0acf3e39eedcb47bf3915ccfd2981cc1b1b9ecd08a8441",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "16",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:455aacdc67a872e150766499ff48bb37b28eef7faf69d43ae6f6ab9926e1631a",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "constraint": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "15",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "17",
+            "received_at": "2026-12-05T09:00:08.000Z",
+            "id": "sha256:e601a686bf899dd92aa6c6c6a8d7a4ad991c7c82fd0874e4a64833defc379c16",
+            "record": {
+              "kind": "taint",
+              "subject": {
+                "type": "session",
+                "key": "781d4c0140bce871f26cc605b51ab10e"
+              },
+              "content": {
+                "inline": {
+                  "source": "flag",
+                  "record": [
+                    "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad"
+                  ]
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:07.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "18",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:c81bfd79c49366b2c9d894dfc1d89e7f1e2dbae44eed562a9f49d3625aac9b50",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "5fd873369680fadda906a1917e70db73"
+              },
+              "content": {
+                "hash": "sha256:3f4a90d7f07b3fe1a6c22fe69cdc1df999c69333d85df2fbb4e0d196972bc494"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "353c9f3326480d526265c8a7309fb10e",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "19",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "2589e1498f7a78d1b0c625f97ace8623"
+              },
+              "content": {
+                "hash": "sha256:a3e1b7962562856ba87b2a9e36e7ef87073d3e37217aa01e32ce86661fa9dcf3"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "781d4c0140bce871f26cc605b51ab10e",
+                "turn": "c74e40eb51466c1f58959b3493759044",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:c81bfd79c49366b2c9d894dfc1d89e7f1e2dbae44eed562a9f49d3625aac9b50"
+                ],
+                "previous": [
+                  "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "20",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:cb9149403e78a930a9e2966a186e3d84cde2a4860e8462d00636d141ba08e530",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:08.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c"
+                }
+              },
+              "data": {
+                "read": "17",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "21",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:d4a6182eeafc5a97ba74289f71c3b87bc4f6b57e9d791c0bc1ab415153f26355",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "22",
+            "received_at": "2026-12-05T09:00:10.000Z",
+            "id": "sha256:d967b211eb0fc8e169f2caf2b324906fdeb9ff3e7a0f7081c5908216652807e1",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "constraint": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "21",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "23",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:e698b3079cc7605b3d5230ca39a05b43d2c41f4d89d1dbf387d82ae23c1a4407",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "df0daceb6221c269623dcae2eaec0cc1"
+              },
+              "content": {
+                "hash": "sha256:656ccbf4dc1a7c64faf293fd7be3cba1d126f6ea2eb784dfd6ecc65d73860c3d"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "eb87359c99789d7eb98ceb821a4e0da5",
+                "turn": "3fd511aad88ef25b2fe2223977b3bc5e",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "24",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "64ed8b616e17b1b9a11a8e63605c5364"
+              },
+              "content": {
+                "hash": "sha256:b3ca0ff3b21a71a681a4753091a95934dbdfc611c41438b793e899624eb254e9"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "98ba2b1cc3b0db2e80e64a6089799372",
+                "session": "eb87359c99789d7eb98ceb821a4e0da5",
+                "turn": "9c57a1b960908a48e64adc3c63026346",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:e698b3079cc7605b3d5230ca39a05b43d2c41f4d89d1dbf387d82ae23c1a4407"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "25",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:c33fa85b78c0b0b8df8d3815d5aaa85978c9ca7ba8b3721e029456d75c2dea69",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:10.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c"
+                }
+              },
+              "data": {
+                "read": "22",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "26",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:df945b8d327e3a74d6aaf0bcefd806726474254d9f7dbd9fd9ae621845ef5bea",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "27",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:1d9d5354bcb90dd10e71087a8c4ace69d45b58cd6dae1731ee70b2bf0690fca4",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "constraint": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "26",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "seq": "1",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "2",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "3",
+            "records": [
+              {
+                "record": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e",
+                "kind": "turn",
+                "seq": "3",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "3"
+                    ],
+                    [
+                      "turn-id",
+                      "3"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "3"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:db6f01b656d3b758885ed2047f7f12a412e83bcd9dd9482577e8de632f68071d"
+            ]
+          },
+          {
+            "seq": "4",
+            "records": [
+              {
+                "record": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e",
+                "kind": "turn",
+                "seq": "3",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "3"
+                    ],
+                    [
+                      "turn-id",
+                      "3"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "4"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "3"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:f6980e990b9a99c561bd1761290b6d96dc01ef1cd6f2209b312a9f2d3b7e1466"
+            ]
+          },
+          {
+            "seq": "5",
+            "records": [
+              {
+                "record": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e",
+                "kind": "turn",
+                "seq": "3",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "3"
+                    ],
+                    [
+                      "turn-id",
+                      "3"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "4"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "3"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:223b781fc12a4e276f9681e8a9e41a0adaa6f474f6db4da53a88c16ad64003c7"
+            ]
+          },
+          {
+            "seq": "6",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "7",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "8",
+            "records": [
+              {
+                "record": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "previous-turn",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:3272cb855ee807804ae3a77e0107e45dbaa8981716733f726a41cefe9ef135ae"
+            ]
+          },
+          {
+            "seq": "9",
+            "records": [
+              {
+                "record": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "previous-turn",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "9"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:562ea087aca634d2d61d1bedacdf2b1e950012d7394e1f9090c13ed82807fa0e"
+            ]
+          },
+          {
+            "seq": "10",
+            "records": [
+              {
+                "record": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "previous-turn",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "9"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:25fe64e8230f6b0e15b3ec1cd755e832a39fa9bc4bcf596047fb1b6bd9e8a0a1"
+            ]
+          },
+          {
+            "seq": "11",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "12",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "13",
+            "records": [
+              {
+                "record": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d",
+                "kind": "turn",
+                "seq": "13",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "13"
+                    ],
+                    [
+                      "previous-turn",
+                      "13"
+                    ],
+                    [
+                      "turn-id",
+                      "13"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "13"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:4503bf994f00e2acd56a74f0204281cb55d12e421af0d59d2ef6d513c1245153"
+            ]
+          },
+          {
+            "seq": "14",
+            "records": [
+              {
+                "record": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d",
+                "kind": "turn",
+                "seq": "13",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "13"
+                    ],
+                    [
+                      "previous-turn",
+                      "13"
+                    ],
+                    [
+                      "turn-id",
+                      "13"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "14"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "13"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:e42c5906f1f213795eb4e5082cdb0fd430e0a62f7c9fe6e08b518c4432cef17c"
+            ]
+          },
+          {
+            "seq": "15",
+            "records": [
+              {
+                "record": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d",
+                "kind": "turn",
+                "seq": "13",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "13"
+                    ],
+                    [
+                      "previous-turn",
+                      "13"
+                    ],
+                    [
+                      "turn-id",
+                      "13"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "14"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "13"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:455aacdc67a872e150766499ff48bb37b28eef7faf69d43ae6f6ab9926e1631a"
+            ]
+          },
+          {
+            "seq": "16",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "17",
+            "records": [
+              {
+                "record": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "previous-turn",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "9"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              },
+              {
+                "record": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d",
+                "kind": "turn",
+                "seq": "13",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "13"
+                    ],
+                    [
+                      "previous-turn",
+                      "13"
+                    ],
+                    [
+                      "turn-id",
+                      "13"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "14"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "13"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "18",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "19",
+            "records": [
+              {
+                "record": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c",
+                "kind": "turn",
+                "seq": "19",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "19"
+                    ],
+                    [
+                      "previous-turn",
+                      "19"
+                    ],
+                    [
+                      "turn-id",
+                      "19"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "19"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:e487c49b03d1e2973293216484bb57421a9efe4865136806027cd2cbe6360739"
+            ]
+          },
+          {
+            "seq": "20",
+            "records": [
+              {
+                "record": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c",
+                "kind": "turn",
+                "seq": "19",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "19"
+                    ],
+                    [
+                      "previous-turn",
+                      "19"
+                    ],
+                    [
+                      "turn-id",
+                      "19"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "20"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "19"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:fc7decdab2567b5121170f84c4afc89105e364ad0b765f84a185d2e1960cd7a6"
+            ]
+          },
+          {
+            "seq": "21",
+            "records": [
+              {
+                "record": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c",
+                "kind": "turn",
+                "seq": "19",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "19"
+                    ],
+                    [
+                      "previous-turn",
+                      "19"
+                    ],
+                    [
+                      "turn-id",
+                      "19"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "20"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "19"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:d967b211eb0fc8e169f2caf2b324906fdeb9ff3e7a0f7081c5908216652807e1"
+            ]
+          },
+          {
+            "seq": "22",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "23",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "24",
+            "records": [
+              {
+                "record": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c",
+                "kind": "turn",
+                "seq": "24",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "24"
+                    ],
+                    [
+                      "turn-id",
+                      "24"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "24"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:4f7e93b22ee5a88333da9bc71005f8b52a35661a82aff4129c44ef5f1802b4bf"
+            ]
+          },
+          {
+            "seq": "25",
+            "records": [
+              {
+                "record": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c",
+                "kind": "turn",
+                "seq": "24",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "24"
+                    ],
+                    [
+                      "turn-id",
+                      "24"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "25"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "24"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:3fa0f1565d34a9eee6406a7af4137aade43342bd7b97d7c73c5d5a529acfc495"
+            ]
+          },
+          {
+            "seq": "26",
+            "records": [
+              {
+                "record": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c",
+                "kind": "turn",
+                "seq": "24",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "24"
+                    ],
+                    [
+                      "turn-id",
+                      "24"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "25"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "24"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:1d9d5354bcb90dd10e71087a8c4ace69d45b58cd6dae1731ee70b2bf0690fca4"
+            ]
+          },
+          {
+            "seq": "27",
+            "records": [],
+            "made": [],
+            "due": []
+          }
+        ],
+        "final": {
+          "records": [
+            {
+              "record": "sha256:af286642adef74f72d4953214d47a0b97dfda8e61e888eea0d31f308fb1f337e",
+              "kind": "turn",
+              "seq": "3",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "2",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "3"
+                  ],
+                  [
+                    "turn-id",
+                    "3"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "4"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "3"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "1",
+                "1"
+              ],
+              "score": "24",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": false,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:842ef8a360f01b812d5133ee03cee7fa0da77039ef21d7ca9318cee1180313ad",
+              "kind": "turn",
+              "seq": "8",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "8"
+                  ],
+                  [
+                    "previous-turn",
+                    "8"
+                  ],
+                  [
+                    "turn-id",
+                    "8"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "9"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "8"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "2",
+                "1"
+              ],
+              "score": "48",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": true,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:b78afa9da5464f9d0ad183130cadc6fdf7dceb96f5bbb8c778b540153433162d",
+              "kind": "turn",
+              "seq": "13",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "13"
+                  ],
+                  [
+                    "previous-turn",
+                    "13"
+                  ],
+                  [
+                    "turn-id",
+                    "13"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "14"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "13"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "2",
+                "1"
+              ],
+              "score": "48",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": true,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:99e3bd410a414240e003aedf751fa782a028565edd4e36ab4e8e9a567e4bc79c",
+              "kind": "turn",
+              "seq": "19",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "19"
+                  ],
+                  [
+                    "previous-turn",
+                    "19"
+                  ],
+                  [
+                    "turn-id",
+                    "19"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "20"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "19"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "2",
+                "1"
+              ],
+              "score": "48",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": true,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:4db6c20ada1ec93b216b269c5d8dcb6ad15ab4022f346351915e5c2f4bc32e8c",
+              "kind": "turn",
+              "seq": "24",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "2",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "24"
+                  ],
+                  [
+                    "turn-id",
+                    "24"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "25"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "24"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "1",
+                "1"
+              ],
+              "score": "24",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": false,
+              "matched": null,
+              "erased": false
+            }
+          ],
+          "made": [],
+          "due": []
+        }
+      }
+    },
+    {
+      "name": "H55-cleared-turn",
+      "input": {
+        "log": [
+          {
+            "seq": "1",
+            "received_at": "2026-12-05T09:00:01.000Z",
+            "id": "sha256:39930e7fbe3a0715eb82cad60088a56dc3ffe5dca89cb301ab37b162ce572d9a",
+            "record": {
+              "kind": "setting",
+              "subject": {
+                "type": "scope",
+                "key": "3b38437dc150be27179839fc8c73e8c3"
+              },
+              "content": {
+                "inline": {
+                  "client": "claude-code",
+                  "applies-to": "project",
+                  "capture": "on",
+                  "session": []
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:00.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "2",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:af032607a2f7a7cb058aea553b00cf1120092591ce053ebf3e95f5c8dfe27e5d",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "605019f2e9cf15c9d193c0b373ef6e4a"
+              },
+              "content": {
+                "hash": "sha256:adc4afa3d0e05664366d44616f89038d5869c3309116ac0f6e78a3cfd78311c4"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "ddd3340c44c79fb2aeaae4e70ee5a883",
+                "turn": "9ec3559149ed1b29fadd8d331b5c650b",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "3",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "24105051041f7220ee4d962fab7c6a80"
+              },
+              "content": {
+                "hash": "sha256:c4822540c6c9e2830cbc221b2ba4302c7203c20a774a2853a09252277663deef"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "ddd3340c44c79fb2aeaae4e70ee5a883",
+                "turn": "235d1b01ba8381f0c2ba9f503f3f9ab0",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:af032607a2f7a7cb058aea553b00cf1120092591ce053ebf3e95f5c8dfe27e5d"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "4",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:856a61b7e466f49462d43d598feefbf61560079e494aaa79fc89dc6baf919cc9",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:01.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9"
+                }
+              },
+              "data": {
+                "read": "1",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "5",
+            "received_at": "2026-12-05T09:00:02.000Z",
+            "id": "sha256:4b55bd1fb6c9f0cbab1d8e9ba8f0a77d942bcf918761c46e0da807ee6f86010e",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "6",
+            "received_at": "2026-12-05T09:00:03.000Z",
+            "id": "sha256:672014fa7b894f9cfa58fb1807e493e59f00aec77a80274dbb6379f1ee1389f0",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:02.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "constraint": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "5",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "7",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:95b04b3547e121996ebc6bd3634fc6cda1cc67dac77de8192efae46b1ddee146",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "db0e72bb2d4bfe7c2b8e627fd3000707"
+              },
+              "content": {
+                "hash": "sha256:531adca1dba2e6f6edd4e1a509a5780cca05ee7656d570eb8e4eb083526ffff3"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "faec21cc79d157ff5af83554673fa942",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "8",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "161adacc96fae74a1d33408ce22fd790"
+              },
+              "content": {
+                "hash": "sha256:352fc06d9f3bb3704043cddf34a66ee7463d221f4831f10947015cb93e1ab944"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "7919177e31e870c1018bef46ab24e5db",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:95b04b3547e121996ebc6bd3634fc6cda1cc67dac77de8192efae46b1ddee146"
+                ],
+                "previous": [],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "9",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:41417f7fb73bfe4db9156123890a179346c094c8631176cfbc8dd93dcc424ddd",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:03.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896"
+                }
+              },
+              "data": {
+                "read": "6",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "10",
+            "received_at": "2026-12-05T09:00:04.000Z",
+            "id": "sha256:9b545763b0eb48003b793f6deba31806b4d1c4bd529dca3428155da5de3d7997",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "11",
+            "received_at": "2026-12-05T09:00:05.000Z",
+            "id": "sha256:75f6b81f1cf85ff2485e9c255094a71e883a14d73d2cf35bfb45fcd90b884ff9",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:04.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "2",
+                    "constraint": "1"
+                  },
+                  "product": "1/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "10",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "12",
+            "received_at": "2026-12-05T09:00:06.000Z",
+            "id": "sha256:133b9b389c6559d82657abdae3f2c8e069219cd11102ca6708a5b3a24e37a33b",
+            "record": {
+              "kind": "taint",
+              "subject": {
+                "type": "session",
+                "key": "a6a2ce9d02a4620ebfff171a48e5b5a4"
+              },
+              "content": {
+                "inline": {
+                  "source": "web-fetch",
+                  "record": []
+                }
+              },
+              "data": {},
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:05.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "13",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:a1b75658364264c33fd053ecbfe43c12e701c792331e7daa02d61fc8e9afe445",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "ecfd227808e42dab2fc92ebacb1533df"
+              },
+              "content": {
+                "hash": "sha256:df4d3a58f183ef42c7f332592236da2d17cd641cdf3d8b83934359ef57b20849"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "3c0a384f43f7e4306bc615796f7d5317",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:07.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "14",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "66cd92721084b96f4bc0579bf979ba5d"
+              },
+              "content": {
+                "hash": "sha256:89f3221e54d7332fce44f382280f0f15c6b19aeeffead92d362abd96d982ea06"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "c51e9aeee8f7c99c7c012f721562ce83",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:a1b75658364264c33fd053ecbfe43c12e701c792331e7daa02d61fc8e9afe445"
+                ],
+                "previous": [
+                  "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:07.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "15",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:ae22ac8d3b762791177060903a578b70c2c512c0acf11a340f9583821fe5de5c",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+                }
+              },
+              "data": {
+                "read": "12",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "16",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:a502b309e867532489b814e896773ab74344589fb1fb5de481ca59ae7becfc6d",
+            "record": {
+              "kind": "check",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "check": "quote-match",
+                  "record": [
+                    "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9"
+                  ]
+                }
+              },
+              "data": {
+                "read": "12",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "17",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:652842a13f3de5987ebcc6188057d8640a16f44cf925a4bf660b46d7a96e4522",
+            "record": {
+              "kind": "check",
+              "subject": {
+                "type": "record",
+                "key": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:06.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "check": "verified",
+                  "record": [
+                    "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+                  ]
+                }
+              },
+              "data": {
+                "read": "12",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "18",
+            "received_at": "2026-12-05T09:00:07.000Z",
+            "id": "sha256:e12d8af61292d06835824762c949de75b8f85627e23d4408c417a458256a2e25",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:07.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "19",
+            "received_at": "2026-12-05T09:00:08.000Z",
+            "id": "sha256:f2ee33e6e67adcb6d8fc3fbaa5088ed153c3e5d827a542ed7b50f91db16efb70",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:07.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "constraint": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "18",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "20",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:f5098d469a54b5033cbd4c37db81bab36b9a73f2c01107ff2fd0c515374de3ca",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "884bbf8bf9344be3e944fa041abd8081"
+              },
+              "content": {
+                "hash": "sha256:a984ab7c895db5a8df2513cbb2351dd30b37c57f8b38f85dae352cfebdec686c"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "199eb380f811e951d63c04246cd1dc5b",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "21",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "fd93b15b13d7829a13da2d9ec00514f3"
+              },
+              "content": {
+                "hash": "sha256:8916bf25f9a8e783f5f356d4f000ab846ab4ad7d2df980f8521e52f1dad3005d"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "cfc3f1028f3241e55f3f7d7b9de61b43",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:f5098d469a54b5033cbd4c37db81bab36b9a73f2c01107ff2fd0c515374de3ca"
+                ],
+                "previous": [
+                  "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "22",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:a0a42b5477f48c65cb961f87a1eaaebda92ff667f114f527be67a01d69b8202c",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:08.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67"
+                }
+              },
+              "data": {
+                "read": "19",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "23",
+            "received_at": "2026-12-05T09:00:09.000Z",
+            "id": "sha256:3aea82d094c5a30506e57e0d9a41f7853b1806c3ca52888325237015ac0e5add",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "24",
+            "received_at": "2026-12-05T09:00:10.000Z",
+            "id": "sha256:aabd61700be96c66fb2cc1c2816c39f00ae208ccfabef0d78b205ee0ad401d28",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:09.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "constraint": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "23",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "25",
+            "received_at": "2026-12-05T09:00:11.000Z",
+            "id": "sha256:f68e3ffff535db884c5cbc87addc3f01fbc9d56035d79d45667da73be6b42549",
+            "record": {
+              "kind": "act",
+              "subject": {
+                "type": "record",
+                "key": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0"
+              },
+              "actor": {
+                "kind": "human",
+                "id": "human:14e7fa2371f53231d0320f18d0a6bc56"
+              },
+              "at": "2026-12-05T09:00:10.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "act": "taint-cleared",
+                  "with": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "26",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:80c5a1cc3bc5277a496ce416494be8d9ed54f32e406b4ae7596d79af7732efde",
+            "record": {
+              "kind": "prompt",
+              "subject": {
+                "type": "self",
+                "key": "5cce5b5d61de35393f3c0471850ad263"
+              },
+              "content": {
+                "hash": "sha256:2d48ddf93c87eafc106b7e8789ad8ebff12d6ee152ef4affaca80d474a6b953f"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "21970af5d04fcf168a6a2677f0ba273c",
+                "origin": "person",
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:12.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "27",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b",
+            "record": {
+              "kind": "turn",
+              "subject": {
+                "type": "self",
+                "key": "a8994fb935a2bc35c65a55a1e0381089"
+              },
+              "content": {
+                "hash": "sha256:6dc257f6184efcc2f3fd72feaf931235ca09ea53b46ccfca5d8d3d9684036186"
+              },
+              "data": {
+                "client": "claude-code",
+                "scope": "3b38437dc150be27179839fc8c73e8c3",
+                "session": "a6a2ce9d02a4620ebfff171a48e5b5a4",
+                "turn": "6df1771bac1755d710388f8642488896",
+                "path": "hook-stop",
+                "prompt": [
+                  "sha256:80c5a1cc3bc5277a496ce416494be8d9ed54f32e406b4ae7596d79af7732efde"
+                ],
+                "previous": [
+                  "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67"
+                ],
+                "labels": [
+                  "actor",
+                  "client",
+                  "model",
+                  "prompt-origin",
+                  "turn-id"
+                ],
+                "screen": {
+                  "version": "1",
+                  "redacted": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  },
+                  "leftovers": {
+                    "bearer": "0",
+                    "jwt": "0",
+                    "private-key": "0",
+                    "provider-key": "0",
+                    "secret-assign": "0",
+                    "url-userinfo": "0"
+                  }
+                },
+                "flags": []
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:12.000Z",
+              "prev": []
+            }
+          },
+          {
+            "seq": "28",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:b95dbec0e53d7eaff19ec7e85bc52a52dcdec6018900978f346582198fa62d96",
+            "record": {
+              "kind": "witness",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:11.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "copy": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b"
+                }
+              },
+              "data": {
+                "read": "25",
+                "period": "5198",
+                "rules": [],
+                "engine": [],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          },
+          {
+            "seq": "29",
+            "received_at": "2026-12-05T09:00:12.000Z",
+            "id": "sha256:e6149c361846af60445f66c5eef557c064de5950d295c6b4a00093c6930d8fa6",
+            "record": {
+              "kind": "place-claim",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:12.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "address": [
+                    "b1"
+                  ],
+                  "also": []
+                }
+              },
+              "data": {}
+            }
+          },
+          {
+            "seq": "30",
+            "received_at": "2026-12-05T09:00:13.000Z",
+            "id": "sha256:d915301abb6cf25da0bb7c00cdd89210fc166143490a8d3a20b0d07898e7c06c",
+            "record": {
+              "kind": "grade",
+              "subject": {
+                "type": "record",
+                "key": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b"
+              },
+              "actor": {
+                "kind": "service",
+                "id": "service:pneuma-ingester"
+              },
+              "at": "2026-12-05T09:00:12.000Z",
+              "prev": [],
+              "content": {
+                "inline": {
+                  "counts": {
+                    "adaptation": "1",
+                    "intact": "6",
+                    "linked": "3",
+                    "constraint": "1"
+                  },
+                  "product": "2/9",
+                  "counted": "thin",
+                  "capped": "thin",
+                  "grade": "thin",
+                  "ticks": "0",
+                  "event": "written"
+                }
+              },
+              "data": {
+                "read": "29",
+                "period": "5198",
+                "rules": [
+                  {
+                    "set": "pneuma-rules-standing/0",
+                    "hash": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66"
+                  },
+                  {
+                    "set": "pneuma-rules-decay/0",
+                    "hash": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958"
+                  },
+                  {
+                    "set": "pneuma-rules-evidence/0",
+                    "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+                  },
+                  {
+                    "set": "pneuma-rules-links/0",
+                    "hash": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf"
+                  }
+                ],
+                "engine": [
+                  "pneuma-reason/0"
+                ],
+                "conclusions": [],
+                "model": []
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "seq": "1",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "2",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "3",
+            "records": [
+              {
+                "record": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9",
+                "kind": "turn",
+                "seq": "3",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "3"
+                    ],
+                    [
+                      "turn-id",
+                      "3"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "3"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:3c0893c8c18a02e4115aec2a48582e281e5c1d5e9e0cc445e66b449927c0f45a"
+            ]
+          },
+          {
+            "seq": "4",
+            "records": [
+              {
+                "record": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9",
+                "kind": "turn",
+                "seq": "3",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "3"
+                    ],
+                    [
+                      "turn-id",
+                      "3"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "4"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "3"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:2f17c1660e52425b7be9d074ce5ae32ae44d671fdac6afe185fa2e0d5569ff24"
+            ]
+          },
+          {
+            "seq": "5",
+            "records": [
+              {
+                "record": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9",
+                "kind": "turn",
+                "seq": "3",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "3"
+                    ],
+                    [
+                      "turn-id",
+                      "3"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "4"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "3"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:672014fa7b894f9cfa58fb1807e493e59f00aec77a80274dbb6379f1ee1389f0"
+            ]
+          },
+          {
+            "seq": "6",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "7",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "8",
+            "records": [
+              {
+                "record": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:a98a9310b3cfcc3d4ff863c1f1730ea9dfe246432ab8414b66de0f3b400916dc"
+            ]
+          },
+          {
+            "seq": "9",
+            "records": [
+              {
+                "record": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "9"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:c78a80485541a10465b81c3123424eb91fe9bbf678150714bbfb2ed04d18b01e"
+            ]
+          },
+          {
+            "seq": "10",
+            "records": [
+              {
+                "record": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896",
+                "kind": "turn",
+                "seq": "8",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "2",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "8"
+                    ],
+                    [
+                      "turn-id",
+                      "8"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "9"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "8"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "1",
+                  "1"
+                ],
+                "score": "24",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:75f6b81f1cf85ff2485e9c255094a71e883a14d73d2cf35bfb45fcd90b884ff9"
+            ]
+          },
+          {
+            "seq": "11",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "12",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "13",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "14",
+            "records": [
+              {
+                "record": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0",
+                "kind": "turn",
+                "seq": "14",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "14"
+                    ],
+                    [
+                      "previous-turn",
+                      "14"
+                    ],
+                    [
+                      "turn-id",
+                      "14"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "14"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:e7b7c04e7e0cce22c113374e2c7c93a9a9ed502d962c775b4d70e2e6d74cdd9b"
+            ]
+          },
+          {
+            "seq": "15",
+            "records": [
+              {
+                "record": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0",
+                "kind": "turn",
+                "seq": "14",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "14"
+                    ],
+                    [
+                      "previous-turn",
+                      "14"
+                    ],
+                    [
+                      "turn-id",
+                      "14"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "15"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "14"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:4454b573b3bff594f8ee0c06aac7a3c8378fc61d76f6506f0e7e7c1dd4c73e68"
+            ]
+          },
+          {
+            "seq": "16",
+            "records": [],
+            "made": [],
+            "due": [
+              "sha256:5b1781ea16a57aca3095d373fe253047cd34c7309bf2fa457667f67187bbf0e7"
+            ]
+          },
+          {
+            "seq": "17",
+            "records": [],
+            "made": [],
+            "due": [
+              "sha256:c5b7d780a85a01a916d33c335c73cb439ddb56ca42d3468247cc500b450755b6"
+            ]
+          },
+          {
+            "seq": "18",
+            "records": [
+              {
+                "record": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0",
+                "kind": "turn",
+                "seq": "14",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "14"
+                    ],
+                    [
+                      "previous-turn",
+                      "14"
+                    ],
+                    [
+                      "turn-id",
+                      "14"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "15"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "14"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:f2ee33e6e67adcb6d8fc3fbaa5088ed153c3e5d827a542ed7b50f91db16efb70"
+            ]
+          },
+          {
+            "seq": "19",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "20",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "21",
+            "records": [
+              {
+                "record": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67",
+                "kind": "turn",
+                "seq": "21",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "21"
+                    ],
+                    [
+                      "previous-turn",
+                      "21"
+                    ],
+                    [
+                      "turn-id",
+                      "21"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "21"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:155c1dbe83d7baf329488c5eb3b23f5b3f5e7c44763ef9eb5340e44022a020e3"
+            ]
+          },
+          {
+            "seq": "22",
+            "records": [
+              {
+                "record": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67",
+                "kind": "turn",
+                "seq": "21",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "21"
+                    ],
+                    [
+                      "previous-turn",
+                      "21"
+                    ],
+                    [
+                      "turn-id",
+                      "21"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "22"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "21"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:c835d5bd1269616e0327d757cfcf10e352318ec52782cf761cb2b7302f4e3acb"
+            ]
+          },
+          {
+            "seq": "23",
+            "records": [
+              {
+                "record": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67",
+                "kind": "turn",
+                "seq": "21",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "21"
+                    ],
+                    [
+                      "previous-turn",
+                      "21"
+                    ],
+                    [
+                      "turn-id",
+                      "21"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "22"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "21"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:aabd61700be96c66fb2cc1c2816c39f00ae208ccfabef0d78b205ee0ad401d28"
+            ]
+          },
+          {
+            "seq": "24",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "25",
+            "records": [
+              {
+                "record": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0",
+                "kind": "turn",
+                "seq": "14",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "14"
+                    ],
+                    [
+                      "previous-turn",
+                      "14"
+                    ],
+                    [
+                      "turn-id",
+                      "14"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "15"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "14"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": false,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "26",
+            "records": [],
+            "made": [],
+            "due": []
+          },
+          {
+            "seq": "27",
+            "records": [
+              {
+                "record": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b",
+                "kind": "turn",
+                "seq": "27",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "0",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "27"
+                    ],
+                    [
+                      "previous-turn",
+                      "27"
+                    ],
+                    [
+                      "turn-id",
+                      "27"
+                    ]
+                  ],
+                  "constraint": [],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "27"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "0"
+                ],
+                "score": "0",
+                "counted": "collapsed",
+                "capped": "collapsed",
+                "grade": "collapsed",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "never",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:e9dda308c59cb06e65837885193b4faa6dfe13324473337e3c756d230392196a"
+            ]
+          },
+          {
+            "seq": "28",
+            "records": [
+              {
+                "record": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b",
+                "kind": "turn",
+                "seq": "27",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "27"
+                    ],
+                    [
+                      "previous-turn",
+                      "27"
+                    ],
+                    [
+                      "turn-id",
+                      "27"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "28"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "27"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": null,
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:248f2cc3c610ce7a3411a4a55722810a309a666bf89eac4e7dbf0ab28148bf48"
+            ]
+          },
+          {
+            "seq": "29",
+            "records": [
+              {
+                "record": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b",
+                "kind": "turn",
+                "seq": "27",
+                "written": "5198",
+                "counts": {
+                  "intact": "6",
+                  "linked": "3",
+                  "constraint": "1",
+                  "adaptation": "1"
+                },
+                "items": {
+                  "linked": [
+                    [
+                      "prompt",
+                      "27"
+                    ],
+                    [
+                      "previous-turn",
+                      "27"
+                    ],
+                    [
+                      "turn-id",
+                      "27"
+                    ]
+                  ],
+                  "constraint": [
+                    [
+                      "display-witness",
+                      "28"
+                    ]
+                  ],
+                  "adaptation": [
+                    [
+                      "setting",
+                      "27"
+                    ]
+                  ]
+                },
+                "levels": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "score": "48",
+                "counted": "thin",
+                "capped": "thin",
+                "grade": "thin",
+                "standing": {
+                  "cap": false,
+                  "demoted": false,
+                  "disputed": false
+                },
+                "history": [
+                  [
+                    "0",
+                    "collapsed"
+                  ],
+                  [
+                    "1",
+                    "thin"
+                  ]
+                ],
+                "ticks": "0",
+                "state": "in",
+                "place": {
+                  "place": "b1",
+                  "also": [],
+                  "source": "default"
+                },
+                "claims": [],
+                "links": [],
+                "tainted": true,
+                "matched": null,
+                "erased": false
+              }
+            ],
+            "made": [],
+            "due": [
+              "sha256:d915301abb6cf25da0bb7c00cdd89210fc166143490a8d3a20b0d07898e7c06c"
+            ]
+          },
+          {
+            "seq": "30",
+            "records": [],
+            "made": [],
+            "due": []
+          }
+        ],
+        "final": {
+          "records": [
+            {
+              "record": "sha256:629e8243e05e34527f92162b072dad5c7919ae59287cccd0d73b61e1830ddbb9",
+              "kind": "turn",
+              "seq": "3",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "2",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "3"
+                  ],
+                  [
+                    "turn-id",
+                    "3"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "4"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "3"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "1",
+                "1"
+              ],
+              "score": "24",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": false,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:7af09558f667ec727dd19346cc1cbc765f216f5c3b0840427bdefb5e5586f896",
+              "kind": "turn",
+              "seq": "8",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "2",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "8"
+                  ],
+                  [
+                    "turn-id",
+                    "8"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "9"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "8"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "1",
+                "1"
+              ],
+              "score": "24",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": false,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:d241d115ba7f9faf2fa7cad69e231e7dd7d293e0b6e12bd36ce035eba12cd0f0",
+              "kind": "turn",
+              "seq": "14",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "14"
+                  ],
+                  [
+                    "previous-turn",
+                    "14"
+                  ],
+                  [
+                    "turn-id",
+                    "14"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "15"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "14"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "2",
+                "1"
+              ],
+              "score": "48",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": false,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:26ac8f49666633713c543ab5ec723a911b6bcd1b4fbb9f722eaa9ff342f24f67",
+              "kind": "turn",
+              "seq": "21",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "21"
+                  ],
+                  [
+                    "previous-turn",
+                    "21"
+                  ],
+                  [
+                    "turn-id",
+                    "21"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "22"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "21"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "2",
+                "1"
+              ],
+              "score": "48",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": true,
+              "matched": null,
+              "erased": false
+            },
+            {
+              "record": "sha256:4bd5e7c1113b79c9464533039e6a3904ef50b19dc659517397dd693d1cb6437b",
+              "kind": "turn",
+              "seq": "27",
+              "written": "5198",
+              "counts": {
+                "intact": "6",
+                "linked": "3",
+                "constraint": "1",
+                "adaptation": "1"
+              },
+              "items": {
+                "linked": [
+                  [
+                    "prompt",
+                    "27"
+                  ],
+                  [
+                    "previous-turn",
+                    "27"
+                  ],
+                  [
+                    "turn-id",
+                    "27"
+                  ]
+                ],
+                "constraint": [
+                  [
+                    "display-witness",
+                    "28"
+                  ]
+                ],
+                "adaptation": [
+                  [
+                    "setting",
+                    "27"
+                  ]
+                ]
+              },
+              "levels": [
+                "3",
+                "2",
+                "1"
+              ],
+              "score": "48",
+              "counted": "thin",
+              "capped": "thin",
+              "grade": "thin",
+              "standing": {
+                "cap": false,
+                "demoted": false,
+                "disputed": false
+              },
+              "history": [
+                [
+                  "0",
+                  "collapsed"
+                ],
+                [
+                  "1",
+                  "thin"
+                ]
+              ],
+              "ticks": "0",
+              "state": "in",
+              "place": {
+                "place": "b1",
+                "also": [],
+                "source": "default"
+              },
+              "claims": [],
+              "links": [],
+              "tainted": true,
+              "matched": null,
+              "erased": false
+            }
+          ],
+          "made": [],
+          "due": []
+        }
+      }
     }
   ]
 }

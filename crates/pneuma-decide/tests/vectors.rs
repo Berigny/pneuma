@@ -538,8 +538,9 @@ fn refused_with(set: &str, batch: &Value) -> Value {
 /// a pair or trio under a mode may be listed open, and a mode or the core
 /// may not; in W1, adaptation counts of 2^32 - 1 in all are one count, and one
 /// more is not; in L1, a turn must name its path, and one on no known path
-/// may still say whether it was matched; and in P1, V1, W1, N1 and
-/// L4-durable, a seq, period or tick count of 2^53 - 1 is read.
+/// may still say whether it was matched; in V3-flag, a flag's `from` at
+/// its own seq is read; and in P1, V1, W1, N1 and L4-durable, a seq,
+/// period or tick count of 2^53 - 1 is read.
 #[test]
 fn d28_near_misses_are_decided_as_the_reference_decides_them() {
     let no_record = json!([
@@ -617,6 +618,20 @@ fn d28_near_misses_are_decided_as_the_reference_decides_them() {
             "{batch}"
         );
     }
+    // A flag's `from` may be its own seq, at the flag and not after it
+    // (reading 88): V3-flag's flag from its own seq is read, and taints no
+    // record of the batch, which are all before it.
+    let at_the_flag = changed("evidence", "V3-flag", |b| {
+        b["taints"][0]["from"] = b["taints"][0]["seq"].clone();
+    });
+    let untainted = changed("evidence", "V3-flag", |b| b["taints"] = json!([]));
+    let Ok(got) = through("evidence", &at_the_flag) else {
+        panic!("a flag from its own seq is refused");
+    };
+    assert_eq!(
+        got.decision,
+        through("evidence", &untainted).unwrap().decision
+    );
     // A seq, period or tick count of 2^53 - 1 is read, as the cases of
     // 2^53 are refused (reading 72): each builder's batch with its read seq
     // and its last seq there, and L4-durable's `now`, write period and

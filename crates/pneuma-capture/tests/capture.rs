@@ -744,7 +744,7 @@ fn the_tool_kinds_are_the_evidence_set_s_enum() {
 #[test]
 fn a_taint_source_s_tool_writes_its_taint_at_once() {
     let rig = Rig::new();
-    let mut v = vault::<MemLog>(&rig, &seconds(4));
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
     let mut c = capturer(&mut v);
     c.on_event(prompt("s1", "t1", b"Look it up.")).unwrap();
     let w = c
@@ -769,6 +769,22 @@ fn a_taint_source_s_tool_writes_its_taint_at_once() {
         .on_event(tool("s1", "t1", "web-fetch", b"{}", b"page"))
         .unwrap();
     assert_eq!(again, Written::Already(w.receipts().to_vec()));
+    // Another read, of the same tool with other output, is its own taint
+    // event.
+    let other = c
+        .on_event(tool("s1", "t1", "web-fetch", b"{}", b"another page"))
+        .unwrap();
+    assert!(matches!(other, Written::New(_)));
+    assert_eq!(kinds_of(c.vault(), &other), ["taint"]);
+    // So is the first read's bytes in the other forms.
+    let HookEvent::ToolUsed(mut swapped) = tool("s1", "t1", "web-fetch", b"{}", b"page") else {
+        panic!("a tool use");
+    };
+    swapped.input.form = Form::Text;
+    swapped.output.form = Form::Json;
+    let swapped = c.on_event(HookEvent::ToolUsed(swapped)).unwrap();
+    assert!(matches!(swapped, Written::New(_)));
+    assert_eq!(kinds_of(c.vault(), &swapped), ["taint"]);
     for kind in ["shell", "file-read", "file-edit"] {
         assert_eq!(
             c.on_event(tool("s1", "t1", kind, b"{}", b"ok")),
@@ -787,6 +803,36 @@ fn a_taint_source_s_tool_writes_its_taint_at_once() {
         view.session.as_deref(),
         Some(item.record.subject.key.as_str())
     );
+}
+
+/// A second delivery of a taint source's tool writes no second taint, but
+/// returns the close it settled: a prompt whose close the vault refused
+/// waits, and the tool's arrival closes the turn with it (section 9.1).
+#[test]
+fn a_second_read_returns_the_close_it_settles() {
+    // The vault's clock gives the taint's batch its reading, then repeats
+    // it for every read of the next batch, so the close B's prompt makes is
+    // refused; the next readings move on.
+    let rig = Rig::new();
+    let x = t(9 * 3600 + 3, 0);
+    let mut then = vec![x; 1 + 100];
+    then.extend((1..4).map(|i| t(9 * 3600 + 3 + i, 0)));
+    let mut v = vault::<MemLog>(&rig, &then);
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Look it up.")).unwrap();
+    let read = c
+        .on_event(tool("s1", "t1", "web-fetch", b"{}", b"page"))
+        .unwrap();
+    assert_eq!(kinds_of(c.vault(), &read), ["taint"]);
+    c.on_event(stop("s1", "t1", b"It says so.")).unwrap();
+    let err = c.on_event(prompt("s1", "t2", b"And then?")).unwrap_err();
+    assert_eq!(err, CaptureError::Vault("clock-behind"));
+    let w = c
+        .on_event(tool("s1", "t1", "web-fetch", b"{}", b"page"))
+        .unwrap();
+    assert!(matches!(w, Written::New(_)), "{w:?}");
+    assert!(kinds_of(c.vault(), &w).contains(&"turn"));
+    assert!(!kinds_of(c.vault(), &w).contains(&"taint"));
 }
 
 /// A changed `taint_sources` list is a new version of the evidence set:

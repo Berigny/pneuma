@@ -300,7 +300,8 @@ The three parts of this section are capture rules (section 8.7): `taint-read`, `
 | `vectors::hook_tool_names` | K1-K5: each client's names, MCP tools, pneuma's own and names of no kind. |
 | `vectors::leaving_out_any_capture_rule_fails_a_vector` | `taint-read` changes W31, `flag` W33, `clear` W34. |
 | `capture::the_tool_kinds_are_the_evidence_set_s_enum` | `ToolKind::ALL` is the shipped set's enum `tool`, every `HOOK_TOOLS` entry maps to its kind, an MCP tool to `outside-tool` and pneuma's own to `unknown-tool`. |
-| `capture::a_taint_source_s_tool_writes_its_taint_at_once` | The taint event's subject, actor and inline; a second delivery `already`; the other three kinds write nothing; the reply closed after it tainted, under the event's session key. |
+| `capture::a_taint_source_s_tool_writes_its_taint_at_once` | The taint event's subject, actor and inline; a second delivery `already`; another read, by its output or by its parts' forms alone, its own taint event; the other three kinds write nothing; the reply closed after it tainted, under the event's session key. |
+| `capture::a_second_read_returns_the_close_it_settles` | A second delivery whose arrival closes a turn the vault refused before returns that close, and writes no second taint event. |
 | `capture::a_changed_taint_list_is_a_new_rule_version` | The evidence text with `shell` added to the list is `other-hash` at load, its hash another. |
 | `capture::a_flag_names_a_turn_of_its_own_session` | `not-own-session` for another session's turn and for a session never met; `record` for an unknown record; the flag `already` again; the turn tainted, its grade unchanged. |
 | `capture::a_clearing_is_the_person_s_act_alone` | With no person set, `record` and nothing written; with a record `with` it, `record`; the person's clearing lifts the turn's taint. |
@@ -503,6 +504,15 @@ At F8.1b, on 2026-12-16, `cargo mutants --in-diff` over the change to `crates/` 
 | `lineage` and `lineage_event`, third run, after the fourth was closed | 8 | 0 | 8 | 0 | 0 | 0 |
 
 The four misses, each a test gap, closed, none excluded: the `paste-match` arm of `paste` and of `paste_of` deleted, which the removal test did not see while any one case changed, now held to the cases each rule's removal must change, W25 for a paste after its capture and W26 for a capture after its pastes (section 8.8); `||` for `&&` in `paste_of`, by which a later capture of a pasted text joined the paste, now W24's third turn; and `lineage_event` replaced with `true`, by which a due age event was written after an act, now W30.
+
+At F8.1c, on 2026-12-16, `cargo mutants --in-diff` over the change to the sources of `crates/` (`pneuma-capture`, `pneuma-decide`, `pneuma-state` and `pneuma-synth`), with `-j 2`:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| Taint sources, first run | 116 | 0 | 81 | 22 | 13 | 0 |
+| The thirteen's functions, second run | 43 | 0 | 41 | 2 | 0 | 0 |
+
+The thirteen misses, each a test gap, closed, none excluded. In `pneuma-capture`, five: the guard by which a second delivery returns the close its arrival settled, replaced with `true`, now `capture::a_second_read_returns_the_close_it_settles`; and the tool hash replaced with the default and its form names with three constant values, by which another read of a session, or one read's parts in the other forms, wrote no taint event of its own, now `capture::a_taint_source_s_tool_writes_its_taint_at_once`. In `pneuma-decide`, one: `>` with `>=` in the taint reader, by which a flag whose `from` is its own seq was refused, now a near miss of D28 ([decide.md](decide.md)). In `pneuma-state`, seven: `<=` with `>` where a flag taints from the flagged turn, and the fold's clearings replaced with five constant lists or read past the batch's seq, which no state vector told apart, now H54-flagged-turn and H55-cleared-turn ([state.md](state.md)).
 
 ## How this was checked
 

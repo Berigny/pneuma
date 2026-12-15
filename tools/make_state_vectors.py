@@ -308,6 +308,13 @@ class Log:
         return self.add(None, self.capture({"kind": "taint", "subject": {"type": "session", "key": key(self.name, session)},
                                             "content": {"inline": {"source": source, "record": []}}, "data": {}}))
 
+    def flag(self, session, label):
+        """A model's flag of a turn of its own session: a taint event of
+        source `flag` naming the turn."""
+        return self.add(None, self.capture({"kind": "taint", "subject": {"type": "session", "key": key(self.name, session)},
+                                            "content": {"inline": {"source": "flag", "record": [self.ids[label]]}},
+                                            "data": {}}))
+
     def propose(self, a, b, because="shared-use"):
         """A proposal the idle pass writes (foundation F10): a link event,
         state proposed, read at the head before its batch."""
@@ -1228,6 +1235,39 @@ def h53_erased_twice(L):
     L.erase("T")
     L.expect("T", erased=True, adaptation=("setting", "next-prompt"))
     L.expect_written()
+
+
+def h54_flagged_turn(L):
+    # A model's flag of the second of three turns taints its session from
+    # that turn on: the flagged turn and the third, not the first, nor
+    # another session's later turn (reading 55).
+    L.setting()
+    L.exchange("A", "s1")
+    L.exchange("B", "s1", previous="A")
+    L.exchange("C", "s1", previous="B")
+    L.flag("s1", "B")
+    L.exchange("D", "s1", previous="C")
+    L.exchange("E", "s2")
+    for label, tainted in (("A", False), ("B", True), ("C", True), ("D", True), ("E", False)):
+        L.expect(label, tainted=tainted)
+
+
+def h55_cleared_turn(L):
+    # The person clears the first of two turns a read tainted: that turn
+    # is untainted, the second stays tainted, and so does a later one. The
+    # cleared turn's quote, refused at its batch, stays refused: a batch's
+    # decision is whole once the batch is (reading 55).
+    L.setting()
+    L.exchange("U", "s0")
+    L.exchange("A", "s1")
+    L.taint("s1", "web-fetch")
+    L.exchange("B", "s1", previous="A", uses=uses(("U", Q)))
+    L.exchange("C", "s1", previous="B")
+    L.act("taint-cleared", "B")
+    L.exchange("D", "s1", previous="C")
+    for label, tainted in (("A", False), ("B", False), ("C", True), ("D", True)):
+        L.expect(label, tainted=tainted)
+    L.expect("B", linked=("prompt", "previous-turn", "turn-id"))
 
 
 def own_batch_recount(L, label, other, pair):
