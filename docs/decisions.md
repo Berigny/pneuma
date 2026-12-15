@@ -4,6 +4,30 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-15
 
+### Owner's decision: a thin MCP spike before the freeze
+
+The owner chose to run a thin MCP server over the vault as it stands now, early and in parallel with the foundation, rather than wait for Epic 24's server after the E23 and E22 handoffs. The Claude desktop app is its first client. The spike lives outside the workspace at `spikes/mcp-thin/` and serves `capture_answer`, `recall`, `get` and `verify` over stdio. It waits only for the Epic 07 handoff in the Epic 24 plan. Epic 24's server, through the ingester, replaces it. [E24-T05](../development/epics/epic-24-mcp-server/tickets/E24-T05-thin-mcp-spike.md), [docs/spikes/mcp-thin.md](spikes/mcp-thin.md).
+
+### Readings of the thin MCP spike
+
+Found at E24-T05: readings where the design and foundation are silent or the spike cannot follow them yet. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [docs/spikes/mcp-thin.md](spikes/mcp-thin.md).
+
+- **The server writes the vault.** The design makes the app's ingester the vault's only writer. There is no app yet, so the spike holds the vault itself, as the synth runner does. Epic 24's server writes through the ingester.
+- **One server per vault folder.** CER's SQLite log holds an exclusive lease on `store/LOCK` while open, so a second server on the same folder is refused with `S_LOCKED`.
+- **A file key store.** The keys are in a file key store beside the vault folder, by default `<vault>.keys`; the keychain is E22-T03's. The store key is a random seed kept there as `store-key`. The recovery public key is all zeros until E08-T06 sets its format, so the vault has no recovery copy.
+- **The folders.** `--vault` is required. A vault or key folder inside the repository is refused (`inside-repository`), and a new vault is made only in a folder that is absent or holds what an earlier start that stopped part-way left (`folder-not-empty` otherwise).
+- **A capture is a stop and the session's end.** `capture_answer` gives the capturer a stop event with the text, then the session's end, so the turn is written at once as one batch. The turn number is the log's next seq, unique and in log order. The client is the desktop chat. The origin is automated, and there are no labels.
+- **The grade stays the capturer's.** The server sees no prompt, host id or displayed copy, and writes no setting, so a capture keeps the lowest grade, which recall skips. `why_not` holds `session-unknown`, as design 7 says when the session id resolves to no logged setting, and then each reason recall would skip the record.
+- **One capturer per call.** The capturer borrows the vault, and recall and `get` write use facts between captures, so each capture makes its own capturer with fresh session and turn keys. A turn links to no previous turn, which the design does not link without a logged setting either.
+- **One scope.** Every record and query uses one fixed project scope key. Use facts carry a session key drawn once per process.
+- **`get` is served.** The vault offers one record's blob and its hit check, so `get` returns a record's redacted parts after the check recall makes, with the reasons recall would skip it, and writes a use fact with call `get`.
+- **Results.** Each result's JSON is both its text and its structured content. Every code, count, seq, score and turn is a decimal string, and no result holds a JSON number. A refusal is a tool result with `isError`. Input that breaks a tool's schema is the library's invalid-params protocol error, since the tool never sees it.
+- **The log.** The server writes every log event to standard error, at `warn` by default. At `debug` and `trace` the library quotes whole messages, captured text included.
+- **Protocol revisions.** rmcp 3.12.1 offers all five revisions from 2024-11-05 to 2026-07-28, and the tests run in each. 2026-07-28 has no `initialize`; its requests carry the revision in `_meta`.
+- **`rmcp-macros` 3.12.1.** rmcp 3.12.1 allows `rmcp-macros` 3.14.0, whose code calls what rmcp 3.12.1 lacks, so the lock file holds `rmcp-macros` at 3.12.1.
+- **In CI.** The spike's tests run in the `macos` job, the platform of its first client, and the `deny` job checks its graph and that `chrono` is absent. [CI contract](contracts/ci.md), reading 50.
+- **Left out.** The capture card, `card_shown`, `/capture-mode`, `place`, `flag_turn` and the `record_*` tools are Epic 24's and Epic 26's. The similarity half, the idle pass and taint marking are also left out.
+
 ### Readings of the erasure steps
 
 Found at F5.1b ([E08-T02](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T02-erasure-steps.md)) on 2026-12-15: readings of the foundation where it is silent, and the defaults of the two open questions due at this step. They are the plan's readings and defaults, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 15 and readings 46 to 57.
@@ -120,6 +144,18 @@ Found at F4.7 ([E07-T08](../development/epics/epic-07-vault-and-spine/tickets/E0
 - **No JSON number** reads every record's values but a rule-set record's inline set, which is the rule engine's own JSON (profile reading 24).
 - **The binary** is built by cargo from the spine test, since cargo names only a package's own binaries to its tests.
 
+### Readings of the generated vault
+
+Found at F6.2 ([E09-T02](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T02-record-generator.md)): readings of the foundation where it is silent, and the open questions' defaults this step meets. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [docs/contracts/synth.md](contracts/synth.md), section 7 and readings 16 to 28.
+
+- **A record** is one that capture's batches write; the genesis, the shipped sets, the project setting and the query set's use facts are not counted. A plan ends at the first turn whose batch brings the records to the count, so a vault holds it with at most four over: 50,001 for 50,000, 2,002 for 2,000.
+- **The shape's numbers.** Foundation 3.3 states the shape in words, from archived ledgers this repository does not hold. The plan `pneuma-generated/0` draws it in integers from one xorshift64* generator seeded with 193: sessions of one turn one time in 16, of 2 to 10 mostly, and of 200 to 599 one time in 128; one session in eight ending with a prompt and no reply; replies empty one time in 32, else log-normal in bytes with a median of 300, sigma about 1.82 and a cap of 150,000; one reply in five with one to three `shell`, `file-read` or `file-edit` tools, each input JSON; and periods of 20 to 60 turn slots, one in 20 a burst of 300 to 420.
+- **The stated shape as bounds.** Eleven ranges around the foundation's words, held by a vault of 50,000 records or more; the 50,000-record plan from seed 193 keeps every one in every build. A 2,000-record vault is too small for them, so the per-push check holds a vault to its own plan's shape, statistic for statistic.
+- **Integers only.** The log-normal is twelve uniforms summed (Irwin-Hall) and a power of two in Q32 fixed point from integer square roots, so the Python reference, `tools/ref/generated.py`, gives the same plan, events' digest and shape, which `spikes/vectors/synth/generated.json` fixes (P1-P10). The reference models no vault at this size.
+- **The per-push check** is foundation 5.11's: two processes build the 2,000-record vault from seed 193 on `SqliteLog` through the capturer and answer a fixed query set of seven recalls, and the outputs, which hold both shapes, the counts written, the log's head hash and the answers, are compared byte for byte. It runs in a release build only, in the `rust` job's release tests, since the debug fold takes minutes, and with a durability seam that never syncs, since a sync changes no byte and on macOS each is `F_FULLFSYNC`.
+- **Question 23, the 50,000-record run**, at its default: nightly and on demand, never on a push. This step gives the binary `pneuma-synth-vault`, whose run with no option but `--root` builds that vault with syncs; the `scale` job that runs it and times it is F6.3's ([E09-T03](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T03-timings-and-gate-c.md)). A test over the workflows fails if a push or pull request runs the binary or this crate's ignored tests.
+- **What the 50,000-record run costs now.** Measured on 2026-12-14 on a loaded Mac, in release builds without syncs: 2,000 records took 108 s and 4,000 took 385 s, of which 46 s and 308 s were spent computing: the time grows at least as the square of the records. `pneuma-state`'s fold derives every graded record again at each item it folds, and the capturer folds each batch it writes, so at 4,000 records two thirds of the time is the fold. At that rate 50,000 records would take some 17 hours or more, so F6.3's `scale` job cannot build the vault until the fold is incremental: an early sign for gate C's "full recount" and "write 50,000 records" measures, which E09-T03 records.
+
 ### Readings of the status built-ins
 
 Found at [E34-T10](../development/epics/epic-34-kinds/tickets/E34-T10-status-built-ins.md): readings where the ticket, the subject walk contract and the proposal are silent. The owner confirmed the engine id `pneuma-reason/1` on 2026-12-14; the rest are the plan's readings, not the owner's decisions, and the owner may change any of them. The rules contract states them as readings 68 to 72 ([contracts/reason.md](contracts/reason.md)).
@@ -147,16 +183,16 @@ Found at F5.1a ([E08-T01](../development/epics/epic-08-erasure-and-recovery/tick
 
 Built at F6.4 ([E09-T04](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)); the [spike note](spikes/similarity-models.md) has it in full. The spike's harness, `spikes/similarity/`, is outside the workspace, and its `similarity-models` workflow, outside `ci.yml`, runs only when started by hand and never blocks. It compares the two candidates of design 12, item 3, multilingual-e5-small and paraphrase-multilingual-MiniLM-L12-v2, on synthetic text only.
 
-- **The measurements are pending the job's first run.** For each model: build time, query time at 50,000 entries (median and p95), added size (the model's files, the index and the runtime's libraries), and whether two runs on one runner, in two processes, give identical lists. They will be recorded here and in the note with the run's id.
+- **Measured on 2026-12-15 by run 49541340825**, at `af8fe89`, on a GitHub-hosted runner with 4 processors: 50,000 synthetic entries, 200 timed queries, two runs of each model in two processes. Each cell gives run 1, then run 2; the note has the breakdown.
 
 | Model | Build time | Query median / p95 at 50,000 | Added size | Identical lists |
 |---|---|---|---|---|
-| multilingual-e5-small | pending | pending | pending | pending |
-| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending |
+| multilingual-e5-small | 191.9 s, 192.1 s | 8.0 / 12.7 ms, 10.0 / 16.5 ms | 607.3 MB | yes |
+| paraphrase-multilingual-MiniLM-L12-v2 | 182.6 s, 180.9 s | 8.0 / 10.2 ms, 10.5 / 19.4 ms | 599.3 MB | yes |
 
 - **No hash is pinned.** The design gives no sha256 for either model's files, so the job records the size, sha256 and repository commit it sees for each, and a later fetch can be pinned to them.
 - **The floor and the 0.01 step stay open.** The lists are kept at a floor of 0, with design 7's limit of 5 and whole hundredths rounded down from the 32-bit cosine, as `pneuma-similar`'s float adapter gives them. The 8-bit form and the choice of model stay open too; the choice on real text, with Mac timings, is [E21-T01](../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
-- **Until the job has run**, or if it cannot fetch a model's files, foundation 11's row on the real similarity model stands, and the note will say which files could not be fetched.
+- **Both models' files were fetched**, so no row of foundation 11 needs to stand for want of them; had a fetch failed, the note would say which files, and foundation 11's row on the real similarity model would stand.
 
 ### Readings of turn close in full
 

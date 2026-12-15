@@ -1,6 +1,6 @@
 # Epic 24 · MCP server
 
-**Status** Planned. Starts after acceptance of [E23-T99](../epic-23-app-and-ingester/tickets/E23-T99-finalise.md) and [E22-T99](../epic-22-security-and-platform/tickets/E22-T99-finalise.md). Nothing has started.
+**Status** Planned. Starts after acceptance of [E23-T99](../epic-23-app-and-ingester/tickets/E23-T99-finalise.md) and [E22-T99](../epic-22-security-and-platform/tickets/E22-T99-finalise.md). [E24-T05](tickets/E24-T05-thin-mcp-spike.md), a thin MCP spike over today's vault that the owner asked for early, waited only for [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md), and is done.
 
 Serve the foundation's read and write calls as MCP tools over stdio, with no login and no decision logic in the server.
 
@@ -44,6 +44,7 @@ Call recall over stdio from a client: codes arrive as strings and stdout holds o
 | [E24-T02 · Serve the read tools](tickets/E24-T02-read-tools.md) | engineer | [E24-T01](tickets/E24-T01-mcp-crate-setup.md) | Planned |
 | [E24-T03 · Serve the write tools](tickets/E24-T03-write-tools.md) | engineer | [E24-T01](tickets/E24-T01-mcp-crate-setup.md) | Planned |
 | [E24-T04 · Check stdout, refusals and protocol revisions](tickets/E24-T04-stdout-and-protocol-checks.md) | engineer | [E24-T02](tickets/E24-T02-read-tools.md) and [E24-T03](tickets/E24-T03-write-tools.md) | Planned |
+| [E24-T05 · Thin MCP spike over today's vault](tickets/E24-T05-thin-mcp-spike.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) only | Done |
 | [E24-T99 · Finalise and hand off](tickets/E24-T99-finalise.md) | reviewer | [E24-T04](tickets/E24-T04-stdout-and-protocol-checks.md) | Planned |
 
 Handoffs are whole-epic. The crate comes first; the read and write tools build on it side by side, and the checks need both.

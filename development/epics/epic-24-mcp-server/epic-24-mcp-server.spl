@@ -2,6 +2,8 @@
 ; MCP server, first slice. Planned: no task has started.
 ; Assert epic-23-handoff-accepted and epic-22-handoff-accepted after accepting E23-T99
 ; and E22-T99. mcp-crate-setup is the root task, with no-deps-mcp-crate-setup.
+; thin-mcp-spike is a second root task, with no-deps-thin-mcp-spike, that waits
+; only for epic-07-handoff-accepted, asserted after accepting E07-T99.
 ; Complete a task with hence task complete only after its checks have evidence.
 ; Never write the claims blocks by hand.
 ; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded
@@ -24,6 +26,7 @@
 (given agent-engineer-available)
 (given agent-reviewer-available)
 (given no-deps-mcp-crate-setup)
+(given no-deps-thin-mcp-spike)
 
 ; Pending facts. A reviewer records each with
 ;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
@@ -31,6 +34,7 @@
 ; the fact false, so `hence plan validate --strict` knows every literal.
 (normally r-pending-epic-23-handoff-accepted agent-reviewer-available (not epic-23-handoff-accepted))
 (normally r-pending-epic-22-handoff-accepted agent-reviewer-available (not epic-22-handoff-accepted))
+(normally r-pending-epic-07-handoff-accepted agent-reviewer-available (not epic-07-handoff-accepted))
 (normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
 (normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
 (normally r-pending-claim-24-01-reviewed agent-reviewer-available (not claim-24-01-reviewed))
@@ -47,6 +51,17 @@
 (normally r-assign-mcp-crate-setup-engineer
   (and ready-mcp-crate-setup agent-engineer-available)
   assign-to-mcp-crate-setup-engineer)
+
+(given task-thin-mcp-spike)
+(meta task-thin-mcp-spike
+  (description "E24-T05 Thin MCP spike over today's vault")
+  (acceptance "A server outside the workspace serves capture_answer, recall, get and verify over stdio with no login on a vault folder named by --vault, writing the vault directly. Codes are decimal strings in every revision rmcp 3.12.1 offers, refusals are tool results, stdout holds only the protocol at the most verbose log level, and a second server on the same folder is refused. Its tests run in CI's macos job and its graph passes deny.toml with no chrono."))
+(normally r-ready-thin-mcp-spike
+  (and task-thin-mcp-spike epic-07-handoff-accepted no-deps-thin-mcp-spike)
+  ready-thin-mcp-spike)
+(normally r-assign-thin-mcp-spike-engineer
+  (and ready-thin-mcp-spike agent-engineer-available)
+  assign-to-thin-mcp-spike-engineer)
 
 (given task-read-tools)
 (meta task-read-tools
@@ -93,10 +108,10 @@
   assign-to-finalise-reviewer)
 
 (normally r-closure
-  (and epic-23-handoff-accepted epic-22-handoff-accepted completed-mcp-crate-setup completed-read-tools completed-write-tools completed-stdout-and-protocol-checks completed-finalise contract-rules-hold review-evidence-recorded claim-24-01-cleared)
+  (and epic-23-handoff-accepted epic-22-handoff-accepted completed-mcp-crate-setup completed-read-tools completed-write-tools completed-stdout-and-protocol-checks completed-thin-mcp-spike completed-finalise contract-rules-hold review-evidence-recorded claim-24-01-cleared)
   epic-24-closure-ready)
 (meta r-closure
-  (description "Epic 24 closes when the four server tasks, the review facts and the claim hold")
+  (description "Epic 24 closes when the four server tasks, the thin spike, the review facts and the claim hold")
   (justification "docs/foundation.md 11 MCP server, docs/design.md 6 and 7, docs/auth.md section 2, and the epic contract exit check"))
 
 (normally r-claim-24-01-reviewed
@@ -113,3 +128,11 @@
   claim-24-01-cleared)
 (prefer d-mcp-stdout-unproven r-claim-24-01-reviewed)
 (prefer r-claim-24-01-remediated d-mcp-stdout-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-15T15:48:24Z"
+  (given epic-07-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-15T15:48:24Z"
+  (given completed-thin-mcp-spike))
