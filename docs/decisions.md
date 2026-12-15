@@ -4,6 +4,26 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-16
 
+### Owner's request: Code tab hook capture in the thin MCP spike
+
+The owner asked for the thin MCP spike to capture the Claude Code tab's turns through Claude Code's hooks, so a person's Code tab turns are written to the vault and come back from `recall`. The hooks write a spool beside the vault, and the spike's server drains it into the vault. Epic 26's Claude Code plugin, through the ingester, replaces it. [E24-T06](../development/epics/epic-24-mcp-server/tickets/E24-T06-code-tab-hooks.md), [docs/spikes/mcp-thin.md](spikes/mcp-thin.md#hooks-for-the-code-tab).
+
+### Readings of the Code tab hooks
+
+Found at E24-T06: readings where the design and foundation are silent or the spike cannot follow them yet. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in the spike note's [Hooks for the Code tab](spikes/mcp-thin.md#hooks-for-the-code-tab).
+
+- **The hook input.** Read from Claude Code's hooks reference on 2026-12-16: every event has `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and `prompt_id` once the person has typed; `UserPromptSubmit` adds `prompt`; `Stop` adds `last_assistant_message`, the final reply's text, and `stop_hook_active`; `SessionEnd` adds `reason`. No event gives a message id, a model or a prompt's origin, and the transcript's format is not documented.
+- **A spool, drained by the server.** `pneuma-mcp-thin hook --vault DIR` writes each hook call as one entry in `<vault>.spool` beside the vault, by a temporary file and a rename, and never opens the vault, which the server holds. It writes nothing on standard output and never exits 2. The server drains the spool at start and before each tool call, oldest first, removes an entry only once its events are in the vault, and moves one that does not parse or that capture refuses to `rejected`, reporting it with `spool-rejected`.
+- **One capturer.** The server feeds the hook entries to one capturer kept across calls, detached between them, so a session's turns link while the server runs.
+- **The opt-in.** Before its first hook capture the server writes the project setting with capture on for `claude-code`, as the synth runner does: installing the hooks in a project is the person's opt-in.
+- **The witness.** `Stop`'s own `last_assistant_message` is the reply's version. The transcript's last assistant message, read at hook time and only when the transcript shows it ends the turn of the hook's prompt id, is the displayed copy, the witness, and only beside the hook's own copy. With no `last_assistant_message`, the transcript's text is the version and there is no witness, so no witness comes from one source twice.
+- **Turn ids.** Claude Code's `prompt_id` is the turn id, with the `turn-id` label. The request read that Claude Code gives no turn id; its hooks reference documents `prompt_id`, so the spike takes it, and mints a number per session in spool order only when it is absent, with no label.
+- **Labels.** `actor` and `client` from the hook input, `turn-id` with `prompt_id`, and `model` when the transcript names the reply's model. `prompt-origin` is never set, since no hook input says whether the person typed the prompt, and every prompt is origin `person`.
+- **The grade.** A first turn with a witness is Thin, which recall returns: score 40 closed by the next prompt, 16 by the session's end. A stop with no witness stays at the lowest grade.
+- **A client per server.** Recall's read scope is the client and the project, so the server takes `--client claude-code` for the Code tab, from the person's configuration; its default stays the desktop chat.
+- **Install.** The spike note shows how to install the hooks and the server in one throwaway project's `.claude/settings.local.json` and `.mcp.json`, by hand. Nothing is installed in a real configuration.
+- **Left out.** Tool use and taint signals (E26-T01, E14-T03), session lineage (E14-T06), capture gaps and the capture-on event (E14-T07), and the idle timeout.
+
 ### Readings of the erasure canary
 
 Found at F5.2 ([E08-T03](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T03-erasure-canary.md)): readings of foundation 5.8's "Erasure canary" and "Matching copies", and of MVP (e) and (k), where they are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/vault.md](contracts/vault.md), section 15.8 and readings 58 to 62.

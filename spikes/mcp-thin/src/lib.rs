@@ -11,6 +11,10 @@
 //!   codes and the reasons recall would skip it;
 //! - `verify` is the thin verifier's report over the vault.
 //!
+//! The Code tab's hooks write each prompt, stop and session end into a
+//! spool beside the vault, and the server captures them, so those turns
+//! come back from `recall`.
+//!
 //! Every code, count and seq in a result is a decimal string, and every
 //! refusal is a tool result with its `why_not` codes. The server writes the
 //! vault itself and holds the log's writer lease for as long as it runs, so
@@ -23,6 +27,10 @@
 //! - [`held`] opens or makes the vault and runs each tool over it.
 //! - [`server`] serves the tools over stdio, with the vault on a thread of
 //!   its own.
+//! - [`hook`] is `pneuma-mcp-thin hook`: one Claude Code hook call written
+//!   as one entry in the spool beside the vault, which [`spool`] reads and
+//!   maps to the capturer's hook events, and the server drains before each
+//!   tool call.
 
 // pneuma denies float arithmetic in every crate but the test-data crate
 // (foundation 1.2 and 3.2); the spike keeps the rule.
@@ -30,5 +38,7 @@
 
 pub mod args;
 pub mod held;
+pub mod hook;
 pub mod log;
 pub mod server;
+pub mod spool;
