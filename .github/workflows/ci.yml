@@ -143,6 +143,11 @@ jobs:
       # checked by pneuma-verify-export in a fresh process.
       - name: The spine
         run: python3 -I tools/test_report.py run cargo test --locked -p pneuma-synth --test spine
+      # E24-T05: the thin MCP spike, outside the workspace with its own lock
+      # file, driven over stdio in each protocol revision on the platform of
+      # its first client (docs/spikes/mcp-thin.md).
+      - name: The thin MCP spike's tests
+        run: python3 -I tools/test_report.py run cargo test --manifest-path spikes/mcp-thin/Cargo.toml --locked
       # The job's test report, kept as a run artifact for as long as the
       # repository allows (docs/contracts/ci.md, section 12).
       - name: The test report
@@ -300,6 +305,16 @@ jobs:
       # rust-toolchain.toml would choose the pinned release for a bare one.
       - name: Check deny.toml
         run: cargo +1.89.0 deny --version && cargo +1.89.0 deny --locked check
+      # E24-T05: the thin MCP spike's own graph under the same deny.toml,
+      # and no chrono in it (foundation 11, the MCP server row). The tree
+      # is read once first, so the last command fails only on chrono. It
+      # stays last: bash -e does not stop at a command negated with !, so
+      # only the script's last status carries its failure.
+      - name: The thin MCP spike under deny.toml, with no chrono
+        run: |
+          cargo +1.89.0 deny --manifest-path spikes/mcp-thin/Cargo.toml --locked --config deny.toml check
+          cargo +1.89.0 tree --manifest-path spikes/mcp-thin/Cargo.toml --locked > /dev/null
+          ! cargo +1.89.0 tree --manifest-path spikes/mcp-thin/Cargo.toml --locked -i chrono
 
   purity:
     name: dependency rules and pure crates
