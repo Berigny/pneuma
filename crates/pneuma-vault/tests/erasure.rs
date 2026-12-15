@@ -150,6 +150,9 @@ fn erases_and_lists_copies<L: Ledger>() {
     let receipt = erasure.receipt.unwrap();
     assert_eq!(receipt.seq, s.before.head + 1);
     assert_eq!(receipt.reference, t.seal().unwrap().0.as_str());
+    // Its time is its batch's.
+    assert_eq!(t.at[..19], receipt.received_at[..19]);
+    assert!(t.at.as_str() > "2026-12-05");
     assert_eq!(v.log().head().unwrap().seq, s.before.head + 1);
     // Step 6: the writer was dropped and opened once.
     assert_eq!(v.log().epoch(), epoch + 1);
@@ -585,4 +588,46 @@ fn a_foreign_file_in_the_store_stops_the_erasure_before_the_writer_is_dropped() 
     assert_eq!(result.unwrap_err(), VaultError::ForeignFile);
     assert_eq!(v.log().epoch(), epoch);
     assert!(!v.is_erased(&s.turn));
+}
+
+#[test]
+fn a_record_folder_that_is_not_a_folder_stops_the_erasure_before_its_first_step() {
+    let rig = Rig::new();
+    let (v, s) = scene::<MemLog>(&rig);
+    let folder = blob_folder(&rig.dir(), &s.turn);
+    std::fs::remove_dir_all(&folder).unwrap();
+    std::fs::write(&folder, b"").unwrap();
+    let (_, result) = erase(v, &s.turn);
+    assert!(matches!(result, Err(VaultError::Io(_))), "{result:?}");
+    assert_eq!(s.halt.take(), Vec::new());
+    assert_eq!(rig.keys().generation, s.before.generation);
+    assert!(rig.keys().data.contains_key(&s.before.blobs[0]));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_blob_folder_the_system_will_not_remove_stops_the_erasure_at_step_4() {
+    use std::os::unix::fs::PermissionsExt;
+    let rig = Rig::new();
+    let (v, s) = scene::<MemLog>(&rig);
+    let blobs = rig.dir().join(BLOBS);
+    let mode = |m: u32| std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(m));
+    mode(0o555).unwrap();
+    let held = std::fs::write(blobs.join("probe"), b"").is_err();
+    let (_, result) = erase(v, &s.turn);
+    mode(0o755).unwrap();
+    if held {
+        assert_eq!(
+            result.unwrap_err(),
+            VaultError::Io(std::io::ErrorKind::PermissionDenied)
+        );
+        assert_eq!(
+            s.halt.take(),
+            vec![
+                ErasureStep::DataKeyDeleted,
+                ErasureStep::NextWritten,
+                ErasureStep::KeyChanged
+            ]
+        );
+    }
 }

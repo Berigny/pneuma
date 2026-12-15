@@ -28,7 +28,6 @@ use crate::durable::write_file;
 use crate::error::VaultError;
 use crate::idem::{seal_snapshot, IDEM_FILE};
 use crate::ledger::{Ledger, STORE_FILES};
-use crate::reads::{read_blob, BlobDetail};
 use crate::sweep::record_of_folder;
 use crate::vault::{blob_folder, only_names, Sealed, Vault, BLOBS, STORE};
 
@@ -498,15 +497,15 @@ impl<L: Ledger> Vault<L> {
         derived: &[&mut dyn Derived],
     ) -> Result<Plan, VaultError> {
         let item = self.facts.by_id(record).ok_or(VaultError::UnknownRecord)?;
-        let Content::Blob { hash } = &item.record.content else {
+        if !matches!(item.record.content, Content::Blob { .. }) {
             return Err(VaultError::UnknownRecord);
-        };
+        }
         if self.erased.contains(record) {
             return Err(VaultError::AlreadyErased);
         }
         check_roles(derived)?;
         if let Some(kept) = why.kept {
-            self.check_kept(record, hash.as_str(), kept)?;
+            self.check_kept(record, kept)?;
         }
         let seq = item.seq.0;
         let found = Found {
@@ -535,22 +534,19 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// `wrong-key` when the map names another record by the key to keep,
-    /// or when the record's keys are known, from its live blob or else
-    /// from the map, and the key is not among them. A record whose keys
-    /// are no longer known, as after an erasure cut short once its data
-    /// key was gone, keeps the key its caller names (reading 54).
-    fn check_kept(&self, record: &RecordId, hash: &str, kept: IdemKey) -> Result<(), VaultError> {
+    /// or when the map names the record by keys and the key is not one of
+    /// them. The map holds every key of a live blob (section 9.1). A record
+    /// the map names by no key, as after an erasure cut short once its
+    /// data key was gone, keeps the key its caller names (reading 54).
+    fn check_kept(&self, record: &RecordId, kept: IdemKey) -> Result<(), VaultError> {
         if self.map.get(&kept).is_some_and(|r| r != record) {
             return Err(VaultError::WrongKey);
         }
-        let known = match read_blob(&self.dir, &self.keys, &self.erased, record, hash)? {
-            (BlobDetail::Live, Some(plain)) => Some(plain.idem),
-            _ => Some(self.map.keys_of(record)).filter(|keys| !keys.is_empty()),
-        };
-        match known {
-            Some(keys) if !keys.contains(&kept) => Err(VaultError::WrongKey),
-            _ => Ok(()),
+        let keys = self.map.keys_of(record);
+        if !keys.is_empty() && !keys.contains(&kept) {
+            return Err(VaultError::WrongKey);
         }
+        Ok(())
     }
 
     /// Steps 1 to 5.
@@ -756,14 +752,14 @@ fn check_roles(derived: &[&mut dyn Derived]) -> Result<(), VaultError> {
     Ok(())
 }
 
-/// Two turns are siblings when they are versions of one reply: the same
-/// client, session, turn key and prompt (capture contract, reading 23).
-fn siblings(a: &Record, b: &Record) -> bool {
-    a.kind == Kind::Turn
-        && b.kind == Kind::Turn
-        && ["client", "session", "turn", "prompt"]
-            .iter()
-            .all(|f| a.data.get(f) == b.data.get(f))
+/// Whether a turn is a sibling of a record: a version of the same reply,
+/// with its client, session, turn key and prompt (capture contract,
+/// reading 23). Only a turn carries a `prompt` set, so no turn is the
+/// sibling of a record of another kind.
+fn siblings(record: &Record, turn: &Record) -> bool {
+    ["client", "session", "turn", "prompt"]
+        .iter()
+        .all(|f| record.data.get(f) == turn.data.get(f))
 }
 
 /// A record named by an inline field.
