@@ -14,6 +14,9 @@ tools/ref/cerlog.py, a model of CER's MemLog signed with tools/ref/ed25519.py,
 and crates/pneuma-vault/tests/vectors.rs plays each script on CER's own
 MemLog and compares the bytes. The tombstone's vectors (section 15) give
 the record an erasure appends from what it found, sealed by tools/ref/profile.py.
+The recovery copy's vectors (section 16) seal a generation's KEK to a
+recovery public key from a seed through tools/ref/x25519.py, which its tests
+check against RFC 7748, and open each back with the recovery secret.
 
     python3 tools/make_vault_vectors.py           write the files
     python3 tools/make_vault_vectors.py --check   fail if a fresh run differs
@@ -26,7 +29,7 @@ import json
 import re
 import sys
 
-from ref import cerlog, ed25519, profile, run, vault, xchacha
+from ref import cerlog, ed25519, profile, run, vault, x25519, xchacha
 from ref.vault import ROLES, Seeded, VaultError
 
 ABOUT = "docs/contracts/vault.md"
@@ -474,6 +477,79 @@ def tombstone_cases():
     return cases
 
 
+# -- Section 16: the recovery copy -------------------------------------------
+
+RECOVERY_SECRET = hashlib.sha256(b"synthetic recovery secret").digest()
+# RFC 7748 section 6.1: Alice's private key and its published public key.
+ALICE = bytes.fromhex("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")
+ALICE_PUBLIC = bytes.fromhex("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
+# u = 1, a point of small order.
+LOW_ORDER = (1).to_bytes(32, "little")
+
+
+def recovery_kek(label):
+    return hashlib.sha256(b"synthetic recovery KEK " + label).digest()
+
+
+def copy_case(name, label, secret, generation):
+    """A copy of a KEK sealed from a seed to the public key of `secret`,
+    opened back with it."""
+    s, kek, public = seed(label), recovery_kek(label), x25519.public_key(secret)
+    stream = Seeded(s)
+    ephemeral_secret, shared, wrap_key, file = vault.seal_recovery(generation, kek, public, stream.draw)
+    nonce = file[vault.RECOVERY_HEADER:vault.RECOVERY_HEADER + vault.NONCE_LEN]
+    assert Seeded(s).draw(56) == ephemeral_secret + nonce
+    assert len(file) == vault.RECOVERY_FILE_LEN
+    assert vault.open_recovery(file, secret) == (generation, kek)
+    ephemeral = x25519.public_key(ephemeral_secret)
+    assert x25519.x25519(secret, ephemeral) == shared
+    return {"name": name,
+            "input": {"seed": s.hex(), "recovery_secret": secret.hex(), "generation": str(generation),
+                      "kek": kek.hex()},
+            "expect": {"recovery_public": public.hex(), "ephemeral_secret": ephemeral_secret.hex(),
+                       "ephemeral_public": ephemeral.hex(), "shared": shared.hex(), "wrap_key": wrap_key.hex(),
+                       "nonce": nonce.hex(), "file": file.hex()}}, file
+
+
+def open_copy_case(name, file, secret, code):
+    return {"name": name,
+            "input": {"file": file.hex(), "recovery_secret": secret.hex()},
+            "error": refused(code, lambda: vault.open_recovery(file, secret))}
+
+
+def recovery_cases():
+    r1, file = copy_case("R1-a-copy-from-a-seed", b"R1", RECOVERY_SECRET, 1)
+    r2, _ = copy_case("R2-to-rfc-7748s-alice", b"R2", ALICE, 7)
+    assert r2["expect"]["recovery_public"] == ALICE_PUBLIC.hex()
+    r3, _ = copy_case("R3-the-largest-generation", b"R3", RECOVERY_SECRET, 2 ** 64 - 1)
+    head = len(vault.RECOVERY_FORMAT) + 1
+    other = hashlib.sha256(b"synthetic other recovery secret").digest()
+    s14 = seed(b"R14")
+    cases = [
+        r1, r2, r3,
+        open_copy_case("R4-another-secret", file, other, "open-failed"),
+        open_copy_case("R5-other-format", file.replace(b"pneuma-recovery/0", b"pneuma-recovery/9", 1),
+                       RECOVERY_SECRET, "bad-format"),
+        open_copy_case("R6-cut-by-a-byte", file[:-1], RECOVERY_SECRET, "bad-layout"),
+        open_copy_case("R7-a-trailing-byte", file + b"\x00", RECOVERY_SECRET, "bad-layout"),
+        open_copy_case("R8-generation-altered", flip(file, head + 7), RECOVERY_SECRET, "open-failed"),
+        open_copy_case("R9-ephemeral-key-of-low-order",
+                       file[:head + 8] + LOW_ORDER + file[head + 8 + 32:], RECOVERY_SECRET, "low-order-key"),
+        open_copy_case("R10-ephemeral-key-altered", flip(file, head + 8), RECOVERY_SECRET, "open-failed"),
+        open_copy_case("R11-sealed-byte-altered", flip(file, vault.RECOVERY_HEADER + vault.NONCE_LEN),
+                       RECOVERY_SECRET, "open-failed"),
+        open_copy_case("R12-secret-31-bytes", file, RECOVERY_SECRET[:31], "short-key"),
+        open_copy_case("R13-format-id-alone", file[:head], RECOVERY_SECRET, "bad-layout"),
+        {"name": "R14-sealed-to-a-low-order-key",
+         "input": {"seed": s14.hex(), "recovery_public": LOW_ORDER.hex(), "generation": "1",
+                   "kek": recovery_kek(b"R14").hex()},
+         "error": refused("low-order-key", lambda: vault.seal_recovery(1, recovery_kek(b"R14"), LOW_ORDER,
+                                                                         Seeded(s14).draw))},
+        open_copy_case("R15-secret-33-bytes", file, RECOVERY_SECRET + b"\x00", "long-key"),
+    ]
+    return cases
+
+
 ERROR_LINE = re.compile(r"^- \*\*Error codes\.\*\* `VaultError::ALL`, in this order: (.*)$", re.M)
 
 
@@ -498,6 +574,7 @@ def build():
         "keys.json": envelope("section 4", keys_cases()),
         "anchor-file.json": envelope("section 14", anchor_cases()),
         "tombstone.json": envelope("section 15", tombstone_cases()),
+        "recovery.json": envelope("section 16", recovery_cases()),
     }
 
 

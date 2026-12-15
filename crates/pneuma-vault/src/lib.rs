@@ -90,6 +90,18 @@
 //!   15.2).
 //! - A key built from a client event id stays as an erased row, and a
 //!   re-delivery keyed by it is [`Written::Erased`] (section 15.5).
+//!
+//! Step F5.5 adds recovery:
+//!
+//! - [`seal_recovery`] writes `pneuma-recovery/0`, a generation's
+//!   key-encryption key sealed to the recovery public key by X25519 key
+//!   agreement and XChaCha20-Poly1305, and [`open_recovery`] opens one
+//!   with the [`RecoverySecret`]. [`X25519Seal`] is the vault's own
+//!   [`RecoverySeal`]: init writes generation 1's copy with it, and each
+//!   change its own, from the public key alone (section 16).
+//! - [`restore`] puts the key of the newest copy that opens its key file
+//!   into an empty key store, from the recovery secret alone ([`Restored`],
+//!   section 16.4).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -111,6 +123,7 @@ mod key;
 mod keyfile;
 mod ledger;
 mod reads;
+mod recovery;
 mod rotation;
 mod store;
 mod sweep;
@@ -144,6 +157,10 @@ pub use keyfile::{
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 pub use reads::{
     BlobDetail, BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE,
+};
+pub use recovery::{
+    open_recovery, restore, seal_recovery, RecoverySecret, Restored, X25519Seal, RECOVERY_FILE_LEN,
+    RECOVERY_FORMAT, RECOVERY_HEADER,
 };
 pub use store::{FileKeyStore, KeyStore, MemKeyStore};
 pub use vault::{blob_folder, CaptureBatch, RuleRecords, Seams, Vault, Written, BLOBS, STORE};

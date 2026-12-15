@@ -110,11 +110,15 @@ pub enum VaultError {
     /// or another store's.
     #[error("bad-role")]
     BadRole,
+    /// A recovery public key, or a recovery copy's ephemeral key, of small
+    /// order: X25519 with it agrees all zeros, a key anyone can compute.
+    #[error("low-order-key")]
+    LowOrderKey,
 }
 
 impl VaultError {
     /// One error of each code, in the contract's order ("Conformance").
-    pub const ALL: [VaultError; 30] = [
+    pub const ALL: [VaultError; 31] = [
         VaultError::ShortKey,
         VaultError::LongKey,
         VaultError::BadFormat,
@@ -145,6 +149,7 @@ impl VaultError {
         VaultError::AlreadyErased,
         VaultError::WrongKey,
         VaultError::BadRole,
+        VaultError::LowOrderKey,
     ];
 
     /// The stable code.
@@ -180,6 +185,7 @@ impl VaultError {
             VaultError::AlreadyErased => "already-erased",
             VaultError::WrongKey => "wrong-key",
             VaultError::BadRole => "bad-role",
+            VaultError::LowOrderKey => "low-order-key",
         }
     }
 }

@@ -20,7 +20,7 @@ use pneuma_vault::{
 };
 use tempfile::TempDir;
 
-const RECOVERY: [u8; 32] = [7; 32];
+use common::writes::RECOVERY;
 
 /// Stops a change after one step, as a crash would.
 struct StopAt(Step);
@@ -243,7 +243,7 @@ fn a_recovery_seal_that_fails_stops_the_change_before_its_key_is_put() {
     let dir = root.path().join("vault");
     std::fs::create_dir(&dir).unwrap();
     for mut store in stores(root.path(), &dir) {
-        for name in [KEYS, KEYS_NEXT] {
+        for name in [KEYS, KEYS_NEXT, KEYS_RECOVERY] {
             let _ = std::fs::remove_file(dir.join(name));
         }
         let mut e = SeededEntropy::new(b"failing");
@@ -261,7 +261,12 @@ fn a_recovery_seal_that_fails_stops_the_change_before_its_key_is_put() {
         assert_eq!(got.map(|_| ()), Err(VaultError::Entropy));
         assert_eq!(store.generations().unwrap(), vec![1]);
         assert_eq!(key_files(&dir), vec![KEYS, KEYS_NEXT]);
-        assert!(recovery_files(&dir).is_empty());
+        // Generation 1's copy, written at create, alone.
+        assert_eq!(recovery_files(&dir), vec![KEYS_RECOVERY]);
+        assert_eq!(
+            open_copy(&std::fs::read(dir.join(KEYS_RECOVERY)).unwrap()).0,
+            1
+        );
         assert_eq!(open_keys(&dir, store.as_ref()).unwrap().generation, 1);
     }
 }
@@ -522,7 +527,15 @@ fn every_write_syncs_its_file_then_its_folder() {
     let mut store = MemKeyStore::new();
     let mut e = SeededEntropy::new(b"sync");
     create_keys(&dir, &mut store, &mut e, &rec, RECOVERY).unwrap();
-    assert_eq!(rec.paths(), vec![dir.join(".keys.tmp"), dir.clone()]);
+    assert_eq!(
+        rec.paths(),
+        vec![
+            dir.join(".keys.tmp"),
+            dir.clone(),
+            dir.join(".keys.recovery.tmp"),
+            dir.clone()
+        ]
+    );
     rotate(
         &dir,
         &mut store,
@@ -534,7 +547,7 @@ fn every_write_syncs_its_file_then_its_folder() {
     )
     .unwrap();
     assert_eq!(
-        rec.paths()[2..],
+        rec.paths()[4..],
         [
             dir.join(".keys.next.tmp"),
             dir.clone(),
