@@ -58,6 +58,10 @@ BECAUSE = {"confirm-by-quote": "verified-quote", "confirm-by-joint-use": "joint-
            "confirm-by-shared-kind": "shared-kind", "retire-after-move": "moved"}
 # The check events that record a use, by the evidence set's `how`.
 USES = {"quote-match": "quote", "id-match": "id"}
+# A taint event's source for a model's flag, and the person's act that
+# clears a record's taint (decide contract, section 4.1).
+FLAG = decide.FLAG
+CLEARED = "taint-cleared"
 # What the fold refuses (section 3.2), in the order of the contract's table.
 ERRORS = ("seq-order", "bad-record", "unknown-record", "outside-batch", "refused-batch", "run-failed", "bad-period")
 # The fields of each kind that name earlier records, with the kinds each
@@ -340,7 +344,8 @@ class State:
             flags = standing.get(rid, {"demoted": False, "disputed": False})
             finals[rid] = dict(grades.final_grade(grades.counted_grade(lv), {"cap": caps[rid], **flags}),
                                levels=lv, demoted=flags["demoted"], disputed=flags["disputed"])
-        tainted = {rid for rid, r in recs.items() if self._tainted(r)}
+        cleared = {rid for rid, _ in self._cleared()}
+        tainted = {rid for rid, r in recs.items() if self._tainted(r, cleared)}
         erased = set(self._erased())
         return {"seq": s, "recs": recs, "groups": groups, "evidence": evidence, "links": links, "items": items,
                 "matched": matched, "places": places, "counts": counts, "caps": caps, "finals": finals,
@@ -364,13 +369,40 @@ class State:
     # 4.1 Taint
 
     def _taints(self, upto=None):
-        return [{"session": i.record["subject"]["key"], "seq": _str(i.seq),
-                 "source": i.record["content"]["inline"]["source"]}
-                for i in self._of("taint") if upto is None or i.seq <= upto]
+        """Every taint event up to seq upto, or all of them, as a batch
+        lists them: a model's flag with `from`, the seq of the turn it
+        flagged, or its own seq when it names none (decide contract,
+        section 4.1)."""
+        out = []
+        for i in self._of("taint"):
+            if upto is not None and i.seq > upto:
+                continue
+            inline = i.record["content"]["inline"]
+            t = {"session": i.record["subject"]["key"], "seq": _str(i.seq), "source": inline["source"]}
+            if inline["source"] == FLAG:
+                t["from"] = _str(self.by_id[inline["record"][0]].seq if inline["record"] else i.seq)
+            out.append(t)
+        return out
 
-    def _tainted(self, r):
-        return r["session"] is not None and any(
-            t["session"] == r["session"] and int(t["seq"]) < r["seq"] for t in self._taints())
+    def _cleared(self, upto=None):
+        """The person's clearings of a record's taint up to seq upto, or all
+        of them: (record, seq) each."""
+        return [(i.record["subject"]["key"], i.seq) for i in self._of("act")
+                if i.record["content"]["inline"]["act"] == CLEARED and (upto is None or i.seq <= upto)]
+
+    def _tainted(self, r, cleared):
+        """Whether a record is tainted as of the head: its session's taint
+        reaches it, from an earlier taint event or a flag of it or of an
+        earlier turn, and the person has not cleared it (design 7,
+        "Taint")."""
+        if r["session"] is None or r["id"] in cleared:
+            return False
+        for t in self._taints():
+            if t["session"] != r["session"]:
+                continue
+            if int(t["from"]) <= r["seq"] if "from" in t else int(t["seq"]) < r["seq"]:
+                return True
+        return False
 
     # 4.2 Copy groups
 
@@ -470,7 +502,8 @@ class State:
         known = set(own) | named
         return {"read_seq": _str(last), "records": records, "earlier": earlier, "uses": uses, "copies": copies,
                 "counted": [{"record": y, "session": s} for y, s in counted if y in known],
-                "taints": self._taints(last)}
+                "taints": self._taints(last),
+                "cleared": [{"record": x, "seq": _str(seq)} for x, seq in self._cleared(last) if x in known]}
 
     # 4.4 Links in force
 
@@ -563,6 +596,8 @@ class State:
         days = {rid: {"copy": {}, "attach": {}, "reuse": {}} for rid in recs}
         for i in self._of("act"):
             inline = i.record["content"]["inline"]
+            if inline["act"] == CLEARED:
+                continue
             for rid in [i.record["subject"]["key"]] + inline["with"]:
                 days[rid][inline["act"]].setdefault(profile.day_of(i.time), i.seq)
         matched = {}
@@ -739,6 +774,12 @@ class State:
                             if s == "confirmed" and rid in (a, b)),
             "tainted": rid in d["tainted"], "matched": d["matched"].get(rid), "erased": rid in d["erased"],
         }
+
+    def session_of(self, rid):
+        """A graded record's session key as of the head, or None: a turn's,
+        or a model's from its agent id."""
+        d = self._derived
+        return None if d is None or rid not in d["recs"] else d["recs"][rid]["session"]
 
     def records(self):
         """Every graded record's id, in log order."""

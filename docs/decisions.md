@@ -2,6 +2,40 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-16
+
+### Readings of taint sources
+
+Found at F8.1c ([E14-T03](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md)): readings of design 7's "Taint" and design 12's item 7 where the design and foundation are silent. They replace the thin capture's refusal of a taint source's tool with `later-step`. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in the [capture contract](contracts/capture.md) (readings 44 to 47 and section 9), the [decide contract](contracts/decide.md) (readings 88 and 89), the [state contract](contracts/state.md) (reading 55) and the [profile contract](contracts/profile.md) (reading 36).
+
+- **A read taints at once.** A tool use of a kind the evidence set's `taint_sources` lists is kept with its turn, and its session's `taint` event is written at once, alone, after any turn its arrival closed. Every reply of the session closed after it is tainted to the session's end, and none closed before it. A second delivery is known by a keyed hash and writes nothing. A late tool use still taints.
+- **A model's flag** is the event `TurnFlagged`, naming a turn the capturer's fold grades (`record` otherwise) of the flagging session's own (`not-own-session` otherwise, the `why_not` the tool returns). It writes a `taint` event of source `flag` naming the turn, so the turn and every later turn of the session are tainted. A flag writes no grade and clears nothing.
+- **The person's clearing** is an act of kind `taint-cleared`, the person's alone, naming one turn and none `with` it. The evidence set reads it as an overturn condition on that turn's taint, in a new version of the set under its id with a new hash: taint is now a conclusion of a default rule, `taint-of-session`, which the overturn condition `cleared` overturns. Clearing one turn leaves the taint its session's later turns carry, and no model act clears.
+- **Two new enum values.** The profile's `taint` source adds `flag` and its `act` kind adds `taint-cleared`, which changes those two schemas' hashes and the ids of records of those kinds in the vectors.
+- **Earlier batches.** A batch's evidence decision stays whole once the batch is; a flag or clearing written later changes a record's taint as of the head, and deciding again the uses of earlier batches it reaches is F8.2's, which writes verified use.
+- **The hook tool names.** `ToolUse` carries one of the evidence set's six tool kinds, and each client's hook tool names map to them as below. For every client, a tool of an MCP server, `mcp__<server>__<tool>`, is `outside-tool`, except pneuma's own server's, which have no kind; for the client `other`, a kind's own name is that kind. Any other name is refused with `unknown-tool`, so the taint list is never read for a kind it does not know.
+
+| Client | Hook tool names | Kind |
+|---|---|---|
+| `claude-code` | `WebFetch` | `web-fetch` |
+| `claude-code` | `WebSearch` | `web-search` |
+| `claude-code` | `Bash`, `BashOutput`, `KillShell` | `shell` |
+| `claude-code` | `Read`, `Grep`, `Glob`, `LS`, `NotebookRead` | `file-read` |
+| `claude-code` | `Edit`, `MultiEdit`, `Write`, `NotebookEdit` | `file-edit` |
+| `codex-cli` | `web_search` | `web-search` |
+| `codex-cli` | `shell`, `local_shell` | `shell` |
+| `codex-cli` | `view_image` | `file-read` |
+| `codex-cli` | `apply_patch` | `file-edit` |
+| `cursor` | `web_search` | `web-search` |
+| `cursor` | `run_terminal_cmd` | `shell` |
+| `cursor` | `read_file`, `list_dir`, `grep_search`, `file_search`, `codebase_search` | `file-read` |
+| `cursor` | `edit_file`, `search_replace`, `delete_file` | `file-edit` |
+| `desktop` | `web_fetch` | `web-fetch` |
+| `desktop` | `web_search` | `web-search` |
+| `desktop` | `repl` | `shell` |
+| any | `mcp__<server>__<tool>`, the server not `pneuma` | `outside-tool` |
+| `other` | a kind's own name | that kind |
+
 ## 2026-12-15
 
 ### Owner's decision: a thin MCP spike before the freeze

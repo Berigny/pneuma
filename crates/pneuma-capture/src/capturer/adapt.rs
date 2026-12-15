@@ -15,7 +15,7 @@ use pneuma_vault::{content_hash, IdemKey, Ledger, Written};
 use super::{nothing, text, turn_ids, Batch, Capturer, Session, TextHash};
 use crate::batch::{build_batch, CapturePath, Ref, Reply};
 use crate::error::CaptureError;
-use crate::event::{Act, Card, SessionRef, Shown};
+use crate::event::{Act, ActKind, Card, SessionRef, Shown};
 
 /// The parts of capture a removal test leaves out (contract section 8.7;
 /// foundation 2.5).
@@ -36,17 +36,29 @@ pub enum CaptureRule {
     /// The lineage events due for the records an act or a paste names
     /// follow its batch.
     Lineage,
+    /// A tool of a taint source writes its session's taint event (section
+    /// 9.1).
+    TaintRead,
+    /// A model's flag of a turn of its own session writes its taint event
+    /// (section 9.2).
+    Flag,
+    /// The person's clearing of a record's taint writes their act (section
+    /// 9.3).
+    Clear,
 }
 
 impl CaptureRule {
-    /// The six, in the order of the contract's table.
-    pub const ALL: [CaptureRule; 6] = [
+    /// The nine, in the order of the contract's table.
+    pub const ALL: [CaptureRule; 9] = [
         CaptureRule::Automated,
         CaptureRule::PasteMatch,
         CaptureRule::PasteRepeat,
         CaptureRule::CardChain,
         CaptureRule::CardWitness,
         CaptureRule::Lineage,
+        CaptureRule::TaintRead,
+        CaptureRule::Flag,
+        CaptureRule::Clear,
     ];
 
     /// The rule's name, as the contract writes it.
@@ -58,6 +70,9 @@ impl CaptureRule {
             CaptureRule::CardChain => "card-chain",
             CaptureRule::CardWitness => "card-witness",
             CaptureRule::Lineage => "lineage",
+            CaptureRule::TaintRead => "taint-read",
+            CaptureRule::Flag => "flag",
+            CaptureRule::Clear => "clear",
         }
     }
 
@@ -305,14 +320,24 @@ impl<L: Ledger> Capturer<'_, L> {
 
     // -- 8.4 Acts
 
-    /// The person's copy, reuse or attach: an act by the person, naming
-    /// graded records only, written at once and followed by the lineage
-    /// events due for the records it names. The app's id for the act keeps
-    /// a second delivery from writing it again.
+    /// The person's copy, reuse or attach, or their clearing of a record's
+    /// taint (section 9.3): an act by the person, naming graded records
+    /// only, written at once and followed by the lineage events due for
+    /// the records it names. A clearing names one record, with none `with`
+    /// it. The app's id for the act keeps a second delivery from writing it
+    /// again.
     pub(super) fn act(&mut self, a: Act) -> Result<Written, CaptureError> {
         let Some(person) = self.settings.person.clone() else {
             return Err(CaptureError::Record);
         };
+        if a.act == ActKind::TaintCleared {
+            if !a.with.is_empty() {
+                return Err(CaptureError::Record);
+            }
+            if self.rule_off == Some(CaptureRule::Clear) {
+                return Ok(nothing());
+            }
+        }
         let held = (a.session.clone(), a.event.clone());
         if let Some(receipts) = self.acts.get(&held) {
             return Ok(Written::Already(receipts.clone()));

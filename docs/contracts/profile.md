@@ -93,11 +93,11 @@ The fields of each kind, as its schema file declares them (types in section 3.2)
 | `setting` | empty | `client`, `applies-to` (`chat`, `project`), `capture` (`off`, `on`), `session` (at most one key) |
 | `next-prompt` | empty | `prompt` (a record) |
 | `use` | empty | `client`, `call` (`brief`, `get`, `recall`), `hits` and `inferred` (sets of records) |
-| `act` | empty | `act` (`attach`, `copy`, `reuse`), `with` (a set of records) |
+| `act` | empty | `act` (`attach`, `copy`, `reuse`, `taint-cleared`), `with` (a set of records) |
 | `place-claim` | empty | `address` (at most one address), `also` (a set of addresses) |
 | `retraction` | empty | empty |
 | `contradiction` | empty | `note` (a record) |
-| `taint` | empty | `source` (`file-edit`, `file-read`, `outside-tool`, `received`, `shell`, `web-fetch`, `web-search`), `record` (at most one record) |
+| `taint` | empty | `source` (`file-edit`, `file-read`, `flag`, `outside-tool`, `received`, `shell`, `web-fetch`, `web-search`), `record` (at most one record) |
 | `erasure` | empty | `generation`, `remains` (a set of `attestations`, `checkpoints`, `copies`, `entry`, `events`, `exports`, `idem-key`, `object`), `removed` (a set of `blob`, `data-key`, `idem-rows`, `index-rows`, `similarity`), `copies` (a set of records), `kept` (at most one keyed hash) |
 | `witness` | stamp | `copy` (a record) |
 | `check` | stamp | `check` (`display-differs`, `id-match`, `not-verified`, `quote-match`, `verified`), `record` (at most one record) |
@@ -512,6 +512,7 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 33. **Rust and Node in one run** (F2.3). Reading: the crate's values go to Node in one file and CER's come back in another, as the codes round trip does, so each side compares the other's values with its own, and a case missing on either side fails. Only ids, canonical texts and `at` values cross, as F2.3's acceptance names; the crate's periods, lanes and keys meet the same vectors in T12 to T15.
 34. **Node missing** (F2.3). Reading: T18 to T20 fail where `node` cannot run unless `PNEUMA_SKIP_NODE` is set, as the codes round trip's Node test does; every CI job that runs these tests sets up Node 22 first.
 35. **The script's own refusals** (F2.3). The `node` job is the only place where CER's JavaScript reads the periods, days, lanes, schema hashes and keys, so a comparison of the script that never fails would leave them unchecked there. Reading: the script takes `--vectors DIR`, defaulting to the checkout's folder, and T20 plants one fault per comparison in a copy of the six files, each a value only that comparison reads; the job itself runs on the checkout's folder.
+36. **A flag and a clearing** (F8.1c). Design 7 lets a model flag a turn of its own session as a taint source, and the decide contract's reading 17 has the person's act clear a turn's taint. Reading: the `taint` kind's `source` adds `flag`, whose `record` names the flagged turn, and the `act` kind's `act` adds `taint-cleared`, the person's clearing of its subject's taint ([capture.md](capture.md), section 9). Both are new enum values in `taint@1` and `act@1`, so every record of those kinds names a schema whose hash changed, and the vectors that hold such records are written again; no record already written takes either value.
 
 ## Done when
 

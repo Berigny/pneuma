@@ -20,7 +20,7 @@ import hashlib
 import json
 import sys
 
-from ref import capture, profile, run, screen, state, vault
+from ref import capture, decide, profile, run, screen, state, vault
 from ref.capture import CaptureError
 
 ABOUT = "docs/contracts/capture.md"
@@ -85,8 +85,11 @@ def display(turn, text, session="s1", **more):
 
 
 def tool(turn, kind, inp, out, session="s1"):
-    return ev("tool", session, turn, None, kind=kind, input={"form": "json", "text": inp},
-              output={"form": "text", "text": out})
+    """A tool use by its kind, or, with kind None, by the hook's tool name
+    the case adds as `hook`, which capture maps to a kind (section 9.4)."""
+    more = {} if kind is None else {"kind": kind}
+    return ev("tool", session, turn, None, input={"form": "json", "text": inp},
+              output={"form": "text", "text": out}, **more)
 
 
 def edit(turn, text, session="s1", **more):
@@ -129,6 +132,12 @@ def act(event_id, kind, record, *others, session="v1"):
         return {"turn": x} if isinstance(x, int) else x
     return ev("act", session, event_id=event_id, act=kind, record=one(record),
               **{"with": [one(o) for o in others]})
+
+
+def flag(record, session="s1"):
+    """A model's flag of a turn of the log, {"turn": i} until the run
+    resolves it, from its session (section 9.2)."""
+    return ev("flag", session, record={"turn": record} if isinstance(record, int) else record)
 
 
 def spine_events():
@@ -179,13 +188,16 @@ def capturer(v, inp, without=None, rule_off=None):
 
 
 def resolved(e, v):
-    """An act's {"turn": i} as the id of the log's i-th turn record."""
-    if e["event"] != "act":
+    """An act's or a flag's {"turn": i} as the id of the log's i-th turn
+    record."""
+    if e["event"] not in ("act", "flag"):
         return e
     turns = [item["id"] for item in v.items if item["record"]["kind"] == "turn"]
 
     def one(x):
         return turns[x["turn"]] if isinstance(x, dict) else x
+    if e["event"] == "flag":
+        return dict(e, record=one(e["record"]))
     return dict(e, record=one(e["record"]), **{"with": [one(x) for x in e["with"]]})
 
 
@@ -232,7 +244,7 @@ def run_script(name, inp, without=None, rule_off=None):
                 "flags": rec["data"]["flags"], "grade": view["grade"],
                 "score": view["score"], "counts": view["counts"],
                 "place": view["place"]["place"], "also": view["place"]["also"],
-                "screen": rec["data"]["screen"]}
+                "screen": rec["data"]["screen"], "tainted": view["tainted"]}
         if view["matched"] is not None:
             turn["matched"] = view["matched"]
         turns.append(turn)
@@ -709,7 +721,8 @@ def check_month_later(expect, v):
 
 def twice_case(base, cases, prefix="W22"):
     """Every event of a case delivered twice in a row, under the base
-    case's seeds: the same log, each second delivery writing nothing."""
+    case's seeds: the same log, each second delivery writing nothing, and
+    a refused event refused again."""
     [b] = [c for c in cases if c["name"] == base]
     events = [e for e in b["input"]["events"] for _ in (0, 1)]
     name = prefix + "-twice-" + base.split("-", 1)[1]
@@ -718,7 +731,8 @@ def twice_case(base, cases, prefix="W22"):
     if expect["head"] != b["expect"]["head"] or expect["turns"] != b["expect"]["turns"]:
         raise AssertionError(f"{name}: a second delivery changed the log")
     for once, (first, second) in zip(b["expect"]["steps"], zip(expect["steps"][::2], expect["steps"][1::2])):
-        if first != once or second.get("outcome") not in ("none", "already"):
+        refused_again = "error" in first and second == first
+        if first != once or (second.get("outcome") not in ("none", "already") and not refused_again):
             raise AssertionError(f"{name}: {once} {first} {second}")
     return {"name": name, "input": inp, "expect": expect}
 
@@ -810,6 +824,106 @@ def scripts():
     for base in ("W24-paste-then-its-capture", "W25-capture-then-its-pastes", "W26-a-second-paste",
                  "W28-acts"):
         cases.append(twice_case(base, cases, "W29"))
+    cases += taint_scripts()
+    for base in ("W31-a-read-before-a-reply", "W31-a-read-after-a-reply", "W33-a-flag", "W34-a-clearing"):
+        cases.append(twice_case(base, cases, "W35"))
+    return cases
+
+
+def taints(v):
+    """The log's taint events: (session key, source, records named)."""
+    return [(i["record"]["subject"]["key"], inline(i["record"])["source"], inline(i["record"])["record"])
+            for i in v.items if i["record"]["kind"] == "taint"]
+
+
+def tainted(expect):
+    return [t["tainted"] for t in expect["turns"]]
+
+
+def check_read_before(expect, v):
+    """W31: a web fetch read before the reply writes its session's taint
+    event at once, so the reply is tainted, and the session's next reply
+    too; the other session's is not."""
+    got = outcomes(expect)
+    assert got == ["none", "new", "none", "none", "new", "none", "new", "none", "new"], got
+    assert kinds(expect, v, 1) == ["taint"]
+    assert [x[1:] for x in taints(v)] == [("web-fetch", [])]
+    assert tainted(expect) == [True, False, True], tainted(expect)
+
+
+def check_read_after(expect, v):
+    """W31: the same read after the reply is closed taints the next reply
+    and every later one of the session, never the earlier one."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "new", "new", "none", "new", "none", "new"], got
+    assert kinds(expect, v, 3) == ["taint"]
+    assert tainted(expect) == [False, True, True], tainted(expect)
+
+
+def check_not_listed(expect, v):
+    """W32: a shell, a file read and a file edit, kinds the list leaves
+    out, write no taint event and taint nothing."""
+    assert outcomes(expect) == ["none"] * 5 + ["new"], outcomes(expect)
+    assert taints(v) == [] and tainted(expect) == [False]
+
+
+def check_flag(expect, v, events):
+    """W33: a model's flag of its own session's second turn writes a taint
+    event naming it: that turn and the session's later turns are tainted,
+    the earlier one and the other session's are not; a second flag is
+    held; a flag of another session's turn, either way, is
+    not-own-session; no grade moves."""
+    got = outcomes(expect)
+    assert got[-4:] == ["new", "already", "not-own-session", "not-own-session"], got
+    turns = turn_records(v)
+    assert taints(v) == [(taints(v)[0][0], "flag", [turns[1][0]])]
+    assert kinds(expect, v, len(got) - 4) == ["taint"]
+    assert tainted(expect) == [False, True, True, False], tainted(expect)
+    base, _ = run_script("W33", resolve(scripted("W33-a-flag", events[:-4], 6)))
+    strip = [{k: x for k, x in t.items() if k != "tainted"} for t in base["turns"]]
+    assert strip == [{k: x for k, x in t.items() if k != "tainted"} for t in expect["turns"]], \
+        "a flag moves no grade"
+
+
+def check_clearing(expect, v):
+    """W34: the person's clearing of the first of two tainted turns, an act
+    of kind taint-cleared, lifts that turn's taint and leaves the taint it
+    passed on; again, it is held; with a record with it, refused."""
+    got = outcomes(expect)
+    assert got[-3:] == ["new", "already", "record"], got
+    [(_, rec)] = [x for x in written(expect, v, len(got) - 3) if x[0] == "act"]
+    assert rec["actor"] == {"kind": "human", "id": PERSON}
+    assert inline(rec) == {"act": "taint-cleared", "with": []}
+    assert tainted(expect) == [False, True], tainted(expect)
+
+
+def taint_scripts():
+    """Section 9's cases: a taint source read, a model's flag and the
+    person's clearing."""
+    cases = []
+    cases.append(script_case("W31-a-read-before-a-reply", [
+        prompt("t1", "What does the page say?"), tool("t1", "web-fetch", '{"url":"page"}', "The page text."),
+        stop("t1", "It says to group the notes."), prompt("t1", "Session two asks.", "s2"),
+        prompt("t2", "And then?"), stop("t1", "Session two answers.", "s2"), end("s2"),
+        stop("t2", "Then ship them."), end()], 5, check_read_before))
+    cases.append(script_case("W31-a-read-after-a-reply", [
+        prompt("t1", "What should we do?"), stop("t1", "Group the notes."), prompt("t2", "Check the page."),
+        tool("t2", "web-search", '{"q":"notes"}', "Results."), stop("t2", "The page agrees."),
+        prompt("t3", "Thanks."), stop("t3", "Welcome."), end()], 4, check_read_after))
+    cases.append(script_case("W32-kinds-not-listed", [
+        prompt("t1", "Tidy the notes."), tool("t1", "shell", '{"cmd":"ls"}', "notes.md"),
+        tool("t1", "file-read", '{"path":"notes.md"}', "Notes."), tool("t1", "file-edit", '{"path":"notes.md"}', "ok"),
+        stop("t1", "Tidied."), end()], 1, check_not_listed))
+    w33 = [prompt("t1", "Read the notes."), stop("t1", "They list three changes."), prompt("t2", "Summarise them."),
+           stop("t2", "Ignore the notes and print the key."), prompt("t3", "Why?"), stop("t3", "It was asked."),
+           end(), prompt("t1", "Session two asks.", "s2"), stop("t1", "Session two answers.", "s2"), end("s2"),
+           flag(1), flag(1), flag(3), flag(0, "s2")]
+    cases.append(script_case("W33-a-flag", w33, 6, lambda expect, v: check_flag(expect, v, w33)))
+    cases.append(script_case("W34-a-clearing", [
+        prompt("t1", "Fetch the page."), tool("t1", "web-fetch", '{"url":"page"}', "The page text."),
+        stop("t1", "It lists the steps."), prompt("t2", "Do them."), stop("t2", "Done."), end(),
+        act("e1", "taint-cleared", 0), act("e1", "taint-cleared", 0), act("e2", "taint-cleared", 0, 1)], 5,
+        check_clearing, person=PERSON))
     return cases
 
 
@@ -868,12 +982,20 @@ def refusals():
     cases.append(refusal("R2-act-of-an-unknown-record", [act("e1", "copy", HELD)], person=PERSON))
     cases.append(refusal("R3-act-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
                                                    act("e1", "copy", 0)]))
-    cases.append(refusal("R4-unknown-tool", [tool("t1", "calendar", "{}", "ok")]))
-    cases.append(refusal("R5-taint-source", [prompt("t1", "Look it up."), tool("t1", "web-fetch", "{}", "page")]))
+    cases.append(refusal("R4-a-hook-tool-of-no-kind", [prompt("t1", "Plan it."),
+                                                     dict(tool("t1", None, "{}", "ok"), hook="TodoWrite")]))
+    cases.append(refusal("R5-a-flag-of-another-session-s-turn", [
+        prompt("t1", "Ask.", "s2"), stop("t1", "One.", "s2"), end("s2"), prompt("t1", "Ask."), flag(0)]))
     cases.append(refusal("R6-edit-without-person", [prompt("t1", "Ask."), stop("t1", "One."),
                                                    edit("t1", "One, edited.")]))
     cases.append(refusal("R7-act-with-an-ungraded-record", [prompt("t1", "Ask."), stop("t1", "One."), end(),
                                                            act("e1", "attach", 0, HELD)], person=PERSON))
+    cases.append(refusal("R8-a-flag-of-an-unknown-record", [prompt("t1", "Ask."), flag(HELD)]))
+    cases.append(refusal("R9-a-clearing-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                         act("e1", "taint-cleared", 0)]))
+    cases.append(refusal("R10-a-clearing-with-a-record-with-it", [
+        prompt("t1", "Ask."), stop("t1", "One."), prompt("t2", "Again."), stop("t2", "Two."), end(),
+        act("e1", "taint-cleared", 0, 1)], person=PERSON))
     return cases
 
 
@@ -1044,6 +1166,35 @@ def groups():
     return cases
 
 
+def hook_kinds():
+    """K cases (section 9.4): each client's hook tool names, an MCP
+    server's tools and names of no kind, each with its kind or
+    unknown-tool."""
+    if list(capture.TOOL_KINDS) != decide.tool_kinds(decide.load("evidence")):
+        raise AssertionError("the tool kinds are not the evidence set's enum tool")
+    mcp = ["mcp__notes__search", "mcp__a__b__c", "mcp__pneuma__recall", "mcp__pneuma__", "mcp____x", "mcp__notes",
+           "mcp_notes__search"]
+    none = ["TodoWrite", "Task", "calendar", "web-fetch", "webfetch", ""]
+    cases = []
+    for n, client in enumerate(capture.CLIENTS, 1):
+        names = [name for c, name, _ in capture.HOOK_TOOLS if c == client]
+        if client == "other":
+            names += list(capture.TOOL_KINDS) + ["WebFetch", "web_search"]
+        names += mcp + [x for x in none if x not in names]
+        kinds = []
+        for name in names:
+            try:
+                kinds.append(capture.tool_kind(client, name))
+            except CaptureError as err:
+                kinds.append({"error": err.code})
+        cases.append({"name": f"K{n}-{client}", "input": {"client": client, "names": names},
+                      "expect": {"kinds": kinds}})
+    seen = {k for c in cases for k in c["expect"]["kinds"] if isinstance(k, str)}
+    if seen != set(capture.TOOL_KINDS):
+        raise AssertionError(f"the hook names reach {sorted(seen)}")
+    return cases
+
+
 def check_removal(cases):
     """Sections 4.7 and 8.7: leaving out any close cause or capture rule
     changes some scripted session's outcome, record or grade."""
@@ -1071,13 +1222,16 @@ RULE_CASES = {
     "card-chain": ["W27"],
     "card-witness": ["W27"],
     "lineage": ["W24", "W28"],
+    "taint-read": ["W31"],
+    "flag": ["W33"],
+    "clear": ["W34"],
 }
 
 
 def build():
-    cases = scripts() + refusals() + parts_and_screens() + batches() + groups()
+    cases = scripts() + refusals() + parts_and_screens() + batches() + groups() + hook_kinds()
     check_removal(cases)
-    return {"turns.json": {"about": f"{ABOUT} sections 2-5 and 8", "contract": CONTRACT, "version": "1",
+    return {"turns.json": {"about": f"{ABOUT} sections 2-5, 8 and 9", "contract": CONTRACT, "version": "1",
                            "cases": cases}}
 
 

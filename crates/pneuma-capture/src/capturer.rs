@@ -6,6 +6,7 @@
 //! kept as each batch lands, which gives a capture's grade at once.
 
 mod adapt;
+mod taint;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,7 +27,9 @@ use crate::batch::{
 };
 use crate::body::encode_body;
 use crate::error::CaptureError;
-use crate::event::{Act, Card, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolUse, Turn};
+use crate::event::{
+    Act, Card, Flag, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolUse, Turn,
+};
 use crate::streams::{screen_streams, Stream};
 
 pub use adapt::CaptureRule;
@@ -223,6 +226,8 @@ pub struct Capturer<'v, L: Ledger> {
     copies: BTreeMap<TextHash, Copies>,
     acts: BTreeMap<(SessionRef, Vec<u8>), Vec<Receipt>>,
     follows: BTreeMap<String, Vec<Receipt>>,
+    reads: BTreeMap<(SessionRef, TextHash), Vec<Receipt>>,
+    flags: BTreeMap<(SessionRef, RecordId), Vec<Receipt>>,
     state: State,
     folded: usize,
 }
@@ -242,6 +247,8 @@ pub struct Memory {
     copies: BTreeMap<TextHash, Copies>,
     acts: BTreeMap<(SessionRef, Vec<u8>), Vec<Receipt>>,
     follows: BTreeMap<String, Vec<Receipt>>,
+    reads: BTreeMap<(SessionRef, TextHash), Vec<Receipt>>,
+    flags: BTreeMap<(SessionRef, RecordId), Vec<Receipt>>,
     state: State,
     folded: usize,
 }
@@ -273,6 +280,8 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             copies: BTreeMap::new(),
             acts: BTreeMap::new(),
             follows: BTreeMap::new(),
+            reads: BTreeMap::new(),
+            flags: BTreeMap::new(),
             state: State::new(shipped),
             folded: 0,
         };
@@ -324,6 +333,8 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             copies: self.copies,
             acts: self.acts,
             follows: self.follows,
+            reads: self.reads,
+            flags: self.flags,
             state: self.state,
             folded: self.folded,
         }
@@ -346,6 +357,8 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             copies: m.copies,
             acts: m.acts,
             follows: m.follows,
+            reads: m.reads,
+            flags: m.flags,
             state: m.state,
             folded: m.folded,
         };
@@ -388,16 +401,18 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             HookEvent::CardCalled(c) => return self.card(c),
             HookEvent::CardShown(x) => return self.shown(&x),
             HookEvent::ActTaken(a) => return self.act(a),
+            HookEvent::TurnFlagged(f) => return self.flag(f),
             other => other,
+        };
+        let read = match &e {
+            HookEvent::ToolUsed(t) => Some(t.clone()),
+            _ => None,
         };
         let s = match &e {
             HookEvent::Tick(now) => return self.tick(*now),
             HookEvent::ToolUsed(t) => {
-                if !self.shipped.tool_kinds().contains(&t.kind) {
+                if !self.shipped.tool_kinds().contains(t.kind.name()) {
                     return Err(CaptureError::UnknownTool);
-                }
-                if self.taint.contains(&t.kind) {
-                    return Err(CaptureError::LaterStep("taint-source"));
                 }
                 t.session.clone()
             }
@@ -414,14 +429,21 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             HookEvent::PasteReceived(Paste { session, .. })
             | HookEvent::CardCalled(Card { session, .. })
             | HookEvent::CardShown(Shown { session, .. })
-            | HookEvent::ActTaken(Act { session, .. }) => session.clone(),
+            | HookEvent::ActTaken(Act { session, .. })
+            | HookEvent::TurnFlagged(Flag { session, .. }) => session.clone(),
         };
         let settled = self.settle(&s)?;
         let written = self.take(e)?;
         if let Some(session) = self.sessions.get_mut(&s) {
             session.heard = None;
         }
-        Ok(settled.unwrap_or(written))
+        let written = settled.unwrap_or(written);
+        match read {
+            // A tool of a taint source taints its session from here on
+            // (contract section 9.1), after any turn its arrival closed.
+            Some(t) => self.read_taint(&t, written),
+            None => Ok(written),
+        }
     }
 
     /// Close the session's open turn again with the prompt that waits, if
@@ -465,6 +487,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             | HookEvent::CardCalled(_)
             | HookEvent::CardShown(_)
             | HookEvent::ActTaken(_)
+            | HookEvent::TurnFlagged(_)
             | HookEvent::Tick(_) => Ok(nothing()),
         }
     }

@@ -292,15 +292,17 @@ class EvidenceFactsTest(unittest.TestCase):
             [gen.turn(X, 10, path="paste"), gen.written(N1, 11, session=S1), gen.turn(W1, 12)],
             [gen.turn(Y, 5, session=S2), gen.turn(CR, 6, session=S2), gen.turn(W2, 7, session=S2)],
             [gen.quote(X, Y), gen.cite(N1, Y)], copies=[[CR, W1, W2]], counted=[gen.counted_by(Y, S1)],
-            taints=[gen.taint(S1, 8)])
+            taints=[gen.taint(S1, 8)], cleared=[gen.clear(N1, 13)])
         got = evidence_facts_of(b)
         given = {p.name for p in EVIDENCE.predicates if p.given}
         self.assertEqual({a[0] for a in got}, given)
         self.assertIn(("not_captured", X), got)
         self.assertIn(("unmatched_paste", X), got)
         self.assertIn(("model_written", N1), got)
-        self.assertIn(("tainted", X), got)
-        self.assertIn(("tainted", N1), got)
+        self.assertIn(("session_tainted", X), got)
+        self.assertIn(("session_tainted", N1), got)
+        self.assertIn(("taint_cleared", N1), got)
+        self.assertNotIn(("taint_cleared", X), got)
         self.assertIn(("already_counted", Y, X), got)
         self.assertIn(("same_path", CR, W1), got)
         self.assertIn(("repeat_path", W1, W2), got)
@@ -332,7 +334,7 @@ class EvidenceFactsTest(unittest.TestCase):
         for seq, session, tainted in ((9, S1, True), (11, S1, False), (9, S2, False)):
             with self.subTest(seq=seq, session=session):
                 got = evidence_facts_of(gen.one_use(taints=[gen.taint(session, seq)]))
-                self.assertEqual(("tainted", X) in got, tainted)
+                self.assertEqual(("session_tainted", X) in got, tainted)
 
     def test_already_counted_by_an_earlier_captured_use(self):
         def counted(first):
@@ -361,7 +363,7 @@ class EvidenceFactsTest(unittest.TestCase):
         groups that gives the facts section 4.2 words, read over every pair
         and every third turn."""
         def worded(b):
-            records, own, _, groups, _, _ = decide._read_evidence(b)
+            records, own, _, groups, _, _, _ = decide._read_evidence(b)
             out = set()
             for g in groups:
                 for r in g:
@@ -438,7 +440,8 @@ class EvidenceRefusalTest(unittest.TestCase):
         with self.assertRaises(decide.BuildError) as caught:
             decide.evidence_facts(b)
         self.assertEqual(caught.exception.problems, [("bad-input", "/records"), ("bad-input", "/uses"),
-                                                     ("bad-input", "/copies/0"), ("bad-input", "/taints/0")])
+                                                     ("bad-input", "/copies/0"), ("bad-input", "/taints/0"),
+                                                     ("unknown-record", "/cleared/0/record")])
 
 
 def log_turn(i, seq, path):
@@ -485,7 +488,7 @@ class CopyGroupTest(unittest.TestCase):
         facts = decide.evidence_facts(b)
         self.assertEqual(sum(f[0] == "copy_match" for f in facts), n * (n - 1))
         self.assertEqual({f[0] for f in facts}, {"copy_match", "same_path", "repeat_path", "not_captured",
-                                                 "unmatched_paste", "tainted"})
+                                                 "unmatched_paste", "session_tainted"})
         self.assertLessEqual(len(facts), 3 * n * (n - 1) + 3 * n)
         self.assertLessEqual(3 * n * (n - 1) + 3 * n, limits["max_facts"] // 2)
         self.assertLessEqual(n * (n - 1), min(limits["max_candidates"], limits["max_held"]))
@@ -1275,11 +1278,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 22)
         self.assertEqual(len(cases), 68)
         cases = files["evidence.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
-        self.assertEqual(sum("refused" in c["expect"] for c in cases), 28)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 50)
+        self.assertEqual(sum("refused" in c["expect"] for c in cases), 34)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
-        self.assertEqual(len(cases), 83)
+        self.assertEqual(len(cases), 97)
         cases = files["standing.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 27)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
@@ -1307,9 +1310,9 @@ class GeneratorTest(unittest.TestCase):
         c1 = build()["sets.json"]["cases"][0]["expect"]
         self.assertEqual([e["set"] for e in c1["sets"]], list(decide.SETS))
         self.assertEqual([e["removal"] for e in c1["sets"]], ["P10", "V10", "W9", "L9", "N8", None])
-        self.assertEqual(sum(len(e["parts"]) for e in c1["sets"]), 71)
+        self.assertEqual(sum(len(e["parts"]) for e in c1["sets"]), 73)
         self.assertEqual([e["parts"] for e in c1["sets"]], [reason.parts(decide.load(n)) for n in decide.SETS])
-        self.assertEqual(c1["parts"], "71")
+        self.assertEqual(c1["parts"], "73")
         decay = c1["sets"][-1]
         self.assertEqual(decay["params"], sorted(gen.DECAY_PARAMS))
         self.assertEqual(decay["hash"], reason.compile_set(decide.load("decay")).hash)
@@ -1567,8 +1570,8 @@ body = [["faded", "?r"]]
                                                   "| `overturn:same-as-default` | P9 |"),
             "a part dropped": ("| `rule:later-replaces` | P3 | none |\n", ""),
             "the part table missing": ("| Part | A case", "| Piece | A case"),
-            "an evidence code dropped": ("| `repeated-seq` | A seq another record or taint event",
-                                         "| `bad-seq` | A seq another record or taint event"),
+            "an evidence code dropped": ("| `repeated-seq` | A seq another record, taint event or clearing",
+                                         "| `bad-seq` | A seq another record, taint event or clearing"),
             "an evidence code whose case gives another": ("| V11-after-read |", "| V11-repeated-seq |"),
             "the evidence code table missing": ("| Evidence code |", "| Evidence error |"),
             "an evidence fact dropped": ("| `repeat_path` | reply, copy |", "| `path_repeat` | reply, copy |"),

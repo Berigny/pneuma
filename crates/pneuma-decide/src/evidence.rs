@@ -9,7 +9,7 @@ use pneuma_rules::{Atom, Compiled, Fate, Param, RuleSet, Run};
 
 use crate::decision::{decided, not_read, one, run_over, Decision};
 use crate::error::{BuildError, DecideError, Refused};
-use crate::read::{entry, member, tainted, Reader};
+use crate::read::{entry, member, tainted, Reader, TaintFrom};
 
 /// The most turns one copy group lists (section 4.1; reading 74).
 pub const COPY_GROUP: usize = 128;
@@ -35,8 +35,8 @@ pub const PATHS: [&str; 6] = [
 /// (design 5, "a copy").
 pub const COPY_PATHS: [&str; 2] = ["import", "paste"];
 
-const BATCH: [&str; 7] = [
-    "read_seq", "records", "earlier", "uses", "copies", "counted", "taints",
+const BATCH: [&str; 8] = [
+    "read_seq", "records", "earlier", "uses", "copies", "counted", "taints", "cleared",
 ];
 const RECORD: [&str; 6] = ["id", "seq", "kind", "verifies", "path", "session"];
 
@@ -190,9 +190,9 @@ pub struct EvidenceFacts {
 
 impl EvidenceFacts {
     /// Reads a batch `{read_seq, records, earlier, uses, copies, counted,
-    /// taints}`, a taint's source one of `tools`, the evidence set's tool
-    /// kinds, or `received`; or refuses it with every problem, in reading
-    /// order (section 2.3).
+    /// taints, cleared}`, a taint's source one of `tools`, the evidence
+    /// set's tool kinds, `received` or `flag`; or refuses it with every
+    /// problem, in reading order (section 2.3).
     pub fn read(batch: &Value, tools: &BTreeSet<String>) -> Result<EvidenceFacts, Refused> {
         let mut r = Reader::batch(batch, &BATCH)?;
         let read = r.read_seq(batch);
@@ -201,6 +201,7 @@ impl EvidenceFacts {
         let groups = read_copies(&mut r, batch, &records);
         let counted = read_counted(&mut r, batch, &records);
         let taints = r.taints(batch, tools);
+        let cleared = read_cleared(&mut r, batch, &records);
         r.finish()?;
         let mut f = EvidenceFacts {
             read: Seq(read.unwrap_or_default()),
@@ -210,7 +211,7 @@ impl EvidenceFacts {
             groups,
             atoms: Vec::new(),
         };
-        f.atoms = f.facts(&counted, &taints);
+        f.atoms = f.facts(&counted, &taints, &cleared);
         Ok(f)
     }
 
@@ -243,8 +244,16 @@ impl EvidenceFacts {
         out
     }
 
-    fn facts(&self, counted: &[(String, String)], taints: &[(String, u64)]) -> Vec<Atom> {
+    fn facts(
+        &self,
+        counted: &[(String, String)],
+        taints: &[TaintFrom],
+        cleared: &BTreeSet<String>,
+    ) -> Vec<Atom> {
         let mut out = BTreeSet::new();
+        for rid in cleared {
+            out.insert(Atom::new(["taint_cleared", rid]));
+        }
         let mut group_of: BTreeMap<&str, &[String]> = BTreeMap::new();
         for g in &self.groups {
             for rid in g {
@@ -270,7 +279,7 @@ impl EvidenceFacts {
                 }
             }
             if tainted(rec.session.as_deref(), rec.seq, taints) {
-                out.insert(Atom::new(["tainted", rid]));
+                out.insert(Atom::new(["session_tainted", rid]));
             }
         }
         for (x, y, how) in &self.uses {
@@ -466,6 +475,31 @@ fn read_counted(
             continue;
         }
         out.push((y, s));
+    }
+    out
+}
+
+/// The person's clearings of a record's taint, `{record, seq}` each, the
+/// record one of the batch's (section 4.1).
+fn read_cleared(
+    r: &mut Reader,
+    batch: &Value,
+    records: &BTreeMap<String, Rec>,
+) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for (i, c) in r.list(batch.get("cleared"), "/cleared").iter().enumerate() {
+        let at = entry("/cleared", i);
+        if !r.members(c, &["record", "seq"], &[], &at) {
+            continue;
+        }
+        let x = member(c, "record", &at)
+            .and_then(|(v, w)| known(r, v, &w, &|k| records.contains_key(k)));
+        if let Some((v, w)) = member(c, "seq", &at) {
+            r.new_seq(v, &w);
+        }
+        if let Some(x) = x {
+            out.insert(x);
+        }
     }
     out
 }

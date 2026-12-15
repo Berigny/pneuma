@@ -6,7 +6,9 @@
 //! makes them, so the reference gives the same plan.
 
 use evidence_log::clock::format_millis;
-use pneuma_capture::{Client, HookEvent, Label, Origin, SessionRef, ToolPart, ToolUse, Turn};
+use pneuma_capture::{
+    Client, HookEvent, Label, Origin, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
+};
 use pneuma_match::Form;
 use pneuma_profile::{Timestamp, PERIOD_SECS};
 use serde_json::{json, Value};
@@ -64,6 +66,9 @@ pub const TOOL: u64 = 5;
 pub const TOOLS_SPAN: u64 = 3;
 /// The tool kinds, by draw: listed in the evidence set and no taint source.
 pub const TOOL_KINDS: [&str; 3] = ["shell", "file-read", "file-edit"];
+
+/// [`TOOL_KINDS`] as capture's kinds, in the same order.
+const KINDS: [ToolKind; 3] = [ToolKind::Shell, ToolKind::FileRead, ToolKind::FileEdit];
 /// Each kind's input member.
 pub const TOOL_FIELDS: [&str; 3] = ["command", "path", "content"];
 /// A tool input's fewest words, and the span of its count.
@@ -234,6 +239,11 @@ impl ToolPlan {
     /// Its kind's name.
     pub fn kind_name(&self) -> &'static str {
         TOOL_KINDS[self.kind]
+    }
+
+    /// Its kind, as capture takes it.
+    pub fn kind(&self) -> ToolKind {
+        KINDS[self.kind]
     }
 
     /// Its input, JSON with one member, and its output: text, or JSON for
@@ -555,7 +565,7 @@ impl Plan {
                     event: HookEvent::ToolUsed(ToolUse {
                         session: session.clone(),
                         turn: id.clone(),
-                        kind: tool.kind_name().to_string(),
+                        kind: tool.kind(),
                         input,
                         output,
                     }),
@@ -716,7 +726,7 @@ pub fn event_bytes(d: &Delivery) -> Vec<u8> {
             field(&mut out, b"tool");
             field(&mut out, &u.session.id);
             field(&mut out, &u.turn);
-            field(&mut out, u.kind.as_bytes());
+            field(&mut out, u.kind.name().as_bytes());
             field(&mut out, form_name(u.input.form));
             field(&mut out, &u.input.bytes);
             field(&mut out, form_name(u.output.form));

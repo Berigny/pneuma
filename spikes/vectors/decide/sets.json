@@ -52,13 +52,14 @@
           {
             "set": "evidence",
             "id": "pneuma-rules-evidence/0",
-            "hash": "sha256:ffe3e57d8ccb2dc265626f8202fc5dc9774b3ad37bffc5c5d5f47f92d1799637",
+            "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f",
             "parts": [
               "conflict:one-citation",
               "conflict:one-later-citation",
               "outranks:cite-by-quote>cite-by-id",
               "outranks:used-by-quote>used-by-id",
               "overturn:already-counted",
+              "overturn:cleared",
               "overturn:model-written",
               "overturn:not-captured",
               "overturn:repeat-path",
@@ -69,10 +70,11 @@
               "rule:cite-by-quote",
               "rule:copy-witnesses",
               "rule:quote-adds-constraint",
+              "rule:taint-of-session",
               "rule:used-by-id",
               "rule:used-by-quote"
             ],
-            "stages": "1",
+            "stages": "2",
             "params": [
               "compare_norm",
               "day_secs",
@@ -166,7 +168,7 @@
             "removal": null
           }
         ],
-        "parts": "71"
+        "parts": "73"
       }
     },
     {

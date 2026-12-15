@@ -578,11 +578,49 @@ def decide_place(batch, cs=None, why_not=()):
     return out
 
 
+def _read_taints(problems, batch, member, new_seq, source_of):
+    """A batch's taints, each {session, seq, source}, and a flag's `from`
+    (section 4.1): (session, start, own), the session tainted at each seq
+    after `start`, or at `start` too when `own`. A model's flag of a turn
+    taints from that turn, its `from`, at or before the flag's own seq; any
+    other event from its own seq, and carries no `from`."""
+    taints = []
+    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
+        at = pointer("taints", i)
+        if not _members(problems, t, ("session", "seq", "source"), ("from",), at):
+            continue
+        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
+        seq = member(t, "seq", at, new_seq)
+        source = member(t, "source", at, source_of)
+        start = member(t, "from", at, lambda v, w: seq_of(problems, v, w))
+        if source == FLAG and "from" not in t:
+            problems.append(("bad-input", at))
+            continue
+        if source not in (None, FLAG) and "from" in t:
+            problems.append(("bad-input", at + "/from"))
+            continue
+        if None not in (start, seq) and start > seq:
+            problems.append(("bad-input", at + "/from"))
+            continue
+        if None in (s, seq) or (source == FLAG and start is None):
+            continue
+        taints.append((s, start, True) if source == FLAG else (s, seq, False))
+    return taints
+
+
+def _session_tainted(rec, taints):
+    """Whether a record's session is tainted at its seq: a taint event of
+    its session at an earlier seq, or a flag from its seq or before
+    (design 7, "Taint")."""
+    return rec["session"] is not None and any(
+        s == rec["session"] and (start <= rec["seq"] if own else start < rec["seq"]) for s, start, own in taints)
+
+
 # ---------------------------------------------------------------------------
 # 4. The evidence set
 
 
-EVIDENCE_BATCH = ("read_seq", "records", "earlier", "uses", "copies", "counted", "taints")
+EVIDENCE_BATCH = ("read_seq", "records", "earlier", "uses", "copies", "counted", "taints", "cleared")
 EVIDENCE_RECORD = ("id", "seq", "kind", "verifies", "path", "session")
 # The kinds of record a batch names (section 4.1): a captured turn, and the
 # three a model writes through its write tools (design 6, "Write tools").
@@ -599,6 +637,9 @@ HOWS = ("quote", "id")
 # A taint event's source beside the tool kinds: a tainted record received
 # in hits[] or from get (design 7, "Taint").
 RECEIVED = "received"
+# A taint event's source for a model's flag of a turn of its own session:
+# the session is tainted from the flagged turn on (design 6, "Write tools").
+FLAG = "flag"
 # A use's or a copy's outcome (section 4.4), in the order of the contract's
 # table.
 OUTCOMES = ("admitted", "outranked", "refused", "not-verified")
@@ -674,7 +715,7 @@ def _read_evidence(batch, rs=None):
     members, then its missing ones, then each member's own problems, a
     problem that compares two entries coming after both."""
     rs = rs or _evidence_set()
-    sources = tool_kinds(rs) + [RECEIVED]
+    sources = tool_kinds(rs) + [RECEIVED, FLAG]
     problems = []
     if not _members(problems, batch, EVIDENCE_BATCH, (), ""):
         raise BuildError(problems)
@@ -798,19 +839,19 @@ def _read_evidence(batch, rs=None):
             problems.append(("bad-input", at))
             continue
         counted.append((y, s))
-    taints = []
-    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
-        at = pointer("taints", i)
-        if not _members(problems, t, ("session", "seq", "source"), (), at):
+    taints = _read_taints(problems, batch, member, new_seq, one_of(sources))
+    cleared = set()
+    for i, c in enumerate(_list(problems, batch.get("cleared", []), "/cleared")):
+        at = pointer("cleared", i)
+        if not _members(problems, c, ("record", "seq"), (), at):
             continue
-        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
-        seq = member(t, "seq", at, new_seq)
-        member(t, "source", at, one_of(sources))
-        if None not in (s, seq):
-            taints.append((s, seq))
+        x = member(c, "record", at, known)
+        member(c, "seq", at, new_seq)
+        if x is not None:
+            cleared.add(x)
     if problems:
         raise BuildError(problems)
-    return records, own, uses, groups, counted, taints
+    return records, own, uses, groups, counted, taints, cleared
 
 
 def _captured(rec):
@@ -848,8 +889,10 @@ def evidence_facts(batch, rs=None):
     with their capture paths, taint, the author, the person's copies, what
     the log and the batch already counted, and unmatched pastes. Raises
     BuildError."""
-    records, own, uses, groups, counted, taints = _read_evidence(batch, rs)
+    records, own, uses, groups, counted, taints, cleared = _read_evidence(batch, rs)
     facts = set()
+    for rid in cleared:
+        facts.add(("taint_cleared", rid))
     group_of = {rid: g for g in groups for rid in g}
     for rid, rec in records.items():
         if rec["kind"] in MODEL_KINDS:
@@ -858,8 +901,8 @@ def evidence_facts(batch, rs=None):
             facts.add(("not_captured", rid))
             if not any(_captured(records[v]) for v in group_of.get(rid, [])):
                 facts.add(("unmatched_paste", rid))
-        if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
-            facts.add(("tainted", rid))
+        if _session_tainted(rec, taints):
+            facts.add(("session_tainted", rid))
     for x, y, how in uses:
         facts.add(("quote_match" if how == "quote" else "id_match", x, y))
         if records[y]["verifies"]:
@@ -936,7 +979,7 @@ def evidence_decision(cs, batch, r):
     order of its reply, the outcome of its citation, its later citation
     and, for a quote, its constraint item; for each copy the run decides, the
     outcome of its witness; and the items each record gains."""
-    records, own, uses, groups, _, _ = _read_evidence(batch, cs.rs)
+    records, own, uses, groups, _, _, _ = _read_evidence(batch, cs.rs)
     out = {"set": {"id": cs.id, "hash": cs.hash}, "uses": [], "copies": [], "items": items_of(r.held())}
     for x, y, how in sorted(uses, key=lambda u: (records[u[0]]["seq"], u[1], HOWS.index(u[2]))):
         use = {"reply": x, "record": y, "how": how,
@@ -1037,7 +1080,7 @@ def _read_standing(batch):
     in its order, and within each object its unknown members, then its
     missing ones, then each member's own problems, a problem that compares
     two entries coming after both."""
-    sources = tool_kinds(_evidence_set()) + [RECEIVED]
+    sources = tool_kinds(_evidence_set()) + [RECEIVED, FLAG]
     problems = []
     if not _members(problems, batch, STANDING_BATCH, (), ""):
         raise BuildError(problems)
@@ -1176,16 +1219,7 @@ def _read_standing(batch):
         if s is not None and made is not None and s < made:
             problems.append(("retraction-before-claim", at + "/seq"))
         retractions.append(of)
-    taints = []
-    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
-        at = pointer("taints", i)
-        if not _members(problems, t, ("session", "seq", "source"), (), at):
-            continue
-        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
-        seq = member(t, "seq", at, new_seq)
-        member(t, "source", at, one_of(sources))
-        if None not in (s, seq):
-            taints.append((s, seq))
+    taints = _read_taints(problems, batch, member, new_seq, one_of(sources))
     if problems:
         raise BuildError(problems)
     return records, contradictions, retractions, taints
@@ -1218,7 +1252,7 @@ def standing_facts(batch, reading="default"):
     for rid, rec in records.items():
         if rec["kind"] == "supersession":
             facts.add(("supersedes", rid, rec["target"]))
-        if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
+        if _session_tainted(rec, taints):
             facts.add(("tainted", rid))
         if thin_fact(*graded(rec), rec["cap"], reading):
             facts.add(("thin", rid))
@@ -1605,7 +1639,7 @@ def _read_links(batch):
     unknown members, then its missing ones, then each member's own problems
     in the contract's order, a problem that compares two entries coming
     after both."""
-    sources = tool_kinds(_evidence_set()) + [RECEIVED]
+    sources = tool_kinds(_evidence_set()) + [RECEIVED, FLAG]
     problems = []
     if not _members(problems, batch, LINKS_BATCH, (), ""):
         raise BuildError(problems)
@@ -1752,16 +1786,7 @@ def _read_links(batch):
         if isinstance(j["records"], list) and len(j["records"]) < 2:
             problems.append(("bad-input", at + "/records"))
         joint.append(group)
-    taints = []
-    for i, t in enumerate(_list(problems, batch.get("taints", []), "/taints")):
-        at = pointer("taints", i)
-        if not _members(problems, t, ("session", "seq", "source"), (), at):
-            continue
-        s = member(t, "session", at, lambda v, w: session_key(problems, v, w))
-        seq = member(t, "seq", at, new_seq)
-        member(t, "source", at, one_of(sources))
-        if None not in (s, seq):
-            taints.append((s, seq))
+    taints = _read_taints(problems, batch, member, new_seq, one_of(sources))
     if problems:
         raise BuildError(problems)
     return records, links, moves, proposed, uses, joint, taints
@@ -1792,7 +1817,7 @@ def links_facts(batch):
     for rid, rec in records.items():
         if rec["kind"] in MODEL_KINDS:
             facts.add(("model_written", rid))
-        if rec["session"] is not None and any(s == rec["session"] and seq < rec["seq"] for s, seq in taints):
+        if _session_tainted(rec, taints):
             facts.add(("tainted", rid))
     decided = _proposals(links, moves, proposed)
     for pair in decided:

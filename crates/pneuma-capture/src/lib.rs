@@ -1,6 +1,6 @@
 //! Client-neutral capture (foundation 3.3, `pneuma-capture`): thin at
-//! step F4.4, with turn close in full at F8.1a and the adaptation events
-//! at F8.1b. Hook events to one write batch per closed turn or late
+//! step F4.4, with turn close in full at F8.1a, the adaptation events at
+//! F8.1b and the taint sources at F8.1c. Hook events to one write batch per closed turn or late
 //! delivery. The contract is
 //! `docs/contracts/capture.md`; the Python reference `tools/ref/capture.py`
 //! is the first implementation of its layout, its screen counts, its keys
@@ -27,8 +27,13 @@
 //!   the person's acts, and the lineage events that follow them, each
 //!   part a [`CaptureRule`].
 //!
-//! Taint sources, verified use and unused counts are later steps of full
-//! capture (F8.1c to F8.2).
+//! - The taint sources (section 9): a tool of a taint source writes its
+//!   session's `taint` event at once, a model's flag of a turn of its own
+//!   session does too, naming the turn, and the person's clearing is an
+//!   act; [`ToolKind::of_hook`] maps each client's hook tool names to the
+//!   six kinds.
+//!
+//! Verified use and unused counts are later steps of full capture (F8.2).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -49,8 +54,8 @@ pub use body::{decode_body, encode_body, StoredPart, PART_HEADER};
 pub use capturer::{same_text, CaptureRule, Capturer, CloseCause, Memory, Settings, KEY_BYTES};
 pub use error::CaptureError;
 pub use event::{
-    Act, ActKind, Card, Client, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolPart,
-    ToolUse, Turn,
+    Act, ActKind, Card, Client, Flag, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolKind,
+    ToolPart, ToolUse, Turn, HOOK_TOOLS, MCP_PREFIX, OWN_SERVER,
 };
 pub use groups::{copy_groups, cut};
 pub use streams::{screen_streams, ScreenCounts, Stream};

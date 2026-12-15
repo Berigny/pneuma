@@ -96,6 +96,25 @@ impl Rec {
     }
 }
 
+/// A taint event of the log (decide contract, section 4.1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TaintEvent {
+    /// The session it taints.
+    pub session: String,
+    /// Its own seq.
+    pub seq: u64,
+    /// Its source: a tool kind, `received` or `flag`.
+    pub source: String,
+    /// For a model's flag, the seq it taints from, at or before its own.
+    pub from: Option<u64>,
+}
+
+/// A taint event's source for a model's flag of a turn of its own session.
+pub const FLAG: &str = "flag";
+
+/// The person's act that clears a record's taint.
+pub const CLEARED: &str = "taint-cleared";
+
 /// A pair's latest link event: its seq, state, id and `at` (section 4.4).
 #[derive(Clone, Debug)]
 pub(crate) struct Linked {
@@ -396,13 +415,21 @@ impl Fold<'_> {
             );
         }
         let taints = self.taint_list(None);
+        let cleared: BTreeSet<String> = self.cleared(None).into_iter().map(|(x, _)| x).collect();
         let tainted = order
             .iter()
             .filter(|rid| {
                 let r = &recs[*rid];
-                r.session
-                    .as_ref()
-                    .is_some_and(|s| taints.iter().any(|(t, at, _)| t == s && *at < r.seq))
+                !cleared.contains(*rid)
+                    && r.session.as_ref().is_some_and(|s| {
+                        taints.iter().any(|t| {
+                            &t.session == s
+                                && match t.from {
+                                    Some(from) => from <= r.seq,
+                                    None => t.seq < r.seq,
+                                }
+                        })
+                    })
             })
             .cloned()
             .collect();
@@ -432,35 +459,55 @@ impl Fold<'_> {
 
     // -- Taint and erasure
 
-    /// Every taint event up to `upto`, or all of them: (session, seq,
-    /// source).
-    pub fn taint_list(&self, upto: Option<u64>) -> Vec<(String, u64, String)> {
+    /// Every taint event up to `upto`, or all of them, each with the seq
+    /// a model's flag taints from: the seq of the turn it flagged, or its
+    /// own when it names none (decide contract, section 4.1).
+    pub fn taint_list(&self, upto: Option<u64>) -> Vec<TaintEvent> {
         self.log
             .of(Kind::Taint)
             .filter(|e| upto.is_none_or(|u| e.seq <= u))
             .map(|e| {
-                (
-                    e.subject().to_string(),
-                    e.seq,
-                    text(e.inline(), "source").unwrap_or_default().to_string(),
-                )
+                let source = text(e.inline(), "source").unwrap_or_default().to_string();
+                let from = (source == FLAG).then(|| {
+                    texts(e.inline(), "record")
+                        .first()
+                        .and_then(|id| self.log.get(id))
+                        .map_or(e.seq, |f| f.seq)
+                });
+                TaintEvent {
+                    session: e.subject().to_string(),
+                    seq: e.seq,
+                    source,
+                    from,
+                }
             })
             .collect()
     }
 
     /// The taints as a batch lists them.
     pub fn taints(&self, upto: Option<u64>) -> Value {
-        list(
-            self.taint_list(upto)
-                .into_iter()
-                .map(|(session, seq, source)| {
-                    obj([
-                        ("session", s(session)),
-                        ("seq", n(seq)),
-                        ("source", s(source)),
-                    ])
-                }),
-        )
+        list(self.taint_list(upto).into_iter().map(|t| {
+            let v = obj([
+                ("session", s(t.session)),
+                ("seq", n(t.seq)),
+                ("source", s(t.source)),
+            ]);
+            match t.from {
+                Some(from) => with(v, "from", n(from)),
+                None => v,
+            }
+        }))
+    }
+
+    /// The person's clearings of a record's taint up to `upto`, or all of
+    /// them: (record, seq) each.
+    pub fn cleared(&self, upto: Option<u64>) -> Vec<(String, u64)> {
+        self.log
+            .of(Kind::Act)
+            .filter(|e| upto.is_none_or(|u| e.seq <= u))
+            .filter(|e| text(e.inline(), "act") == Some(CLEARED))
+            .map(|e| (e.subject().to_string(), e.seq))
+            .collect()
     }
 
     /// Each erased record with the seq of its first erasure.
@@ -736,6 +783,15 @@ impl Fold<'_> {
                 ),
             ),
             ("taints", self.taints(Some(last))),
+            (
+                "cleared",
+                list(
+                    self.cleared(Some(last))
+                        .into_iter()
+                        .filter(|(x, _)| known(x))
+                        .map(|(x, seq)| obj([("record", s(x)), ("seq", n(seq))])),
+                ),
+            ),
         ])))
     }
 
@@ -1194,7 +1250,7 @@ impl Fold<'_> {
                 seqs.push(e.seq);
             }
         }
-        seqs.extend(self.taint_list(None).iter().map(|(_, seq, _)| *seq));
+        seqs.extend(self.taint_list(None).iter().map(|t| t.seq));
         let read = seqs.into_iter().max().unwrap_or_default();
         let batch = obj([
             ("read_seq", n(read)),

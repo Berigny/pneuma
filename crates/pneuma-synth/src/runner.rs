@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use evidence_log::clock::format_millis;
 use evidence_store::{LogRead, ScriptClock, SeedSigner};
 use pneuma_capture::{
-    Capturer, Client, HookEvent, Label, Memory, Origin, Paste, SessionRef, Settings, ToolPart,
-    ToolUse, Turn,
+    Capturer, Client, HookEvent, Label, Memory, Origin, Paste, SessionRef, Settings, ToolKind,
+    ToolPart, ToolUse, Turn,
 };
 use pneuma_decide::Shipped;
 use pneuma_match::Form;
@@ -197,7 +197,7 @@ pub fn hook_event(e: &Value) -> Result<HookEvent, RunError> {
         return Ok(HookEvent::ToolUsed(ToolUse {
             session,
             turn,
-            kind: str_of(e, "kind")?.to_string(),
+            kind: ToolKind::from_name(str_of(e, "kind")?).ok_or_else(|| bad("kind"))?,
             input: part("input")?,
             output: part("output")?,
         }));

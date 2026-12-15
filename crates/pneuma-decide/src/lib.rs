@@ -62,7 +62,7 @@ pub use place::{
     place_decision, place_in_force, place_run, ClaimState, InForce, PlaceFacts, Places, Source,
     State, MODEL_CLAIMS,
 };
-pub use read::RECEIVED;
+pub use read::{FLAG, RECEIVED};
 pub use recall::{
     abstain, eligibility, recall_decision, recall_run, skip_states, Abstain, AbstainReason,
     Eligibility, Recall, RecallFacts, RecallResult,

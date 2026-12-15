@@ -39,7 +39,7 @@
 //! - D22: U1, the six sets under `rules/` and nothing else, each with the id,
 //!   hash, parts, stages and parameters its entry names; every part of
 //!   every set listed in its removal case, each changing some named case of
-//!   its file; the decay set parameters only; 71 parts in all.
+//!   its file; the decay set parameters only; 73 parts in all.
 //! - D23: U2, each decay window the recall builder reads moved by one each
 //!   way, written into the decay set's text, gives the hash its case names,
 //!   and each recall case it names changes only `state` facts and so runs
@@ -246,7 +246,7 @@ fn each_place_case_runs_as_its_vector_says() {
 fn each_evidence_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("evidence");
     // Contract, "Cases": V1 to V9 and their variants.
-    assert_eq!(names.len(), 42);
+    assert_eq!(names.len(), 50);
     covers(&names, "V", 9);
 }
 
@@ -413,6 +413,9 @@ fn items_of(held: &BTreeSet<Atom>) -> BTreeMap<String, [u64; 3]> {
             "citation" => [1, u64::from(quote), 0],
             "later_citation" => [1, 0, u64::from(quote)],
             "quote_constraint" | "witness" => [0, 1, 0],
+            // Taint is a conclusion too, which the person's clearing can
+            // overturn (contract, reading 89); it gives no item.
+            "tainted" => continue,
             p => panic!("{p} gives no item"),
         };
         let entry = items.entry(to).or_default();
@@ -920,7 +923,7 @@ fn removing_each_part_changes_the_cases_p10_names() {
 
 #[test]
 fn removing_each_part_changes_the_cases_v10_names() {
-    removals_change_the_cases_named("evidence", "V10", 17);
+    removals_change_the_cases_named("evidence", "V10", 19);
 }
 
 #[test]
@@ -985,7 +988,7 @@ fn each_refusal_gives_codes_of_the_contract() {
     assert_eq!(refusals_give_codes_of("place", "| Code |", "P11-"), 22);
     assert_eq!(
         refusals_give_codes_of("evidence", "| Evidence code |", "V11-"),
-        28
+        34
     );
     assert_eq!(
         refusals_give_codes_of("standing", "| Standing code |", "W10-"),
@@ -1218,7 +1221,7 @@ fn the_six_sets_are_the_ones_u1_names() {
             }
         }
     }
-    assert_eq!(total, 71);
+    assert_eq!(total, 73);
     assert_eq!(count(&case["expect"]["parts"]), total);
 }
 

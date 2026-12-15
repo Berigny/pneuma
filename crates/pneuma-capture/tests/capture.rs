@@ -10,10 +10,13 @@ mod common;
 
 use common::*;
 use evidence_store::{Clock, MemLog, ScriptClock, SqliteLog};
+use std::collections::BTreeSet;
+
 use pneuma_capture::{
     copy_groups, decode_body, encode_body, same_text, Act, ActKind, CaptureError, CapturePath,
-    CaptureRule, Capturer, Card, Client, CloseCause, HookEvent, Label, Origin, Paste, Settings,
-    Shown, StoredPart, KEY_BYTES, PART_HEADER,
+    CaptureRule, Capturer, Card, Client, CloseCause, Flag, HookEvent, Label, Origin, Paste,
+    Settings, Shown, StoredPart, ToolKind, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX, OWN_SERVER,
+    PART_HEADER,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -647,7 +650,7 @@ fn names_and_codes() {
         assert_eq!(ActKind::from_name(a.name()), Some(a));
     }
     let names: Vec<&str> = ActKind::ALL.iter().map(|a| a.name()).collect();
-    assert_eq!(names, ["attach", "copy", "reuse"]);
+    assert_eq!(names, ["attach", "copy", "reuse", "taint-cleared"]);
     assert_eq!(ActKind::from_name("open"), None);
     for r in CaptureRule::ALL {
         assert_eq!(CaptureRule::from_name(r.name()), Some(r));
@@ -661,18 +664,21 @@ fn names_and_codes() {
             "paste-repeat",
             "card-chain",
             "card-witness",
-            "lineage"
+            "lineage",
+            "taint-read",
+            "flag",
+            "clear"
         ]
     );
     assert_eq!(CaptureRule::from_name("x"), None);
     let errors = [
-        CaptureError::LaterStep("taint-source"),
         CaptureError::UnknownTool,
         CaptureError::Record,
         CaptureError::BadBody,
         CaptureError::Vault("store"),
         CaptureError::Fold("seq-order"),
         CaptureError::CopyGroup,
+        CaptureError::NotOwnSession,
     ];
     let codes: Vec<&str> = errors.iter().map(CaptureError::code).collect();
     assert_eq!(codes, CaptureError::ALL);
@@ -684,33 +690,216 @@ fn names_and_codes() {
         CaptureError::from(pneuma_state::StateError::SeqOrder),
         CaptureError::Fold("seq-order")
     );
-    assert_eq!(
-        CaptureError::LaterStep("taint-source").to_string(),
-        "later-step: taint-source"
-    );
+    assert_eq!(CaptureError::NotOwnSession.to_string(), "not-own-session");
+    for k in ToolKind::ALL {
+        assert_eq!(ToolKind::from_name(k.name()), Some(k));
+    }
+    assert_eq!(ToolKind::from_name("calendar"), None);
     assert_eq!(KEY_BYTES * 2, 32);
     assert_eq!(PART_HEADER, 6);
 }
 
+// -- Section 9: taint sources
+
+/// The six kinds are the shipped evidence set's enum `tool`, in its order,
+/// and every hook name maps to one of them (section 9.4).
 #[test]
-fn each_later_step_names_its_step() {
+fn the_tool_kinds_are_the_evidence_set_s_enum() {
+    let shipped = pneuma_decide::shipped().unwrap();
+    let names: BTreeSet<String> = ToolKind::ALL.iter().map(|k| k.name().to_string()).collect();
+    assert_eq!(&names, shipped.tool_kinds());
+    assert_eq!(
+        ToolKind::ALL.map(ToolKind::name),
+        [
+            "web-fetch",
+            "web-search",
+            "outside-tool",
+            "shell",
+            "file-read",
+            "file-edit"
+        ]
+    );
+    for (client, name, kind) in HOOK_TOOLS {
+        assert_eq!(ToolKind::of_hook(client, name), Ok(kind), "{name}");
+    }
+    for client in Client::ALL {
+        assert_eq!(
+            ToolKind::of_hook(client, &format!("{MCP_PREFIX}notes__search")),
+            Ok(ToolKind::OutsideTool)
+        );
+        assert_eq!(
+            ToolKind::of_hook(client, &format!("{MCP_PREFIX}{OWN_SERVER}__recall")),
+            Err(CaptureError::UnknownTool)
+        );
+        assert_eq!(
+            ToolKind::of_hook(client, "TodoWrite"),
+            Err(CaptureError::UnknownTool)
+        );
+    }
+}
+
+/// A taint source's tool writes its session's taint event at once, by the
+/// service, naming no record; a second delivery is held; a kind the list
+/// leaves out writes nothing (section 9.1).
+#[test]
+fn a_taint_source_s_tool_writes_its_taint_at_once() {
     let rig = Rig::new();
-    let mut v = vault::<MemLog>(&rig, &seconds(2));
+    let mut v = vault::<MemLog>(&rig, &seconds(4));
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Look it up.")).unwrap();
+    let w = c
+        .on_event(tool("s1", "t1", "web-fetch", b"{}", b"page"))
+        .unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["taint"]);
+    let item = c.vault().facts().items().last().unwrap().clone();
+    assert_eq!(
+        item.record.subject.kind,
+        pneuma_profile::SubjectType::Session
+    );
+    assert_eq!(item.record.actor, pneuma_profile::Actor::Service);
+    let Content::Inline(inline) = &item.record.content else {
+        panic!("inline");
+    };
+    assert_eq!(
+        inline.get("source").and_then(Data::as_text),
+        Some("web-fetch")
+    );
+    assert_eq!(inline.get("record"), Some(&Data::List(Vec::new())));
+    let again = c
+        .on_event(tool("s1", "t1", "web-fetch", b"{}", b"page"))
+        .unwrap();
+    assert_eq!(again, Written::Already(w.receipts().to_vec()));
+    for kind in ["shell", "file-read", "file-edit"] {
+        assert_eq!(
+            c.on_event(tool("s1", "t1", kind, b"{}", b"ok")),
+            Ok(Written::New(Vec::new()))
+        );
+    }
+    // The turn closed after the read is tainted; its session's key is the
+    // taint event's subject.
+    let w = c.on_event(stop("s1", "t1", b"It says so.")).unwrap();
+    assert!(w.receipts().is_empty());
+    let w = c.on_event(end("s1")).unwrap();
+    let reply = RecordId::parse(&ids(&w)[1]).unwrap();
+    let view = c.view(&reply).unwrap();
+    assert!(view.tainted);
+    assert_eq!(
+        view.session.as_deref(),
+        Some(item.record.subject.key.as_str())
+    );
+}
+
+/// A changed `taint_sources` list is a new version of the evidence set:
+/// its hash changes, and the shipped sets refuse to load it (section 9.1).
+#[test]
+fn a_changed_taint_list_is_a_new_rule_version() {
+    let shipped = include_str!("../../../rules/evidence.toml");
+    let line = r#"taint_sources = { enum = "tool", values = ["web-fetch", "web-search", "outside-tool"] }"#;
+    assert!(shipped.contains(line));
+    let changed = shipped.replace(
+        line,
+        r#"taint_sources = { enum = "tool", values = ["web-fetch", "web-search", "outside-tool", "shell"] }"#,
+    );
+    let texts = |evidence| {
+        [
+            include_str!("../../../rules/place.toml"),
+            evidence,
+            include_str!("../../../rules/standing.toml"),
+            include_str!("../../../rules/recall.toml"),
+            include_str!("../../../rules/links.toml"),
+            include_str!("../../../rules/decay.toml"),
+        ]
+    };
+    assert!(pneuma_decide::load(texts(shipped)).is_ok());
+    match pneuma_decide::load(texts(&changed)) {
+        Err(pneuma_decide::DecideError::OtherHash { set, got }) => {
+            assert_eq!(set, "evidence");
+            assert_ne!(got, pneuma_decide::shipped().unwrap().evidence.hash());
+        }
+        _ => panic!("a changed list loads"),
+    }
+}
+
+/// A model's flag of a turn of its own session writes a taint event naming
+/// it; of another session's turn, `not-own-session`; of a record the fold
+/// does not grade, `record`; a second flag is held (section 9.2).
+#[test]
+fn a_flag_names_a_turn_of_its_own_session() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
     let mut c = capturer(&mut v);
     c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
     c.on_event(stop("s1", "t1", b"One.")).unwrap();
-    c.on_event(display("s1", "t1", b"One.")).unwrap();
-    for kind in ["web-search", "web-fetch"] {
-        let err = c
-            .on_event(tool("s1", "t1", kind, b"{}", b"page"))
-            .unwrap_err();
-        assert_eq!(err, CaptureError::LaterStep("taint-source"));
-        assert_eq!(err.to_string(), "later-step: taint-source");
-    }
+    let mine = RecordId::parse(&ids(&c.on_event(end("s1")).unwrap())[1]).unwrap();
+    c.on_event(prompt("s2", "t1", b"Ask too.")).unwrap();
+    c.on_event(stop("s2", "t1", b"Two.")).unwrap();
+    let theirs = RecordId::parse(&ids(&c.on_event(end("s2")).unwrap())[1]).unwrap();
+    let flag = |s: &str, record: &RecordId| {
+        HookEvent::TurnFlagged(Flag {
+            session: session(s),
+            record: record.clone(),
+        })
+    };
     assert_eq!(
-        c.on_event(tool("s1", "t1", "calendar", b"{}", b"ok")),
-        Err(CaptureError::UnknownTool)
+        c.on_event(flag("s1", &theirs)),
+        Err(CaptureError::NotOwnSession)
     );
+    assert_eq!(
+        c.on_event(flag("s3", &mine)),
+        Err(CaptureError::NotOwnSession)
+    );
+    let unknown = RecordId::parse(&format!("sha256:{}", "0".repeat(64))).unwrap();
+    assert_eq!(c.on_event(flag("s1", &unknown)), Err(CaptureError::Record));
+    let grade = c.view(&mine).unwrap().graded;
+    let w = c.on_event(flag("s1", &mine)).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["taint"]);
+    assert_eq!(
+        c.on_event(flag("s1", &mine)),
+        Ok(Written::Already(w.receipts().to_vec()))
+    );
+    let view = c.view(&mine).unwrap();
+    assert!(view.tainted);
+    assert_eq!(view.graded, grade, "a flag writes no grade");
+    assert!(!c.view(&theirs).unwrap().tainted);
+}
+
+/// The person's clearing lifts a turn's taint, as an act by the person;
+/// with no person set, or with a record with it, `record` (section 9.3).
+#[test]
+fn a_clearing_is_the_person_s_act_alone() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Look it up.")).unwrap();
+    c.on_event(tool("s1", "t1", "web-search", b"{}", b"results"))
+        .unwrap();
+    c.on_event(stop("s1", "t1", b"Found.")).unwrap();
+    let reply = RecordId::parse(&ids(&c.on_event(end("s1")).unwrap())[1]).unwrap();
+    assert!(c.view(&reply).unwrap().tainted);
+    let head = c.vault().facts().items().len();
+    assert_eq!(
+        c.on_event(act("e1", ActKind::TaintCleared, &reply, &[])),
+        Err(CaptureError::Record)
+    );
+    assert_eq!(c.vault().facts().items().len(), head, "no model act clears");
+    drop(c);
+    let mut c = person(&mut v);
+    assert_eq!(
+        c.on_event(act(
+            "e1",
+            ActKind::TaintCleared,
+            &reply,
+            std::slice::from_ref(&reply)
+        )),
+        Err(CaptureError::Record)
+    );
+    let w = c
+        .on_event(act("e2", ActKind::TaintCleared, &reply, &[]))
+        .unwrap();
+    // The act, then the lineage event due for the record it names: its
+    // `written`, which no act has yet written (section 8.5).
+    assert_eq!(kinds_of(c.vault(), &w), ["act", "grade"]);
+    assert!(!c.view(&reply).unwrap().tainted);
 }
 
 #[test]

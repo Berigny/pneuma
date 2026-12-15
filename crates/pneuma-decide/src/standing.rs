@@ -11,7 +11,7 @@ use pneuma_rules::{Atom, Compiled, Fate, Run};
 use crate::decision::{decided, not_read, one, run_over, Decision};
 use crate::error::{BuildError, DecideError, Refused};
 use crate::evidence::{KINDS, MODEL_KINDS};
-use crate::read::{entry, member, pointer, tainted, Reader, MAX_COUNT};
+use crate::read::{entry, member, pointer, tainted, Reader, TaintFrom, MAX_COUNT};
 
 /// A record's counts as of the run's seq (section 5.1): the three factors
 /// besides adaptation, then adaptation by the act or fact that gives it.
@@ -158,7 +158,7 @@ impl StandingFacts {
         out.into_iter().map(|(_, i, m, t)| (i, m, t)).collect()
     }
 
-    fn facts(&self, retractions: &[String], taints: &[(String, u64)]) -> Vec<Atom> {
+    fn facts(&self, retractions: &[String], taints: &[TaintFrom]) -> Vec<Atom> {
         let mut out = BTreeSet::new();
         let graded = self.graded();
         for (rid, rec) in &self.records {

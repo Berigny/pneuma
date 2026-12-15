@@ -49,7 +49,7 @@ Clearing taint was not in the foundation ([question 17](../../../../docs/foundat
 
 ## Result
 
-Pending. Ticket verification not run.
+Done on 2026-12-16. Built the taint sources in `crates/pneuma-capture`, from the Python reference `tools/ref/capture.py` first. `ToolUse` carries a `ToolKind`, one of the evidence set's six tool kinds, and `ToolKind::of_hook` maps each client's hook tool names to them, an MCP server's tool to `outside-tool` but pneuma's own, and refuses any other name with `unknown-tool`; the mapping is section 9.4 of `docs/contracts/capture.md` and is recorded in `docs/decisions.md` ("Readings of taint sources", 2026-12-16). A `ToolUsed` of a kind in `taint_sources` keeps the tool with its turn and writes the session's `taint` event at once, after any turn its arrival closed, so every reply closed after it is tainted to the session's end and none before; a second delivery is held by a keyed hash. `HookEvent::TurnFlagged` writes a `taint` event of source `flag` naming a turn of the flagging session's own, refused with `not-own-session` otherwise and `record` for a record the fold does not grade; it writes no grade and clears nothing. The person's clearing is an act of the new kind `taint-cleared`, which needs a person and names one turn. The evidence set has a new version under its id: taint is the conclusion `tainted` of the default rule `taint-of-session`, which the overturn condition `cleared` overturns on the person's clearing, so a cleared turn is untainted at the next recount and the turns after it keep theirs; its hash is now `sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f`, and a changed `taint_sources` list changes it and is refused at load. The fold lists a flag's `from` and the batch's clearings, and a record's `tainted` honours both (`docs/contracts/state.md`, reading 55). The profile's `taint` source adds `flag` and `act` adds `taint-cleared` (`docs/contracts/profile.md`, reading 36). `later-step` is gone. `CaptureRule::ALL` adds `taint-read`, `flag` and `clear`, each of whose removal changes W31, W33 and W34. `spikes/vectors/capture/turns.json` gains W31-W35, R8-R10 and K1-K5, R4 and R5 changed, and each turn's `tainted`; `spikes/vectors/decide/evidence.json` gains V3-flag, V3-cleared and their variants and six V11 cases. The contracts `docs/contracts/capture.md` (section 9, readings 44 to 47), `docs/contracts/decide.md` (readings 88 and 89, reading 17 superseded in part), `docs/contracts/state.md` (reading 55) and `docs/contracts/profile.md` (reading 36) record the readings. The tests by criterion: the taint-source vectors, `vectors::scripted_sessions_on_mem_log` and `..._on_sqlite_log` (W31-W35), `vectors::refusals_change_nothing` (R4, R5, R8-R10) and `vectors::hook_tool_names` (K1-K5); a changed list, `capture::a_changed_taint_list_is_a_new_rule_version` and decide V12; a kind not in the list and taint to the session's end, W31, W32 and `capture::a_taint_source_s_tool_writes_its_taint_at_once`; a flag, W33, R5 and `capture::a_flag_names_a_turn_of_its_own_session`; clearing, W34, R9, R10, `capture::a_clearing_is_the_person_s_act_alone` and V3-cleared, V3-cleared-flag, V3-cleared-one-turn and V3-cleared-passed-on through `pneuma-rules`' `decide.rs` and `pneuma-decide`'s vectors. No CI run has passed yet.
 
 ## Record
 
@@ -64,22 +64,43 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-14-05"
-says = "The taint-source vectors pass and a changed list is a new rule version."
-artifacts = []
-checks = [{ command = "python3 -B tools/make_capture_vectors.py --check", by = "local" }]
+says = "The taint-source vectors pass."
+artifacts = [{ path = "docs/contracts/capture.md", section = "9.1 A tool of a taint source" }, { path = "spikes/vectors/capture/turns.json" }, { path = "crates/pneuma-capture/tests/vectors.rs" }]
+checks = [{ command = "python3 -B tools/make_capture_vectors.py --check", by = "local" }, { command = "cargo test --locked -p pneuma-capture --test vectors", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-05-hash"
+says = "A changed taint_sources list changes the evidence set's hash, so it is a new rule version."
+artifacts = [{ path = "crates/pneuma-capture/tests/capture.rs" }, { path = "spikes/vectors/decide/evidence.json" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test capture a_changed_taint_list_is_a_new_rule_version", by = "local" }, { command = "python3 -B tools/make_decide_vectors.py --check", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-05-kinds"
+says = "A kind not in the list writes no taint event, and taint lasts to the session's end."
+artifacts = [{ path = "docs/contracts/capture.md", section = "9.4 Hook tool names" }, { path = "crates/pneuma-capture/src/capturer/taint.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test capture a_taint_source_s_tool_writes_its_taint_at_once", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-14-01-mutants"
+says = "Zero unexplained mutants, CI is green, the capture generator's --check passes, and the tool-name mapping is recorded."
+artifacts = [{ path = "docs/contracts/capture.md", section = "Mutants" }, { path = "docs/decisions.md", section = "Readings of taint sources" }, { path = "tools/hand_mutants.toml" }]
+checks = [{ command = "cargo mutants --in-diff", by = "local" }]
 captured = []
 
 [[claim]]
 id = "rule-14-05-flag"
-says = "A model's flag taints only its own session and never clears taint."
-artifacts = [{ path = "docs/design.md", section = "Write tools" }]
-checks = []
+says = "A model's flag taints only its own session from the flagged turn, and never clears taint or lowers a grade."
+artifacts = [{ path = "docs/design.md", section = "Write tools" }, { path = "docs/contracts/capture.md", section = "9.2 A model's flag" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test capture a_flag_names_a_turn_of_its_own_session", by = "local" }]
 captured = []
 
 [[claim]]
 id = "rule-14-05-clear"
-says = "Only the person's clearing lifts a turn's taint, as an overturn condition."
-artifacts = [{ path = "docs/design.md", section = "The query" }]
-checks = []
+says = "The person's clearing lifts that turn's taint at the next recount, as a new version of the evidence set whose hash changes, and no model act clears taint."
+artifacts = [{ path = "docs/design.md", section = "The query" }, { path = "docs/contracts/capture.md", section = "9.3 The person's clearing" }, { path = "rules/evidence.toml" }]
+checks = [{ command = "cargo test --locked -p pneuma-capture --test capture a_clearing_is_the_person_s_act_alone", by = "local" }, { command = "cargo test --locked -p pneuma-rules --test decide", by = "local" }]
 captured = []
 ```

@@ -9,6 +9,8 @@ use std::fmt;
 use pneuma_match::Form;
 use pneuma_profile::{RecordId, Timestamp};
 
+use crate::error::CaptureError;
+
 /// The client a hook belongs to: the profile's `client` names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Client {
@@ -155,6 +157,128 @@ pub struct ToolPart {
     pub bytes: Vec<u8>,
 }
 
+/// The six kinds of tool a hook reports, the evidence set's enum `tool`
+/// (contract section 9.4): the kinds that bring outside content are its
+/// `taint_sources`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ToolKind {
+    /// `web-fetch`: a page fetched from the web.
+    WebFetch,
+    /// `web-search`: a web search's results.
+    WebSearch,
+    /// `outside-tool`: a tool of another program, such as an MCP server's.
+    OutsideTool,
+    /// `shell`: a command run in the project.
+    Shell,
+    /// `file-read`: a file of the project read or searched.
+    FileRead,
+    /// `file-edit`: a file of the project written or edited.
+    FileEdit,
+}
+
+impl ToolKind {
+    /// The six, in the evidence set's enum order.
+    pub const ALL: [ToolKind; 6] = [
+        ToolKind::WebFetch,
+        ToolKind::WebSearch,
+        ToolKind::OutsideTool,
+        ToolKind::Shell,
+        ToolKind::FileRead,
+        ToolKind::FileEdit,
+    ];
+
+    /// The evidence set's name.
+    pub fn name(self) -> &'static str {
+        match self {
+            ToolKind::WebFetch => "web-fetch",
+            ToolKind::WebSearch => "web-search",
+            ToolKind::OutsideTool => "outside-tool",
+            ToolKind::Shell => "shell",
+            ToolKind::FileRead => "file-read",
+            ToolKind::FileEdit => "file-edit",
+        }
+    }
+
+    /// The kind of this name.
+    pub fn from_name(name: &str) -> Option<ToolKind> {
+        ToolKind::ALL.into_iter().find(|k| k.name() == name)
+    }
+
+    /// The kind of a client's hook tool name (contract section 9.4):
+    /// [`HOOK_TOOLS`]'s entry for the client and name; for any client, a
+    /// tool of an MCP server named `mcp__<server>__<tool>` is an outside
+    /// tool, but pneuma's own server's, which has no kind; for `other`,
+    /// the kind's own name. A tool of no kind is `unknown-tool`.
+    pub fn of_hook(client: Client, name: &str) -> Result<ToolKind, CaptureError> {
+        if let Some((_, _, kind)) = HOOK_TOOLS
+            .iter()
+            .find(|(c, n, _)| *c == client && *n == name)
+        {
+            return Ok(*kind);
+        }
+        if let Some(rest) = name.strip_prefix(MCP_PREFIX) {
+            return match rest.split_once("__") {
+                Some((server, tool))
+                    if !server.is_empty() && !tool.is_empty() && server != OWN_SERVER =>
+                {
+                    Ok(ToolKind::OutsideTool)
+                }
+                _ => Err(CaptureError::UnknownTool),
+            };
+        }
+        match client {
+            Client::Other => ToolKind::from_name(name).ok_or(CaptureError::UnknownTool),
+            _ => Err(CaptureError::UnknownTool),
+        }
+    }
+}
+
+/// The prefix of an MCP server's tool in a hook's tool name, as Claude
+/// Code's hooks give it: `mcp__<server>__<tool>`.
+pub const MCP_PREFIX: &str = "mcp__";
+
+/// pneuma's own MCP server's name: its tools read the vault, and recall
+/// writes their taint itself, so they are no hook tool of any kind.
+pub const OWN_SERVER: &str = "pneuma";
+
+/// Each client's hook tool names and their kinds (contract section 9.4;
+/// `docs/decisions.md`, 2026-12-16): a name not listed, and not an MCP
+/// server's tool, is of no kind.
+pub const HOOK_TOOLS: [(Client, &str, ToolKind); 32] = [
+    (Client::ClaudeCode, "WebFetch", ToolKind::WebFetch),
+    (Client::ClaudeCode, "WebSearch", ToolKind::WebSearch),
+    (Client::ClaudeCode, "Bash", ToolKind::Shell),
+    (Client::ClaudeCode, "BashOutput", ToolKind::Shell),
+    (Client::ClaudeCode, "KillShell", ToolKind::Shell),
+    (Client::ClaudeCode, "Read", ToolKind::FileRead),
+    (Client::ClaudeCode, "Grep", ToolKind::FileRead),
+    (Client::ClaudeCode, "Glob", ToolKind::FileRead),
+    (Client::ClaudeCode, "LS", ToolKind::FileRead),
+    (Client::ClaudeCode, "NotebookRead", ToolKind::FileRead),
+    (Client::ClaudeCode, "Edit", ToolKind::FileEdit),
+    (Client::ClaudeCode, "MultiEdit", ToolKind::FileEdit),
+    (Client::ClaudeCode, "Write", ToolKind::FileEdit),
+    (Client::ClaudeCode, "NotebookEdit", ToolKind::FileEdit),
+    (Client::CodexCli, "web_search", ToolKind::WebSearch),
+    (Client::CodexCli, "shell", ToolKind::Shell),
+    (Client::CodexCli, "local_shell", ToolKind::Shell),
+    (Client::CodexCli, "view_image", ToolKind::FileRead),
+    (Client::CodexCli, "apply_patch", ToolKind::FileEdit),
+    (Client::Cursor, "web_search", ToolKind::WebSearch),
+    (Client::Cursor, "run_terminal_cmd", ToolKind::Shell),
+    (Client::Cursor, "read_file", ToolKind::FileRead),
+    (Client::Cursor, "list_dir", ToolKind::FileRead),
+    (Client::Cursor, "grep_search", ToolKind::FileRead),
+    (Client::Cursor, "file_search", ToolKind::FileRead),
+    (Client::Cursor, "codebase_search", ToolKind::FileRead),
+    (Client::Cursor, "edit_file", ToolKind::FileEdit),
+    (Client::Cursor, "search_replace", ToolKind::FileEdit),
+    (Client::Cursor, "delete_file", ToolKind::FileEdit),
+    (Client::Desktop, "web_fetch", ToolKind::WebFetch),
+    (Client::Desktop, "web_search", ToolKind::WebSearch),
+    (Client::Desktop, "repl", ToolKind::Shell),
+];
+
 /// A tool call of the open turn: its kind, which the evidence set lists,
 /// its input and its output. The log never holds its content: the
 /// turn's sealed blob does, screened (contract reading 1).
@@ -165,7 +289,7 @@ pub struct ToolUse {
     /// The client's turn id.
     pub turn: Vec<u8>,
     /// The kind, one of the evidence set's `tool` names.
-    pub kind: String,
+    pub kind: ToolKind,
     /// What the model passed the tool.
     pub input: ToolPart,
     /// What the tool returned.
@@ -215,11 +339,19 @@ pub enum ActKind {
     Copy,
     /// Opened it again.
     Reuse,
+    /// Cleared its taint (contract section 9.3): the person's act alone,
+    /// an overturn condition on that record's taint.
+    TaintCleared,
 }
 
 impl ActKind {
     /// Every act, in the order of its name.
-    pub const ALL: [ActKind; 3] = [ActKind::Attach, ActKind::Copy, ActKind::Reuse];
+    pub const ALL: [ActKind; 4] = [
+        ActKind::Attach,
+        ActKind::Copy,
+        ActKind::Reuse,
+        ActKind::TaintCleared,
+    ];
 
     /// The act record's `act` name.
     pub fn name(self) -> &'static str {
@@ -227,6 +359,7 @@ impl ActKind {
             ActKind::Attach => "attach",
             ActKind::Copy => "copy",
             ActKind::Reuse => "reuse",
+            ActKind::TaintCleared => "taint-cleared",
         }
     }
 
@@ -250,6 +383,16 @@ pub struct Act {
     pub record: RecordId,
     /// The records attached or copied with it.
     pub with: Vec<RecordId>,
+}
+
+/// A model's `flag_turn` (contract section 9.2): it flags a turn of its
+/// own session as suspected injected content.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Flag {
+    /// The model's session.
+    pub session: SessionRef,
+    /// The turn it flags.
+    pub record: RecordId,
 }
 
 /// A hook event (foundation 3.3, "Events").
@@ -277,6 +420,8 @@ pub enum HookEvent {
     ActTaken(Act),
     /// The model used a tool.
     ToolUsed(ToolUse),
+    /// A model flagged a turn of its own session (contract section 9.2).
+    TurnFlagged(Flag),
     /// The session ended.
     SessionEnded(SessionRef),
     /// Time passed: a session idle for the timeout, a setting, is closed

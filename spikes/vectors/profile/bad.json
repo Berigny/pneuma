@@ -216,7 +216,7 @@
     {
       "name": "B8-human-id",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:1001f26c59b698f0dc99707cf85a065\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:1001f26c59b698f0dc99707cf85a065\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [
@@ -230,7 +230,7 @@
     {
       "name": "B9-on-behalf-of",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"on_behalf_of\":\"human:e454659d8c5570e20bda56d83ef2c95a\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\",\"on_behalf_of\":\"human:e454659d8c5570e20bda56d83ef2c95a\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [
@@ -328,7 +328,7 @@
     {
       "name": "B12-blob-for-data",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/octet-stream\",\"hash\":\"sha256:79e3dfafd0e90edf7bbf1c830473b9d5ac2d24d8a03540e7e886970222e93cef\"},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/octet-stream\",\"hash\":\"sha256:79e3dfafd0e90edf7bbf1c830473b9d5ac2d24d8a03540e7e886970222e93cef\"},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [
@@ -342,7 +342,7 @@
     {
       "name": "B12-no-inline",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\"},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\"},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [
@@ -370,7 +370,7 @@
     {
       "name": "B13-no-ext",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[]}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[]}"
       },
       "expect": {
         "problems": [
@@ -384,7 +384,7 @@
     {
       "name": "B13-other-version",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/1\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:8e3b96fe05c59cf6116299efb95f272d23e6461517d47b0208e84a74bdf314e2\",\"inline\":{\"act\":\"copy\",\"with\":[]}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/1\":{}}}"
       },
       "expect": {
         "problems": [
@@ -412,7 +412,7 @@
     {
       "name": "B14-missing-inline",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:3c2c0cf1284dfd58cf5cdcdb0c6588c4baa4e5d3cb487c2f06a2d02b2da22d0b\",\"inline\":{\"act\":\"copy\"}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:3c2c0cf1284dfd58cf5cdcdb0c6588c4baa4e5d3cb487c2f06a2d02b2da22d0b\",\"inline\":{\"act\":\"copy\"}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [
@@ -496,7 +496,7 @@
     {
       "name": "B18-wrong-type",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:d80eed0b1ad7e3d9334762e2bcfca826389a6a53df9cadf8edbadb9dc2bee9aa\",\"inline\":{\"act\":\"copy\",\"with\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:d80eed0b1ad7e3d9334762e2bcfca826389a6a53df9cadf8edbadb9dc2bee9aa\",\"inline\":{\"act\":\"copy\",\"with\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"}},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [
@@ -538,7 +538,7 @@
     {
       "name": "B18-inline-list",
       "input": {
-        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:f17f250da52f0a6fcf66367d4e3bc4e203c205ca5c22456cd0d2b4efb7ccc00d\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:c9729e45ebc837d4d96812c0787148e94d8e98f3146053b0504f94f95331190f\",\"inline\":[\"copy\"]},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
+        "object": "{\"v\":\"evidence/0\",\"op\":\"assert\",\"schema\":{\"ref\":\"pneuma/act@1\",\"hash\":\"sha256:27b38fec677ea915fa177852cf3ea51246fa6192764a64e66d86c36f4c2d357e\"},\"subject\":{\"system\":\"pneuma\",\"type\":\"record\",\"key\":\"sha256:31eb54d0de4e3bfe1b58fd4ab3eb69b8832293789b0f88191db81984372ee3a9\"},\"content\":{\"media_type\":\"application/json\",\"hash\":\"sha256:c9729e45ebc837d4d96812c0787148e94d8e98f3146053b0504f94f95331190f\",\"inline\":[\"copy\"]},\"actor\":{\"kind\":\"human\",\"id\":\"human:adde4205c5ad931b6de19bac3d67701c\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"prev\":[],\"ext\":{\"pneuma/0\":{}}}"
       },
       "expect": {
         "problems": [

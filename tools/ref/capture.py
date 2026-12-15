@@ -24,7 +24,7 @@ Every check is explicit, never `assert`, so `python3 -O` keeps them.
 
 from . import decide, match, profile, screen, state, vault
 
-ERRORS = ("later-step", "unknown-tool", "record", "bad-body", "vault", "fold", "copy-group")
+ERRORS = ("unknown-tool", "record", "bad-body", "vault", "fold", "copy-group", "not-own-session")
 PART_KINDS = {"text": 1, "tool-use": 2, "tool-result": 3}
 FORMS = {"text": 1, "json": 2}
 PATHS = ("hook-stop", "display-hook", "paste", "card")
@@ -38,10 +38,71 @@ EVENTS = ("prompt", "stop", "edit", "display", "tool", "end")
 # a turn or settles a waiting prompt.
 ADAPTATION_EVENTS = ("paste", "mode", "card", "shown", "act")
 # The person's acts, the act kind's names.
-ACTS = ("attach", "copy", "reuse")
+ACTS = ("attach", "copy", "reuse", "taint-cleared")
+# Section 9.3: the act that clears a record's taint, the person's alone.
+CLEARED = "taint-cleared"
+# Section 9.2: a model's flag of a turn of its own session.
+FLAG = "flag"
+# Section 9.4: the six tool kinds, the evidence set's enum `tool`; each
+# client's hook tool names and their kinds; an MCP server's tool's prefix,
+# and pneuma's own server, whose tools are of no kind.
+TOOL_KINDS = ("web-fetch", "web-search", "outside-tool", "shell", "file-read", "file-edit")
+HOOK_TOOLS = (
+    ("claude-code", "WebFetch", "web-fetch"),
+    ("claude-code", "WebSearch", "web-search"),
+    ("claude-code", "Bash", "shell"),
+    ("claude-code", "BashOutput", "shell"),
+    ("claude-code", "KillShell", "shell"),
+    ("claude-code", "Read", "file-read"),
+    ("claude-code", "Grep", "file-read"),
+    ("claude-code", "Glob", "file-read"),
+    ("claude-code", "LS", "file-read"),
+    ("claude-code", "NotebookRead", "file-read"),
+    ("claude-code", "Edit", "file-edit"),
+    ("claude-code", "MultiEdit", "file-edit"),
+    ("claude-code", "Write", "file-edit"),
+    ("claude-code", "NotebookEdit", "file-edit"),
+    ("codex-cli", "web_search", "web-search"),
+    ("codex-cli", "shell", "shell"),
+    ("codex-cli", "local_shell", "shell"),
+    ("codex-cli", "view_image", "file-read"),
+    ("codex-cli", "apply_patch", "file-edit"),
+    ("cursor", "web_search", "web-search"),
+    ("cursor", "run_terminal_cmd", "shell"),
+    ("cursor", "read_file", "file-read"),
+    ("cursor", "list_dir", "file-read"),
+    ("cursor", "grep_search", "file-read"),
+    ("cursor", "file_search", "file-read"),
+    ("cursor", "codebase_search", "file-read"),
+    ("cursor", "edit_file", "file-edit"),
+    ("cursor", "search_replace", "file-edit"),
+    ("cursor", "delete_file", "file-edit"),
+    ("desktop", "web_fetch", "web-fetch"),
+    ("desktop", "web_search", "web-search"),
+    ("desktop", "repl", "shell"),
+)
+MCP_PREFIX = "mcp__"
+OWN_SERVER = "pneuma"
+
+
+def tool_kind(client, name):
+    """Section 9.4: the kind of a client's hook tool name, or
+    `unknown-tool`."""
+    for c, n, kind in HOOK_TOOLS:
+        if c == client and n == name:
+            return kind
+    if name.startswith(MCP_PREFIX):
+        server, sep, rest = name[len(MCP_PREFIX):].partition("__")
+        if sep and server and rest and server != OWN_SERVER:
+            return "outside-tool"
+        raise CaptureError("unknown-tool")
+    if client == "other" and name in TOOL_KINDS:
+        return name
+    raise CaptureError("unknown-tool")
 # The parts of capture a removal test leaves out, in the order of
 # CaptureRule::ALL (section 8.7).
-CAPTURE_RULES = ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage")
+CAPTURE_RULES = ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage",
+                 "taint-read", "flag", "clear")
 # What closes a turn, in the order of CloseCause::ALL (section 4.6): the
 # next prompt or another event of a new turn id, the session's end, the
 # idle timeout, and a delivery for a turn already closed, written at once.
@@ -379,6 +440,10 @@ class Capturer:
         self.copies = {}
         self.acts = {}
         self.follows = {}
+        # Section 9: each taint source's tool use's receipts by its session
+        # and keyed hash, and each flag's by its session and record.
+        self.reads = {}
+        self.flags = {}
         self.st = None
         self.folded = 0
         self.vault = v
@@ -406,15 +471,17 @@ class Capturer:
         kind = e["event"]
         if kind in ADAPTATION_EVENTS:
             return getattr(self, "_" + kind)(e)
+        if kind == FLAG:
+            return self._flag(e)
         if kind == "tick":
             return self.tick(profile.parse_at(e["time"]))
         if kind not in EVENTS:
             raise ValueError(f"unknown event {kind!r}")
         if kind == "tool":
+            if "hook" in e:
+                e = dict(e, kind=tool_kind(e.get("client", "claude-code"), e["hook"]))
             if e["kind"] not in self.tools:
                 raise CaptureError("unknown-tool")
-            if e["kind"] in self.taint:
-                raise CaptureError("later-step", "taint-source")
         if kind == "edit" and self.person is None:
             raise CaptureError("record", "an edit with no person")
         sref = (e.get("client", "claude-code"), e["session"])
@@ -422,7 +489,64 @@ class Capturer:
         got = self.take(e, kind, sref)
         if sref in self.sessions:
             self.sessions[sref]["heard"] = None
-        return settled if settled is not None else got
+        got = settled if settled is not None else got
+        return self.read_taint(sref, e, got) if kind == "tool" else got
+
+    # 9. Taint sources
+
+    def read_taint(self, sref, e, got):
+        """Section 9.1: after a tool use's arrival, which `got` reports, a
+        taint source's `taint` event of the session, written at once. A
+        second delivery of an equal tool use writes nothing, and returns
+        the first's receipts when the arrival closed nothing."""
+        if e["kind"] not in self.taint or self.rule_off == "taint-read":
+            return got
+        held = (sref, self.tool_hash(e))
+        if held in self.reads:
+            return ("already", self.reads[held]) if got is None else got
+        more = self.vault.write([self.taint_event(self.sessions[sref]["key"], e["kind"], None)], {})
+        self.reads[held] = more
+        return ("new", (list(got[1]) if got is not None else []) + more)
+
+    def _flag(self, e):
+        """Section 9.2: a model's flag of a turn of its own session, a
+        `taint` event naming the turn, written at once; `record` when the
+        fold grades no such record, `not-own-session` when it is not the
+        session's own. A second flag of the turn writes nothing and
+        returns the first's receipts. A flag clears no taint and writes no
+        grade."""
+        if self.rule_off == "flag":
+            return None
+        sref = (e.get("client", "claude-code"), e["session"])
+        held = (sref, e["record"])
+        if held in self.flags:
+            return ("already", self.flags[held])
+        self.fold()
+        if self.st.record(e["record"]) is None:
+            raise CaptureError("record", "a flag of a record the fold does not grade")
+        s = self.sessions.get(sref)
+        if s is None or self.st.session_of(e["record"]) != s["key"]:
+            raise CaptureError("not-own-session")
+        ids = self.vault.write([self.taint_event(s["key"], FLAG, e["record"])], {})
+        self.flags[held] = ids
+        return ("new", ids)
+
+    def taint_event(self, session, source, record):
+        """A `taint` event of the session keyed `session`, by the service,
+        at the capture clock."""
+        return {"kind": "taint", "subject": {"type": "session", "key": session},
+                "actor": {"kind": "service", "id": profile.SERVICE}, "at": self.clock.pop(0), "prev": [],
+                "content": {"inline": {"source": source, "record": [record] if record else []}}, "data": {}}
+
+    def tool_hash(self, e):
+        """The keyed witness hash of a tool use's turn id, kind, input and
+        output, each with its length: what the capturer keeps to know a
+        second delivery."""
+        out = b"t"
+        for b in [e["turn"].encode(), e["kind"].encode(), e["input"]["form"].encode(), _bytes(e["input"]),
+                  e["output"]["form"].encode(), _bytes(e["output"])]:
+            out += len(b).to_bytes(8, "big") + b
+        return self.vault.witness_hash(out)
 
     def settle(self, sref):
         s = self.sessions.get(sref)
@@ -894,14 +1018,21 @@ class Capturer:
         return ("new", ids)
 
     def _act(self, e):
-        """The person's copy, reuse or attach (section 8.4): an act by the
-        person, naming graded records only, written at once and followed by
-        the lineage events due for the records it names. The app's id for
-        the act keeps a second delivery from writing it again."""
+        """The person's copy, reuse or attach (section 8.4), or their
+        clearing of a record's taint (section 9.3): an act by the person,
+        naming graded records only, written at once and followed by the
+        lineage events due for the records it names. A clearing names one
+        record, with none `with` it. The app's id for the act keeps a
+        second delivery from writing it again."""
         if self.person is None:
             raise CaptureError("record", "an act with no person")
         if e["act"] not in ACTS:
             raise ValueError(f"unknown act {e['act']!r}")
+        if e["act"] == CLEARED:
+            if e.get("with"):
+                raise CaptureError("record", "a clearing with records with it")
+            if self.rule_off == "clear":
+                return None
         sref = (e.get("client", "claude-code"), e["session"])
         held = self.acts.get((sref, e["event_id"]))
         if held is not None:

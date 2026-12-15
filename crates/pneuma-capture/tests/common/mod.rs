@@ -7,7 +7,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use evidence_store::{Clock, SeedSigner};
-use pneuma_capture::{Client, HookEvent, Label, Origin, SessionRef, ToolPart, ToolUse, Turn};
+use pneuma_capture::{
+    Client, HookEvent, Label, Origin, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
+};
 use pneuma_match::Form;
 use pneuma_profile::{Actor, Content, Data, Kind, Record, Seq, Subject, SubjectType, Timestamp};
 use pneuma_vault::{
@@ -169,7 +171,7 @@ pub fn tool(s: &str, t: &str, kind: &str, input: &[u8], output: &[u8]) -> HookEv
     HookEvent::ToolUsed(ToolUse {
         session: session(s),
         turn: t.as_bytes().to_vec(),
-        kind: kind.to_string(),
+        kind: ToolKind::from_name(kind).unwrap(),
         input: ToolPart {
             form: Form::Json,
             bytes: input.to_vec(),

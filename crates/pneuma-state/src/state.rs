@@ -38,6 +38,9 @@ pub struct RecordView {
     pub kind: Kind,
     /// Its seq.
     pub seq: Seq,
+    /// Its session's key: a turn's, or a model's from its agent id; none
+    /// for a record of no session.
+    pub session: Option<String>,
     /// The period of its `received_at`.
     pub written: Period,
     /// Its four counts.
@@ -65,7 +68,9 @@ pub struct RecordView {
     pub claims: Vec<(String, pneuma_decide::State)>,
     /// The other record of each confirmed pair in force, sorted.
     pub links: Vec<String>,
-    /// Its session has a taint event before it.
+    /// Its session's taint reaches it, from a taint event before it or a
+    /// model's flag of it or of an earlier turn, and the person has not
+    /// cleared it.
     pub tainted: bool,
     /// For a paste or import, whether its copy group holds a turn the app
     /// captured; none for any other record.
@@ -392,6 +397,7 @@ fn view(
         record: rid.to_string(),
         kind: r.kind,
         seq: Seq(r.seq),
+        session: r.session.clone(),
         written: r.written,
         counts: d.tallies[rid].counts,
         items: d
