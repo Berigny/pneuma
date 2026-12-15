@@ -141,16 +141,16 @@ Found at F5.1a ([E08-T01](../development/epics/epic-08-erasure-and-recovery/tick
 
 Built at F6.4 ([E09-T04](../development/epics/epic-09-scale-and-gate-c/tickets/E09-T04-model-comparison-spike.md)); the [spike note](spikes/similarity-models.md) has it in full. The spike's harness, `spikes/similarity/`, is outside the workspace, and its `similarity-models` workflow, outside `ci.yml`, runs only when started by hand and never blocks. It compares the two candidates of design 12, item 3, multilingual-e5-small and paraphrase-multilingual-MiniLM-L12-v2, on synthetic text only.
 
-- **The measurements are pending the job's first run.** For each model: build time, query time at 50,000 entries (median and p95), added size (the model's files, the index and the runtime's libraries), and whether two runs on one runner, in two processes, give identical lists. They will be recorded here and in the note with the run's id.
+- **Measured on 2026-12-15 by run 49541340825**, at `af8fe89`, on a GitHub-hosted runner with 4 processors: 50,000 synthetic entries, 200 timed queries, two runs of each model in two processes. Each cell gives run 1, then run 2; the note has the breakdown.
 
 | Model | Build time | Query median / p95 at 50,000 | Added size | Identical lists |
 |---|---|---|---|---|
-| multilingual-e5-small | pending | pending | pending | pending |
-| paraphrase-multilingual-MiniLM-L12-v2 | pending | pending | pending | pending |
+| multilingual-e5-small | 191.9 s, 192.1 s | 8.0 / 12.7 ms, 10.0 / 16.5 ms | 607.3 MB | yes |
+| paraphrase-multilingual-MiniLM-L12-v2 | 182.6 s, 180.9 s | 8.0 / 10.2 ms, 10.5 / 19.4 ms | 599.3 MB | yes |
 
 - **No hash is pinned.** The design gives no sha256 for either model's files, so the job records the size, sha256 and repository commit it sees for each, and a later fetch can be pinned to them.
 - **The floor and the 0.01 step stay open.** The lists are kept at a floor of 0, with design 7's limit of 5 and whole hundredths rounded down from the 32-bit cosine, as `pneuma-similar`'s float adapter gives them. The 8-bit form and the choice of model stay open too; the choice on real text, with Mac timings, is [E21-T01](../development/epics/epic-21-model-and-quote-limits/tickets/E21-T01-model-comparison.md)'s.
-- **Until the job has run**, or if it cannot fetch a model's files, foundation 11's row on the real similarity model stands, and the note will say which files could not be fetched.
+- **Both models' files were fetched**, so no row of foundation 11 needs to stand for want of them; had a fetch failed, the note would say which files, and foundation 11's row on the real similarity model would stand.
 
 ### Readings of turn close in full
 
