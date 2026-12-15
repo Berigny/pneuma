@@ -1,22 +1,28 @@
 //! The capturer (contract section 4): each session's open turn, kept until
-//! the next prompt or the session's end closes it, then written as one
-//! batch through the vault's idempotency lookup; and the fold of the log,
-//! kept as each batch lands, which gives a capture's grade at once.
+//! the next prompt, the session's end or the idle timeout closes it, then
+//! written as one batch through the vault's idempotency lookup; each turn
+//! already closed, whose later deliveries are written at once; and the
+//! fold of the log, kept as each batch lands, which gives a capture's
+//! grade at once.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use evidence_log::clock::format_millis;
 use evidence_store::Clock;
 use pneuma_decide::{taint_sources, Shipped};
-use pneuma_match::{witness_equal, Form};
+use pneuma_match::{witness_equal, witness_normalise, Form};
 use pneuma_place::PartKind;
-use pneuma_profile::{seal, Content, Delivery, IdemParts, Kind, LogItem, Record, RecordId, Seq};
+use pneuma_profile::{
+    seal, Content, Delivery, IdemParts, Kind, LogItem, Record, RecordId, Seq, Timestamp,
+};
 use pneuma_state::{RecordView, State};
-use pneuma_vault::{BlobPlain, CaptureBatch, Entropy, IdemKey, Ledger, Vault, Written, SALT_LEN};
+use pneuma_vault::{
+    BlobPlain, CaptureBatch, Entropy, IdemKey, Ledger, Vault, Written, SALT_LEN, WITNESS_LEN,
+};
 use zeroize::Zeroizing;
 
 use crate::batch::{
-    build_batch, CapturePath, Captured, ClosedTurn, Display, Head, NewPrompt, PromptRef, Reply,
+    build_batch, CapturePath, Captured, ClosedTurn, Head, NewPrompt, PromptRef, Ref, Reply,
 };
 use crate::body::encode_body;
 use crate::error::CaptureError;
@@ -26,41 +32,141 @@ use crate::streams::{screen_streams, Stream};
 /// A key's length in bytes: 32 lowercase hex.
 pub const KEY_BYTES: usize = 16;
 
-/// A session's open turn: what has arrived since the prompt that opened
-/// it.
-#[derive(Clone, Debug, Default)]
-struct OpenTurn {
-    prompt: Option<Turn>,
-    stop: Option<Turn>,
-    display: Option<Turn>,
-    tools: Vec<ToolUse>,
+/// What closes a turn (contract section 4.7; foundation 3.3, "Turn close"
+/// and "Late and out-of-order deliveries").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum CloseCause {
+    /// The next prompt, or another event of a new turn id.
+    NextPrompt,
+    /// The session's end.
+    SessionEnd,
+    /// The idle timeout, a setting.
+    IdleTimeout,
+    /// A delivery for a turn already closed, written at once as its own
+    /// capture.
+    Late,
 }
 
-impl OpenTurn {
-    /// The client turn id of the open turn: its prompt's, else its
-    /// stop's, its display copy's or its first tool's. Each of those names
-    /// the same id (section 4.1).
-    fn turn_id(&self) -> Option<&[u8]> {
-        [&self.prompt, &self.stop, &self.display]
-            .into_iter()
-            .flatten()
-            .map(|t| t.turn.as_slice())
-            .chain(self.tools.iter().map(|t| t.turn.as_slice()))
-            .next()
+impl CloseCause {
+    /// The four, in the order of the contract's table.
+    pub const ALL: [CloseCause; 4] = [
+        CloseCause::NextPrompt,
+        CloseCause::SessionEnd,
+        CloseCause::IdleTimeout,
+        CloseCause::Late,
+    ];
+
+    /// The cause's name, as the contract writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            CloseCause::NextPrompt => "next-prompt",
+            CloseCause::SessionEnd => "session-end",
+            CloseCause::IdleTimeout => "idle-timeout",
+            CloseCause::Late => "late",
+        }
     }
 
-    fn opened_by(prompt: Option<Turn>) -> OpenTurn {
-        OpenTurn {
-            prompt,
-            ..OpenTurn::default()
+    /// The cause of this name.
+    pub fn from_name(name: &str) -> Option<CloseCause> {
+        CloseCause::ALL.into_iter().find(|c| c.name() == name)
+    }
+
+    /// Whether a delivery after a close by this cause is flagged `late`.
+    fn flags_late(self) -> bool {
+        matches!(self, CloseCause::SessionEnd | CloseCause::IdleTimeout)
+    }
+}
+
+/// The capturer's settings (contract section 4.6 and reading 26): never a
+/// rule input. They decide when a turn closes and who wrote an edit, never
+/// what a batch counts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Settings {
+    /// The idle timeout in milliseconds; none closes no turn by time.
+    pub idle_ms: Option<u64>,
+    /// The person's id, `human:<32 hex>`: the actor of their edits.
+    pub person: Option<String>,
+}
+
+/// How a reply's version or copy arrived.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum By {
+    Stop,
+    Edit,
+    Display,
+}
+
+/// A stop, edit, display copy or tool use of a turn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Arrival {
+    Reply(By, Turn),
+    Tool(ToolUse),
+}
+
+impl Arrival {
+    fn turn(&self) -> &[u8] {
+        match self {
+            Arrival::Reply(_, t) => &t.turn,
+            Arrival::Tool(u) => &u.turn,
+        }
+    }
+
+    /// Whether `self` is a second delivery of `other`: a stop or an edit of
+    /// one equal stop or edit, a tool use of one equal tool use. Display
+    /// copies are kept, and the close keeps one per text (section 4.2), so
+    /// a second delivery of one changes nothing there.
+    fn repeats(&self, other: &Arrival) -> bool {
+        match (self, other) {
+            (Arrival::Reply(By::Display, _), _) | (_, Arrival::Reply(By::Display, _)) => false,
+            (Arrival::Reply(_, a), Arrival::Reply(_, b)) => a == b,
+            (Arrival::Tool(a), Arrival::Tool(b)) => a == b,
+            _ => false,
         }
     }
 }
 
+/// A session's open turn: its prompt and what has arrived since, in
+/// arrival order.
+#[derive(Clone, Debug, Default)]
+struct OpenTurn {
+    prompt: Option<Turn>,
+    arrivals: Vec<Arrival>,
+}
+
+impl OpenTurn {
+    /// The client turn id of the open turn: its prompt's, else its first
+    /// arrival's.
+    fn turn_id(&self) -> Option<&[u8]> {
+        match (&self.prompt, self.arrivals.first()) {
+            (Some(p), _) => Some(&p.turn),
+            (None, Some(a)) => Some(a.turn()),
+            (None, None) => None,
+        }
+    }
+}
+
+/// What the keyed witness hash of a text's witness normalisation gives: two
+/// texts share a text hash just when [`same_text`] holds, and no text is kept.
+type TextHash = [u8; WITNESS_LEN];
+
+/// What the capturer keeps of a closed turn (contract reading 28).
+#[derive(Clone, Debug, Default)]
+struct Seen {
+    cause: Option<CloseCause>,
+    prompt: Option<RecordId>,
+    previous: Option<RecordId>,
+    closing: Option<Turn>,
+    carried: Option<RecordId>,
+    versions: Vec<(RecordId, TextHash)>,
+    copies: Vec<TextHash>,
+    shown: BTreeSet<RecordId>,
+    tools: Vec<ToolUse>,
+}
+
 /// What the capturer keeps of a session: its key, its turns' keys by the
-/// client's turn id, its open turn, the record carried forward, and a
-/// closing prompt whose close the vault or the fold refused, which opens
-/// the next turn once that close is written.
+/// client's turn id, its open turn, the record carried forward, a closing
+/// prompt whose close the vault or the fold refused, when it was last
+/// heard, its closed turns and the last of them.
 #[derive(Clone, Debug)]
 struct Session {
     key: String,
@@ -68,6 +174,9 @@ struct Session {
     open: OpenTurn,
     previous: Option<RecordId>,
     waiting: Option<Turn>,
+    heard: Option<Timestamp>,
+    seen: BTreeMap<Vec<u8>, Seen>,
+    last: Option<Vec<u8>>,
 }
 
 /// A blob record of a batch being built: its fields, its plaintext and its
@@ -77,7 +186,7 @@ struct Sealing {
     plain: BlobPlain,
 }
 
-/// The thin capturer over one vault.
+/// The capturer over one vault.
 pub struct Capturer<'v, L: Ledger> {
     vault: &'v mut Vault<L>,
     shipped: &'static Shipped,
@@ -85,6 +194,8 @@ pub struct Capturer<'v, L: Ledger> {
     scope: String,
     entropy: Box<dyn Entropy>,
     clock: Box<dyn Clock>,
+    settings: Settings,
+    without: Option<CloseCause>,
     sessions: BTreeMap<SessionRef, Session>,
     state: State,
     folded: usize,
@@ -93,7 +204,8 @@ pub struct Capturer<'v, L: Ledger> {
 impl<'v, L: Ledger> Capturer<'v, L> {
     /// A capturer for the project whose scope key is `scope`, drawing its
     /// keys and salts from `entropy` and reading `clock` once per batch for
-    /// the batch's `at`. The fold starts from the vault's fact log.
+    /// the batch's `at`, with no settings. The fold starts from the vault's
+    /// fact log.
     pub fn new(
         vault: &'v mut Vault<L>,
         shipped: &'static Shipped,
@@ -109,12 +221,35 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             scope: scope.to_string(),
             entropy,
             clock,
+            settings: Settings::default(),
+            without: None,
             sessions: BTreeMap::new(),
             state: State::new(shipped),
             folded: 0,
         };
         capturer.fold()?;
         Ok(capturer)
+    }
+
+    /// The capturer with these settings. `record` when the person's id is
+    /// not `human:` and 32 lowercase hex.
+    pub fn with_settings(mut self, settings: Settings) -> Result<Capturer<'v, L>, CaptureError> {
+        if let Some(id) = &settings.person {
+            let hex = id.strip_prefix("human:").unwrap_or_default();
+            let lower = |c: char| c.is_ascii_digit() || ('a'..='f').contains(&c);
+            if hex.len() != 32 || !hex.chars().all(lower) {
+                return Err(CaptureError::Record);
+            }
+        }
+        self.settings = settings;
+        Ok(self)
+    }
+
+    /// The capturer with one close cause left out (foundation 2.5): the
+    /// event that would close by it changes nothing. A removal test's seam.
+    pub fn without(mut self, cause: CloseCause) -> Capturer<'v, L> {
+        self.without = Some(cause);
+        self
     }
 
     /// The vault, for reading.
@@ -132,22 +267,48 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         self.state.record(id)
     }
 
-    /// Take one hook event (contract section 4.1). An event that closes a
-    /// turn writes its batch and returns the vault's `Written`; any other
-    /// returns `Written::New` with no receipt. A refused event changes
-    /// nothing. When the vault or the fold refused a close, its closing
-    /// prompt waits: the session's next prompt, stop, display copy, tool
-    /// use or end first closes the open turn again with it, and is refused
-    /// with that close's error if it is refused again (section 4.2). The
-    /// event then returns that close's `Written`: whatever the event closes
-    /// itself is the waiting prompt's turn, whose prompt that batch already
-    /// holds, so it writes nothing new.
+    /// Take one hook event (contract section 4). An event that closes a
+    /// turn, or a late delivery, writes its batch and returns the vault's
+    /// `Written`; a tick returns the receipts of every batch it wrote; any
+    /// other returns `Written::New` with no receipt. A refused event
+    /// changes nothing. When the vault or the fold refused a close, its
+    /// closing prompt waits: the session's next prompt, stop, edit, display
+    /// copy, tool use or end first closes the open turn again with it, and
+    /// is refused with that close's error if it is refused again (section
+    /// 4.2). The event then returns that close's `Written`: whatever the
+    /// event closes itself is the waiting prompt's turn, whose prompt that
+    /// batch already holds, so it writes nothing new.
     pub fn on_event(&mut self, e: HookEvent) -> Result<Written, CaptureError> {
-        let settled = match event_session(&e) {
-            Some(s) => self.settle(&s)?,
-            None => None,
+        let s = match &e {
+            HookEvent::PasteReceived(_) => return Err(CaptureError::LaterStep("paste")),
+            HookEvent::CardCalled(_) => return Err(CaptureError::LaterStep("card")),
+            HookEvent::ActTaken(_) => return Err(CaptureError::LaterStep("act")),
+            HookEvent::Tick(now) => return self.tick(*now),
+            HookEvent::ToolUsed(t) => {
+                if !self.shipped.tool_kinds().contains(&t.kind) {
+                    return Err(CaptureError::UnknownTool);
+                }
+                if self.taint.contains(&t.kind) {
+                    return Err(CaptureError::LaterStep("taint-source"));
+                }
+                t.session.clone()
+            }
+            HookEvent::ReplyEdited(t) => {
+                if self.settings.person.is_none() {
+                    return Err(CaptureError::Record);
+                }
+                t.session.clone()
+            }
+            HookEvent::PromptSubmitted(t)
+            | HookEvent::ReplyStopped(t)
+            | HookEvent::ReplyDisplayed(t) => t.session.clone(),
+            HookEvent::SessionEnded(s) => s.clone(),
         };
+        let settled = self.settle(&s)?;
         let written = self.take(e)?;
+        if let Some(session) = self.sessions.get_mut(&s) {
+            session.heard = None;
+        }
         Ok(settled.unwrap_or(written))
     }
 
@@ -165,7 +326,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     /// the fold refuses the close, the prompt waits for the next event of
     /// the session; any other refusal is the prompt's own, and drops it.
     fn close_by(&mut self, s: &SessionRef, p: Turn) -> Result<Written, CaptureError> {
-        match self.close(s, Some(p.clone())) {
+        match self.close(s, Some(p.clone()), CloseCause::NextPrompt) {
             Err(e @ (CaptureError::Vault(_) | CaptureError::Fold(_))) => {
                 self.session_mut(s).waiting = Some(p);
                 Err(e)
@@ -177,83 +338,105 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     fn take(&mut self, e: HookEvent) -> Result<Written, CaptureError> {
         match e {
             HookEvent::PromptSubmitted(p) => self.prompt(p),
-            HookEvent::ReplyStopped(r) => self.reply(r, false),
-            HookEvent::ReplyDisplayed(d) => self.reply(d, true),
-            HookEvent::ToolUsed(t) => self.tool(t),
-            HookEvent::SessionEnded(s) => match self.sessions.get(&s) {
-                Some(_) => self.close(&s, None),
-                None => Ok(nothing()),
-            },
-            HookEvent::PasteReceived(_) => Err(CaptureError::LaterStep("paste")),
-            HookEvent::CardCalled(_) => Err(CaptureError::LaterStep("card")),
-            HookEvent::ActTaken(_) => Err(CaptureError::LaterStep("act")),
-            HookEvent::Tick(_) => Ok(nothing()),
+            HookEvent::ReplyStopped(r) => self.route(Arrival::Reply(By::Stop, r)),
+            HookEvent::ReplyEdited(r) => self.route(Arrival::Reply(By::Edit, r)),
+            HookEvent::ReplyDisplayed(d) => self.route(Arrival::Reply(By::Display, d)),
+            HookEvent::ToolUsed(t) => self.route(Arrival::Tool(t)),
+            HookEvent::SessionEnded(s) => {
+                if !self.sessions.contains_key(&s) || self.without == Some(CloseCause::SessionEnd) {
+                    return Ok(nothing());
+                }
+                self.close(&s, None, CloseCause::SessionEnd)
+            }
+            HookEvent::PasteReceived(_)
+            | HookEvent::CardCalled(_)
+            | HookEvent::ActTaken(_)
+            | HookEvent::Tick(_) => Ok(nothing()),
         }
     }
+
+    // -- 4.1 Events of a turn
 
     fn prompt(&mut self, p: Turn) -> Result<Written, CaptureError> {
-        self.meet(&p.session, &p.turn)?;
-        let session = p.session.clone();
-        let open = &self.session(&session).open;
-        match open.turn_id() {
-            Some(id) if id == p.turn.as_slice() => {
-                // The open turn's own prompt: kept if it had none, else a
-                // second delivery, which changes nothing.
-                let open = &mut self.session_mut(&session).open;
-                if open.prompt.is_none() {
-                    open.prompt = Some(p);
-                }
-                Ok(nothing())
+        let s = p.session.clone();
+        self.meet(&s, &p.turn)?;
+        let session = self.session(&s);
+        let open_id = session.open.turn_id().map(<[u8]>::to_vec);
+        if open_id.as_deref() == Some(p.turn.as_slice()) {
+            // The open turn's own prompt: kept if it had none, else a
+            // second delivery, which changes nothing.
+            let open = &mut self.session_mut(&s).open;
+            if open.prompt.is_none() {
+                open.prompt = Some(p);
             }
-            Some(_) => self.close_by(&session, p),
-            None => {
-                self.session_mut(&session).open.prompt = Some(p);
-                Ok(nothing())
-            }
+            return Ok(nothing());
         }
+        if session
+            .seen
+            .get(&p.turn)
+            .is_some_and(|seen| seen.prompt.is_none())
+        {
+            return self.late_prompt(&s, p);
+        }
+        if open_id.is_none() {
+            self.opened_by(&s, Some(p));
+            return Ok(nothing());
+        }
+        if self.without == Some(CloseCause::NextPrompt) {
+            return Ok(nothing());
+        }
+        self.close_by(&s, p)
     }
 
-    fn reply(&mut self, r: Turn, display: bool) -> Result<Written, CaptureError> {
-        self.same_turn(&r.session, &r.turn)?;
-        self.meet(&r.session, &r.turn)?;
-        let open = &mut self.session_mut(&r.session).open;
-        let slot = if display {
-            &mut open.display
-        } else {
-            &mut open.stop
+    /// A stop, edit, display copy or tool use: of the open turn, of a turn
+    /// already closed (a late delivery), or of a new turn id, which closes
+    /// the open turn as a prompt would, with no closing prompt.
+    fn route(&mut self, a: Arrival) -> Result<Written, CaptureError> {
+        let (s, tid) = match &a {
+            Arrival::Reply(_, t) => (t.session.clone(), t.turn.clone()),
+            Arrival::Tool(u) => (u.session.clone(), u.turn.clone()),
         };
-        match slot {
-            Some(held) if *held == r => Ok(nothing()),
-            Some(_) if display => Err(CaptureError::LaterStep("second-display")),
-            Some(_) => Err(CaptureError::LaterStep("second-stop")),
-            None => {
-                *slot = Some(r);
-                Ok(nothing())
+        self.meet(&s, &tid)?;
+        let session = self.session(&s);
+        let open_id = session.open.turn_id().map(<[u8]>::to_vec);
+        if open_id.as_deref() != Some(tid.as_slice()) && session.seen.contains_key(&tid) {
+            return self.late(&s, &tid, a);
+        }
+        if open_id.is_some_and(|id| id != tid) {
+            if self.without == Some(CloseCause::NextPrompt) {
+                return Ok(nothing());
             }
+            let written = self.close(&s, None, CloseCause::NextPrompt)?;
+            self.arrive(&s, a);
+            return Ok(written);
         }
-    }
-
-    fn tool(&mut self, t: ToolUse) -> Result<Written, CaptureError> {
-        if !self.shipped.tool_kinds().contains(&t.kind) {
-            return Err(CaptureError::UnknownTool);
-        }
-        if self.taint.contains(&t.kind) {
-            return Err(CaptureError::LaterStep("taint-source"));
-        }
-        self.same_turn(&t.session, &t.turn)?;
-        self.meet(&t.session, &t.turn)?;
-        self.session_mut(&t.session).open.tools.push(t);
+        self.arrive(&s, a);
         Ok(nothing())
     }
 
-    /// A stop, display copy or tool use names the open turn's id, or opens
-    /// the session's turn; one that names another turn is a sibling or a
-    /// late arrival, which full capture takes (F8).
-    fn same_turn(&self, s: &SessionRef, turn: &[u8]) -> Result<(), CaptureError> {
-        match self.sessions.get(s).and_then(|x| x.open.turn_id()) {
-            Some(id) if id != turn => Err(CaptureError::LaterStep("other-turn")),
-            _ => Ok(()),
+    /// An arrival of the open turn: a second delivery changes nothing.
+    fn arrive(&mut self, s: &SessionRef, a: Arrival) {
+        let open = &mut self.session_mut(s).open;
+        if !open.arrivals.iter().any(|x| a.repeats(x)) {
+            open.arrivals.push(a);
         }
+    }
+
+    /// A prompt opens the next turn; the last turn closed, when it has no
+    /// reply, keeps it as its closing prompt. When that turn was closed by
+    /// a prompt, this is that prompt.
+    fn opened_by(&mut self, s: &SessionRef, p: Option<Turn>) {
+        let session = self.session_mut(s);
+        let last = session.last.clone();
+        if let (Some(p), Some(seen)) = (&p, last.and_then(|l| session.seen.get_mut(&l))) {
+            if seen.carried.is_none() {
+                seen.closing = Some(p.clone());
+            }
+        }
+        session.open = OpenTurn {
+            prompt: p,
+            arrivals: Vec::new(),
+        };
     }
 
     /// Mint the session's key and the turn's key, each the first time the
@@ -269,6 +452,9 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     open: OpenTurn::default(),
                     previous: None,
                     waiting: None,
+                    heard: None,
+                    seen: BTreeMap::new(),
+                    last: None,
                 },
             );
         }
@@ -298,101 +484,481 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
     }
 
+    // -- 4.2 Closing a turn
+
     /// Close the session's open turn (contract section 4.2), by `closing`
-    /// or, with none, by the session's end. The session changes only once
-    /// the batch is written or found held.
-    fn close(&mut self, s: &SessionRef, closing: Option<Turn>) -> Result<Written, CaptureError> {
-        let open = self.session(s).open.clone();
-        let (reply, path, copy) = match (open.stop, open.display) {
-            (Some(stop), Some(display)) if same_text(&stop.bytes, &display.bytes) => {
-                (Some(stop), CapturePath::HookStop, Some(None))
-            }
-            (Some(stop), display) => (Some(stop), CapturePath::HookStop, display.map(Some)),
-            (None, display) => (display, CapturePath::DisplayHook, None),
+    /// or, with none, by another event of a new turn id, the session's end
+    /// or the idle timeout. The session changes only once the batch is
+    /// written or found held.
+    fn close(
+        &mut self,
+        s: &SessionRef,
+        closing: Option<Turn>,
+        cause: CloseCause,
+    ) -> Result<Written, CaptureError> {
+        let session = self.session(s);
+        let open = session.open.clone();
+        let Some(tid) = open.turn_id().map(<[u8]>::to_vec) else {
+            self.opened_by(s, closing);
+            return Ok(nothing());
         };
+        let seen = session.seen.get(&tid).cloned().unwrap_or_default();
+        // The versions are the stops and edits; with none, the display
+        // copies, one per text after the witness normalisation.
+        let mut displays: Vec<(usize, &Turn, TextHash)> = Vec::new();
+        for (n, a) in open.arrivals.iter().enumerate() {
+            if let Arrival::Reply(By::Display, d) = a {
+                let p = self.text_hash(&d.bytes);
+                if !displays.iter().any(|x| x.2 == p) {
+                    displays.push((n, d, p));
+                }
+            }
+        }
+        let stops: Vec<(usize, &Turn, bool)> = open
+            .arrivals
+            .iter()
+            .enumerate()
+            .filter_map(|(n, a)| match a {
+                Arrival::Reply(By::Stop, t) => Some((n, t, false)),
+                Arrival::Reply(By::Edit, t) => Some((n, t, true)),
+                _ => None,
+            })
+            .collect();
+        let (versions, copies, path) = if stops.is_empty() {
+            let versions = displays.iter().map(|&(n, d, _)| (n, d, false)).collect();
+            (versions, Vec::new(), CapturePath::DisplayHook)
+        } else {
+            (stops, displays, CapturePath::HookStop)
+        };
+        let at: Vec<usize> = versions.iter().map(|v| v.0).collect();
+        let (tools, left) = tools_of(&open.arrivals, &at);
         let prompt_key = open
             .prompt
             .as_ref()
             .map(|p| self.prompt_key(p))
             .transpose()?;
-        let reply_key = reply.as_ref().map(|r| self.turn_key(r, path)).transpose()?;
-        // The turn decides: once its key is held, its batch was written.
-        let held = match (&reply_key, &prompt_key) {
-            (Some(key), _) => Some(*key),
-            (None, Some(key)) => Some(*key),
-            (None, None) => None,
-        };
-        let Some(first) = held else {
-            self.reopen(s, closing, None);
-            return Ok(nothing());
-        };
-        if let Some(receipts) = self.vault.lookup(&[first])? {
-            let previous = reply_key.and_then(|k| self.vault.holder(&k));
-            self.reopen(s, closing, previous);
-            return Ok(Written::Already(receipts));
+        if versions.is_empty() {
+            return self.close_alone(s, tid, seen, &open, prompt_key, closing, cause, left);
+        }
+        let keys = versions
+            .iter()
+            .map(|v| self.turn_key(v.1, path))
+            .collect::<Result<Vec<IdemKey>, CaptureError>>()?;
+        let held: Vec<Option<RecordId>> = keys.iter().map(|k| self.vault.holder(k)).collect();
+        let hashes: Vec<TextHash> = versions
+            .iter()
+            .map(|v| self.text_hash(&v.1.bytes))
+            .collect();
+        // Display copies: each one equal to a version is its witness, the
+        // last such version to arrive before it, else the first after it;
+        // the others are kept as their own captures.
+        let mut shown = Vec::new();
+        let mut kept: Vec<(&Turn, TextHash)> = Vec::new();
+        for &(n, d, p) in &copies {
+            let equal: Vec<usize> = (0..versions.len()).filter(|&i| hashes[i] == p).collect();
+            let before = equal.iter().rev().find(|&&i| versions[i].0 < n);
+            match (before, equal.first()) {
+                (Some(&i), _) | (None, Some(&i)) => shown.push(i),
+                (None, None) => kept.push((d, p)),
+            }
+        }
+        let mut new_copies = Vec::new();
+        for &(d, _) in &kept {
+            let key = self.turn_key(d, CapturePath::DisplayHook)?;
+            if self.vault.holder(&key).is_none() {
+                new_copies.push((d, key));
+            }
+        }
+        let carried = versions.len() - 1;
+        let kept_hashes: Vec<TextHash> = kept.iter().map(|k| k.1).collect();
+        if new_copies.is_empty() {
+            if let Some(ids) = held.iter().cloned().collect::<Option<Vec<RecordId>>>() {
+                let receipts = self
+                    .vault
+                    .lookup(&[keys[carried]])?
+                    .ok_or(CaptureError::Vault("store"))?;
+                let witnessed = shown.iter().map(|&i| ids[i].clone()).collect();
+                let closed = Closed {
+                    open_prompt: open.prompt.as_ref(),
+                    ids,
+                    hashes,
+                    kept: kept_hashes,
+                    shown: witnessed,
+                };
+                self.closed_turn(s, tid, seen, cause, closed, closing)?;
+                return Ok(Written::Already(receipts));
+            }
         }
         let mut sealing = Vec::new();
         let prompt = self
-            .new_prompt(open.prompt.as_ref(), prompt_key)?
+            .new_prompt(open.prompt.as_ref(), prompt_key, false)?
             .map(|p| p.into_ref(&mut sealing));
-        // A prompt with no reply is written alone; the closing prompt opens
-        // the next turn.
-        let (reply, display, closing_ref) = match reply {
-            None => (None, Display::None, None),
-            Some(reply) => {
-                let reply =
-                    self.new_reply(s, &reply, path, &open.tools, reply_key, &mut sealing)?;
-                let display = match copy {
-                    None => Display::None,
-                    Some(None) => Display::Witness,
-                    Some(Some(d)) => {
-                        let key = self.turn_key(&d, CapturePath::DisplayHook)?;
-                        match self.vault.holder(&key) {
-                            Some(_) => Display::None,
-                            None => Display::Differs(self.new_reply(
-                                s,
-                                &d,
-                                CapturePath::DisplayHook,
-                                &[],
-                                Some(key),
-                                &mut sealing,
-                            )?),
-                        }
-                    }
-                };
-                let closing_ref = match &closing {
-                    Some(c) => {
-                        let key = self.prompt_key(c)?;
-                        self.new_prompt(Some(c), Some(key))?
-                            .map(|p| p.into_ref(&mut sealing))
-                    }
-                    None => None,
-                };
-                (Some(reply), display, closing_ref)
+        let mut index: BTreeMap<usize, usize> = BTreeMap::new();
+        let mut new = Vec::new();
+        for (i, v) in versions.iter().enumerate() {
+            if held[i].is_none() {
+                index.insert(i, new.len());
+                let person = v.2.then(|| self.settings.person.clone()).flatten();
+                let reply = self.new_reply(
+                    s,
+                    v.1,
+                    path,
+                    &tools[i],
+                    keys[i],
+                    person,
+                    false,
+                    &mut sealing,
+                )?;
+                new.push(reply);
             }
+        }
+        let refer = |i: usize| match (index.get(&i), &held[i]) {
+            (Some(&n), _) => Ref::In(n),
+            (None, Some(id)) => Ref::Held(id.clone()),
+            (None, None) => unreachable!("a version is new or held"),
         };
-        let t = self.closed(s, prompt, reply, display, closing_ref)?;
-        let records = build_batch(&t, self.shipped)?;
-        let turn = records
+        let mut witnesses = Vec::new();
+        let mut earlier: Vec<(Ref, TextHash)> = seen
+            .versions
             .iter()
-            .find(|r| r.kind == Kind::Turn)
-            .map(|r| seal(r).map(|(id, _)| id))
-            .transpose()
-            .map_err(|_| CaptureError::Record)?;
+            .map(|(id, p)| (Ref::Held(id.clone()), *p))
+            .collect();
+        for (i, &p) in hashes.iter().enumerate() {
+            if index.contains_key(&i) {
+                if shown.contains(&i) {
+                    witnesses.push((refer(i), refer(i)));
+                }
+                if let Some((twin, _)) = earlier.iter().find(|e| e.1 == p) {
+                    witnesses.push((refer(i), twin.clone()));
+                }
+            }
+            earlier.push((refer(i), p));
+        }
+        let mut copy_replies = Vec::new();
+        for (d, key) in new_copies {
+            let copy = self.new_reply(
+                s,
+                d,
+                CapturePath::DisplayHook,
+                &[],
+                key,
+                None,
+                false,
+                &mut sealing,
+            )?;
+            copy_replies.push(copy);
+        }
+        let closing_ref = match &closing {
+            Some(c) if index.contains_key(&carried) => {
+                let key = self.prompt_key(c)?;
+                self.new_prompt(Some(c), Some(key), false)?
+                    .map(|p| p.into_ref(&mut sealing))
+            }
+            _ => None,
+        };
+        let previous = self.session(s).previous.clone();
+        let t = self.closed(
+            s,
+            Batch {
+                prompt,
+                versions: new,
+                copies: copy_replies,
+                witnesses,
+                carried: Some(refer(carried)),
+                previous,
+                closing: closing_ref,
+            },
+        )?;
+        let records = build_batch(&t, self.shipped)?;
+        let written_ids = turn_ids(&records)?;
         let written = self.write_records(records, sealing)?;
-        self.reopen(s, closing, turn);
+        let ids: Vec<RecordId> = (0..versions.len())
+            .map(|i| match (&held[i], index.get(&i)) {
+                (Some(id), _) => id.clone(),
+                (None, Some(&n)) => written_ids[n].clone(),
+                (None, None) => unreachable!("a version is new or held"),
+            })
+            .collect();
+        let witnessed = shown.iter().map(|&i| ids[i].clone()).collect();
+        let closed = Closed {
+            open_prompt: open.prompt.as_ref(),
+            ids,
+            hashes,
+            kept: kept_hashes,
+            shown: witnessed,
+        };
+        self.closed_turn(s, tid, seen, cause, closed, closing)?;
         Ok(written)
     }
 
-    /// After a close: the closing prompt opens the next turn, and the
-    /// record carried forward is the reply's, when there is one.
-    fn reopen(&mut self, s: &SessionRef, closing: Option<Turn>, previous: Option<RecordId>) {
-        let session = self.session_mut(s);
-        session.open = OpenTurn::opened_by(closing);
-        if previous.is_some() {
-            session.previous = previous;
+    /// A turn with no reply: its prompt alone, if new, else nothing
+    /// (reading 18). Its tool uses wait with it for a late reply.
+    #[allow(clippy::too_many_arguments)]
+    fn close_alone(
+        &mut self,
+        s: &SessionRef,
+        tid: Vec<u8>,
+        mut seen: Seen,
+        open: &OpenTurn,
+        prompt_key: Option<IdemKey>,
+        closing: Option<Turn>,
+        cause: CloseCause,
+        left: Vec<ToolUse>,
+    ) -> Result<Written, CaptureError> {
+        let mut out = nothing();
+        let mut prompt = seen.prompt.clone();
+        if let Some(key) = prompt_key {
+            if let Some(id) = self.vault.holder(&key) {
+                prompt = Some(id);
+                out = Written::Already(
+                    self.vault
+                        .lookup(&[key])?
+                        .ok_or(CaptureError::Vault("store"))?,
+                );
+            } else {
+                let mut sealing = Vec::new();
+                let p = self
+                    .new_prompt(open.prompt.as_ref(), Some(key), false)?
+                    .map(|p| p.into_ref(&mut sealing));
+                let previous = self.session(s).previous.clone();
+                let t = self.closed(s, Batch::of_prompt(p, previous))?;
+                let records = build_batch(&t, self.shipped)?;
+                prompt = first_id(&records)?;
+                out = self.write_records(records, sealing)?;
+            }
         }
+        let session = self.session_mut(s);
+        seen.cause = Some(cause);
+        seen.prompt = prompt;
+        seen.previous = session.previous.clone();
+        seen.closing.clone_from(&closing);
+        seen.tools.extend(left);
+        session.seen.insert(tid.clone(), seen);
+        session.last = Some(tid);
+        self.opened_by(s, closing);
+        Ok(out)
     }
+
+    /// After a close with a reply: what the capturer keeps of the turn,
+    /// and the version carried forward.
+    fn closed_turn(
+        &mut self,
+        s: &SessionRef,
+        tid: Vec<u8>,
+        mut seen: Seen,
+        cause: CloseCause,
+        closed: Closed<'_>,
+        closing: Option<Turn>,
+    ) -> Result<(), CaptureError> {
+        let mut prompt = seen.prompt.clone();
+        if let Some(p) = closed.open_prompt {
+            let key = self.prompt_key(p)?;
+            if let Some(id) = self.vault.holder(&key) {
+                prompt = Some(id);
+            }
+        }
+        // A turn closed again lists its held versions again: a repeat
+        // changes no lookup, which finds by text hash.
+        seen.versions
+            .extend(closed.ids.iter().cloned().zip(closed.hashes));
+        seen.copies.extend(closed.kept);
+        seen.shown.extend(closed.shown);
+        let carried = closed.ids.last().cloned();
+        let session = self.session_mut(s);
+        seen.cause = Some(cause);
+        seen.prompt = prompt;
+        seen.previous = session.previous.clone();
+        seen.closing = None;
+        seen.carried.clone_from(&carried);
+        seen.tools.clear();
+        session.seen.insert(tid.clone(), seen);
+        session.last = Some(tid);
+        session.previous = carried;
+        self.opened_by(s, closing);
+        Ok(())
+    }
+
+    // -- 4.5 Late deliveries
+
+    /// A prompt for a turn already closed that has no prompt: written alone
+    /// at once, flagged late when the session's end or the idle timeout
+    /// closed the turn.
+    fn late_prompt(&mut self, s: &SessionRef, p: Turn) -> Result<Written, CaptureError> {
+        if self.without == Some(CloseCause::Late) {
+            return Ok(nothing());
+        }
+        let mut seen = self.session(s).seen[&p.turn].clone();
+        let late = seen.cause.is_some_and(CloseCause::flags_late);
+        let key = self.prompt_key(&p)?;
+        let written = if let Some(id) = self.vault.holder(&key) {
+            seen.prompt = Some(id);
+            Written::Already(
+                self.vault
+                    .lookup(&[key])?
+                    .ok_or(CaptureError::Vault("store"))?,
+            )
+        } else {
+            let mut sealing = Vec::new();
+            let prompt = self
+                .new_prompt(Some(&p), Some(key), late)?
+                .map(|x| x.into_ref(&mut sealing));
+            let t = self.closed(s, Batch::of_prompt(prompt, seen.previous.clone()))?;
+            let records = build_batch(&t, self.shipped)?;
+            seen.prompt = first_id(&records)?;
+            self.write_records(records, sealing)?
+        };
+        self.session_mut(s).seen.insert(p.turn, seen);
+        Ok(written)
+    }
+
+    /// A stop, edit, display copy or tool use for a turn already closed:
+    /// written at once as its own capture, never into the batch that closed
+    /// the turn (contract section 4.5).
+    fn late(&mut self, s: &SessionRef, tid: &[u8], a: Arrival) -> Result<Written, CaptureError> {
+        if self.without == Some(CloseCause::Late) {
+            return Ok(nothing());
+        }
+        let mut seen = self.session(s).seen[tid].clone();
+        let late = seen.cause.is_some_and(CloseCause::flags_late);
+        let (by, t) = match a {
+            Arrival::Tool(u) => {
+                if !seen.tools.contains(&u) {
+                    seen.tools.push(u);
+                }
+                self.session_mut(s).seen.insert(tid.to_vec(), seen);
+                return Ok(nothing());
+            }
+            Arrival::Reply(by, t) => (by, t),
+        };
+        let path = match by {
+            By::Display => CapturePath::DisplayHook,
+            By::Stop | By::Edit => CapturePath::HookStop,
+        };
+        let key = self.turn_key(&t, path)?;
+        if let Some(receipts) = self.vault.lookup(&[key])? {
+            return Ok(Written::Already(receipts));
+        }
+        let p = self.text_hash(&t.bytes);
+        let prompt = seen.prompt.clone().map(PromptRef::Held);
+        let previous = seen.previous.clone();
+        let mut sealing = Vec::new();
+        let written = match (by, seen.carried.clone()) {
+            (By::Display, Some(carried)) => {
+                if let Some((twin, _)) = seen.versions.iter().rev().find(|v| v.1 == p) {
+                    if seen.shown.contains(twin) {
+                        return Ok(nothing());
+                    }
+                    let twin = twin.clone();
+                    let mut batch = Batch::of_prompt(None, previous);
+                    batch.witnesses = vec![(Ref::Held(twin.clone()), Ref::Held(twin.clone()))];
+                    let t = self.closed(s, batch)?;
+                    let written = self.write_records(build_batch(&t, self.shipped)?, sealing)?;
+                    seen.shown.insert(twin);
+                    written
+                } else {
+                    if seen.copies.contains(&p) {
+                        return Ok(nothing());
+                    }
+                    let path = CapturePath::DisplayHook;
+                    let copy = self.new_reply(s, &t, path, &[], key, None, late, &mut sealing)?;
+                    let mut batch = Batch::of_prompt(prompt, previous);
+                    batch.copies = vec![copy];
+                    batch.carried = Some(Ref::Held(carried));
+                    let t = self.closed(s, batch)?;
+                    let written = self.write_records(build_batch(&t, self.shipped)?, sealing)?;
+                    seen.copies.push(p);
+                    written
+                }
+            }
+            _ => {
+                // A reply: the turn's first, which its closing prompt
+                // follows, or a sibling of the reply written before.
+                let first = seen.carried.is_none();
+                let person = (by == By::Edit)
+                    .then(|| self.settings.person.clone())
+                    .flatten();
+                let tools = seen.tools.clone();
+                let reply = self.new_reply(s, &t, path, &tools, key, person, late, &mut sealing)?;
+                let twin = seen.versions.iter().find(|v| v.1 == p).map(|v| v.0.clone());
+                let closing = match &seen.closing {
+                    Some(c) if first => {
+                        let key = self.prompt_key(c)?;
+                        self.new_prompt(Some(c), Some(key), false)?
+                            .map(|x| x.into_ref(&mut sealing))
+                    }
+                    _ => None,
+                };
+                let mut batch = Batch::of_prompt(prompt, previous);
+                batch.versions = vec![reply];
+                batch.witnesses = twin
+                    .map(|id| (Ref::In(0), Ref::Held(id)))
+                    .into_iter()
+                    .collect();
+                batch.carried = Some(Ref::In(0));
+                batch.closing = closing;
+                let t = self.closed(s, batch)?;
+                let records = build_batch(&t, self.shipped)?;
+                let rid = turn_ids(&records)?
+                    .into_iter()
+                    .next()
+                    .ok_or(CaptureError::Record)?;
+                let written = self.write_records(records, sealing)?;
+                seen.versions.push((rid.clone(), p));
+                seen.tools.clear();
+                if first {
+                    seen.carried = Some(rid.clone());
+                    seen.closing = None;
+                    let session = self.session_mut(s);
+                    if session.last.as_deref() == Some(tid) {
+                        session.previous = Some(rid);
+                    }
+                }
+                written
+            }
+        };
+        self.session_mut(s).seen.insert(tid.to_vec(), seen);
+        Ok(written)
+    }
+
+    // -- 4.6 The idle timeout
+
+    /// Time passed (contract section 4.6). The first tick after a
+    /// session's last event marks when it was last heard; a session whose
+    /// open turn was last heard the idle timeout or more before `now` is
+    /// closed by it, in session order, a waiting closing prompt first.
+    /// Gives the receipts of every batch written or found held: `New` when
+    /// any was written.
+    fn tick(&mut self, now: Timestamp) -> Result<Written, CaptureError> {
+        let mut receipts = Vec::new();
+        let mut new = false;
+        let refs: Vec<SessionRef> = self.sessions.keys().cloned().collect();
+        for s in refs {
+            let session = self.session_mut(&s);
+            let heard = *session.heard.get_or_insert(now);
+            let open = session.open.turn_id().is_some() || session.waiting.is_some();
+            let Some(idle) = self.settings.idle_ms else {
+                continue;
+            };
+            if self.without == Some(CloseCause::IdleTimeout)
+                || !open
+                || elapsed_ms(heard, now) < i128::from(idle)
+            {
+                continue;
+            }
+            let settled = self.settle(&s)?;
+            let closed = self.close(&s, None, CloseCause::IdleTimeout)?;
+            for w in settled.into_iter().chain([closed]) {
+                new |= matches!(&w, Written::New(r) if !r.is_empty());
+                receipts.extend(w.into_receipts());
+            }
+        }
+        Ok(match new || receipts.is_empty() {
+            true => Written::New(receipts),
+            false => Written::Already(receipts),
+        })
+    }
+
+    // -- 4.3 Keys and hashes
 
     /// A prompt's key: by the client's event id, else its turn id.
     fn prompt_key(&self, p: &Turn) -> Result<IdemKey, CaptureError> {
@@ -421,12 +987,27 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         })?)
     }
 
+    /// What the capturer keeps of a reply's text to compare it later: the
+    /// keyed witness hash of its witness normalisation, tagged `u`, or of
+    /// its bytes, tagged `b`, when they are not UTF-8 (contract reading 28).
+    fn text_hash(&self, bytes: &[u8]) -> TextHash {
+        match std::str::from_utf8(bytes) {
+            Ok(text) => self
+                .vault
+                .witness_hash(&[b"u", witness_normalise(text).as_bytes()].concat()),
+            Err(_) => self.vault.witness_hash(&[b"b", bytes].concat()),
+        }
+    }
+
+    // -- Sealing
+
     /// A prompt for the batch: held, by the record its key names, or new,
     /// screened and keyed with a fresh key and salt.
     fn new_prompt(
         &mut self,
         p: Option<&Turn>,
         key: Option<IdemKey>,
+        late: bool,
     ) -> Result<Option<PromptPlan>, CaptureError> {
         let (Some(p), Some(key)) = (p, key) else {
             return Ok(None);
@@ -434,23 +1015,23 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         if let Some(id) = self.vault.holder(&key) {
             return Ok(Some(PromptPlan::Held(id)));
         }
-        let sealing = self.sealing(&p.session, p, &[text(&p.bytes)], key)?;
+        let mut sealing = self.sealing(&p.session, p, &[text(&p.bytes)], key)?;
+        sealing.captured.late = late;
         Ok(Some(PromptPlan::New(Box::new(sealing), p.origin)))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn new_reply(
         &mut self,
         s: &SessionRef,
         r: &Turn,
         path: CapturePath,
         tools: &[ToolUse],
-        key: Option<IdemKey>,
+        key: IdemKey,
+        person: Option<String>,
+        late: bool,
         out: &mut Vec<Sealing>,
     ) -> Result<Reply, CaptureError> {
-        let key = match key {
-            Some(k) => k,
-            None => self.turn_key(r, path)?,
-        };
         let mut streams = vec![text(&r.bytes)];
         for t in tools {
             streams.push(Stream {
@@ -465,13 +1046,15 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             });
         }
         let parts = streams.iter().map(|st| st.kind).collect();
-        let sealing = self.sealing(s, r, &streams, key)?;
+        let mut sealing = self.sealing(s, r, &streams, key)?;
+        sealing.captured.late = late;
         let captured = sealing.captured.clone();
         out.push(sealing);
         Ok(Reply {
             captured,
             path,
             parts,
+            person,
         })
     }
 
@@ -509,19 +1092,15 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 turn,
                 labels: t.labels.clone(),
                 screen,
+                late: false,
             },
             plain,
         })
     }
 
-    fn closed(
-        &mut self,
-        s: &SessionRef,
-        prompt: Option<PromptRef>,
-        reply: Option<Reply>,
-        display: Display,
-        closing: Option<PromptRef>,
-    ) -> Result<ClosedTurn, CaptureError> {
+    /// The closed turn a batch is built from: the session's client, scope
+    /// and key, one clock reading and the fact log's head.
+    fn closed(&mut self, s: &SessionRef, b: Batch) -> Result<ClosedTurn, CaptureError> {
         let head = self
             .vault
             .facts()
@@ -539,11 +1118,13 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             session: session.key.clone(),
             at: format_millis(self.clock.now()),
             head,
-            prompt,
-            reply,
-            display,
-            previous: session.previous.clone(),
-            closing,
+            prompt: b.prompt,
+            versions: b.versions,
+            copies: b.copies,
+            witnesses: b.witnesses,
+            carried: b.carried,
+            previous: b.previous,
+            closing: b.closing,
         })
     }
 
@@ -592,6 +1173,43 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     }
 }
 
+/// What a batch holds beside the session's fields: [`ClosedTurn`]'s parts.
+struct Batch {
+    prompt: Option<PromptRef>,
+    versions: Vec<Reply>,
+    copies: Vec<Reply>,
+    witnesses: Vec<(Ref, Ref)>,
+    carried: Option<Ref>,
+    previous: Option<RecordId>,
+    closing: Option<PromptRef>,
+}
+
+impl Batch {
+    /// A batch of a prompt, if any, alone.
+    fn of_prompt(prompt: Option<PromptRef>, previous: Option<RecordId>) -> Batch {
+        Batch {
+            prompt,
+            versions: Vec::new(),
+            copies: Vec::new(),
+            witnesses: Vec::new(),
+            carried: None,
+            previous,
+            closing: None,
+        }
+    }
+}
+
+/// What a close with a reply leaves the capturer to keep: the open turn's
+/// prompt, each version's id and text hash, the kept copies' hashes and the
+/// versions a display copy witnessed.
+struct Closed<'a> {
+    open_prompt: Option<&'a Turn>,
+    ids: Vec<RecordId>,
+    hashes: Vec<TextHash>,
+    kept: Vec<TextHash>,
+    shown: Vec<RecordId>,
+}
+
 /// A prompt planned for a batch, before its records are built.
 enum PromptPlan {
     Held(RecordId),
@@ -611,6 +1229,54 @@ impl PromptPlan {
     }
 }
 
+/// Each version's tool uses: those that arrived after the version before
+/// it and before it; the last version also takes those after it. With no
+/// version, they are left over. `at` gives each version's arrival index.
+fn tools_of(arrivals: &[Arrival], at: &[usize]) -> (Vec<Vec<ToolUse>>, Vec<ToolUse>) {
+    let mut out: Vec<Vec<ToolUse>> = vec![Vec::new(); at.len()];
+    let mut pending = Vec::new();
+    for (n, a) in arrivals.iter().enumerate() {
+        match a {
+            Arrival::Tool(u) => pending.push(u.clone()),
+            Arrival::Reply(..) => {
+                if let Some(i) = at.iter().position(|&x| x == n) {
+                    out[i] = std::mem::take(&mut pending);
+                }
+            }
+        }
+    }
+    match out.last_mut() {
+        Some(last) => {
+            last.append(&mut pending);
+            (out, pending)
+        }
+        None => (out, pending),
+    }
+}
+
+/// The ids of a batch's turn records, in batch order.
+fn turn_ids(records: &[Record]) -> Result<Vec<RecordId>, CaptureError> {
+    records
+        .iter()
+        .filter(|r| r.kind == Kind::Turn)
+        .map(|r| seal(r).map(|(id, _)| id).map_err(|_| CaptureError::Record))
+        .collect()
+}
+
+/// The id of a batch's first record.
+fn first_id(records: &[Record]) -> Result<Option<RecordId>, CaptureError> {
+    records
+        .first()
+        .map(|r| seal(r).map(|(id, _)| id).map_err(|_| CaptureError::Record))
+        .transpose()
+}
+
+/// Whole milliseconds from `a` to `b`, rounded down.
+fn elapsed_ms(a: Timestamp, b: Timestamp) -> i128 {
+    let nanos = |t: Timestamp| i128::from(t.secs) * 1_000_000_000 + i128::from(t.nanos);
+    (nanos(b) - nanos(a)).div_euclid(1_000_000)
+}
+
 /// A text stream.
 fn text(bytes: &[u8]) -> Stream<'_> {
     Stream {
@@ -627,22 +1293,6 @@ pub fn same_text(reply: &[u8], copy: &[u8]) -> bool {
     match (std::str::from_utf8(reply), std::str::from_utf8(copy)) {
         (Ok(a), Ok(b)) => witness_equal(a, b),
         _ => reply == copy,
-    }
-}
-
-/// The session an event of a turn or a session's end names; None for the
-/// events the thin capture refuses or ignores.
-fn event_session(e: &HookEvent) -> Option<SessionRef> {
-    match e {
-        HookEvent::PromptSubmitted(t)
-        | HookEvent::ReplyStopped(t)
-        | HookEvent::ReplyDisplayed(t) => Some(t.session.clone()),
-        HookEvent::ToolUsed(t) => Some(t.session.clone()),
-        HookEvent::SessionEnded(s) => Some(s.clone()),
-        HookEvent::PasteReceived(_)
-        | HookEvent::CardCalled(_)
-        | HookEvent::ActTaken(_)
-        | HookEvent::Tick(_) => None,
     }
 }
 

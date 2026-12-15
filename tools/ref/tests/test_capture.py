@@ -64,7 +64,7 @@ class Screen(unittest.TestCase):
 class Batch(unittest.TestCase):
     def test_every_record_passes_the_profile_check(self):
         for c in build()["turns.json"]["cases"]:
-            if c["name"].startswith("T"):
+            if c["name"].startswith("T") and "expect" in c:
                 for rec in c["expect"]["records"]:
                     profile.check(profile.to_object(rec))
 
@@ -102,7 +102,7 @@ class Capturer(unittest.TestCase):
 
     def test_refusals(self):
         for name, code in (("R1-paste", "later-step"), ("R4-unknown-tool", "unknown-tool"),
-                           ("R5-taint-source", "later-step"), ("R7-other-turn", "later-step")):
+                           ("R5-taint-source", "later-step"), ("R6-edit-without-person", "record")):
             self.assertEqual(case(name)["error"], code)
 
     def test_a_refused_close_keeps_its_closing_prompt(self):
@@ -132,6 +132,53 @@ class Capturer(unittest.TestCase):
         self.assertTrue(capture.same_text(b"One  answer.", b"One answer."))
         self.assertTrue(capture.same_text(b"\xff", b"\xff"))
         self.assertFalse(capture.same_text(b"\xff", b"x"))
+
+
+class TurnClose(unittest.TestCase):
+    def test_close_causes(self):
+        self.assertEqual(capture.CLOSE_CAUSES, ("next-prompt", "session-end", "idle-timeout", "late"))
+        text = CONTRACT.read_text(encoding="utf-8")
+        for cause in capture.CLOSE_CAUSES:
+            self.assertIn(f"| `{cause}` |", text)
+
+    def test_leaving_out_a_cause_changes_a_vector(self):
+        ws = [c for c in build()["turns.json"]["cases"] if c["name"].startswith("W")]
+        for cause in capture.CLOSE_CAUSES:
+            changed = [c["name"] for c in ws if gen.run_script(c["name"], c["input"], without=cause)[0] != c["expect"]]
+            self.assertTrue(changed, cause)
+
+    def test_the_idle_timeout_is_a_setting(self):
+        events = [gen.prompt("t1", "Ask."), gen.stop("t1", "Answer."), gen.tick(100), gen.tick(10_000)]
+        expect, _ = run("no-timeout", events)
+        self.assertEqual([s["outcome"] for s in expect["steps"]], ["none"] * 4)
+        inp = gen.scripted("timeout", events, 4, idle=gen.IDLE)
+        expect, _ = gen.run_script("timeout", inp)
+        self.assertEqual([s["outcome"] for s in expect["steps"]], ["none", "none", "none", "new"])
+
+    def test_late_flags(self):
+        turns = case("W15-late-after-end")["expect"]["turns"]
+        self.assertEqual([t["flags"] for t in turns], [[], ["late"], ["late"]])
+        turns = case("W18-rewind")["expect"]["turns"]
+        self.assertTrue(all(t["flags"] == [] for t in turns))
+
+    def test_a_late_tool_writes_nothing(self):
+        steps = case("W15-late-after-end")["expect"]["steps"]
+        self.assertEqual(steps[-1], {"outcome": "none"})
+
+    def test_a_person_must_be_set_for_an_edit(self):
+        expect, _ = run("edit", [gen.prompt("t1", "Ask."), gen.edit("t1", "Edited.")])
+        self.assertEqual(expect["steps"][1], {"error": "record"})
+
+    def test_copy_groups_cut(self):
+        self.assertEqual(case("N5-own-turns-past-the-cut")["error"], "copy-group")
+        [group] = case("N4-a-group-past-128-is-cut")["expect"]["groups"]
+        self.assertEqual(len(group), 128)
+
+    def test_twice(self):
+        for c in build()["turns.json"]["cases"]:
+            if c["name"].startswith("W22-"):
+                seconds = [s for s in c["expect"]["steps"][1::2]]
+                self.assertTrue(all(s.get("outcome") in ("none", "already") for s in seconds), c["name"])
 
 
 class Contract(unittest.TestCase):

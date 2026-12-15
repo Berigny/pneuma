@@ -89,6 +89,14 @@ def tool(turn, kind, inp, out, session="s1"):
               output={"form": "text", "text": out})
 
 
+def edit(turn, text, session="s1", **more):
+    return ev("edit", session, turn, text, **more)
+
+
+def tick(secs, session="s1"):
+    return ev("tick", session, time=at(secs))
+
+
 def end(session="s1"):
     return ev("end", session)
 
@@ -114,23 +122,36 @@ def spine_events():
 
 # -- running a script --------------------------------------------------------
 
-def scripted(name, events, batches=None):
-    """A case's input: its seeds, both clocks and its events. The vault's
-    clock gives the genesis, the shipped sets and the setting the first
-    three readings and each batch the next; the capture clock one reading
-    per written batch."""
+def scripted(name, events, batches=None, idle=None, person=None, seeds=None):
+    """A case's input: its seeds, both clocks, its settings and its events.
+    The vault's clock gives the genesis, the shipped sets and the setting
+    the first three readings and each batch the next; the capture clock one
+    reading per written batch. `idle` is the idle timeout in milliseconds
+    and `person` the person's id, each a setting given only when set;
+    `seeds` names another case whose seeds this one takes."""
     n = batches if batches is not None else len(events)
-    return {"vault_seed": seed(name, "vault"), "capture_seed": seed(name, "capture"), "scope": SCOPE,
-            "setting_at": at(1, 500),
-            "vault_clock": [at(i) for i in range(3 + n)],
-            "capture_clock": [at(100 + i, 250) for i in range(n)],
-            "events": events}
+    inp = {"vault_seed": seed(seeds or name, "vault"), "capture_seed": seed(seeds or name, "capture"),
+           "scope": SCOPE, "setting_at": at(1, 500),
+           "vault_clock": [at(i) for i in range(3 + n)],
+           "capture_clock": [at(100 + i, 250) for i in range(n)],
+           "events": events}
+    if idle is not None:
+        inp["idle_ms"] = str(idle)
+    if person is not None:
+        inp["person"] = person
+    return inp
 
 
-def run_script(name, inp):
+def capturer(v, inp, without=None):
+    idle = int(inp["idle_ms"]) if "idle_ms" in inp else None
+    return capture.Capturer(v, inp["scope"], bytes.fromhex(inp["capture_seed"]), inp["capture_clock"],
+                            idle=idle, person=inp.get("person"), without=without)
+
+
+def run_script(name, inp, without=None):
     """Every event's outcome, and each turn's view in the fold."""
     v = capture.Vault(bytes.fromhex(inp["vault_seed"]), inp["vault_clock"], setting(inp["setting_at"]))
-    c = capture.Capturer(v, inp["scope"], bytes.fromhex(inp["capture_seed"]), inp["capture_clock"])
+    c = capturer(v, inp, without)
     steps = []
     for e in inp["events"]:
         try:
@@ -151,15 +172,16 @@ def run_script(name, inp):
         if rec["kind"] != "turn":
             continue
         view = st.record(item["id"])
-        turns.append({"id": item["id"], "path": rec["data"]["path"], "grade": view["grade"],
+        turns.append({"id": item["id"], "path": rec["data"]["path"], "actor": rec["actor"]["kind"],
+                      "flags": rec["data"]["flags"], "grade": view["grade"],
                       "score": view["score"], "counts": view["counts"],
                       "place": view["place"]["place"], "also": view["place"]["also"],
                       "screen": rec["data"]["screen"]})
     return {"steps": steps, "turns": turns, "head": v.head()["seq"]}, v
 
 
-def script_case(name, events, batches=None, check=None):
-    inp = scripted(name, events, batches)
+def script_case(name, events, batches=None, check=None, **settings):
+    inp = scripted(name, events, batches, **settings)
     expect, v = run_script(name, inp)
     if check:
         check(expect, v)
@@ -183,11 +205,11 @@ def refused_close_case(name):
     return {"name": name, "input": inp, "expect": expect}
 
 
-def refusal(name, events):
-    inp = scripted(name, events, 2)
+def refusal(name, events, **settings):
+    inp = scripted(name, events, 2, **settings)
     *before, last = events
     v = capture.Vault(bytes.fromhex(inp["vault_seed"]), inp["vault_clock"], setting(inp["setting_at"]))
-    c = capture.Capturer(v, inp["scope"], bytes.fromhex(inp["capture_seed"]), inp["capture_clock"])
+    c = capturer(v, inp)
     for e in before:
         c.on_event(e)
     try:
@@ -253,34 +275,228 @@ def screen_case(name, streams):
                        "screen": capture.screen_data(counts)}}
 
 
-def captured(label, labels=capture.LABELS):
+def captured(label, labels=capture.LABELS, late=False):
     return {"key": seed(label, "key")[:32], "hash": "sha256:" + seed(label, "blob"), "turn": seed(label, "turn")[:32],
             "labels": list(labels), "screen": capture.screen_data({"redacted": capture.zero_counts(),
-                                                                   "leftovers": capture.zero_counts()})}
+                                                                   "leftovers": capture.zero_counts()}),
+            "late": late}
 
 
 def batch_case(name, t):
-    records = capture.build_batch(t)
+    try:
+        records = capture.build_batch(t)
+    except CaptureError as err:
+        return {"name": name, "input": {"turn": t}, "error": err.code}
     return {"name": name, "input": {"turn": t},
             "expect": {"records": records, "ids": [profile.seal(r)[0] for r in records]}}
 
 
 def closed(**more):
     t = {"client": "claude-code", "scope": SCOPE, "session": seed("session", "key")[:32], "at": at(100, 250),
-         "head": {"seq": "9", "received_at": at(2)}, "prompt": None, "reply": None, "display": "none",
-         "previous": None, "closing": None}
+         "head": {"seq": "9", "received_at": at(2)}, "prompt": None, "versions": [], "copies": [],
+         "witnesses": [], "carried": None, "previous": None, "closing": None}
     t.update(more)
     return t
 
 
-def reply(label, parts=("text",), path="hook-stop"):
-    return dict(captured(label), path=path, parts=list(parts))
+def reply(label, parts=("text",), path="hook-stop", late=False, person=None):
+    out = dict(captured(label, late=late), path=path, parts=list(parts))
+    if person is not None:
+        out["person"] = person
+    return out
 
 
 HELD = "sha256:" + seed("held", "prompt")
+IN0 = {"in": 0}
+# The idle timeout of the idle cases, five minutes, and the person's id
+# for edits: settings, never rule inputs.
+IDLE = 300_000
+PERSON = "human:" + seed("person", "id")[:32]
 
 
-def build():
+def written(expect, v, step):
+    """The kinds a step's batch wrote, with each record."""
+    by_id = {item["id"]: item["record"] for item in v.items}
+    return [(by_id[rid]["kind"], by_id[rid]) for rid in expect["steps"][step]["records"]]
+
+
+def kinds(expect, v, step):
+    return [k for k, _ in written(expect, v, step)]
+
+
+def outcomes(expect):
+    return [st.get("outcome", st.get("error")) for st in expect["steps"]]
+
+
+def turn_records(v):
+    return [(item["id"], item["record"]) for item in v.items if item["record"]["kind"] == "turn"]
+
+
+def inline(rec):
+    return rec["content"]["inline"]
+
+
+def check_idle(expect, v):
+    """W13: ticks before the timeout close nothing; the tick the timeout
+    after the first tick past the turn's last event closes it, with its
+    witness and no next prompt; a stop delivered again is already held;
+    the next turn is closed by the timeout too, its previous the first."""
+    got = outcomes(expect)
+    assert got == ["none"] * 5 + ["new", "none", "already", "none", "none", "none", "new"], got
+    assert kinds(expect, v, 5) == ["prompt", "turn", "witness", "place-claim"]
+    assert expect["steps"][7]["records"] == expect["steps"][5]["records"]
+    assert kinds(expect, v, 11) == ["prompt", "turn", "place-claim"]
+    (a, _), (_, b) = turn_records(v)
+    assert b["data"]["previous"] == [a] and not b["data"]["flags"]
+
+
+def check_late_after_idle(expect, v):
+    """W14: the timeout writes the prompt alone; the next prompt waits as
+    the turn's closing prompt; the late stop, with the tool use that came
+    before it, is written at once and flagged late, with that prompt and
+    its next-prompt event; the next turn names it as previous."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "new", "none", "none", "new", "already", "none", "new"], got
+    assert kinds(expect, v, 2) == ["prompt"]
+    assert kinds(expect, v, 5) == ["turn", "place-claim", "prompt", "next-prompt"]
+    [(late_id, late), (b_id, b)] = turn_records(v)
+    assert late["data"]["flags"] == ["late"] and not b["data"]["flags"]
+    assert late["data"]["prompt"] == expect["steps"][2]["records"]
+    assert b["data"]["previous"] == [late_id] and b["data"]["prompt"] == [expect["steps"][5]["records"][2]]
+    assert expect["turns"][0]["also"] == ["b6"], "the tool use waited for the late stop"
+    assert kinds(expect, v, 8) == ["turn", "place-claim"]
+
+
+def check_late_after_end(expect, v):
+    """W15: after the session's end, a stop of the turn is its own capture
+    flagged late; a display copy equal to the first reply is its witness,
+    written alone; one that differs is its own late capture with a
+    display-differs check on the reply carried forward; every second
+    delivery writes nothing; a late tool use writes nothing."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "new", "new", "new", "new", "already", "none", "already", "none"], got
+    [(first, a), (_, sib), (copy_id, copy)] = turn_records(v)
+    assert kinds(expect, v, 3) == ["turn", "place-claim"]
+    assert sib["data"]["flags"] == ["late"] and sib["data"]["prompt"] == a["data"]["prompt"]
+    assert sib["data"]["turn"] == a["data"]["turn"], "siblings share the turn's key"
+    [(k, w)] = written(expect, v, 4)
+    assert k == "witness" and w["subject"]["key"] == first and inline(w) == {"copy": first}
+    assert kinds(expect, v, 5) == ["turn", "place-claim", "check"]
+    check = written(expect, v, 5)[2][1]
+    assert check["subject"]["key"] == first and inline(check) == {"check": "display-differs", "record": [copy_id]}
+    assert copy["data"]["path"] == "display-hook" and copy["data"]["flags"] == ["late"]
+
+
+def check_out_of_order(expect, v):
+    """W16: the next prompt closes the turn with its prompt alone; the stop
+    that arrives after it is closed at once, unflagged, with the tool use
+    before it and that prompt's next-prompt event; its display copy is its
+    witness; the next turn holds that prompt and names the stop as
+    previous."""
+    got = outcomes(expect)
+    assert got == ["none", "new", "none", "new", "new", "none", "none", "new"], got
+    assert kinds(expect, v, 1) == ["prompt"]
+    assert kinds(expect, v, 3) == ["turn", "place-claim", "prompt", "next-prompt"]
+    assert kinds(expect, v, 4) == ["witness"]
+    [(a_id, a), (_, b)] = turn_records(v)
+    assert not a["data"]["flags"] and a["data"]["prompt"] == expect["steps"][1]["records"]
+    nxt = written(expect, v, 3)[3][1]
+    assert nxt["subject"]["key"] == a_id and inline(nxt)["prompt"] == expect["steps"][3]["records"][2]
+    assert b["data"]["previous"] == [a_id] and b["data"]["prompt"] == [expect["steps"][3]["records"][2]]
+    assert kinds(expect, v, 7) == ["turn", "witness", "place-claim"]
+    assert [t["also"] for t in expect["turns"]] == [["b6"], []]
+
+
+def check_repeated_stops(expect, v):
+    """W17: three versions, each its own record with the turn's prompt and
+    key; each tool use goes with the version it came before; each display
+    copy witnesses the version it followed; the third, equal to the first
+    after the witness normalisation, is witnessed by it; the last is
+    carried forward, so the next prompt names it and the next turn's
+    previous is it; a stop delivered again writes nothing."""
+    got = outcomes(expect)
+    assert got == ["none"] * 9 + ["new", "none", "new"], got
+    want = ["prompt", "turn", "witness", "place-claim", "turn", "witness", "place-claim", "turn", "witness",
+            "place-claim", "prompt", "next-prompt"]
+    assert kinds(expect, v, 9) == want, kinds(expect, v, 9)
+    recs = written(expect, v, 9)
+    v1, v2, v3 = (profile.seal(recs[i][1])[0] for i in (1, 4, 7))
+    assert [recs[i][1]["subject"]["key"] for i in (2, 5, 8)] == [v1, v2, v3]
+    assert [inline(recs[i][1])["copy"] for i in (2, 5, 8)] == [v1, v2, v1]
+    assert recs[11][1]["subject"]["key"] == v3
+    sibs = [rec for _, rec in turn_records(v)][:3]
+    assert len({r["data"]["turn"] for r in sibs}) == 1 and len({tuple(r["data"]["prompt"]) for r in sibs}) == 1
+    assert [t["also"] for t in expect["turns"]] == [["b6"], ["b6"], [], []]
+    assert turn_records(v)[3][1]["data"]["previous"] == [v3]
+    assert capture.copy_groups(v.items, expect["steps"][9]["records"]) == [[v1, v3]], "the twins' copy group"
+
+
+def check_rewind(expect, v):
+    """W18: a stop of a turn already answered and closed by its next
+    prompt, the rewind, is written at once as a sibling: unflagged, with
+    no next-prompt event, and not carried forward."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "new", "none", "new", "new", "none", "new"], got
+    assert kinds(expect, v, 4) == ["turn", "place-claim"]
+    (a_id, a), (_, sib), (b_id, b), (_, c) = turn_records(v)
+    assert sib["data"]["prompt"] == a["data"]["prompt"] and sib["data"]["turn"] == a["data"]["turn"]
+    assert not sib["data"]["flags"] and sib["data"]["previous"] == a["data"]["previous"]
+    assert b["data"]["previous"] == [a_id] and c["data"]["previous"] == [b_id]
+
+
+def check_edit(expect, v):
+    """W19: the person's edit is a version of its own written by the
+    person, carried forward over the stop; a later edit of the closed
+    turn is a sibling written at once, by the person too."""
+    got = outcomes(expect)
+    assert got == ["none"] * 4 + ["new", "none", "new", "new"], got
+    want = ["prompt", "turn", "witness", "place-claim", "turn", "place-claim", "prompt", "next-prompt"]
+    assert kinds(expect, v, 4) == want, kinds(expect, v, 4)
+    recs = written(expect, v, 4)
+    assert recs[1][1]["actor"]["kind"] == "service" and recs[4][1]["actor"] == {"kind": "human", "id": PERSON}
+    assert recs[7][1]["subject"]["key"] == profile.seal(recs[4][1])[0]
+    [(_, late)] = [(k, r) for k, r in written(expect, v, 6) if k == "turn"]
+    assert late["actor"] == {"kind": "human", "id": PERSON} and not late["data"]["flags"]
+
+
+def check_new_turn_id(expect, v):
+    """W20: a stop of a new turn id closes the open turn as a next prompt
+    would, with no closing prompt; that turn's prompt, arriving after its
+    stop, is its own."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "new", "none", "new"], got
+    assert kinds(expect, v, 2) == ["prompt", "turn", "place-claim"]
+    assert kinds(expect, v, 4) == ["prompt", "turn", "place-claim"]
+    (a_id, _), (_, b) = turn_records(v)
+    assert b["data"]["previous"] == [a_id] and b["data"]["prompt"] == [expect["steps"][4]["records"][0]]
+
+
+def check_display_versions(expect, v):
+    """W21: with no stop, each display copy is a version by the display
+    hook; one equal to another after the witness normalisation is a second
+    delivery; the tool use goes with the first."""
+    assert kinds(expect, v, 5) == ["prompt", "turn", "place-claim", "turn", "place-claim"]
+    assert [t["path"] for t in expect["turns"]] == ["display-hook"] * 2
+    assert [t["also"] for t in expect["turns"]] == [["b6"], []]
+
+
+def twice_case(base, cases):
+    """Every event of a case delivered twice in a row, under the base
+    case's seeds: the same log, each second delivery writing nothing."""
+    [b] = [c for c in cases if c["name"] == base]
+    events = [e for e in b["input"]["events"] for _ in (0, 1)]
+    name = "W22-twice-" + base.split("-", 1)[1]
+    inp = dict(b["input"], events=events)
+    expect, v = run_script(name, inp)
+    if expect["head"] != b["expect"]["head"] or expect["turns"] != b["expect"]["turns"]:
+        raise AssertionError(f"{name}: a second delivery changed the log")
+    for once, (first, second) in zip(b["expect"]["steps"], zip(expect["steps"][::2], expect["steps"][1::2])):
+        if first != once or second.get("outcome") not in ("none", "already"):
+            raise AssertionError(f"{name}: {once} {first} {second}")
+    return {"name": name, "input": inp, "expect": expect}
+
+
+def scripts():
     cases = []
     spine = spine_events()
     cases.append(script_case("W1-spine", spine + spine, 3, check_spine))
@@ -319,15 +535,67 @@ def build():
         prompt("t1", "Add the deploy key."),
         tool("t1", "file-edit", hexed(ESCAPED_PEM_EDIT, "private-key"), "The file was written."),
         stop("t1", "Added."), display("t1", "Added."), end()], 1, check_escaped_pem))
+    cases.append(script_case("W13-idle-timeout", [
+        prompt("t1", "Is the build green?"), stop("t1", "It is green."), display("t1", "It is green."),
+        tick(200), tick(400), tick(500), tick(600), stop("t1", "It is green."), prompt("t2", "And the docs?"),
+        stop("t2", "They build too."), tick(700), tick(1000)], 2, check_idle, idle=IDLE))
+    cases.append(script_case("W14-late-after-idle", [
+        prompt("t1", "Which branch is stale?"), tick(200), tick(500), prompt("t2", "Delete it then."),
+        tool("t1", "shell", "{}", "stale-branch"), stop("t1", "The stale branch is old-notes."),
+        stop("t1", "The stale branch is old-notes."), stop("t2", "Deleted."), end()], 3, check_late_after_idle,
+        idle=IDLE))
+    cases.append(script_case("W15-late-after-end", [
+        prompt("t1", "Summarise the change."), stop("t1", "It groups the notes."), end(),
+        stop("t1", "It groups the release notes by area."), display("t1", "It groups the notes."),
+        display("t1", "It groups the notes by area."), stop("t1", "It groups the release notes by area."),
+        display("t1", "It groups the notes."), display("t1", "It groups the notes by area."),
+        tool("t1", "file-read", "{}", "notes")], 4, check_late_after_end))
+    cases.append(script_case("W16-stop-after-its-next-prompt", [
+        prompt("t1", "Where is the log kept?"), prompt("t2", "And how large is it?"),
+        tool("t1", "file-read", '{"path":"log"}', "log.db"), stop("t1", "In log.db."),
+        display("t1", "In log.db."), stop("t2", "About a megabyte."), display("t2", "About a megabyte."),
+        end()], 4, check_out_of_order))
+    cases.append(script_case("W17-repeated-stops", [
+        prompt("t1", "Name the release."), tool("t1", "shell", "{}", "v1"), stop("t1", "Call it Aster."),
+        display("t1", "Call it Aster."), tool("t1", "shell", "{}", "v2"), stop("t1", "Call it Birch."),
+        display("t1", "Call it Birch."), stop("t1", hexed(b"Call it  Aster.\n", "two spaces and a line end")),
+        stop("t1", "Call it Birch."),
+        prompt("t2", "Why that name?"), stop("t2", "It is short."), end()], 2, check_repeated_stops))
+    cases.append(script_case("W18-rewind", [
+        prompt("t1", "Pick a colour."), stop("t1", "Blue."), prompt("t2", "Why?"), stop("t2", "It is calm."),
+        stop("t1", "Green."), prompt("t3", "Thanks."), stop("t3", "Welcome."), end()], 4, check_rewind))
+    cases.append(script_case("W19-person-edit", [
+        prompt("t1", "Draft the summary."), stop("t1", "The notes are grouped."),
+        display("t1", "The notes are grouped."), edit("t1", "The notes are grouped by area."),
+        prompt("t2", "Ship it."), stop("t2", "Shipped."), edit("t1", "The notes are grouped by area and change."),
+        end()], 3, check_edit, person=PERSON))
+    cases.append(script_case("W20-a-stop-of-a-new-turn-id", [
+        prompt("t1", "Ask."), stop("t1", "Answer."), stop("t2", "Another answer."), prompt("t2", "Another ask."),
+        end()], 2, check_new_turn_id))
+    cases.append(script_case("W21-display-copies-alone", [
+        prompt("t1", "Show the plan."), tool("t1", "file-read", "{}", "plan"), display("t1", "Plan one."),
+        display("t1", hexed(b"Plan  one.\n", "two spaces and a line end")), display("t1", "Plan two."), end()], 1,
+        check_display_versions))
+    for base in ("W14-late-after-idle", "W15-late-after-end", "W16-stop-after-its-next-prompt",
+                 "W17-repeated-stops", "W18-rewind", "W19-person-edit"):
+        cases.append(twice_case(base, cases))
+    return cases
+
+
+def refusals():
+    cases = []
     cases.append(refusal("R1-paste", [prompt("t1", "Ask."), ev("paste", text="pasted")]))
     cases.append(refusal("R2-card", [ev("card", text="card")]))
     cases.append(refusal("R3-act", [ev("act", act="copy", record=HELD)]))
     cases.append(refusal("R4-unknown-tool", [tool("t1", "calendar", "{}", "ok")]))
     cases.append(refusal("R5-taint-source", [prompt("t1", "Look it up."), tool("t1", "web-fetch", "{}", "page")]))
-    cases.append(refusal("R6-second-stop", [stop("t1", "One."), stop("t1", "Two.")]))
-    cases.append(refusal("R7-other-turn", [prompt("t1", "Ask."), stop("t2", "Answer.")]))
-    cases.append(refusal("R8-second-display", [display("t1", "One."), display("t1", "Two.")]))
+    cases.append(refusal("R6-edit-without-person", [prompt("t1", "Ask."), stop("t1", "One."),
+                                                   edit("t1", "One, edited.")]))
+    return cases
 
+
+def parts_and_screens():
+    cases = []
     cases.append(body_case("P1-three-parts", [("text", "text", b"reply"), ("tool-use", "json", b'{"a":1}'),
                                               ("tool-result", "text", b"")]))
     cases.append(body_case("P2-no-parts", []))
@@ -340,18 +608,166 @@ def build():
                                             ("tool-use", "json", b'{"env":"' + SECRET_ASSIGN + b'"}'),
                                             ("tool-result", "text", PROVIDER_KEY)]))
     cases.append(screen_case("S2-clean", [("text", "text", b"Nothing to redact; password=example.")]))
+    return cases
 
+
+def batches():
+    cases = []
     cases.append(batch_case("T1-full", closed(
-        prompt={"new": captured("p1"), "origin": "person"}, reply=reply("r1", ("text", "tool-use", "tool-result")),
-        display="witness", previous="sha256:" + seed("previous", "turn"),
-        closing={"new": captured("p2"), "origin": "person"})))
+        prompt={"new": captured("p1"), "origin": "person"},
+        versions=[reply("r1", ("text", "tool-use", "tool-result"))], witnesses=[[IN0, IN0]], carried=IN0,
+        previous="sha256:" + seed("previous", "turn"), closing={"new": captured("p2"), "origin": "person"})))
     cases.append(batch_case("T2-held-and-differs", closed(
-        prompt={"held": HELD}, reply=reply("r1"), display={"differs": reply("d1", path="display-hook")},
+        prompt={"held": HELD}, versions=[reply("r1")], copies=[reply("d1", path="display-hook")], carried=IN0,
         closing={"held": "sha256:" + seed("held", "closing")})))
     cases.append(batch_case("T3-prompt-alone", closed(prompt={"new": captured("p1"), "origin": "automated"})))
-    cases.append(batch_case("T4-display-reply", closed(reply=reply("d1", path="display-hook"))))
+    cases.append(batch_case("T4-display-reply", closed(versions=[reply("d1", path="display-hook")], carried=IN0)))
     cases.append(batch_case("T5-nothing", closed()))
+    held = "sha256:" + seed("held", "turn")
+    cases.append(batch_case("T6-siblings", closed(
+        prompt={"held": HELD}, versions=[reply("r1"), reply("r2", ("text", "tool-use", "tool-result"))],
+        witnesses=[[IN0, IN0], [{"in": 1}, IN0]], carried={"in": 1}, previous=held,
+        closing={"new": captured("p2"), "origin": "person"})))
+    cases.append(batch_case("T7-a-late-edit", closed(
+        prompt={"held": HELD}, versions=[reply("e1", late=True, person=PERSON)], witnesses=[[IN0, {"held": held}]],
+        carried=IN0)))
+    cases.append(batch_case("T8-a-witness-alone", closed(witnesses=[[{"held": held}, {"held": held}]])))
+    cases.append(batch_case("T9-a-late-copy", closed(
+        prompt={"held": HELD}, copies=[reply("d1", path="display-hook", late=True)], carried={"held": held})))
+    cases.append(batch_case("T10-a-late-prompt", closed(prompt={"new": captured("p1", late=True), "origin": "person"})))
+    cases.append(batch_case("T11-a-next-prompt-with-no-reply-in-the-batch", closed(
+        prompt={"held": HELD}, carried={"held": held}, closing={"new": captured("p2"), "origin": "person"})))
+    cases.append(batch_case("T12-a-copy-with-no-reply", closed(copies=[reply("d1", path="display-hook")])))
+    cases.append(batch_case("T13-a-witness-of-a-later-version", closed(
+        versions=[reply("r1"), reply("r2")], witnesses=[[IN0, {"in": 1}]], carried={"in": 1})))
+    return cases
 
+
+# -- copy groups -------------------------------------------------------------
+
+def gid(name, n):
+    return "sha256:" + hashlib.sha256(f"pneuma-capture/groups/{name}/{n}".encode()).hexdigest()
+
+
+def expand(entries):
+    """An N case's entries as log items: a turn by its path, a witness by
+    its subject and copy, an erasure by its subject."""
+    items = []
+    for e in entries:
+        rec = {"kind": e["kind"], "subject": {"key": e.get("subject", e["id"])}, "content": {}, "data": {}}
+        if e["kind"] == "turn":
+            rec["data"]["path"] = e["path"]
+        if e["kind"] == "witness":
+            rec["content"]["inline"] = {"copy": e["copy"]}
+        items.append({"seq": e["seq"], "id": e["id"], "record": rec})
+    return items
+
+
+class Log:
+    """An N case's log, built entry by entry with seqs from 1."""
+
+    def __init__(self, name):
+        self.name, self.entries, self.n = name, [], 0
+
+    def add(self, kind, **more):
+        self.n += 1
+        rid = gid(self.name, self.n)
+        self.entries.append(dict({"seq": str(self.n), "id": rid, "kind": kind}, **more))
+        return rid
+
+    def turn(self, path="hook-stop"):
+        return self.add("turn", path=path)
+
+    def witness(self, subject, copy):
+        return self.add("witness", subject=subject, copy=copy)
+
+    def erasure(self, subject):
+        return self.add("erasure", subject=subject)
+
+
+def group_case(name, log, batch):
+    inp = {"entries": log.entries, "batch": batch}
+    try:
+        got = capture.copy_groups(expand(log.entries), batch)
+    except CaptureError as err:
+        return {"name": name, "input": inp, "error": err.code}
+    return {"name": name, "input": inp, "expect": {"groups": got}}
+
+
+def groups():
+    cases = []
+    L = Log("N1")
+    a = L.turn()
+    L.witness(a, a)
+    cases.append(group_case("N1-a-display-witness-joins-nothing", L, [a, gid("N1", 2)]))
+    L = Log("N2")
+    a, b = L.turn(), L.turn()
+    w = L.witness(b, a)
+    cases.append(group_case("N2-two-equal-versions-in-one-batch", L, [a, b, w]))
+    L = Log("N3")
+    a = L.turn()
+    b = L.turn()
+    w = L.witness(b, a)
+    cases.append(group_case("N3-a-late-version-equal-to-the-first", L, [b, w]))
+    L = Log("N4")
+    pastes = [L.turn("paste") for _ in range(70)]
+    imports = [L.turn("import") for _ in range(70)]
+    x = L.turn()
+    ws = [L.witness(x, y) for y in pastes + imports]
+    got = group_case("N4-a-group-past-128-is-cut", L, [x] + ws)
+    # The batch's turn, the two earliest pastes and imports, then the
+    # earliest others in log order: the other 68 pastes and 55 imports.
+    want = pastes + imports[:57] + [x]
+    assert got["expect"]["groups"] == [want] and len(want) == 128, "N4: two of each path, then the earliest"
+    cases.append(got)
+    L = Log("N5")
+    old = [L.turn("paste"), L.turn("paste")]
+    own = [L.turn() for _ in range(127)]
+    ws = [L.witness(t, old[0]) for t in own] + [L.witness(old[1], old[0])]
+    got = group_case("N5-own-turns-past-the-cut", L, own + ws)
+    assert got["error"] == "copy-group", got
+    cases.append(got)
+    L = Log("N6")
+    a, b = L.turn(), L.turn()
+    L.witness(b, a)
+    L.erasure(a)
+    c = L.turn()
+    w = L.witness(c, b)
+    cases.append(group_case("N6-an-erased-turn-is-left-out", L, [c, w]))
+    L = Log("N7")
+    a, b = L.turn(), L.turn()
+    L.witness(b, a)
+    cases.append(group_case("N7-a-witness-after-the-batch-joins-nothing", L, [b]))
+    L = Log("N8")
+    a, b = L.turn(), L.turn("paste")
+    c, d = L.turn(), L.turn()
+    w1, w2 = L.witness(d, b), L.witness(c, a)
+    got = group_case("N8-two-groups-in-batch-order", L, [c, d, w1, w2])
+    assert got["expect"]["groups"] == [[a, c], [b, d]], got
+    cases.append(got)
+    L = Log("N9")
+    a = L.turn()
+    e = L.erasure(a)
+    c = L.turn()
+    w = L.witness(c, a)
+    got = group_case("N9-an-erasure-in-the-batch-keeps-its-turn", L, [e, c, w])
+    assert got["expect"]["groups"] == [[a, c]], got
+    cases.append(got)
+    return cases
+
+
+def check_removal(cases):
+    """Section 4.6: leaving out any close cause changes some scripted
+    session's outcome, record or grade."""
+    for cause in capture.CLOSE_CAUSES:
+        if all(run_script(c["name"], c["input"], without=cause)[0] == c["expect"] for c in cases
+               if c["name"][0] == "W"):
+            raise AssertionError(f"leaving out {cause} changes no vector")
+
+
+def build():
+    cases = scripts() + refusals() + parts_and_screens() + batches() + groups()
+    check_removal(cases)
     return {"turns.json": {"about": f"{ABOUT} sections 2-5", "contract": CONTRACT, "version": "1",
                            "cases": cases}}
 
