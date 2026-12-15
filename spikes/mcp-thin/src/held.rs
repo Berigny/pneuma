@@ -1,7 +1,9 @@
 //! The vault the server holds, and the fold and exact index it keeps in
 //! step with the vault's log, as the synth runner keeps them; each tool is
 //! one call into the workspace crates, and its result a JSON value whose
-//! codes, counts and seqs are decimal strings.
+//! codes, counts and seqs are decimal strings. Before each call, and once
+//! at start, it drains the hooks' spool into the vault through one
+//! capturer kept across calls.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
@@ -9,7 +11,9 @@ use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use evidence_store::{LogRead, SeedSigner, SqliteLog, SystemClock};
-use pneuma_capture::{decode_body, Capturer, Client, HookEvent, Origin, SessionRef, Turn};
+use pneuma_capture::{
+    decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, SessionRef, Turn,
+};
 use pneuma_decide::{skip_states, Shipped};
 use pneuma_match::Form;
 use pneuma_profile::{
@@ -26,9 +30,10 @@ use pneuma_verify::{codes_as_of, verify_vault};
 use serde_json::{json, Map, Value};
 
 use crate::args::Paths;
+use crate::spool::{self, spool_of, Entry, Turns, REJECTED};
 
-/// The client every record of this server names: design 6's row for a
-/// desktop chat through a local server. The host is not asked.
+/// The client the server names when `--client` is not given: design 6's
+/// row for a desktop chat through a local server. The host is not asked.
 pub const CLIENT: Client = Client::Desktop;
 
 /// The project scope key of every record the server writes and every
@@ -327,6 +332,14 @@ impl<L: Ledger> TextSource for Texts<'_, L> {
     }
 }
 
+/// A text field of a record's inline content.
+fn inline_text<'r>(record: &'r Record, field: &str) -> Option<&'r str> {
+    match &record.content {
+        Content::Inline(d) => d.get(field).and_then(Data::as_text),
+        _ => None,
+    }
+}
+
 /// What a check of one record found, as a code.
 fn hit_code(check: HitCheck) -> &'static str {
     match check {
@@ -340,18 +353,53 @@ fn hit_code(check: HitCheck) -> &'static str {
     }
 }
 
-/// The vault, the fold and the exact index, in step with the log.
+/// What the drains of the spool did since the last tool result said so:
+/// entries fed to the capturer, entries moved aside, the turn records
+/// written, and the codes of what was not taken or not witnessed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Spooled {
+    /// Entries whose events were written, then removed from the spool.
+    pub fed: u64,
+    /// Entries moved aside to the spool's `rejected` folder.
+    pub rejected: u64,
+    /// The turn records the fed entries wrote, by id.
+    pub records: Vec<String>,
+    /// Codes, each once: why an entry was rejected or held, or why a stop
+    /// had no transcript copy.
+    pub why_not: Vec<String>,
+}
+
+impl Spooled {
+    fn note(&mut self, code: &str) {
+        if !self.why_not.iter().any(|c| c == code) {
+            self.why_not.push(code.to_string());
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        *self == Spooled::default()
+    }
+}
+
+/// The vault, the fold and the exact index, in step with the log; and the
+/// hook path's spool, its capturer's memory and its turn ids.
 pub struct Held {
     vault: Vault<SqliteLog>,
     shipped: &'static Shipped,
     state: State,
     index: ExactIndex,
     session: String,
+    client: Client,
+    spool: Option<PathBuf>,
+    capture: Option<Memory>,
+    turns: Turns,
+    setting_on: bool,
+    spooled: Spooled,
 }
 
 impl Held {
     /// Open or make the vault, then fold its log and index it.
-    pub fn open(paths: &Paths) -> Result<Held, Refusal> {
+    pub fn open(paths: &Paths, client: Client) -> Result<Held, Refusal> {
         let vault = open_vault(paths)?;
         let shipped = pneuma_decide::shipped().map_err(|e| Refusal::new("decide", e.code()))?;
         let mut held = Held {
@@ -360,14 +408,29 @@ impl Held {
             vault,
             shipped,
             session: fresh_key()?,
+            client,
+            spool: spool_of(&paths.vault),
+            capture: None,
+            turns: Turns::default(),
+            setting_on: false,
+            spooled: Spooled::default(),
         };
         held.catch_up()
             .map_err(|code| Refusal::new(&code, "the log did not fold"))?;
+        held.drain();
         Ok(held)
     }
 
-    /// Run one call.
+    /// Run one call, after draining the spool; the result says what the
+    /// drains did since the last result said so.
     pub fn run(&mut self, call: Call) -> Outcome {
+        self.drain();
+        let mut out = self.call(call);
+        self.report(&mut out);
+        out
+    }
+
+    fn call(&mut self, call: Call) -> Outcome {
         match call {
             Call::Capture { session_id, text } => self.capture(&session_id, &text),
             Call::Recall {
@@ -464,7 +527,7 @@ impl Held {
     fn capture_inner(&mut self, session_id: &str, text: &str) -> Result<Outcome, String> {
         let turn = (self.head()? + 1).to_string();
         let session = SessionRef {
-            client: CLIENT,
+            client: self.client,
             id: session_id.as_bytes().to_vec(),
         };
         let written = {
@@ -560,7 +623,7 @@ impl Held {
 
     fn recall_inner(&mut self, query: &Query) -> Result<Outcome, String> {
         let caller = Caller {
-            client: CLIENT.name().to_string(),
+            client: self.client.name().to_string(),
             scope: SCOPE.to_string(),
             session: self.session.clone(),
         };
@@ -666,7 +729,7 @@ impl Held {
             at: deterministic_at(now, &[]),
             prev: Vec::new(),
             content: Content::Inline(Data::map([
-                ("client", Data::text(CLIENT.name())),
+                ("client", Data::text(self.client.name())),
                 ("call", Data::text("get")),
                 ("hits", Data::set([Data::text(id.as_str())])),
                 ("inferred", Data::set([])),
@@ -693,6 +756,217 @@ impl Held {
             why,
             skips,
         ))
+    }
+
+    /// Put what the drains did into a result, once: `spool` with its counts
+    /// as decimal strings, and `spool-rejected` among `why_not` when an
+    /// entry was moved aside.
+    fn report(&mut self, out: &mut Outcome) {
+        if self.spooled.is_empty() {
+            return;
+        }
+        let s = std::mem::take(&mut self.spooled);
+        out.body["spool"] = json!({
+            "fed": s.fed.to_string(),
+            "rejected": s.rejected.to_string(),
+            "records": s.records,
+            "why_not": s.why_not,
+        });
+        if s.rejected > 0 {
+            let codes = out.body.as_object_mut().map(|o| {
+                o.entry("why_not")
+                    .or_insert_with(|| Value::Array(Vec::new()))
+            });
+            if let Some(Value::Array(a)) = codes {
+                a.push(json!("spool-rejected"));
+            }
+        }
+    }
+
+    /// Drain the spool, oldest entry first, until it is empty or an entry
+    /// must wait: each entry's events go to the hook path's one capturer,
+    /// and the entry is removed only once they are in the vault. An entry
+    /// that does not parse, or whose events capture refuses, is moved
+    /// aside. One the vault or the fold refused stays for the next drain.
+    fn drain(&mut self) {
+        let Some(spool) = self.spool.clone() else {
+            return;
+        };
+        let Ok(dir) = fs::read_dir(&spool) else {
+            return;
+        };
+        let mut entries: Vec<PathBuf> = dir
+            .filter_map(Result::ok)
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+            .map(|e| e.path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if !self.take(&path) {
+                break;
+            }
+        }
+    }
+
+    /// Take one spool entry; false when it must wait, which stops the
+    /// drain so that entries are never taken out of order.
+    fn take(&mut self, path: &Path) -> bool {
+        let Ok(bytes) = fs::read(path) else {
+            self.spooled.note("spool-unread");
+            return false;
+        };
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let entry = match Entry::from_bytes(&bytes) {
+            Ok(e) => e,
+            Err(code) => return self.reject(path, code),
+        };
+        if let Entry::Stop {
+            transcript: Err(why),
+            ..
+        } = &entry
+        {
+            self.spooled.note(why);
+        }
+        let mut turns = self.turns.clone();
+        let events = match turns.events(&entry, &name) {
+            Ok(e) => e,
+            Err(code) => return self.reject(path, code),
+        };
+        if let Err(code) = self.setting() {
+            self.spooled.note(&code);
+            return false;
+        }
+        match self.feed(events) {
+            Ok(records) => {
+                self.turns = turns;
+                self.spooled.fed += 1;
+                self.spooled.records.extend(records);
+                // The entry's events are in the vault, so the entry goes.
+                let removed = fs::remove_file(path); // DELETE-OK(spool entry held in the vault)
+                if removed.is_err() {
+                    self.spooled.note("spool-unremoved");
+                }
+                true
+            }
+            Err(e @ (CaptureError::Vault(_) | CaptureError::Fold(_))) => {
+                self.spooled.note("spool-held");
+                self.spooled.note(e.code());
+                false
+            }
+            Err(e) => self.reject(path, e.code()),
+        }
+    }
+
+    /// Move an entry aside into the spool's `rejected` folder, made
+    /// readable by its owner alone, and count it; true unless it could not
+    /// be moved, which stops the drain.
+    fn reject(&mut self, path: &Path, code: &str) -> bool {
+        self.spooled.note(code);
+        let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+            return false;
+        };
+        let aside = dir.join(REJECTED);
+        let mut dirs = fs::DirBuilder::new();
+        dirs.recursive(true);
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut dirs, 0o700);
+        if dirs.create(&aside).is_err() || fs::rename(path, aside.join(name)).is_err() {
+            self.spooled.note("spool-unmoved");
+            return false;
+        }
+        self.spooled.rejected += 1;
+        true
+    }
+
+    /// The project setting that turns capture on for the hook path's
+    /// client, written before its first capture unless the scope's latest
+    /// project setting already has capture on: installing the hooks in a
+    /// project is the person's opt-in (design 6, "Copy per client").
+    fn setting(&mut self) -> Result<(), String> {
+        if self.setting_on {
+            return Ok(());
+        }
+        let latest = FactLog::upto(self.vault.facts(), Seq(u64::MAX))
+            .iter()
+            .rev()
+            .find(|i| {
+                i.record.kind == Kind::Setting
+                    && i.record.subject.key == SCOPE
+                    && inline_text(&i.record, "applies-to") == Some("project")
+            });
+        if !latest.is_some_and(|i| inline_text(&i.record, "capture") == Some("on")) {
+            let setting = Record {
+                kind: Kind::Setting,
+                subject: Subject {
+                    kind: SubjectType::Scope,
+                    key: SCOPE.to_string(),
+                },
+                actor: Actor::Service,
+                at: deterministic_at(SystemClock.now_ts(), &[]),
+                prev: Vec::new(),
+                content: Content::Inline(Data::map([
+                    ("client", Data::text(spool::CLIENT.name())),
+                    ("applies-to", Data::text("project")),
+                    ("capture", Data::text("on")),
+                    ("session", Data::set([])),
+                ])),
+                data: Data::map(Vec::<(String, Data)>::new()),
+            };
+            self.write_use(&setting)?;
+        }
+        self.setting_on = true;
+        Ok(())
+    }
+
+    /// Feed events to the hook path's one capturer, resumed from its
+    /// memory so a session's turns link across calls, then detached again;
+    /// the ids of the turn records the events wrote.
+    fn feed(&mut self, events: Vec<HookEvent>) -> Result<Vec<String>, CaptureError> {
+        let mut c = match self.capture.take() {
+            Some(m) => Capturer::resume(&mut self.vault, m)?,
+            None => Capturer::new(
+                &mut self.vault,
+                self.shipped,
+                SCOPE,
+                Box::new(OsEntropy),
+                Box::new(SystemClock),
+            )?,
+        };
+        let mut records = Vec::new();
+        let mut result = Ok(());
+        for e in events {
+            match c.on_event(e) {
+                Ok(w @ Written::New(_)) => {
+                    for r in w.receipts() {
+                        let Some(id) = RecordId::parse(&r.reference) else {
+                            continue;
+                        };
+                        let turn = c
+                            .vault()
+                            .facts()
+                            .by_id(&id)
+                            .is_some_and(|i| i.record.kind == Kind::Turn);
+                        if turn {
+                            records.push(id.as_str().to_string());
+                        }
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+            }
+        }
+        self.capture = Some(c.detach());
+        if let Err(code) = self.catch_up() {
+            self.spooled.note(&code);
+        }
+        result.map(|()| records)
     }
 
     /// `verify`: the thin verifier over the vault as of its head.
