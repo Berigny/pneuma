@@ -1,11 +1,16 @@
 //! The command line: `--vault DIR`, required; `--keys DIR`, the key store's
-//! folder, by default the vault folder's sibling `<name>.keys`; and
-//! `--log LEVEL`, by default `warn`.
+//! folder, by default the vault folder's sibling `<name>.keys`;
+//! `--client NAME`, the client the server serves, `desktop` by default or
+//! `claude-code`; and `--log LEVEL`, by default `warn`. `hook --vault DIR`
+//! is read by [`crate::hook`].
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use pneuma_capture::Client;
 use tracing::Level;
+
+use crate::held::CLIENT;
 
 /// What the server is told to open, and how much it logs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,6 +19,9 @@ pub struct Args {
     pub paths: Paths,
     /// The most verbose level written to standard error.
     pub level: Level,
+    /// The client whose read scope recall and `get` use, and whose
+    /// records `capture_answer` writes.
+    pub client: Client,
 }
 
 /// The vault folder and the key store's folder, which lies outside it.
@@ -38,8 +46,7 @@ pub enum Read {
 }
 
 /// The usage line.
-pub const USAGE: &str =
-    "usage: pneuma-mcp-thin --vault DIR [--keys DIR] [--log error|warn|info|debug|trace]";
+pub const USAGE: &str = "usage: pneuma-mcp-thin --vault DIR [--keys DIR] [--client desktop|claude-code] [--log error|warn|info|debug|trace]\n       pneuma-mcp-thin hook --vault DIR";
 
 /// The level a name gives.
 pub fn level_of(name: &str) -> Option<Level> {
@@ -67,6 +74,7 @@ pub fn read(args: impl IntoIterator<Item = OsString>) -> Read {
     let mut vault = None;
     let mut keys = None;
     let mut level = Level::WARN;
+    let mut client = None;
     let mut it = args.into_iter();
     while let Some(arg) = it.next() {
         let flag = arg.to_string_lossy().into_owned();
@@ -83,7 +91,12 @@ pub fn read(args: impl IntoIterator<Item = OsString>) -> Read {
                 Some(l) => level = l,
                 None => return Read::Usage("--log takes error, warn, info, debug or trace".into()),
             },
-            "--vault" | "--keys" => return Read::Usage(format!("{flag} given twice")),
+            "--client" if client.is_none() => match value.to_str() {
+                Some("desktop") => client = Some(Client::Desktop),
+                Some("claude-code") => client = Some(Client::ClaudeCode),
+                _ => return Read::Usage("--client takes desktop or claude-code".into()),
+            },
+            "--vault" | "--keys" | "--client" => return Read::Usage(format!("{flag} given twice")),
             _ => return Read::Usage(format!("unknown argument {flag}")),
         }
     }
@@ -96,6 +109,7 @@ pub fn read(args: impl IntoIterator<Item = OsString>) -> Read {
     Read::Run(Args {
         paths: Paths { vault, keys },
         level,
+        client: client.unwrap_or(CLIENT),
     })
 }
 
@@ -117,6 +131,7 @@ mod tests {
         };
         assert_eq!(a.paths.keys, PathBuf::from("/x/trial.keys"));
         assert_eq!(a.level, Level::WARN);
+        assert_eq!(a.client, Client::Desktop);
         assert!(matches!(of(&["--vault", "/"]), Read::Usage(_)));
     }
 
@@ -141,6 +156,18 @@ mod tests {
             of(&["--vault", "/v", "--log", "loud"]),
             Read::Usage(_)
         ));
+        let Read::Run(a) = of(&["--client", "claude-code", "--vault", "/v"]) else {
+            panic!("not run");
+        };
+        assert_eq!(a.client, Client::ClaudeCode);
+        for bad in [
+            &["--vault", "/v", "--client", "cursor"][..],
+            &[
+                "--vault", "/v", "--client", "desktop", "--client", "desktop",
+            ][..],
+        ] {
+            assert!(matches!(of(bad), Read::Usage(_)), "{bad:?}");
+        }
         assert!(matches!(
             of(&["--vault", "/v", "--other", "x"]),
             Read::Usage(_)

@@ -1,6 +1,6 @@
 # Thin MCP spike
 
-[E24-T05](../../development/epics/epic-24-mcp-server/tickets/E24-T05-thin-mcp-spike.md): a thin MCP server over the vault as it stands today, so the owner can try pneuma from the Claude desktop app before [Epic 24](../../development/epics/epic-24-mcp-server/README.md)'s server. The owner chose to run it early, alongside the foundation ([decisions, 2026-12-15](../decisions.md#2026-12-15)). It calls the workspace's library crates and adds no decision logic. Where it departs from the design, it says so below.
+[E24-T05](../../development/epics/epic-24-mcp-server/tickets/E24-T05-thin-mcp-spike.md): a thin MCP server over the vault as it stands today, so the owner can try pneuma from the Claude desktop app before [Epic 24](../../development/epics/epic-24-mcp-server/README.md)'s server. The owner chose to run it early, alongside the foundation ([decisions, 2026-12-15](../decisions.md#2026-12-15)). [E24-T06](../../development/epics/epic-24-mcp-server/tickets/E24-T06-code-tab-hooks.md) adds hook capture for the Claude Code tab, so a person's Code tab turns are captured and come back from `recall` ([decisions, 2026-12-16](../decisions.md#2026-12-16); [Hooks for the Code tab](#hooks-for-the-code-tab)). It calls the workspace's library crates and adds no decision logic. Where it departs from the design, it says so below.
 
 ## Where it lives
 
@@ -8,8 +8,10 @@
 |---|---|
 | `spikes/mcp-thin/Cargo.toml`, `Cargo.lock` | The crate `pneuma-mcp-thin`, in its own workspace, with its own committed lock file. It depends on the workspace crates by path and on CER at the pinned commit. rmcp 3.12.1 with default features off and `server`, `macros` and `transport-io`; tokio 1.54.1 or later; schemars 1.2.3. `chrono` is not in its tree. |
 | `spikes/mcp-thin/src/args.rs` | The command line. |
+| `spikes/mcp-thin/src/hook.rs` | `pneuma-mcp-thin hook`: one Claude Code hook call written into the spool, with the transcript read at a stop. |
+| `spikes/mcp-thin/src/spool.rs` | The spool's entries, and each entry as the capturer's hook events. |
 | `spikes/mcp-thin/src/log.rs` | The log: every event goes to standard error, never to standard output. |
-| `spikes/mcp-thin/src/held.rs` | The vault, its fold and its exact index, and the four tools as library calls. |
+| `spikes/mcp-thin/src/held.rs` | The vault, its fold and its exact index, the four tools as library calls, and the spool's drain. |
 | `spikes/mcp-thin/src/server.rs` | The MCP tools, and the thread that holds the vault. |
 | `spikes/mcp-thin/tests/stdio.rs` | The tests: the binary driven over stdio with JSON-RPC, on throwaway folders and scripted text. |
 
@@ -33,6 +35,8 @@ Stdio only, with no login and no port. Every result carries a short `why`, and `
 **`get`** reads one record's redacted text from its blob, after the same hit check recall makes, with its grade, codes and place. `why_not` holds the reasons recall would skip it. It writes a use fact with call `get`, which the use schema allows. It refuses `bad-record-id` and `unknown-record`, `erased` for an erased record, and the hit check's codes (`unverified`, `object-altered`, `blob-missing`, `blob-altered`). The vault offers this read (`open_blob`, `verify_hit`), so `get` is served.
 
 **`verify`** runs the thin verifier (`pneuma-verify`) over the vault as of its head. Its `report` is the verifier's canonical JSON, whose counts are strings. `why_not` holds each finding's code, and is absent when the vault passes.
+
+**`spool`.** When the server drained hook entries since the last result said so, the next result carries `spool: {fed, rejected, records, why_not}`: the entries written and the entries moved aside, as decimal strings, the turn records written, and the codes of why an entry was moved aside or a stop had no transcript copy. When an entry was moved aside, `why_not` also holds `spool-rejected`. A result with nothing to report has no `spool`. See [Hooks for the Code tab](#hooks-for-the-code-tab).
 
 **Input that breaks a tool's schema** (a missing `query`, a number where a string is due) is refused by the library as an invalid-params protocol error, before the tool runs. The server never sees that input, so it cannot answer with a tool result.
 
@@ -59,9 +63,9 @@ rmcp 3.12.1 offers 2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25 and 2026-07-28
 - **One process per vault folder.** CER's SQLite log takes an exclusive lease on `store/LOCK` while it is open, so a second server on the same folder is refused with `S_LOCKED` and exits 1. Nothing else may write the vault while the server runs. The lease goes when the server ends.
 - **A file key store, not the keychain.** The vault's keys are in a file key store, as in the synth runner; the keychain is E22-T03's. The key store's folder is `--keys`, by default the vault folder's sibling `<name>.keys`. The vault refuses a key folder inside the vault folder (`under-backup`).
 - **The store key** that signs the log's genesis is a random seed kept in the key folder as `store-key` (64 hex digits, readable by its owner alone). The vault's recovery public key is all zeros, so there is no recovery copy: its format and screen are [E08-T06](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T06-recovery-key.md)'s. Losing the key folder loses the vault.
-- **No setting, no witness, no taint.** The server writes no capture setting, so every `capture_answer` record stays at the lowest grade, as the design says it must without a witness. No tool's result is marked as a taint source. The text is screened and redacted by the capturer as on every path.
-- **One capturer per call.** The capturer borrows the vault, and recall and `get` write use facts to it between captures. So each `capture_answer` makes its own capturer, with fresh session and turn keys, and a turn links to no previous turn. Without a logged setting the design would not link them either.
-- **One scope and one client.** Every record and query uses one fixed project scope key and the desktop chat client. Use facts carry a session key drawn once per process; `session_id` from the model is a hint, kept only as the capturer keys it.
+- **No setting, no witness, no taint.** `capture_answer` writes no capture setting and has no witness, so every `capture_answer` record stays at the lowest grade, as the design says it must without a witness. The hook path writes the project setting ([Hooks for the Code tab](#hooks-for-the-code-tab)), which does not lift `capture_answer` records: they still have no witness. No tool's result is marked as a taint source. The text is screened and redacted by the capturer as on every path.
+- **One capturer per call.** The capturer borrows the vault, and recall and `get` write use facts to it between captures. So each `capture_answer` makes its own capturer, with fresh session and turn keys, and a turn links to no previous turn. Without a logged setting the design would not link them either. The hook path keeps one capturer across calls instead.
+- **One scope, and one client per server.** Every record and query uses one fixed project scope key. The client is the desktop chat unless `--client claude-code` is given; recall and `get` read that client's records only, since the read scope is the client and the project (design 7, step 1), and `capture_answer` writes as it. The person's configuration names the client; the host is not asked. Use facts carry a session key drawn once per process; `session_id` from the model is a hint, kept only as the capturer keys it.
 - **No idle pass.** The server makes no checkpoint and no grade event. `verify` reports the unsigned tail.
 
 ## Build and run
@@ -73,7 +77,7 @@ cargo build --release --locked --manifest-path spikes/mcp-thin/Cargo.toml
 spikes/mcp-thin/target/release/pneuma-mcp-thin --vault "$HOME/pneuma-trial/vault"
 ```
 
-`--vault DIR` is required. The server refuses to run without it, and refuses a vault or key folder inside the repository (`inside-repository`). A new vault is made only in a folder that is absent or holds nothing but what an earlier start that stopped part-way left; otherwise it refuses with `folder-not-empty`. `--keys DIR` names the key folder. `--log LEVEL` is one of `error`, `warn` (the default), `info`, `debug` and `trace`. The log goes to standard error only; at `debug` and `trace` the library quotes whole messages, so captured text reaches the log. Exit status: 0 when the client closes the channel, 1 when the vault is refused or the channel fails, 2 on a usage error.
+`--vault DIR` is required. `--client` is `desktop`, the default, or `claude-code` for the Code tab ([Hooks for the Code tab](#hooks-for-the-code-tab)). The server refuses to run without `--vault`, and refuses a vault or key folder inside the repository (`inside-repository`). A new vault is made only in a folder that is absent or holds nothing but what an earlier start that stopped part-way left; otherwise it refuses with `folder-not-empty`. `--keys DIR` names the key folder. `--log LEVEL` is one of `error`, `warn` (the default), `info`, `debug` and `trace`. The log goes to standard error only; at `debug` and `trace` the library quotes whole messages, so captured text reaches the log. Exit status: 0 when the client closes the channel, 1 when the vault is refused or the channel fails, 2 on a usage error. `pneuma-mcp-thin hook --vault DIR` exits 0 or 1, never 2 ([Hooks for the Code tab](#hooks-for-the-code-tab)).
 
 Run the tests with:
 
@@ -106,6 +110,90 @@ claude mcp add pneuma --scope user -- /Users/YOU/path/to/pneuma/spikes/mcp-thin/
 
 Ask the model to call `capture_answer` with each answer and a session id of its choosing that stays the same within one chat. `recall` will not return those records, since they keep the lowest grade; `get` reads them by id, and `verify` checks the whole vault.
 
+## Hooks for the Code tab
+
+[E24-T06](../../development/epics/epic-24-mcp-server/tickets/E24-T06-code-tab-hooks.md). Claude Code's hooks write each prompt, each stop and each session's end into a spool beside the vault, and the server captures them, so a person's Code tab turns come back from `recall`.
+
+### The hook input, as documented
+
+Read on 2026-12-16 from Claude Code's hooks reference, <https://code.claude.com/docs/en/hooks>:
+
+- **Every event** has `session_id`, `transcript_path`, `cwd` and `hook_event_name`. `prompt_id` is the id of the user prompt being processed, absent until the first user input. `transcript_path` is the chat's transcript, "written asynchronously", which "may lag the in-memory conversation".
+- **`UserPromptSubmit`** adds `prompt`, the submitted text. Plain text it writes on standard output on exit 0 is added to the model's context; exit 2 blocks the prompt.
+- **`Stop`** adds `stop_hook_active`, `last_assistant_message`, `background_tasks` and `session_crons`. `last_assistant_message` is the text of the model's final reply; the reference says to use it rather than the transcript, which "isn't guaranteed to include the final message at Stop time on all versions". Exit 2 keeps the model going.
+- **`SessionEnd`** adds `reason`: `clear`, `resume`, `logout`, `prompt_input_exit` or `other`. It cannot block, and its hooks have 1.5 seconds by default.
+- **No event** gives a message id, a model, or whether a prompt was the person's. The transcript's format is not documented. The hook reads it as Claude Code writes it today: JSON lines, a `user` line with its `promptId`, and an `assistant` line per content block with `message.id`, `message.model`, `message.stop_reason` and `message.content`.
+
+### How it works
+
+`pneuma-mcp-thin hook --vault DIR` reads one hook input on standard input. It takes `UserPromptSubmit`, `Stop` and `SessionEnd`, and writes one entry, `pneuma-hook/0`, into `<vault>.spool`, a sibling of the vault folder made readable by its owner alone (0700, each entry 0600). It writes a temporary file whose name starts with a dot, syncs it and renames it, so the server only ever sees a whole entry. Entries are named by the wall clock in nanoseconds and the process id, so they sort in the order they were written. An entry keeps only what capture takes: the event, the session id, the prompt id, and the prompt, the reply or the end's reason. The hook never opens the vault, which the running server holds. It writes nothing on standard output and never exits 2, so it never adds context or blocks the person: 0 when the entry is written, 1 with one line on standard error otherwise (an input that is not JSON or not a hook input, another event, more than 32 MiB, a spool inside the repository or a write that failed).
+
+At a stop, the hook also reads the end of the transcript, its last 8 MiB, and takes the last assistant message's text blocks, joined by a blank line, and its model. It takes them only when the transcript shows that message ends the turn of the hook's `prompt_id`: a `user` line with that `promptId` before it and none of another prompt after it, and a `stop_reason` that is given and is not `tool_use`. A transcript that is behind is read again every 50 milliseconds, for half a second at most. Otherwise the entry records why it took nothing: `no-prompt-id`, `no-transcript`, `transcript-unread`, `transcript-behind` or `transcript-not-final`.
+
+The server drains the spool once at start and before each tool call, oldest entry first. Each entry becomes the capturer's hook events for client `claude-code`, in the server's one scope, fed to one capturer the server keeps across calls (detached between them, so recall and `get` can write their use facts, and resumed with its memory), so a session's turns link to each other. An entry is removed only once its events are in the vault. One that does not parse, or whose events capture refuses, is moved aside to `<vault>.spool/rejected/`, never fed and never deleted, and counted in the next result's `spool` with `spool-rejected` among its `why_not`. One the vault or the fold refused stays, and the drain stops there, so entries are never taken out of order.
+
+Before its first capture the server writes the project setting that turns capture on, `{client: claude-code, applies-to: project, capture: on}`, as the synth runner does, unless the scope's latest project setting already has capture on. Installing the hooks in a project is the person's opt-in (design 6, "Copy per client": "Install; opt in per project").
+
+| Hook | Events |
+|---|---|
+| `UserPromptSubmit` | `PromptSubmitted` with the prompt, origin `person` |
+| `Stop` | `ReplyStopped` with `last_assistant_message`; and `ReplyDisplayed` with the transcript's text, the witness, only beside `last_assistant_message`. With no `last_assistant_message`, `ReplyStopped` takes the transcript's text and there is no witness, so no witness is ever made from one source twice. With neither, the entry is moved aside (`no-reply-text`). |
+| `SessionEnd` | `SessionEnded` |
+
+**Turn ids.** A turn's id is the client's `prompt_id` when the hook gives it. When it does not, the server mints one per session in spool order: each prompt opens the session's next number, and a stop takes the current one. The event id of a prompt or stop is its entry's file name, unique to the hook call, so a second delivery of the same entry is held already.
+
+**Labels.** Only what the client's data gives: `actor` and `client` on every turn, from the hook input, which names the event and is Claude Code's shape; `turn-id` when the client gave `prompt_id`, never for a minted id; `model` when the transcript named the reply's model. No hook input says whether a prompt was the person's, so `prompt-origin` is never set, and the provenance item, which needs all five, is never counted.
+
+**The grade.** With `prompt_id` given and a witness, a session's first turn is Thin: closed by the next prompt, intact 5, linked 2 (its prompt and turn id), constraint 1 (the witness) and adaptation 2 (the setting and the next prompt), score 40; closed by the session's end, adaptation 1 and score 16. Recall returns a Thin record until it rolls off. A stop with no witness stays at the lowest grade, which recall skips. The tests check both.
+
+### Install for one throwaway project
+
+This section is documentation only; set it up by hand, in one throwaway project, never in a real configuration. Build the release binary first. Give the Code tab its own vault folder, since one server holds a vault folder at a time. Use absolute paths without spaces, since Claude Code does not start the commands in the repository.
+
+In the throwaway project, `.claude/settings.local.json`, which stays out of that project's commits:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "/Users/YOU/path/to/pneuma/spikes/mcp-thin/target/release/pneuma-mcp-thin hook --vault /Users/YOU/pneuma-trial/code-vault" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "/Users/YOU/path/to/pneuma/spikes/mcp-thin/target/release/pneuma-mcp-thin hook --vault /Users/YOU/pneuma-trial/code-vault" }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "/Users/YOU/path/to/pneuma/spikes/mcp-thin/target/release/pneuma-mcp-thin hook --vault /Users/YOU/pneuma-trial/code-vault" }] }
+    ]
+  }
+}
+```
+
+And the project's `.mcp.json`, at its root:
+
+```json
+{
+  "mcpServers": {
+    "pneuma": {
+      "command": "/Users/YOU/path/to/pneuma/spikes/mcp-thin/target/release/pneuma-mcp-thin",
+      "args": ["--vault", "/Users/YOU/pneuma-trial/code-vault", "--client", "claude-code"]
+    }
+  }
+}
+```
+
+Open the project in the Code tab and approve the project's server when asked. Chat as usual; then ask the model to call `recall` with words from an earlier reply. The server's instructions tell the model the hooks capture each turn, so it need not call `capture_answer`. To stop, remove the two files; the vault, its `.keys` and its `.spool` folders stay beside each other until removed by hand.
+
+### Departures
+
+- **Through a spool, not at once.** The design writes each hook turn at turn close, through the app's ingester, and spools a delivery only while the ingester is down ([E23-T02](../../development/epics/epic-23-app-and-ingester/tickets/E23-T02-hook-spool.md)). There is no app yet, and the running server holds the log's lease, so the hooks always write the spool and the server writes their turns at its next start or tool call. Until then a closed turn waits in the spool. The spool is beside the vault folder, not under it as E23-T02 puts it, since a hook may run before the vault is made, and a new vault is made only in a folder that holds nothing else.
+- **The transcript as the witness.** In the design, Claude Code's display hook's text is the witness. Claude Code has no display hook, so the spike takes the transcript's last assistant message at the stop as the displayed copy, the source the design names for Codex CLI and Cursor, and only beside Stop's own copy. It is read at hook time, and only when the transcript shows the turn's final message; otherwise the turn has no witness and stays at the lowest grade.
+- **The client's prompt id is the turn id.** The design's turn ids come from the client. Claude Code's hooks give `prompt_id`, which the spike takes with the `turn-id` label; with no `prompt_id`, it mints one per session and sets no label.
+- **Every prompt is the person's.** The hook input does not say whether a prompt was typed by the person or sent by the client, so every `UserPromptSubmit` is origin `person`, and `prompt-origin` is never set.
+- **The setting is written by the server.** The project setting is written at the first hook event, not by the app's per-project opt-in. In the server's one scope it also counts for `capture_answer` records written after it, which keep the lowest grade without a witness.
+- **One capturer while the server runs.** The capturer's memory lives in the server process. When the server restarts, a session's next turn does not link to its turns before the restart, and a minted turn id starts again at 1.
+- **Recall per client.** The Code tab's server runs with `--client claude-code`, so recall reads the hook turns; the desktop app's server, with the default client, does not, and the Code tab's server does not read `capture_answer` records of the desktop chat.
+- **Left out.** Tool use (`PostToolUse`) and taint signals are the Claude Code plugin's, [E26-T01](../../development/epics/epic-26-capture-paths/tickets/E26-T01-claude-code-plugin.md), with taint sources at [E14-T03](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T03-taint-sources.md). Session lineage (a resumed or forked session's parent) is [E14-T06](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T06-session-lineage.md), and capture gaps (`not-captured`) and the `capture-on` event are [E14-T07](../../development/epics/epic-14-capture-and-verified-use/tickets/E14-T07-capture-gaps.md). The idle timeout is not set, so a session the client never ends keeps its last turn open until its next prompt. The spool's `rejected` folder and the temporary files of a hook that stopped part-way are kept, never cleaned.
+
 ## Data
 
-The tests use synthetic data only: scripted text in throwaway temporary folders. A person's own trial writes their real chats into a vault folder on their own machine, outside the repository, and that folder and its key folder are never committed. The server refuses both inside the repository.
+The tests use synthetic data only: scripted text, scripted hook inputs and scripted transcripts in throwaway temporary folders. A person's own trial writes their real chats into a vault folder on their own machine, outside the repository, and that folder, its key folder and its spool are never committed. The server refuses the vault and key folders inside the repository, and the hook refuses a spool there.
