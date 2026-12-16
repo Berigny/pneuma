@@ -43,3 +43,37 @@ Question 8's quote and witness normalisation is the default taken at F1.5 ([deci
 Open. Committed at `30043cb`, `eec7b3a` and `cc5c358`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md). Its fixes to this step, `6975414`, `b7570b6` and `5399a6c`, recorded in match.md by `10b6869`, are committed on main but not yet pushed.
 
 The review's fixes, `3475f75`, `7b5c110`, `e88eb98` and `1ae8ad4`, are recorded in the match crate contract by `0e13e02`, and the recheck's fix, `1d8d4d5` and `d22dffe`, by `8069dc8`. match.md records the local checks of F3.2 and the review: the generator wrote 2,144 cases in six files and the crate read them all; `tools/hand_mutants.py matching` killed all eight entries; cargo-mutants over `pneuma-match` found 180 mutants, 176 caught, 4 unviable and none missed; the vector, contract and property tests also passed under Rust 1.89.0. The milestone review's fixes added three U13 cases and three hand mutants, so match.md now records 2,147 cases and eleven hand mutants, the last three killed on 2026-12-08.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `006cf90`, where the epic's tasks were completed in Hence, and citing the jobs of CI run 48942257594 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:match-part-one"
+context = "epic-04"
+goal = "pneuma-match part 1 passes every WordBreakTest case at the pinned Unicode version."
+commit = "006cf903ee23ed6e617f2949c951d9723da5a21f"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-04-03-word-break"
+says = "Every WordBreakTest case passes. The golden counts and text-view vectors hold."
+artifacts = [{ path = "crates/pneuma-match/tests/vectors.rs", sha256 = "120ca7b65a0d8a9f592f2950aabf3b3da7a5aa46868a39356a634203ff82165c" }, { path = "tools/make_match_vectors.py", sha256 = "dc087d4e6a75d8a0551bed2156bec4da57b860ab12d321793d5259991f6707d0" }, { path = "docs/contracts/match.md", section = "1. Words", sha256 = "c445788928e168a8b6b0c57d7d9edced0905ce2ab3f78a9176b5080e00663a72" }]
+checks = [{ command = "python3 -B tools/make_match_vectors.py --check", by = "local" }, { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools -p test_match.py", by = "local" }, { command = "cargo test --locked -p pneuma-match", by = "local" }]
+captured = [{ run = "48942257594", job = "rust" }, { run = "48942257594", job = "vectors" }]
+
+[[claim]]
+id = "rule-04-03-unicode-version"
+says = "The Unicode version is asserted. std's Unicode predicates are refused by lint."
+artifacts = [{ path = "crates/pneuma-match/tests/contract.rs", sha256 = "405b003cb85252e02ffe17aad5879a76a297c7d4027f17573718718c6d91f198" }, { path = "crates/pneuma-match/tests/lint.rs", sha256 = "a8ebd72f2b3d4f96f710c583ecc70f745d12b0ae206f1c59897a0c00e5f9218e" }, { path = "docs/contracts/match.md", section = "6. std's Unicode predicates and the version", sha256 = "62c2fa4e5b7a9811d4a20bd44633614075016198cf4f5eff6bc68f923fcb3cdb" }]
+checks = [{ command = "cargo test --locked -p pneuma-match", by = "local" }]
+captured = [{ run = "48942257594", job = "rust" }]
+
+[[claim]]
+id = "rule-04-01-mutants"
+says = "Zero unexplained mutants, and CI is green."
+artifacts = [{ path = "docs/contracts/match.md", section = "cargo-mutants", sha256 = "b1bd6e17a3482c90bcf34c6ef72f8654e4ab5cb9ce3b2007520679670c38bfb2" }]
+checks = [{ command = "python3 -B tools/hand_mutants.py matching", by = "local" }, { command = "cargo mutants -p pneuma-match", by = "local" }]
+captured = []
+```
