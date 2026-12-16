@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-16
 
+### Owner's decision: drop CER, and take its evidence store into the app
+
+The owner chose to drop CER as a dependency. The app no longer fetches CER at a pinned commit; the four parts of it the app uses, the evidence core (canonical JSON, time, objects and digests), coordinate/0 codes, the store/0 log and the SQLite store, are copied into the app's own workspace from CER commit `015d60cd31265d56bf155ece4e653e0afcad8ed5` and become the app's own crates. CER is published under Apache 2.0, the same licence as this app, so the copy keeps CER's licence and its notice and says which files came from it and that they have changed since. The owner chose copying over rewriting only the parts the app uses, because the code that wrote every existing vault and vector is the code that stays. The record formats keep their ids (`evidence/0`, `store/0`, `coordinate/0`) and their bytes: a record, hash, root or code the app wrote before the move is what it writes after it, and the vectors CER and the app already pass prove it before the git dependency goes. The CI token for CER, the fetch of CER in the `node` job and the CER section of the rules for changing the app go with it. Planned as Epic 43.
+
 ### Owner's decision: withdrawal as the everyday act, erasure kept for secrets
 
 The owner prefers an append-only, immutable vault, where taking a record out of use is a matter of access rather than destruction, as the dss codebase does with a redaction entry that points to the original and changes its metadata. The owner chose both: the person's everyday act is to withdraw a record, an appended event that hides it from recall, `get` and the brief and can be undone by a later restore, and keeps its content; erasure, which shreds the blob key and deletes the blob, stays as the rare act for a captured secret or a request to delete someone's data. Design 6 ("Withdrawal and erasure"), its recall step 6 and the first slice's viewer now say so. The erasure tickets already closed, E08-T01 to E08-T06, stand as built; withdrawal is planned as a new Epic 08 ticket.
