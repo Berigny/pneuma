@@ -84,7 +84,8 @@ fn check_01<L: Ledger>() {
             "witness",
             "place-claim",
             "prompt",
-            "next-prompt"
+            "next-prompt",
+            "session"
         ]
     );
     assert_eq!(

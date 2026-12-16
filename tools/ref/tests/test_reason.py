@@ -671,6 +671,22 @@ class StatusBuiltIns(unittest.TestCase):
         self.assertRaises(reason.LoadError, load, request)
         self.assertEqual(load(gen.on_status(request)).predicates[3].origin, "request")
 
+    def test_a_reported_fact_is_given_under_the_second_engine_alone(self):
+        # Reading 73: a client's hook ids and model name are reported, given
+        # as facts, and inferred for inferred-only-counted.
+        line = '  { name = "a", args = ["enum:thing"], origin = "checked" },'
+        reported = gen.edit(gen.GOOD, line, line.replace('"checked"', '"reported"'))
+        with self.assertRaises(reason.LoadError) as caught:
+            load(reported)
+        self.assertEqual(caught.exception.codes, ["bad-value"])
+        rs = load(gen.on_status(reported))
+        self.assertEqual(rs.predicates[0].origin, "reported")
+        self.assertTrue(rs.predicates[0].given)
+        for name, _, findings in gen.LINT_CASES:
+            if name.startswith("L9-reported"):
+                with self.subTest(name):
+                    self.assertEqual([f[0] for f in findings], ["inferred-only-counted"])
+
     def test_a_request_supports_neither_the_claim_nor_its_opposite(self):
         cs = reason.compile_set(load(gen.X30))
         r = reason.run(cs, [["asked", "t1", "one"]])

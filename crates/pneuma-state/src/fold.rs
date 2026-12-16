@@ -115,6 +115,41 @@ pub const FLAG: &str = "flag";
 /// The person's act that clears a record's taint.
 pub const CLEARED: &str = "taint-cleared";
 
+/// A session record's `how` when its client named no parent.
+const NOT_GIVEN: &str = "not-given";
+
+/// The session records as of a seq: each session's parent, if it names one
+/// (section 4.3, reading 56).
+struct Families<'a> {
+    known: BTreeMap<&'a str, Option<&'a str>>,
+}
+
+impl<'a> Families<'a> {
+    /// A session's family: the oldest session its chain of parents reaches.
+    /// The chain stops at a session whose record names no parent, or whose
+    /// parent has no record; when it comes back to a session it passed, the
+    /// session's parent is treated as not given and it is its own family.
+    fn family<'s>(&self, session: &'s str) -> &'s str
+    where
+        'a: 's,
+    {
+        let mut cur = session;
+        let mut passed = BTreeSet::from([session]);
+        loop {
+            let Some(Some(parent)) = self.known.get(cur) else {
+                return cur;
+            };
+            if !self.known.contains_key(parent) {
+                return cur;
+            }
+            if !passed.insert(*parent) {
+                return session;
+            }
+            cur = parent;
+        }
+    }
+}
+
 /// A pair's latest link event: its seq, state, id and `at` (section 4.4).
 #[derive(Clone, Debug)]
 pub(crate) struct Linked {
@@ -510,6 +545,24 @@ impl Fold<'_> {
             .collect()
     }
 
+    /// Each session's record as of seq `upto`, the first of its key
+    /// (section 4.3, reading 56).
+    fn families(&self, upto: u64) -> Families<'_> {
+        let mut known = BTreeMap::new();
+        for e in self.log.of(Kind::Session) {
+            if e.seq > upto {
+                continue;
+            }
+            let given = text(e.inline(), "how") != Some(NOT_GIVEN);
+            let parent = texts(e.inline(), "parent")
+                .first()
+                .copied()
+                .filter(|_| given);
+            known.entry(e.subject()).or_insert(parent);
+        }
+        Families { known }
+    }
+
     /// Each erased record with the seq of its first erasure.
     pub fn erased(&self) -> BTreeMap<String, u64> {
         let mut out = BTreeMap::new();
@@ -626,15 +679,16 @@ impl Fold<'_> {
                             .map(|d| d.value)
                             .map_err(|e| failed("evidence", e))
                     })?;
+                    let families = self.families(batch.last);
                     for u in &got.uses {
                         if u.later_citation.state != Outcome::Admitted {
                             continue;
                         }
-                        let Some(session) = recs.get(&u.reply).and_then(|r| r.session.clone())
+                        let Some(session) = recs.get(&u.reply).and_then(|r| r.session.as_ref())
                         else {
                             continue;
                         };
-                        let entry = (u.record.clone(), session);
+                        let entry = (u.record.clone(), families.family(session).to_string());
                         if !counted.contains(&entry) {
                             counted.push(entry);
                         }
@@ -730,6 +784,7 @@ impl Fold<'_> {
         }
         let mut named: BTreeSet<&String> = uses.iter().map(|(_, y, _)| y).collect();
         named.extend(copies.iter().flatten());
+        let families = self.families(last);
         let entry = |rid: &String| {
             let r = &recs[rid];
             let mut v = obj([
@@ -743,6 +798,10 @@ impl Fold<'_> {
             }
             if let Some(session) = &r.session {
                 v = with(v, "session", s(session.as_str()));
+                let family = families.family(session);
+                if family != session {
+                    v = with(v, "family", s(family));
+                }
             }
             v
         };

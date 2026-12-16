@@ -1,0 +1,50 @@
+{
+  "schema": "pneuma/session@1",
+  "profile": "pneuma/0",
+  "kind": "session",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "session"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "client": {
+      "enum": [
+        "claude-code",
+        "codex-cli",
+        "cursor",
+        "desktop",
+        "other"
+      ]
+    },
+    "how": {
+      "enum": [
+        "continued",
+        "forked",
+        "not-given",
+        "resumed"
+      ]
+    },
+    "parent": {
+      "list": "key",
+      "min": 0,
+      "max": 1
+    },
+    "why-not": {
+      "list": {
+        "enum": [
+          "loop",
+          "never-captured"
+        ]
+      },
+      "min": 0,
+      "max": 1
+    }
+  }
+}

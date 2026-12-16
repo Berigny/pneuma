@@ -762,8 +762,11 @@ S3, S4 = "7a" * 16, "8b" * 16
 TOOL_SESSIONS = ["9c" * 16, "ad" * 16, "be" * 16, "cf" * 16, "d0" * 16, "e1" * 16]
 
 
-def turn(r, seq, path="hook-stop", session=S1, verifies=True):
-    return {"id": r, "seq": str(seq), "kind": "turn", "verifies": verifies, "path": path, "session": session}
+def turn(r, seq, path="hook-stop", session=S1, verifies=True, family=None):
+    out = {"id": r, "seq": str(seq), "kind": "turn", "verifies": verifies, "path": path, "session": session}
+    if family is not None:
+        out["family"] = family
+    return out
 
 
 def written(r, seq, kind="note", session=None, verifies=True):
@@ -1098,6 +1101,26 @@ EVIDENCE_CASES = [
      ev_batch([turn(X, 10, path="paste"), turn(X2, 11)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
      [],
      dict([use(X, Y, "quote", refused("not-captured"), refused("not-captured")), use(X2, Y, "quote")]), {},
+     None),
+    ("V6-family", "a fork's reply quotes y, its family the session whose use of y the log counted: nothing more "
+     "to y (reading 90)",
+     one_use(reply=turn(X, 10, session=S2, family=S1), counted=[counted_by(Y, S1)]),
+     [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["already-counted"])),
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X], ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote", later=refused("already-counted"))]), {},
+     {X: ("1", "1", "0")}),
+    ("V6-family-same-batch", "a reply of s1 and a later one of its fork quote y in one batch: the family counts "
+     "once, from the earlier (reading 90)",
+     ev_batch([turn(X, 10), turn(X2, 11, session=S2, family=S1)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
+     [why_refused("used-by-quote", later_head(Y, X2, "quote"), ("overturned", ["already-counted"])),
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X2], ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote"), use(X2, Y, "quote", later=refused("already-counted"))]), {},
+     {X: ("1", "1", "0"), X2: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V6-family-other", "the log counted s1's use of y, and a reply of s2, whose family is s3, quotes y: "
+     "another family's use counts (reading 90)",
+     one_use(reply=turn(X, 10, session=S2, family=S3), counted=[counted_by(Y, S1)]),
+     [],
+     dict([use(X, Y, "quote")]), {},
      None),
     ("V7", "a reply cr and two copies of it, w1 by its own capture path and w2 by another: a repeat by the "
      "reply's own path is no witness, and a copy by another path is one",

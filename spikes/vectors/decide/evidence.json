@@ -11566,6 +11566,940 @@
       }
     },
     {
+      "name": "V6-family",
+      "input": {
+        "batch": {
+          "read_seq": "11",
+          "records": [
+            {
+              "id": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "seq": "10",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+              "family": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            }
+          ],
+          "earlier": [
+            {
+              "id": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "seq": "5",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            }
+          ],
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote"
+            }
+          ],
+          "copies": [],
+          "counted": [
+            {
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            }
+          ],
+          "taints": [],
+          "cleared": []
+        },
+        "why_not": [
+          {
+            "rule": "used-by-quote",
+            "head": [
+              "later_citation",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "quote"
+            ]
+          },
+          {
+            "rule": "quote-adds-constraint",
+            "head": [
+              "quote_constraint",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "already_counted",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+            "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+          ],
+          [
+            "quote_match",
+            "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ],
+          [
+            "verified",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "quote"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "witness"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "citation",
+                "later_citation",
+                "quote_constraint"
+              ],
+              "candidates": [
+                {
+                  "rule": "cite-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "citation",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "quote-adds-constraint",
+                  "kind": "default",
+                  "head": [
+                    "quote_constraint",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "already-counted"
+                  ]
+                },
+                {
+                  "rule": "used-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "later_citation",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "already-counted"
+                  ]
+                }
+              ],
+              "held": [
+                [
+                  "citation",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "quote"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "quote_match",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "already-counted"
+                ]
+              }
+            ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "quote_match",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "already-counted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-evidence/0",
+            "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+          },
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote",
+              "citation": {
+                "state": "admitted",
+                "by": []
+              },
+              "later_citation": {
+                "state": "refused",
+                "by": [
+                  "already-counted"
+                ]
+              },
+              "quote_constraint": {
+                "state": "refused",
+                "by": [
+                  "already-counted"
+                ]
+              }
+            }
+          ],
+          "copies": [],
+          "items": [
+            {
+              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "gains": [
+                "link",
+                "constraint"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "V6-family-same-batch",
+      "input": {
+        "batch": {
+          "read_seq": "12",
+          "records": [
+            {
+              "id": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "seq": "10",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            },
+            {
+              "id": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+              "seq": "11",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+              "family": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            }
+          ],
+          "earlier": [
+            {
+              "id": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "seq": "5",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            }
+          ],
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote"
+            },
+            {
+              "reply": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote"
+            }
+          ],
+          "copies": [],
+          "counted": [],
+          "taints": [],
+          "cleared": []
+        },
+        "why_not": [
+          {
+            "rule": "used-by-quote",
+            "head": [
+              "later_citation",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+              "quote"
+            ]
+          },
+          {
+            "rule": "quote-adds-constraint",
+            "head": [
+              "quote_constraint",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "already_counted",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+            "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2"
+          ],
+          [
+            "quote_match",
+            "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ],
+          [
+            "quote_match",
+            "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ],
+          [
+            "verified",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "quote"
+            ],
+            [
+              "citation",
+              "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "quote"
+            ],
+            [
+              "later_citation",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "quote"
+            ],
+            [
+              "quote_constraint",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "witness"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "citation",
+                "later_citation",
+                "quote_constraint"
+              ],
+              "candidates": [
+                {
+                  "rule": "cite-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "citation",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "cite-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "citation",
+                    "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "quote-adds-constraint",
+                  "kind": "default",
+                  "head": [
+                    "quote_constraint",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "quote-adds-constraint",
+                  "kind": "default",
+                  "head": [
+                    "quote_constraint",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "already-counted"
+                  ]
+                },
+                {
+                  "rule": "used-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "later_citation",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "used-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "later_citation",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "already-counted"
+                  ]
+                }
+              ],
+              "held": [
+                [
+                  "citation",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "quote"
+                ],
+                [
+                  "citation",
+                  "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "quote"
+                ],
+                [
+                  "later_citation",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                  "quote"
+                ],
+                [
+                  "quote_constraint",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "quote_match",
+                    "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "already-counted"
+                ]
+              }
+            ]
+          },
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "quote_match",
+                    "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ],
+                  [
+                    "verified",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "already-counted"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-evidence/0",
+            "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+          },
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote",
+              "citation": {
+                "state": "admitted",
+                "by": []
+              },
+              "later_citation": {
+                "state": "admitted",
+                "by": []
+              },
+              "quote_constraint": {
+                "state": "admitted",
+                "by": []
+              }
+            },
+            {
+              "reply": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote",
+              "citation": {
+                "state": "admitted",
+                "by": []
+              },
+              "later_citation": {
+                "state": "refused",
+                "by": [
+                  "already-counted"
+                ]
+              },
+              "quote_constraint": {
+                "state": "refused",
+                "by": [
+                  "already-counted"
+                ]
+              }
+            }
+          ],
+          "copies": [],
+          "items": [
+            {
+              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "gains": [
+                "link",
+                "constraint"
+              ]
+            },
+            {
+              "record": "sha256:d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2",
+              "gains": [
+                "link",
+                "constraint"
+              ]
+            },
+            {
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "gains": [
+                "link",
+                "constraint",
+                "adaptation"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "V6-family-other",
+      "input": {
+        "batch": {
+          "read_seq": "11",
+          "records": [
+            {
+              "id": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "seq": "10",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+              "family": "7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+            }
+          ],
+          "earlier": [
+            {
+              "id": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "seq": "5",
+              "kind": "turn",
+              "verifies": true,
+              "path": "hook-stop",
+              "session": "6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f"
+            }
+          ],
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote"
+            }
+          ],
+          "copies": [],
+          "counted": [
+            {
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "session": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+            }
+          ],
+          "taints": [],
+          "cleared": []
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "quote_match",
+            "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ],
+          [
+            "verified",
+            "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "citation",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "quote"
+            ],
+            [
+              "later_citation",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "quote"
+            ],
+            [
+              "quote_constraint",
+              "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "tainted",
+                "witness"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "citation",
+                "later_citation",
+                "quote_constraint"
+              ],
+              "candidates": [
+                {
+                  "rule": "cite-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "citation",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "quote-adds-constraint",
+                  "kind": "default",
+                  "head": [
+                    "quote_constraint",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                },
+                {
+                  "rule": "used-by-quote",
+                  "kind": "default",
+                  "head": [
+                    "later_citation",
+                    "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                    "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                    "quote"
+                  ],
+                  "body": [
+                    [
+                      "quote_match",
+                      "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ],
+                    [
+                      "verified",
+                      "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "citation",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "quote"
+                ],
+                [
+                  "later_citation",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+                  "quote"
+                ],
+                [
+                  "quote_constraint",
+                  "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+                  "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-evidence/0",
+            "hash": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f"
+          },
+          "uses": [
+            {
+              "reply": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "how": "quote",
+              "citation": {
+                "state": "admitted",
+                "by": []
+              },
+              "later_citation": {
+                "state": "admitted",
+                "by": []
+              },
+              "quote_constraint": {
+                "state": "admitted",
+                "by": []
+              }
+            }
+          ],
+          "copies": [],
+          "items": [
+            {
+              "record": "sha256:d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1",
+              "gains": [
+                "link",
+                "constraint"
+              ]
+            },
+            {
+              "record": "sha256:e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+              "gains": [
+                "link",
+                "constraint",
+                "adaptation"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "V7",
       "input": {
         "batch": {
@@ -16101,7 +17035,9 @@
               "V6",
               "V6-id",
               "V6-two-records",
-              "V6-same-batch"
+              "V6-same-batch",
+              "V6-family",
+              "V6-family-same-batch"
             ]
           },
           {
@@ -16220,6 +17156,9 @@
               "V6-other-session",
               "V6-own-session",
               "V6-after-paste",
+              "V6-family",
+              "V6-family-same-batch",
+              "V6-family-other",
               "V7-beside-uses",
               "V8",
               "V8-import",
@@ -16268,6 +17207,8 @@
               "V6-other-session",
               "V6-own-session",
               "V6-after-paste",
+              "V6-family-same-batch",
+              "V6-family-other",
               "V7-beside-uses",
               "V8-matched",
               "V8-matched-in-batch",
@@ -16326,6 +17267,8 @@
               "V6-other-session",
               "V6-own-session",
               "V6-after-paste",
+              "V6-family-same-batch",
+              "V6-family-other",
               "V7-beside-uses",
               "V8",
               "V8-import",

@@ -140,6 +140,15 @@ def flag(record, session="s1"):
     return ev("flag", session, record={"turn": record} if isinstance(record, int) else record)
 
 
+def start(session, parent=None, how="forked", client=None):
+    """A session's start (section 10): the parent its client names, with how
+    the session was made from it, or none."""
+    more = {} if client is None else {"client": client}
+    if parent is not None:
+        more["parent"] = {"id": parent, "how": how}
+    return ev("start", session, **more)
+
+
 def spine_events():
     """Foundation 6.1's three turns: A, B with a tool and planted tokens in
     its input and output, C closed by the session's end."""
@@ -302,7 +311,7 @@ def check_spine(expect, v):
         else None
     assert written is not None and len(written) == 3, "three capture batches"
     kinds = [item["record"]["kind"] for item in v.items if item["id"] in written[0]["records"]]
-    assert kinds == ["prompt", "turn", "witness", "place-claim", "prompt", "next-prompt"], kinds
+    assert kinds == ["prompt", "turn", "witness", "place-claim", "prompt", "next-prompt", "session"], kinds
     b = turns[1]["screen"]
     assert b["redacted"]["secret-assign"] == "1" and b["redacted"]["provider-key"] == "1", b
     assert all(n == "0" for n in b["leftovers"].values()), b
@@ -395,7 +404,9 @@ def written(expect, v, step):
 
 
 def kinds(expect, v, step):
-    return [k for k, _ in written(expect, v, step)]
+    """The kinds a step wrote, a session's record left out: W1 and W36
+    check where it goes (section 10)."""
+    return [k for k, _ in written(expect, v, step) if k != "session"]
 
 
 def outcomes(expect):
@@ -435,7 +446,7 @@ def check_late_after_idle(expect, v):
     assert kinds(expect, v, 5) == ["turn", "place-claim", "prompt", "next-prompt"]
     [(late_id, late), (b_id, b)] = turn_records(v)
     assert late["data"]["flags"] == ["late"] and not b["data"]["flags"]
-    assert late["data"]["prompt"] == expect["steps"][2]["records"]
+    assert late["data"]["prompt"] == expect["steps"][2]["records"][:1]
     assert b["data"]["previous"] == [late_id] and b["data"]["prompt"] == [expect["steps"][5]["records"][2]]
     assert expect["turns"][0]["also"] == ["b6"], "the tool use waited for the late stop"
     assert kinds(expect, v, 8) == ["turn", "place-claim"]
@@ -473,7 +484,7 @@ def check_out_of_order(expect, v):
     assert kinds(expect, v, 3) == ["turn", "place-claim", "prompt", "next-prompt"]
     assert kinds(expect, v, 4) == ["witness"]
     [(a_id, a), (_, b)] = turn_records(v)
-    assert not a["data"]["flags"] and a["data"]["prompt"] == expect["steps"][1]["records"]
+    assert not a["data"]["flags"] and a["data"]["prompt"] == expect["steps"][1]["records"][:1]
     nxt = written(expect, v, 3)[3][1]
     assert nxt["subject"]["key"] == a_id and inline(nxt)["prompt"] == expect["steps"][3]["records"][2]
     assert b["data"]["previous"] == [a_id] and b["data"]["prompt"] == [expect["steps"][3]["records"][2]]
@@ -827,6 +838,90 @@ def scripts():
     cases += taint_scripts()
     for base in ("W31-a-read-before-a-reply", "W31-a-read-after-a-reply", "W33-a-flag", "W34-a-clearing"):
         cases.append(twice_case(base, cases, "W35"))
+    cases += lineage_scripts()
+    for base in ("W36-a-fork", "W36-a-loop"):
+        cases.append(twice_case(base, cases, "W37"))
+    return cases
+
+
+def sessions(v):
+    """The log's session records: (subject key, inline) each, in log order."""
+    return [(i["record"]["subject"]["key"], inline(i["record"])) for i in v.items
+            if i["record"]["kind"] == "session"]
+
+
+def session_of(v, n):
+    """The session key of the log's n-th turn."""
+    return turn_records(v)[n][1]["data"]["session"]
+
+
+def lineage(how="not-given", parent=(), why=()):
+    return {"client": "claude-code", "how": how, "parent": list(parent), "why-not": list(why)}
+
+
+def check_fork(expect, v):
+    """W36: each session's record goes last in the batch of its first hook
+    capture and in no later one; the fork names its parent's key, the
+    session with no start says not-given."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "none", "new", "none", "none", "none", "new", "new"], got
+    k1, k2 = session_of(v, 0), session_of(v, 1)
+    assert sessions(v) == [(k1, lineage()), (k2, lineage("forked", [k1]))], sessions(v)
+    for step in (3, 7):
+        assert written(expect, v, step)[-1][0] == "session", step
+    for step in (8,):
+        assert "session" not in [k for k, _ in written(expect, v, step)], step
+
+
+def check_resume(expect, v):
+    """W36: a resume names its parent; a start with no parent says
+    not-given; the first start of a session holds over a later one."""
+    k1, k2, k3 = session_of(v, 0), session_of(v, 1), session_of(v, 2)
+    assert sessions(v) == [(k1, lineage()), (k2, lineage("resumed", [k1])), (k3, lineage())], sessions(v)
+
+
+def check_unknown(expect, v):
+    """W36: a parent never captured, never met or met only by its start, is
+    treated as not given and says why; another client's session of the same
+    id is not the parent."""
+    rows = sessions(v)
+    assert [r[1] for r in rows] == [lineage("continued", why=["never-captured"]),
+                                    lineage("forked", why=["never-captured"]), lineage(),
+                                    {**lineage("forked", why=["never-captured"]), "client": "codex-cli"}], rows
+
+
+def check_loop(expect, v):
+    """W36: a chain of parents that comes back to a session it passed, its
+    own id among them, is treated as not given, `loop`."""
+    rows = sessions(v)
+    assert [r[1] for r in rows] == [lineage("forked", why=["loop"]), lineage("forked", why=["loop"]),
+                                    lineage("resumed", why=["loop"])], rows
+
+
+def lineage_scripts():
+    """Section 10's cases: a session's parent, as the client reports it."""
+    cases = []
+    cases.append(script_case("W36-a-fork", [
+        prompt("t1", "Plan the notes."), stop("t1", "Group them by area."), start("s2", "s1"),
+        prompt("t2", "And then?"), stop("t2", "Ship them."),
+        prompt("t1", "Plan the notes again.", "s2"), stop("t1", "Group them by change.", "s2"), end("s2"),
+        end()], 3, check_fork))
+    cases.append(script_case("W36-a-resume", [
+        start("s1"), prompt("t1", "Plan the notes."), stop("t1", "Group them by area."), end(),
+        start("s2", "s1", "resumed"), start("s2"), prompt("t2", "Go on.", "s2"), stop("t2", "Then ship.", "s2"),
+        end("s2"), prompt("t1", "A fresh chat.", "s3"), stop("t1", "Hello.", "s3"), end("s3")], 3, check_resume))
+    cases.append(script_case("W36-an-unknown-parent", [
+        start("s1", "s0", "continued"), prompt("t1", "Plan the notes."), stop("t1", "Group them."), end(),
+        start("s9"), start("s2", "s9"), prompt("t1", "Again.", "s2"), stop("t1", "Again done.", "s2"), end("s2"),
+        prompt("t1", "Late.", "s9"), stop("t1", "Late done.", "s9"), end("s9"),
+        start("s3", "s1", client="codex-cli"), prompt("t1", "Other client.", "s3", client="codex-cli"),
+        stop("t1", "Other answer.", "s3", client="codex-cli"), ev("end", "s3", client="codex-cli")], 4,
+        check_unknown))
+    cases.append(script_case("W36-a-loop", [
+        start("s1", "s2"), start("s2", "s1"), start("s3", "s3", "resumed"),
+        prompt("t1", "Loop one.", "s1"), stop("t1", "One.", "s1"), end("s1"),
+        prompt("t1", "Loop two.", "s2"), stop("t1", "Two.", "s2"), end("s2"),
+        prompt("t1", "Self.", "s3"), stop("t1", "Three.", "s3"), end("s3")], 3, check_loop))
     return cases
 
 
@@ -1050,6 +1145,14 @@ def batches():
         carried=IN0)))
     cases.append(batch_case("T15-a-card", closed(
         client="desktop", versions=[dict(reply("k2", path="card"), labels=[])], carried=IN0, previous=held)))
+    # Section 10: the session's record goes last, after the next prompt.
+    cases.append(batch_case("T16-a-session-record", closed(
+        prompt={"new": captured("p1"), "origin": "person"}, versions=[reply("r1")], carried=IN0,
+        closing={"new": captured("p2"), "origin": "person"},
+        lineage={"how": "forked", "parent": [seed("parent", "key")[:32]], "why-not": []})))
+    cases.append(batch_case("T17-a-session-with-no-parent", closed(
+        prompt={"new": captured("p1"), "origin": "person"},
+        lineage={"how": "resumed", "parent": [], "why-not": ["never-captured"]})))
     return cases
 
 
@@ -1214,7 +1317,7 @@ def check_removal(cases):
 
 # The cases each capture rule's removal must change, one for each path of
 # the paste match: a paste after its capture (W25) and a capture after its
-# pastes (W26) (section 8.7).
+# pastes (W26) (sections 8.7, 9.5 and 10).
 RULE_CASES = {
     "automated": ["W23"],
     "paste-match": ["W25", "W26"],
@@ -1225,6 +1328,7 @@ RULE_CASES = {
     "taint-read": ["W31"],
     "flag": ["W33"],
     "clear": ["W34"],
+    "parent": ["W36"],
 }
 
 

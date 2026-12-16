@@ -65,7 +65,7 @@ pub(crate) struct Schema {
 }
 
 /// The schema files, in `Kind::ALL`'s order.
-const FILES: [&[u8]; 22] = [
+const FILES: [&[u8]; 23] = [
     include_bytes!("../../../schemas/pneuma/setting@1.json"),
     include_bytes!("../../../schemas/pneuma/prompt@1.json"),
     include_bytes!("../../../schemas/pneuma/turn@1.json"),
@@ -88,9 +88,10 @@ const FILES: [&[u8]; 22] = [
     include_bytes!("../../../schemas/pneuma/idle-run@1.json"),
     include_bytes!("../../../schemas/pneuma/erasure@1.json"),
     include_bytes!("../../../schemas/pneuma/error@1.json"),
+    include_bytes!("../../../schemas/pneuma/session@1.json"),
 ];
 
-/// The 22 schemas, read on first use. The files are compiled in and every
+/// The 23 schemas, read on first use. The files are compiled in and every
 /// test reads them, so a file the reader refuses fails every test.
 static SCHEMAS: LazyLock<Vec<Schema>> = LazyLock::new(|| {
     Kind::ALL

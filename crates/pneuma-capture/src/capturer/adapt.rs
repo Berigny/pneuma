@@ -45,11 +45,14 @@ pub enum CaptureRule {
     /// The person's clearing of a record's taint writes their act (section
     /// 9.3).
     Clear,
+    /// A session's record names the parent its client reported (section
+    /// 10).
+    Parent,
 }
 
 impl CaptureRule {
-    /// The nine, in the order of the contract's table.
-    pub const ALL: [CaptureRule; 9] = [
+    /// The ten, in the order of the contract's table.
+    pub const ALL: [CaptureRule; 10] = [
         CaptureRule::Automated,
         CaptureRule::PasteMatch,
         CaptureRule::PasteRepeat,
@@ -59,6 +62,7 @@ impl CaptureRule {
         CaptureRule::TaintRead,
         CaptureRule::Flag,
         CaptureRule::Clear,
+        CaptureRule::Parent,
     ];
 
     /// The rule's name, as the contract writes it.
@@ -73,6 +77,7 @@ impl CaptureRule {
             CaptureRule::TaintRead => "taint-read",
             CaptureRule::Flag => "flag",
             CaptureRule::Clear => "clear",
+            CaptureRule::Parent => "parent",
         }
     }
 
@@ -200,6 +205,7 @@ impl<L: Ledger> Capturer<'_, L> {
             Some(session) => {
                 session.key.clone_from(&key);
                 session.cards.clear();
+                session.recorded = false;
             }
             None => {
                 self.sessions.insert(s.clone(), Session::new(key.clone()));

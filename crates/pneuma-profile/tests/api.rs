@@ -118,7 +118,7 @@ fn every_enum_spells_its_names_and_reads_them_back() {
         round(&PrevForm::ALL, PrevForm::name, PrevForm::from_name),
         ["none", "replaces"]
     );
-    assert_eq!(round(&Kind::ALL, Kind::name, Kind::from_name).len(), 22);
+    assert_eq!(round(&Kind::ALL, Kind::name, Kind::from_name).len(), 23);
     assert_eq!(
         round(&ProfileRule::ALL, ProfileRule::code, ProfileRule::from_name).len(),
         25

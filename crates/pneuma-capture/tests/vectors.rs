@@ -16,8 +16,9 @@ use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
     build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, CaptureError,
     CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Flag, Head, HookEvent,
-    Label, NewPrompt, Origin, Paste, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings,
-    Shown, StoredPart, Stream, ToolKind, ToolPart, ToolUse, Turn,
+    How, Label, Lineage, NewPrompt, NotGiven, Origin, Parent, Paste, PromptRef, Ref, Reply,
+    ScreenCounts, SessionRef, Settings, Shown, Start, StoredPart, Stream, ToolKind, ToolPart,
+    ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -142,6 +143,13 @@ fn event(e: &Value) -> Result<HookEvent, CaptureError> {
             output: tool_part(&e["output"]),
         }),
         "end" => HookEvent::SessionEnded(session_of(e)),
+        "start" => HookEvent::SessionStarted(Start {
+            session: session_of(e),
+            parent: e.get("parent").map(|p| Parent {
+                id: s(&p["id"]).as_bytes().to_vec(),
+                how: How::from_name(s(&p["how"])).unwrap(),
+            }),
+        }),
         "tick" => HookEvent::Tick(time(&e["time"])),
         "paste" => HookEvent::PasteReceived(Paste {
             session: session_of(e),
@@ -521,6 +529,19 @@ fn pure_batches() {
                 .as_str()
                 .map(|id| RecordId::parse(id).unwrap()),
             closing: prompt_ref(&t["closing"]),
+            lineage: t.get("lineage").map(|l| Lineage {
+                how: How::from_name(s(&l["how"])),
+                parent: l["parent"]
+                    .as_array()
+                    .unwrap()
+                    .first()
+                    .map(|p| s(p).to_string()),
+                why_not: l["why-not"]
+                    .as_array()
+                    .unwrap()
+                    .first()
+                    .map(|w| NotGiven::from_name(s(w)).unwrap()),
+            }),
         };
         let got = build_batch(&closed, pneuma_decide::shipped().unwrap());
         if let Some(code) = case["error"].as_str() {
@@ -671,6 +692,7 @@ fn leaving_out_any_capture_rule_fails_a_vector() {
             CaptureRule::TaintRead => &["W31-"],
             CaptureRule::Flag => &["W33-"],
             CaptureRule::Clear => &["W34-"],
+            CaptureRule::Parent => &["W36-"],
         }
     };
     let ws = named("W");

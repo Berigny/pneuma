@@ -14,7 +14,7 @@ use pneuma_profile::{
 };
 
 use crate::error::CaptureError;
-use crate::event::{Client, Label, Origin};
+use crate::event::{Client, How, Label, Origin};
 use crate::streams::ScreenCounts;
 
 /// The capture path a reply arrived by: the profile's `path`.
@@ -129,6 +129,49 @@ pub struct Head {
     pub received_at: Timestamp,
 }
 
+/// Why a parent the client named is treated as not given (contract
+/// section 10): the session record's `why-not`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum NotGiven {
+    /// The chain of parents the client reported comes back to a session it
+    /// passed.
+    Loop,
+    /// The app wrote no record of the parent session before.
+    NeverCaptured,
+}
+
+impl NotGiven {
+    /// The two, in the order of their names.
+    pub const ALL: [NotGiven; 2] = [NotGiven::Loop, NotGiven::NeverCaptured];
+
+    /// The record's `why-not` name.
+    pub fn name(self) -> &'static str {
+        match self {
+            NotGiven::Loop => "loop",
+            NotGiven::NeverCaptured => "never-captured",
+        }
+    }
+
+    /// The reason of this name.
+    pub fn from_name(name: &str) -> Option<NotGiven> {
+        NotGiven::ALL.into_iter().find(|n| n.name() == name)
+    }
+}
+
+/// A session's record, written with its first hook capture (contract
+/// section 10): its parent as the client reported it, a reported fact.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lineage {
+    /// How the client says the session was made from its parent; none when
+    /// it named no parent, so the record says `not-given`.
+    pub how: Option<How>,
+    /// The parent session's key, when the app captured that session before
+    /// and the chain the client reported does not loop; none otherwise.
+    pub parent: Option<String>,
+    /// Why a parent the client named is treated as not given.
+    pub why_not: Option<NotGiven>,
+}
+
 /// A closed turn, or a late delivery of one, with everything its batch is
 /// built from (contract section 5.1).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -163,6 +206,9 @@ pub struct ClosedTurn {
     /// The prompt that closed the turn, if a prompt did: its next-prompt
     /// event names the carried version, which must be the batch's own.
     pub closing: Option<PromptRef>,
+    /// The session's record, when this batch holds the session's first
+    /// hook capture.
+    pub lineage: Option<Lineage>,
 }
 
 /// The batch's records in batch order (contract section 5.2): the prompt if
@@ -170,8 +216,9 @@ pub struct ClosedTurn {
 /// stored default place; the witness events of versions already written;
 /// each differing display copy, its default place and the carried
 /// version's `display-differs` check; the closing prompt if new and the
-/// carried version's next-prompt event. With no version, copy or witness,
-/// only the prompt if new. `record` when the profile refuses one, a ref
+/// carried version's next-prompt event; and last, the session's record when
+/// the batch holds its first hook capture (section 10). With no version,
+/// copy or witness, only the prompt if new. `record` when the profile refuses one, a ref
 /// names a version not yet in the batch, a copy has no carried version, or
 /// a closing prompt's carried version is not the batch's own.
 pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, CaptureError> {
@@ -229,7 +276,45 @@ pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, Cap
             ),
         )?;
     }
+    if let Some(lineage) = &t.lineage {
+        push(&mut out, session_record(t, lineage))?;
+    }
     Ok(out)
+}
+
+/// The session's record (contract section 10): subject the session's own
+/// key, by the service at the capture clock, `{client, how, parent,
+/// why-not}`.
+fn session_record(t: &ClosedTurn, lineage: &Lineage) -> Record {
+    let how = lineage.how.map_or("not-given", How::name);
+    let inline = Data::map([
+        ("client", Data::text(t.client.name())),
+        ("how", Data::text(how)),
+        (
+            "parent",
+            Data::List(lineage.parent.iter().map(Data::text).collect()),
+        ),
+        (
+            "why-not",
+            Data::List(
+                lineage
+                    .why_not
+                    .iter()
+                    .map(|w| Data::text(w.name()))
+                    .collect(),
+            ),
+        ),
+    ]);
+    clock_record(
+        t,
+        Kind::Session,
+        Subject {
+            kind: SubjectType::Session,
+            key: t.session.clone(),
+        },
+        Content::Inline(inline),
+        Data::Map(Default::default()),
+    )
 }
 
 /// The record a ref names: a held one's id, or the id of a version already

@@ -353,3 +353,54 @@ fn a_set_names_the_engine_it_runs_under() {
     );
     assert_eq!(r.why(&a(&["unknown:claim", "t1"])), None);
 }
+
+/// A set reading a client's reported facts (reading 73): a session's
+/// reported parent keys a family, and the use's check admits the item.
+const REPORTED_SET: &str = r#"
+id = "pneuma-rules-reported/0"
+engine = "pneuma-reason/1"
+enums = { thing = ["t1", "t2"] }
+limits = { max_facts = 10, max_candidates = 20, max_held = 30 }
+predicate = [
+  { name = "same_family", args = ["enum:thing"], origin = "reported" },
+  { name = "quote_match", args = ["enum:thing"], origin = "checked" },
+  { name = "item", args = ["enum:thing"], origin = "derived", counted = true },
+]
+rule = [
+  { id = "ri", kind = "default", head = ["item", "?t"], body = [["quote_match", "?t"], ["same_family", "?t"]] },
+]
+"#;
+
+#[test]
+fn a_reported_fact_is_given_under_the_second_engine_alone() {
+    use pneuma_rules::{run, Origin};
+    let a = |parts: &[&str]| Atom::new(parts.iter().copied());
+    assert_eq!(Origin::Reported.code(), "reported");
+    assert!(Origin::Reported.is_given());
+    assert_eq!(
+        Origin::ALL.map(Origin::code),
+        ["checked", "inferred", "derived", "request", "reported"]
+    );
+
+    let rs = parse_toml(REPORTED_SET).unwrap();
+    assert_eq!(rs.predicates()["same_family"].origin, Origin::Reported);
+    assert_eq!(check(&rs), []);
+    let c = compile(rs).unwrap();
+    let mut facts = c.facts();
+    facts.insert(a(&["same_family", "t1"])).unwrap();
+    facts.insert(a(&["quote_match", "t1"])).unwrap();
+    facts.insert(a(&["quote_match", "t2"])).unwrap();
+    let r = run(&facts).unwrap();
+    assert_eq!(r.held(), BTreeSet::from([a(&["item", "t1"])]));
+
+    // Under pneuma-reason/0 a reported fact is refused; alone it admits
+    // no counted conclusion.
+    let zero = REPORTED_SET.replace("pneuma-reason/1", "pneuma-reason/0");
+    assert_eq!(parse_toml(&zero).unwrap_err().codes(), [LoadCode::BadValue]);
+    let alone = REPORTED_SET.replace(r#"["quote_match", "?t"], "#, "");
+    let findings = check(&parse_toml(&alone).unwrap());
+    assert_eq!(
+        findings.iter().map(|f| f.to_string()).collect::<Vec<_>>(),
+        ["inferred-only-counted rule:ri"]
+    );
+}

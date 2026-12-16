@@ -143,7 +143,7 @@ fn d26_each_place_case_agrees() {
 #[test]
 fn d26_each_evidence_case_agrees() {
     let (decided, refused) = agrees("evidence");
-    assert_eq!((decided, refused), (50, 34));
+    assert_eq!((decided, refused), (53, 34));
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn d27_a_batch_in_any_order_decides_alike() {
 }
 
 /// The orders D27 tries over the decided cases of the five sets.
-const D27_ORDERS: u64 = 55_232;
+const D27_ORDERS: u64 = 55_235;
 
 /// D28: `BuildError::ALL` is the Code table, in its order; each builder
 /// refuses with the codes of its own section and with each of them in some

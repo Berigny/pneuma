@@ -950,6 +950,40 @@
       }
     },
     {
+      "name": "O1-session",
+      "input": {
+        "record": {
+          "kind": "session",
+          "subject": {
+            "type": "session",
+            "key": "78fd316ccda99e896f5977bf8ba46932"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "client": "claude-code",
+              "how": "forked",
+              "parent": [
+                "85de00ed331e583eecc3cba5e02fa052"
+              ],
+              "why-not": []
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:cd27f456b65fdaa26b46bb557eaa8839aaea9e9482e47a2e3f4a1f05e6118e39\",\"inline\":{\"client\":\"claude-code\",\"how\":\"forked\",\"parent\":[\"85de00ed331e583eecc3cba5e02fa052\"],\"why-not\":[]},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:e388f76be45c7083ab90b77801d87806438f434838c10144200b0253ed756614\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:3348f4558abc24d636dd9a8cb6525e36da38ceb0230e6a6accb457ce8c0ee6ac\",\"ref\":\"pneuma/session@1\"},\"subject\":{\"key\":\"78fd316ccda99e896f5977bf8ba46932\",\"system\":\"pneuma\",\"type\":\"session\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:e388f76be45c7083ab90b77801d87806438f434838c10144200b0253ed756614",
+        "lane": "assert:pneuma/session"
+      }
+    },
+    {
       "name": "O2-grade-zero",
       "input": {
         "record": {
@@ -2711,6 +2745,21 @@
             ],
             "content": "inline",
             "at": "derived",
+            "prev": "none"
+          },
+          {
+            "kind": "session",
+            "schema_ref": "pneuma/session@1",
+            "schema_hash": "sha256:3348f4558abc24d636dd9a8cb6525e36da38ceb0230e6a6accb457ce8c0ee6ac",
+            "lane": "assert:pneuma/session",
+            "subject": [
+              "session"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
             "prev": "none"
           }
         ],
