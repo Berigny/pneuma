@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use evidence_coordinate::{is_canonical, Dictionary, Error, Factor, MAX_BITS, MAX_DIGITS};
+use pneuma_coordinate::{is_canonical, Dictionary, Error, Factor, MAX_BITS, MAX_DIGITS};
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 

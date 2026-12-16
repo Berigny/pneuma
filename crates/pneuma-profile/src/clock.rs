@@ -4,8 +4,8 @@
 
 use std::fmt;
 
-use evidence_core::time::Timestamp;
-use evidence_log::clock::{format_millis, service_at};
+use pneuma_evidence::time::Timestamp;
+use pneuma_log::clock::{format_millis, service_at};
 
 /// The seconds in a period, the four-day unit decay counts in.
 pub const PERIOD_SECS: i64 = 345_600;

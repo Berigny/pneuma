@@ -9,11 +9,11 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
-use evidence_log::clock::format_millis;
-use evidence_store::{Clock, LogRead, SeedSigner};
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{
     seal, Actor, Content, Data, Kind, Record, RecordId, Seq, Subject, SubjectType, Timestamp,
 };
+use pneuma_store::{Clock, LogRead, SeedSigner};
 use pneuma_vault::{
     open_keys, BatchStep, CaptureBatch, Durable, FaultPoint, FileKeyStore, IdemKey, KeyFile,
     KeyStore, Ledger, Seams, SeededEntropy, Step, SyncDurable, Vault, VaultError,
@@ -128,7 +128,7 @@ impl Durable for Syncs {
     fn sync(&self, f: &File, path: &Path) -> io::Result<()> {
         let seen = if path.ends_with("log.db-wal") {
             let store = path.parent().unwrap();
-            let reader = evidence_store::SqliteReader::open(store).unwrap();
+            let reader = pneuma_store::SqliteReader::open(store).unwrap();
             Synced::Wal(reader.head().unwrap().seq)
         } else {
             Synced::File(path.to_path_buf())

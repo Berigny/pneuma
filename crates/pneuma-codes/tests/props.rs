@@ -1,5 +1,5 @@
 //! Property tests: encode, decode and divides round trips through
-//! `evidence-coordinate`, the code type's syntax and serde form, exact
+//! `pneuma-coordinate`, the code type's syntax and serde form, exact
 //! multiplication, records' codes, and factor rows against division.
 
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
@@ -10,8 +10,8 @@ mod common;
 
 use std::collections::BTreeMap;
 
-use evidence_coordinate::{Dictionary, Error};
 use pneuma_codes::{decode, divides, encode, Code, FactorIndex, Record};
+use pneuma_coordinate::{Dictionary, Error};
 use pneuma_lattice::{Category, DictionaryName, Place, SLOTS};
 use pneuma_walks::derive_walk;
 use proptest::prelude::*;

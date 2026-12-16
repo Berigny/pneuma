@@ -6,7 +6,7 @@
 //! batch of the turn that showed them. A gap counts nothing: no fold reads
 //! it.
 
-use evidence_log::clock::format_millis;
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{
     seal, Actor, Content, Data, Kind, LogItem, Record, RecordId, Subject, SubjectType,
 };

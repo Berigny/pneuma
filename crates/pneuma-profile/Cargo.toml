@@ -8,8 +8,8 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-evidence-core.workspace = true
-evidence-log.workspace = true
+pneuma-evidence.workspace = true
+pneuma-log.workspace = true
 hmac.workspace = true
 sha2.workspace = true
 thiserror.workspace = true

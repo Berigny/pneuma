@@ -1,0 +1,41 @@
+contract_id: epic-43-own-evidence-store
+version: 0.1.0
+epic: PNEUMA-EPIC-43
+name: "The app's own evidence store"
+scope: "Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, so the app no longer depends on CER's repository, and retire every build, test, CI step and document that reads CER."
+goals:
+  - "The evidence store's four crates are the workspace's own, every record format keeps its id and its bytes, and nothing in the build, the tests, CI or the docs reads CER's repository."
+governed_by:
+  - "../../../docs/design.md"
+  - "../../../docs/foundation.md"
+  - "../../../docs/contracts/scan.md"
+  - "../../../docs/contracts/ci.md"
+entry_requirements:
+  - "The owner's decision of 2026-12-16 in design section 1: the store's code came from CER at commit 015d60cd and changes now only through this app's tickets. No handoff to wait for: E43-T01 is a root task."
+  - "The copy is taken from CER at commit 015d60cd31265d56bf155ece4e653e0afcad8ed5, read from Cargo's checkout of that commit. CER's repository is not changed."
+  - "Synthetic data only: the copied vectors are CER's own synthetic test data."
+rules:
+  - RULE-43-01: "Copy evidence-core, evidence-coordinate, evidence-log and evidence-store from CER at 015d60cd as pneuma-evidence, pneuma-coordinate, pneuma-log and pneuma-store, with their own tests and the vectors and files those tests read. Change no logic: only names, paths, provenance lines, formatting, the changes RULE-43-04 allows and the tests and changes RULE-43-06 allows."
+  - RULE-43-02: "Keep CER's licence and notice: a root NOTICE with CER's notice and what came from where, the workspace's Apache-2.0 licence in each crate, CER's copyright lines, and in each file or crate a note that the code came from CER at 015d60cd and has changed since."
+  - RULE-43-03: "Keep every record format's id and its bytes: evidence/0, store/0 and coordinate/0 read and write as before, every vector and scenario is unchanged, and every test of the workspace and of the thin MCP spike passes unchanged."
+  - RULE-43-04: "Hold the copied crates to the app's rules without weakening a check. The scans, cargo-deny and the build at Rust 1.89 pass. Where copied code breaks a rule, the change keeps every byte the code writes and a test shows it, or the break is recorded in a finding for the owner."
+  - RULE-43-05: "No build, test or CI job reads CER's repository or needs its token, and no document names CER as a live dependency: CER is named only as where the store came from."
+  - RULE-43-06: "The four crates meet the workspace's mutants bar, as the owner decided on 2026-12-17: every mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour, or, if it changes only what the store does for root, is caught by their tests run as root in the mutants workflow; and the pull request's mutants run passes. New tests add cases, and a time bound in each test binary, and change no copied logic. A change to copied code is allowed only to let a test reach a mutant (a test hook point that does nothing outside the crate's tests) or to drop an equivalent mutant that cargo-mutants cannot exclude, and it keeps every byte the code writes, which the tests show."
+open_items:
+  - owner: "owner"
+    decision: "Whether the copied crates stay off the pure list, with the workspace lints they do not meet listed in their manifests, or are brought up to the app's rules in a later ticket that changes their code (finding 01)."
+    ticket: E43-T01
+  - owner: "owner"
+    decision: "Whether scan/kept.toml, a list that pins files kept byte for byte, is how the scan passes CER's vectors that are not UTF-8, not JSON or named for the store's epoch field (finding 01; scan contract, reading 52)."
+    ticket: E43-T01
+  - owner: "owner"
+    decision: "Whether the repository secret PAT11 is deleted once E43-T02 shows CI passing without it."
+    ticket: E43-T02
+handoff: "Provide the four crates in the workspace with their tests and vectors, the evidence/ folder and its SHA256SUMS, NOTICE, the scan's store rules and kept list, CI and docs that no longer read CER, the decision on the secret, and the ticket Results at the checked revision."
+implementation_status:
+  scope: active
+  ticket_acceptance: not run
+  ci_on_github: not run
+  owner_decisions: "2026-12-17: the copied crates meet the mutants bar, with new tests rather than exclusions (RULE-43-06; docs/decisions.md)"
+  milestone_review: pending
+  hence_validation: "passes --strict with Hence 0.7.0 on the owner's Mac (E43-T01's Result)"

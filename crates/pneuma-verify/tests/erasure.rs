@@ -10,9 +10,9 @@
 mod common;
 
 use common::*;
-use evidence_store::{MemLog, SqliteLog};
 use pneuma_profile::{deterministic_at, Actor, Content, Data, Kind, Record, RecordId, Seq};
 use pneuma_state::{Counted, State};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_vault::{ErasureReason, Ledger, X25519Seal};
 use pneuma_verify::{verify_export, verify_vault, Report};
 
@@ -241,7 +241,7 @@ fn tombstone_of<L: Ledger>(s: &Session<L>) -> (RecordId, Seq) {
 /// An `erasure-reapplied` event naming `subject`, appended through the
 /// vault as a write batch of its own; gives the event's seq.
 fn reapplied_alone<L: Ledger>(s: &mut Session<L>, subject: &RecordId) -> Seq {
-    let at = evidence_log::clock::format_millis(s.vault.last_received());
+    let at = pneuma_log::clock::format_millis(s.vault.last_received());
     let event = pneuma_vault::reapplied_event(subject, 1, 1, &at);
     let receipts = s.vault.append_events(&[event]).unwrap();
     Seq(receipts[0].seq)

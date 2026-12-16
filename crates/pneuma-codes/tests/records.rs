@@ -14,7 +14,7 @@ use pneuma_lattice::{Category, DictionaryName, Place, LATTICE_PROFILE, SLOTS};
 use pneuma_walks::derive_walk;
 use serde_json::{json, Value};
 
-fn factors_json(d: &evidence_coordinate::Dictionary, c: &Code) -> Value {
+fn factors_json(d: &pneuma_coordinate::Dictionary, c: &Code) -> Value {
     let f = decode(d, c).expect("a derived code decodes");
     Value::Array(
         f.iter()

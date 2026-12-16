@@ -15,8 +15,8 @@ use common::canary::*;
 use common::erasure::{reason, Ids};
 use common::rotation::{open_copy, TestSeal};
 use common::writes::{shipped, Rig, Ticks};
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_log, verify_store, MemLog, SqliteLog};
+use pneuma_log::VerifyOptions;
+use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog};
 use pneuma_vault::{
     BlobState, Derived, Erasure, HitCheck, KeyFile, KeyStore, Ledger, Remains, Vault, VaultError,
     KEYS, KEYS_RECOVERY, STORE,
@@ -31,7 +31,7 @@ fn erase<L: Ledger>(v: Vault<L>, c: &Canary, ids: &mut Ids) -> (Vault<L>, Erasur
 
 /// CER's checks of the log, and on disk of the store's folder, find
 /// nothing.
-fn cer_checks_pass(rig: &Rig, log: &dyn evidence_store::LogRead, on_disk: bool) {
+fn cer_checks_pass(rig: &Rig, log: &dyn pneuma_store::LogRead, on_disk: bool) {
     let report = verify_log(log, VerifyOptions::default()).unwrap();
     assert!(report.findings.is_empty(), "{:?}", report.findings);
     if on_disk {

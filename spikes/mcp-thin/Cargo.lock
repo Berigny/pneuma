@@ -254,44 +254,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "evidence-coordinate"
-version = "0.1.0"
-source = "git+https://github.com/Berigny/CER_CENTR?rev=015d60cd31265d56bf155ece4e653e0afcad8ed5#015d60cd31265d56bf155ece4e653e0afcad8ed5"
-dependencies = [
- "evidence-core",
-]
-
-[[package]]
-name = "evidence-core"
-version = "0.1.0"
-source = "git+https://github.com/Berigny/CER_CENTR?rev=015d60cd31265d56bf155ece4e653e0afcad8ed5#015d60cd31265d56bf155ece4e653e0afcad8ed5"
-dependencies = [
- "base64",
- "ed25519-dalek",
- "sha2",
-]
-
-[[package]]
-name = "evidence-log"
-version = "0.1.0"
-source = "git+https://github.com/Berigny/CER_CENTR?rev=015d60cd31265d56bf155ece4e653e0afcad8ed5#015d60cd31265d56bf155ece4e653e0afcad8ed5"
-dependencies = [
- "evidence-core",
- "sha2",
-]
-
-[[package]]
-name = "evidence-store"
-version = "0.1.0"
-source = "git+https://github.com/Berigny/CER_CENTR?rev=015d60cd31265d56bf155ece4e653e0afcad8ed5#015d60cd31265d56bf155ece4e653e0afcad8ed5"
-dependencies = [
- "evidence-core",
- "evidence-log",
- "libc",
- "rusqlite",
-]
-
-[[package]]
 name = "fallible-iterator"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -603,14 +565,14 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 name = "pneuma-capture"
 version = "0.1.0"
 dependencies = [
- "evidence-log",
- "evidence-store",
  "pneuma-decide",
+ "pneuma-log",
  "pneuma-match",
  "pneuma-place",
  "pneuma-profile",
  "pneuma-screen",
  "pneuma-state",
+ "pneuma-store",
  "pneuma-vault",
  "thiserror",
  "zeroize",
@@ -620,22 +582,38 @@ dependencies = [
 name = "pneuma-codes"
 version = "0.1.0"
 dependencies = [
- "evidence-coordinate",
+ "pneuma-coordinate",
  "pneuma-lattice",
  "pneuma-walks",
  "serde",
 ]
 
 [[package]]
+name = "pneuma-coordinate"
+version = "0.1.0"
+dependencies = [
+ "pneuma-evidence",
+]
+
+[[package]]
 name = "pneuma-decide"
 version = "0.1.0"
 dependencies = [
- "evidence-core",
+ "pneuma-evidence",
  "pneuma-grade",
  "pneuma-place",
  "pneuma-profile",
  "pneuma-rules",
  "thiserror",
+]
+
+[[package]]
+name = "pneuma-evidence"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "ed25519-dalek",
+ "sha2",
 ]
 
 [[package]]
@@ -649,7 +627,15 @@ dependencies = [
 name = "pneuma-lattice"
 version = "0.1.0"
 dependencies = [
- "evidence-coordinate",
+ "pneuma-coordinate",
+ "sha2",
+]
+
+[[package]]
+name = "pneuma-log"
+version = "0.1.0"
+dependencies = [
+ "pneuma-evidence",
  "sha2",
 ]
 
@@ -666,15 +652,15 @@ dependencies = [
 name = "pneuma-mcp-thin"
 version = "0.1.0"
 dependencies = [
- "evidence-core",
- "evidence-store",
  "pneuma-capture",
  "pneuma-decide",
+ "pneuma-evidence",
  "pneuma-grade",
  "pneuma-match",
  "pneuma-profile",
  "pneuma-recall",
  "pneuma-state",
+ "pneuma-store",
  "pneuma-vault",
  "pneuma-verify",
  "rmcp",
@@ -699,9 +685,9 @@ dependencies = [
 name = "pneuma-profile"
 version = "0.1.0"
 dependencies = [
- "evidence-core",
- "evidence-log",
  "hmac",
+ "pneuma-evidence",
+ "pneuma-log",
  "sha2",
  "thiserror",
 ]
@@ -710,9 +696,9 @@ dependencies = [
 name = "pneuma-recall"
 version = "0.1.0"
 dependencies = [
- "evidence-core",
  "hmac",
  "pneuma-decide",
+ "pneuma-evidence",
  "pneuma-grade",
  "pneuma-lattice",
  "pneuma-match",
@@ -744,11 +730,21 @@ dependencies = [
 name = "pneuma-state"
 version = "0.1.0"
 dependencies = [
- "evidence-core",
  "pneuma-decide",
+ "pneuma-evidence",
  "pneuma-grade",
  "pneuma-profile",
  "thiserror",
+]
+
+[[package]]
+name = "pneuma-store"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "pneuma-evidence",
+ "pneuma-log",
+ "rusqlite",
 ]
 
 [[package]]
@@ -756,12 +752,12 @@ name = "pneuma-vault"
 version = "0.1.0"
 dependencies = [
  "chacha20poly1305",
- "evidence-core",
- "evidence-log",
- "evidence-store",
  "getrandom",
  "hmac",
+ "pneuma-evidence",
+ "pneuma-log",
  "pneuma-profile",
+ "pneuma-store",
  "sha2",
  "thiserror",
  "x25519-dalek",
@@ -772,14 +768,14 @@ dependencies = [
 name = "pneuma-verify"
 version = "0.1.0"
 dependencies = [
- "evidence-core",
- "evidence-log",
- "evidence-store",
  "pneuma-codes",
  "pneuma-decide",
+ "pneuma-evidence",
  "pneuma-lattice",
+ "pneuma-log",
  "pneuma-profile",
  "pneuma-state",
+ "pneuma-store",
  "pneuma-vault",
  "thiserror",
 ]

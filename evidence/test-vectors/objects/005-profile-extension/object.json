@@ -1,0 +1,40 @@
+{
+  "v": "evidence/0",
+  "id": "sha256:d7479bd0ab3086edc9c4a3d870900b9778a7823abe0a4a6218b062eda7d793b7",
+  "op": "create",
+  "schema": {
+    "ref": "rec-registry/installation@12",
+    "hash": "sha256:3b0598a132cc74905124168a2dcd6b67f316db84793ebeffb29c6f88bba3ddb7"
+  },
+  "subject": {
+    "system": "rec-registry",
+    "type": "installation",
+    "key": "INS-TEST-000002"
+  },
+  "content": {
+    "media_type": "application/json",
+    "hash": "sha256:2f4f1a3acb845e47c5998caa2576b37921f1446d11409a2dad2de6a2cf149905",
+    "inline": {
+      "installation_id": "INS-TEST-000002",
+      "system_type": "solar-pv+battery",
+      "inverter_model": "TEST-INV-5K",
+      "battery_model": "TEST-BAT-10",
+      "installer_accreditation": "SAA-TEST-0001",
+      "commissioned_on": "2026-11-20",
+      "capacity_kw": 6.6,
+      "status": "commissioned"
+    }
+  },
+  "actor": {
+    "id": "service:rec-registry-cdc",
+    "kind": "service"
+  },
+  "at": "2026-11-20T05:12:44Z",
+  "prev": [],
+  "ext": {
+    "centr/0": {
+      "regime": "national-code",
+      "jurisdiction": "VIC"
+    }
+  }
+}

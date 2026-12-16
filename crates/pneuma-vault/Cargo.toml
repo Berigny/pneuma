@@ -14,9 +14,9 @@ license.workspace = true
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
 # CER at the pinned commit: the store, its items and receipts, and the
 # evidence/0 values and clock rules the vault reads (foundation 3.2).
-evidence-core.workspace = true
-evidence-log.workspace = true
-evidence-store.workspace = true
+pneuma-evidence.workspace = true
+pneuma-log.workspace = true
+pneuma-store.workspace = true
 getrandom = "0.4.3"
 hmac.workspace = true
 pneuma-profile.workspace = true

@@ -7,7 +7,6 @@
 // allow-unwrap-in-tests covers only #[test] functions.
 #![allow(clippy::unwrap_used)]
 
-use evidence_store::{MemLog, SystemClock};
 use pneuma_decide::AbstainReason;
 use pneuma_grade::Grade;
 use pneuma_match::Form;
@@ -17,6 +16,7 @@ use pneuma_profile::{
 use pneuma_recall::{
     answer, Answer, Candidate, ExactIndex, Query, RecallError, Scope, Search, TextSource, Verifier,
 };
+use pneuma_store::{MemLog, SystemClock};
 use pneuma_vault::{
     BlobState, CaptureBatch, ErasureReason, IdemKey, MemKeyStore, NoFaults, SeededEntropy,
     SyncDurable, Vault, X25519Seal,

@@ -12,8 +12,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidence_store::{MemLog, SqliteLog};
 use pneuma_profile::{RecordId, Seq};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_synth::scenario::text;
 use pneuma_synth::{Runner, Scenario, VAULT};
 use pneuma_vault::{blob_folder, BlobState, HitCheck, Ledger, STORE};

@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use evidence_store::{Clock, LogWrite, MemLog, Signer, SqliteLog, StoreError};
+use pneuma_store::{Clock, LogWrite, MemLog, Signer, SqliteLog, StoreError};
 
 /// The names CER writes in `store/`: the log, its write-ahead log and
 /// shared memory, and the lease.

@@ -1,13 +1,13 @@
 //! T4 (spec section 2.6): every case of `coordinate.json` through
-//! `evidence-coordinate` at the pinned commit, compared as canonical JSON as
-//! CER's own vectors are, and again through this crate's [`Code`] wrappers.
+//! `pneuma-coordinate`, compared as canonical JSON as the store's own
+//! vectors are, and again through this crate's [`Code`] wrappers.
 
 mod common;
 
-use evidence_coordinate::{factors_value, Error};
-use evidence_core::canon::canonicalize;
-use evidence_core::json::{self, Value};
 use pneuma_codes::{decode, divides, encode, Code};
+use pneuma_coordinate::{factors_value, Error};
+use pneuma_evidence::canon::canonicalize;
+use pneuma_evidence::json::{self, Value};
 
 fn cases(kind: &str) -> Vec<Value> {
     let all = json::parse(&common::read_bytes("coordinate.json")).expect("valid JSON");

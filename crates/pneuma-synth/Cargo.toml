@@ -11,9 +11,9 @@ license.workspace = true
 # it. CER at the pinned commit gives the logs, the scripted clock and the
 # signer the runner's vault is made with.
 [dependencies]
-evidence-core.workspace = true
-evidence-log.workspace = true
-evidence-store.workspace = true
+pneuma-evidence.workspace = true
+pneuma-log.workspace = true
+pneuma-store.workspace = true
 pneuma-capture = { path = "../pneuma-capture" }
 pneuma-decide.workspace = true
 pneuma-grade.workspace = true

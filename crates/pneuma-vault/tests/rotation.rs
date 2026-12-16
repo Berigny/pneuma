@@ -9,9 +9,9 @@ mod common;
 
 use common::rotation::*;
 use common::writes::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_log, verify_store, MemLog, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::RecordId;
+use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog};
 use pneuma_vault::{
     BlobState, CaptureBatch, HitCheck, Key, KeyFile, KeyStore, Ledger, Step, Vault, VaultError,
     KEYS, KEYS_NEXT, KEYS_RECOVERY, KEYS_RECOVERY_NEXT, STORE,

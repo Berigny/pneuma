@@ -1,5 +1,6 @@
-//! The scan's three reviewed lists under `scan/` (`docs/contracts/scan.md`,
-//! section 4): allowed lines, ordinary words and hashed model names.
+//! The scan's reviewed lists under `scan/` (`docs/contracts/scan.md`,
+//! section 4): allowed lines, ordinary words, hashed model names and kept
+//! files.
 
 use std::collections::BTreeSet;
 
@@ -15,6 +16,8 @@ pub const ALLOW: &str = "scan/allow.toml";
 pub const ORDINARY: &str = "scan/ordinary.toml";
 /// The hashed model names, relative to the repository root.
 pub const NAMES: &str = "scan/names.toml";
+/// The files kept byte for byte, relative to the repository root.
+pub const KEPT: &str = "scan/kept.toml";
 
 /// One allowed line: a path, a literal piece of the line, and why.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,6 +50,37 @@ impl Allow {
         self.entries
             .iter()
             .position(|e| e.path == path && line_text.contains(e.line.as_str()))
+    }
+}
+
+/// One kept file: a path, the SHA-256 of the bytes it is kept at, and why.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeptEntry {
+    /// The repository-relative path of the file.
+    pub path: String,
+    /// The SHA-256 of its bytes.
+    pub sha256: [u8; 32],
+    /// Why the file is kept as it is.
+    pub reason: String,
+    /// Where the entry starts in `scan/kept.toml`.
+    pub at: u32,
+}
+
+/// The files kept byte for byte as they came from elsewhere.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Kept {
+    entries: Vec<KeptEntry>,
+}
+
+impl Kept {
+    /// Every entry, in file order.
+    pub fn entries(&self) -> &[KeptEntry] {
+        &self.entries
+    }
+
+    /// The index of the entry for `path`, if it is kept.
+    pub fn find(&self, path: &str) -> Option<usize> {
+        self.entries.iter().position(|e| e.path == path)
     }
 }
 
@@ -127,6 +161,21 @@ struct OrdinaryFile {
 #[serde(deny_unknown_fields)]
 struct RawWord {
     term: Option<String>,
+    reason: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KeptFile {
+    #[serde(default)]
+    kept: Vec<Spanned<RawKept>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawKept {
+    path: Option<String>,
+    sha256: Option<String>,
     reason: Option<String>,
 }
 
@@ -222,7 +271,10 @@ pub fn names(text: &str) -> Result<Names, ScanError> {
     let mut digests = BTreeSet::new();
     for entry in file.sha256 {
         let at = line_of(text, entry.span().start);
-        let digest = from_hex(entry.get_ref()).ok_or(ScanError::NotADigest { line: at })?;
+        let digest = from_hex(entry.get_ref()).ok_or(ScanError::NotADigest {
+            file: NAMES,
+            line: at,
+        })?;
         if !digests.insert(digest) {
             return Err(ScanError::ListedTwice {
                 file: NAMES,
@@ -231,6 +283,49 @@ pub fn names(text: &str) -> Result<Names, ScanError> {
         }
     }
     Names::from_digests(digests)
+}
+
+/// The kept files in `scan/kept.toml`'s form: `[[kept]]` tables of `path`,
+/// `sha256` and `reason`, each present and not blank, the digest 64
+/// lowercase hex digits, and no path twice.
+pub fn kept(text: &str) -> Result<Kept, ScanError> {
+    let file: KeptFile = parse(KEPT, text)?;
+    let mut entries: Vec<KeptEntry> = Vec::new();
+    for raw in file.kept {
+        let at = line_of(text, raw.span().start);
+        let raw = raw.into_inner();
+        let missing = |field| ScanError::MissingField {
+            file: KEPT,
+            line: at,
+            field,
+        };
+        let path = required(raw.path, missing("path"))?;
+        let digest = required(raw.sha256, missing("sha256"))?;
+        let sha256 = from_hex(&digest).ok_or(ScanError::NotADigest {
+            file: KEPT,
+            line: at,
+        })?;
+        let reason = required(
+            raw.reason,
+            ScanError::MissingReason {
+                file: KEPT,
+                line: at,
+            },
+        )?;
+        if entries.iter().any(|e| e.path == path) {
+            return Err(ScanError::ListedTwice {
+                file: KEPT,
+                line: at,
+            });
+        }
+        entries.push(KeptEntry {
+            path,
+            sha256,
+            reason,
+            at,
+        });
+    }
+    Ok(Kept { entries })
 }
 
 /// 64 lowercase hex digits as 32 bytes.

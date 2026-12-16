@@ -4,8 +4,8 @@
 
 use std::sync::LazyLock;
 
-use evidence_core::canon;
-use evidence_core::json::{self, Value};
+use pneuma_evidence::canon;
+use pneuma_evidence::json::{self, Value};
 
 use crate::kind::{ActorKind, AtForm, ContentForm, Kind, PrevForm, SubjectType};
 use crate::names::named;
@@ -200,7 +200,7 @@ pub(crate) fn load(kind: Kind, bytes: &'static [u8]) -> Result<Schema, String> {
     Ok(Schema {
         bytes,
         hash: canon::sha256_hex(bytes),
-        lane: evidence_log::lane_of(&object),
+        lane: pneuma_log::lane_of(&object),
         reference,
         subjects: read_names(value.get("subject"), SubjectType::from_name)?,
         actors: read_names(value.get("actors"), ActorKind::from_name)?,

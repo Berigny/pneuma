@@ -19,9 +19,9 @@ use common::canary::{
 };
 use common::erasure::{halt_seams, reason, Halt, Ids, PERSON, ROLE};
 use common::writes::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_store, LogRead, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::{check_profile, Content, Data, Kind, Record, RecordId};
+use pneuma_store::{verify_store, LogRead, SqliteLog};
 use pneuma_vault::{
     open_snapshot, restore, ActsAgain, AnchorFile, AnchorMismatch, AnchorVerdict, BlobState,
     Derived, ErasureReason, ErasureStep, HitCheck, KeyStore, Reapplied, RestoreCheck, Tombstone,
@@ -95,10 +95,10 @@ fn open_plain(rig: &Rig, secs: i64) -> V {
 fn records(log: &dyn LogRead) -> Vec<(u64, RecordId, Record)> {
     let mut out = Vec::new();
     for (seq, line) in lines(log) {
-        let Ok(parsed) = evidence_log::parse_line(line.as_bytes()) else {
+        let Ok(parsed) = pneuma_log::parse_line(line.as_bytes()) else {
             continue;
         };
-        let evidence_log::Body::Object(value) = &parsed.body else {
+        let pneuma_log::Body::Object(value) = &parsed.body else {
             continue;
         };
         if let (Ok(record), Some(id)) = (

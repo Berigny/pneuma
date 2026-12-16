@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use evidence_core::json::Value;
+use pneuma_evidence::json::Value;
 use pneuma_grade::{recall_state, Grade, RecallState, Windows};
 use pneuma_place::Category;
 use pneuma_profile::{Period, Seq};

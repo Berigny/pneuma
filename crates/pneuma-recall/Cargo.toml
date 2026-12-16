@@ -7,12 +7,12 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
-# evidence-core is in this crate's tree through the profile already; it is
+# pneuma-evidence is in this crate's tree through the profile already; it is
 # named for the recall set's batch, a JSON value (docs/contracts/recall.md,
 # section 5). The similarity half, the sealed snapshot and the views join at
 # F9 with pneuma-similar, pneuma-codes and pneuma-depth (foundation 3.2).
 [dependencies]
-evidence-core.workspace = true
+pneuma-evidence.workspace = true
 hmac.workspace = true
 pneuma-decide.workspace = true
 pneuma-grade.workspace = true
@@ -29,7 +29,7 @@ thiserror.workspace = true
 # memory log in a throwaway folder. None is a normal dependency
 # (foundation 3.2).
 [dev-dependencies]
-evidence-store.workspace = true
+pneuma-store.workspace = true
 pneuma-codes.workspace = true
 proptest.workspace = true
 serde_json.workspace = true

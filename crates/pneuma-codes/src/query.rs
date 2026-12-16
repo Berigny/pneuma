@@ -1,7 +1,7 @@
 //! Design section 3's queries, as divisibility tests on decimal strings
 //! (spec section 2.4).
 
-use evidence_coordinate::Error;
+use pneuma_coordinate::Error;
 use pneuma_lattice::{modes_of, Category, Dictionaries, DictionaryName, Mode, Position, BLOCKS};
 
 use crate::code::{divides, encode, Code};

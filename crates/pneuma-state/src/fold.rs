@@ -7,12 +7,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use evidence_core::canon;
-use evidence_core::json::Value;
 use pneuma_decide::{
     Admissions, Decision, How, Outcome, Places, Shipped, Standings, Stands, COPY_GROUP, COPY_PATHS,
     COUNTS,
 };
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value;
 use pneuma_grade::{
     counted_grade, final_grade, intact_count, levels, Counts, Graded, IntactChecks, Levels,
     Standing,

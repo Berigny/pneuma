@@ -158,7 +158,7 @@ fn proposal(items: &[LogItem], a: &str, b: &str) -> Record {
         .rev()
         .find(|i| i.record.kind == Kind::Link && i.record.subject.key == key);
     let ats: Vec<Timestamp> = latest
-        .map(|i| evidence_core::time::parse(&i.record.at).unwrap())
+        .map(|i| pneuma_evidence::time::parse(&i.record.at).unwrap())
         .into_iter()
         .collect();
     Record {

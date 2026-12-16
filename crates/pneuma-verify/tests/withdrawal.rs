@@ -8,9 +8,9 @@
 mod common;
 
 use common::*;
-use evidence_log::clock::format_millis;
-use evidence_store::{MemLog, SqliteLog};
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Seq};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_vault::Ledger;
 use pneuma_verify::{verify_export, verify_vault, Report};
 

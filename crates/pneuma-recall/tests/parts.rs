@@ -9,7 +9,6 @@
 
 mod common;
 
-use evidence_store::{MemLog, SystemClock};
 use pneuma_codes::Query as CodeQuery;
 use pneuma_decide::AbstainReason;
 use pneuma_grade::Grade;
@@ -22,6 +21,7 @@ use pneuma_recall::{
     answer, terms, Candidate, ExactIndex, Filter, Query, RecallError, Refusal, Scope, Search,
     TermId, TextSource, Verifier,
 };
+use pneuma_store::{MemLog, SystemClock};
 use pneuma_vault::{
     blob_folder, BlobState, CaptureBatch, IdemKey, MemKeyStore, NoFaults, SeededEntropy,
     SyncDurable, Vault, VaultError,
@@ -446,7 +446,7 @@ fn an_index_compares_and_shows_by_its_bytes_never_its_words() {
     texts.insert(id.clone(), vec![(Form::Text, "hidden phrase".into())]);
     let item = pneuma_profile::LogItem {
         seq: Seq(1),
-        received_at: evidence_core::time::parse("2026-12-14T10:00:00Z").unwrap(),
+        received_at: pneuma_evidence::time::parse("2026-12-14T10:00:00Z").unwrap(),
         id,
         record: turn(&format!("sha256:{}", "0".repeat(64)), 5),
     };

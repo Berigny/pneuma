@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use evidence_core::json::Value;
+use pneuma_evidence::json::Value;
 use pneuma_place::Category;
 
 use crate::error::{BuildError, Problem, Refused};

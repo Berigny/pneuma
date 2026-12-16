@@ -10,7 +10,6 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
-use evidence_store::{LogRead, SqliteLog, SystemClock};
 use pneuma_capture::{
     decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, Prior, SessionRef, Turn,
 };
@@ -22,6 +21,7 @@ use pneuma_profile::{
 };
 use pneuma_recall::{recall, Caller, ExactIndex, Query, RecallError, Reply, TextSource, LIMIT};
 use pneuma_state::{RecordView, State};
+use pneuma_store::{LogRead, SqliteLog, SystemClock};
 use pneuma_vault::{
     BlobState, Durable, Entropy, FileKeyStore, HitCheck, Key, Ledger, NoFaults, OsEntropy,
     RecoverySecret, Seams, SyncDurable, Vault, VaultError, Written, KEYS, KEYS_NEXT,
@@ -1036,7 +1036,7 @@ trait Now {
 
 impl Now for SystemClock {
     fn now_ts(&self) -> Timestamp {
-        evidence_store::Clock::now(self)
+        pneuma_store::Clock::now(self)
     }
 }
 

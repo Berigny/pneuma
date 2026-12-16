@@ -169,8 +169,8 @@ pub enum VerifyError {
     Refused(String),
 }
 
-impl From<evidence_store::StoreError> for VerifyError {
-    fn from(e: evidence_store::StoreError) -> VerifyError {
+impl From<pneuma_store::StoreError> for VerifyError {
+    fn from(e: pneuma_store::StoreError) -> VerifyError {
         VerifyError::Store(e.code_str())
     }
 }

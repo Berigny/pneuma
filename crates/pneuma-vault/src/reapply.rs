@@ -14,11 +14,11 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use evidence_log::clock::format_millis;
-use evidence_store::{Clock, Item, LogRead};
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{
     check_profile, Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType,
 };
+use pneuma_store::{Clock, Item, LogRead};
 
 use crate::anchor_file::{
     check_anchor_file, erasure_lines, AnchorFile, AnchorMismatch, AnchorTombstone, AnchorVerdict,
@@ -408,8 +408,8 @@ fn holds_blob_record(log: &dyn LogRead, record: &RecordId) -> Result<bool, Vault
     let Some(held) = log.object(record.as_str())? else {
         return Ok(false);
     };
-    let value =
-        evidence_core::json::parse(held.bytes.as_bytes()).map_err(|_| VaultError::Store("S_IO"))?;
+    let value = pneuma_evidence::json::parse(held.bytes.as_bytes())
+        .map_err(|_| VaultError::Store("S_IO"))?;
     Ok(matches!(
         check_profile(&value),
         Ok(r) if matches!(r.content, Content::Blob { .. })

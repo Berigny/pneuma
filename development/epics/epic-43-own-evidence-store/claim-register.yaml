@@ -1,0 +1,27 @@
+claims:
+  - id: CLAIM-43-01
+    epic: PNEUMA-EPIC-43
+    kind: default
+    status: open
+    confidence: high
+    text: "The copied crates read and write the same bytes as CER's at commit 015d60cd: every record id, vector and test result of the workspace is unchanged by the move."
+    evidence_refs:
+      - findings/01-copy-and-rules.md
+    overturn_conditions:
+      - text: "A vector, a record id, a canonical text or a test result differs from what the workspace gave with CER's crates at 015d60cd."
+        mitigating_ticket: E43-T01
+    spl_overturn_rule: d-store-bytes-differ
+    tickets: [E43-T01, E43-T99]
+  - id: CLAIM-43-02
+    epic: PNEUMA-EPIC-43
+    kind: default
+    status: open
+    confidence: medium
+    text: "Nothing in the build, the tests or CI needs CER's repository or its token once E43-T02 lands."
+    evidence_refs:
+      - findings/01-copy-and-rules.md
+    overturn_conditions:
+      - text: "A CI job, a test or a tool fails, or reads CER's repository, with the PAT11 secret absent."
+        mitigating_ticket: E43-T02
+    spl_overturn_rule: d-cer-still-read
+    tickets: [E43-T02, E43-T99]

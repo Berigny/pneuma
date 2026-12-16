@@ -12,7 +12,6 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use common::*;
-use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
     build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, Acted,
     Applies, CaptureError, CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn,
@@ -27,6 +26,7 @@ use pneuma_profile::{
     Timestamp,
 };
 use pneuma_screen::Class;
+use pneuma_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_vault::{Ledger, SeededEntropy, Written};
 use serde_json::Value;
 
@@ -68,7 +68,7 @@ fn bytes(v: &Value) -> Vec<u8> {
 }
 
 fn time(v: &Value) -> Timestamp {
-    evidence_core::time::parse(s(v)).unwrap()
+    pneuma_evidence::time::parse(s(v)).unwrap()
 }
 
 fn form(v: &Value) -> Form {

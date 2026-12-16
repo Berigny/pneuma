@@ -12,7 +12,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use common::*;
-use evidence_store::SqliteLog;
+use pneuma_store::SqliteLog;
 use pneuma_vault::EXPORT_FILE;
 use pneuma_verify::{verify_export, verify_export_without, Finding};
 use serde_json::Value;
@@ -388,7 +388,7 @@ fn the_binary_gives_the_reason_when_standard_output_fails() {
 #[test]
 fn an_export_after_a_checkpoint_verifies_offline_and_its_retry_changes_nothing() {
     let (mut s, _) = exported(&|_| {});
-    let signer = evidence_store::SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
+    let signer = pneuma_store::SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
     let info = s.vault.checkpoint(&signer).unwrap();
     s.another(4);
     let out = s.root.path().join("checked");

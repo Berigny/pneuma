@@ -4,12 +4,12 @@
 
 use std::collections::BTreeSet;
 
-use evidence_log::clock::format_millis;
-use evidence_store::Receipt;
+use pneuma_log::clock::format_millis;
 use pneuma_place::PartKind;
 use pneuma_profile::{
     seal, Actor, Content, Data, Delivery, IdemParts, Kind, Record, RecordId, Subject, SubjectType,
 };
+use pneuma_store::Receipt;
 use pneuma_vault::{content_hash, IdemKey, Ledger, Written};
 
 use super::{nothing, text, turn_ids, Batch, Capturer, Session, TextHash};

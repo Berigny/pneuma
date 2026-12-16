@@ -13,11 +13,11 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use common::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_log, verify_store, LogRead, MemLog, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::{check_profile, Content, Data, Kind, Record, Seq};
 use pneuma_recall::Scope;
 use pneuma_state::State;
+use pneuma_store::{verify_log, verify_store, LogRead, MemLog, SqliteLog};
 use pneuma_synth::scenario::text;
 use pneuma_synth::Scenario;
 use pneuma_vault::{BlobState, Ledger, EXPORT_FILE};
@@ -201,7 +201,7 @@ fn check_04<L: Ledger>() {
     let mut rules = 0;
     for item in &facts {
         let bytes = log.object(item.id.as_str()).unwrap().unwrap().bytes;
-        let v = evidence_core::json::parse(bytes.as_bytes()).unwrap();
+        let v = pneuma_evidence::json::parse(bytes.as_bytes()).unwrap();
         let record = check_profile(&v).unwrap();
         assert_eq!(record, item.record, "seq {}", item.seq.0);
         let mut json: Value = serde_json::from_str(&bytes).unwrap();

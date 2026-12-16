@@ -341,7 +341,7 @@ fn is_key(v: &Value) -> bool {
 }
 
 fn time(v: &Value, at: &str) -> Result<(), ScenarioError> {
-    match v.as_str().map(evidence_core::time::parse) {
+    match v.as_str().map(pneuma_evidence::time::parse) {
         Some(Ok(_)) => Ok(()),
         _ => Err(ScenarioError::new("bad-member", at)),
     }

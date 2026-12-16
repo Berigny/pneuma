@@ -19,11 +19,11 @@ use common::{
     queries, recall_with_order, refused_json, rules_text, shipped, text, to_cer, to_json, Decided,
     PERIOD,
 };
-use evidence_core::json::Value as Cer;
 use pneuma_decide::{
     recall_decision, recall_run, taint_events, taint_sources, tool_kinds, BuildError, DecayParams,
     DecideError, RecallFacts, ToolUse,
 };
+use pneuma_evidence::json::Value as Cer;
 use pneuma_profile::{RuleSetRef, RunStamp, Seq};
 use pneuma_rules::{compile, parse_toml, Atom};
 use serde_json::{json, Value};
@@ -744,11 +744,11 @@ fn x19_two_callers_carry_one_rule_set() {
         let record = pneuma_decide::rule_set_record(
             c,
             Seq(1),
-            evidence_core::time::parse("2026-12-07T00:00:00Z").unwrap(),
+            pneuma_evidence::time::parse("2026-12-07T00:00:00Z").unwrap(),
         );
         let pneuma_profile::Content::RuleSet(value) = &record.content else {
             panic!("{}: a rule-set record holds its set", c.id());
         };
-        assert_eq!(evidence_core::canon::digest(value), c.hash());
+        assert_eq!(pneuma_evidence::canon::digest(value), c.hash());
     }
 }

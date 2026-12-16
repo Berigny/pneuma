@@ -15,13 +15,13 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use evidence_core::json::Value as Cer;
 use pneuma_decide::{
     abstain, admit, eligibility, evidence_decision, evidence_run, links, links_decision, links_run,
     place_decision, place_in_force, place_run, recall_decision, recall_run, standing,
     standing_decision, standing_run, Admissions, EvidenceFacts, LinkChange, LinkFacts, PlaceFacts,
     Places, Recall, RecallFacts, Refused, Shipped, StandingFacts, Standings,
 };
+use pneuma_evidence::json::Value as Cer;
 use pneuma_grade::Windows;
 use pneuma_profile::{Period, RunStamp, Seq};
 use pneuma_rules::{Atom, Compiled, Fate, Run};
@@ -66,7 +66,7 @@ pub fn cases(file: &str) -> Vec<Case> {
     )
     .unwrap();
     let json: Value = serde_json::from_slice(&bytes).unwrap();
-    let cer = evidence_core::json::parse(&bytes).unwrap();
+    let cer = pneuma_evidence::json::parse(&bytes).unwrap();
     let cers = cer.get("cases").unwrap().as_array().unwrap().to_vec();
     let jsons = json["cases"].as_array().unwrap().clone();
     assert_eq!(cers.len(), jsons.len());
@@ -94,12 +94,12 @@ pub fn atom(v: &Value) -> Atom {
 
 /// A CER value as a `serde_json` value, for a batch built from the vectors.
 pub fn to_json(v: &Cer) -> Value {
-    serde_json::from_str(&evidence_core::canon::canonicalize(v)).unwrap()
+    serde_json::from_str(&pneuma_evidence::canon::canonicalize(v)).unwrap()
 }
 
 /// A `serde_json` value as a CER value, its members sorted.
 pub fn to_cer(v: &Value) -> Cer {
-    evidence_core::json::parse(v.to_string().as_bytes()).unwrap()
+    pneuma_evidence::json::parse(v.to_string().as_bytes()).unwrap()
 }
 
 fn set_of(c: &Compiled) -> Value {

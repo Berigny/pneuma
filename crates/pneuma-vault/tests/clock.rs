@@ -13,7 +13,7 @@ mod common;
 use std::time::Instant;
 
 use common::writes::*;
-use evidence_store::{MemLog, ScriptClock, SqliteLog};
+use pneuma_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_vault::{Ledger, VaultError, CLOCK_PAUSE, CLOCK_READS};
 
 /// Each batch's `received_at`, in log order: runs of one time.

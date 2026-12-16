@@ -14,8 +14,8 @@ mod common;
 use std::path::PathBuf;
 use std::process::Command;
 
-use evidence_coordinate::{factors_value, Error};
 use pneuma_codes::{Code, CodeSet, Record, Tagged, TaggedError, PLACE};
+use pneuma_coordinate::{factors_value, Error};
 use pneuma_lattice::Place;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -191,9 +191,9 @@ fn t15_serde_json_keeps_the_code_a_string() {
 
     // evidence/0's parser refuses the number outright, and coordinate/0's
     // decode of a number is P_COORDINATE_SYNTAX.
-    let err = evidence_core::json::parse(number_form.as_bytes()).unwrap_err();
+    let err = pneuma_evidence::json::parse(number_form.as_bytes()).unwrap_err();
     assert_eq!(err.code.as_str(), rt["as_json_number"]["evidence0_parse"]);
-    let as_number = evidence_core::json::Value::Number(n.as_f64().unwrap());
+    let as_number = pneuma_evidence::json::Value::Number(n.as_f64().unwrap());
     let lattice = common::dictionaries().lattice();
     assert_eq!(lattice.decode_value(&as_number), Err(Error::Syntax));
     assert_eq!(
@@ -299,8 +299,8 @@ fn t15_the_export_file_round_trips_through_disk() {
     );
 }
 
-fn to_json(v: &evidence_core::json::Value) -> Value {
-    serde_json::from_str(&evidence_core::canon::canonicalize(v)).unwrap()
+fn to_json(v: &pneuma_evidence::json::Value) -> Value {
+    serde_json::from_str(&pneuma_evidence::canon::canonicalize(v)).unwrap()
 }
 
 /// Rust writes the MCP message and the export file; Node 22 reads them with

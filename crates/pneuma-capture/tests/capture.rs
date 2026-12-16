@@ -9,7 +9,7 @@
 mod common;
 
 use common::*;
-use evidence_store::{Clock, MemLog, ScriptClock, SqliteLog};
+use pneuma_store::{Clock, MemLog, ScriptClock, SqliteLog};
 use std::collections::BTreeSet;
 
 use pneuma_capture::{
@@ -30,7 +30,7 @@ const SECRET_ASSIGN: &[u8] = b"password=SecretValue123";
 const BEARER: &[u8] = b"Authorization: Bearer d2hhdGV2ZXI=";
 
 fn at(secs: i64, millis: u32) -> String {
-    evidence_log::clock::format_millis(t(9 * 3600 + secs, millis * 1_000_000))
+    pneuma_log::clock::format_millis(t(9 * 3600 + secs, millis * 1_000_000))
 }
 
 /// A vault whose clock gives the genesis, the shipped sets and the setting
@@ -109,13 +109,13 @@ fn reingest<L: Ledger>() {
     }
     // The same receipts, each marked a duplicate (vault contract, reading
     // 23).
-    let unmarked = |rs: &[Vec<evidence_store::Receipt>]| {
+    let unmarked = |rs: &[Vec<pneuma_store::Receipt>]| {
         rs.iter()
             .map(|r| {
                 r.iter()
                     .map(|x| {
                         assert!(x.duplicate);
-                        evidence_store::Receipt {
+                        pneuma_store::Receipt {
                             duplicate: false,
                             ..x.clone()
                         }

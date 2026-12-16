@@ -16,12 +16,12 @@
 mod common;
 
 use common::{case_named, cases, root, rules_text, shipped, text};
-use evidence_core::canon;
-use evidence_core::json::Value as Cer;
 use pneuma_decide::{
     day_secs, load, place_decision, place_run, recall_decision, recall_run, rule_set_record,
     BuildError, DecayParams, DecideError, PlaceFacts, RecallFacts, Refused, SHIPPED, TEXTS,
 };
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value as Cer;
 use pneuma_place::{Open, Part, PartKind};
 use pneuma_profile::{seal, RecordId, Seq, Timestamp};
 use pneuma_rules::{compile, normalise, parse_toml, Json, RuleSet};
@@ -349,12 +349,12 @@ fn d35_the_type_list_and_tool_kinds_are_the_sets() {
 /// hash; the decay set's record is the profile's O1-rules byte for byte.
 #[test]
 fn d36_each_rule_set_record_seals_to_the_profiles_bytes() {
-    let received = evidence_core::time::parse("2026-12-07T09:15:00.123Z").unwrap();
+    let received = pneuma_evidence::time::parse("2026-12-07T09:15:00.123Z").unwrap();
     let records = shipped().records(Seq(41), received);
     assert_eq!(records.len(), 6);
     for (r, (name, id, hash)) in records.iter().zip(SHIPPED) {
         let (rid, bytes) = seal(r).unwrap_or_else(|e| panic!("{name}: {e}"));
-        let sealed = evidence_core::json::parse(&bytes).unwrap();
+        let sealed = pneuma_evidence::json::parse(&bytes).unwrap();
         let content = sealed.get("content").unwrap();
         assert_eq!(content.get("hash").unwrap().as_str(), Some(hash), "{name}");
         assert_eq!(
@@ -376,7 +376,7 @@ fn d36_each_rule_set_record_seals_to_the_profiles_bytes() {
         text(&o1["expect"]["canonical"])
     );
     assert_eq!(rid.as_str(), text(&o1["expect"]["id"]));
-    let later: Timestamp = evidence_core::time::parse("2026-12-11T09:15:00.123Z").unwrap();
+    let later: Timestamp = pneuma_evidence::time::parse("2026-12-11T09:15:00.123Z").unwrap();
     let next = rule_set_record(shipped().decay.set(), Seq(42), later);
     let (other, _) = seal(&next).unwrap();
     assert_ne!(other, rid, "a later read is a later record");
@@ -391,7 +391,7 @@ fn d37_each_error_code_is_listed() {
     assert_eq!(codes, listed);
     let r = Refused { problems: vec![] };
     assert!(r.codes().is_empty());
-    let batch = evidence_core::json::parse(b"{\"read_seq\":\"1\",\"open\":[]}").unwrap();
+    let batch = pneuma_evidence::json::parse(b"{\"read_seq\":\"1\",\"open\":[]}").unwrap();
     let Err(refused) = shipped().place_facts(&batch) else {
         panic!("a batch with no records, claims or retractions loads");
     };

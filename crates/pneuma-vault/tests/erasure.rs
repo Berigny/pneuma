@@ -14,11 +14,11 @@ use common::erasure::*;
 use common::reads::{delivery, Edited, Part};
 use common::rotation::TestSeal;
 use common::writes::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{
+use pneuma_log::VerifyOptions;
+use pneuma_profile::RecordId;
+use pneuma_store::{
     verify_log, verify_store, LogRead, LogWrite, MemLog, Receipt, Signer, SqliteLog,
 };
-use pneuma_profile::RecordId;
 use pneuma_vault::{
     blob_folder, BlobState, Derived, Erased, Erasure, ErasureStep, HitCheck, IdemKey, Ledger,
     Remains, Removed, Vault, VaultError, Written, BLOBS, IDEM_FILE, STORE,

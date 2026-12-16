@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use evidence_core::time::Timestamp;
+use pneuma_evidence::time::Timestamp;
 
 use crate::clock::{instant, Seq};
 use crate::error::ProfileError;

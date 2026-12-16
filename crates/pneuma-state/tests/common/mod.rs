@@ -118,7 +118,7 @@ pub fn record(r: &Value) -> Record {
 pub fn item(v: &Value) -> LogItem {
     LogItem {
         seq: Seq(v["seq"].as_str().unwrap().parse().unwrap()),
-        received_at: evidence_core::time::parse(v["received_at"].as_str().unwrap()).unwrap(),
+        received_at: pneuma_evidence::time::parse(v["received_at"].as_str().unwrap()).unwrap(),
         id: RecordId::parse(v["id"].as_str().unwrap()).unwrap(),
         record: record(&v["record"]),
     }

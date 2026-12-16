@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use evidence_store::{MemLog, SqliteLog};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_synth::generate::{
     build, digest, event_bytes, holds, lognormal, pow2, prefix, queries, roots, Closed, Delivery,
     Plan, CHECK_RECORDS, RECORDS, SEED, TOOL_KINDS,
@@ -145,7 +145,7 @@ fn turn_value(k: usize, i: usize, t: &pneuma_synth::generate::TurnPlan) -> Value
             "input": words(x.input),
             "output": words(x.output),
         })).collect::<Vec<_>>(),
-        "slot": evidence_log::clock::format_millis(pneuma_synth::generate::at_ms(t.slot)),
+        "slot": pneuma_log::clock::format_millis(pneuma_synth::generate::at_ms(t.slot)),
         "records": t.records.to_string(),
         "batch": t.batch,
         "closed_by_prompt": t.closed == Closed::Prompt,

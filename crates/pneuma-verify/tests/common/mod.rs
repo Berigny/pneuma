@@ -12,13 +12,13 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
-use evidence_log::clock::format_millis;
-use evidence_store::Clock;
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{
     deterministic_at, period_of, seal, Actor, Content, Data, Kind, Record, RecordId, Seq, Subject,
     SubjectType, Timestamp,
 };
 use pneuma_state::State;
+use pneuma_store::Clock;
 use pneuma_vault::{
     blob_folder, CaptureBatch, FileKeyStore, IdemKey, Ledger, NoFaults, RecordCodes, Seams,
     SeededEntropy, SyncDurable, Vault,
@@ -223,7 +223,7 @@ impl<L: Ledger> Session<L> {
 
     /// The log's head seq.
     pub fn head(&self) -> Seq {
-        Seq(evidence_store::LogRead::head(self.vault.log()).unwrap().seq)
+        Seq(pneuma_store::LogRead::head(self.vault.log()).unwrap().seq)
     }
 
     /// The time captures carry: the last batch's.

@@ -216,8 +216,8 @@ fn decode_query<'d>(
     query: &str,
 ) -> Result<
     (
-        &'d evidence_coordinate::Dictionary,
-        Vec<evidence_coordinate::Factor>,
+        &'d pneuma_coordinate::Dictionary,
+        Vec<pneuma_coordinate::Factor>,
     ),
     TaggedError,
 > {

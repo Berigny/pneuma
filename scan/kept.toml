@@ -1,0 +1,112 @@
+# Files kept byte for byte as they came from elsewhere, whose bytes the
+# scan would otherwise refuse (docs/contracts/scan.md, section 4.4). Each
+# entry names a path, the SHA-256 of the bytes it is kept at, and a reason.
+# A kept file at those bytes passes its path's names in the leak scan and
+# the findings that it is not UTF-8, not JSON or not TOML; every other check
+# reads it as any file. A kept file at other bytes is a finding, as is an
+# entry whose file is not there, so the list never outlives the files it
+# covers.
+#
+# Every file here came from CER at commit 015d60cd with the evidence store
+# (evidence/README.md; NOTICE) and is the store's test data: its tests read
+# it raw, and evidence/SHA256SUMS lists it with the same digest.
+
+[[kept]]
+path = "evidence/test-vectors/coordinate/dictionaries/invalid/byte-order-mark.json"
+sha256 = "6c6117c4923040b87c176731e3cae2ce3e435daafad8480e04a69061b8a9a77e"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/coordinate/dictionaries/invalid/nesting-too-deep.json"
+sha256 = "b11c13eb32da0dffabd3ea08d1c949936e0da6f1e19c1d124a41e0149b882afe"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/coordinate/dictionaries/invalid/not-json.json"
+sha256 = "7c4e8d6bfba515fa843e3bc5d8f83ffffb60174c60f205e9ad6a1136f9f9c685"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/coordinate/dictionaries/invalid/not-utf-8.json"
+sha256 = "bab965cb151b6d0369948300aff045c771abd80826d52d325dd2d2a0badb9dbb"
+reason = "A vector of the store whose bytes are not UTF-8 on purpose: the parser must refuse it."
+
+[[kept]]
+path = "evidence/test-vectors/objects/118-step1-precedence-duplicate-parse/object.json"
+sha256 = "3fdea0006b7008820917995a9dc42ab495bcdae120080778c43ee7250b39deef"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/119-step1-precedence-parse-duplicate/object.json"
+sha256 = "3833c054bb5a12e75f853a69a497ad83852cda4d7ba90ce98116f9f548fa21ea"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/121-step1-precedence-parse-number/object.json"
+sha256 = "e3daf9688304acba1e1e3a7419941dcf042ba9d7da077c0e71e04db4b558a58c"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/122-step1-precedence-parse-number-duplicate/object.json"
+sha256 = "12a59d42417270e98826a326c2bd674d1286169b909298f7a147de0ee5125792"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/123-step1-precedence-parse-duplicate-number/object.json"
+sha256 = "9920e07fe8003dd66b35a524685bddc87375431074a5e223b6ec2c1a645d6951"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/124-step1-precedence-number-parse-duplicate/object.json"
+sha256 = "1b5d61a5179e0bb90c0cb3861d21d705891e6b8e6383e39138d1be604d797012"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/126-step1-precedence-duplicate-parse-number/object.json"
+sha256 = "eb752621d291720f57881e1ee595af821bb678b243144628f1c7b04e12f79f0d"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/129-step1-precedence-nested-duplicate-parse/object.json"
+sha256 = "9ecbd6fa848f41a59478bed45d6e80f1ffc13b12ea4d9ebb163072d02fc2629d"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/130-step1-precedence-duplicate-then-unclosed/object.json"
+sha256 = "dd57772877ec985f6a82fbfe349199e54661b051fdcd7114b27602de25cadafb"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/133-step1-precedence-duplicate-then-trailing-bytes/object.json"
+sha256 = "9dc0016b4c0b7b4d6c1590fe16ad39c249a998eb4e970cf5cd73814ca1a3fa44"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/134-step1-precedence-duplicate-then-not-utf-8/object.json"
+sha256 = "77f81ec4ba4bb7521ca3f6f8d3bc71ae8a8cdc9097cfa26f943d003903c6765d"
+reason = "A vector of the store whose bytes are not UTF-8 on purpose: the parser must refuse it."
+
+[[kept]]
+path = "evidence/test-vectors/objects/137-step1-precedence-duplicate-number-then-unescaped-tab/object.json"
+sha256 = "36d4594cc51ce136c65e91fe1298cc86ece5128f2d114046121de0de224c0fcb"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/objects/138-step1-precedence-byte-order-mark-duplicate-number/object.json"
+sha256 = "56de72df5affbf47dec17d6c2086e579ddc54b8a19d5007f11b60382b3462362"
+reason = "A vector of the store that is not JSON on purpose: the parser must refuse it with the code its case names."
+
+[[kept]]
+path = "evidence/test-vectors/store/exports/107-epoch-regression/000001.jsonl"
+sha256 = "346384a65449ed0e4384c7536eddd4092c2b7f35dfafc00904bdefb2f2335c0b"
+reason = "A case of the store's export vectors, named for the store/0 field its finding (S_EPOCH_REGRESSION) is about, as the store's tests name it."
+
+[[kept]]
+path = "evidence/test-vectors/store/exports/107-epoch-regression/case.json"
+sha256 = "88727d88767336beef3a427bddc042a0030c42b931bf80b2e754e854bdda6a87"
+reason = "A case of the store's export vectors, named for the store/0 field its finding (S_EPOCH_REGRESSION) is about, as the store's tests name it."
+
+[[kept]]
+path = "evidence/test-vectors/store/exports/107-epoch-regression/manifest.json"
+sha256 = "11439aa0ff78f2079162f1692316688d78e3461b281e6513df51d1bb5ba4ca12"
+reason = "A case of the store's export vectors, named for the store/0 field its finding (S_EPOCH_REGRESSION) is about, as the store's tests name it."

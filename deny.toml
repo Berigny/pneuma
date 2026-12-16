@@ -33,4 +33,5 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = ["https://github.com/Berigny/CER_CENTR"]
+# No git source: the evidence store is the workspace's own (Epic 43).
+allow-git = []

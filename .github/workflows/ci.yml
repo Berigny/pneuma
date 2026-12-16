@@ -173,10 +173,11 @@ jobs:
           retention-days: 90
           overwrite: true
 
-  # The codes round trip, and the profile's vectors through CER's JavaScript
-  # reference at the pinned commit (docs/contracts/profile.md, section 12).
+  # The codes round trip, and the profile's vectors through the evidence
+  # store's JavaScript reference, kept byte for byte under evidence/
+  # (docs/contracts/profile.md, section 12).
   node:
-    name: Node round trip, and the profile through CER's JavaScript
+    name: Node round trip, and the profile through the JavaScript reference
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -185,25 +186,10 @@ jobs:
           node-version: 22
       - name: Round trip over the vectors
         run: node tests/js/roundtrip.mjs
-      # CER's repository and commit as Cargo.toml pins them, fetched with
-      # git into a folder outside the checkout, made read-only, and its HEAD
-      # checked against the pin.
-      - name: CER at the pinned commit, read-only, in a temporary folder
-        run: |
-          set -euo pipefail
-          source=$(node tests/js/profile.mjs --pin)
-          read -r repo pin <<< "$source"
-          cer="$RUNNER_TEMP/cer"
-          git init --quiet "$cer"
-          git -C "$cer" fetch --quiet --depth 1 "$repo" "$pin"
-          git -C "$cer" checkout --quiet --detach FETCH_HEAD
-          head=$(git -C "$cer" rev-parse HEAD)
-          echo "CER at $head; the pin is $pin"
-          test "$head" = "$pin"
-          chmod -R a-w "$cer"
-          echo "CER=$cer" >> "$GITHUB_ENV"
-      - name: The profile's vectors through CER's JavaScript
-        run: node tests/js/profile.mjs --cer "$CER"
+      # The script checks each file of the reference it reads against
+      # evidence/SHA256SUMS before it imports it.
+      - name: The profile's vectors through the JavaScript reference
+        run: node tests/js/profile.mjs
 
   vectors:
     name: vectors match a fresh run

@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
 
-use evidence_store::{LogRead, Receipt};
 use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType};
+use pneuma_store::{LogRead, Receipt};
 use pneuma_vault::{
     open_snapshot, BlobId, CaptureBatch, Derived, ErasureReason, ErasureStep, FaultPoint, IdemKey,
     KeyFile, KeyStore, Ledger, Seams, SeededEntropy, Step, Vault, VaultError, IDEM_FILE, IDEM_ROLE,

@@ -11,7 +11,7 @@
 //!   parts; [`route_outward`] is R9's routes.
 //! - [`dictionaries`] builds `pneuma-lattice/0` and the 702 kinds
 //!   dictionaries by rule, as canonical text, and loads each through
-//!   `evidence_coordinate::Dictionary::parse`, unchanged.
+//!   `pneuma_coordinate::Dictionary::parse`, unchanged.
 //!
 //! A prime stands for a category's position, never for a word.
 

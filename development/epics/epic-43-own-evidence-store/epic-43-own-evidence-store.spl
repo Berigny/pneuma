@@ -1,0 +1,111 @@
+; PNEUMA-EPIC-43
+; The app's own evidence store. CER's four store crates move into the workspace
+; as the app's own, copied from CER at commit 015d60cd, and every build, test,
+; CI step and document that reads CER is retired.
+; copy-crates is a root task with its no-deps fact; retire-cer needs it.
+; No handoff to wait for: the owner's decision of 2026-12-16 is the entry.
+; Complete a task with hence task complete only after its checks have evidence.
+; Never write the claims blocks by hand.
+; At finalisation the reviewer records contract-rules-hold, review-evidence-recorded,
+; claim-43-01-reviewed and claim-43-02-reviewed when the checks support them.
+; Assert store-bytes-differ or cer-still-read only if that overturn condition is
+; shown. Record a remediation-verified fact only after the reviewer checks the fix.
+; No successor plan waits for this one.
+
+(meta plan
+  (id "PNEUMA-EPIC-43")
+  (title "The app's own evidence store")
+  (description "Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, and retire every build, test, CI step and document that reads CER's repository.")
+  (version "0.1.0")
+  (status "active")
+  (created "2026-12-16")
+  (updated "2026-12-17")
+  (author "pneuma maintainers")
+  (spec "development/epics/epic-43-own-evidence-store/epic-43.contract.yaml"))
+
+(given agent-engineer-available)
+(given agent-reviewer-available)
+(given no-deps-copy-crates)
+
+; Pending facts. A reviewer records each with
+;   hence task assert '(given <fact>)' <plan.spl> --agent reviewer --task <task>
+; and the asserted fact beats its default here. Until then the default keeps
+; the fact false, so `hence plan validate --strict` knows every literal.
+(normally r-pending-contract-rules-hold agent-reviewer-available (not contract-rules-hold))
+(normally r-pending-review-evidence-recorded agent-reviewer-available (not review-evidence-recorded))
+(normally r-pending-claim-43-01-reviewed agent-reviewer-available (not claim-43-01-reviewed))
+(normally r-pending-store-bytes-differ agent-reviewer-available (not store-bytes-differ))
+(normally r-pending-claim-43-01-remediation-verified agent-reviewer-available (not claim-43-01-remediation-verified))
+(normally r-pending-claim-43-02-reviewed agent-reviewer-available (not claim-43-02-reviewed))
+(normally r-pending-cer-still-read agent-reviewer-available (not cer-still-read))
+(normally r-pending-claim-43-02-remediation-verified agent-reviewer-available (not claim-43-02-remediation-verified))
+
+(given task-copy-crates)
+(meta task-copy-crates
+  (description "E43-T01 Copy CER's evidence store into the workspace")
+  (acceptance "pneuma-evidence, pneuma-coordinate, pneuma-log and pneuma-store are the workspace's own, copied from CER at 015d60cd with their tests and vectors and CER's notice. Every crate and the thin MCP spike use them, no manifest or lock file names CER's repository, every record format keeps its bytes, every test passes unchanged, the scans, deny and the build at Rust 1.89 pass, and the pull request's mutants run finds no mutant in the four crates that their tests miss."))
+(normally r-ready-copy-crates
+  (and task-copy-crates no-deps-copy-crates)
+  ready-copy-crates)
+(normally r-assign-copy-crates-engineer
+  (and ready-copy-crates agent-engineer-available)
+  assign-to-copy-crates-engineer)
+
+(given task-retire-cer)
+(meta task-retire-cer
+  (description "E43-T02 Retire CER from CI, scans, tools and docs")
+  (acceptance "No CI job, test, tool or scan reads CER's repository or needs its token: the git rewrite and the access workflow are gone, the Python reference's CER modes run on the kept copy or are removed, and no document names CER as a live dependency."))
+(normally r-ready-retire-cer
+  (and task-retire-cer completed-copy-crates)
+  ready-retire-cer)
+(normally r-assign-retire-cer-engineer
+  (and ready-retire-cer agent-engineer-available)
+  assign-to-retire-cer-engineer)
+
+(given task-finalise)
+(meta task-finalise
+  (description "E43-T99 Finalise and hand off")
+  (acceptance "The store is the app's own, its formats keep their bytes, and nothing reads CER's repository. The reviewer records the evidence supporting the contract and the disposition of each claim. The handoff is reproducible from pinned revisions and retained evidence."))
+(normally r-ready-finalise
+  (and task-finalise completed-copy-crates completed-retire-cer)
+  ready-finalise)
+(normally r-assign-finalise-reviewer
+  (and ready-finalise agent-reviewer-available)
+  assign-to-finalise-reviewer)
+
+(normally r-closure
+  (and completed-copy-crates completed-retire-cer completed-finalise contract-rules-hold review-evidence-recorded claim-43-01-cleared claim-43-02-cleared)
+  epic-43-closure-ready)
+(meta r-closure
+  (description "Epic 43 closes when both tickets, the review facts and the two claims hold")
+  (justification "design section 1, the owner's decision of 2026-12-16, and the epic contract's goal"))
+
+(normally r-claim-43-01-reviewed
+  (and claim-43-01-reviewed)
+  claim-43-01-cleared)
+(normally d-store-bytes-differ
+  (and store-bytes-differ)
+  (not claim-43-01-cleared))
+(meta d-store-bytes-differ
+  (description "A vector, a record id, a canonical text or a test result differs from what the workspace gave with CER's crates at 015d60cd.")
+  (justification "Design section 1 keeps every record format's id and bytes, so every vault and vector written before the move still reads and verifies"))
+(normally r-claim-43-01-remediated
+  (and claim-43-01-reviewed claim-43-01-remediation-verified)
+  claim-43-01-cleared)
+(prefer d-store-bytes-differ r-claim-43-01-reviewed)
+(prefer r-claim-43-01-remediated d-store-bytes-differ)
+
+(normally r-claim-43-02-reviewed
+  (and claim-43-02-reviewed)
+  claim-43-02-cleared)
+(normally d-cer-still-read
+  (and cer-still-read)
+  (not claim-43-02-cleared))
+(meta d-cer-still-read
+  (description "A CI job, a test or a tool fails, or reads CER's repository, with the PAT11 secret absent.")
+  (justification "Design section 1 makes the store the app's own, changed only through this app's tickets"))
+(normally r-claim-43-02-remediated
+  (and claim-43-02-reviewed claim-43-02-remediation-verified)
+  claim-43-02-cleared)
+(prefer d-cer-still-read r-claim-43-02-reviewed)
+(prefer r-claim-43-02-remediated d-cer-still-read)

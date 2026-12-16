@@ -2,7 +2,7 @@
 //! CER reads (decide contract, section 9.2): strings, booleans, lists and
 //! objects, every seq and count a decimal string.
 
-use evidence_core::json::Value;
+use pneuma_evidence::json::Value;
 
 /// A string.
 pub(crate) fn s(t: impl Into<String>) -> Value {

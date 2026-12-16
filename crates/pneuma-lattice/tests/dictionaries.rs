@@ -1,15 +1,13 @@
 //! T1 to T3 (spec section 1.6), and the lattice's layout against
 //! `spikes/vectors/lattice.json`.
 
-// Reads the vectors and CER's checkout from disk, and runs rustc and cargo
-// to find that checkout, which the library never does.
+// Reads the vectors from disk, which the library never does.
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::process::Command;
 
-use evidence_coordinate::{Dictionary, Error, Values};
+use pneuma_coordinate::{Dictionary, Error, Values};
 use pneuma_lattice::dictionaries::sha256_id;
 use pneuma_lattice::{
     block_kind, block_name, lattice_routes, modes_of, route_outward, BlockKind, Category,
@@ -27,61 +25,10 @@ fn read_json(name: &str) -> Value {
     serde_json::from_slice(&bytes).expect("vector JSON")
 }
 
-/// The host's target triple, from the `host:` line of `rustc -vV`.
-fn host_triple() -> String {
-    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
-    let out = Command::new(rustc)
-        .arg("-vV")
-        .output()
-        .expect("rustc -vV runs");
-    assert!(out.status.success(), "rustc -vV failed");
-    String::from_utf8(out.stdout)
-        .expect("rustc -vV prints UTF-8")
-        .lines()
-        .find_map(|l| l.strip_prefix("host: "))
-        .expect("rustc -vV names the host")
-        .trim()
-        .to_string()
-}
-
-/// The CER checkout cargo built evidence-coordinate from: the pinned commit.
-///
-/// `cargo metadata` runs offline and filtered to the host: unfiltered, it
-/// needs every package in Cargo.lock on disk, including ones only other
-/// platforms build, which a fresh runner never downloads.
-fn cer_root() -> PathBuf {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
-    let out = Command::new(cargo)
-        .args(["metadata", "--format-version", "1", "--offline"])
-        .args(["--filter-platform", &host_triple()])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output()
-        .expect("cargo metadata runs");
-    assert!(
-        out.status.success(),
-        "cargo metadata: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let meta: Value = serde_json::from_slice(&out.stdout).expect("metadata JSON");
-    let package = meta["packages"]
-        .as_array()
-        .expect("packages")
-        .iter()
-        .find(|p| p["name"] == "evidence-coordinate")
-        .expect("evidence-coordinate in the graph");
-    assert!(
-        package["id"]
-            .as_str()
-            .is_some_and(|id| id.contains("015d60cd31265d56bf155ece4e653e0afcad8ed5")),
-        "evidence-coordinate is not at the pinned commit: {}",
-        package["id"]
-    );
-    let manifest = PathBuf::from(package["manifest_path"].as_str().expect("manifest path"));
-    manifest
-        .ancestors()
-        .nth(3)
-        .expect("crates/evidence-coordinate/Cargo.toml")
-        .to_path_buf()
+/// The evidence store's own vectors, copied from CER at commit 015d60cd
+/// with the crates that read them (`evidence/README.md`).
+fn store_vectors() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../evidence/test-vectors")
 }
 
 #[test]
@@ -140,8 +87,8 @@ fn t1_the_canonical_form_is_rfc_8785_as_cer_writes_it() {
         DictionaryName::Kinds(Category::parse("b26-s26").unwrap()),
     ] {
         let text = name.canonical();
-        let value = evidence_core::json::parse(text.as_bytes()).expect("valid JSON");
-        assert_eq!(evidence_core::canon::canonicalize(&value), text, "{name}");
+        let value = pneuma_evidence::json::parse(text.as_bytes()).expect("valid JSON");
+        assert_eq!(pneuma_evidence::canon::canonicalize(&value), text, "{name}");
     }
     let samples = [
         (
@@ -244,10 +191,9 @@ fn t2_the_lattice_follows_the_rule() {
 
 #[test]
 fn t2_blocks_0_to_6_hold_the_primes_of_kernel_2_with_other_meanings() {
-    let cer = cer_root();
-    let vec = cer.join("test-vectors/coordinate");
-    let bytes =
-        std::fs::read(vec.join("dictionaries/valid/kernel-2.json")).expect("CER's kernel/2 vector");
+    let vec = store_vectors().join("coordinate");
+    let bytes = std::fs::read(vec.join("dictionaries/valid/kernel-2.json"))
+        .expect("the store's kernel/2 vector");
     let k2 = Dictionary::parse(&bytes).expect("kernel/2 loads");
     assert_eq!(k2.profile(), "kernel/2");
     let k2_primes: Vec<u32> = k2.facets().iter().map(|f| f.prime()).collect();
@@ -259,7 +205,7 @@ fn t2_blocks_0_to_6_hold_the_primes_of_kernel_2_with_other_meanings() {
     // dictionary.
     assert_eq!(k2.decode("5").unwrap()[0].id, "universal.unclassified");
     assert_eq!(all.lattice().decode("5").unwrap()[0].id, "b0.p2");
-    // The id CER's own vector file lists.
+    // The id the store's own vector file lists.
     let listed: Value =
         serde_json::from_slice(&std::fs::read(vec.join("dictionaries.json")).unwrap()).unwrap();
     let entry = listed["valid"]

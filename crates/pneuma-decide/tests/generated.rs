@@ -40,7 +40,7 @@ fn decided() -> &'static [&'static (&'static str, Case)] {
 }
 
 /// The case's set run over `batch`, with the case's why-not queries.
-fn run(set: &str, case: &Case, batch: &evidence_core::json::Value) -> Result<Decided, Refused> {
+fn run(set: &str, case: &Case, batch: &pneuma_evidence::json::Value) -> Result<Decided, Refused> {
     decide(
         set,
         compiled(set),

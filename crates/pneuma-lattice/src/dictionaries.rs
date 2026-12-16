@@ -2,14 +2,14 @@
 //!
 //! Each dictionary is built by rule as its canonical form (RFC 8785, as
 //! coordinate/0's "Dictionary id" asks) and loaded with
-//! `evidence_coordinate::Dictionary::parse`, unchanged. The dictionary id is
+//! `pneuma_coordinate::Dictionary::parse`, unchanged. The dictionary id is
 //! the SHA-256 of the canonical form, never of a file: [`sha256_id`] computes
 //! it here, and the tests check that CER's loader gives the same id.
 
 use std::collections::BTreeMap;
 use std::fmt;
 
-use evidence_coordinate::{Dictionary, Error};
+use pneuma_coordinate::{Dictionary, Error};
 use sha2::{Digest, Sha256};
 
 use crate::{Category, Position, BLOCKS, POSITIONS, SLOTS};

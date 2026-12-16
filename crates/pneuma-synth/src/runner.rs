@@ -8,13 +8,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use evidence_log::clock::format_millis;
-use evidence_store::{LogRead, ScriptClock, SeedSigner};
 use pneuma_capture::{
     Capturer, Client, HookEvent, Label, Memory, Origin, Paste, Prior, SessionRef, Settings,
     ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_decide::Shipped;
+use pneuma_log::clock::format_millis;
 use pneuma_match::Form;
 use pneuma_profile::{
     period_of, Actor, Content, Data, FactLog, Kind, LogItem, Record, RecordId, Seq, Subject,
@@ -22,6 +21,7 @@ use pneuma_profile::{
 };
 use pneuma_recall::{recall, terms, Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_state::State;
+use pneuma_store::{LogRead, ScriptClock, SeedSigner};
 use pneuma_vault::{
     blob_folder, restore, AnchorFile, Durable, Entropy, ErasureReason, FileKeyStore, Key, Ledger,
     NoFaults, RecoverySecret, RestoreCheck, Seams, SeededEntropy, SyncDurable, Unchecked, Vault,
@@ -109,7 +109,7 @@ fn str_of<'v>(v: &'v Value, name: &str) -> Result<&'v str, RunError> {
 
 fn time(v: &Value) -> Result<Timestamp, RunError> {
     v.as_str()
-        .and_then(|t| evidence_core::time::parse(t).ok())
+        .and_then(|t| pneuma_evidence::time::parse(t).ok())
         .ok_or_else(|| ScenarioError::new("bad-member", "a time").into())
 }
 
@@ -1081,7 +1081,7 @@ impl<L: Ledger> Runner<L> {
                 .facts()
                 .by_id(&id)
                 .and_then(|i| i.record.data.get("screen"))
-                .map(|d| evidence_core::canon::canonicalize(&d.to_value()))
+                .map(|d| pneuma_evidence::canon::canonicalize(&d.to_value()))
                 .and_then(|t| serde_json::from_str(&t).ok())
                 .unwrap_or(Value::Null);
             let l = &v.levels;

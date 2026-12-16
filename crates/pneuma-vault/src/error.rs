@@ -190,10 +190,10 @@ impl VaultError {
     }
 }
 
-impl From<evidence_store::StoreError> for VaultError {
+impl From<pneuma_store::StoreError> for VaultError {
     /// `store`, with CER's code; CER's detail, which may name a path, is
     /// dropped.
-    fn from(err: evidence_store::StoreError) -> VaultError {
+    fn from(err: pneuma_store::StoreError) -> VaultError {
         VaultError::Store(err.code_str())
     }
 }

@@ -241,7 +241,7 @@ fn use_facts() {
             scope: c["scope"].as_str().unwrap().to_string(),
             session: c["session"].as_str().unwrap().to_string(),
         };
-        let now = evidence_core::time::parse(input["now"].as_str().unwrap()).unwrap();
+        let now = pneuma_evidence::time::parse(input["now"].as_str().unwrap()).unwrap();
         let answer = pneuma_recall::Answer {
             hits: input["hits"]
                 .as_array()

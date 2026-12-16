@@ -30,13 +30,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
-use evidence_log::SubjectKey;
-use evidence_store::{LogRead, ScriptClock, SqliteLog};
+use pneuma_log::SubjectKey;
 use pneuma_profile::{
     deterministic_at, period_of, seal, Actor, AtForm, Content, Data, FactLog, Kind, LogItem,
     PrevForm, Record, RecordId, RunStamp, Seq, Subject, SubjectType, Timestamp, SYSTEM,
 };
 use pneuma_state::State;
+use pneuma_store::{LogRead, ScriptClock, SqliteLog};
 use pneuma_synth::{advance, NoSync, Runner, Scenario, Words};
 use pneuma_vault::{
     blob_folder, CaptureBatch, ErasureReason, FileKeyStore, NoFaults, Seams, SeededEntropy,
@@ -149,7 +149,7 @@ fn fold_written(r: &Record) -> bool {
 }
 
 fn received(v: &Value) -> Timestamp {
-    evidence_core::time::parse(v["received_at"].as_str().unwrap()).unwrap()
+    pneuma_evidence::time::parse(v["received_at"].as_str().unwrap()).unwrap()
 }
 
 fn seq_of(v: &Value) -> u64 {
@@ -316,7 +316,7 @@ impl Writer {
                     .iter()
                     .map(|p| {
                         let held = self.vault().facts().by_id(p).unwrap();
-                        evidence_core::time::parse(&held.record.at).unwrap()
+                        pneuma_evidence::time::parse(&held.record.at).unwrap()
                     })
                     .collect();
                 r.at = deterministic_at(time, &prev_ats);
@@ -746,13 +746,13 @@ fn scenario_with_erasures(text: &str, seed: u64) {
     // three hours past the scenario's last.
     let mut v: Value = serde_json::from_str(text).unwrap();
     let clock = v["setup"]["vault_clock"].as_array_mut().unwrap();
-    let last = evidence_core::time::parse(clock.last().unwrap().as_str().unwrap()).unwrap();
+    let last = pneuma_evidence::time::parse(clock.last().unwrap().as_str().unwrap()).unwrap();
     for n in 1..=180 {
         let t = Timestamp {
             secs: last.secs + 60 * n,
             nanos: 0,
         };
-        clock.push(Value::from(evidence_log::clock::format_millis(t)));
+        clock.push(Value::from(pneuma_log::clock::format_millis(t)));
     }
     let s = Scenario::from_value(v).unwrap();
     let mut rng = Words::new(seed).unwrap();

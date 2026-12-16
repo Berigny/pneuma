@@ -8,14 +8,14 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use evidence_core::canon;
-use evidence_core::json::Value;
-use evidence_log::{Entry, Manifest};
-use evidence_store::{Receipt, DEFAULT_SEGMENT_SIZE};
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value;
+use pneuma_log::{Entry, Manifest};
 use pneuma_profile::{
     check_profile, idem_key, Content, Data, FactLog, IdemParts, Kind, LogItem, MemFactLog, Record,
     RecordId, Seq,
 };
+use pneuma_store::{Receipt, DEFAULT_SEGMENT_SIZE};
 use zeroize::Zeroizing;
 
 use crate::blob::{open_blob, witness_hash, BlobId, BlobPlain, IdemKey, WITNESS_LEN};
@@ -169,7 +169,7 @@ impl<L: Ledger> Vault<L> {
             self.hits.lose();
             return Ok(());
         };
-        if entry.kind != evidence_log::Kind::Object {
+        if entry.kind != pneuma_log::Kind::Object {
             return Ok(());
         }
         // An object whose stored bytes are missing or do not hash to its
@@ -185,7 +185,7 @@ impl<L: Ledger> Vault<L> {
         };
         let (Some(id), Ok(received_at)) = (
             RecordId::parse(&entry.reference),
-            evidence_core::time::parse(&entry.received_at),
+            pneuma_evidence::time::parse(&entry.received_at),
         ) else {
             return Ok(());
         };
@@ -414,7 +414,7 @@ impl<L: Ledger> Vault<L> {
         if fs::symlink_metadata(out).is_ok() {
             return self.export_again(out, codes);
         }
-        let manifest = evidence_store::export(&self.log, out, DEFAULT_SEGMENT_SIZE)?;
+        let manifest = pneuma_store::export(&self.log, out, DEFAULT_SEGMENT_SIZE)?;
         let (info, file) = self.side_file(manifest, codes);
         write_file(out, EXPORT_FILE, &file, self.seams.durable.as_ref())?;
         Ok(info)
@@ -427,7 +427,7 @@ impl<L: Ledger> Vault<L> {
     /// missing `pneuma.json` is written. `store: S_EXISTS` otherwise.
     fn export_again(&self, out: &Path, codes: &RecordCodes) -> Result<ExportInfo, VaultError> {
         let exists = VaultError::Store("S_EXISTS");
-        let fresh = evidence_store::export_files(&self.log, DEFAULT_SEGMENT_SIZE)?;
+        let fresh = pneuma_store::export_files(&self.log, DEFAULT_SEGMENT_SIZE)?;
         let (info, file) = self.side_file(fresh.manifest, codes);
         let temp = format!(".{EXPORT_FILE}.tmp");
         let entries = fs::read_dir(out).map_err(|_| exists)?;
@@ -554,7 +554,7 @@ fn object_record(bytes: &[u8], id: &str) -> Option<Record> {
 /// An object's value, when CER's check accepts its stored bytes with this
 /// id.
 fn cer_object(bytes: &[u8], id: &str) -> Option<Value> {
-    let checked = evidence_core::object::check(bytes).ok()?;
+    let checked = pneuma_evidence::object::check(bytes).ok()?;
     (checked.id == id).then_some(checked.value)
 }
 

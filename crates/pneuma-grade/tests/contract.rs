@@ -118,7 +118,7 @@ fn window_result(case: &Value, without: Option<WindowRule>) -> Vec<(u64, String)
     let n = uint(&input["ticks"]);
     let age = match input.get("written") {
         Some(written) => {
-            let at = |v: &Value| evidence_core::time::parse(v.as_str().unwrap()).unwrap();
+            let at = |v: &Value| pneuma_evidence::time::parse(v.as_str().unwrap()).unwrap();
             period_of(at(&input["now"])).0 - period_of(at(written)).0
         }
         None => int(&input["age"]),

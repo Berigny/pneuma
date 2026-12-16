@@ -16,11 +16,11 @@ use std::fs::{self, File};
 use std::io;
 use std::path::Path;
 
-use evidence_log::clock::format_millis;
-use evidence_store::Receipt;
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{
     seal, Actor, Content, Data, FactLog, Kind, Record, RecordId, Subject, SubjectType, Timestamp,
 };
+use pneuma_store::Receipt;
 
 use crate::blob::{BlobId, IdemKey};
 use crate::custody::{rotate, FaultPoint, RecoverySeal, Step, KEYS};

@@ -15,9 +15,9 @@ use common::erasure::PERSON;
 use common::files_under;
 use common::rotation::{key_files, recovery_files, watched_seams, Seen, Watch};
 use common::writes::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_store, Signer, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::RecordId;
+use pneuma_store::{verify_store, Signer, SqliteLog};
 use pneuma_vault::{
     blob_folder, open_blob, open_keys, open_recovery, restore, BlobId, BlobState, CaptureBatch,
     ErasureReason, FileKeyStore, HitCheck, KeyStore, MemKeyStore, RecoverySecret, Restored,

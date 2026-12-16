@@ -7,10 +7,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use evidence_core::canon::canonicalize;
-use evidence_log::{parse_line, Body, STORE_SYSTEM};
-use evidence_store::LogRead;
+use pneuma_evidence::canon::canonicalize;
+use pneuma_log::{parse_line, Body, STORE_SYSTEM};
 use pneuma_profile::{check_profile, Actor, Data, Kind, RecordId};
+use pneuma_store::LogRead;
 use pneuma_vault::{
     aead, open_snapshot, AnchorFile, BlobId, CaptureBatch, IdemKey, Key, KeyFile, KeyStore, Ledger,
     RecordCodes, Remains, Vault, EXPORT_FILE, IDEM_FILE, IDEM_ROLE, KEYS, KEYS_HEADER, STORE,
@@ -333,7 +333,7 @@ fn line_classes(line: &str, text: &str, record: &RecordId) -> Vec<Option<Class>>
 
 /// Whether an object's text is a tombstone of the record.
 fn is_tombstone_of(object: &str, record: &RecordId) -> bool {
-    let value = evidence_core::json::parse(object.as_bytes()).unwrap();
+    let value = pneuma_evidence::json::parse(object.as_bytes()).unwrap();
     matches!(check_profile(&value), Ok(r) if r.kind == Kind::Erasure && r.subject.key == record.as_str())
 }
 

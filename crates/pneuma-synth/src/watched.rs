@@ -9,8 +9,8 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use evidence_log::{Digest, Genesis, SubjectKey};
-use evidence_store::{
+use pneuma_log::{Digest, Genesis, SubjectKey};
+use pneuma_store::{
     CheckpointInfo, Clock, Head, Item, LogRead, LogWrite, Receipt, Signer, StoreError,
     StoredAttestation, StoredObject,
 };

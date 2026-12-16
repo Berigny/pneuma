@@ -11,11 +11,11 @@
 use std::fs::{self, File};
 use std::path::Path;
 
-use evidence_core::json::{self, Value};
-use evidence_core::{attest, canon, object};
-use evidence_log::{merkle, parse_line, Body, Checkpoint, Entry};
-use evidence_store::{prove, LogRead};
+use pneuma_evidence::json::{self, Value};
+use pneuma_evidence::{attest, canon, object};
+use pneuma_log::{merkle, parse_line, Body, Checkpoint, Entry};
 use pneuma_profile::{check_profile, Actor, Content, Data, Kind, Record, RecordId};
+use pneuma_store::{prove, LogRead};
 
 use crate::custody::FaultPoint;
 use crate::durable::{read_if_any, write_temp, Durable};
@@ -164,7 +164,7 @@ impl AnchorTombstone {
         canonical
             && entry.log == log_id
             && entry.seq == self.seq
-            && entry.kind == evidence_log::Kind::Object
+            && entry.kind == pneuma_log::Kind::Object
             && entry.reference == self.id
             && of_kind
             && proof.is_some_and(|proof| {
@@ -422,7 +422,7 @@ impl AnchorFile {
         };
         let hash = |name: &str| text(name).and_then(|t| hash_text(t).ok_or(VaultError::BadLayout));
         let store_key = text("store_key")?;
-        if !evidence_log::genesis::is_store_key(&store_key) {
+        if !pneuma_log::genesis::is_store_key(&store_key) {
             return Err(VaultError::BadLayout);
         }
         let size = decimal(&text("size")?).ok_or(VaultError::BadLayout)?;

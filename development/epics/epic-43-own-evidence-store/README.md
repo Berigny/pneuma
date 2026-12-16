@@ -1,0 +1,45 @@
+# Epic 43 · The app's own evidence store
+
+**Status** In progress. [E43-T01](tickets/E43-T01-copy-crates.md) is built and waits for its CI run. E43-T02 needs it.
+
+Take CER's evidence store into the app's workspace as its own crates, copied from CER at commit 015d60cd with their tests and vectors, so the app no longer depends on CER's repository, and retire every build, test, CI step and document that reads CER. The owner decided this on 2026-12-16 ([design section 1](../../../docs/design.md#1-what-this-is)).
+
+**Exit check** The evidence store's four crates are the workspace's own, every record format keeps its id and its bytes, and nothing in the build, the tests, CI or the docs reads CER's repository.
+
+**Entry** None to wait for: the owner's decision is the entry. E43-T01 is a root task, and E43-T02 needs it.
+
+**Handoff** Provide the four crates with their tests and vectors, the `evidence/` folder and its `SHA256SUMS`, `NOTICE`, the scan's store rules and kept list, CI and docs that no longer read CER, the owner's decision on the secret, and the ticket Results at the checked revision. No epic waits for it.
+
+## Demo
+
+Build and test the whole workspace on a machine that has never fetched CER.
+
+1. Clone the repository with no access to CER's repository and no `PAT11` secret.
+2. `cargo test --workspace --locked` passes, every vector is unchanged, and `node tests/js/profile.mjs` agrees.
+3. `grep -rn "CER_CENTR\|evidence-core\|evidence_core" --include=*.toml --include=*.rs --include=*.lock` finds only provenance notes.
+4. The profile's record ids and the store's vectors are the bytes they were with CER's crates.
+
+## Reuse from earlier work
+
+| Earlier work | What Epic 43 reuses |
+|---|---|
+| CER at commit `015d60cd` | The crates `evidence-core`, `evidence-coordinate`, `evidence-log` and `evidence-store`, their tests, their vectors and the JavaScript reference, under CER's Apache 2.0 licence and notice. |
+| [E01](../epic-01-guards-and-plumbing/README.md)'s scans | The leak, prime, delete, dependency and purity checks the copied crates must pass. |
+| [E03](../epic-03-profile-and-grades/README.md)'s Node cross-check | `tests/js/profile.mjs`, which now runs the kept reference. |
+
+## Planning artifacts
+
+- [Contract](epic-43.contract.yaml)
+- [Hence SPL plan](epic-43-own-evidence-store.spl)
+- [Claim register](claim-register.yaml)
+- [Findings synthesis](findings/SYNTHESIS.md)
+
+## Tickets
+
+| Ticket | Role | Depends on | Status |
+|---|---|---|---|
+| [E43-T01 · Copy CER's evidence store into the workspace](tickets/E43-T01-copy-crates.md) | engineer | None | Planned |
+| [E43-T02 · Retire CER from CI, tools and docs](tickets/E43-T02-retire-cer.md) | engineer | [E43-T01](tickets/E43-T01-copy-crates.md) | Planned |
+| [E43-T99 · Finalise and hand off](tickets/E43-T99-finalise.md) | reviewer | [E43-T01](tickets/E43-T01-copy-crates.md) and [E43-T02](tickets/E43-T02-retire-cer.md) | Planned |
+
+The Node cross-check, its test and the `node` job's fetch of CER moved from E43-T02 into E43-T01: once Cargo no longer fetches CER, the test that found CER through Cargo's checkout fails, so the copy and the switch could not land without them. E43-T02 keeps the rest.
