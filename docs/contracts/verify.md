@@ -53,7 +53,7 @@ Step F5.3 adds `anchor-mismatch`, foundation 3.3's ninth finding, for the anchor
 
 | Finding | Given when | Factor |
 |---|---|---|
-| `anchor-mismatch` | The anchor names another log; its signature line does not sign its checkpoint under the log's store key and signer, or, in a `pneuma-anchor/1` file, a tombstone it lists does not hold ([vault.md](vault.md), section 14.2 and reading 73); the log's newest checkpoint is older than the anchor or there is none; or the log's entries do not give the anchor's root at equal size, or a consistency proof from it after growth | `log-id`, `signature`, `size` or `root`, in the order the check runs; the seq is the anchor's size |
+| `anchor-mismatch` | The anchor names another log; its signature line does not sign its checkpoint under the log's store key and signer, or, in a `pneuma-anchor/1` or `/2` file, a tombstone it lists does not hold, or in a `/2` file an act it lists ([vault.md](vault.md), section 14.2, readings 73 and 81); the log's newest checkpoint is older than the anchor or there is none; or the log's entries do not give the anchor's root at equal size, or a consistency proof from it after growth | `log-id`, `signature`, `size` or `root`, in the order the check runs; the seq is the anchor's size |
 
 A log grown past the anchor is no finding when the proof holds. `anchor-mismatch` follows the eight in `Finding`'s order, and so in a report's, but is not in `Finding::ALL`: the full verifier (F10.3) adds it there with the rest, and checks the anchor over an export (reading 18).
 

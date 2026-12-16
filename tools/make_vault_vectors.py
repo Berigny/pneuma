@@ -380,15 +380,31 @@ def erasure(n):
     return profile.seal(rec)[1]
 
 
+# The person's acts a script step names by its first letter.
+ACTS = {"w": "withdraw", "r": "restore", "p": "copy"}
+
+
+def act(name, n):
+    """The canonical text of the person's act `name` on note n: a record of
+    kind act the profile accepts, naming the note's id."""
+    rec = {"kind": "act", "subject": {"type": "record", "key": json.loads(note(n))["id"]},
+           "actor": {"kind": "human", "id": PERSON}, "at": f"2026-12-14T00:03:{n:02d}.000Z", "prev": [],
+           "content": {"inline": {"act": name, "with": []}}, "data": {}}
+    return profile.seal(rec)[1]
+
+
 def script(steps, name="anchor-vault", s=STORE_SEED):
     """A log: its name, seed, one clock reading per batch and its steps,
-    each "c" for a checkpoint, a note's number, or "eN" for the tombstone of
-    note N's erasure. Each reading is a second past the last, with a
-    fraction CER truncates."""
+    each "c" for a checkpoint, a note's number, "eN" for the tombstone of
+    note N's erasure, or "wN", "rN" or "pN" for the person's withdrawal,
+    restore or copy of note N. Each reading is a second past the last, with
+    a fraction CER truncates."""
     out = []
     for step in steps:
         if step == "c":
             out.append({"checkpoint": "1"})
+        elif isinstance(step, str) and step[0] in ACTS:
+            out.append({"append": act(ACTS[step[0]], int(step[1:]))})
         elif isinstance(step, str):
             out.append({"append": erasure(int(step[1:]))})
         else:
@@ -486,6 +502,65 @@ def listed_cases():
     return cases
 
 
+def acts_cases():
+    """A43-A53: pneuma-anchor/1 still read, and the person's withdrawals
+    and restores a pneuma-anchor/2 file lists, each bound to the
+    checkpoint's root as a tombstone is (reading 81)."""
+    acted = script([1, 2, "w1", "p2", "r1", "e2", "c"])
+    log = cerlog.play(acted)
+    b = vault.anchor_of(log)
+    data = b.to_bytes()
+    assert [t["seq"] for t in b.acts] == [5, 7] and [t["seq"] for t in b.tombstones] == [8]
+    assert vault.parse_anchor(data).to_bytes() == data and vault.signed_by(b) == log.signer
+    assert b.format() == vault.ANCHOR_FORMAT and b.replace(acts=None).format() == vault.ANCHOR_FORMAT_1
+    first = b.acts[0]
+
+    def edited(**changes):
+        return b.replace(acts=[dict(first, **changes)] + b.acts[1:])
+
+    def listed(seq):
+        entry, text, _ = log.entries[seq - 1]
+        return {"seq": seq, "id": entry["ref"], "entry": text, "object": log.objects[entry["ref"]],
+                "proof": [cerlog.to_text(d) for d in cerlog.inclusion_proof(log.leaves(b.size), seq - 1)]}
+
+    copy = listed(6)
+    tomb = listed(8)
+    assert json.loads(copy["object"])["content"]["inline"]["act"] == "copy"
+    proof = list(first["proof"])
+    proof[0] = proof[1]
+    v = json.loads(data.decode("ascii"))
+    a0 = v["acts"][0]
+
+    def layout(**changes):
+        return cerlog.canonical(dict(v, **changes)).encode("ascii")
+
+    one = dict(v, v=vault.ANCHOR_FORMAT_1)
+    cases = [
+        check_case("A43-anchor-1-still-read", acted, b.replace(acts=None)),
+        {"name": "A44-acts-listed", "input": {"log": acted},
+         "expect": {"file": data.decode("ascii"), "signer": log.signer,
+                    "acts": [{"seq": str(t["seq"]), "id": t["id"]} for t in b.acts]}},
+        check_case("A45-acts-equal-size", acted, b),
+        check_case("A46-act-object-altered", acted, edited(object=first["object"].replace("withdraw", "restore"))),
+        check_case("A47-act-proof-altered", acted, edited(proof=proof)),
+        check_case("A48-a-copy-listed-as-an-act", acted, b.replace(acts=[b.acts[0], copy, b.acts[1]])),
+        check_case("A49-a-tombstone-listed-as-an-act", acted, b.replace(acts=b.acts + [tomb])),
+        parse_case("A50-acts-not-a-list", layout(acts="none"), "bad-layout"),
+        parse_case("A51-acts-out-of-order", layout(acts=list(reversed(v["acts"]))), "bad-layout"),
+        parse_case("A52-act-extra-member", layout(acts=[dict(a0, more="1")]), "bad-layout"),
+        parse_case("A53-acts-in-a-format-1-file", cerlog.canonical(one).encode("ascii"), "bad-layout"),
+    ]
+    expected = {"A43": ("equal", str(b.size)), "A45": ("equal", str(b.size)), "A46": "signature",
+                "A47": "signature", "A48": "signature", "A49": "signature"}
+    for case in cases:
+        want = expected.get(case["name"].split("-")[0])
+        if isinstance(want, tuple):
+            assert (case["expect"]["verdict"], case["expect"]["size"]) == want, case
+        elif want is not None:
+            assert case["expect"] == {"verdict": "mismatch", "mismatch": want}, case
+    return cases
+
+
 def anchor_cases():
     first = script([1, 2, "c"])
     log = cerlog.play(first)
@@ -556,7 +631,7 @@ def anchor_cases():
             assert (case["expect"]["verdict"], case["expect"]["size"]) == want, case
         elif want is not None:
             assert case["expect"] == {"verdict": "mismatch", "mismatch": want}, case
-    return cases + listed_cases()
+    return cases + listed_cases() + acts_cases()
 
 
 # -- Section 15: tombstones --------------------------------------------------

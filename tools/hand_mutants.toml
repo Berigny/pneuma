@@ -2000,6 +2000,13 @@ old = "            vault = vault.check_restore(file, recovery, derived)?;\n     
 new = "            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        } else {\n            vault.load()?;\n        }"
 test = { package = "pneuma-vault", target = "restore", name = "an_erasure_undone_by_a_restore_is_reapplied_before_any_read" }
 
+[[mutant]]
+name = "vault restore: an act on an erased record is written again (reading 81)"
+file = "crates/pneuma-vault/src/reapply.rs"
+old = "        if !erased.contains(&named) && log.object(named.as_str())?.is_some() {"
+new = "        if log.object(named.as_str())?.is_some() {"
+test = { package = "pneuma-vault", target = "restore", name = "a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists" }
+
 # The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
 # rules the derived passes added, each against the test that runs the
 # timeout vectors from spikes/subject-walk.toml itself.
