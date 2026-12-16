@@ -170,6 +170,67 @@ pub struct Lineage {
     pub parent: Option<String>,
     /// Why a parent the client named is treated as not given.
     pub why_not: Option<NotGiven>,
+    /// Whether the client gives the turn before each turn, so a turn the
+    /// app missed can be seen (contract section 11): the record's `gaps`,
+    /// `visible` or `hidden`.
+    pub gaps: bool,
+}
+
+/// The likely cause of a gap (contract section 11): the `not-captured`
+/// record's `cause`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum GapCause {
+    /// The capturer was not running when the turns were made: it met the
+    /// session first after them, and nothing was captured before it ran.
+    AppNotRunning,
+    /// The project's capture was turned off since the session's turn
+    /// before the gap.
+    CaptureOff,
+    /// The capturer was running, with capture on, and met the session
+    /// before: a hook's delivery was lost.
+    HookLost,
+    /// None of these can be told: the capturer met the session first after
+    /// the turns, and an earlier run may have captured them.
+    Unknown,
+}
+
+impl GapCause {
+    /// The four, in the order of their names.
+    pub const ALL: [GapCause; 4] = [
+        GapCause::AppNotRunning,
+        GapCause::CaptureOff,
+        GapCause::HookLost,
+        GapCause::Unknown,
+    ];
+
+    /// The record's `cause` name.
+    pub fn name(self) -> &'static str {
+        match self {
+            GapCause::AppNotRunning => "app-not-running",
+            GapCause::CaptureOff => "capture-off",
+            GapCause::HookLost => "hook-lost",
+            GapCause::Unknown => "unknown",
+        }
+    }
+
+    /// The cause of this name.
+    pub fn from_name(name: &str) -> Option<GapCause> {
+        GapCause::ALL.into_iter().find(|c| c.name() == name)
+    }
+}
+
+/// Turns a client's ids show the app did not capture (contract section
+/// 11; design 6, "Gaps are recorded"): between the session's turn `after`,
+/// if it met one, and the turn `before`, whose ids showed the gap.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gap {
+    /// The likely cause.
+    pub cause: GapCause,
+    /// The turn key of the session's last turn the capturer met before the
+    /// gap; none when the gap comes before every turn it met.
+    pub after: Option<String>,
+    /// The turn key of the turn whose ids showed the gap.
+    pub before: String,
 }
 
 /// A closed turn, or a late delivery of one, with everything its batch is
@@ -209,10 +270,14 @@ pub struct ClosedTurn {
     /// The session's record, when this batch holds the session's first
     /// hook capture.
     pub lineage: Option<Lineage>,
+    /// The gap the turn's ids showed before it, when the batch closes the
+    /// turn for the first time (contract section 11).
+    pub gap: Option<Gap>,
 }
 
-/// The batch's records in batch order (contract section 5.2): the prompt if
-/// new; each version, the witness events whose subject it is and its
+/// The batch's records in batch order (contract section 5.2): first the
+/// `not-captured` record of the gap the turn showed, if any (section 11);
+/// the prompt if new; each version, the witness events whose subject it is and its
 /// stored default place; the witness events of versions already written;
 /// each differing display copy, its default place and the carried
 /// version's `display-differs` check; the closing prompt if new and the
@@ -223,6 +288,9 @@ pub struct ClosedTurn {
 /// a closing prompt's carried version is not the batch's own.
 pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, CaptureError> {
     let mut out = Vec::new();
+    if let Some(gap) = &t.gap {
+        push(&mut out, gap_record(t, gap))?;
+    }
     let prompt = match &t.prompt {
         Some(p) => Some(prompt_id(t, p, &mut out)?),
         None => None,
@@ -282,9 +350,34 @@ pub fn build_batch(t: &ClosedTurn, shipped: &Shipped) -> Result<Vec<Record>, Cap
     Ok(out)
 }
 
-/// The session's record (contract section 10): subject the session's own
-/// key, by the service at the capture clock, `{client, how, parent,
-/// why-not}`.
+/// A gap's `not-captured` record (contract section 11): subject the
+/// session's own key, by the service at the capture clock, `{client,
+/// cause, after, before}`.
+fn gap_record(t: &ClosedTurn, gap: &Gap) -> Record {
+    let inline = Data::map([
+        ("client", Data::text(t.client.name())),
+        ("cause", Data::text(gap.cause.name())),
+        (
+            "after",
+            Data::List(gap.after.iter().map(Data::text).collect()),
+        ),
+        ("before", Data::text(&gap.before)),
+    ]);
+    clock_record(
+        t,
+        Kind::NotCaptured,
+        Subject {
+            kind: SubjectType::Session,
+            key: t.session.clone(),
+        },
+        Content::Inline(inline),
+        Data::Map(Default::default()),
+    )
+}
+
+/// The session's record (contract sections 10 and 11): subject the
+/// session's own key, by the service at the capture clock, `{client, how,
+/// parent, why-not, gaps}`.
 fn session_record(t: &ClosedTurn, lineage: &Lineage) -> Record {
     let how = lineage.how.map_or("not-given", How::name);
     let inline = Data::map([
@@ -303,6 +396,10 @@ fn session_record(t: &ClosedTurn, lineage: &Lineage) -> Record {
                     .map(|w| Data::text(w.name()))
                     .collect(),
             ),
+        ),
+        (
+            "gaps",
+            Data::text(if lineage.gaps { "visible" } else { "hidden" }),
         ),
     ]);
     clock_record(

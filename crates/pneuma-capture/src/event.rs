@@ -131,6 +131,27 @@ pub struct SessionRef {
     pub id: Vec<u8>,
 }
 
+/// What a client's hook gives of the session's turn before this one, from
+/// its turn or prompt ids or its transcript (contract section 11): a
+/// reported fact, which shows a turn the app did not capture.
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Prior {
+    /// The hook gives nothing of the turn before, so no gap can be seen.
+    #[default]
+    NotGiven,
+    /// The client says no turn came before: the session's first.
+    First,
+    /// The client's id of the session's turn before this one.
+    Turn(Vec<u8>),
+}
+
+impl Prior {
+    /// Whether the hook gave the turn before, or said there was none.
+    pub fn is_given(&self) -> bool {
+        *self != Prior::NotGiven
+    }
+}
+
 /// A prompt, a stopped reply or a displayed copy of one.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Turn {
@@ -146,6 +167,9 @@ pub struct Turn {
     pub labels: BTreeSet<Label>,
     /// Who wrote it: read for a prompt only.
     pub origin: Origin,
+    /// The session's turn before, as the client's ids or transcript give
+    /// it: read for the first event of a turn that gives it.
+    pub prior: Prior,
 }
 
 /// One part of a tool call, with the form it was declared in.
@@ -468,6 +492,26 @@ pub struct Start {
     pub parent: Option<Parent>,
 }
 
+/// What a capture setting applies to (contract section 11): a project's
+/// hooks, by their client, or one chat's capture mode.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Applies {
+    /// The project's hooks of this client: the capturer's scope.
+    Project(Client),
+    /// One chat, by its session.
+    Chat(SessionRef),
+}
+
+/// The person turned capture on or off (contract section 11; design 6,
+/// "Gaps are recorded"): an input the app records as a `setting`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Switch {
+    /// The project's hooks, or a chat.
+    pub applies: Applies,
+    /// On, or off.
+    pub on: bool,
+}
+
 /// A hook event (foundation 3.3, "Events").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HookEvent {
@@ -485,6 +529,9 @@ pub enum HookEvent {
     /// The person turned capture mode on for a chat: its session id is
     /// minted (contract section 8.3).
     CaptureMode(SessionRef),
+    /// The person turned capture on or off for the project's hooks or a
+    /// chat (contract section 11).
+    CaptureSwitched(Switch),
     /// A model called the capture card.
     CardCalled(Card),
     /// A chat rendered a capture card.
@@ -524,6 +571,7 @@ impl fmt::Debug for Turn {
             .field("bytes", &Count(self.bytes.len()))
             .field("labels", &self.labels)
             .field("origin", &self.origin)
+            .field("prior", &self.prior)
             .finish()
     }
 }
