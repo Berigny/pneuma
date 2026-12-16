@@ -109,6 +109,10 @@ exclude_re = [
     # Equivalent: a prev naming a record at the record's own seq names the
     # record itself, whose id hashes its prev, so none can.
     'pneuma-verify/src/logrules\.rs:\d+:\d+: replace < with <= in prev_times$',
+    # Equivalent: the record an erasure-reapplied event names at its own
+    # seq is the event itself, which is not an erasure, so the kind check
+    # before it already fails.
+    'pneuma-verify/src/logrules\.rs:\d+:\d+: replace < with <= in in_batch_of_tombstone$',
     # A test gap until the idle pass writes link events (F10.1): no log the
     # crate's tests can write holds a link event whose stamp names a rule
     # set, so the count of replayed events cannot see one.
