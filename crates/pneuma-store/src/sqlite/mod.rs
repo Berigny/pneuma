@@ -1776,4 +1776,109 @@ mod tests {
         );
         assert_eq!(META_KEYS.len(), 6);
     }
+
+    /// The app's own cases (E43-T01), from here to the end of the module.
+    /// A `meta` without its `v` column is not a store, though the schema
+    /// check before it refuses one already.
+    #[test]
+    fn a_meta_without_its_value_column_is_not_a_store() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE meta (k TEXT)").unwrap();
+        let e = meta_text(&conn, Path::new("store"), "format").unwrap_err();
+        assert_eq!(e.code_str(), "S_NOT_A_STORE");
+    }
+
+    /// A `LOCK` whose status cannot be read for a reason but its absence
+    /// is an error, not a store without a lease file.
+    #[test]
+    fn a_lock_that_cannot_be_looked_at_is_an_error() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("file");
+        fs::write(&file, b"synthetic").unwrap();
+        assert!(lock_state(&tmp.path().join(LOCK_FILE)).unwrap().is_none());
+        assert!(lock_state(&file.join(LOCK_FILE)).is_err());
+    }
+
+    /// A `log.db` that cannot be looked at (a symlink that leads to itself)
+    /// is `S_IO`, not "not a store": when the store is opened, after the
+    /// open checks, and beside it as a WAL file.
+    #[cfg(unix)]
+    #[test]
+    fn a_log_db_that_cannot_be_looked_at_is_s_io() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("store");
+        drop(SqliteLog::init(&dir, "cer-demo", &store_key(), one_reading()).unwrap());
+        let db = dir.join(DB_FILE);
+        let kept = dir.join("log.db.kept");
+        let looped = |path: &Path| std::os::unix::fs::symlink(path, path).unwrap();
+        let writer = |dir: &Path| SqliteLog::open(dir, Box::new(ScriptClock::default())).map(drop);
+
+        // When the store is opened.
+        fs::rename(&db, &kept).unwrap();
+        looped(&db);
+        let e = SqliteReader::open(&dir).map(drop).unwrap_err();
+        assert_eq!(e.code_str(), "S_IO", "{e}");
+        assert_eq!(writer(&dir).unwrap_err().code_str(), "S_IO");
+        fs::remove_file(&db).unwrap();
+        fs::rename(&kept, &db).unwrap();
+
+        // After the open checks.
+        let hook = hook::set({
+            let (db, kept) = (db.clone(), kept.clone());
+            move |point, _| {
+                if point == "open:checked" {
+                    fs::rename(&db, &kept).unwrap();
+                    std::os::unix::fs::symlink(&db, &db).unwrap();
+                }
+                Ok(())
+            }
+        });
+        assert_eq!(writer(&dir).unwrap_err().code_str(), "S_IO");
+        drop(hook);
+        fs::remove_file(&db).unwrap();
+        fs::rename(&kept, &db).unwrap();
+
+        // As a WAL file, once a writer has settled the store.
+        writer(&dir).unwrap();
+        assert_eq!(names(&dir), [LOCK_FILE, DB_FILE]);
+        let wal = dir.join(format!("{DB_FILE}-wal"));
+        looped(&wal);
+        let e = SqliteReader::open(&dir).map(drop).unwrap_err();
+        assert!(e.to_string().contains(&wal.display().to_string()), "{e}");
+        fs::remove_file(&wal).unwrap();
+        writer(&dir).unwrap();
+    }
+
+    /// A failure after `log.db` is in place leaves `LOCK` too.
+    #[test]
+    fn a_failure_after_the_store_is_placed_leaves_the_lock() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("store");
+        let _hook = hook::set(|point, _| {
+            if point == "init:placed" {
+                return Err(StoreError::Io("injected: the sync failed".into()));
+            }
+            Ok(())
+        });
+        let e = SqliteLog::init(&dir, "cer-demo", &store_key(), one_reading());
+        assert_eq!(e.err().unwrap().code_str(), "S_IO");
+        assert_eq!(names(&dir), [LOCK_FILE, DB_FILE]);
+    }
+
+    /// A leftover of a killed init that cannot be removed (a directory in
+    /// place of its journal) fails the next init.
+    #[test]
+    fn a_leftover_that_cannot_be_removed_fails_init() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("store");
+        let journal = dir.join("log.db.init-journal");
+        fs::create_dir_all(journal.join("inside")).unwrap();
+        let e = SqliteLog::init(&dir, "cer-demo", &store_key(), one_reading());
+        let e = e.err().unwrap();
+        assert_eq!(e.code_str(), "S_IO");
+        assert!(
+            e.to_string().contains(&journal.display().to_string()),
+            "{e}"
+        );
+    }
 }

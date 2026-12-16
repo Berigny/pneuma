@@ -169,6 +169,7 @@ pub(crate) fn sync_file(path: &Path) -> Result<(), StoreError> {
 pub(crate) fn place(partial: &Path, target: &Path) -> Result<(), StoreError> {
     let moved = sync_dir(partial)
         .and_then(|()| refuse_existing(target))
+        .and_then(|()| crate::hook::at("place:checked", target))
         .and_then(|()| {
             fs::rename(partial, target).map_err(|e| match refuse_existing(target) {
                 Err(exists @ StoreError::Exists(_)) => exists,
@@ -398,6 +399,63 @@ mod tests {
         }
         let got = got.expect("read_regular blocked on a FIFO");
         assert_eq!(got, Err(io::ErrorKind::InvalidInput));
+    }
+
+    /// The app's own case (E43-T01): a file that cannot be opened cannot be
+    /// synced.
+    #[test]
+    fn an_absent_file_is_not_synced() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("file");
+        fs::write(&file, b"bytes").unwrap();
+        sync_file(&file).unwrap();
+        assert_eq!(
+            sync_file(&tmp.path().join("absent"))
+                .unwrap_err()
+                .code_str(),
+            "S_IO"
+        );
+    }
+
+    /// The app's own case (E43-T01): a target made between the check and
+    /// the rename is still `S_EXISTS`, and the partial directory removed.
+    #[test]
+    fn a_target_made_after_the_check_is_s_exists() {
+        let tmp = tempfile::tempdir().unwrap();
+        let target = tmp.path().join("out");
+        let partial = create_partial(&target).unwrap();
+        fs::write(partial.join("a"), b"bytes").unwrap();
+        let _hook = crate::hook::set(|point, at| {
+            if point == "place:checked" {
+                fs::create_dir(at).unwrap();
+                fs::write(at.join("other"), b"other").unwrap();
+            }
+            Ok(())
+        });
+        assert_eq!(place(&partial, &target).unwrap_err().code_str(), "S_EXISTS");
+        assert!(!partial.exists());
+        assert_eq!(fs::read(target.join("other")).unwrap(), b"other");
+    }
+
+    /// The app's own case (E43-T01): not following, a symlink swapped in
+    /// between the type check and the open is refused, not read.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_swapped_for_a_symlink_is_not_followed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("file");
+        fs::write(&file, b"file").unwrap();
+        let other = tmp.path().join("other");
+        fs::write(&other, b"other").unwrap();
+        let link = tmp.path().join("link");
+        std::os::unix::fs::symlink(&other, &link).unwrap();
+        let _hook = crate::hook::set(move |point, at| {
+            if point == "read:open" {
+                fs::rename(&link, at).unwrap();
+            }
+            Ok(())
+        });
+        assert!(read_bounded(&file, 10, false).is_err());
     }
 
     #[test]

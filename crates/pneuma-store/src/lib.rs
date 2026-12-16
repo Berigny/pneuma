@@ -52,3 +52,16 @@ pub use prove::{consistency, inclusion, ConsistencyProof, InclusionProof};
 pub use signer::{SeedSigner, Signer};
 pub use sqlite::{SqliteLog, SqliteReader};
 pub use verify::{verify_export_dir, verify_log, verify_store};
+
+/// The unit tests' time bound (Epic 43, E43-T01): it starts first, by its
+/// name, and ends the run with a failure if a mutant has made a test hang
+/// (a log that goes back, read for ever, say).
+#[cfg(test)]
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(120));
+        eprintln!("the unit tests ran past their bound of 120 seconds");
+        std::process::exit(1);
+    });
+}

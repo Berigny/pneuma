@@ -101,12 +101,15 @@ impl Lease {
             // that is there (a symlink too, never followed) is opened.
             let (file, created) = match open_lock(&path, true) {
                 Ok(file) => (file, true),
-                Err(e) if e.kind() == ErrorKind::AlreadyExists => match open_lock(&path, false) {
-                    Ok(file) => (file, false),
-                    // Removed in between: start again.
-                    Err(e) if e.kind() == ErrorKind::NotFound => continue,
-                    Err(e) => return Err(cannot_open(&e)),
-                },
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                    hook::at("lease:exists", &path)?;
+                    match open_lock(&path, false) {
+                        Ok(file) => (file, false),
+                        // Removed in between: start again.
+                        Err(e) if e.kind() == ErrorKind::NotFound => continue,
+                        Err(e) => return Err(cannot_open(&e)),
+                    }
+                }
                 Err(e) => return Err(cannot_open(&e)),
             };
             let status = file.metadata().map_err(|e| cannot_open(&e))?;
@@ -323,6 +326,27 @@ mod tests {
                 Err(StoreError::Locked { .. })
             ));
         }
+    }
+
+    /// The app's own case (E43-T01): `acquire` starts again when `LOCK` is
+    /// removed between the open that finds it and the open of it.
+    #[test]
+    fn acquire_starts_again_when_lock_is_removed_before_it_is_opened() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join(LOCK_FILE);
+        fs::write(&path, b"pid 1\nepoch 1\n").unwrap();
+        let mut found = 0;
+        let _hook = hook::set(move |point, at| {
+            if point == "lease:exists" {
+                found += 1;
+                if found == 1 {
+                    fs::remove_file(at).unwrap();
+                }
+            }
+            Ok(())
+        });
+        let lease = Lease::acquire(tmp.path()).unwrap();
+        assert!(still_named(&lease.file, &path));
     }
 
     /// A `LOCK` that is a symlink is not followed, so the file it leads to

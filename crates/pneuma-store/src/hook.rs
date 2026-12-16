@@ -16,8 +16,11 @@
 //! | Point | Where | Path |
 //! |---|---|---|
 //! | `lease:open` | `Lease::acquire`, before it opens `LOCK` | `LOCK` |
+//! | `lease:exists` | `Lease::acquire`, after the create finds `LOCK` there, before it opens it | `LOCK` |
 //! | `lease:opened` | `Lease::acquire`, after the open, before `try_lock` | `LOCK` |
 //! | `sync` | `files::sync_dir`, before the directory is opened | the directory |
+//! | `import:built` | `import`, after `log.db` is built in the partial directory, before it is verified | the partial directory |
+//! | `place:checked` | `files::place`, after `target` is found absent, before the rename | `target` |
 //! | `read:open` | `files::read_bounded`, after the type check, before the open | the file |
 //! | `init:placed` | `SqliteLog::init`, right after `log.db.init` is renamed to `log.db` | the store directory |
 //! | `open:checked` | `SqliteLog::open`, after the open checks, before the lease | the store directory |

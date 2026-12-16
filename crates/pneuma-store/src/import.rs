@@ -81,6 +81,7 @@ pub fn import(export_dir: &Path, into: &Path) -> Result<StoreReport, StoreError>
 
     let partial = create_partial(into)?;
     let result = build(&partial, &log_id, &segments)
+        .and_then(|()| crate::hook::at("import:built", &partial))
         .and_then(|()| verify_store(&partial, VerifyOptions::default()))
         .and_then(|report| {
             if report.ok() {
@@ -101,10 +102,12 @@ pub fn import(export_dir: &Path, into: &Path) -> Result<StoreReport, StoreError>
 /// recomputed projections and its `meta`, written in one transaction. The
 /// connection is closed when this returns.
 fn build(dir: &Path, log_id: &str, segments: &[&[u8]]) -> Result<(), StoreError> {
-    // The projections, as the verifier folds them over the lines.
+    // The projections, as the verifier folds them over the lines. Both
+    // options are named, so no mutant drops one: the fold's report, the only
+    // place they show, is never made (Epic 43, E43-T01).
     let mut fold = Verifier::new(VerifyOptions {
+        max_findings: VerifyOptions::default().max_findings,
         source: Source::Store,
-        ..VerifyOptions::default()
     });
     for segment in segments {
         fold.push_segment(segment);
@@ -268,5 +271,38 @@ mod tests {
         assert_eq!(split(b""), Vec::<&[u8]>::new());
         assert_eq!(split(b"a\n"), vec![&b"a"[..]]);
         assert_eq!(split(b"a\nb\n"), vec![&b"a"[..], &b"b"[..]]);
+    }
+
+    /// The app's own case (E43-T01): a built store that does not verify is
+    /// not placed, and its partial directory is removed.
+    #[test]
+    fn a_built_store_that_does_not_verify_is_removed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let key = crate::signer::SeedSigner::from_file(
+            &Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../evidence/test-vectors/keys/store-demo.seed"),
+        )
+        .unwrap();
+        let clock = crate::clock::ScriptClock::new(&["2026-11-26T00:00:00Z"]);
+        let log = crate::mem::MemLog::init("synthetic", &key, Box::new(clock)).unwrap();
+        let out = tmp.path().join("export");
+        crate::export::export(&log, &out, 100).unwrap();
+        let into = tmp.path().join("store");
+        let _hook = crate::hook::set(|point, at| {
+            if point == "import:built" {
+                let conn = Connection::open(at.join(DB_FILE)).unwrap();
+                conn.execute_batch("DROP TRIGGER entries_no_update")
+                    .unwrap();
+            }
+            Ok(())
+        });
+        let report = import(&out, &into).unwrap();
+        assert!(!report.ok());
+        assert!(!into.exists());
+        assert_eq!(
+            fs::read_dir(tmp.path()).unwrap().count(),
+            1,
+            "the export alone"
+        );
     }
 }
