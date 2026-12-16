@@ -217,13 +217,18 @@ def data_keys(*labels):
             for lb in labels}
 
 
-def create(s, data):
+# The store key's seed a pneuma-keys/1 file seals (reading 80).
+KEYS_STORE_SEED = hashlib.sha256(b"synthetic key file store seed").digest()
+
+
+def create(s, data, store=None):
     """create_keys: the KEK, then the witness, id, term and snapshot keys,
-    then the wrap nonces in body order and the outer nonce."""
+    then the wrap nonces in body order and the outer nonce. With the store
+    key's seed, which is given and never drawn, a pneuma-keys/1 file."""
     stream = Seeded(s)
     kek = stream.draw(32)
     named = {role: stream.draw(32) for role in ROLES}
-    kf = vault.KeyFile(1, named, RECOVERY, data)
+    kf = vault.KeyFile(1, named, RECOVERY, data, store)
     body, file = vault.seal_keys(kf, kek, stream.draw)
     return kf, kek, body, file
 
@@ -231,11 +236,14 @@ def create(s, data):
 def expect_keys(kf, kek, body, file):
     got, got_body = vault.open_keys(file, kf.generation, kek)
     assert got_body == body and got.named == kf.named and got.data == kf.data and got.recovery == kf.recovery
+    assert got.store == kf.store
     assert vault.keys_generation(file) == kf.generation
     out = {"generation": str(kf.generation), "kek": kek.hex()}
     out.update({f"{role}_key": kf.named[role].hex() for role in ROLES})
     out["recovery"] = kf.recovery.hex()
     out["data"] = [{"blob_id": b.hex(), "key": kf.data[b].hex()} for b in sorted(kf.data)]
+    if kf.store is not None:
+        out["store_seed"] = kf.store.hex()
     out["body"] = body.hex()
     out["file"] = file.hex()
     return out
@@ -305,8 +313,45 @@ def keys_cases():
                        "open-failed"),
         open_keys_case("V38-sealed-for-generation-2", sealed_body(body22, gen=2), 2, kek22, "open-failed"),
     ]
+    cases += keys_1_cases(data)
     assert ids[0] < ids[1] < ids[2]
     return cases
+
+
+def keys_1_cases(data):
+    """Reading 80: pneuma-keys/1, the store key's seed wrapped after the
+    four named keys. V40 is what create_keys writes; V41 the next
+    generation of such a file holding three data keys, which keeps the
+    seed; then what open refuses of it."""
+    s40 = seed(b"V40")
+    kf40, kek40, body40, file40 = create(s40, {}, KEYS_STORE_SEED)
+    assert file40.startswith(b"pneuma-keys/1\x00") and len(body40) == len(create(s40, {})[2]) + vault.WRAP_LEN
+    held, kek_held, _, file_held = create(seed(b"V41 held"), data, KEYS_STORE_SEED)
+    s41 = seed(b"V41")
+    dropped = sorted(data)[0]
+    stream = Seeded(s41)
+    kek41 = stream.draw(32)
+    named = dict(held.named, snapshot=stream.draw(32))
+    kf41 = vault.KeyFile(2, named, RECOVERY, {b: k for b, k in data.items() if b != dropped}, held.store)
+    body41, file41 = vault.seal_keys(kf41, kek41, stream.draw)
+    store_wrap = vault.RECOVERY_LEN + len(ROLES) * vault.WRAP_LEN
+    return [
+        {"name": "V40-new-file-with-the-store-key",
+         "input": {"seed": s40.hex(), "recovery": RECOVERY.hex(), "store_seed": KEYS_STORE_SEED.hex(),
+                   "data": []},
+         "expect": expect_keys(kf40, kek40, body40, file40)},
+        {"name": "V41-next-generation-keeps-the-store-key",
+         "input": {"file": file_held.hex(), "generation": "1", "kek": kek_held.hex(), "seed": s41.hex(),
+                   "drop": dropped.hex()},
+         "expect": expect_keys(kf41, kek41, body41, file41)},
+        open_keys_case("V42-cut-below-the-least-store-key-body", file40[:vault.KEYS_MIN_1 - 1], 1, kek40,
+                       "bad-layout"),
+        open_keys_case("V43-store-key-wrap-altered",
+                       vault.seal_body(1, kek40, bytes(range(24)), flip(body40, store_wrap + 30), vault.KEYS_FORMAT),
+                       1, kek40, "open-failed"),
+        open_keys_case("V44-store-key-body-under-format-0", vault.seal_body(1, kek40, bytes(range(24)), body40), 1,
+                       kek40, "bad-layout"),
+    ]
 
 
 # -- Section 14: the anchor file ---------------------------------------------

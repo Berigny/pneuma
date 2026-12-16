@@ -31,7 +31,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use evidence_log::SubjectKey;
-use evidence_store::{LogRead, ScriptClock, SeedSigner, SqliteLog};
+use evidence_store::{LogRead, ScriptClock, SqliteLog};
 use pneuma_profile::{
     deterministic_at, period_of, seal, Actor, AtForm, Content, Data, FactLog, Kind, LogItem,
     PrevForm, Record, RecordId, RunStamp, Seq, Subject, SubjectType, Timestamp, SYSTEM,
@@ -209,13 +209,13 @@ impl Writer {
             durable: Box::new(NoSync),
             faults: Box::new(NoFaults),
         };
-        let signer = SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
+        let seed = pneuma_vault::Key::new(&[0x5e; 32]).unwrap();
         let vault = Vault::<SqliteLog>::init(
             &root.join("vault"),
             seams,
             Box::new(clock.clone()),
             "gate-b",
-            &signer,
+            &seed,
             [7; 32],
             &rules,
         )

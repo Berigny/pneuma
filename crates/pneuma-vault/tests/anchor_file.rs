@@ -72,7 +72,7 @@ fn vault<L: Ledger>(rig: &Rig, stop: &Stop) -> Vault<L> {
         seams,
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )
@@ -371,7 +371,7 @@ fn mismatch_on<L: Ledger>() {
         rig_d.seams(b"writes"),
         Box::new(Ticks::default()),
         "other-vault",
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )

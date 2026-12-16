@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use evidence_store::{Clock, SeedSigner};
+use evidence_store::Clock;
 use pneuma_capture::{
     Client, HookEvent, Label, Origin, Prior, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
 };
@@ -73,7 +73,7 @@ impl Rig {
             seams,
             Box::new(clock),
             "capture-test",
-            &SeedSigner::from_hex(&"5e".repeat(32)).unwrap(),
+            &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
             [7; 32],
             &shipped,
         )

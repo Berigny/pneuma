@@ -9,7 +9,7 @@
 
 mod common;
 
-use evidence_store::{MemLog, SeedSigner, SystemClock};
+use evidence_store::{MemLog, SystemClock};
 use pneuma_codes::Query as CodeQuery;
 use pneuma_decide::AbstainReason;
 use pneuma_grade::Grade;
@@ -357,7 +357,7 @@ fn the_vault_checks_each_hit_and_gives_the_term_key_and_texts() {
         seams,
         Box::new(SystemClock),
         "recall-test",
-        &SeedSigner::from_hex(&"5e".repeat(32)).unwrap(),
+        &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
         [7; 32],
         &rules,
     )

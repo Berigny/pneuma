@@ -437,7 +437,7 @@ fn a_foreign_or_edited_anchor_file_is_not_used() {
         other.seams(b"other"),
         Box::new(Ticks::default()),
         "other-vault",
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )

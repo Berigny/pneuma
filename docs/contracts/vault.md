@@ -15,7 +15,7 @@ This contract fixes the vault of design 6 ("Writing", "Erasure") and foundation 
 | `spikes/vectors/vault/recovery.json` | R1-R15: recovery copies sealed from seeds, one to RFC 7748's published key pair, and the refusals of section 16.5. |
 | `spikes/vectors/vault/aead.json` | V1-V6: the published vectors, and refusals of an altered tag, an altered AAD and keys of 31 and 33 bytes. |
 | `spikes/vectors/vault/blob.json` | V7-V20 and V39: three blobs sealed from seeds, and the refusals of section 3.4. |
-| `spikes/vectors/vault/keys.json` | V21-V38: two key files created from seeds and the next generation of one, and the refusals of section 4.4. |
+| `spikes/vectors/vault/keys.json` | V21-V38 and V40-V44: key files created from seeds and the next generation of each, `pneuma-keys/0` and `/1`, and the refusals of section 4.4. |
 | `spikes/vectors/vault/tombstone.json` | T1-T7: tombstones from what an erasure found, sealed by `tools/ref/profile.py`, and the profile's refusals (section 15.3). |
 | `spikes/vectors/vault/anchor-file.json` | A1-A42: the anchor file of a scripted log, each verdict of its check, and the refusals of its layout (section 14); from A25, the tombstones a `pneuma-anchor/1` file lists, each edit of one, and `pneuma-anchor/0` still read. |
 | `tools/ref/ed25519.py`, `tools/ref/cerlog.py` | Ed25519 (RFC 8032) and a model of CER's `MemLog`, its objects, attestations, entries, trees, consistency proofs and inclusion proofs, standard library only, for the anchor file's vectors (reading 43). |
@@ -122,13 +122,13 @@ The AAD is the format id, a zero byte, the blob id and the record id's 71 ASCII 
 - **V10-V20, V39.** Another record id or data key, an altered byte, a file cut to 70 bytes: `open-failed`; another format id, or a file of the format id alone: `bad-format`; a file of 69 bytes, a count past the plaintext's end, a plaintext of 67 bytes: `bad-layout`; another blob id: `wrong-blob`; a data key or witness key of 31 bytes: `short-key`.
 - `props.rs`: any plaintext round-trips, and any plaintext sealed under any record opens only under its own blob id, record id and key.
 
-## 4. The key file `pneuma-keys/0`
+## 4. The key file `pneuma-keys/1`, and `/0`
 
 ### 4.1 The file and its body
 
 | Bytes | What |
 |---|---|
-| 13 | the format id, `pneuma-keys/0` |
+| 13 | the format id, `pneuma-keys/1`, or `pneuma-keys/0` for a file that seals no store key (reading 80) |
 | 1 | zero |
 | 8 | the generation, big-endian |
 | 24 | the outer nonce |
@@ -138,22 +138,24 @@ The AAD is the format id, a zero byte, the blob id and the record id's 71 ASCII 
 |---|---|
 | 32 | the recovery public key (foundation 3.3; section 16) |
 | 72 each | the witness, id, term and snapshot keys, each wrapped, in that order |
+| 72 | in a `/1` file only, the store key's seed, wrapped (reading 80) |
 | 4 | the count of data keys, big-endian |
 | 88 each | each data key: its blob id (16), then its wrap, by strictly ascending blob id |
 
-A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its AAD is the format id, a zero byte, the generation (8), the role (`witness`, `id`, `term`, `snapshot` or `data`), a zero byte, and for a data key its blob id. So each wrapped key names its format, generation, role and blob in its AAD, as foundation 3.3 asks, and the outer seal covers the recovery public key and which keys the file holds (reading 5).
+A wrap is a nonce (24) and the key sealed under the KEK with its tag (48). Its AAD is the format id, a zero byte, the generation (8), the role (`witness`, `id`, `term`, `snapshot`, `store` or `data`), a zero byte, and for a data key its blob id. So each wrapped key names its format, generation, role and blob in its AAD, as foundation 3.3 asks, and the outer seal covers the recovery public key and which keys the file holds (reading 5).
 
 ### 4.2 Generations
 
-`KeyFile::create` gives generation 1, with no data keys. `KeyFile::next` gives the next generation, with the same keys but a fresh snapshot key, as foundation 3.3's erasure step 2 asks; after the largest generation, `generation-overflow`.
+`KeyFile::create` gives generation 1, with no data keys and no store key; `create_keys` and `Vault::init` give it the store key's seed, so the file they write is `/1`. `KeyFile::seal` writes `/1` when the file holds a store key and `/0` when it holds none. `KeyFile::next` gives the next generation, with the same keys, the store key's among them, but a fresh snapshot key, as foundation 3.3's erasure step 2 asks; after the largest generation, `generation-overflow`.
 
 ### 4.3 Opening
 
-`KeyFile::open(file, generation, KEK)` checks, in order: the format id and zero byte (`bad-format`); at least the least key file, 386 bytes (`bad-layout`); the header's generation (`wrong-generation`); the outer tag (`open-failed`); the body's length against its count, and its blob ids strictly ascending (`bad-layout`); then each wrap's tag, the named keys first (`open-failed`). `KeyFile::generation_of` reads the header alone, with the first two checks.
+`KeyFile::open(file, generation, KEK)` checks, in order: either format id and a zero byte (`bad-format`); at least the least key file of that format, 386 bytes for `/0` and 458 for `/1` (`bad-layout`); the header's generation (`wrong-generation`); the outer tag (`open-failed`); the body's length against its count, and its blob ids strictly ascending (`bad-layout`); then each wrap's tag, the named keys first (`open-failed`). `KeyFile::generation_of` reads the header alone, with the first two checks.
 
 ### 4.4 Tests
 
-- **V21-V23.** A new file with no data keys, which is what `create_keys` writes; a new file with three data keys, given out of order and written in order; and the next generation of that file with one data key dropped, which is what `rotate` writes. Each reproduced from its seed (the KEK, every key, the body and the file) and opened back.
+- **V21-V23.** `/0` files, still read: a new file with no data keys; a new file with three data keys, given out of order and written in order; and the next generation of that file with one data key dropped, which is what `rotate` writes. Each reproduced from its seed (the KEK, every key, the body and the file) and opened back.
+- **V40-V44** (reading 80). A new `/1` file sealing the store key's seed, with no data keys, which is what `create_keys` writes; the next generation of a `/1` file holding three data keys, with one dropped, which keeps the seed and is what `rotate` writes; a `/1` file of 457 bytes: `bad-layout`; an altered store key wrap: `open-failed`; a `/1` body sealed under a `/0` header: `bad-layout`, since its count is read where the `/0` body has it.
 - **V24-V38.** Another KEK, an altered body byte, an altered named wrap, wraps whose blob ids are exchanged, a body sealed for another generation: `open-failed`; a generation-2 file read as generation 1: `wrong-generation`; another format id: `bad-format`; files of 45 and 385 bytes, data keys out of order, a blob id twice, a trailing byte, a count one short: `bad-layout`; KEKs of 31 and 33 bytes: `short-key` and `long-key`.
 - `props.rs`: any key file round-trips under its KEK and generation.
 
@@ -217,12 +219,12 @@ Part 2 begins here, written for step F4.2a: the vault over a CER log, its rule-s
 
 The vault folder holds `keys` (section 6), `store/`, which holds CER's files only, and `blobs/`, which holds one folder per blob record, named by the 64 hex digits of its record id, holding that record's one blob file, named by its blob id (section 3.2; reading 9). `blob_folder(dir, record)` names the folder.
 
-`Vault::init(dir, seams, clock, name, signer, recovery, rules)`, in order:
+`Vault::init(dir, seams, clock, name, store_seed, recovery, rules)`, in order:
 
 1. `exists` unless `store/` is absent, empty, or holds only what a killed CER init leaves (`LOCK`, `log.db.init` and its `-journal`, `-wal` and `-shm`), which CER's init takes over; `exists` too when `blobs/` holds a record folder, since a blob is written only after the log exists, so an init cut short leaves none.
-2. The key file: the one an init cut short left, when the key store opens it, and `exists` when it holds a data key, which only a batch after init writes; when the key store holds no key, a new generation 1 and its recovery copy, written over any key file and copy there, which can seal nothing since the vault has no log (reading 15; section 16.3). A key store that holds a key with no key file is `missing`.
+2. The key file: the one an init cut short left, when the key store opens it, and `exists` when it holds a data key, which only a batch after init writes, or seals no store key or another (reading 80); when the key store holds no key, a new generation 1 and its recovery copy, written over any key file and copy there, which can seal nothing since the vault has no log (reading 15; section 16.3). A key store that holds a key with no key file is `missing`.
 3. `store/` and `blobs/`, each made if absent; the vault folder synced once if either was.
-4. The log, through `Ledger::create`: `SqliteLog::init` in `store/`, or `MemLog::init`, which leaves `store/` empty. CER reads the batch clock once for its genesis (section 8.3).
+4. The log, through `Ledger::create`, its genesis signed by the store key `store_seed` gives: `SqliteLog::init` in `store/`, or `MemLog::init`, which leaves `store/` empty. CER reads the batch clock once for its genesis (section 8.3).
 5. The start-up of section 7.2, which writes every rule set as its record.
 
 A cut at any step leaves a folder that `init` takes over, or, once the log exists, one that `open` finishes.
@@ -742,6 +744,7 @@ The secret reaches only the copies in the folder: each change replaces the previ
 |---|---|
 | `recovery::init_writes_generation_1s_copy` | After init, `keys.recovery` alone, which the secret opens to generation 1 and the held KEK; the tests' public key is their secret's. |
 | `recovery::a_restore_from_the_secret_alone_opens_every_surviving_blob_and_neither_erased_one` | Three captures, the blob files of two of their records kept aside, and two erasures, each changing generation, to 3. With the key store removed, `restore` into an empty file store gives generation 3 from `keys.recovery` and writes nothing in the vault folder. The vault opened with that store: the four other blobs live, opening to their words and verified, and `verify_store` clean; both erased records `Erased`; the restored key file holds neither erased blob id, and none of its data keys opens either blob kept aside. It writes on and changes generation again. |
+| `recovery::a_restored_vault_signs_its_checkpoints_with_the_sealed_store_key` | Reading 80: two captures and an erasure, the key store removed, `restore` into an empty file store; the key file opened with it seals the tests' store key seed; the vault opened with it gives `store_signer`, whose public key is the store key's, and signs a checkpoint, and again after a rotation; the store verifies. |
 | `recovery::a_rotation_runs_with_the_secret_absent` | A change and an erasure with `X25519Seal`, which holds nothing, and no secret made: each copy opens later under the secret to the held KEK, and a restore into a memory store puts it. |
 | `recovery::a_restore_at_each_step_of_a_change_opens_the_vault` | A change from generation 2 cut after each `Step`, the key store lost: `restore` takes the copy and generation of section 16.4's table, and the vault opens there with every blob live and verified. |
 | `recovery::a_restore_is_refused_and_changes_nothing` | A store holding a key: `exists`, the store unchanged. Another secret: `open-failed`. A copy beside another vault's key file: `open-failed`; with no key file: `wrong-generation`; with no copy: `missing`. Nothing put, and the folder unchanged. |
@@ -868,6 +871,11 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | V37 | A body with a named wrap altered | `open-failed` |
 | V38 | V22's body sealed as generation 2 | `open-failed` |
 | V39 | V7's file cut to 70 bytes, the least a blob file holds | `open-failed`, since its tag no longer matches |
+| V40 | A new `pneuma-keys/1` file sealing the store key's seed, no data keys | Its KEK, keys, store seed, body and file at generation 1 |
+| V41 | The next generation of a `/1` file holding three data keys, one dropped | Its new KEK and snapshot key, the store seed and the rest kept, at generation 2 |
+| V42 | V40's file cut one byte below the least `/1` body | `bad-layout` |
+| V43 | V40's body with the store seed's wrap altered, sealed again | `open-failed` |
+| V44 | V40's `/1` body sealed under the format id `pneuma-keys/0` | `bad-layout` |
 | A1 | A log of two notes and a checkpoint, from a seed and a script of clock readings | Its anchor file's bytes, log id, store key, size, head, root and signer |
 | A2 | A log of two notes and no checkpoint | `no-checkpoint` |
 | A3 | A1's anchor against A1's log | `equal`, size 4 |
@@ -1013,6 +1021,7 @@ Changes that cargo-mutants cannot make: each of part 1's drops a part of an AAD,
 | `crates/pneuma-vault/src/blob.rs` | the record id in the blob's AAD | dropped | `vectors::blob_vectors_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/keyfile.rs` | the blob id in a data wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/keyfile.rs` | the role's name in a wrap's AAD | dropped | `vectors::new_key_files_reproduce_from_their_seed` |
+| `crates/pneuma-vault/src/keyfile.rs` | the file's own format id in its AAD (reading 80) | `pneuma-keys/0` whatever the file holds | `vectors::new_key_files_reproduce_from_their_seed` |
 | `crates/pneuma-vault/src/gate.rs` | a reading cut to the millisecond before it is compared with the last batch's | compared whole | `clock::no_two_batches_share_a_received_at_under_a_clock_that_repeats_steps_back_or_moves_too_little` |
 | `crates/pneuma-vault/src/gate.rs` | the pause of `CLOCK_PAUSE` after a reading that is not past the last batch's | no pause | `clock::a_batch_whose_clock_never_passes_the_last_is_refused_and_writes_nothing` |
 | `crates/pneuma-vault/src/custody.rs` | the recovery copy written, then the new KEK put | the KEK put first | `rotation::a_crash_at_each_rotation_step_leaves_a_vault_that_opens` |
@@ -1215,6 +1224,7 @@ The hand list's restore mutant, the re-application run after the log is read, wa
 77. **The `erasure-reapplied` event.** The ticket names it. Reading: a 24th profile kind, after `session` ([profile.md](profile.md), reading 1), subject the tombstone's id as a record, actor the ingester, `at` the batch's time, and inline `seq`, the tombstone's seq in the anchored log, and `size`, the file's; it follows the tombstone in one batch, so a reader sees both or neither. No other kind changes, and the profile is not yet frozen. Added at E08-T07.
 78. **"Before any read".** Reading: the comparison and the re-application run in the start-up after the key file is opened and before the log is read into memory: before the map's file is opened, the open-time check, the fact log and any blob; only the log's lines and objects are read. `open_with_anchor_file` gives no vault until the batch is synced, so a stop gives nothing to read from, and the vault given back reads the log with the tombstone in it. Added at E08-T07.
 79. **What a vault that cannot check says.** Reading: `RestoreCheck::Unchecked`, naming why: no file (`Vault::open`, `reopen` and `init` too), a file not of this log or that fails offline (`Foreign`), a `/0` file (`Unlisted`), or a file that holds against the log but is older than its last tombstone (`Older`). The vault still opens and reads in each case; telling the person is the app's. A file that does not hold against a log that holds every tombstone it lists is `Checked` with the mismatch, the rolled-back notice. Added at E08-T07.
+80. **The store key across a restore** (E08-T99, the F5 milestone review's L02, decided by the owner on 2026-12-16). Section 16 restored a vault's KEK from the recovery secret alone, but the store key, which signs the log's genesis and every checkpoint, lived only with the caller, so a restored vault could read and write but not sign a checkpoint, and so not make the anchor file section 17 needs. Reading: the key file seals the store key's seed beside the named keys, as format `pneuma-keys/1`; `Vault::init` and `create_keys` take the seed and write it, `KeyFile::next` keeps it, and `Vault::store_signer` gives CER's signer from it, so a vault restored from the secret signs its checkpoints. A `/0` file, which a vault made before this reading holds, is still read, with no store key, and is written again as `/0` at its next generation, since the vault has no seed to seal; its caller still signs with the key it kept. The seed is a key like the others: the key file's outer seal and the wrap's AAD cover it, and no other file holds it. `recovery::a_restored_vault_signs_its_checkpoints_with_the_sealed_store_key` and V40-V44 check it.
 
 ## Done when
 

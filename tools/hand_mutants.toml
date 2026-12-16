@@ -1875,6 +1875,13 @@ old = "    aad.extend_from_slice(role.as_bytes());"
 new = "    aad.extend_from_slice(b\"\");"
 test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }
 
+[[mutant]]
+name = "vault: a key file's AAD names the first format whatever the file holds"
+file = "crates/pneuma-vault/src/keyfile.rs"
+old = "    aad.extend_from_slice(format.as_bytes());"
+new = "    aad.extend_from_slice(KEYS_FORMAT_0.as_bytes());"
+test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }
+
 # Vault part 2 (docs/contracts/vault.md, "Mutants"): the batch clock's
 # comparison at the millisecond and its pause, which cargo-mutants cannot
 # change, each against the clock tests.

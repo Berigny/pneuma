@@ -12,7 +12,7 @@ use pneuma_vault::{
     KEYS_RECOVERY_NEXT, RECOVERY_LEN,
 };
 
-use super::writes::{recovery_secret, shipped, signer, Rig, Ticks, NAME, RECOVERY};
+use super::writes::{recovery_secret, shipped, store_seed, Rig, Ticks, NAME, RECOVERY};
 
 /// The recovery seal the tests change generation with: the vault's own,
 /// `X25519Seal`, whose copies [`open_copy`] opens with the test recovery
@@ -144,7 +144,7 @@ pub fn watched_init<L: Ledger>(rig: &Rig, watch: &Watch) -> Vault<L> {
         watched_seams(rig, watch, b"rotation"),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )

@@ -7,7 +7,7 @@
 // allow-unwrap-in-tests covers only #[test] functions.
 #![allow(clippy::unwrap_used)]
 
-use evidence_store::{MemLog, SeedSigner, SystemClock};
+use evidence_store::{MemLog, SystemClock};
 use pneuma_decide::AbstainReason;
 use pneuma_grade::Grade;
 use pneuma_match::Form;
@@ -192,7 +192,7 @@ fn recall_of_an_erased_record_s_words_finds_the_paste_and_never_the_record() {
         seams,
         Box::new(SystemClock),
         "recall-test",
-        &SeedSigner::from_hex(&"5e".repeat(32)).unwrap(),
+        &pneuma_vault::Key::new(&[0x5e; 32]).unwrap(),
         [7; 32],
         &rules,
     )

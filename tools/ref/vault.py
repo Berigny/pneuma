@@ -1,5 +1,5 @@
 """The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
-14 to 17): pneuma-blob/0, pneuma-keys/0, pneuma-anchor/1 and /0 and the
+14 to 17): pneuma-blob/0, pneuma-keys/1 and /0, pneuma-anchor/1 and /0 and the
 recovery copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure
 appends and the event pneuma/erasure-reapplied@1 a restored vault writes
 when it re-applies one, the seeded entropy stream that the
@@ -39,7 +39,10 @@ import struct
 from . import cerlog, profile, x25519, xchacha
 
 BLOB_FORMAT = b"pneuma-blob/0"
-KEYS_FORMAT = b"pneuma-keys/0"
+KEYS_FORMAT = b"pneuma-keys/1"
+# The first key file format, without the store key's seed: still read, and
+# written for a key file that holds none (contract reading 80).
+KEYS_FORMAT_0 = b"pneuma-keys/0"
 KEY_LEN = 32
 BLOB_ID_LEN = 16
 SALT_LEN = 32
@@ -57,6 +60,8 @@ PLAIN_MIN = SALT_LEN + WITNESS_LEN + 4
 KEYS_HEADER = len(KEYS_FORMAT) + 1 + 8 + NONCE_LEN
 BODY_MIN = RECOVERY_LEN + len(ROLES) * WRAP_LEN + 4
 KEYS_MIN = KEYS_HEADER + BODY_MIN + TAG_LEN
+# A pneuma-keys/1 body adds the store key seed's wrap.
+KEYS_MIN_1 = KEYS_MIN + WRAP_LEN
 ENTRY_LEN = BLOB_ID_LEN + WRAP_LEN
 
 # VaultError's codes, in the order of the crate's VaultError::ALL
@@ -205,73 +210,91 @@ def open_blob(file, blob_id, record, data_key):
     return parse_blob_plain(plain), plain
 
 
-# -- pneuma-keys/0 -----------------------------------------------------------
+# -- pneuma-keys/1 and /0 ----------------------------------------------------
 
 class KeyFile:
     """A key file's contents: the generation, the four named keys, the
-    recovery public key and the data keys by blob id."""
+    recovery public key, the data keys by blob id and the store key's seed,
+    None for a pneuma-keys/0 file."""
 
-    def __init__(self, generation, named, recovery, data):
+    def __init__(self, generation, named, recovery, data, store=None):
         assert set(named) == set(ROLES)
         self.generation = generation
         self.named = dict(named)
         self.recovery = recovery
         self.data = dict(data)
+        self.store = store
+
+    def format(self):
+        return KEYS_FORMAT if self.store is not None else KEYS_FORMAT_0
 
 
-def keys_aad(generation):
-    return KEYS_FORMAT + b"\x00" + struct.pack(">Q", generation)
+def keys_aad(generation, fmt=KEYS_FORMAT_0):
+    return fmt + b"\x00" + struct.pack(">Q", generation)
 
 
-def wrap_aad(generation, role, blob_id=b""):
+def wrap_aad(generation, role, blob_id=b"", fmt=KEYS_FORMAT_0):
     """The AAD of one wrapped key: format || 0 || generation (8) || role ||
     0 || the blob id, for a data key only."""
-    return keys_aad(generation) + role.encode("ascii") + b"\x00" + blob_id
+    return keys_aad(generation, fmt) + role.encode("ascii") + b"\x00" + blob_id
 
 
 def keys_body(kf, kek, draw):
-    """The body: the recovery public key, the four named wraps, the count
-    and each (blob id, wrap) by ascending blob id. Each wrap is nonce (24)
-    || XChaCha20-Poly1305 of the key under the KEK; draw(24) gives the
-    nonces in body order."""
+    """The body: the recovery public key, the four named wraps, in a
+    pneuma-keys/1 file the store key seed's wrap, the count and each (blob
+    id, wrap) by ascending blob id. Each wrap is nonce (24) ||
+    XChaCha20-Poly1305 of the key under the KEK; draw(24) gives the nonces
+    in body order."""
+    fmt = kf.format()
     out = bytearray(kf.recovery)
     for role in ROLES:
         nonce = draw(NONCE_LEN)
-        out += nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, role), kf.named[role])
+        out += nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, role, fmt=fmt), kf.named[role])
+    if kf.store is not None:
+        nonce = draw(NONCE_LEN)
+        out += nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, "store", fmt=fmt), kf.store)
     out += struct.pack(">I", len(kf.data))
     for blob_id in sorted(kf.data):
         nonce = draw(NONCE_LEN)
-        out += blob_id + nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, "data", blob_id), kf.data[blob_id])
+        out += blob_id + nonce + xchacha.xseal(kek, nonce, wrap_aad(kf.generation, "data", blob_id, fmt),
+                                                kf.data[blob_id])
     return bytes(out)
 
 
-def seal_body(generation, kek, nonce, body):
+def seal_body(generation, kek, nonce, body, fmt=KEYS_FORMAT_0):
     """format || 0 || generation (8, big-endian) || nonce (24) ||
     XChaCha20-Poly1305 of the body under the KEK, with keys_aad."""
-    return keys_aad(generation) + nonce + xchacha.xseal(key(kek), nonce, keys_aad(generation), body)
+    return keys_aad(generation, fmt) + nonce + xchacha.xseal(key(kek), nonce, keys_aad(generation, fmt), body)
 
 
 def seal_keys(kf, kek, draw):
     """(body, file): the wrap nonces are drawn first, then the outer one."""
     body = keys_body(kf, key(kek), draw)
-    return body, seal_body(kf.generation, kek, draw(NONCE_LEN), body)
+    return body, seal_body(kf.generation, kek, draw(NONCE_LEN), body, kf.format())
+
+
+def _keys_header(file):
+    """(format, generation) of a key file's header, or bad-format or
+    bad-layout."""
+    for fmt, least in ((KEYS_FORMAT, KEYS_MIN_1), (KEYS_FORMAT_0, KEYS_MIN)):
+        prefix = fmt + b"\x00"
+        if file[:len(prefix)] == prefix:
+            if len(file) < least:
+                raise VaultError("bad-layout")
+            (generation,) = struct.unpack(">Q", file[len(prefix):len(prefix) + 8])
+            return fmt, generation
+    raise VaultError("bad-format")
 
 
 def keys_generation(file):
     """The generation a key file's header names, or bad-format or
     bad-layout."""
-    prefix = KEYS_FORMAT + b"\x00"
-    if file[:len(prefix)] != prefix:
-        raise VaultError("bad-format")
-    if len(file) < KEYS_MIN:
-        raise VaultError("bad-layout")
-    (generation,) = struct.unpack(">Q", file[len(prefix):len(prefix) + 8])
-    return generation
+    return _keys_header(file)[1]
 
 
-def _unwrap(kek, generation, role, wrap, blob_id=b""):
+def _unwrap(kek, generation, role, wrap, blob_id=b"", fmt=KEYS_FORMAT_0):
     try:
-        return xchacha.xopen(kek, wrap[:NONCE_LEN], wrap_aad(generation, role, blob_id), wrap[NONCE_LEN:])
+        return xchacha.xopen(kek, wrap[:NONCE_LEN], wrap_aad(generation, role, blob_id, fmt), wrap[NONCE_LEN:])
     except xchacha.OpenError:
         raise VaultError("open-failed") from None
 
@@ -281,27 +304,34 @@ def open_keys(file, generation, kek):
     format, the length, the generation, the outer tag, the body's layout,
     then each wrap's tag."""
     kek = key(kek)
-    found = keys_generation(file)
+    fmt, found = _keys_header(file)
     if found != generation:
         raise VaultError("wrong-generation")
     try:
-        body = xchacha.xopen(kek, file[KEYS_HEADER - NONCE_LEN:KEYS_HEADER], keys_aad(generation), file[KEYS_HEADER:])
+        body = xchacha.xopen(kek, file[KEYS_HEADER - NONCE_LEN:KEYS_HEADER], keys_aad(generation, fmt),
+                             file[KEYS_HEADER:])
     except xchacha.OpenError:
         raise VaultError("open-failed") from None
-    # The header's length check leaves the body at least BODY_MIN bytes.
-    (count,) = struct.unpack(">I", body[BODY_MIN - 4:BODY_MIN])
-    if len(body) != BODY_MIN + count * ENTRY_LEN:
+    # The header's length check leaves the body at least its format's
+    # least body.
+    least = BODY_MIN + (WRAP_LEN if fmt == KEYS_FORMAT else 0)
+    (count,) = struct.unpack(">I", body[least - 4:least])
+    if len(body) != least + count * ENTRY_LEN:
         raise VaultError("bad-layout")
-    entries = [body[BODY_MIN + i * ENTRY_LEN:BODY_MIN + (i + 1) * ENTRY_LEN] for i in range(count)]
+    entries = [body[least + i * ENTRY_LEN:least + (i + 1) * ENTRY_LEN] for i in range(count)]
     ids = [e[:BLOB_ID_LEN] for e in entries]
     if any(a >= b for a, b in zip(ids, ids[1:])):
         raise VaultError("bad-layout")
     named = {}
     for i, role in enumerate(ROLES):
         at = RECOVERY_LEN + i * WRAP_LEN
-        named[role] = _unwrap(kek, generation, role, body[at:at + WRAP_LEN])
-    data = {e[:BLOB_ID_LEN]: _unwrap(kek, generation, "data", e[BLOB_ID_LEN:], e[:BLOB_ID_LEN]) for e in entries}
-    return KeyFile(generation, named, body[:RECOVERY_LEN], data), body
+        named[role] = _unwrap(kek, generation, role, body[at:at + WRAP_LEN], fmt=fmt)
+    store = None
+    if fmt == KEYS_FORMAT:
+        at = RECOVERY_LEN + len(ROLES) * WRAP_LEN
+        store = _unwrap(kek, generation, "store", body[at:at + WRAP_LEN], fmt=fmt)
+    data = {e[:BLOB_ID_LEN]: _unwrap(kek, generation, "data", e[BLOB_ID_LEN:], e[:BLOB_ID_LEN], fmt) for e in entries}
+    return KeyFile(generation, named, body[:RECOVERY_LEN], data, store), body
 
 
 # -- pneuma-recovery/0 -------------------------------------------------------

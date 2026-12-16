@@ -166,7 +166,8 @@ pub use hits::OpenCheck;
 pub use idem::{open_snapshot, IDEM_FILE, IDEM_ROLE, SNAPSHOT_FORMAT};
 pub use key::{Key, KEY_LEN};
 pub use keyfile::{
-    KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_HEADER, RECOVERY_LEN, WRAP_LEN,
+    KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_FORMAT_0, KEYS_HEADER, RECOVERY_LEN,
+    WRAP_LEN,
 };
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 pub use reads::{
