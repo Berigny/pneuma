@@ -1121,3 +1121,11 @@ fn extends_cases() {
         assert_eq!(demo.decode(c), v2.decode(c));
     }
 }
+
+mod bound;
+
+/// Starts first, by its name: the time bound of tests/bound/mod.rs.
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    bound::start();
+}

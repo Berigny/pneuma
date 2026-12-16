@@ -87,3 +87,11 @@ fn every_file_from_cer_is_kept_byte_for_byte() {
         "evidence/ holds a file SHA256SUMS does not list"
     );
 }
+
+mod bound;
+
+/// Starts first, by its name: the time bound of tests/bound/mod.rs.
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    bound::start();
+}

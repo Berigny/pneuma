@@ -467,3 +467,11 @@ fn reading_on_past_faults_stays_linear() {
     let elapsed = start.elapsed();
     assert!(elapsed < Duration::from_secs(10), "took {elapsed:?}");
 }
+
+mod bound;
+
+/// Starts first, by its name: the time bound of tests/bound/mod.rs.
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    bound::start();
+}

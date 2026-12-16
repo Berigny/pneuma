@@ -175,3 +175,11 @@ fn section_5_coordinates() {
     let total: u32 = decoded.iter().map(|f| f.exponent).sum();
     assert_eq!(total as usize, history.len());
 }
+
+mod bound;
+
+/// Starts first, by its name: the time bound of tests/bound/mod.rs.
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    bound::start();
+}

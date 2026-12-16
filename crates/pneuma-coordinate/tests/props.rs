@@ -463,3 +463,11 @@ fn syntax_is_the_pattern() {
         assert_eq!(k.decode(&s) == Err(Error::Syntax), !pattern, "{s:?}");
     }
 }
+
+mod bound;
+
+/// Starts first, by its name: the time bound of tests/bound/mod.rs.
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    bound::start();
+}

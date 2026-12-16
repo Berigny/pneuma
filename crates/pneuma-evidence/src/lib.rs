@@ -26,3 +26,20 @@ pub mod verify;
 
 pub use error::{Code, Error, Result};
 pub use json::Value;
+
+/// The unit tests' time bound (Epic 43, E43-T01), as tests/bound/mod.rs
+/// sets for each integration test: it starts first, by its name, and ends
+/// the run with a failure if a mutant has made a test hang.
+#[cfg(test)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a test bound: the library itself has no thread, clock or process"
+)]
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(120));
+        eprintln!("the unit tests ran past their bound of 120 seconds");
+        std::process::exit(1);
+    });
+}

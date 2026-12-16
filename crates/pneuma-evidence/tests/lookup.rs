@@ -210,3 +210,11 @@ fn check_prev_alone_gives_the_step_6_codes() {
     assert!(checked.prev.is_empty());
     assert_eq!(check_prev(&checked, &MapLookup::default()), Ok(()));
 }
+
+mod bound;
+
+/// Starts first, by its name: the time bound of tests/bound/mod.rs.
+#[test]
+fn a_bound_stops_a_run_that_hangs() {
+    bound::start();
+}
