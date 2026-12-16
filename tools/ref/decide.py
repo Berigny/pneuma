@@ -766,12 +766,14 @@ def _read_evidence(batch, rs=None):
         for i, rec in enumerate(_list(problems, batch.get(list_name, []), "/" + list_name)):
             at = pointer(list_name, i)
             kind = rec.get("kind") if isinstance(rec, dict) else None
+            # A record's family, its session's oldest known ancestor, when it
+            # is not the session itself (reading 90).
             if kind == "turn":
-                required, optional = EVIDENCE_RECORD, ()
+                required, optional = EVIDENCE_RECORD, ("family",)
             elif kind in MODEL_KINDS:
-                required, optional = EVIDENCE_RECORD[:4], ("session",)
+                required, optional = EVIDENCE_RECORD[:4], ("session", "family")
             else:
-                required, optional = EVIDENCE_RECORD[:4], EVIDENCE_RECORD[4:]
+                required, optional = EVIDENCE_RECORD[:4], EVIDENCE_RECORD[4:] + ("family",)
             if not _members(problems, rec, required, optional, at):
                 continue
             rid = member(rec, "id", at, new_id)
@@ -780,9 +782,10 @@ def _read_evidence(batch, rs=None):
             verifies = member(rec, "verifies", at, a_flag)
             path = member(rec, "path", at, one_of(PATHS))
             session = member(rec, "session", at, lambda v, w: session_key(problems, v, w))
+            family = member(rec, "family", at, lambda v, w: session_key(problems, v, w))
             if rid is not None:
                 records[rid] = {"seq": seq, "kind": kind, "verifies": verifies, "path": path,
-                                "session": session}
+                                "session": session, "family": family}
                 if list_name == "records":
                     own.add(rid)
 
@@ -883,6 +886,12 @@ def _earliest(records, group, n):
     return out
 
 
+def _citing(rec):
+    """The key a use counts once per: the record's family when the batch
+    gives one, else its session (reading 90)."""
+    return rec.get("family") or rec["session"]
+
+
 def evidence_facts(batch, rs=None):
     """The facts the evidence set reads for one batch (section 4.2), sorted:
     the uses with the verify results of the records they use, the copies
@@ -907,11 +916,12 @@ def evidence_facts(batch, rs=None):
         facts.add(("quote_match" if how == "quote" else "id_match", x, y))
         if records[y]["verifies"]:
             facts.add(("verified", y))
-        s = records[x]["session"]
+        # Once per citing session's family (reading 90).
+        s = _citing(records[x])
         if s is None:
             continue
         earlier = [e for e, f, _ in uses if f == y and e != x and _captured(records[e])
-                   and records[e]["session"] == s and records[e]["seq"] < records[x]["seq"]]
+                   and _citing(records[e]) == s and records[e]["seq"] < records[x]["seq"]]
         if (y, s) in counted or earlier:
             facts.add(("already_counted", y, x))
     for g in groups:

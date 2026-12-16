@@ -522,8 +522,11 @@ fn load_predicates(data: &Table, codes: &mut Codes, reads: Engine) -> Vec<DraftP
         let origin = origin_text
             .as_deref()
             .and_then(|o| Origin::ALL.into_iter().find(|x| x.code() == o));
+        // A request is `pneuma-reason/1`'s (reading 69), and so is a
+        // reported fact (reading 73).
         let request_on_zero = origin == Some(Origin::Request) && reads != Engine::Reason1;
-        if (origin_text.is_some() && origin.is_none()) || request_on_zero {
+        let reported_on_zero = origin == Some(Origin::Reported) && reads != Engine::Reason1;
+        if (origin_text.is_some() && origin.is_none()) || request_on_zero || reported_on_zero {
             codes.insert(LoadCode::BadValue);
         }
         let model_writable = flag(entry, "model_writable", codes);

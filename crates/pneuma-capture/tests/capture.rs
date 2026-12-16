@@ -14,9 +14,9 @@ use std::collections::BTreeSet;
 
 use pneuma_capture::{
     copy_groups, decode_body, encode_body, same_text, Act, ActKind, CaptureError, CapturePath,
-    CaptureRule, Capturer, Card, Client, CloseCause, Flag, HookEvent, Label, Origin, Paste,
-    Settings, Shown, StoredPart, ToolKind, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX, OWN_SERVER,
-    PART_HEADER,
+    CaptureRule, Capturer, Card, Client, CloseCause, Flag, HookEvent, How, Label, NotGiven, Origin,
+    Parent, Paste, Settings, Shown, Start, StoredPart, ToolKind, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX,
+    OWN_SERVER, PART_HEADER,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -464,12 +464,13 @@ fn two_write_batches(then: &[Timestamp]) {
             (w, runs, folded)
         };
         assert_eq!(written.len(), 2, "two capture batches");
-        // The shipped sets, the setting and the two captures.
+        // The shipped sets, the setting and the two captures, the first
+        // with its session's record.
         let sizes: Vec<usize> = runs.iter().map(|(_, n)| *n).collect();
-        assert_eq!(sizes, [6, 1, 6, 3], "two write batches to the fold");
+        assert_eq!(sizes, [6, 1, 7, 3], "two write batches to the fold");
         assert!(runs.windows(2).all(|w| w[0].0 < w[1].0));
         // At its CER seq: the genesis's two lines come first.
-        assert_eq!(folded.unwrap().0, 18, "the fold takes every item");
+        assert_eq!(folded.unwrap().0, 19, "the fold takes every item");
     }
 }
 
@@ -571,7 +572,8 @@ fn a_prompt_without_a_reply_is_written_alone_and_held_after() {
     let mut c = capturer(&mut v);
     c.on_event(prompt("s1", "t1", b"First.")).unwrap();
     let w = c.on_event(prompt("s1", "t2", b"Second.")).unwrap();
-    assert_eq!(w.receipts().len(), 1);
+    // The prompt, and its session's record with the session's first capture.
+    assert_eq!(w.receipts().len(), 2);
     let held = RecordId::parse(&w.receipts()[0].reference).unwrap();
     c.on_event(stop("s1", "t2", b"Answer.")).unwrap();
     let w = c.on_event(end("s1")).unwrap();
@@ -613,7 +615,11 @@ fn a_session_end_with_nothing_open_writes_nothing() {
     c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
     c.on_event(end("s1")).unwrap();
     assert!(c.on_event(end("s1")).unwrap().receipts().is_empty());
-    assert_eq!(head(c.vault()), before + 1, "only the prompt");
+    assert_eq!(
+        head(c.vault()),
+        before + 2,
+        "only the prompt and its session's record"
+    );
 }
 
 #[test]
@@ -667,7 +673,8 @@ fn names_and_codes() {
             "lineage",
             "taint-read",
             "flag",
-            "clear"
+            "clear",
+            "parent"
         ]
     );
     assert_eq!(CaptureRule::from_name("x"), None);
@@ -1458,7 +1465,14 @@ fn a_restart_finds_a_paste_and_its_lineage_event_held() {
         let w = c.on_event(end("s1")).unwrap();
         assert_eq!(
             kinds_of(c.vault(), &w),
-            ["prompt", "turn", "witness", "place-claim", "grade"]
+            [
+                "prompt",
+                "turn",
+                "witness",
+                "place-claim",
+                "session",
+                "grade"
+            ]
         );
         let again = c.on_event(paste("p1", "x1", b"One.")).unwrap();
         assert!(matches!(again, Written::Already(_)));
@@ -1616,4 +1630,136 @@ fn an_erased_reply_delivered_again_is_marked_erased_in_memory() {
 #[test]
 fn an_erased_reply_delivered_again_is_marked_erased_on_disk() {
     erased_redelivery::<SqliteLog>();
+}
+
+/// A session's start, with the parent its client names.
+fn start(s: &str, parent: Option<(&str, How)>) -> HookEvent {
+    HookEvent::SessionStarted(Start {
+        session: session(s),
+        parent: parent.map(|(p, how)| Parent {
+            id: p.as_bytes().to_vec(),
+            how,
+        }),
+    })
+}
+
+/// The log's session records: (subject key, inline `{how, parent,
+/// why-not}`) each.
+fn session_records<L: Ledger>(v: &Vault<L>) -> Vec<(String, [Vec<String>; 3])> {
+    let texts = |inline: &Data, m: &str| -> Vec<String> {
+        match inline.get(m) {
+            Some(Data::List(l)) => l.iter().map(|d| d.as_text().unwrap().to_string()).collect(),
+            Some(d) => vec![d.as_text().unwrap().to_string()],
+            None => panic!("{m}"),
+        }
+    };
+    v.facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Session)
+        .map(|i| {
+            let Content::Inline(inline) = &i.record.content else {
+                panic!("inline");
+            };
+            (
+                i.record.subject.key.clone(),
+                [
+                    texts(inline, "how"),
+                    texts(inline, "parent"),
+                    texts(inline, "why-not"),
+                ],
+            )
+        })
+        .collect()
+}
+
+fn texts(v: &[&str]) -> Vec<String> {
+    v.iter().map(|x| (*x).to_string()).collect()
+}
+
+/// Contract section 10: a session's first hook capture writes its record
+/// last in its batch, the parent's key when the capturer wrote the
+/// parent's record before; the first start holds; a start after the first
+/// capture writes nothing; and a detached capturer keeps what it met.
+#[test]
+fn a_session_s_first_capture_writes_its_parent() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    assert!(c.on_event(start("s1", None)).unwrap().receipts().is_empty());
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Group them.")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w).last(), Some(&"session"));
+    // A start after the session's first capture changes nothing.
+    c.on_event(start("s1", Some(("s0", How::Forked)))).unwrap();
+    c.on_event(start("s2", Some(("s1", How::Resumed)))).unwrap();
+    c.on_event(start("s2", Some(("s0", How::Forked)))).unwrap();
+    let m = c.detach();
+    let mut c = Capturer::resume(&mut v, m).unwrap();
+    c.on_event(prompt("s2", "t1", b"Go on.")).unwrap();
+    let w = c.on_event(end("s2")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["prompt", "session"]);
+    c.on_event(prompt("s1", "t2", b"Again.")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    assert_eq!(
+        kinds_of(c.vault(), &w),
+        ["prompt"],
+        "s1's record is written"
+    );
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2, "one record a session");
+    assert_eq!(rows[0].1, [texts(&["not-given"]), vec![], vec![]]);
+    assert_eq!(
+        rows[1].1,
+        [texts(&["resumed"]), vec![rows[0].0.clone()], vec![]]
+    );
+    assert_eq!(NotGiven::from_name("loop"), Some(NotGiven::Loop));
+    for n in NotGiven::ALL {
+        assert_eq!(NotGiven::from_name(n.name()), Some(n));
+    }
+    for h in How::ALL {
+        assert_eq!(How::from_name(h.name()), Some(h));
+    }
+    assert_eq!(How::from_name("not-given"), None);
+}
+
+/// Contract section 10: without the `parent` rule every session's record
+/// says `not-given`; a capture by a card or a paste writes no record.
+#[test]
+fn without_the_parent_rule_no_parent_is_given() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(4));
+    let mut c = capturer(&mut v).without_rule(CaptureRule::Parent);
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(start("s2", Some(("s1", How::Forked)))).unwrap();
+    c.on_event(prompt("s2", "t1", b"Fork.")).unwrap();
+    c.on_event(end("s2")).unwrap();
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2);
+    for (_, row) in rows {
+        assert_eq!(row, [texts(&["not-given"]), vec![], vec![]]);
+    }
+}
+
+/// Contract section 10: a capture mode's new session id is a new session,
+/// so the next hook capture under it, a late display copy here, writes its
+/// record.
+#[test]
+fn a_capture_mode_s_new_session_id_gets_its_own_record() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Group them.")).unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(HookEvent::CaptureMode(session("s1"))).unwrap();
+    let w = c
+        .on_event(display("s1", "t1", b"Group them by area."))
+        .unwrap();
+    assert_eq!(kinds_of(c.vault(), &w).last(), Some(&"session"));
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2);
+    assert_ne!(rows[0].0, rows[1].0, "the new session id's own record");
 }

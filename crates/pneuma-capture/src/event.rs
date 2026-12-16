@@ -395,6 +395,58 @@ pub struct Flag {
     pub record: RecordId,
 }
 
+/// How a session was made from its parent, as the client reports it
+/// (contract section 10; design 6, "Session lineage").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum How {
+    /// The session continues its parent, as a compaction does.
+    Continued,
+    /// The session is a fork of its parent, a new identity with its
+    /// parent's history.
+    Forked,
+    /// The session resumes its parent under a new id.
+    Resumed,
+}
+
+impl How {
+    /// The three, in the order of their names.
+    pub const ALL: [How; 3] = [How::Continued, How::Forked, How::Resumed];
+
+    /// The session record's `how` name.
+    pub fn name(self) -> &'static str {
+        match self {
+            How::Continued => "continued",
+            How::Forked => "forked",
+            How::Resumed => "resumed",
+        }
+    }
+
+    /// The relation of this name.
+    pub fn from_name(name: &str) -> Option<How> {
+        How::ALL.into_iter().find(|h| h.name() == name)
+    }
+}
+
+/// The session a client names as a new session's parent: a reported fact
+/// the app cannot check (design 9, "Reported facts").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Parent {
+    /// The client's id of the parent session, of the same client.
+    pub id: Vec<u8>,
+    /// How the session was made from it.
+    pub how: How,
+}
+
+/// A session's start, as a client's hook reports it (contract section
+/// 10): its parent when the client names one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Start {
+    /// The session.
+    pub session: SessionRef,
+    /// The parent the client names, if any.
+    pub parent: Option<Parent>,
+}
+
 /// A hook event (foundation 3.3, "Events").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HookEvent {
@@ -422,6 +474,9 @@ pub enum HookEvent {
     ToolUsed(ToolUse),
     /// A model flagged a turn of its own session (contract section 9.2).
     TurnFlagged(Flag),
+    /// The session started, with the parent the client names, if any
+    /// (contract section 10).
+    SessionStarted(Start),
     /// The session ended.
     SessionEnded(SessionRef),
     /// Time passed: a session idle for the timeout, a setting, is closed

@@ -232,15 +232,21 @@ pub enum Origin {
     /// Concluded by rules: a request for a check, which only a request
     /// reads (`pneuma-reason/1`, reading 69).
     Request,
+    /// Given by the caller, from a client's hook input the app cannot
+    /// check: a session, turn or prompt id, a parent session or the model's
+    /// name (design section 9, "Reported facts"; `pneuma-reason/1`, reading
+    /// 73). It keys and links; for `inferred-only-counted` it is inferred.
+    Reported,
 }
 
 impl Origin {
     /// Every origin, in the contract's order.
-    pub const ALL: [Origin; 4] = [
+    pub const ALL: [Origin; 5] = [
         Origin::Checked,
         Origin::Inferred,
         Origin::Derived,
         Origin::Request,
+        Origin::Reported,
     ];
 
     /// The origin's spelling in a rule set.
@@ -250,12 +256,13 @@ impl Origin {
             Origin::Inferred => "inferred",
             Origin::Derived => "derived",
             Origin::Request => "request",
+            Origin::Reported => "reported",
         }
     }
 
     /// Whether atoms of this origin are given as facts.
     pub fn is_given(self) -> bool {
-        matches!(self, Origin::Checked | Origin::Inferred)
+        matches!(self, Origin::Checked | Origin::Inferred | Origin::Reported)
     }
 }
 

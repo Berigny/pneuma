@@ -263,6 +263,24 @@ old = 'Status::Unresolved => !seen.held.contains(&claim) && !opposite && undecid
 new = 'Status::Unresolved => !seen.held.contains(&claim) && !opposite,'
 test = { package = "pneuma-rules", target = "runs", name = "status_built_ins_decide_as_written" }
 
+# Reported facts (E14-T06; docs/contracts/reason.md, reading 73): a fact
+# from a client's hook input is inferred for inferred-only-counted, and is
+# read only under the second engine.
+
+[[mutant]]
+name = "a reported fact rests on checked facts"
+file = "crates/pneuma-rules/src/check.rs"
+old = ".filter(|p| p.origin == crate::set::Origin::Checked)"
+new = ".filter(|p| matches!(p.origin, crate::set::Origin::Checked | crate::set::Origin::Reported))"
+test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixture_gives_its_lints_and_passes_without_them" }
+
+[[mutant]]
+name = "a reported fact loads under the first engine"
+file = "crates/pneuma-rules/src/load.rs"
+old = "let reported_on_zero = origin == Some(Origin::Reported) && reads != Engine::Reason1;"
+new = "let reported_on_zero = false;"
+test = { package = "pneuma-rules", target = "vectors", name = "every_load_case_gives_its_codes" }
+
 # The repair of a removal the checker refuses, shared by the shipped-set
 # and decide tests in crates/pneuma-rules/tests/common/mod.rs
 # (docs/contracts/reason.md, reading 62): a conflict left unranked may stay

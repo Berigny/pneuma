@@ -29,7 +29,8 @@ pub enum Lint {
     OverturnOnFixed,
     /// A head variable absent from the body.
     HeadVarUnbound,
-    /// A counted conclusion that rests on no checked fact (design section 9).
+    /// A counted conclusion that rests on no checked fact (design section
+    /// 9): its facts are all inferred or reported.
     InferredOnlyCounted,
     /// An overturn condition reading what a model can write (design
     /// section 9).
@@ -523,6 +524,8 @@ fn run(rs: &RuleSet, without: Option<Lint>) -> Vec<Finding> {
     }
 
     // inferred-only-counted: what rests on checked facts, a least fixpoint.
+    // A reported fact is inferred here (reading 73): it keys and links, and
+    // never admits a counted conclusion alone.
     let mut checked: BTreeSet<&str> = preds
         .values()
         .filter(|p| p.origin == crate::set::Origin::Checked)

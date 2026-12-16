@@ -290,6 +290,19 @@
       }
     },
     {
+      "name": "L1-session",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/session@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/session"
+      }
+    },
+    {
       "name": "L2-next-version",
       "input": {
         "op": "assert",

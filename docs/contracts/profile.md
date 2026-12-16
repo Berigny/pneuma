@@ -1,6 +1,6 @@
 # Profile: contract
 
-This contract fixes the `pneuma/0` profile of foundation section 3.3 (`pneuma-profile`): how every record is written as one CER evidence/0 object, its 22 kinds and their field tables, the profile data and its types, empty values, the run stamp, the id, the deterministic `at` of events and the random salt of captures, the profile check that runs after CER's own, periods and days, lanes, the idempotency key with its delivery part, the file format ids, and what the fact log adds. It implements design sections 3 ("What a record carries": codes are never stored), 5 ("Change over time": periods), 6 ("Writing": one batch per capture, the salt, the secret screen's counts), 9 ("How a decision is recorded and replayed") and 12 (`pneuma/0` is hashed into every id). Foundation step F2.1 writes it, with the schemas, the Python reference and six vector files; F2.2 builds the crate against them; F2.3 runs every vector through CER's JavaScript reference and checks the crate's ids and event times against it (section 12). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes the `pneuma/0` profile of foundation section 3.3 (`pneuma-profile`): how every record is written as one CER evidence/0 object, its 23 kinds and their field tables, the profile data and its types, empty values, the run stamp, the id, the deterministic `at` of events and the random salt of captures, the profile check that runs after CER's own, periods and days, lanes, the idempotency key with its delivery part, the file format ids, and what the fact log adds. It implements design sections 3 ("What a record carries": codes are never stored), 5 ("Change over time": periods), 6 ("Writing": one batch per capture, the salt, the secret screen's counts), 9 ("How a decision is recorded and replayed") and 12 (`pneuma/0` is hashed into every id). Foundation step F2.1 writes it, with the schemas, the Python reference and six vector files; F2.2 builds the crate against them; F2.3 runs every vector through CER's JavaScript reference and checks the crate's ids and event times against it (section 12). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
 **Sources.** Design sections 2 (the plain aliases), 3, 5, 6, 9 and 12; foundation sections 1.2 (integers), 2.2 (vectors), 2.3 (cross-checks against CER), 2.4 (the fact log, time and purity), 2.5 (removal), 3.3 (`pneuma-profile`, and `pneuma-screen`'s six classes), 4.5 (the `node` job), 5.1 (the profile negative cases), 7.1 (F2.1, F2.2, F2.3) and 12 (question 2, and question 26 for a seam); `docs/decisions.md`, 2026-12-05 (D1 to D4), "Defaults taken" of 2026-12-06 (questions 3 and 5) and of 2026-12-07 (question 2). CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `crates/evidence-core/src/object.rs` (the object, `compute_id`, `check`), `json.rs` (strict JSON), `time.rs` (`parse`, the civil-date functions), `crates/evidence-log/src/clock.rs` (`truncate_millis`, `service_at`, `format_millis`), `lane.rs` (`lane_of`), and `tools/reference/evidence.mjs` (`objectId` :154, `seal` :159, `canonicalize`, `digest`, `sha256`, `parseStrict`) and `log.mjs` (`checkObject`, `parseTimestamp`, `serviceAt` :185, `formatMillis` :190, `laneOf`), the same in JavaScript; `crates/pneuma-lattice/tests/dictionaries.rs:27-81` for finding CER's checkout through `cargo metadata`. Ayva's tests and the shapes of archived ledgers are sources of the four negative cases only (foundation 5.1); no DSS or Ayva code is copied.
 
@@ -17,7 +17,7 @@ This contract fixes the `pneuma/0` profile of foundation section 3.3 (`pneuma-pr
 | `spikes/vectors/profile/periods.json` | D1-D14: a time; its seconds, nanoseconds, period and day. |
 | `spikes/vectors/profile/lanes.json` | L1-L4: an `op`, a `schema.ref` and the ext keys; the lane. |
 | `spikes/vectors/profile/idem.json` | K1-K15: the parts of an idempotency key; its message bytes as hex and the key, or the error. |
-| `crates/pneuma-profile/` | The crate (F2.2): `Kind::ALL` with the 22 schema files compiled in, `Record` and its parts, `to_object`, `seal`, `check_profile` and `check_profile_without`, `deterministic_at`, `period_of`, `day_of`, `idem_key`, `RunStamp`, `LogItem`, the `FactLog` trait and `MemFactLog`. `tests/vectors.rs` holds T1-T16 against every vector, `tests/props.rs` the properties of T5, T7 and T11, and `tests/api.rs` each kind's table against its file, the run stamp, the error codes and T17. `tests/node.rs` (F2.3) holds T18-T20. |
+| `crates/pneuma-profile/` | The crate (F2.2): `Kind::ALL` with the 23 schema files compiled in, `Record` and its parts, `to_object`, `seal`, `check_profile` and `check_profile_without`, `deterministic_at`, `period_of`, `day_of`, `idem_key`, `RunStamp`, `LogItem`, the `FactLog` trait and `MemFactLog`. `tests/vectors.rs` holds T1-T16 against every vector, `tests/props.rs` the properties of T5, T7 and T11, and `tests/api.rs` each kind's table against its file, the run stamp, the error codes and T17. `tests/node.rs` (F2.3) holds T18-T20. |
 | `tests/js/profile.mjs` | The Node cross-check (F2.3, section 12): every file under `spikes/vectors/profile/` through CER's JavaScript reference, from a CER checkout it confirms is at the pinned commit; with `--rust OUT`, the crate's ids and `at` values too; with `--vectors DIR`, the six files in `DIR` instead, which a test plants faults in; with `--pin`, CER's repository and commit as `Cargo.toml` names them. |
 | `.github/workflows/ci.yml`, job `node` | Fetches CER at the pinned commit into a temporary folder, read-only, checks its HEAD against the pin, and runs `tests/js/profile.mjs` (section 12). |
 
@@ -53,7 +53,7 @@ The id is CER's `compute_id`: the SHA-256 of the RFC 8785 canonical bytes of the
 
 ## 2. Kinds
 
-### 2.1 The 22 kinds
+### 2.1 The 23 kinds
 
 One `schema.ref` and one lane per kind, `@1` throughout (question 2's default). Content: `blob`, `inline` or `rule-set` (section 1.2). `at`: `clock` is the writer's clock; `derived` is the deterministic `at` of section 6. `prev`: `none`, or `replaces` within the subject and lane.
 
@@ -81,6 +81,7 @@ One `schema.ref` and one lane per kind, `@1` throughout (question 2's default). 
 | `idle-run` | `run` | `service` | `inline` | `derived` | `replaces` |
 | `erasure` | `record` | `human` | `inline` | `clock` | `none` |
 | `error` | `pair`, `record`, `run`, `self`, `session` | `service` | `inline` | `derived` | `none` |
+| `session` | `session` | `service` | `inline` | `clock` | `none` |
 
 The fields of each kind, as its schema file declares them (types in section 3.2). `data` is `ext["pneuma/0"]`; `inline` is `content.inline`; "stamp" is the run stamp of section 3.4.
 
@@ -97,6 +98,7 @@ The fields of each kind, as its schema file declares them (types in section 3.2)
 | `place-claim` | empty | `address` (at most one address), `also` (a set of addresses) |
 | `retraction` | empty | empty |
 | `contradiction` | empty | `note` (a record) |
+| `session` | empty | `client`, `how` (`continued`, `forked`, `not-given`, `resumed`), `parent` (at most one key), `why-not` (at most one of `loop`, `never-captured`) |
 | `taint` | empty | `source` (`file-edit`, `file-read`, `flag`, `outside-tool`, `received`, `shell`, `web-fetch`, `web-search`), `record` (at most one record) |
 | `erasure` | empty | `generation`, `remains` (a set of `attestations`, `checkpoints`, `copies`, `entry`, `events`, `exports`, `idem-key`, `object`), `removed` (a set of `blob`, `data-key`, `idem-rows`, `index-rows`, `similarity`), `copies` (a set of records), `kept` (at most one keyed hash) |
 | `witness` | stamp | `copy` (a record) |
@@ -128,7 +130,7 @@ The fields of each kind, as its schema file declares them (types in section 3.2)
 
 ### 2.4 Tests
 
-- **T3.** `Kind::ALL` has 22 kinds in this order, and each `schema_ref` and lane is the one O10 gives.
+- **T3.** `Kind::ALL` has 23 kinds in this order, and each `schema_ref` and lane is the one O10 gives.
 - **T4.** Each kind's schema file hashes to the `schema_hash` O10 gives, and `--cer` checks it with CER's `file-hash`.
 
 ## 3. Profile data
@@ -205,7 +207,7 @@ A `rules` record carries `read`, `period`, `set`, `hash` and `engine` instead.
 | Rule | Code | Condition | Where |
 |---|---|---|---|
 | 1 | `not-assert` | `op` is not `assert` | `/op` |
-| 2 | `unknown-kind` | `schema.ref` is not `pneuma/<kind>@1` for one of the 22 kinds | `/schema/ref` |
+| 2 | `unknown-kind` | `schema.ref` is not `pneuma/<kind>@1` for one of the 23 kinds | `/schema/ref` |
 | 3 | `schema-hash` | `schema.hash` is not the hash of the kind's schema file | `/schema/hash` |
 | 4 | `subject-system` | `subject.system` is not `pneuma` | `/subject/system` |
 | 5 | `subject-type` | `subject.type` is not one of the kind's | `/subject/type` |
@@ -318,7 +320,7 @@ Foundation 2.3 checks ids and canonical bytes against CER's JavaScript `objectId
 
 ### 12.2 Tests
 
-- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 45 objects, 22 schema hashes, 74 refused objects, 11 `at` values, 14 times, 25 lanes and 19 keys.
+- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 46 objects, 23 schema hashes, 74 refused objects, 11 `at` values, 14 times, 26 lanes and 19 keys.
 - **T19.** The crate's ids, canonical texts and `at` values equal CER's JavaScript's, in the script; and CER's, written back to `node.json`, equal the crate's, in the test.
 - **T20.** The script refuses the crate's file with an id, a canonical text or an `at` changed, or an O case left out, and then writes no `node.json`; it refuses a CER checkout with a tracked file changed, or at another commit with the same files; and it refuses a copy of the vectors with one value changed, naming the case: an O case's id, canonical text, lane, or schema hash with the object sealed again; O7's hash; a kind's hash or lane in O10, or a kind O10 leaves out; a refused object that CER refuses too, or one held sealed; an `at`; a time's seconds, nanoseconds, period or day; a lane; an idempotency key, message or error code; and a file the script does not check. Each change is read by one of the script's comparisons, so leaving any comparison out fails T20.
 
@@ -431,7 +433,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Claim | Recomputed | Verdict |
 |---|---|---|
 | A period is the four-day unit decay counts in (design 5; foundation 2.4: 345,600 s) | 4 × 86,400 = 345,600 | Confirmed |
-| 22 kinds (foundation 3.3) | 22 schema files, 22 lanes | Confirmed |
+| 22 kinds (foundation 3.3), and the `session` kind of design 6 | 23 schema files, 23 lanes | Confirmed |
 | An uncited Text code is 5·2·3·13·41·31·37 = 18,340,530 (design 3) | 18,340,530 | Confirmed |
 | A one-citation Text+Actions code is 54,263,996,366,580, and at its second citation passes 2^53 − 1 (design 3) | × 462 = 25,069,966,321,359,960 > 9,007,199,254,740,991 | Confirmed; so every number is a string |
 | Keys shorter than 32 bytes are refused (foundation 3.3, `pneuma-vault`) | `short-key` below 32 bytes | Confirmed |
@@ -467,11 +469,11 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 ## How this was checked
 
 - `python3 tools/make_profile_vectors.py` asserts everything the Files table lists and writes 189 cases in under a second.
-- `--cer` with a local checkout of CER at the pinned commit: CER's `evidence id` equals Python's id for all 45 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 74 refused objects, and `evidence file-hash` equals Python's hash for all 22 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 45 ids, 11 `at` values and 14 times.
+- `--cer` with a local checkout of CER at the pinned commit: CER's `evidence id` equals Python's id for all 46 objects, `evidence verify` accepts them (with `content_checked` for inline content) and all 74 refused objects, and `evidence file-hash` equals Python's hash for all 23 schema files; CER's `objectId`, `serviceAt`, `formatMillis` and `parseTimestamp`, run by Node 22, give the same 46 ids, 11 `at` values and 14 times.
 - `tools/ref/tests/test_profile.py` checks the reference's own pieces: the time functions at their edges, the pointer escapes, the rule order, the key layout, a set's canonical order and digit runs too long to read. The reference's canonical writer was also compared once with CER's JavaScript `canonicalize` on 3,000 random values (nested objects and lists, member names above U+FFFF, control characters, numbers within 2^53 − 1), and every one gave the same text.
 - `cargo test -p pneuma-profile` (F2.2): `tests/vectors.rs` compares the crate with every vector, and CER's `object::check` and `compute_id` accept every sealed object with the same id; `tests/props.rs` redraws fields of the 45 records, reading each field's form from the schema files apart from the crate, and checks that typed to bytes to `check_profile` is the identity, that a change to any one field changes the id (every redrawable field of every record, and drawn ones), that a decimal field refuses leading zeros, signs, values above 2^53 − 1 and a JSON number at its own pointer alone, and that `"10"` stays a string in the bytes, in CER's value and in the record; `tests/api.rs` checks each kind's table against its file, the run stamp both ways, the error codes and T17.
 - `cargo mutants -p pneuma-profile` (F2.2): the result is under "Mutants".
-- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at a local checkout of CER at the pin and at Cargo's own checkout of the pinned commit: 45 objects, 22 schema hashes, 74 refused objects, 11 `at` values, 14 times, 25 lanes and 19 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
+- `node tests/js/profile.mjs --cer` (F2.3), with Node 22, at a local checkout of CER at the pin and at Cargo's own checkout of the pinned commit: 46 objects, 23 schema hashes, 74 refused objects, 11 `at` values, 14 times, 26 lanes and 19 keys agree. The `node` job's steps, run here as CI runs them with `RUNNER_TEMP` and `GITHUB_ENV` in a scratch folder: CER fetched from its repository at the pin, its HEAD checked, the folder made read-only, and the script passed.
 - `cargo test -p pneuma-profile --test node` (F2.3), debug and release: T18 to T20.
 
 ## Readings
@@ -505,7 +507,7 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 27. **The fact log's own refusals** (F2.2). Reading: `LogItem::new` takes the id from `seal`, and `MemFactLog::push` refuses, leaving the log as it was, a seq not after the last item's (`seq-not-after`), a `received_at` before the last item's (`received-before`), an id the log holds (`duplicate-id`) and an id that is not its record's (`id-mismatch`, sealing the record again). An equal `received_at` is accepted, since CER repeats the last one when its clock steps back (CER `crates/evidence-log/src/clock.rs:74`). Two times compare as the instants they add up to: whole seconds held in a hand-built `nanos` carry into the seconds, as `period_of` and CER's `normalize` (`clock.rs:21`) carry them, so `{secs: 345598, nanos: 2e9}` is period 1 and a later `{secs: 345599, nanos: 0}` is refused, while `{secs: 345598, nanos: 4e9}` after `{secs: 345599, nanos: 0}` is accepted (T17).
 28. **Codes no vector carries** (F2.2). Reading: besides the 27 of "Conformance", `ProfileError` has `object` and `profile` (above), `field-too-long` (an idempotency field of 2^32 bytes or more, whose length four bytes cannot hold, checked after `bad-witness-hash` and before `short-key`) and the fact log's four. Its messages carry codes, pointers, seqs and ids, never content: no pointer holds a member name from the object (reading 14), since an undeclared member's name is input of any length, and `object` shows CER's code only.
 29. **Times CER does not parse** (F2.2). Reading: `period_of` and `day_of` divide a `Timestamp`'s seconds plus the whole seconds of its nanoseconds, saturating at the ends of `i64`, so a time built by hand with `nanos` of a second or more still has one period and day. Every time CER parses has `nanos` below 10^9, where this is `t.secs`, as section 7 says.
-30. **Schema files compiled in** (F2.2). Reading: the crate compiles the 22 files in and reads them once, at first use; a malformed file, which only an edit to `schemas/pneuma/` or a checkout that converted its line endings can make, stops the program there with the file's name, and every test reads all 22 first. A malformed file is one the reference refuses too: a carriage return, bytes other than its value's layout, its members out of order, or a value the reader does not know. `Kind::schema_file` gives the bytes, which the tests compare with the files on disk.
+30. **Schema files compiled in** (F2.2). Reading: the crate compiles the 23 files in and reads them once, at first use; a malformed file, which only an edit to `schemas/pneuma/` or a checkout that converted its line endings can make, stops the program there with the file's name, and every test reads all 23 first. A malformed file is one the reference refuses too: a carriage return, bytes other than its value's layout, its members out of order, or a value the reader does not know. `Kind::schema_file` gives the bytes, which the tests compare with the files on disk.
 
 31. **Which CER checkout** (F2.3). Foundation 2.3 says the Node job checks CER out "at the pinned commit into a temporary folder, read-only", and F2.3 has the Rust test find CER through `cargo metadata`. Reading: the script trusts no folder it is given. It reads the pin from `Cargo.toml` and checks the folder's HEAD and that its tracked files are unchanged, so the job and the Rust test run one check on two checkouts of one commit. The job fetches with git rather than `actions/checkout`, which places a repository only inside the workspace; "read-only" is `chmod -R a-w` on the folder, and the script writes nothing there.
 32. **"Every profile vector"** (F2.3). Foundation 7.1 names ids and `at` values; F2.3's tests name every profile vector. Reading: all six files go through Node, each value through the CER function that computes it where CER has one. The idempotency key, which CER does not compute, is built a third time with `node:crypto`, and the period and day, which are this profile's, by `BigInt` floor division of CER's parsed seconds. A refused object is checked sealed, since the vectors hold it unsealed (reading 23).
@@ -513,6 +515,7 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 34. **Node missing** (F2.3). Reading: T18 to T20 fail where `node` cannot run unless `PNEUMA_SKIP_NODE` is set, as the codes round trip's Node test does; every CI job that runs these tests sets up Node 22 first.
 35. **The script's own refusals** (F2.3). The `node` job is the only place where CER's JavaScript reads the periods, days, lanes, schema hashes and keys, so a comparison of the script that never fails would leave them unchecked there. Reading: the script takes `--vectors DIR`, defaulting to the checkout's folder, and T20 plants one fault per comparison in a copy of the six files, each a value only that comparison reads; the job itself runs on the checkout's folder.
 36. **A flag and a clearing** (F8.1c). Design 7 lets a model flag a turn of its own session as a taint source, and the decide contract's reading 17 has the person's act clear a turn's taint. Reading: the `taint` kind's `source` adds `flag`, whose `record` names the flagged turn, and the `act` kind's `act` adds `taint-cleared`, the person's clearing of its subject's taint ([capture.md](capture.md), section 9). Both are new enum values in `taint@1` and `act@1`, so every record of those kinds names a schema whose hash changed, and the vectors that hold such records are written again; no record already written takes either value.
+37. **A session's record** (E14-T06). Design 6 records a session's parent "when a client's hook input names the session a new one was forked, resumed or continued from", and says that where none is named "its record says the parent was not given"; design 9 makes the parent a reported fact. No kind held it. Reading: a 23rd kind, `session`, after foundation 3.3's 22, so no other kind's schema, hash or record id changes. Its subject is the session's own key, its actor the service, its `at` the capture clock, and its inline `{client, how, parent, why-not}`: `how` is the relation the client reported, `continued`, `forked` or `resumed`, or `not-given` when the hook named no parent; `parent` is the parent session's key when the app captured that session before, and empty otherwise; and `why-not` says why a parent the client named is treated as not given: `never-captured`, or `loop` when the chain of parents the client reported comes back to a session it passed. Capture writes one with each session's first hook capture ([capture.md](capture.md), section 10), so every record in it is a reported fact. The O cases and lanes gain the kind's own, and the Node check counts 46 objects, 23 schema hashes and 26 lanes.
 
 ## Done when
 

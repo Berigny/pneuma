@@ -98,7 +98,9 @@ class Capturer(unittest.TestCase):
         expect, v = run("again", events + events)
         self.assertEqual([s["outcome"] for s in expect["steps"]], ["none", "none", "new", "none", "none", "already"])
         self.assertEqual(expect["steps"][2]["records"], expect["steps"][5]["records"])
-        self.assertEqual(len(v.items), 1 + 3)
+        # The setting, then the prompt, turn and place, and the session's
+        # record (section 10).
+        self.assertEqual(len(v.items), 1 + 4)
 
     def test_refusals(self):
         for name, code in (("R1-paste-without-person", "record"), ("R2-act-of-an-unknown-record", "record"),
@@ -189,7 +191,7 @@ class Adaptation(unittest.TestCase):
     def test_capture_rules(self):
         self.assertEqual(capture.CAPTURE_RULES,
                          ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage",
-                          "taint-read", "flag", "clear"))
+                          "taint-read", "flag", "clear", "parent"))
         text = CONTRACT.read_text(encoding="utf-8")
         for rule in capture.CAPTURE_RULES:
             self.assertIn(f"| `{rule}` |", text)
@@ -266,6 +268,36 @@ class Taint(unittest.TestCase):
         self.assertIn(line, text)
         changed = text.replace(line, line.replace('"outside-tool"]', '"outside-tool", "shell"]'))
         self.assertNotEqual(reason.digest(reason.parse_toml(changed)), reason.digest(rs))
+
+
+class Lineage(unittest.TestCase):
+    def kinds(self, name, events, rule_off=None):
+        inp = gen.resolve(gen.scripted(name, events, 4))
+        _, v = gen.run_script(name, inp, rule_off=rule_off)
+        return [i["record"]["kind"] for i in v.items], gen.sessions(v)
+
+    def test_the_record_goes_last_in_the_first_hook_capture(self):
+        kinds, rows = self.kinds("lineage-first", [
+            gen.start("s2", "s1", "resumed"), gen.prompt("t1", "Ask."), gen.prompt("t2", "Again."),
+            gen.stop("t2", "Answer."), gen.end(), gen.prompt("t1", "Go on.", "s2"), gen.end("s2")])
+        self.assertEqual(kinds[-7:], ["prompt", "session", "prompt", "turn", "place-claim", "prompt", "session"])
+        self.assertEqual(rows[1][1], gen.lineage("resumed", [rows[0][0]]))
+
+    def test_a_paste_or_a_card_writes_no_record(self):
+        kinds, _ = self.kinds("lineage-none", [gen.paste("x1", "Saved."), gen.mode("c1"), gen.card("c1", "One.")])
+        self.assertNotIn("session", kinds)
+
+    def test_without_the_rule_no_parent_is_given(self):
+        _, rows = self.kinds("lineage-off", [
+            gen.prompt("t1", "Ask."), gen.end(), gen.start("s2", "s1"), gen.prompt("t1", "Fork.", "s2"),
+            gen.end("s2")], rule_off="parent")
+        self.assertEqual([r[1] for r in rows], [gen.lineage(), gen.lineage()])
+
+    def test_unknown_and_looping_parents_say_why(self):
+        self.assertEqual(capture.HOWS, ("continued", "forked", "resumed"))
+        self.assertEqual(capture.NOT_GIVEN, ("loop", "never-captured"))
+        for name in ("W36-an-unknown-parent", "W36-a-loop"):
+            self.assertTrue(all(s.get("outcome") in ("none", "new") for s in case(name)["expect"]["steps"]))
 
 
 class Contract(unittest.TestCase):

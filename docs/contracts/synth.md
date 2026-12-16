@@ -214,7 +214,7 @@ The first sixteen outputs are the setup's keys, four outputs each, big-endian: t
 
 A period opens when the last is full: `below(20)` = 0 is a burst of 40 * (750 + `below(301)`) / 100 slots, else a calm one of 40 * (50 + `below(101)`) / 100, each rounded down; slot k of c, from 1, is at the period's start plus k * floor(345,600,000 / (c + 1)) ms.
 
-A turn's batch writes, by capture's rules ([capture.md](capture.md), sections 4.2 and 5.2): its prompt if it is the session's first turn, every later prompt being written by the batch it closes; with a reply, its turn, its stored place and, with a display copy, its witness; and when the session's next prompt closes it, that prompt and the `next-prompt` event, two more. A turn with no reply that is not the session's first writes no batch: its prompt is held. The plan ends at the first turn whose batch brings the records to at least the count asked for, and the session's end closes that turn, so the count is reached with at most four records over. A plan of fewer records is a prefix of a plan of more from the same seed, but for its last turn's close. A seed of 0, or a count of records of 0 or of 2^32 or more, is `bad-decimal`.
+A turn's batch writes, by capture's rules ([capture.md](capture.md), sections 4.2, 5.2 and 10): its prompt and the session's record if it is the session's first turn, every later prompt being written by the batch it closes; with a reply, its turn, its stored place and, with a display copy, its witness; and when the session's next prompt closes it, that prompt and the `next-prompt` event, two more. A turn with no reply that is not the session's first writes no batch: its prompt is held. The plan ends at the first turn whose batch brings the records to at least the count asked for, and the session's end closes that turn, so the count is reached with at most four records over. A plan of fewer records is a prefix of a plan of more from the same seed, but for its last turn's close. A seed of 0, or a count of records of 0 or of 2^32 or more, is `bad-decimal`.
 
 ### 7.4 Building the vault
 
@@ -281,19 +281,19 @@ A vault built from a plan has the plan's shape, statistic for statistic: the per
 
 Foundation 7.2's gate B: with erasures interleaved in every scripted session, replay from the logged check facts gives the written grades, and the byte re-checks report `erased` for the erased records and `blob-altered` or `blob-missing` otherwise. `tests/erasures.rs` runs it on `SqliteLog` over two sets of sessions.
 
-**The state contract's scripted sessions.** Each of the 55 sessions of `spikes/vectors/state/sessions.json` (H1-H55) is written through a vault as the app's one writer would (reading 33): each write batch in log order, each blob record with a blob of its own, every record id the session names replaced by the vault's, each stamp read at the vault's seq for the session's, and after each batch the events the fold lists as due, written as the next batch until none is due. The session's own erasures are made through `Vault::erase`. At one or two seeded points between batches, from a seed of the session's name, the person erases a live blob record, one a verified use cites when there is one and the draw says so; an erasure due before any blob record is live waits for one. Then:
+**The state contract's scripted sessions.** Each of the 60 sessions of `spikes/vectors/state/sessions.json` (H1-H60) is written through a vault as the app's one writer would (reading 33): each write batch in log order, each blob record with a blob of its own, every record id the session names replaced by the vault's, each stamp read at the vault's seq for the session's, and after each batch the events the fold lists as due, written as the next batch until none is due. The session's own erasures are made through `Vault::erase`. At one or two seeded points between batches, from a seed of the session's name, the person erases a live blob record, one a verified use cites when there is one and the draw says so; an erasure due before any blob record is live waits for one. Then:
 
 - `verify_vault` at the head gives no finding and nothing deferred, lists exactly the erased records in `erased`, and gives the fold's grade for every graded record; each record's newest grade event gives the grade the fold gives it;
 - each record erased keeps every item it counted before its erasure, and counts none from a fact after it (question 4's default; [state.md](state.md), reading 30);
 - the byte re-checks: one byte of a live blob changed is `blob-altered` for that record alone, its file gone `blob-missing` for it alone, the erased records still listed and never a finding; the file put back, no finding.
 
-The 55 sessions make 83 erasures: 10 of turns a verified use cites, 43 of other turns and 30 of prompts.
+The 60 sessions make 89 erasures: 11 of turns a verified use cites, 44 of other turns and 34 of prompts.
 
 **The scenarios.** Each scenario of `scenarios/` is played twice through the runner, each time with an `erase` step of a seeded live blob record before one or two seeded steps after its last capture or paste, or at its end (reading 34). The verifier then gives no finding and nothing deferred, lists exactly the erased records and gives the fold's grades.
 
 | Test | Covers |
 |---|---|
-| `erasures::seeded_erasures_in_every_scripted_session_replay_to_the_written_grades` | H1-H55 through the vault |
+| `erasures::seeded_erasures_in_every_scripted_session_replay_to_the_written_grades` | H1-H60 through the vault |
 | `erasures::seeded_erasures_in_every_scenario_replay_to_the_written_grades` | `three-turns`, `pastes-and-siblings` and `erase-one`, two seeds each |
 
 Gate B found one gap, closed in the same change: the vault erases a prompt, as the person may ask, but the fold refused an erasure whose subject was not a graded record, so a vault holding one could not be folded or verified at all. The fold now takes an erasure of a prompt ([state.md](state.md), reading 56).

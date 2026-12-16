@@ -1,4 +1,4 @@
-//! The 22 kinds and what each kind's schema file declares about it
+//! The 23 kinds and what each kind's schema file declares about it
 //! (contract section 2).
 
 use crate::names::named;
@@ -52,6 +52,9 @@ named! {
         Erasure = "erasure",
         /// A failed run, batch or invariant.
         Error = "error",
+        /// A session's parent, as its client reported it (design 6,
+        /// "Session lineage").
+        Session = "session",
     }
 }
 

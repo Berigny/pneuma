@@ -246,7 +246,7 @@ fn each_place_case_runs_as_its_vector_says() {
 fn each_evidence_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("evidence");
     // Contract, "Cases": V1 to V9 and their variants.
-    assert_eq!(names.len(), 50);
+    assert_eq!(names.len(), 53);
     covers(&names, "V", 9);
 }
 

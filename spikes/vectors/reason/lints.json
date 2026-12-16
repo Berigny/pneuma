@@ -520,6 +520,93 @@
       }
     },
     {
+      "name": "L9-reported",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l9/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"rp\", args = [\"enum:thing\"], origin = \"reported\" },",
+          "  { name = \"item\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"item\", \"?t\"], body = [[\"rp\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:r1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L9-reported-and-inferred",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l9/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"rp\", args = [\"enum:thing\"], origin = \"reported\" },",
+          "  { name = \"i\", args = [\"enum:thing\"], origin = \"inferred\" },",
+          "  { name = \"item\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"item\", \"?t\"], body = [[\"rp\", \"?t\"], [\"i\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:r1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "L9-reported-derived",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l9/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"b\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"rp\", args = [\"enum:thing\"], origin = \"reported\" },",
+          "  { name = \"mid\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "  { name = \"item\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"mid\", \"?t\"], body = [[\"rp\", \"?t\"]] },",
+          "  { id = \"r2\", kind = \"default\", head = [\"item\", \"?t\"], body = [[\"mid\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": [
+          {
+            "lint": "inferred-only-counted",
+            "part": "rule:r2"
+          }
+        ]
+      }
+    },
+    {
       "name": "L10",
       "input": {
         "rules": [
@@ -1790,6 +1877,30 @@
       }
     },
     {
+      "name": "L14-reported-rests",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-l14/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"], choice = [\"one\", \"two\", \"three\"] }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"g\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"g2\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"h\", args = [\"enum:choice\"], origin = \"checked\" },",
+          "  { name = \"rp\", args = [\"enum:thing\"], origin = \"reported\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"rp1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"rp\", \"?t\"], [\"g\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "lints": []
+      }
+    },
+    {
       "name": "L14-given-head-written",
       "input": {
         "rules": [
@@ -2895,6 +3006,58 @@
           "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
           "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
           "  { name = \"p\", args = [\"enum:thing\"], origin = \"request\", counted = true },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-value"
+        ]
+      }
+    },
+    {
+      "name": "P9-reported",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/0\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"reported\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"derived\" },",
+          "]",
+          "rule = [",
+          "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",
+          "]"
+        ]
+      },
+      "expect": {
+        "load": [
+          "bad-value"
+        ]
+      }
+    },
+    {
+      "name": "P9-reported-counted",
+      "input": {
+        "rules": [
+          "id = \"pneuma-rules-p/0\"",
+          "engine = \"pneuma-reason/1\"",
+          "enums = { thing = [\"t1\", \"t2\", \"t3\", \"t4\"] }",
+          "params = { min_n = 2 }",
+          "limits = { max_facts = 100, max_candidates = 100, max_held = 100 }",
+          "predicate = [",
+          "  { name = \"a\", args = [\"enum:thing\"], origin = \"checked\" },",
+          "  { name = \"n\", args = [\"enum:thing\", \"count\"], origin = \"checked\" },",
+          "  { name = \"k\", args = [\"record\", \"seq\", \"period\", \"count\", \"address\", \"mode\", \"source\"], origin = \"checked\" },",
+          "  { name = \"p\", args = [\"enum:thing\"], origin = \"reported\", counted = true },",
           "]",
           "rule = [",
           "  { id = \"r1\", kind = \"default\", head = [\"p\", \"?t\"], body = [[\"a\", \"?t\"]] },",

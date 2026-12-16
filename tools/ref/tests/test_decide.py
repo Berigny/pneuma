@@ -1288,11 +1288,11 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 22)
         self.assertEqual(len(cases), 68)
         cases = files["evidence.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 50)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 53)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 34)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
-        self.assertEqual(len(cases), 97)
+        self.assertEqual(len(cases), 100)
         cases = files["standing.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 27)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
