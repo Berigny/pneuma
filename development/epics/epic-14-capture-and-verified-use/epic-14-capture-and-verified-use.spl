@@ -201,3 +201,7 @@
 (claims agent:engineer
   :at "2026-12-15T23:57:04Z"
   (given completed-taint-sources))
+
+(claims agent:engineer
+  :at "2026-12-16T03:54:21Z"
+  (given completed-session-lineage))
