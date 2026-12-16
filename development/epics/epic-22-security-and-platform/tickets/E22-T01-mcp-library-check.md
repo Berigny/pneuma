@@ -14,10 +14,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-22-01 and RULE-22-02. The probe passes in every revision.
-- [ ] RULE-22-01. The msrv and deny commands pass on the probe, and `chrono` is not in its tree.
-- [ ] RULE-22-02. Stdout holds only protocol messages at the most verbose log level.
-- [ ] RULE-22-02. In each revision the refusal is a tool result and the code is a decimal string.
+- [x] RULE-22-01 and RULE-22-02. The probe passes in every revision.
+- [x] RULE-22-01. The msrv and deny commands pass on the probe, and `chrono` is not in its tree.
+- [x] RULE-22-02. Stdout holds only protocol messages at the most verbose log level.
+- [x] RULE-22-02. In each revision the refusal is a tool result and the code is a decimal string.
 
 ## Verification
 
@@ -71,6 +71,10 @@ Built `spikes/mcp-probe/`, the crate `pneuma-mcp-probe` in its own workspace wit
 
 In CI, the `macos` job runs the probe's tests through the test report's prefix, the `deny` job checks its graph under `deny.toml` with `chrono` refused last, and the `msrv` job checks it on 1.89.0 ([CI contract](../../../../docs/contracts/ci.md), reading 52). The rmcp-macros hold is recorded in [decisions](../../../../docs/decisions.md), 2026-12-16. At close, the claims cite those jobs and the tests by id in `test-report-macos`.
 
+## Closed
+
+**Closed on 2026-12-16.** Pull request 35's CI and mutants runs passed 29 of 29 checks, after a merge of main that put the render probe's `macos` step and reading 51 before this ticket's step and reading 52. Merged to main as `837ca70`, whose CI run 49769989205 passed 10 of 10 jobs; the record is pinned at that commit. The revision, stdout and refusal claims cite the probe's tests by name in the `macos` job's `test-report-macos`; the msrv and deny claim cites the `msrv` and `deny` jobs whole, which run the probe's steps (CI contract reading 52). The plan's task `mcp-library-check` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -80,40 +84,58 @@ trace = "ticket-walk/0"
 subject = "task:mcp-library-check"
 context = "epic-22"
 goal = "rmcp 3.12.1 without default features passes the msrv and deny commands, and a probe server keeps stdout for the protocol, returns refusals as tool results and carries the 194-bit code as a decimal string in every protocol revision from 2024-11-05 to 2026-07-28 that the library offers."
+commit = "837ca702525339add3d4918f3f81f346ed2730b0"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-22-01-02-every-revision"
 says = "The probe passes in every revision from 2024-11-05 to 2026-07-28 that rmcp 3.12.1 offers, and it offers all five."
-artifacts = [{ path = "spikes/mcp-probe/tests/stdio.rs" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T01-mcp-library-check.md", section = "Result" }]
+artifacts = [{ path = "spikes/mcp-probe/tests/stdio.rs", sha256 = "c07d7cbf865e3e4e5d1b13961619951f555e72f7a1ebb3e2a62adaaac949b043" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T01-mcp-library-check.md", section = "Result", sha256 = "4dd57c1f94a59ab71736b020fe4513ddd76f8faf9182b503a9dcf483ebeba054" }]
 checks = [{ command = "cargo test --manifest-path spikes/mcp-probe/Cargo.toml --locked", by = "local" }]
-captured = []
+captured = [
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::the_probe_passes_in_every_revision_at_the_most_verbose_level", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::the_library_offers_each_revision_in_the_range", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+]
 
 [[claim]]
 id = "rule-22-01-msrv-deny"
 says = "The msrv and deny commands pass on the probe with the repository's deny.toml, and chrono is not in its tree."
-artifacts = [{ path = "spikes/mcp-probe/Cargo.toml" },
-             { path = "spikes/mcp-probe/Cargo.lock" }]
+artifacts = [{ path = "spikes/mcp-probe/Cargo.toml", sha256 = "f75dab083e89f82c21e8a75fe496f0d4c9be2312cfeacd0acbe38316af36e08c" },
+             { path = "spikes/mcp-probe/Cargo.lock", sha256 = "dd4dd45116bcdde0939506f63ad3fbccb6b7f8f955ab4312dc77370650d04597" }]
 checks = [{ command = "cargo +1.89.0 check --manifest-path spikes/mcp-probe/Cargo.toml --all-targets --locked", by = "local" },
           { command = "cargo +1.89.0 deny --manifest-path spikes/mcp-probe/Cargo.toml --locked --config deny.toml check", by = "local" },
           { command = "cargo tree --manifest-path spikes/mcp-probe/Cargo.toml --locked -i chrono", by = "local" }]
-captured = []
+captured = [
+  { run = "49769989205", job = "msrv" },
+  { run = "49769989205", job = "deny" },
+]
 
 [[claim]]
 id = "rule-22-02-stdout"
 says = "At the most verbose log level every stdout line is a protocol message, in every revision."
-artifacts = [{ path = "spikes/mcp-probe/src/log.rs" },
-             { path = "spikes/mcp-probe/tests/stdio.rs" }]
+artifacts = [{ path = "spikes/mcp-probe/src/log.rs", sha256 = "6a9b989a8182006154b863ef31157542c22b6ccd7ceb32db02f870f518c9e3b9" },
+             { path = "spikes/mcp-probe/tests/stdio.rs", sha256 = "c07d7cbf865e3e4e5d1b13961619951f555e72f7a1ebb3e2a62adaaac949b043" }]
 checks = [{ command = "cargo test --manifest-path spikes/mcp-probe/Cargo.toml --locked", by = "local" }]
-captured = []
+captured = [
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::the_probe_passes_in_every_revision_at_the_most_verbose_level", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::the_canary_refuses_what_is_not_a_protocol_message", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::a_usage_error_writes_nothing_on_stdout", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::lib::log::tests::levels_above_the_most_verbose_are_off", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+]
 
 [[claim]]
 id = "rule-22-02-refusal-and-code"
 says = "In each revision the refusal is a tool result and the code is a decimal string equal to the vector's."
-artifacts = [{ path = "spikes/mcp-probe/src/server.rs" },
-             { path = "spikes/mcp-probe/src/vector.rs" },
-             { path = "spikes/mcp-probe/tests/stdio.rs" }]
+artifacts = [{ path = "spikes/mcp-probe/src/server.rs", sha256 = "0d5ead4b4239d2ed9630a0f2cf41036fe2f010100162ced1cfab0cc821467c60" },
+             { path = "spikes/mcp-probe/src/vector.rs", sha256 = "96f2c654bbb3cd0c67c992b3bcc80eb0c47df4d07a66b9694f5f2013ef5dcf0f" },
+             { path = "spikes/mcp-probe/tests/stdio.rs", sha256 = "c07d7cbf865e3e4e5d1b13961619951f555e72f7a1ebb3e2a62adaaac949b043" }]
 checks = [{ command = "cargo test --manifest-path spikes/mcp-probe/Cargo.toml --locked", by = "local" }]
-captured = []
+captured = [
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::a_refusal_is_a_tool_result_in_every_revision", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::stdio::the_code_as_a_json_number_is_caught", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::lib::server::tests::a_refusal_is_an_error_result_with_its_code", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::lib::server::tests::the_code_tool_answers_with_the_vectors_tagged_code", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+  { run = "49769989205", job = "macos", test = "pneuma-mcp-probe::lib::vector::tests::the_built_in_vector_has_its_code", report = "f39b8217ecefd85327d36eb203a297c9e2780d66f62eb3c8af5ec927b5864c3f" },
+]
 ```
