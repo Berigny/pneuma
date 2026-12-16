@@ -1961,6 +1961,13 @@ old = "    salt[RECOVERY_LEN..].copy_from_slice(public);"
 new = "    let _ = public;"
 test = { package = "pneuma-vault", target = "vectors", name = "recovery_copies_reproduce_from_their_seed" }
 
+[[mutant]]
+name = "vault restore: the erasures a restored log lacks are re-applied after it is read"
+file = "crates/pneuma-vault/src/vault.rs"
+old = "            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        vault.load()?;"
+new = "            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        } else {\n            vault.load()?;\n        }"
+test = { package = "pneuma-vault", target = "restore", name = "an_erasure_undone_by_a_restore_is_reapplied_before_any_read" }
+
 # The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
 # rules the derived passes added, each against the test that runs the
 # timeout vectors from spikes/subject-walk.toml itself.

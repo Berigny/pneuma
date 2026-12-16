@@ -1,0 +1,20 @@
+{
+  "schema": "pneuma/erasure-reapplied@1",
+  "profile": "pneuma/0",
+  "kind": "erasure-reapplied",
+  "about": "docs/contracts/profile.md",
+  "subject": [
+    "record"
+  ],
+  "actors": [
+    "service"
+  ],
+  "content": "inline",
+  "at": "clock",
+  "prev": "none",
+  "ext": {},
+  "inline": {
+    "seq": "decimal",
+    "size": "decimal"
+  }
+}

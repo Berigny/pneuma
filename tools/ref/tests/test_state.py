@@ -190,7 +190,7 @@ class FilesTest(unittest.TestCase):
                 listed += st.due_events(st.head_period())
         self.assertTrue(listed)
         want = {f"rules/{n}.toml" for n in decide.SETS} | {f"schemas/pneuma/{k}@1.json" for k in profile.KINDS}
-        self.assertEqual(len(want), 6 + 22)
+        self.assertEqual(len(want), 6 + 23)
         self.assertEqual(set(opened), want)
         row = next(line for line in CONTRACT.read_text(encoding="utf-8").splitlines()
                    if line.startswith("| `tools/ref/state.py` |"))

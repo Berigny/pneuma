@@ -45,11 +45,12 @@ ENGINE = "pneuma-reason/0"
 BLOB_MEDIA = "application/octet-stream"
 JSON_MEDIA = "application/json"
 
-# Foundation 3.3's 22 kinds, in its order. One schema.ref and one lane each.
+# Foundation 3.3's 22 kinds, in its order, then erasure-reapplied (vault
+# contract, reading 77). One schema.ref and one lane each.
 KINDS = (
     "setting", "prompt", "turn", "next-prompt", "witness", "check", "use", "act", "place-claim",
     "retraction", "note", "decision", "supersession", "contradiction", "grade", "link", "fold", "taint",
-    "rules", "idle-run", "erasure", "error",
+    "rules", "idle-run", "erasure", "error", "erasure-reapplied",
 )
 
 # ProfileRule::ALL: one error code per rule, in the order problems sort.

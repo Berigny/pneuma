@@ -436,6 +436,39 @@ fn anchor_files_reproduce_from_their_scripted_logs() {
     assert!(name(a2).starts_with("A2-"));
     let got = AnchorFile::of(&play(&a2["input"]["log"]));
     assert_eq!(code(&got), error(a2).unwrap());
+
+    // A26: the tombstones a pneuma-anchor/1 file lists, each with its
+    // entry and the inclusion proof of that entry.
+    let a26 = cases.iter().find(|c| name(c).starts_with("A26-")).unwrap();
+    let log = play(&a26["input"]["log"]);
+    let a = AnchorFile::of(&log).unwrap();
+    let expect = &a26["expect"];
+    assert_eq!(a.to_bytes(), file(&expect["file"]));
+    assert_eq!(a.signed_by().as_deref(), expect["signer"].as_str());
+    let listed: Vec<(String, &str)> = a
+        .tombstones
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|t| (t.seq.to_string(), t.id.as_str()))
+        .collect();
+    let want: Vec<(String, &str)> = expect["tombstones"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["seq"].as_str().unwrap().to_string(),
+                t["id"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(listed, want);
+    for t in a.tombstones.as_ref().unwrap() {
+        let erased = t.erases().unwrap();
+        assert!(log.object(erased.as_str()).unwrap().is_some());
+    }
+    assert_eq!(AnchorFile::parse(&a.to_bytes()).unwrap(), a);
 }
 
 #[test]
@@ -480,7 +513,7 @@ fn anchor_file_checks_give_each_vector_s_verdict() {
             assert_eq!(decimal(&expect["size"]), size, "{n}");
         }
     }
-    assert_eq!(seen, 13);
+    assert_eq!(seen, 21);
 }
 
 #[test]
@@ -494,7 +527,7 @@ fn anchor_file_refusals_give_their_codes() {
         let want = error(&case).unwrap();
         assert_eq!(code(&AnchorFile::parse(&file(f))), want, "{}", name(&case));
     }
-    assert_eq!(seen, 9);
+    assert_eq!(seen, 16);
 }
 
 /// A list of strings.

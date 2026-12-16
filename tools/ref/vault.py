@@ -1,6 +1,8 @@
 """The vault's file layouts (docs/contracts/vault.md, sections 2 to 4 and
-14 to 16): pneuma-blob/0, pneuma-keys/0, pneuma-anchor/0 and the recovery
-copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure appends, the seeded entropy stream that the
+14 to 17): pneuma-blob/0, pneuma-keys/0, pneuma-anchor/1 and /0 and the
+recovery copy pneuma-recovery/0, the tombstone pneuma/erasure@1 an erasure
+appends and the event pneuma/erasure-reapplied@1 a restored vault writes
+when it re-applies one, the seeded entropy stream that the
 vectors draw from, the keyed witness hash and the content hash. Standard
 library only; sealing goes through ref.xchacha, the recovery copy's key
 agreement through ref.x25519, the anchor file's log through ref.cerlog, and
@@ -19,9 +21,12 @@ crates/pneuma-vault and are not mirrored here.
                     recovery public key; open_recovery reads one with the
                     recovery secret
     Anchor          an anchor file: anchor_of(log), to_bytes, parse_anchor,
-                    signed_by, and check_anchor_file(log, anchor)
+                    signed_by, and check_anchor_file(log, anchor); the
+                    tombstones it lists, each checked by tombstone_holds
     tombstone       the tombstone of an erasure: what remains and what was
                     removed, from what the erasure found
+    reapplied_event the event naming a tombstone written again by a
+                    restored vault (section 17)
     ERRORS          the error codes vectors may carry, in the crate's order
 """
 
@@ -367,10 +372,14 @@ def open_recovery(file, secret):
     return generation, kek
 
 
-# -- pneuma-anchor/0 ---------------------------------------------------------
+# -- pneuma-anchor/1 and /0 --------------------------------------------------
 
-ANCHOR_FORMAT = "pneuma-anchor/0"
-ANCHOR_MEMBERS = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "v")
+ANCHOR_FORMAT = "pneuma-anchor/1"
+ANCHOR_FORMAT_0 = "pneuma-anchor/0"
+ANCHOR_MEMBERS = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "tombstones", "v")
+ANCHOR_MEMBERS_0 = ("checkpoint", "head", "log_id", "root", "signature", "size", "store_key", "v")
+TOMBSTONE_MEMBERS = ("entry", "id", "object", "proof", "seq")
+ERASURE_REF = "pneuma/erasure@1"
 MAX_SIZE = 2 ** 53 - 1
 HASH = re.compile(r"sha256:[0-9a-f]{64}")
 STORE_KEY = re.compile(r"ed25519:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]")
@@ -381,59 +390,132 @@ MISMATCHES = ("log-id", "signature", "size", "root")
 
 class Anchor:
     """An anchor file's members: the log id, the store key, the checkpoint
-    object's and the witness line's canonical texts, and the checkpoint's
-    size, head and root."""
+    object's and the witness line's canonical texts, the checkpoint's size,
+    head and root, and the tombstones it lists: a list of dicts with seq
+    (an int), id, entry, object and proof (a list of hash texts) for
+    pneuma-anchor/1, None for pneuma-anchor/0."""
 
-    def __init__(self, log_id, store_key, checkpoint, signature, size, head, root):
+    def __init__(self, log_id, store_key, checkpoint, signature, size, head, root, tombstones):
         self.log_id, self.store_key = log_id, store_key
         self.checkpoint, self.signature = checkpoint, signature
         self.size, self.head, self.root = size, head, root
+        self.tombstones = tombstones
 
     def to_bytes(self):
-        """Canonical JSON of the eight members, every one a string."""
-        return cerlog.canonical({"v": ANCHOR_FORMAT, "log_id": self.log_id, "store_key": self.store_key,
-                                 "checkpoint": self.checkpoint, "signature": self.signature,
-                                 "size": str(self.size), "head": self.head, "root": self.root}).encode("utf-8")
+        """Canonical JSON of the members: pneuma-anchor/1's nine with a
+        tombstone list, every other member a string; pneuma-anchor/0's eight
+        without one."""
+        value = {"v": ANCHOR_FORMAT if self.tombstones is not None else ANCHOR_FORMAT_0,
+                 "log_id": self.log_id, "store_key": self.store_key, "checkpoint": self.checkpoint,
+                 "signature": self.signature, "size": str(self.size), "head": self.head, "root": self.root}
+        if self.tombstones is not None:
+            value["tombstones"] = [dict(t, seq=str(t["seq"])) for t in self.tombstones]
+        return cerlog.canonical(value).encode("utf-8")
 
     def replace(self, **changes):
-        out = Anchor(self.log_id, self.store_key, self.checkpoint, self.signature, self.size, self.head, self.root)
+        out = Anchor(self.log_id, self.store_key, self.checkpoint, self.signature, self.size, self.head, self.root,
+                     None if self.tombstones is None else [dict(t) for t in self.tombstones])
         for name, value in changes.items():
             setattr(out, name, value)
         return out
 
 
 def anchor_of(log):
-    """The anchor file of a log's newest checkpoint; no-checkpoint when it
-    has none."""
+    """The anchor file of a log's newest checkpoint, with every erasure
+    tombstone among the entries it covers, its entry's canonical text and
+    the inclusion proof of that entry; no-checkpoint when it has none."""
     if not log.checkpoints:
         raise VaultError("no-checkpoint")
     cid, size, tree, head, _ = log.checkpoints[-1]
     witness = [line for line in log.attestations[cid]
                if json.loads(line)["purpose"] == "witness" and json.loads(line)["key"] == log.key][0]
-    return Anchor(log.log_id, log.key, log.objects[cid], witness, size, head, tree)
+    leaves = log.leaves(size)
+    tombstones = []
+    for entry, text, _ in log.entries[:size]:
+        if entry["kind"] != "object":
+            continue
+        obj = log.objects[entry["ref"]]
+        if json.loads(obj)["schema"]["ref"] != ERASURE_REF:
+            continue
+        proof = cerlog.inclusion_proof(leaves, entry["seq"] - 1)
+        tombstones.append({"seq": entry["seq"], "id": entry["ref"], "entry": text, "object": obj,
+                           "proof": [cerlog.to_text(d) for d in proof]})
+    return Anchor(log.log_id, log.key, log.objects[cid], witness, size, head, tree, tombstones)
+
+
+def _tombstone_list(value, size):
+    """A pneuma-anchor/1 file's tombstones: a list of objects of exactly the
+    five members, seq a decimal, id a hash, entry and object strings, proof
+    a list of at most 64 hashes, seqs rising and at most the file's size;
+    bad-layout otherwise."""
+    if not isinstance(value, list):
+        raise VaultError("bad-layout")
+    out = []
+    for t in value:
+        if not isinstance(t, dict) or tuple(t) != TOMBSTONE_MEMBERS:
+            raise VaultError("bad-layout")
+        if not all(isinstance(t[m], str) for m in ("entry", "id", "object", "seq")) \
+                or not SIZE.fullmatch(t["seq"]) or int(t["seq"]) > MAX_SIZE or not HASH.fullmatch(t["id"]) \
+                or not isinstance(t["proof"], list) or len(t["proof"]) > 64 \
+                or not all(isinstance(p, str) and HASH.fullmatch(p) for p in t["proof"]):
+            raise VaultError("bad-layout")
+        out.append(dict(t, seq=int(t["seq"])))
+    if any(a["seq"] >= b["seq"] for a, b in zip(out, out[1:])) or (out and out[-1]["seq"] > size):
+        raise VaultError("bad-layout")
+    return out
 
 
 def parse_anchor(data):
     """Read an anchor file: bad-format unless it is a JSON object whose v is
-    pneuma-anchor/0; bad-layout unless it is canonical with exactly the
-    eight members, each a string, the hashes and key in their forms and
-    size a decimal from 1 to 2^53 - 1 with no leading zero."""
+    pneuma-anchor/1 or pneuma-anchor/0; bad-layout unless it is canonical
+    with exactly its format's members, each a string but tombstones, the
+    hashes and key in their forms, size a decimal from 1 to 2^53 - 1 with
+    no leading zero, and in pneuma-anchor/1 the tombstones in their
+    layout."""
     try:
         value = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         raise VaultError("bad-format") from None
-    if not isinstance(value, dict) or value.get("v") != ANCHOR_FORMAT:
+    if not isinstance(value, dict) or value.get("v") not in (ANCHOR_FORMAT, ANCHOR_FORMAT_0):
         raise VaultError("bad-format")
-    if cerlog.canonical(value).encode("utf-8") != data or tuple(value) != ANCHOR_MEMBERS:
+    members = ANCHOR_MEMBERS if value["v"] == ANCHOR_FORMAT else ANCHOR_MEMBERS_0
+    if cerlog.canonical(value).encode("utf-8") != data or tuple(value) != members:
         raise VaultError("bad-layout")
-    if not all(isinstance(value[m], str) for m in ANCHOR_MEMBERS):
+    if not all(isinstance(value[m], str) for m in ANCHOR_MEMBERS_0):
         raise VaultError("bad-layout")
     if not all(HASH.fullmatch(value[m]) for m in ("log_id", "head", "root")) \
             or not STORE_KEY.fullmatch(value["store_key"]) \
             or not SIZE.fullmatch(value["size"]) or int(value["size"]) > MAX_SIZE:
         raise VaultError("bad-layout")
+    size = int(value["size"])
+    tombstones = _tombstone_list(value["tombstones"], size) if "tombstones" in value else None
     return Anchor(value["log_id"], value["store_key"], value["checkpoint"], value["signature"],
-                  int(value["size"]), value["head"], value["root"])
+                  size, value["head"], value["root"], tombstones)
+
+
+def tombstone_holds(t, log_id, size, root_text):
+    """Whether a listed tombstone holds with nothing but the file: its entry
+    is a canonical object entry of the log at its seq naming its id; its
+    object is canonical, sealed under that id and an erasure record the
+    profile accepts; and its proof takes the entry's leaf hash to the root
+    at leaf seq - 1 of a tree of `size` leaves."""
+    try:
+        entry = json.loads(t["entry"])
+        obj = json.loads(t["object"])
+    except ValueError:
+        return False
+    if not isinstance(entry, dict) or not isinstance(obj, dict) or cerlog.canonical(entry) != t["entry"]:
+        return False
+    if (entry.get("v"), entry.get("log"), entry.get("seq"), entry.get("kind"), entry.get("ref")) != \
+            ("log-entry/0", log_id, t["seq"], "object", t["id"]):
+        return False
+    if cerlog.canonical(obj) != t["object"] or cerlog.seal(obj).get("id") != t["id"] or obj.get("id") != t["id"]:
+        return False
+    if obj.get("schema", {}).get("ref") != ERASURE_REF or profile.check(obj):
+        return False
+    proof = [bytes.fromhex(p[len("sha256:"):]) for p in t["proof"]]
+    return cerlog.verify_inclusion(cerlog.leaf_hash(t["entry"]), t["seq"] - 1, size, proof,
+                                   bytes.fromhex(root_text[len("sha256:"):]))
 
 
 def signed_by(anchor):
@@ -470,6 +552,8 @@ def signed_by(anchor):
         return None
     if (inline["log"], inline["size"], inline["head"], inline["root"]) != \
             (anchor.log_id, anchor.size, anchor.head, anchor.root):
+        return None
+    if not all(tombstone_holds(t, anchor.log_id, anchor.size, anchor.root) for t in anchor.tombstones or []):
         return None
     return line["signer"]
 
@@ -546,3 +630,13 @@ def tombstone(record, by, at, generation, found, copies, kept):
     if profile.check(obj):
         raise VaultError("record")
     return rec
+
+
+def reapplied_event(tombstone_id, seq, size, at):
+    """The erasure-reapplied event of a tombstone a restored vault writes
+    again (section 17.3): its subject the tombstone, its actor the
+    ingester, its `at` the batch's time, and inline the tombstone's seq in
+    the anchored log and the anchor file's size."""
+    return {"kind": "erasure-reapplied", "subject": {"type": "record", "key": tombstone_id},
+            "actor": {"kind": "service", "id": profile.SERVICE}, "at": at, "prev": [],
+            "content": {"inline": {"seq": str(seq), "size": str(size)}}, "data": {}}

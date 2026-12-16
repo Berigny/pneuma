@@ -14,8 +14,10 @@ MemLog and compares the bytes. It models nothing else: no SQLite, no
 heads, no refusals.
 
     Log(name, seed, clock)      a log; .append(text), .checkpoint()
-    root(leaves), consistency_proof(leaves, m), verify_consistency(...)
-                                RFC 9162's tree hash and consistency proofs
+    root(leaves), consistency_proof(leaves, m), verify_consistency(...),
+    inclusion_proof(leaves, i), verify_inclusion(...)
+                                RFC 9162's tree hash, consistency and
+                                inclusion proofs
     store_key(seed), attest(...), checkpoint_object(...)
 """
 
@@ -152,6 +154,39 @@ def _subproof(m, leaves, whole):
     if m <= k:
         return _subproof(m, leaves[:k], whole) + [root(leaves[k:])]
     return _subproof(m - k, leaves[k:], False) + [root(leaves[:k])]
+
+
+def inclusion_proof(leaves, index):
+    """PATH(index, D[n]) for 0 <= index < n, from the leaf's sibling up."""
+    if not 0 <= index < len(leaves):
+        return []
+    if len(leaves) == 1:
+        return []
+    k = _split(len(leaves))
+    if index < k:
+        return inclusion_proof(leaves[:k], index) + [root(leaves[k:])]
+    return inclusion_proof(leaves[k:], index - k) + [root(leaves[:k])]
+
+
+def verify_inclusion(leaf, index, size, proof, tree):
+    """RFC 9162 section 2.1.3.2: the leaf at `index` of a tree of `size`
+    leaves whose root is `tree`."""
+    if index >= size or size > 2 ** 53 - 1:
+        return False
+    f, s, r = index, size - 1, leaf
+    for p in proof:
+        if s == 0:
+            return False
+        if f & 1 or f == s:
+            r = _node(p, r)
+            while f & 1 == 0 and f != 0:
+                f >>= 1
+                s >>= 1
+        else:
+            r = _node(r, p)
+        f >>= 1
+        s >>= 1
+    return s == 0 and r == tree
 
 
 def consistency_proof(leaves, m):

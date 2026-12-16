@@ -221,12 +221,14 @@ fn anchor_file_on<L: Ledger>() {
         Some("service:evidence-store/test-vault")
     );
 
-    // Canonical JSON, every member a string, read back as written.
+    // Canonical JSON, every member a string but the tombstone list, which
+    // is empty with no erasure, read back as written.
     let bytes = a.to_bytes();
     let text = String::from_utf8(bytes.clone()).unwrap();
     assert!(text.starts_with("{\"checkpoint\":\"{"), "{text}");
     assert!(text.contains(&format!("\"size\":\"{}\"", info.size)));
-    assert!(text.ends_with("\"v\":\"pneuma-anchor/0\"}"));
+    assert!(text.ends_with("\"tombstones\":[],\"v\":\"pneuma-anchor/1\"}"));
+    assert_eq!(a.tombstones, Some(Vec::new()));
     assert_eq!(AnchorFile::parse(&bytes).unwrap(), a);
 
     // Written where the caller says, synced: the file, then its folder.
@@ -690,9 +692,31 @@ fn an_anchor_file_s_size_is_a_decimal_from_1_to_2_to_the_53_less_1() {
     // Not an object, and an object of another format.
     assert_eq!(AnchorFile::parse(b"[]"), Err(VaultError::BadFormat));
     assert_eq!(AnchorFile::parse(b"\"x\""), Err(VaultError::BadFormat));
-    let other = text.replace("pneuma-anchor/0", "pneuma-anchor/1");
+    let other = text.replace("pneuma-anchor/1", "pneuma-anchor/2");
     assert_eq!(
         AnchorFile::parse(other.as_bytes()),
         Err(VaultError::BadFormat)
+    );
+    // The first format, with no tombstone list, is read, and only with its
+    // eight members.
+    let old = AnchorFile {
+        tombstones: None,
+        ..a.clone()
+    };
+    let old_text = String::from_utf8(old.to_bytes()).unwrap();
+    assert!(old_text.ends_with("\"v\":\"pneuma-anchor/0\"}"));
+    assert_eq!(AnchorFile::parse(old_text.as_bytes()), Ok(old));
+    let listed = old_text.replace(
+        "\"v\":\"pneuma-anchor/0\"",
+        "\"tombstones\":[],\"v\":\"pneuma-anchor/0\"",
+    );
+    assert_eq!(
+        AnchorFile::parse(listed.as_bytes()),
+        Err(VaultError::BadLayout)
+    );
+    let unlisted = text.replace("\"tombstones\":[],", "");
+    assert_eq!(
+        AnchorFile::parse(unlisted.as_bytes()),
+        Err(VaultError::BadLayout)
     );
 }

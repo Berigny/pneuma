@@ -346,11 +346,15 @@ pub struct Erased<L: Ledger> {
     pub result: Result<Erasure, VaultError>,
 }
 
+/// Step 6 stopped: the vault, unless its writer could not be opened again,
+/// and why.
+pub(crate) type Lost<L> = (Option<Vault<L>>, VaultError);
+
 /// What an erasure reads before its first step.
-struct Plan {
-    record: RecordId,
-    by: String,
-    found: Found,
+pub(crate) struct Plan {
+    pub(crate) record: RecordId,
+    pub(crate) by: String,
+    pub(crate) found: Found,
 }
 
 /// A change's fault point during an erasure: the change's own, then the
@@ -423,7 +427,13 @@ impl<L: Ledger> Vault<L> {
         if on(ErasureStep::LogReopened) {
             self = match self.reopen_writer() {
                 Ok(v) => v,
-                Err(stopped) => return *stopped,
+                Err(stopped) => {
+                    let (vault, e) = *stopped;
+                    return Erased {
+                        vault,
+                        result: Err(e),
+                    };
+                }
             };
             if let Err(e) = self.seams.faults.erasure(ErasureStep::LogReopened) {
                 return self.stopped(e);
@@ -550,7 +560,7 @@ impl<L: Ledger> Vault<L> {
     }
 
     /// Steps 1 to 5.
-    fn remove(
+    pub(crate) fn remove(
         &mut self,
         plan: &Plan,
         recovery: &dyn RecoverySeal,
@@ -658,12 +668,12 @@ impl<L: Ledger> Vault<L> {
     /// `foreign-file` before the writer is dropped when `store/` holds a
     /// name CER does not write. The vault is lost only when the writer
     /// cannot be opened again.
-    fn reopen_writer(self) -> Result<Vault<L>, Box<Erased<L>>> {
+    pub(crate) fn reopen_writer(self) -> Result<Vault<L>, Box<Lost<L>>> {
         let store = self.dir.join(STORE);
         match only_names(&store, &STORE_FILES) {
             Ok(Ok(())) => {}
-            Ok(Err(())) => return Err(Box::new(self.stopped(VaultError::ForeignFile))),
-            Err(e) => return Err(Box::new(self.stopped(e))),
+            Ok(Err(())) => return Err(Box::new((Some(self), VaultError::ForeignFile))),
+            Err(e) => return Err(Box::new((Some(self), e))),
         }
         let Vault {
             dir,
@@ -678,13 +688,11 @@ impl<L: Ledger> Vault<L> {
             erased,
             next,
             synced,
+            restore,
         } = self;
-        let log = log.reopen(&store, gate.clock()).map_err(|e| {
-            Box::new(Erased {
-                vault: None,
-                result: Err(VaultError::from(e)),
-            })
-        })?;
+        let log = log
+            .reopen(&store, gate.clock())
+            .map_err(|e| Box::new((None, VaultError::from(e))))?;
         Ok(Vault {
             dir,
             log,
@@ -698,6 +706,7 @@ impl<L: Ledger> Vault<L> {
             erased,
             next,
             synced,
+            restore,
         })
     }
 
@@ -737,7 +746,7 @@ impl<L: Ledger> Vault<L> {
 
 /// `bad-role` unless each derived store's role is one to 32 of `a`-`z`,
 /// `0`-`9` and `-`, none of the vault's own names, and no other store's.
-fn check_roles(derived: &[&mut dyn Derived]) -> Result<(), VaultError> {
+pub(crate) fn check_roles(derived: &[&mut dyn Derived]) -> Result<(), VaultError> {
     let mut seen = BTreeSet::new();
     for d in derived {
         let role = d.role();

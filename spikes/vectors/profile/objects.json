@@ -950,6 +950,36 @@
       }
     },
     {
+      "name": "O1-erasure-reapplied",
+      "input": {
+        "record": {
+          "kind": "erasure-reapplied",
+          "subject": {
+            "type": "record",
+            "key": "sha256:ca5b5be015d89404bc19e13c2b1d62f2d14b954c29cb0ed6bf8c67b45b9ceee2"
+          },
+          "actor": {
+            "kind": "service",
+            "id": "service:pneuma-ingester"
+          },
+          "at": "2026-12-07T09:15:02.250Z",
+          "prev": [],
+          "content": {
+            "inline": {
+              "seq": "31",
+              "size": "40"
+            }
+          },
+          "data": {}
+        }
+      },
+      "expect": {
+        "canonical": "{\"actor\":{\"id\":\"service:pneuma-ingester\",\"kind\":\"service\"},\"at\":\"2026-12-07T09:15:02.250Z\",\"content\":{\"hash\":\"sha256:b6c8aba74fd03b186a4186e4220323958419e173468176992b33fd4b4f1dc23b\",\"inline\":{\"seq\":\"31\",\"size\":\"40\"},\"media_type\":\"application/json\"},\"ext\":{\"pneuma/0\":{}},\"id\":\"sha256:337050d0c39133361b38947b87c61c02abd39de65e4cfdd906c17032fc0239a0\",\"op\":\"assert\",\"prev\":[],\"schema\":{\"hash\":\"sha256:e6a9e95b3eb3df09282e568d0c486cf32c95dc31c60e01dbe706d541c59f45ad\",\"ref\":\"pneuma/erasure-reapplied@1\"},\"subject\":{\"key\":\"sha256:ca5b5be015d89404bc19e13c2b1d62f2d14b954c29cb0ed6bf8c67b45b9ceee2\",\"system\":\"pneuma\",\"type\":\"record\"},\"v\":\"evidence/0\"}",
+        "id": "sha256:337050d0c39133361b38947b87c61c02abd39de65e4cfdd906c17032fc0239a0",
+        "lane": "assert:pneuma/erasure-reapplied"
+      }
+    },
+    {
       "name": "O2-grade-zero",
       "input": {
         "record": {
@@ -2711,6 +2741,21 @@
             ],
             "content": "inline",
             "at": "derived",
+            "prev": "none"
+          },
+          {
+            "kind": "erasure-reapplied",
+            "schema_ref": "pneuma/erasure-reapplied@1",
+            "schema_hash": "sha256:e6a9e95b3eb3df09282e568d0c486cf32c95dc31c60e01dbe706d541c59f45ad",
+            "lane": "assert:pneuma/erasure-reapplied",
+            "subject": [
+              "record"
+            ],
+            "actors": [
+              "service"
+            ],
+            "content": "inline",
+            "at": "clock",
             "prev": "none"
           }
         ],

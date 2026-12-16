@@ -20,7 +20,7 @@ named! {
     pub enum ProfileRule by code {
         /// 1: `op` is not `assert`.
         NotAssert = "not-assert",
-        /// 2: `schema.ref` is not `pneuma/<kind>@1` for one of the 22 kinds.
+        /// 2: `schema.ref` is not `pneuma/<kind>@1` for one of the 23 kinds.
         UnknownKind = "unknown-kind",
         /// 3: `schema.hash` is not the hash of the kind's schema file.
         SchemaHash = "schema-hash",
@@ -292,7 +292,7 @@ fn check_value(value: &Value, t: &Type, at: &str, out: &mut Found) {
     }
 }
 
-/// The kind a `schema.ref` names: `pneuma/<kind>@1` for one of the 22.
+/// The kind a `schema.ref` names: `pneuma/<kind>@1` for one of the 23.
 fn kind_of(reference: Option<&str>) -> Option<Kind> {
     reference
         .and_then(|r| r.strip_prefix("pneuma/"))

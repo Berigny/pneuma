@@ -12,7 +12,7 @@ use evidence_log::{parse_line, Body, STORE_SYSTEM};
 use evidence_store::LogRead;
 use pneuma_profile::{check_profile, Actor, Data, Kind, RecordId};
 use pneuma_vault::{
-    aead, open_snapshot, BlobId, CaptureBatch, IdemKey, Key, KeyFile, KeyStore, Ledger,
+    aead, open_snapshot, AnchorFile, BlobId, CaptureBatch, IdemKey, Key, KeyFile, KeyStore, Ledger,
     RecordCodes, Remains, Vault, EXPORT_FILE, IDEM_FILE, IDEM_ROLE, KEYS, KEYS_HEADER, STORE,
 };
 
@@ -330,6 +330,12 @@ fn line_classes(line: &str, text: &str, record: &RecordId) -> Vec<Option<Class>>
     out
 }
 
+/// Whether an object's text is a tombstone of the record.
+fn is_tombstone_of(object: &str, record: &RecordId) -> bool {
+    let value = evidence_core::json::parse(object.as_bytes()).unwrap();
+    matches!(check_profile(&value), Ok(r) if r.kind == Kind::Erasure && r.subject.key == record.as_str())
+}
+
 /// The lines of an export's segment files.
 fn export_lines(dir: &Path) -> Vec<String> {
     let mut out = Vec::new();
@@ -351,6 +357,9 @@ enum Place {
     Before,
     /// The codes of an export made after: the record object's.
     Codes,
+    /// An anchor file: the tombstones it lists (contract section 14.2), so
+    /// a hit in a listed tombstone's object is the tombstone's.
+    Anchor(Vec<String>),
     /// Anything else: no class.
     Other,
 }
@@ -360,6 +369,15 @@ fn place_of(path: &Path, root: &Path, vault: &Path, log: &[String]) -> Place {
         Place::Log(log.to_vec())
     } else if path.starts_with(root.join(BEFORE)) {
         Place::Before
+    } else if path == root.join(ANCHOR) {
+        let file = AnchorFile::parse(&std::fs::read(path).unwrap()).unwrap();
+        Place::Anchor(
+            file.tombstones
+                .unwrap_or_default()
+                .into_iter()
+                .map(|t| t.object)
+                .collect(),
+        )
     } else if path.starts_with(root.join(AFTER)) {
         if path.file_name().is_some_and(|n| n == EXPORT_FILE) {
             Place::Codes
@@ -400,6 +418,12 @@ fn hits_in(
             }
             (Place::Before, _) => vec![Some(Class::Listed(Remains::Exports))],
             (Place::Codes, Some(_)) => vec![Some(Class::Listed(Remains::Object))],
+            (Place::Anchor(objects), Some(text)) => {
+                let tombstone = objects
+                    .iter()
+                    .any(|o| o.contains(text.as_str()) && is_tombstone_of(o, record));
+                vec![tombstone.then_some(Class::Tombstone)]
+            }
             _ => vec![None],
         };
         for class in classes {

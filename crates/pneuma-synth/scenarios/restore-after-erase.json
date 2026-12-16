@@ -1,0 +1,465 @@
+{
+  "format": "pneuma-scenario/0",
+  "name": "restore-after-erase",
+  "about": "docs/contracts/vault.md section 17; docs/contracts/synth.md section 6.4",
+  "setup": {
+    "name": "restore-after-erase",
+    "client": "claude-code",
+    "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+    "caller": "ca11e4ca11e4ca11e4ca11e4ca11e400",
+    "vault_seed": "8d9437d33927a5bc6c4f95d6fd5475c0ebbec9b975e0e17f41e425b40d676b69",
+    "capture_seed": "f5056dbde62203ca1b801c47d2e43d81277adee9f70bdd986196871e2dd9386a",
+    "signer_seed": "646acad0fe3b4c9fcbb2d8a8925d947e7a7df633eb2d8a655786f79bc337f644",
+    "recovery": "f269f872023b8d827ff9857ec534fa66df048345336934216b82310b0674b042",
+    "setting_at": "2026-12-05T09:00:01.000Z",
+    "vault_clock": [
+      "2026-12-05T09:00:00.000Z",
+      "2026-12-05T09:01:00.000Z",
+      "2026-12-05T09:02:00.000Z",
+      "2026-12-05T09:03:00.000Z",
+      "2026-12-05T09:04:00.000Z",
+      "2026-12-05T09:05:00.000Z",
+      "2026-12-05T09:06:00.000Z",
+      "2026-12-05T09:07:00.000Z",
+      "2026-12-05T09:08:00.000Z",
+      "2026-12-05T09:09:00.000Z",
+      "2026-12-05T09:10:00.000Z",
+      "2026-12-05T09:11:00.000Z",
+      "2026-12-05T09:12:00.000Z",
+      "2026-12-05T09:13:00.000Z",
+      "2026-12-05T09:14:00.000Z",
+      "2026-12-05T09:15:00.000Z",
+      "2026-12-05T09:16:00.000Z",
+      "2026-12-05T09:17:00.000Z",
+      "2026-12-05T09:18:00.000Z",
+      "2026-12-05T09:19:00.000Z",
+      "2026-12-05T09:20:00.000Z",
+      "2026-12-05T09:21:00.000Z",
+      "2026-12-05T09:22:00.000Z",
+      "2026-12-05T09:23:00.000Z",
+      "2026-12-05T09:24:00.000Z",
+      "2026-12-05T09:25:00.000Z",
+      "2026-12-05T09:26:00.000Z",
+      "2026-12-05T09:27:00.000Z",
+      "2026-12-05T09:28:00.000Z",
+      "2026-12-05T09:29:00.000Z",
+      "2026-12-05T09:30:00.000Z",
+      "2026-12-05T09:31:00.000Z",
+      "2026-12-05T09:32:00.000Z",
+      "2026-12-05T09:33:00.000Z",
+      "2026-12-05T09:34:00.000Z",
+      "2026-12-05T09:35:00.000Z",
+      "2026-12-05T09:36:00.000Z",
+      "2026-12-05T09:37:00.000Z",
+      "2026-12-05T09:38:00.000Z",
+      "2026-12-05T09:39:00.000Z",
+      "2026-12-05T09:40:00.000Z",
+      "2026-12-05T09:41:00.000Z",
+      "2026-12-05T09:42:00.000Z",
+      "2026-12-05T09:43:00.000Z",
+      "2026-12-05T09:44:00.000Z",
+      "2026-12-05T09:45:00.000Z",
+      "2026-12-05T09:46:00.000Z",
+      "2026-12-05T09:47:00.000Z",
+      "2026-12-05T09:48:00.000Z",
+      "2026-12-05T09:49:00.000Z",
+      "2026-12-05T09:50:00.000Z",
+      "2026-12-05T09:51:00.000Z",
+      "2026-12-05T09:52:00.000Z",
+      "2026-12-05T09:53:00.000Z",
+      "2026-12-05T09:54:00.000Z",
+      "2026-12-05T09:55:00.000Z",
+      "2026-12-05T09:56:00.000Z",
+      "2026-12-05T09:57:00.000Z",
+      "2026-12-05T09:58:00.000Z",
+      "2026-12-05T09:59:00.000Z",
+      "2026-12-05T10:00:00.000Z",
+      "2026-12-05T10:01:00.000Z",
+      "2026-12-05T10:02:00.000Z",
+      "2026-12-05T10:03:00.000Z"
+    ],
+    "capture_clock": [
+      "2026-12-05T09:02:30.000Z",
+      "2026-12-05T09:03:30.000Z",
+      "2026-12-05T09:04:30.000Z",
+      "2026-12-05T09:05:30.000Z",
+      "2026-12-05T09:06:30.000Z",
+      "2026-12-05T09:07:30.000Z",
+      "2026-12-05T09:08:30.000Z",
+      "2026-12-05T09:09:30.000Z"
+    ],
+    "clock": "2026-12-05T09:30:00.000Z",
+    "person": "human:22c92fbe43ee762f3474aa841c7f2467"
+  },
+  "steps": [
+    {
+      "step": "capture",
+      "event": {
+        "event": "prompt",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "7011",
+            "count": "6"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "7001",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "display",
+        "session": "s1",
+        "turn": "t1",
+        "text": {
+          "words": {
+            "seed": "7001",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "prompt",
+        "session": "s1",
+        "turn": "t2",
+        "text": {
+          "words": {
+            "seed": "7021",
+            "count": "6"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:15741cf830409c7038660ecfde8621caee51065490c78ea8924f1db2185389c1",
+          "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+          "sha256:9e28d9915583894ee2102d02d3a42de9aaceb336eafa7a57508f8e3377e00733",
+          "sha256:e5c25c8f4c867af78172a684e5304ef0c28f87df5c6a9272b2bc6f372ae30b93",
+          "sha256:e313a6dd66541ee4465493c1563105cfdccf42a129d29964eed8bd837d6f97b1",
+          "sha256:aedf4832e860c031fc6d25782b3a16fef4f81c2e896a57f731e2f39e55b64166"
+        ],
+        "turn": {
+          "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+          "grade": "thin",
+          "score": "60"
+        }
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "stop",
+        "session": "s1",
+        "turn": "t2",
+        "text": {
+          "words": {
+            "seed": "7022",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "display",
+        "session": "s1",
+        "turn": "t2",
+        "text": {
+          "words": {
+            "seed": "7022",
+            "count": "12"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "none"
+      }
+    },
+    {
+      "step": "capture",
+      "event": {
+        "event": "end",
+        "session": "s1"
+      },
+      "expect": {
+        "outcome": "new",
+        "records": [
+          "sha256:ff50bc4bc81773d4164f6884c889d281119ca5ce4b63a251f482ad41c7797d5e",
+          "sha256:52b55aa3649665f017cf0776ef1e4c191b294d3722c14b44f3d33156befbd624",
+          "sha256:c8fe0c716cab4c450ef78dae1bf403aa30a2cd48292851094b2bfa2b73231eaf"
+        ],
+        "turn": {
+          "record": "sha256:ff50bc4bc81773d4164f6884c889d281119ca5ce4b63a251f482ad41c7797d5e",
+          "grade": "thin",
+          "score": "48"
+        }
+      }
+    },
+    {
+      "step": "idle",
+      "expect": {
+        "records": [
+          "sha256:2d83ee0506861bb1cf5fef572cb0914de774aaba70248082ffd6b85d248473f6",
+          "sha256:eab4b0fece94ff77258c53d840ae6e01e592d44ef564d6bd19718020407c172e"
+        ]
+      }
+    },
+    {
+      "step": "recall",
+      "query": {
+        "text": "rivalogi"
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+            "why": "under b1; terms 1 of 1; grade thin; score 60"
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3"
+        ],
+        "use": "sha256:2e01c3ced06de2834026c9f63524ce0ee7a7b3f491816b59a7effac425f6c848"
+      }
+    },
+    {
+      "step": "checkpoint",
+      "expect": {
+        "seq": "22",
+        "size": "21"
+      }
+    },
+    {
+      "step": "backup",
+      "expect": {
+        "head": "23",
+        "generation": "1"
+      }
+    },
+    {
+      "step": "clock",
+      "advance": "60000",
+      "expect": {
+        "now": "2026-12-05T09:31:00.000Z",
+        "period": "5198"
+      }
+    },
+    {
+      "step": "recall",
+      "query": {
+        "text": "rivalogi"
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+            "why": "under b1; terms 1 of 1; grade thin; score 60"
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3"
+        ],
+        "use": "sha256:f0ddf46bf300c51dcb226928d6efadac4d992ee5e76614d8eace20ce6fb89202"
+      }
+    },
+    {
+      "step": "erase",
+      "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+      "by": "human:22c92fbe43ee762f3474aa841c7f2467",
+      "expect": {
+        "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+        "tombstone": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b",
+        "at": "2026-12-05T09:09:00.000Z",
+        "generation": "2",
+        "remains": [
+          "checkpoints",
+          "entry",
+          "events",
+          "exports",
+          "object"
+        ],
+        "removed": [
+          "blob",
+          "data-key",
+          "idem-rows",
+          "index-rows",
+          "similarity"
+        ],
+        "copies": []
+      }
+    },
+    {
+      "step": "checkpoint",
+      "expect": {
+        "seq": "26",
+        "size": "25"
+      }
+    },
+    {
+      "step": "anchor",
+      "expect": {
+        "size": "25",
+        "tombstones": [
+          {
+            "seq": "25",
+            "id": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b"
+          }
+        ]
+      }
+    },
+    {
+      "step": "restore",
+      "secret": "7ef326c94a1d8d602539e3bc8bff5ec90efe43d9eaea5725d90a66d4b5662ab9",
+      "anchor_file": "last",
+      "expect": {
+        "check": "behind",
+        "reapplied": [
+          {
+            "tombstone": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b",
+            "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+            "anchored": "25",
+            "seq": "24",
+            "event": "sha256:f4cec7c54c9fb01d7c3009b127a247d4490c342b39bd7a956666293e30fcc8d2"
+          }
+        ],
+        "head": "25",
+        "generation": "2"
+      }
+    },
+    {
+      "step": "recall",
+      "query": {
+        "text": "rivalogi"
+      },
+      "expect": {
+        "hits": [],
+        "abstain": "unknown-terms",
+        "why_not": [
+          "unknown-terms",
+          "no-match"
+        ],
+        "unknown": "1",
+        "checked": [],
+        "use": "sha256:9195e1f095d9a37075d67506482848dd2a41051bc2448467a691e36569b81448"
+      }
+    },
+    {
+      "step": "verify",
+      "of": "vault",
+      "expect": {
+        "passed": true,
+        "as_of": "26",
+        "findings": [],
+        "erased": [
+          "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3"
+        ],
+        "grades": [
+          {
+            "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+            "grade": "thin"
+          },
+          {
+            "record": "sha256:ff50bc4bc81773d4164f6884c889d281119ca5ce4b63a251f482ad41c7797d5e",
+            "grade": "thin"
+          }
+        ]
+      }
+    },
+    {
+      "step": "restore",
+      "secret": "7ef326c94a1d8d602539e3bc8bff5ec90efe43d9eaea5725d90a66d4b5662ab9",
+      "anchor_file": "none",
+      "expect": {
+        "check": "unchecked",
+        "reapplied": [],
+        "why": "no-anchor",
+        "head": "23",
+        "generation": "1"
+      }
+    },
+    {
+      "step": "recall",
+      "query": {
+        "text": "rivalogi"
+      },
+      "expect": {
+        "hits": [
+          {
+            "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+            "why": "under b1; terms 1 of 1; grade thin; score 60"
+          }
+        ],
+        "abstain": null,
+        "why_not": [],
+        "unknown": "0",
+        "checked": [
+          "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3"
+        ],
+        "use": "sha256:f0ddf46bf300c51dcb226928d6efadac4d992ee5e76614d8eace20ce6fb89202"
+      }
+    },
+    {
+      "step": "verify",
+      "of": "vault",
+      "expect": {
+        "passed": true,
+        "as_of": "24",
+        "findings": [],
+        "erased": [],
+        "grades": [
+          {
+            "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+            "grade": "thin"
+          },
+          {
+            "record": "sha256:ff50bc4bc81773d4164f6884c889d281119ca5ce4b63a251f482ad41c7797d5e",
+            "grade": "thin"
+          }
+        ]
+      }
+    }
+  ],
+  "names": {
+    "t1": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
+    "tombstone": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b",
+    "event": "sha256:f4cec7c54c9fb01d7c3009b127a247d4490c342b39bd7a956666293e30fcc8d2"
+  }
+}

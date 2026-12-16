@@ -1,6 +1,6 @@
 # Epic 08 · Erasure, recovery and the anchor file
 
-**Status** In progress. [E08-T01](tickets/E08-T01-key-file-rotation.md) (F5.1a) is done, on the epic-07 handoff that [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) records. [E08-T04](tickets/E08-T04-checkpoint-and-export.md) (F5.3) and [E08-T02](tickets/E08-T02-erasure-steps.md) (F5.1b) are done; [E08-T03](tickets/E08-T03-erasure-canary.md) (F5.2) and [E08-T06](tickets/E08-T06-recovery-key.md) (F5.5) are done; [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) (F5.4) is done, and gate B holds; [E08-T07](tickets/E08-T07-erasure-survives-restore.md) is ready.
+**Status** In progress. [E08-T01](tickets/E08-T01-key-file-rotation.md) (F5.1a) is done, on the epic-07 handoff that [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) records. [E08-T04](tickets/E08-T04-checkpoint-and-export.md) (F5.3) and [E08-T02](tickets/E08-T02-erasure-steps.md) (F5.1b) are done; [E08-T03](tickets/E08-T03-erasure-canary.md) (F5.2) and [E08-T06](tickets/E08-T06-recovery-key.md) (F5.5) are done; [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) (F5.4) is done, and gate B holds; [E08-T07](tickets/E08-T07-erasure-survives-restore.md) is built and waits for its CI run.
 
 Build key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints with the anchor file and offline export, and recovery. Record gate B before F6.
 
