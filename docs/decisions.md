@@ -2,6 +2,12 @@
 
 The owner's decisions, newest first. [design.md](design.md) is the source of truth; this log records when each decision was made.
 
+## 2026-12-17
+
+### Owner's decision: the copied crates meet the mutants bar
+
+E43-T01 copies four crates into the workspace ([Epic 43](../development/epics/epic-43-own-evidence-store/README.md)), and its pull request's `mutants` run mutates all of their code, which CER's own tests were never held to. That run found mutants the copied tests miss, and [finding 01](../development/epics/epic-43-own-evidence-store/findings/01-copy-and-rules.md) left the owner to choose between new tests and exclusions. The owner's words: "Yes write those tests". So the four crates stay in mutation testing and meet the bar every crate of the app meets (the mutation policy, 2026-12-09): each mutant their tests miss is killed by a new test in the crate's own tests, or excluded in `.cargo/mutants.toml` with its reason only when it cannot change behaviour, and E43-T01 does not merge until its pull request's `mutants` run passes. A new test adds cases and changes no copied logic.
+
 ## 2026-12-16
 
 ### Owner's decisions on the F5 milestone review

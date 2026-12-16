@@ -19,7 +19,7 @@
   (version "0.1.0")
   (status "active")
   (created "2026-12-16")
-  (updated "2026-12-16")
+  (updated "2026-12-17")
   (author "pneuma maintainers")
   (spec "development/epics/epic-43-own-evidence-store/epic-43.contract.yaml"))
 
@@ -43,7 +43,7 @@
 (given task-copy-crates)
 (meta task-copy-crates
   (description "E43-T01 Copy CER's evidence store into the workspace")
-  (acceptance "pneuma-evidence, pneuma-coordinate, pneuma-log and pneuma-store are the workspace's own, copied from CER at 015d60cd with their tests and vectors and CER's notice. Every crate and the thin MCP spike use them, no manifest or lock file names CER's repository, every record format keeps its bytes, every test passes unchanged, and the scans, deny and the build at Rust 1.89 pass."))
+  (acceptance "pneuma-evidence, pneuma-coordinate, pneuma-log and pneuma-store are the workspace's own, copied from CER at 015d60cd with their tests and vectors and CER's notice. Every crate and the thin MCP spike use them, no manifest or lock file names CER's repository, every record format keeps its bytes, every test passes unchanged, the scans, deny and the build at Rust 1.89 pass, and the pull request's mutants run finds no mutant in the four crates that their tests miss."))
 (normally r-ready-copy-crates
   (and task-copy-crates no-deps-copy-crates)
   ready-copy-crates)

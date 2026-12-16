@@ -12,6 +12,7 @@
 4. Hold the copied crates to the app's scans, deny and Rust 1.89. Where the code breaks a rule, make the smallest change that keeps every byte, or record it in finding 01.
 5. Move what breaks with the git dependency: the lattice test's dictionary vectors, the Node cross-check and its test, and the `node` job's fetch of CER.
 6. Check that every format keeps its bytes: the tests, the vectors and the Python reference.
+7. Hold the four crates to the workspace's mutants bar, as the owner decided on 2026-12-17: run cargo-mutants on each, kill every mutant their tests miss with a new test in the crate's own tests, exclude in `.cargo/mutants.toml` only a mutant that cannot change behaviour, with its reason, bound each test binary so a mutant that hangs fails rather than times out, and make the pull request's `mutants` run pass.
 
 ## Acceptance criteria
 
@@ -20,6 +21,7 @@
 - [ ] RULE-43-03. Every test of the workspace and of `spikes/mcp-thin` passes unchanged in debug and release with `--locked`, the vector generators and the Python reference pass, and no vector or scenario differs from main.
 - [ ] RULE-43-04. The scans, cargo-deny and the build at Rust 1.89 pass, and each place the copied code breaks a rule is fixed with its bytes kept or recorded in finding 01.
 - [ ] RULE-43-05. No manifest, lock file or `deny.toml` names CER's repository, and the Node cross-check and its CI job run on the kept reference without fetching CER.
+- [ ] RULE-43-06. The four crates have no unexplained mutant: each mutant cargo-mutants makes in them is caught by their own tests or is unviable, or is excluded in `.cargo/mutants.toml` with its reason because it cannot change behaviour, and the pull request's `mutants` run passes.
 
 ## Verification
 
@@ -41,6 +43,7 @@ python3 -B -m unittest discover -s tools/ref/tests -t tools
 node tests/js/roundtrip.mjs && node tests/js/profile.mjs
 for c in leak primes deps purity deletes rules; do cargo run --locked -p pneuma-scan -- "$c"; done
 git diff --stat "$(git merge-base origin/main HEAD)" -- spikes/vectors 'crates/*/scenarios'
+for c in evidence coordinate log store; do cargo mutants -p "pneuma-$c"; done
 grep -rn "CER_CENTR\|evidence-core\|evidence_core" --include=*.toml --include=*.rs --include=*.lock .
 ```
 
@@ -144,5 +147,61 @@ artifacts = [{ path = "Cargo.toml" },
              { path = "crates/pneuma-profile/tests/node.rs" },
              { path = ".github/workflows/ci.yml" }]
 checks = [{ command = "node tests/js/profile.mjs", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-43-06-mutants"
+says = "No mutant in the four crates is missed or timed out: each is caught by their own tests or is unviable, or is excluded in .cargo/mutants.toml with its reason because it cannot change behaviour."
+artifacts = [{ path = "crates/pneuma-coordinate/src/big.rs" },
+             { path = "crates/pneuma-coordinate/src/dictionary.rs" },
+             { path = "crates/pneuma-coordinate/src/error.rs" },
+             { path = "crates/pneuma-coordinate/src/lib.rs" },
+             { path = "crates/pneuma-coordinate/src/operations.rs" },
+             { path = "crates/pneuma-evidence/src/api.rs" },
+             { path = "crates/pneuma-evidence/src/attest.rs" },
+             { path = "crates/pneuma-evidence/src/canon.rs" },
+             { path = "crates/pneuma-evidence/src/error.rs" },
+             { path = "crates/pneuma-evidence/src/json.rs" },
+             { path = "crates/pneuma-evidence/src/lib.rs" },
+             { path = "crates/pneuma-evidence/src/object.rs" },
+             { path = "crates/pneuma-evidence/src/time.rs" },
+             { path = "crates/pneuma-evidence/src/verify.rs" },
+             { path = "crates/pneuma-log/src/checkpoint.rs" },
+             { path = "crates/pneuma-log/src/clock.rs" },
+             { path = "crates/pneuma-log/src/entry.rs" },
+             { path = "crates/pneuma-log/src/genesis.rs" },
+             { path = "crates/pneuma-log/src/lane.rs" },
+             { path = "crates/pneuma-log/src/lib.rs" },
+             { path = "crates/pneuma-log/src/line.rs" },
+             { path = "crates/pneuma-log/src/manifest.rs" },
+             { path = "crates/pneuma-log/src/merkle.rs" },
+             { path = "crates/pneuma-log/src/report.rs" },
+             { path = "crates/pneuma-log/src/schemas.rs" },
+             { path = "crates/pneuma-log/src/verify.rs" },
+             { path = "crates/pneuma-store/src/api.rs" },
+             { path = "crates/pneuma-store/src/clock.rs" },
+             { path = "crates/pneuma-store/src/export.rs" },
+             { path = "crates/pneuma-store/src/files.rs" },
+             { path = "crates/pneuma-store/src/hook.rs" },
+             { path = "crates/pneuma-store/src/import.rs" },
+             { path = "crates/pneuma-store/src/intake.rs" },
+             { path = "crates/pneuma-store/src/lib.rs" },
+             { path = "crates/pneuma-store/src/mem.rs" },
+             { path = "crates/pneuma-store/src/prove.rs" },
+             { path = "crates/pneuma-store/src/signer.rs" },
+             { path = "crates/pneuma-store/src/sqlite/db.rs" },
+             { path = "crates/pneuma-store/src/sqlite/lease.rs" },
+             { path = "crates/pneuma-store/src/sqlite/mod.rs" },
+             { path = "crates/pneuma-store/src/verify.rs" },
+             { path = "crates/pneuma-evidence/tests/surface.rs" },
+             { path = "crates/pneuma-coordinate/tests/surface.rs" },
+             { path = "crates/pneuma-log/tests/surface.rs" },
+             { path = "crates/pneuma-store/tests/surface.rs" },
+             { path = ".cargo/mutants.toml" },
+             { path = ".github/workflows/mutants.yml" }]
+checks = [{ command = "cargo mutants -p pneuma-evidence", by = "local" },
+          { command = "cargo mutants -p pneuma-coordinate", by = "local" },
+          { command = "cargo mutants -p pneuma-log", by = "local" },
+          { command = "cargo mutants -p pneuma-store", by = "local" }]
 captured = []
 ```
