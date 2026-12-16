@@ -112,6 +112,7 @@ Each gate is a claim in its epic's claim register, and its result is a fact in t
 | [20 · Time the Mac and set the idle pass](epics/epic-20-mac-timings-and-idle/README.md) | Epics 18, 07, 09 and 16 | Mac timings sit beside the Linux runner's, and the owner's idle-pass settings are recorded. |
 | [21 · Choose the similarity model and quote limits](epics/epic-21-model-and-quote-limits/README.md) | Epics 18, 09 and 13, and the owner's approval of the test text | Two runs give identical inferred lists, and at least 300 labelled pairs bound false use. |
 | [22 · Check security and platform](epics/epic-22-security-and-platform/README.md) | Epics 18 and 08 | Hostile markdown renders inert, and the MCP probe passes every protocol revision. |
+| [43 · Make the evidence store the app's own](epics/epic-43-own-evidence-store/README.md) | None: the owner's decision of 2026-12-16 | The workspace builds and tests with no access to CER, and every record format keeps its bytes. |
 | [23 · Build the app binary and its ingester](epics/epic-23-app-and-ingester/README.md) | Epics 17, 18 and 20 | A delivery made while the ingester is down is written once, with no network connection. |
 | [24 · Serve MCP](epics/epic-24-mcp-server/README.md) | Epics 23 and 22 | Recall over stdio returns codes as strings, and stdout holds only the protocol. |
 | [25 · Keep keys in the keychain and sign the binary](epics/epic-25-keys-and-signing/README.md) | Epics 23 and 22 | Touch ID opens the vault, and the recovery key alone restores it. |

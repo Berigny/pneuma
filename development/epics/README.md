@@ -1,6 +1,6 @@
 # Pneuma development epics
 
-Epics 01 to 09 and 13 to 17 build the Rust foundation, one per milestone F0 to F11, with F3 split into Epics 04 to 06. Epics 18 to 22 hold the phase 0 work that needs the owner's Mac, real clients or a person. Epics 23 to 29 build the macOS first slice, and Epics 30 to 39 outline phases 2 to 5 and the accounts that come before the first hosted part. The [build phases](../phases.md) map them to design section 10 and the foundation plan.
+Epics 01 to 09 and 13 to 17 build the Rust foundation, one per milestone F0 to F11, with F3 split into Epics 04 to 06. Epics 18 to 22 hold the phase 0 work that needs the owner's Mac, real clients or a person, and Epic 43 takes CER's evidence store into the workspace as the app's own. Epics 23 to 29 build the macOS first slice, and Epics 30 to 39 outline phases 2 to 5 and the accounts that come before the first hosted part. The [build phases](../phases.md) map them to design section 10 and the foundation plan.
 
 Epic numbers 10 to 12 are not used: their ticket ids would match terms of design section 2's table, which the leak scan refuses.
 
@@ -27,6 +27,7 @@ Epic numbers 10 to 12 are not used: their ticket ids would match terms of design
 | [20 · Mac timings and idle-pass settings](epic-20-mac-timings-and-idle/README.md) | Accept E18-T99. Each ticket also needs its foundation epic: E07-T99, E09-T99 or E16-T99. | The full-flush cost, gate C's measures and the idle pass are timed on a Mac, and the idle-pass settings are the owner's recorded decision. |
 | [21 · Similarity model and quote limits](epic-21-model-and-quote-limits/README.md) | Accept E18-T99. The model comparison needs E09-T99 and the labelling E13-T99, with the owner's approval of the test text. | The similarity model, the inferred floor and step, and the quote limits are chosen from recorded comparisons and at least 300 labelled pairs. |
 | [22 · Security and platform checks](epic-22-security-and-platform/README.md) | Accept E18-T99. Keychain restore also needs E08-T99. | The MCP library, signing, keychain restore and hostile markdown checks each have a recorded result on the Mac. |
+| [43 · The app's own evidence store](epic-43-own-evidence-store/README.md) | None: the owner's decision of 2026-12-16 (design section 1). | The evidence store's four crates are the workspace's own, every record format keeps its id and its bytes, and nothing in the build, the tests, CI or the docs reads CER's repository. |
 
 ## First slice · macOS app
 
