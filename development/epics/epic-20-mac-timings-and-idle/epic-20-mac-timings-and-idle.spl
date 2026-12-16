@@ -140,3 +140,11 @@
   claim-20-02-cleared)
 (prefer d-idle-starvation-unproven r-claim-20-02-reviewed)
 (prefer r-claim-20-02-remediated d-idle-starvation-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-16T07:40:20Z"
+  (given epic-18-handoff-accepted))
+
+(claims agent:reviewer
+  :at "2026-12-16T07:40:39Z"
+  (given epic-07-handoff-accepted))
