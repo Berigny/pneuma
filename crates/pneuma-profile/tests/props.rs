@@ -28,10 +28,10 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use common::{hex, records, root};
-use evidence_core::canon;
-use evidence_core::json::{self, Value as Cer};
-use evidence_core::object;
-use evidence_log::clock::format_millis;
+use pneuma_evidence::canon;
+use pneuma_evidence::json::{self, Value as Cer};
+use pneuma_evidence::object;
+use pneuma_log::clock::format_millis;
 use pneuma_profile::{
     check_profile, parse_decimal, seal, to_object, Actor, Content, Data, Kind, Problem,
     ProfileError, ProfileRule, Record, RecordId, SubjectType, Timestamp, MAX_DECIMAL,

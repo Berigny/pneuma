@@ -19,9 +19,9 @@ use std::rc::Rc;
 
 use common::reads::Edited;
 use common::writes::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_log, verify_store, LogRead, MemLog, SeedSigner, Signer, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::{FactLog, Seq};
+use pneuma_store::{verify_log, verify_store, LogRead, MemLog, SeedSigner, Signer, SqliteLog};
 use pneuma_vault::{
     check_anchor_file, AnchorFile, AnchorMismatch, AnchorStep, AnchorVerdict, BatchStep,
     FaultPoint, Ledger, RecordCodes, Seams, SeededEntropy, Step, Vault, VaultError, EXPORT_FILE,
@@ -136,7 +136,10 @@ fn checkpoint_on<L: Ledger>() {
     let (one, two) = (&times[before as usize].1, &times[before as usize + 1].1);
     assert_eq!(one, two);
     assert!(*one > text(last), "{one}");
-    assert_eq!(v.last_received(), evidence_core::time::parse(one).unwrap());
+    assert_eq!(
+        v.last_received(),
+        pneuma_evidence::time::parse(one).unwrap()
+    );
     let syncs = rig.syncs.take();
     if v.log().wal().is_some() {
         assert_eq!(syncs, [Synced::Wal(before + 2)]);

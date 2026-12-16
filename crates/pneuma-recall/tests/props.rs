@@ -6,7 +6,7 @@
 
 mod common;
 
-use evidence_core::json::Value;
+use pneuma_evidence::json::Value;
 use pneuma_grade::Grade;
 use pneuma_match::Form;
 use pneuma_profile::{
@@ -60,7 +60,7 @@ fn log_of(docs: &[Vec<usize>]) -> (Items, MemTexts) {
         let scope = if i % 3 == 2 { "1" } else { "2" };
         let item = LogItem {
             seq: Seq(u64::try_from(i).unwrap() + 1),
-            received_at: evidence_core::time::parse("2026-12-14T10:00:00Z").unwrap(),
+            received_at: pneuma_evidence::time::parse("2026-12-14T10:00:00Z").unwrap(),
             id: rid(i + 1),
             record: Record {
                 kind: Kind::Turn,
@@ -187,7 +187,7 @@ proptest! {
             unknown: 0,
             checked: Vec::new(),
         };
-        let now = evidence_core::time::parse("2026-12-14T10:00:00Z").unwrap();
+        let now = pneuma_evidence::time::parse("2026-12-14T10:00:00Z").unwrap();
         let f = use_fact(&caller, now, &a).unwrap();
         let (_, bytes) = seal(&f.record).unwrap();
         let text = String::from_utf8(bytes).unwrap();
@@ -204,7 +204,7 @@ proptest! {
             prop_assert!(!text.contains(w), "{} in {}", w, text);
         }
         // The use record holds ids and fixed names only.
-        let Value::Object(_) = evidence_core::json::parse(text.as_bytes()).unwrap() else {
+        let Value::Object(_) = pneuma_evidence::json::parse(text.as_bytes()).unwrap() else {
             panic!("an object");
         };
     }

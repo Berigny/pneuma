@@ -14,9 +14,9 @@ use std::fs;
 use common::reads::*;
 use common::writes::*;
 use common::{bytes, files_under};
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_export_dir, CheckpointInfo, LogRead, MemLog, Receipt, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::{FactLog, Kind, RecordId, Seq};
+use pneuma_store::{verify_export_dir, CheckpointInfo, LogRead, MemLog, Receipt, SqliteLog};
 use pneuma_vault::{
     aead, blob_folder, witness_hash, BatchStep, BlobDetail, BlobState, CaptureBatch, HitCheck,
     IdemKey, Key, Ledger, OpenCheck, RecordCodes, Vault, VaultError, Written, BLOBS, BLOB_FORMAT,
@@ -45,7 +45,7 @@ fn receipts_of(log: &dyn LogRead, first: u64, last: u64) -> Vec<Receipt> {
         .unwrap()
         .into_iter()
         .map(|(seq, line)| {
-            let entry = evidence_log::Entry::parse(entry_of(&line).as_bytes()).unwrap();
+            let entry = pneuma_log::Entry::parse(entry_of(&line).as_bytes()).unwrap();
             Receipt {
                 kind: entry.kind,
                 entry_hash: entry.hash(),
@@ -383,7 +383,7 @@ fn facts_on<L: Ledger>() {
         .into_iter()
         .filter(|(_, line)| line.contains("\"pneuma/0\"") && line.starts_with("{\"entry\":"))
         .map(|(seq, line)| {
-            let entry = evidence_log::Entry::parse(entry_of(&line).as_bytes()).unwrap();
+            let entry = pneuma_log::Entry::parse(entry_of(&line).as_bytes()).unwrap();
             (seq, entry.reference, entry.received_at)
         })
         .collect();
@@ -396,7 +396,7 @@ fn facts_on<L: Ledger>() {
             (
                 i.seq.0,
                 i.id.to_string(),
-                evidence_log::clock::format_millis(i.received_at),
+                pneuma_log::clock::format_millis(i.received_at),
             )
         })
         .collect();
@@ -841,7 +841,7 @@ fn closed_sqlite_vault(rig: &Rig) -> (Vec<CaptureBatch>, CheckpointInfo) {
     let clock = Ticks::default();
     clock.now_from(100);
     let mut log = SqliteLog::open(&rig.dir().join(STORE), Box::new(clock.clone())).unwrap();
-    let cp = evidence_store::LogWrite::checkpoint(&mut log, &signer()).unwrap();
+    let cp = pneuma_store::LogWrite::checkpoint(&mut log, &signer()).unwrap();
     drop(log);
     let mut v =
         Vault::<SqliteLog>::open(&rig.dir(), rig.seams(b"after"), Box::new(clock), &shipped)
@@ -859,7 +859,7 @@ fn record_ids(log: &dyn LogRead) -> Vec<RecordId> {
         .into_iter()
         .filter(|(_, line)| line.contains("\"pneuma/0\"") && line.starts_with("{\"entry\":"))
         .map(|(_, line)| {
-            let entry = evidence_log::Entry::parse(entry_of(&line).as_bytes()).unwrap();
+            let entry = pneuma_log::Entry::parse(entry_of(&line).as_bytes()).unwrap();
             RecordId::parse(&entry.reference).unwrap()
         })
         .collect()
@@ -887,7 +887,7 @@ fn edited_copy(rig: &Rig, name: &str, from: &str, to: &str) -> Vault<SqliteLog> 
 fn an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit() {
     let rig = Rig::new();
     let (batches, _) = closed_sqlite_vault(&rig);
-    let reader = evidence_store::SqliteReader::open(&rig.dir().join(STORE)).unwrap();
+    let reader = pneuma_store::SqliteReader::open(&rig.dir().join(STORE)).unwrap();
     let turn2 = batches[1].blobs[1].0.clone();
     let line = line_at(&reader, seq_of(&reader, &turn2));
     let ids = record_ids(&reader);
@@ -914,7 +914,7 @@ fn an_edited_object_row_in_a_copy_of_log_db_fails_only_its_own_hit() {
 fn an_edited_entry_in_a_copy_of_log_db_fails_the_open_time_check() {
     let rig = Rig::new();
     let (batches, cp) = closed_sqlite_vault(&rig);
-    let reader = evidence_store::SqliteReader::open(&rig.dir().join(STORE)).unwrap();
+    let reader = pneuma_store::SqliteReader::open(&rig.dir().join(STORE)).unwrap();
     let turn1 = &batches[0].blobs[1].0;
     let entry = entry_of(&line_at(&reader, seq_of(&reader, turn1))).to_string();
     let ids = record_ids(&reader);

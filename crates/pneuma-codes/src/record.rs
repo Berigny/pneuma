@@ -1,6 +1,6 @@
 //! A record's walks and codes (spec section 2.2).
 
-use evidence_coordinate::Error;
+use pneuma_coordinate::Error;
 use pneuma_lattice::{Category, Dictionaries, DictionaryName, Place, Step};
 use pneuma_walks::derive_walk;
 

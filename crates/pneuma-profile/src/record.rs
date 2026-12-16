@@ -3,9 +3,9 @@
 
 use std::fmt;
 
-use evidence_core::canon;
-use evidence_core::json::Value;
-use evidence_core::object::{self, is_hash};
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value;
+use pneuma_evidence::object::{self, is_hash};
 
 use crate::check::check_profile;
 use crate::data::Data;

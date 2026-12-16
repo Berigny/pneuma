@@ -71,7 +71,7 @@ fn prev_times(facts: &MemFactLog, item: &LogItem) -> Option<Vec<Timestamp>> {
                 .by_id(p)
                 .filter(|h| h.seq < item.seq && h.record.kind == rec.kind)
                 .filter(|h| h.record.subject == rec.subject)?;
-            evidence_core::time::parse(&held.record.at).ok()
+            pneuma_evidence::time::parse(&held.record.at).ok()
         })
         .collect()
 }

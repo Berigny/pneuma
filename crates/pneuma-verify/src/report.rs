@@ -1,8 +1,8 @@
 //! A report as canonical JSON (contract section 3.2): every count and seq
 //! a decimal string, ids, codes and field names only.
 
-use evidence_core::canon;
-use evidence_core::json::Value;
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value;
 
 use crate::finding::{Found, Report};
 

@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use evidence_coordinate::{Error, Factor};
+use pneuma_coordinate::{Error, Factor};
 use pneuma_lattice::Dictionaries;
 use serde::de::{MapAccess, Visitor};
 use serde::ser::SerializeMap;

@@ -11,7 +11,7 @@ use common::{
     hook, hook_with, is_protocol_line, run, scratch, spool, waiting, Server, ToolResult,
     Transcript, REVISIONS,
 };
-use evidence_store::{Clock, SystemClock};
+use pneuma_store::{Clock, SystemClock};
 use pneuma_capture::{
     Act, ActKind, Capturer, HookEvent, Label, Origin, Prior, SessionRef, Settings, Turn,
 };

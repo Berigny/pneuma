@@ -12,7 +12,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use evidence_core::json::{self, Value as Cer};
+use pneuma_evidence::json::{self, Value as Cer};
 use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType};
 use serde_json::Value;
 

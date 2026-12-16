@@ -9,7 +9,7 @@
 //! - [`Code`] holds a canonical decimal string; it serialises as a JSON
 //!   string and reads only from one.
 //! - [`encode`], [`decode`] and [`divides`] are coordinate/0's operations,
-//!   run by `evidence-coordinate` unchanged.
+//!   run by `pneuma-coordinate`, copied from CER unchanged.
 //! - [`Record`] derives a record's walks and its named codes.
 //! - [`Query`] is design section 3's four queries, as divisibility tests on
 //!   decimal strings.
@@ -37,8 +37,8 @@ mod record;
 mod tagged;
 
 pub use code::{decode, divides, encode, Code};
-pub use evidence_coordinate::{Error, Factor};
 pub use index::{FactorIndex, FactorRow, ObjectRow};
+pub use pneuma_coordinate::{Error, Factor};
 pub use query::{Query, QueryTest};
 pub use record::{codes_of_walk, NamedCode, Record, PLACE};
 pub use tagged::{CodeSet, Tagged, TaggedError};

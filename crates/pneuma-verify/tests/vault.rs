@@ -9,13 +9,13 @@ mod common;
 use std::fs;
 
 use common::*;
-use evidence_core::canon::canonicalize;
-use evidence_core::json::Value;
-use evidence_core::object;
-use evidence_store::{LogWrite, MemLog, SeedSigner, SqliteLog};
+use pneuma_evidence::canon::canonicalize;
+use pneuma_evidence::json::Value;
+use pneuma_evidence::object;
 use pneuma_profile::{
     period_of, Actor, Content, Data, Kind, Record, RecordId, Seq, Subject, SubjectType,
 };
+use pneuma_store::{LogWrite, MemLog, SeedSigner, SqliteLog};
 use pneuma_vault::{aead, open_keys, BlobId, FileKeyStore, Ledger, SyncDurable, BLOB_FORMAT};
 use pneuma_verify::{
     verify_vault, verify_vault_anchored, verify_vault_anchored_without, verify_vault_without,

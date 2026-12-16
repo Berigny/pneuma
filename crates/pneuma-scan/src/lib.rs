@@ -7,7 +7,8 @@
 //!   name a file or an id. Terms
 //!   that are also ordinary words (`scan/ordinary.toml`) are refused only
 //!   where pneuma names something. Lines in `scan/allow.toml` pass, each
-//!   with a reason.
+//!   with a reason, and so do the names and encoding of the files
+//!   `scan/kept.toml` keeps byte for byte.
 //! - **Names.** Model names, matched by the SHA-256 of each lowercased word,
 //!   its start up to each place its pieces meet, and each pair of adjacent
 //!   words against `scan/names.toml`, which holds only the hashes.
@@ -62,7 +63,8 @@ pub use deps::{deps, DepPolicy, Sqlite};
 pub use files::files;
 pub use lexicon::{lexicon, section_two, Lexicon, Term, DESIGN};
 pub use lists::{
-    allow, names, ordinary, Allow, AllowEntry, Names, Ordinary, ALLOW, NAMES, ORDINARY,
+    allow, kept, names, ordinary, Allow, AllowEntry, Kept, KeptEntry, Names, Ordinary, ALLOW, KEPT,
+    NAMES, ORDINARY,
 };
 pub use names::digest;
 pub use primes::{
@@ -75,6 +77,7 @@ pub use purity::{
 pub use rules::{rule_set_name, rules, RULES_DIR};
 
 use matcher::{mask_code_spans, Matcher};
+use sha2::{Digest, Sha256};
 
 /// The checks of this crate, each one part a run can leave out
 /// (`run_without`).
@@ -180,9 +183,9 @@ pub enum ScanError {
     /// An entry listed twice.
     #[error("listed-twice: {file} line {line}")]
     ListedTwice { file: &'static str, line: u32 },
-    /// A names entry that is not 64 lowercase hex digits.
-    #[error("not-a-digest: {NAMES} line {line}")]
-    NotADigest { line: u32 },
+    /// A names or kept entry that is not 64 lowercase hex digits.
+    #[error("not-a-digest: {file} line {line}")]
+    NotADigest { file: &'static str, line: u32 },
     /// A names list with no digest.
     #[error("empty-names: {NAMES} lists no digest")]
     EmptyNames,
@@ -409,6 +412,27 @@ pub fn run_without(check: Check, input: Input<'_>) -> Result<Vec<Finding>, ScanE
     run_checks(&checks, input)
 }
 
+/// What a kept file's matching bytes pass in the word-to-prime check: the
+/// findings that it does not read as text or as its format.
+const UNREAD: [&str; 3] = ["not UTF-8", "not JSON", "not TOML"];
+
+/// The kept list of the repository at `root`: `scan/kept.toml`, or none
+/// kept where the file is absent.
+fn kept_list(root: &Path) -> Result<Kept, ScanError> {
+    match fs::read(root.join(KEPT)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Kept::default()),
+        Err(_) => Err(ScanError::Read {
+            path: KEPT.to_owned(),
+        }),
+        Ok(bytes) => {
+            let text = String::from_utf8(bytes).map_err(|_| ScanError::Read {
+                path: KEPT.to_owned(),
+            })?;
+            lists::kept(&text)
+        }
+    }
+}
+
 /// The workspace's crates under `crates/`, by folder name: those the
 /// files list with a `crates/<name>/Cargo.toml`.
 fn crate_names(paths: &[String]) -> Vec<&str> {
@@ -462,7 +486,8 @@ fn purity_of(crates: &[&str], policy: &DepPolicy, path: &str, text: &str) -> Vec
 /// The given checks. Findings come file by file in path order, each
 /// file's sorted and each once; then allow entries that no hit used, a
 /// finding only when the leak check runs, since only a run over every file
-/// can tell; then the purity check's findings about whole crates (a
+/// can tell; then kept entries whose file is not there; then the purity
+/// check's findings about whole crates (a
 /// missing root or `clippy.toml`, and `cargo tree`), then the dependency
 /// rules', each sorted; then the commit messages in input order.
 pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, ScanError> {
@@ -495,24 +520,55 @@ pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, Sc
         .filter(|c| policy.pure.contains(c))
         .collect();
     let lattice = lattice_primes();
+    let reads_kept = has(Check::Leak) || has(Check::Names) || has(Check::Primes);
+    let kept = if reads_kept {
+        kept_list(input.root)?
+    } else {
+        Kept::default()
+    };
     let mut out = Vec::new();
     let mut used = BTreeSet::new();
+    let mut seen = BTreeSet::new();
     for path in &paths {
         let bytes =
             fs::read(input.root.join(path)).map_err(|_| ScanError::Read { path: path.clone() })?;
         let mut found = Vec::new();
+        // A kept file at the bytes it is kept at: its path's names and the
+        // findings that it does not read as text or as its format pass.
+        let pin = kept.find(path).filter(|_| reads_kept);
+        let as_kept = pin.is_some_and(|k| {
+            let digest: [u8; 32] = Sha256::digest(&bytes).into();
+            digest == kept.entries()[k].sha256
+        });
+        if let Some(k) = pin {
+            seen.insert(k);
+            if !as_kept {
+                found.push(finding(path, 0, "not as kept"));
+            }
+        }
         if let Some(config) = &config {
             if has(Check::Leak) {
-                let scanned = leak(config, path, &bytes);
+                let mut scanned = leak(config, path, &bytes);
+                if as_kept {
+                    scanned.findings.retain(|f| f.line != 0);
+                }
                 found.extend(scanned.findings);
                 used.extend(scanned.used);
             }
             if has(Check::Names) {
-                found.extend(names_in(config, path, &bytes));
+                let mut named = names_in(config, path, &bytes);
+                if as_kept {
+                    named.retain(|f| f.what != UNREAD[0]);
+                }
+                found.extend(named);
             }
         }
         if has(Check::Primes) {
-            found.extend(primes(path, &bytes, &lattice));
+            let mut tables = primes(path, &bytes, &lattice);
+            if as_kept {
+                tables.retain(|f| !UNREAD.contains(&f.what.as_str()));
+            }
+            found.extend(tables);
         }
         if has(Check::Rules) {
             found.extend(rules(path, &bytes));
@@ -540,6 +596,13 @@ pub fn run_checks(checks: &[Check], input: Input<'_>) -> Result<Vec<Finding>, Sc
         for (k, entry) in config.allow.entries().iter().enumerate() {
             if !used.contains(&k) {
                 out.push(finding(ALLOW, entry.at, "unused allow entry"));
+            }
+        }
+    }
+    if reads_kept {
+        for (k, entry) in kept.entries().iter().enumerate() {
+            if !seen.contains(&k) {
+                out.push(finding(KEPT, entry.at, "unused kept entry"));
             }
         }
     }

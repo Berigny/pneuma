@@ -32,7 +32,7 @@ use common::{
     cases, compiled, count, grade, int, levels, levels_json, name, root, thin_fact, tier_json,
     uint, windows, Reading,
 };
-use evidence_core::time::{self, Timestamp};
+use pneuma_evidence::time::{self, Timestamp};
 use pneuma_grade::{
     constraint_and_adaptation, counted_grade, display, final_grade, intact_count,
     levels as levels_of, product, recall_state, ticks, tier, Counts, Factor, Grade, GradeError,

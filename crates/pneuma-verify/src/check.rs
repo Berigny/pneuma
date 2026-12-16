@@ -8,11 +8,11 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-use evidence_core::canon;
-use evidence_core::json::Value;
-use evidence_log::{Manifest, Source, StoreReport, VerifyOptions};
-use evidence_store::{read_export_dir, verify_log};
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value;
+use pneuma_log::{Manifest, Source, StoreReport, VerifyOptions};
 use pneuma_profile::{Content, FactLog, Kind, Seq, PROFILE};
+use pneuma_store::{read_export_dir, verify_log};
 use pneuma_vault::{
     check_anchor_file, AnchorFile, AnchorVerdict, BlobDetail, Ledger, RecordCodes, Vault,
     VaultError, EXPORT_FILE,
@@ -155,7 +155,7 @@ fn blob_finding(detail: BlobDetail) -> Option<Finding> {
 
 fn check_export(dir: &Path, without: Option<Finding>) -> Result<Report, VerifyError> {
     let bytes = read_export_dir(dir)?;
-    let cer = evidence_log::verify_export(&bytes.manifest, &bytes.segment_slices(), CER_OPTIONS);
+    let cer = pneuma_log::verify_export(&bytes.manifest, &bytes.segment_slices(), CER_OPTIONS);
     let lines: Vec<&[u8]> = bytes
         .segments
         .iter()
@@ -282,7 +282,7 @@ fn side_findings(bytes: Option<Vec<u8>>, side: &Side) -> Vec<Found> {
         }]
     };
     let Some(value) = bytes.and_then(|b| {
-        let v = evidence_core::json::parse(&b).ok()?;
+        let v = pneuma_evidence::json::parse(&b).ok()?;
         (canon::canonicalize(&v).as_bytes() == b.as_slice()).then_some(v)
     }) else {
         return broken("");

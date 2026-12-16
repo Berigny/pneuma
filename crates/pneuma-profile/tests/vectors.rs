@@ -25,11 +25,11 @@ use std::collections::BTreeSet;
 use common::{
     carried, cases, cer, hex, name, read_json, record_named, records, root, unhex, Scratch,
 };
-use evidence_core::canon;
-use evidence_core::json::{self, Value as Cer};
-use evidence_core::object;
-use evidence_core::time;
-use evidence_log::lane_of;
+use pneuma_evidence::canon;
+use pneuma_evidence::json::{self, Value as Cer};
+use pneuma_evidence::object;
+use pneuma_evidence::time;
+use pneuma_log::lane_of;
 use pneuma_profile::{
     check_profile, check_profile_without, day_of, deterministic_at, idem_key, idem_message,
     period_of, seal, to_object, Content, Data, Delivery, IdemParts, Kind, ProfileRule, FORMATS,
@@ -114,7 +114,7 @@ fn t3_t4_t16_the_kinds_table_and_constants_are_o10s() {
         let bytes = std::fs::read(schemas.join(format!("{kind}@1.json"))).unwrap();
         assert_eq!(bytes, kind.schema_file(), "{kind}");
         assert_eq!(
-            evidence_core::api::file_hash(&bytes),
+            pneuma_evidence::api::file_hash(&bytes),
             kind.schema_hash(),
             "{kind}"
         );

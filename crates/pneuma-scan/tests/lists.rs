@@ -1,12 +1,12 @@
-//! The three lists under `scan/` (`docs/contracts/scan.md`, section 4):
-//! every entry needs its fields and a reason, ordinary words must be terms,
-//! and digests must be digests.
+//! The lists under `scan/` (`docs/contracts/scan.md`, section 4): every
+//! entry needs its fields and a reason, ordinary words must be terms, and
+//! digests must be digests.
 
 mod common;
 
 use common::{config, read};
 use pneuma_scan::{
-    allow, digest, names, ordinary, Config, ScanError, ALLOW, DESIGN, NAMES, ORDINARY,
+    allow, digest, kept, names, ordinary, Config, ScanError, ALLOW, DESIGN, KEPT, NAMES, ORDINARY,
 };
 
 /// A real term, for an ordinary entry.
@@ -192,13 +192,37 @@ fn s22_names_must_be_digests() {
     assert!(n.contains(&digest("zorblax")));
     assert!(!n.contains(&digest("zorblaxx")));
     let upper = format!("sha256 = [\n  \"{}\",\n]\n", one.to_uppercase());
-    assert_eq!(names(&upper), Err(ScanError::NotADigest { line: 2 }));
+    assert_eq!(
+        names(&upper),
+        Err(ScanError::NotADigest {
+            file: NAMES,
+            line: 2
+        })
+    );
     let short = format!("sha256 = [\"{}\"]\n", &one[..63]);
-    assert_eq!(names(&short), Err(ScanError::NotADigest { line: 1 }));
+    assert_eq!(
+        names(&short),
+        Err(ScanError::NotADigest {
+            file: NAMES,
+            line: 1
+        })
+    );
     let long = format!("sha256 = [\"{one}0\"]\n");
-    assert_eq!(names(&long), Err(ScanError::NotADigest { line: 1 }));
+    assert_eq!(
+        names(&long),
+        Err(ScanError::NotADigest {
+            file: NAMES,
+            line: 1
+        })
+    );
     let not_hex = format!("sha256 = [\"{}g\"]\n", &one[..63]);
-    assert_eq!(names(&not_hex), Err(ScanError::NotADigest { line: 1 }));
+    assert_eq!(
+        names(&not_hex),
+        Err(ScanError::NotADigest {
+            file: NAMES,
+            line: 1
+        })
+    );
     let twice = format!("sha256 = [\n\"{one}\",\n\"{one}\",\n]\n");
     assert_eq!(
         names(&twice),
@@ -267,7 +291,13 @@ fn error_codes_are_fixed() {
             },
             "listed-twice",
         ),
-        (ScanError::NotADigest { line: 1 }, "not-a-digest"),
+        (
+            ScanError::NotADigest {
+                file: NAMES,
+                line: 1,
+            },
+            "not-a-digest",
+        ),
         (ScanError::EmptyNames, "empty-names"),
         (ScanError::Read { path: "a".into() }, "read"),
         (ScanError::Git, "git"),
@@ -282,4 +312,81 @@ fn error_codes_are_fixed() {
         assert_eq!(e.code(), code);
         assert!(e.to_string().starts_with(&format!("{code}: ")), "{e}");
     }
+}
+
+#[test]
+fn s60_kept_files_need_a_path_a_digest_and_a_reason() {
+    let hex = "ab".repeat(32);
+    let ok = format!(
+        "# Two files.\n\n[[kept]]\npath = \"a/b.json\"\nsha256 = \"{hex}\"\nreason = \"A fixture.\"\n\n[[kept]]\npath = \"a/c.json\"\nsha256 = \"{hex}\"\nreason = \"A fixture.\"\n"
+    );
+    let k = kept(&ok).expect("a kept list");
+    assert_eq!(k.entries().len(), 2);
+    assert_eq!(k.entries()[0].at, 3);
+    assert_eq!(k.entries()[0].sha256, [0xab; 32]);
+    assert_eq!(k.find("a/c.json"), Some(1));
+    assert_eq!(k.find("a/d.json"), None);
+    assert!(kept("").expect("an empty list").entries().is_empty());
+    let entry = |path: &str, sha: &str, reason: &str| {
+        let mut e = String::from("[[kept]]\n");
+        for (key, value) in [("path", path), ("sha256", sha), ("reason", reason)] {
+            if !value.is_empty() {
+                e.push_str(&format!("{key} = \"{value}\"\n"));
+            }
+        }
+        kept(&e)
+    };
+    for (field, e) in [
+        ("path", entry("", &hex, "Why.")),
+        ("path", entry("  ", &hex, "Why.")),
+        ("sha256", entry("a", "", "Why.")),
+    ] {
+        assert_eq!(
+            e,
+            Err(ScanError::MissingField {
+                file: KEPT,
+                line: 1,
+                field
+            })
+        );
+    }
+    assert_eq!(
+        entry("a", &hex, ""),
+        Err(ScanError::MissingReason {
+            file: KEPT,
+            line: 1
+        })
+    );
+    // Not 64 lowercase hex digits.
+    for bad in [
+        hex.to_uppercase(),
+        hex[..63].to_owned(),
+        format!("{hex}0"),
+        format!("{}g", &hex[..63]),
+    ] {
+        assert_eq!(
+            entry("a", &bad, "Why."),
+            Err(ScanError::NotADigest {
+                file: KEPT,
+                line: 1
+            }),
+            "{bad}"
+        );
+    }
+    let twice = format!(
+        "[[kept]]\npath = \"a\"\nsha256 = \"{hex}\"\nreason = \"Why.\"\n[[kept]]\npath = \"a\"\nsha256 = \"{hex}\"\nreason = \"Why.\"\n"
+    );
+    assert_eq!(
+        kept(&twice),
+        Err(ScanError::ListedTwice {
+            file: KEPT,
+            line: 5
+        })
+    );
+    assert!(matches!(
+        kept("[[kept]]\npath = \"a\"\nother = 1\n"),
+        Err(ScanError::NotReadable { file: KEPT, .. })
+    ));
+    // The repository's list loads.
+    kept(&read(KEPT)).expect("the repository's kept list");
 }

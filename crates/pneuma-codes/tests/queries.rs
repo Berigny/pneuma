@@ -116,7 +116,7 @@ fn under_and_exactly_at_read_the_place_not_also() {
     assert!(Query::CitesAtLeast(296).test(d).is_ok());
     assert_eq!(
         Query::CitesAtLeast(297).test(d),
-        Err(evidence_coordinate::Error::Range)
+        Err(pneuma_coordinate::Error::Range)
     );
 }
 
@@ -192,7 +192,7 @@ fn factor_rows_answer_as_exact_division_does() {
     assert!(ones.contains("kind-b12-s3"));
     // A query that does not decode is its decode error, never an empty
     // result.
-    use evidence_coordinate::Error;
+    use pneuma_coordinate::Error;
     for (q, err) in [
         ("1741", Error::UnknownFactor),
         ("0", Error::Syntax),

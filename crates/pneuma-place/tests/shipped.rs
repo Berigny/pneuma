@@ -12,6 +12,11 @@
 //! build other open sets. Clippy refuses `Open::new` and `Open::parse` by
 //! path besides, in every crate but `pneuma-walks`; the last test checks
 //! that the `clippy.toml` files list them.
+//!
+//! The evidence store's four crates, copied from CER (Epic 43), are not
+//! read: they sit below `pneuma-walks` and name no crate of the app, which
+//! a test checks, so no open set can be built there. `pneuma-log` has an
+//! enum variant of its own named `Open`.
 
 // Reads the workspace's sources from disk, which the library never does.
 #![allow(clippy::disallowed_methods)]
@@ -23,6 +28,27 @@ use std::path::{Path, PathBuf};
 
 /// The file that defines `Open`, from the repository's root.
 const DEFINITION: &str = "crates/pneuma-walks/src/check.rs";
+
+/// The evidence store's crates, which no guard here reads.
+const STORE: [&str; 4] = [
+    "pneuma-evidence",
+    "pneuma-coordinate",
+    "pneuma-log",
+    "pneuma-store",
+];
+
+/// The app's crates under `crates/`, the store's left out.
+fn app_crates() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for krate in std::fs::read_dir(root().join("crates")).unwrap() {
+        let path = krate.unwrap().path();
+        let name = path.file_name().unwrap().to_str().unwrap();
+        if !STORE.contains(&name) {
+            out.push(path);
+        }
+    }
+    out
+}
 
 /// `Open`'s associated items that build nothing, or build the one open set
 /// shipped code may pass.
@@ -221,8 +247,8 @@ fn root() -> PathBuf {
 #[test]
 fn shipped_code_builds_open_only_by_none() {
     let mut files = Vec::new();
-    for krate in std::fs::read_dir(root().join("crates")).unwrap() {
-        let src = krate.unwrap().path().join("src");
+    for krate in app_crates() {
+        let src = krate.join("src");
         if src.is_dir() {
             rust_files(&src, &mut files);
         }
@@ -346,8 +372,8 @@ fn clippy_refuses_open_builders_outside_pneuma_walks() {
     let workspace = std::fs::read_to_string(root().join("clippy.toml")).unwrap();
     assert!(lists(&workspace), "the workspace's clippy.toml");
     let mut own = 0;
-    for krate in std::fs::read_dir(root().join("crates")).unwrap() {
-        let toml = krate.unwrap().path().join("clippy.toml");
+    for krate in app_crates() {
+        let toml = krate.join("clippy.toml");
         if toml.is_file() {
             own += 1;
             let walks = toml.ends_with("pneuma-walks/clippy.toml");
@@ -373,4 +399,27 @@ fn the_definition_is_where_the_guard_says() {
     for line in attributes {
         assert!(!line.contains("Deserialize"), "{line}");
     }
+}
+
+/// The store's crates, which the guards above leave out, can build no open
+/// set: each is there, and none names an app crate as a dependency of any
+/// kind, so `pneuma_walks` is not in reach of its code.
+#[test]
+fn the_store_s_crates_name_no_app_crate() {
+    for name in STORE {
+        let manifest = root().join("crates").join(name).join("Cargo.toml");
+        let text = std::fs::read_to_string(&manifest).unwrap();
+        let named: Vec<&str> = text
+            .lines()
+            .filter_map(|l| l.split_once('=').map(|(k, _)| k.trim()))
+            .map(|k| k.trim_end_matches(".workspace"))
+            .filter(|k| k.starts_with("pneuma-") && !STORE.contains(k))
+            .collect();
+        assert!(named.is_empty(), "{name} names {named:?}");
+        assert!(!text.contains("pneuma-walks"), "{name}");
+    }
+    assert_eq!(
+        app_crates().len() + STORE.len(),
+        std::fs::read_dir(root().join("crates")).unwrap().count()
+    );
 }

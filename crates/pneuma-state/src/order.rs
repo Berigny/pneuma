@@ -7,7 +7,7 @@
 
 use std::borrow::Cow;
 
-use evidence_core::json::Value;
+use pneuma_evidence::json::Value;
 
 /// A batch as the order seam hands it to a set: in `order`, or as the fold
 /// built it when the seam is off. Each set's call site arranges its own
@@ -381,7 +381,7 @@ mod tests {
         let keys = |m: &[(String, Value)]| m.iter().map(|(k, _)| k.clone()).collect::<String>();
         assert_eq!(
             first_differing(&batch, |v| {
-                seen.insert(evidence_core::canon::canonicalize(v));
+                seen.insert(pneuma_evidence::canon::canonicalize(v));
                 if let Value::Object(top) = v {
                     members.insert(keys(top));
                     for (_, list) in top {
@@ -399,13 +399,13 @@ mod tests {
             None
         );
         assert_eq!(seen.len(), 11);
-        assert!(!seen.contains(&evidence_core::canon::canonicalize(&batch)));
+        assert!(!seen.contains(&pneuma_evidence::canon::canonicalize(&batch)));
         assert_eq!(members.len(), 2, "{members:?}");
         // The members of an object in a list move as well.
         assert_eq!(inner, BTreeSet::from(["xy".to_string(), "yx".to_string()]));
         // A set that reads `y`'s first item is found at its path, and one
         // that reads both lists' first items with both moved.
-        let text = |v: &Value| evidence_core::canon::canonicalize(v);
+        let text = |v: &Value| pneuma_evidence::canon::canonicalize(v);
         assert_eq!(
             first_differing(&batch, |v| text(v).contains(r#""y":["p""#)),
             Some("b[0].y".to_string())
@@ -486,7 +486,7 @@ mod tests {
         assert_eq!(seeded, Order::Seeded(3).arrange(&batch));
         // The same members and items, in other orders.
         let sorted = |v: &Value| {
-            let mut t: Vec<char> = evidence_core::canon::canonicalize(v).chars().collect();
+            let mut t: Vec<char> = pneuma_evidence::canon::canonicalize(v).chars().collect();
             t.sort_unstable();
             t
         };

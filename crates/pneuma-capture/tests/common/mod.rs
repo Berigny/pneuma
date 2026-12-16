@@ -6,12 +6,12 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use evidence_store::{Clock, SeedSigner};
 use pneuma_capture::{
     Client, HookEvent, Label, Origin, Prior, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_profile::{Actor, Content, Data, Kind, Record, Seq, Subject, SubjectType, Timestamp};
+use pneuma_store::{Clock, SeedSigner};
 use pneuma_vault::{
     open_keys, FileKeyStore, KeyFile, KeyStore, Ledger, NoFaults, Seams, SeededEntropy,
     SyncDurable, Vault, Written,

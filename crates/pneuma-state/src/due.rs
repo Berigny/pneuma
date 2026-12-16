@@ -6,9 +6,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use evidence_core::json::Value;
-use evidence_core::time;
 use pneuma_decide::{Admission, How, LinkState, Outcome};
+use pneuma_evidence::json::Value;
+use pneuma_evidence::time;
 use pneuma_grade::{product, Grade, Graded, RecallState};
 use pneuma_profile::{
     deterministic_at, parse_decimal, seal, Actor, Conclusion, Content, Data, Kind, LogItem, Period,

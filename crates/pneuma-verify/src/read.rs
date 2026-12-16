@@ -6,8 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use evidence_core::object::check_value;
-use evidence_log::{parse_line, Body, Checkpoint, STORE_SYSTEM};
+use pneuma_evidence::object::check_value;
+use pneuma_log::{parse_line, Body, Checkpoint, STORE_SYSTEM};
 use pneuma_profile::{check_profile, Kind, LogItem, MemFactLog, RecordId, Seq, Timestamp};
 
 use crate::finding::{Finding, Found};
@@ -44,7 +44,7 @@ impl Read {
             if seq > as_of {
                 break;
             }
-            if let Ok(at) = evidence_core::time::parse(&line.entry.received_at) {
+            if let Ok(at) = pneuma_evidence::time::parse(&line.entry.received_at) {
                 read.received.insert(seq, at);
             }
             let Body::Object(value) = line.body else {
@@ -76,7 +76,7 @@ impl Read {
     /// A pneuma object at `seq`: into the fact log when the profile check
     /// passes, else a `profile-invalid` finding naming the first rule it
     /// breaks.
-    fn record(&mut self, seq: u64, id: &str, value: &evidence_core::json::Value) {
+    fn record(&mut self, seq: u64, id: &str, value: &pneuma_evidence::json::Value) {
         let broken = |factor: &str| Found {
             finding: Finding::ProfileInvalid,
             seq: Some(Seq(seq)),

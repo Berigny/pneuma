@@ -13,8 +13,8 @@
 mod common;
 
 use common::{record_named, root};
-use evidence_core::json;
-use evidence_core::time;
+use pneuma_evidence::json;
+use pneuma_evidence::time;
 use pneuma_profile::{
     period_of, seal, Actor, ActorKind, AtForm, Conclusion, Content, ContentForm, Data, FactLog,
     Kind, LogItem, MemFactLog, Period, PrevForm, Problem, ProfileError, ProfileRule, RecordId,
@@ -153,7 +153,7 @@ fn data_holds_strings_lists_and_objects() {
     // Through CER's value and back, members in canonical order.
     let v = d.to_value();
     assert_eq!(
-        evidence_core::canon::canonicalize(&v),
+        pneuma_evidence::canon::canonicalize(&v),
         r#"{"a":"10","b":"2"}"#
     );
     assert_eq!(Data::from_value(&v), Some(d));

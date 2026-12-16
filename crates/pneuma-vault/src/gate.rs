@@ -8,9 +8,9 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use evidence_log::clock::truncate_millis;
-use evidence_store::Clock;
+use pneuma_log::clock::truncate_millis;
 use pneuma_profile::Timestamp;
+use pneuma_store::Clock;
 
 use crate::error::VaultError;
 

@@ -18,7 +18,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use evidence_store::{MemLog, SqliteLog};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_synth::generate::{build, holds, Plan, RECORDS, SEED};
 
 const USAGE: &str =

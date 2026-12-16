@@ -3,8 +3,8 @@
 
 use std::fmt;
 
-use evidence_core::json::Value;
-use evidence_core::time;
+use pneuma_evidence::json::Value;
+use pneuma_evidence::time;
 
 use crate::data::{order_key, Data};
 use crate::forms::{self, agent_id, human_id, pair, parse_decimal, service_id};

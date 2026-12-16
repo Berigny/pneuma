@@ -8,8 +8,8 @@
 
 #![allow(clippy::unwrap_used)]
 
-use evidence_store::{MemLog, SqliteLog};
 use pneuma_profile::{Actor, Content, Data, FactLog, Kind, LogItem, RecordId, Seq};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_synth::{Runner, Scenario};
 use pneuma_vault::Ledger;
 use serde_json::Value;

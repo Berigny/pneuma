@@ -66,9 +66,16 @@ fn s33_a_workspace_that_keeps_the_rules_passes() {
             "version = \"=0.43\", features = [\"bundled\"]",
         )],
     );
+    let store = section(
+        "dependencies",
+        &[
+            member("pneuma-evidence"),
+            stand_in("rusqlite", "version = \"=0.43\", features = [\"bundled\"]"),
+        ],
+    );
     let vault = section(
         "dependencies",
-        &[stand_in("evidence-store", ""), member("pneuma-profile")],
+        &[member("pneuma-store"), member("pneuma-profile")],
     );
     let recall = section(
         "dependencies",
@@ -79,7 +86,7 @@ fn s33_a_workspace_that_keeps_the_rules_passes() {
             ("pneuma-rules", ""),
             (
                 "pneuma-profile",
-                &section("dependencies", &[stand_in("evidence-core", "")]),
+                &section("dependencies", &[member("pneuma-evidence")]),
             ),
             (
                 "pneuma-decide",
@@ -87,59 +94,69 @@ fn s33_a_workspace_that_keeps_the_rules_passes() {
             ),
             ("pneuma-similar", ""),
             ("pneuma-recall", &recall),
+            ("pneuma-evidence", ""),
+            ("pneuma-store", &store),
             ("pneuma-vault", &vault),
             ("pneuma-synth", &synth),
         ],
-        &[
-            ("evidence-core", "0.1.0", ""),
-            ("evidence-store", "0.1.0", &pulling(&["rusqlite"])),
-            sqlite("0.43.0"),
-        ],
+        &[sqlite("0.43.0")],
     );
     assert_eq!(found(&f), Vec::<String>::new());
 }
 
 #[test]
-fn s34_a_cer_crate_in_the_rule_engine_s_tree_fails() {
+fn s34_an_evidence_store_crate_in_the_rule_engine_s_tree_fails() {
     // Directly, as a dev-dependency, and through another crate.
     let f = Fixture::empty();
     let rules = format!(
         "{}{}",
         section(
             "dependencies",
-            &[stand_in("evidence-core", ""), member("pneuma-helper")]
+            &[
+                stand_in("pneuma-evidence", ""),
+                member("pneuma-helper"),
+                member("pneuma-other")
+            ]
         ),
-        section("dev-dependencies", &[stand_in("evidence-coordinate", "")]),
+        section("dev-dependencies", &[stand_in("pneuma-coordinate", "")]),
     );
     f.workspace(
         &[
             ("pneuma-rules", &rules),
             (
                 "pneuma-helper",
-                &section("dependencies", &[stand_in("evidence-log", "")]),
+                &section("dependencies", &[stand_in("pneuma-log", "")]),
+            ),
+            (
+                "pneuma-other",
+                &section("dependencies", &[stand_in("pneuma-store", "")]),
             ),
         ],
         &[
-            ("evidence-core", "0.1.0", ""),
-            ("evidence-log", "0.1.0", ""),
-            ("evidence-coordinate", "0.1.0", ""),
+            ("pneuma-evidence", "0.1.0", ""),
+            ("pneuma-log", "0.1.0", ""),
+            ("pneuma-coordinate", "0.1.0", ""),
+            ("pneuma-store", "0.1.0", ""),
         ],
     );
     assert_eq!(
         found(&f),
         [
-            "crates/pneuma-rules/Cargo.toml:0: evidence-coordinate in its tree",
-            "crates/pneuma-rules/Cargo.toml:0: evidence-core in its tree",
-            "crates/pneuma-rules/Cargo.toml:0: evidence-log in its tree",
+            "crates/pneuma-rules/Cargo.toml:0: pneuma-coordinate in its tree",
+            "crates/pneuma-rules/Cargo.toml:0: pneuma-evidence in its tree",
+            "crates/pneuma-rules/Cargo.toml:0: pneuma-log in its tree",
+            // The rule engine is pure too, and the store is impure.
+            "crates/pneuma-rules/Cargo.toml:0: pneuma-store in its normal tree",
+            "crates/pneuma-rules/Cargo.toml:0: pneuma-store in its tree",
         ]
     );
     // A build-dependency of a dependency is in the tree; its
-    // dev-dependency is not, and another crate may use CER.
+    // dev-dependency is not, and another crate may use the store.
     let f = Fixture::empty();
     let helper = format!(
         "{}{}",
-        section("build-dependencies", &[stand_in("evidence-log", "")]),
-        section("dev-dependencies", &[stand_in("evidence-core", "")]),
+        section("build-dependencies", &[stand_in("pneuma-log", "")]),
+        section("dev-dependencies", &[stand_in("pneuma-evidence", "")]),
     );
     f.workspace(
         &[
@@ -150,17 +167,17 @@ fn s34_a_cer_crate_in_the_rule_engine_s_tree_fails() {
             ("pneuma-helper", &helper),
             (
                 "pneuma-profile",
-                &section("dependencies", &[stand_in("evidence-core", "")]),
+                &section("dependencies", &[stand_in("pneuma-evidence", "")]),
             ),
         ],
         &[
-            ("evidence-core", "0.1.0", ""),
-            ("evidence-log", "0.1.0", ""),
+            ("pneuma-evidence", "0.1.0", ""),
+            ("pneuma-log", "0.1.0", ""),
         ],
     );
     assert_eq!(
         found(&f),
-        ["crates/pneuma-rules/Cargo.toml:0: evidence-log in its tree"]
+        ["crates/pneuma-rules/Cargo.toml:0: pneuma-log in its tree"]
     );
 }
 
@@ -282,11 +299,22 @@ fn sqlite_case(crate_name: &str, kind: &str, keys: &str, version: &'static str) 
 }
 
 #[test]
-fn s38_sqlite_only_as_the_test_crate_s_exact_dev_dependency() {
+fn s38_sqlite_only_as_the_store_s_and_the_test_crate_s_exact_dependencies() {
     let exact = "version = \"=0.43\", features = [\"bundled\"]";
+    assert!(sqlite_case("pneuma-store", "dependencies", exact, "0.43.0").is_empty());
     assert!(sqlite_case("pneuma-synth", "dev-dependencies", exact, "0.43.0").is_empty());
     // Any other crate, or any other kind.
     for (name, kind, what) in [
+        (
+            "pneuma-store",
+            "dev-dependencies",
+            "rusqlite as a dev-dependency",
+        ),
+        (
+            "pneuma-store",
+            "build-dependencies",
+            "rusqlite as a build-dependency",
+        ),
         ("pneuma-vault", "dependencies", "rusqlite as a dependency"),
         (
             "pneuma-vault",
@@ -346,6 +374,13 @@ fn s38_sqlite_only_as_the_test_crate_s_exact_dev_dependency() {
             sqlite_case("pneuma-synth", "dev-dependencies", keys, version),
             want,
             "{keys}"
+        );
+        let store = "crates/pneuma-store/Cargo.toml:0:";
+        let want: Vec<String> = what.iter().map(|w| format!("{store} {w}")).collect();
+        assert_eq!(
+            sqlite_case("pneuma-store", "dependencies", keys, version),
+            want,
+            "the store: {keys}"
         );
     }
 }
@@ -536,13 +571,34 @@ fn s41_the_repository_keeps_the_rules() {
     );
     // The rules are foundation section 3.2's.
     let p = DepPolicy::REPOSITORY;
-    assert_eq!(p.cer_free, ["pneuma-rules"]);
+    assert_eq!(
+        p.store,
+        [
+            "pneuma-evidence",
+            "pneuma-coordinate",
+            "pneuma-log",
+            "pneuma-store",
+        ]
+    );
+    assert_eq!(p.store_free, ["pneuma-rules"]);
     assert_eq!(p.similar, "pneuma-similar");
     assert_eq!(p.leaves, ["pneuma-synth"]);
     assert_eq!(p.banned, ["tokio", "rmcp", "reqwest", "hyper"]);
     assert_eq!(
-        (p.sqlite.name, p.sqlite.user, p.sqlite.req, p.sqlite.feature),
-        ("rusqlite", "pneuma-synth", "=0.43", "bundled")
+        (
+            p.sqlite.name,
+            p.sqlite.owner,
+            p.sqlite.user,
+            p.sqlite.req,
+            p.sqlite.feature
+        ),
+        (
+            "rusqlite",
+            "pneuma-store",
+            "pneuma-synth",
+            "=0.43",
+            "bundled"
+        )
     );
     // Each list is section 9.2's, entry by entry, so a misspelt or
     // changed entry fails here rather than dropping its rule.
@@ -583,7 +639,7 @@ fn s41_the_repository_keeps_the_rules() {
         [
             "rusqlite",
             "libsqlite3-sys",
-            "evidence-store",
+            "pneuma-store",
             "getrandom",
             "tokio",
             "rmcp",
@@ -604,7 +660,7 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
     let deps_on = |lines: &[String]| section("dependencies", lines);
     f.workspace(
         &[
-            ("pneuma-rules", &deps_on(&[stand_in("evidence-core", "")])),
+            ("pneuma-rules", &deps_on(&[stand_in("pneuma-evidence", "")])),
             ("pneuma-decide", &deps_on(&[member("pneuma-similar")])),
             ("pneuma-similar", ""),
             (
@@ -618,7 +674,7 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
             ("pneuma-walks", ""),
         ],
         &[
-            ("evidence-core", "0.1.0", ""),
+            ("pneuma-evidence", "0.1.0", ""),
             ("tokio", "1.0.0", ""),
             ("rusqlite", "0.43.0", ""),
             ("getrandom", "0.4.3", ""),
@@ -644,7 +700,7 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
             at("pneuma-idle", "tokio as a dependency"),
             at("pneuma-lattice", "getrandom in its normal tree"),
             at("pneuma-recall", "pneuma-synth as a dev-dependency"),
-            at("pneuma-rules", "evidence-core in its tree"),
+            at("pneuma-rules", "pneuma-evidence in its tree"),
             at("pneuma-vault", "rusqlite as a dependency"),
             at("pneuma-walks", "licence MIT, not Apache-2.0"),
         ]
@@ -655,7 +711,15 @@ fn s56_each_rule_removed_loses_its_own_finding_only() {
         ..r.sqlite
     };
     for (removed, policy, gone) in [
-        ("cer_free", DepPolicy { cer_free: &[], ..r }, 4),
+        ("store", DepPolicy { store: &[], ..r }, 4),
+        (
+            "store_free",
+            DepPolicy {
+                store_free: &[],
+                ..r
+            },
+            4,
+        ),
         ("deciders", DepPolicy { deciders: &[], ..r }, 0),
         ("similar", DepPolicy { similar: "", ..r }, 0),
         ("leaves", DepPolicy { leaves: &[], ..r }, 3),
@@ -686,7 +750,7 @@ fn s59_every_crate_declares_the_repository_s_licence() {
         .iter()
         .map(|n| {
             let sections = if *n == "pneuma-codes" {
-                section("dependencies", &[stand_in("evidence-core", "")])
+                section("dependencies", &[stand_in("pneuma-evidence", "")])
             } else {
                 String::new()
             };
@@ -694,7 +758,7 @@ fn s59_every_crate_declares_the_repository_s_licence() {
         })
         .collect();
     let members: Vec<(&str, &str)> = members.iter().map(|(n, s)| (*n, s.as_str())).collect();
-    f.workspace(&members, &[("evidence-core", "0.1.0", "")]);
+    f.workspace(&members, &[("pneuma-evidence", "0.1.0", "")]);
     // The licence inherited from the workspace, as the repository's
     // crates take it, passes; so does the key written out, as the fixture
     // writes it for pneuma-codes.
@@ -717,8 +781,8 @@ fn s59_every_crate_declares_the_repository_s_licence() {
     f.write("crates/pneuma-walks/LICENSE", b"Terms.\n");
     // A crate outside the workspace is not checked.
     f.write(
-        "vendor/evidence-core/Cargo.toml",
-        b"[package]\nname = \"evidence-core\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+        "vendor/pneuma-evidence/Cargo.toml",
+        b"[package]\nname = \"pneuma-evidence\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
     );
     let metadata = CargoCommand::new(&f.root, &["--offline"])
         .metadata()

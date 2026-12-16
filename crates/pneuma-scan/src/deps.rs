@@ -7,12 +7,16 @@ use serde_json::Value;
 
 use crate::{finding, Finding, ScanError};
 
-/// The one direct use of SQLite the rules allow: a dev-dependency of one
-/// crate, at one exact version, with one feature.
+/// The two direct uses of SQLite the rules allow: a normal dependency of
+/// the store, which owns the SQLite file, and a dev-dependency of one other
+/// crate, each at one exact version, with one feature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sqlite {
     /// The SQLite crate.
     pub name: &'static str,
+    /// The crate that owns the SQLite file and may name it, as a normal
+    /// dependency only.
+    pub owner: &'static str,
     /// The crate that may name it, as a dev-dependency only.
     pub user: &'static str,
     /// The version requirement it must be named with.
@@ -25,9 +29,10 @@ pub struct Sqlite {
 /// workspace does not hold yet are simply absent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DepPolicy {
-    /// Crates whose tree holds no CER crate (a name that starts with
-    /// `evidence-`).
-    pub cer_free: &'static [&'static str],
+    /// The evidence store's crates (design section 1).
+    pub store: &'static [&'static str],
+    /// Crates whose tree holds none of the evidence store's crates.
+    pub store_free: &'static [&'static str],
     /// The similarity crate.
     pub similar: &'static str,
     /// Crates that decide, count or place: none has the similarity crate in
@@ -42,7 +47,7 @@ pub struct DepPolicy {
     /// The pure crates (foundation 1.2 and 3.1).
     pub pure: &'static [&'static str],
     /// Crates no pure crate's normal tree holds: foundation 3.2's four,
-    /// those CER's own purity step refuses, the banned crates, and the
+    /// those CER's own purity step refused, the banned crates, and the
     /// system keychain's.
     pub impure: &'static [&'static str],
     /// Crates whose roots need not deny the float lint: every other
@@ -57,7 +62,13 @@ pub struct DepPolicy {
 impl DepPolicy {
     /// The rules of foundation section 3.2, as this repository keeps them.
     pub const REPOSITORY: DepPolicy = DepPolicy {
-        cer_free: &["pneuma-rules"],
+        store: &[
+            "pneuma-evidence",
+            "pneuma-coordinate",
+            "pneuma-log",
+            "pneuma-store",
+        ],
+        store_free: &["pneuma-rules"],
         similar: "pneuma-similar",
         deciders: &[
             "pneuma-rules",
@@ -72,6 +83,7 @@ impl DepPolicy {
         banned: &["tokio", "rmcp", "reqwest", "hyper"],
         sqlite: Sqlite {
             name: "rusqlite",
+            owner: "pneuma-store",
             user: "pneuma-synth",
             req: "=0.43",
             feature: "bundled",
@@ -94,7 +106,7 @@ impl DepPolicy {
         impure: &[
             "rusqlite",
             "libsqlite3-sys",
-            "evidence-store",
+            "pneuma-store",
             "getrandom",
             "tokio",
             "rmcp",
@@ -273,8 +285,8 @@ pub fn deps(metadata: &Value, policy: &DepPolicy) -> Result<Vec<Finding>, ScanEr
         // A crate's tree: its own dependencies of every kind, then theirs
         // that are built with them.
         let tree = graph.reach(id, &ALL, &BUILT);
-        if policy.cer_free.contains(name) {
-            for dep in tree.iter().filter(|d| d.starts_with("evidence-")) {
+        if policy.store_free.contains(name) {
+            for dep in tree.iter().filter(|d| policy.store.contains(d)) {
                 out.push(at(format!("{dep} in its tree")));
             }
         }
@@ -295,7 +307,9 @@ pub fn deps(metadata: &Value, policy: &DepPolicy) -> Result<Vec<Finding>, ScanEr
             if dep.name != sqlite.name {
                 continue;
             }
-            if *name != sqlite.user || dep.kind != Kind::Dev {
+            let owned = *name == sqlite.owner && dep.kind == Kind::Normal;
+            let tested = *name == sqlite.user && dep.kind == Kind::Dev;
+            if !owned && !tested {
                 out.push(at(format!("{} as a {}", dep.name, dep.kind.noun())));
                 continue;
             }

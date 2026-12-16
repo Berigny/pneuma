@@ -1,5 +1,6 @@
 //! Whole runs over a repository folder (`docs/contracts/scan.md`, sections
-//! 7 and 8): the removal seam, unused allow entries, the files a run reads,
+//! 7 and 8): the removal seam, unused allow entries, kept files, the files
+//! a run reads,
 //! the binary's output and exit status, and the repository itself.
 
 // Runs the scan's binary and Git, which the library's tests need here.
@@ -10,7 +11,9 @@ mod common;
 use std::process::{Command, Stdio};
 
 use common::{config, stand_in, terms, what, Fixture};
-use pneuma_scan::{digest, files, run, run_checks, run_without, CargoCommand, Check, Input, NAMES};
+use pneuma_scan::{
+    digest, files, run, run_checks, run_without, CargoCommand, Check, Input, KEPT, NAMES,
+};
 
 /// A term that is not ordinary and no alias may follow.
 fn term() -> String {
@@ -523,4 +526,118 @@ fn s30_the_repository_passes() {
         );
     }
     assert!(what(&found).is_empty());
+}
+
+/// `scan/kept.toml` with one entry for each of `files`, at the SHA-256 of
+/// its bytes.
+fn keep(f: &Fixture, files: &[(&str, &[u8])]) {
+    use sha2::{Digest, Sha256};
+    let mut list = String::from("# Kept files.\n");
+    for (path, bytes) in files {
+        let hex: String = Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        list.push_str(&format!(
+            "\n[[kept]]\npath = \"{path}\"\nsha256 = \"{hex}\"\nreason = \"A fixture.\"\n"
+        ));
+    }
+    f.write(KEPT, list.as_bytes());
+}
+
+#[test]
+fn s61_a_kept_file_passes_its_name_and_encoding_at_its_bytes_only() {
+    // An ordinary word, as the store's field is: it fails in a path and a
+    // JSON key, and passes in the kept list's values.
+    let t = terms()
+        .into_iter()
+        .find(|(t, o)| *o && t.chars().all(|c| c.is_ascii_lowercase()))
+        .map(|(t, _)| t)
+        .expect("an ordinary word");
+    let f = Fixture::with_lists("");
+    // A path holding the word, bytes that are not UTF-8, JSON that does
+    // not parse, and a key that is the word.
+    let named = format!("zz/{t}/case.json");
+    let raw: &[u8] = b"{\"a\": \"\xff\"}\n";
+    let broken: &[u8] = b"{\"a\": \n";
+    let line = format!("{{\"{t}\": 1}}\n");
+    f.write(&named, b"{}\n");
+    f.write("data/raw.json", raw);
+    f.write("data/broken.json", broken);
+    f.write("data/line.json", line.as_bytes());
+    let input = Input {
+        root: &f.root,
+        messages: None,
+        cargo: None,
+    };
+    let checks = [Check::Leak, Check::Names, Check::Primes];
+    let before = summary(&run_checks(&checks, input).expect("a run"));
+    assert_eq!(
+        before,
+        [
+            "data/broken.json:2: not JSON".to_owned(),
+            format!("data/line.json:1: {t}"),
+            "data/raw.json:0: not UTF-8".to_owned(),
+            format!("{named}:0: {t}"),
+        ]
+    );
+    // Kept at their bytes: the name and encoding pass, the line does not.
+    keep(
+        &f,
+        &[
+            (&named, b"{}\n"),
+            ("data/raw.json", raw),
+            ("data/broken.json", broken),
+            ("data/line.json", line.as_bytes()),
+        ],
+    );
+    assert_eq!(
+        summary(&run_checks(&checks, input).expect("a run")),
+        [format!("data/line.json:1: {t}")]
+    );
+    // Each check alone passes what it would have reported.
+    for check in checks {
+        let found = summary(&run_checks(&[check], input).expect("a run"));
+        assert!(
+            found.iter().all(|f| f == &format!("data/line.json:1: {t}")),
+            "{check}: {found:?}"
+        );
+    }
+    // At other bytes, a kept file is a finding and passes nothing.
+    f.write("data/raw.json", b"{\"a\": \"\xfe\"}\n");
+    assert_eq!(
+        summary(&run_checks(&checks, input).expect("a run")),
+        [
+            format!("data/line.json:1: {t}"),
+            "data/raw.json:0: not UTF-8".to_owned(),
+            "data/raw.json:0: not as kept".to_owned(),
+        ]
+    );
+    // An entry whose file is not there is unused; other checks read no
+    // kept list.
+    f.write("data/raw.json", raw);
+    std::fs::remove_file(f.root.join("data/broken.json")).expect("a fixture file");
+    assert_eq!(
+        summary(&run_checks(&checks, input).expect("a run")),
+        [
+            format!("data/line.json:1: {t}"),
+            format!("{KEPT}:13: unused kept entry"),
+        ]
+    );
+    assert!(run_checks(&[Check::Deletes, Check::Purity], input)
+        .expect("a run")
+        .is_empty());
+    // A kept list that does not load stops the run; none at all keeps
+    // nothing.
+    f.write(KEPT, b"[[kept]]\npath = \"a\"\n");
+    assert!(run_checks(&checks, input).is_err());
+    std::fs::remove_file(f.root.join(KEPT)).expect("the list");
+    assert_eq!(
+        summary(&run_checks(&checks, input).expect("a run")),
+        [
+            format!("data/line.json:1: {t}"),
+            "data/raw.json:0: not UTF-8".to_owned(),
+            format!("{named}:0: {t}"),
+        ]
+    );
 }

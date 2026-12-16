@@ -14,8 +14,8 @@ use chacha20poly1305::aead::AeadInOut;
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
 use common::rotation::TestSeal;
 use common::*;
-use evidence_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSigner};
 use pneuma_profile::RecordId;
+use pneuma_store::{prove, Item, LogRead, LogWrite, MemLog, ScriptClock, SeedSigner};
 use pneuma_vault::{
     aead, check_anchor_file, create_keys, open_blob, open_recovery, rotate, seal_blob,
     seal_recovery, witness_hash, AnchorFile, AnchorVerdict, BlobId, BlobPlain, Entropy, Found,
@@ -491,8 +491,7 @@ fn anchor_file_checks_give_each_vector_s_verdict() {
                 let size = decimal(&expect["size"]);
                 assert_eq!(got, AnchorVerdict::Grown(size), "{n}");
                 let p = prove::consistency(&log, a.size, size).unwrap();
-                let texts: Vec<String> =
-                    p.proof.iter().map(evidence_log::merkle::to_text).collect();
+                let texts: Vec<String> = p.proof.iter().map(pneuma_log::merkle::to_text).collect();
                 let want: Vec<&str> = expect["proof"]
                     .as_array()
                     .unwrap()

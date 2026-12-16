@@ -10,9 +10,9 @@ license.workspace = true
 [dependencies]
 # CER at the pinned commit: its verifiers, an export's files, and the line
 # and entry forms the checks read (foundation 3.2).
-evidence-core.workspace = true
-evidence-log.workspace = true
-evidence-store.workspace = true
+pneuma-evidence.workspace = true
+pneuma-log.workspace = true
+pneuma-store.workspace = true
 # The shipped rule sets the fold replays the grade events under.
 pneuma-decide.workspace = true
 pneuma-codes.workspace = true

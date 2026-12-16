@@ -14,8 +14,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use evidence_store::{LogRead, MemLog, SqliteLog};
 use pneuma_profile::{check_profile, Kind, RecordId, Seq};
+use pneuma_store::{LogRead, MemLog, SqliteLog};
 use pneuma_synth::scenario::text;
 use pneuma_synth::{Runner, Scenario, VAULT};
 use pneuma_vault::{blob_folder, BlobState, RestoreCheck, STORE};
@@ -78,10 +78,10 @@ fn with_anchor_file(s: &Scenario) -> usize {
 fn of_kind(log: &dyn LogRead, kind: Kind) -> Vec<(u64, RecordId)> {
     let mut out = Vec::new();
     for (seq, line) in log.lines(1, usize::MAX).unwrap() {
-        let Ok(parsed) = evidence_log::parse_line(line.as_bytes()) else {
+        let Ok(parsed) = pneuma_log::parse_line(line.as_bytes()) else {
             continue;
         };
-        let evidence_log::Body::Object(value) = &parsed.body else {
+        let pneuma_log::Body::Object(value) = &parsed.body else {
             continue;
         };
         if matches!(check_profile(value), Ok(r) if r.kind == kind) {

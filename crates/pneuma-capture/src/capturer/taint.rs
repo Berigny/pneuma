@@ -4,7 +4,7 @@
 //! 8.4), which the evidence set reads as an overturn condition on that
 //! record's taint.
 
-use evidence_log::clock::format_millis;
+use pneuma_log::clock::format_millis;
 use pneuma_match::Form;
 use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType};
 use pneuma_vault::{Ledger, Written};

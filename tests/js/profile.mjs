@@ -1,46 +1,52 @@
 // Foundation step F2.3 (docs/contracts/profile.md, section 12): every
-// profile vector through CER's JavaScript reference, from a CER checkout at
-// the commit Cargo.toml pins. Python wrote the vectors and the crate's tests
-// read them; here CER's second implementation computes each value again.
+// profile vector through the evidence store's JavaScript reference, which
+// came from CER at commit 015d60cd with the store's crates and is kept byte
+// for byte under evidence/tools/reference/ (evidence/README.md). Python
+// wrote the vectors and the crate's tests read them; here a second
+// implementation computes each value again.
 //
-// - objects.json: CER's checkObject (tools/reference/log.mjs) accepts every
+// - objects.json: the reference's checkObject (log.mjs) accepts every
 //   sealed object, objectId (evidence.mjs:154) gives its id, and seal
 //   (:159) of the object without its id gives that id and the same
-//   canonical text; laneOf gives its lane, CER's digest of O7's inline rule
-//   set its hash, and CER's sha256 of each schema file's bytes O10's hash
-//   and every object's schema.hash.
+//   canonical text; laneOf gives its lane, the reference's digest of O7's
+//   inline rule set its hash, and its sha256 of each schema file's bytes
+//   O10's hash and every object's schema.hash.
 // - bad.json: every refused object, which the vectors hold unsealed, passes
-//   CER's own check once CER's seal gives it an id, so the profile check
-//   alone refuses it (reading 15).
+//   the reference's own check once its seal gives it an id, so the profile
+//   check alone refuses it (reading 15).
 // - at.json: every deterministic at is formatMillis (log.mjs:190) of
 //   serviceAt (:185) of the read time and the prev times.
 // - periods.json: parseTimestamp's seconds and nanoseconds, and the period
 //   and day by floor division in BigInt.
 // - lanes.json: laneOf.
 // - idem.json: each message built again from its parts, and each key an
-//   HMAC-SHA256 through node:crypto, or the refusal's code. CER has no part
-//   in the key, so this is a third implementation, not a check against CER.
+//   HMAC-SHA256 through node:crypto, or the refusal's code. The reference
+//   has no part in the key, so this is a third implementation, not a check
+//   against it.
 //
-//   node tests/js/profile.mjs --cer DIR             checks the committed
-//                                                   vectors with CER's
-//                                                   JavaScript in DIR
-//   node tests/js/profile.mjs --cer DIR --vectors V checks the six files in
+//   node tests/js/profile.mjs                       checks the committed
+//                                                   vectors with the
+//                                                   reference in evidence/
+//   node tests/js/profile.mjs --reference DIR       uses the reference in
+//                                                   DIR instead, laid out
+//                                                   as evidence/ is; a test
+//                                                   plants faults there
+//   node tests/js/profile.mjs --vectors V           checks the six files in
 //                                                   V instead, which must
 //                                                   hold nothing else; a
 //                                                   test plants faults there
-//   node tests/js/profile.mjs --cer DIR --rust OUT  also checks the ids and
+//   node tests/js/profile.mjs --rust OUT            also checks the ids and
 //                                                   ats a Rust test wrote to
 //                                                   OUT/rust.json, and writes
-//                                                   CER's to OUT/node.json
-//   node tests/js/profile.mjs --pin                 prints CER's repository
-//                                                   and the pinned commit
+//                                                   the reference's to
+//                                                   OUT/node.json
 //
-// DIR must be a git checkout whose HEAD is the pinned commit and whose
-// tracked files are unchanged; the script fails otherwise. It only reads DIR.
+// Every file of the reference the script reads, in DIR or in evidence/,
+// must have the SHA-256 evidence/SHA256SUMS lists for it; the script fails
+// otherwise. It only reads DIR.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -57,53 +63,53 @@ function cases(file) {
   return envelope.cases;
 }
 
-// CER's repository and commit, as every evidence crate in Cargo.toml names
-// them: one git address and one rev for all.
-function pinned() {
-  const manifest = readFileSync(join(root, "Cargo.toml"), "utf8");
-  const deps = [...manifest.matchAll(/^evidence-[a-z]+ = \{ git = "([^"]+)", rev = "([0-9a-f]{40})" \}$/gm)];
-  assert.ok(deps.length > 0, "Cargo.toml pins no evidence crate by rev");
-  const [, git, rev] = deps[0];
-  for (const [line, g, r] of deps) {
-    assert.ok(g === git && r === rev, `Cargo.toml pins the evidence crates to more than one source: ${line}`);
-  }
-  return { git, rev };
-}
+// The reference's folder, and the SHA-256 of each file this script reads
+// from it, as evidence/SHA256SUMS lists them.
+const kept = new Map(
+  readFileSync(join(root, "evidence", "SHA256SUMS"), "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => {
+      const [digest, path] = line.split("  ");
+      return [path, digest];
+    }),
+);
 
 function parseArgs(argv) {
-  const out = { cer: null, rust: null, vectors: null, pin: false };
+  const out = { reference: join(root, "evidence"), rust: null, vectors: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--pin") out.pin = true;
-    else if (arg === "--cer" || arg === "--rust" || arg === "--vectors") {
+    if (arg === "--reference" || arg === "--rust" || arg === "--vectors") {
       assert.ok(argv[i + 1] !== undefined, `${arg} needs a directory`);
       out[arg.slice(2)] = resolve(argv[i + 1]);
       i += 1;
     } else assert.fail(`unknown argument ${arg}`);
   }
-  if (out.pin) assert.ok(out.cer === null && out.rust === null && out.vectors === null, "--pin takes no other argument");
-  else assert.ok(out.cer !== null, "--cer DIR names the CER checkout");
   return out;
 }
 
 const args = parseArgs(process.argv.slice(2));
 const vectors = args.vectors ?? join(root, "spikes", "vectors", "profile");
-const pin = pinned();
-if (args.pin) {
-  console.log(`${pin.git} ${pin.rev}`);
-  process.exit(0);
-}
 
-// The checkout is at the pinned commit, with its tracked files as committed.
-const git = (...a) => execFileSync("git", ["--no-optional-locks", "-C", args.cer, ...a], { encoding: "utf8" }).trim();
-const head = git("rev-parse", "--verify", "HEAD^{commit}");
-assert.equal(head, pin.rev, `CER at ${args.cer} is at ${head}, not the pinned ${pin.rev}`);
-assert.equal(git("status", "--porcelain", "--untracked-files=no"), "", `CER at ${args.cer} has changed files`);
+// Each file the script reads from the reference has the bytes it was kept
+// at: the two modules and the schemas log.mjs reads beside them.
+const used = [
+  "tools/reference/evidence.mjs",
+  "tools/reference/log.mjs",
+  "spec/schema/store-genesis-0.schema.json",
+  "spec/schema/checkpoint-0.schema.json",
+];
+for (const file of used) {
+  const want = kept.get(file);
+  assert.ok(want !== undefined, `evidence/SHA256SUMS does not list ${file}`);
+  const got = createHash("sha256").update(readFileSync(join(args.reference, file))).digest("hex");
+  assert.equal(got, want, `${file} in ${args.reference} is not the kept copy`);
+}
 
 // Every file of the folder is one of the six this script checks.
 assert.deepEqual(readdirSync(vectors).sort(), files, `the vectors folder ${vectors} holds other files`);
 
-const reference = (file) => import(pathToFileURL(join(args.cer, "tools", "reference", file)).href);
+const reference = (file) => import(pathToFileURL(join(args.reference, "tools", "reference", file)).href);
 const ev = await reference("evidence.mjs");
 const log = await reference("log.mjs");
 const counts = {};
@@ -111,20 +117,20 @@ const count = (what) => {
   counts[what] = (counts[what] ?? 0) + 1;
 };
 
-// The schema files' hashes through CER's sha256 of their bytes.
+// The schema files' hashes through the reference's sha256 of their bytes.
 const schemaHash = new Map();
 for (const file of readdirSync(schemas).sort()) {
   assert.match(file, /^[a-z-]+@1\.json$/, file);
   schemaHash.set(`pneuma/${file.slice(0, -".json".length)}`, ev.sha256(readFileSync(join(schemas, file))));
 }
 
-// An object, its id and canonical text, and its lane, as CER gives them.
-function cerObject(text, label) {
+// An object, its id and canonical text, and its lane, as the reference gives them.
+function referenceObject(text, label) {
   let obj;
   try {
     obj = log.checkObject(text);
   } catch (err) {
-    assert.fail(`${label}: CER refuses the object: ${err.code ?? err}`);
+    assert.fail(`${label}: the reference refuses the object: ${err.code ?? err}`);
   }
   const { id: _id, ...rest } = obj;
   const sealed = ev.seal(rest);
@@ -149,7 +155,7 @@ for (const c of cases("objects.json")) {
     }
     continue;
   }
-  const got = cerObject(c.expect.canonical, c.name);
+  const got = referenceObject(c.expect.canonical, c.name);
   assert.equal(got.id, c.expect.id, c.name);
   assert.equal(got.canonical, c.expect.canonical, c.name);
   assert.equal(got.lane, c.expect.lane, c.name);
@@ -162,18 +168,18 @@ for (const c of cases("objects.json")) {
   count("objects");
 }
 
-// 2. bad.json: CER accepts every refused object once sealed.
+// 2. bad.json: the reference accepts every refused object once sealed.
 for (const c of cases("bad.json")) {
   const unsealed = ev.parseStrict(c.input.object);
   assert.equal(unsealed.id, undefined, `${c.name}: held unsealed`);
-  cerObject(ev.canonicalize(ev.seal(unsealed)), c.name);
+  referenceObject(ev.canonicalize(ev.seal(unsealed)), c.name);
   count("refused objects");
 }
 
 // 3. at.json.
 const time = (text, label) => {
   const t = log.parseTimestamp(text);
-  assert.ok(t !== null, `${label}: CER does not parse ${text}`);
+  assert.ok(t !== null, `${label}: the reference does not parse ${text}`);
   return t;
 };
 const atCases = [];
@@ -243,7 +249,8 @@ for (const c of cases("idem.json")) {
 }
 
 // With --rust OUT: the crate's ids, canonical texts and ats agree with
-// CER's, case by case and every case; CER's go back to OUT/node.json.
+// the reference's, case by case and every case; the reference's values go
+// back to OUT/node.json.
 if (args.rust !== null) {
   const rust = readJson(join(args.rust, "rust.json"));
   const byName = (list) => new Map(list.map((x) => [x.name, x]));
@@ -251,7 +258,7 @@ if (args.rust !== null) {
   assert.deepEqual([...theirs.keys()], sealedCases.map((c) => c.name), "rust.json: the O cases, in order");
   for (const c of sealedCases) {
     const r = theirs.get(c.name);
-    const got = cerObject(r.canonical, `rust.json: ${c.name}`);
+    const got = referenceObject(r.canonical, `rust.json: ${c.name}`);
     assert.equal(got.id, r.id, `rust.json: ${c.name}`);
     assert.equal(got.canonical, r.canonical, `rust.json: ${c.name}`);
     assert.deepEqual(r, c, `rust.json: ${c.name}`);
@@ -265,4 +272,4 @@ if (args.rust !== null) {
 const summary = Object.entries(counts)
   .map(([what, n]) => `${n} ${what}`)
   .join(", ");
-console.log(`profile: CER's JavaScript at ${pin.rev} agrees: ${summary}`);
+console.log(`profile: the JavaScript reference agrees: ${summary}`);

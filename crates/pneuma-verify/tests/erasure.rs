@@ -10,9 +10,9 @@
 mod common;
 
 use common::*;
-use evidence_store::{MemLog, SqliteLog};
 use pneuma_profile::{deterministic_at, Actor, Content, Data, Kind, Record, RecordId, Seq};
 use pneuma_state::{Counted, State};
+use pneuma_store::{MemLog, SqliteLog};
 use pneuma_vault::{aead, Entropy, ErasureReason, Key, Ledger, RecoverySeal, VaultError};
 use pneuma_verify::{verify_export, verify_vault, Report};
 

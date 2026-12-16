@@ -11,13 +11,13 @@ mod taint;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use evidence_log::clock::format_millis;
-use evidence_store::{Clock, Receipt};
 use pneuma_decide::{taint_sources, Shipped};
+use pneuma_log::clock::format_millis;
 use pneuma_match::{witness_equal, witness_normalise, Form};
 use pneuma_place::PartKind;
 use pneuma_profile::{seal, Content, Delivery, IdemParts, Kind, Record, RecordId, Timestamp};
 use pneuma_state::{RecordView, State};
+use pneuma_store::{Clock, Receipt};
 use pneuma_vault::{
     BlobPlain, CaptureBatch, Entropy, IdemKey, Ledger, Vault, Written, SALT_LEN, WITNESS_LEN,
 };

@@ -148,7 +148,7 @@ pub fn item(v: &Value, texts: &mut MemTexts) -> LogItem {
     }
     LogItem {
         seq: Seq(dec(&v["seq"])),
-        received_at: evidence_core::time::parse("2026-12-14T10:00:00Z").unwrap(),
+        received_at: pneuma_evidence::time::parse("2026-12-14T10:00:00Z").unwrap(),
         id: rid,
         record: Record {
             kind,
@@ -241,7 +241,7 @@ pub fn session_log(wanted: &str) -> pneuma_profile::MemFactLog {
     for v in case["input"]["log"].as_array().unwrap() {
         log.push(LogItem {
             seq: Seq(dec(&v["seq"])),
-            received_at: evidence_core::time::parse(v["received_at"].as_str().unwrap()).unwrap(),
+            received_at: pneuma_evidence::time::parse(v["received_at"].as_str().unwrap()).unwrap(),
             id: id(&v["id"]),
             record: record(&v["record"]),
         })

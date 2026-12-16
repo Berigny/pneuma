@@ -15,7 +15,7 @@ thiserror.workspace = true
 # times into periods through the profile (docs/contracts/grades.md,
 # readings 9 and 19). None of these is a normal dependency (foundation 3.2).
 [dev-dependencies]
-evidence-core.workspace = true
+pneuma-evidence.workspace = true
 pneuma-profile.workspace = true
 pneuma-rules.workspace = true
 proptest.workspace = true

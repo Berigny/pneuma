@@ -6,12 +6,12 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use evidence_log::{merkle, Digest, Genesis, SubjectKey};
-use evidence_store::{
+use pneuma_log::{merkle, Digest, Genesis, SubjectKey};
+use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType};
+use pneuma_store::{
     CheckpointInfo, Clock, Head, Item, LogRead, LogWrite, Receipt, Signer, StoreError,
     StoredAttestation, StoredObject,
 };
-use pneuma_profile::{Actor, Content, Data, Kind, Record, RecordId, Subject, SubjectType};
 use pneuma_vault::{CaptureBatch, IdemKey, Ledger, SealedBlob, Vault};
 
 use super::writes::{id, prompt, signer, turn};
@@ -106,7 +106,7 @@ impl<L: LogRead> Edited<L> {
     fn shown(&self, line: String) -> String {
         if line.starts_with("{\"entry\":") && line.contains(",\"object\":") {
             let entry = entry_of(&line);
-            if let Ok(e) = evidence_log::Entry::parse(entry.as_bytes()) {
+            if let Ok(e) = pneuma_log::Entry::parse(entry.as_bytes()) {
                 if self.hides(&e.reference) {
                     return format!("{{\"entry\":{entry}}}");
                 }

@@ -1652,7 +1652,7 @@ test = { package = "pneuma-state", target = "props", name = "t19_every_batch_in_
 name = "state: the links set's run depends on its lists' order"
 file = "crates/pneuma-state/src/due.rs"
 old = ".link_facts(&in_order(order, v))"
-new = '.link_facts(&in_order(order, v)).ok().filter(|_| evidence_core::canon::canonicalize(v) == evidence_core::canon::canonicalize(batch)).ok_or("a list in another order")'
+new = '.link_facts(&in_order(order, v)).ok().filter(|_| pneuma_evidence::canon::canonicalize(v) == pneuma_evidence::canon::canonicalize(batch)).ok_or("a list in another order")'
 test = { package = "pneuma-state", target = "props", name = "t19_every_batch_in_every_order_of_its_lists_gives_the_same_fold" }
 
 [[mutant]]

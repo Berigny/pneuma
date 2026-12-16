@@ -3,20 +3,20 @@
 //!
 //! Python wrote the vectors. The crate seals every O case's record and
 //! computes every A case's `at`, and writes them to a scratch file. Then
-//! `tests/js/profile.mjs` runs CER's JavaScript reference from the CER
-//! checkout Cargo built `evidence-core` from, found through `cargo metadata`
-//! as `crates/pneuma-lattice/tests/dictionaries.rs` finds it: it checks
-//! every profile vector and the crate's values against CER's, and writes
-//! CER's values back, which this test compares with the crate's (T18, T19).
-//! The other tests plant faults the script must refuse (T20): in the
-//! crate's values, in the CER checkout, and in a copy of the vectors.
+//! `tests/js/profile.mjs` runs the evidence store's JavaScript reference,
+//! kept byte for byte under `evidence/` (`evidence/README.md`): it checks
+//! every profile vector and the crate's values against the reference's,
+//! and writes the reference's values back, which this test compares with
+//! the crate's (T18, T19). The other tests plant faults the script must
+//! refuse (T20): in the crate's values, in a copy of the reference, and in
+//! a copy of the vectors.
 //!
-//! Needs `node` (Node 22) on the path, or `NODE`, and `git`.
-//! `PNEUMA_SKIP_NODE=1` skips these tests where Node is not installed, as
-//! the codes round trip does; CI never sets it.
+//! Needs `node` (Node 22) on the path, or `NODE`. `PNEUMA_SKIP_NODE=1`
+//! skips these tests where Node is not installed, as the codes round trip
+//! does; CI never sets it.
 
-// Reads the vectors, writes scratch files, and runs rustc, cargo, git and
-// node, which the library never does.
+// Reads the vectors, writes scratch files, and runs node, which the library
+// never does.
 #![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 // Helpers outside #[test] functions unwrap as the tests do: clippy's
 // allow-unwrap-in-tests covers only #[test] functions and #[cfg(test)] code.
@@ -24,71 +24,21 @@
 
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
 
 use common::{cases, cer, name, records, root, Scratch};
-use evidence_core::{canon, object, time};
+use pneuma_evidence::{canon, object, time};
 use pneuma_profile::{deterministic_at, seal, Kind};
 use serde_json::{json, Value};
 
-/// The commit the workspace pins CER at (`Cargo.toml`).
-const PINNED: &str = "015d60cd31265d56bf155ece4e653e0afcad8ed5";
-
-/// The host's target triple, from the `host:` line of `rustc -vV`.
-fn host_triple() -> String {
-    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
-    let out = Command::new(rustc)
-        .arg("-vV")
-        .output()
-        .expect("rustc -vV runs");
-    assert!(out.status.success(), "rustc -vV failed");
-    String::from_utf8(out.stdout)
-        .expect("rustc -vV prints UTF-8")
-        .lines()
-        .find_map(|l| l.strip_prefix("host: "))
-        .expect("rustc -vV names the host")
-        .trim()
-        .to_string()
-}
-
-/// The CER checkout Cargo built evidence-core from: the pinned commit.
-///
-/// `cargo metadata` runs offline and filtered to the host: unfiltered, it
-/// needs every package in Cargo.lock on disk, including ones only other
-/// platforms build, which a fresh runner never downloads.
-fn cer_root() -> PathBuf {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
-    let out = Command::new(cargo)
-        .args(["metadata", "--format-version", "1", "--offline"])
-        .args(["--filter-platform", &host_triple()])
-        .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output()
-        .expect("cargo metadata runs");
-    assert!(
-        out.status.success(),
-        "cargo metadata: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let meta: Value = serde_json::from_slice(&out.stdout).expect("metadata JSON");
-    let package = meta["packages"]
-        .as_array()
-        .expect("packages")
-        .iter()
-        .find(|p| p["name"] == "evidence-core")
-        .expect("evidence-core in the graph");
-    assert!(
-        package["id"].as_str().is_some_and(|id| id.contains(PINNED)),
-        "evidence-core is not at the pinned commit: {}",
-        package["id"]
-    );
-    let manifest = PathBuf::from(package["manifest_path"].as_str().expect("manifest path"));
-    manifest
-        .ancestors()
-        .nth(3)
-        .expect("crates/evidence-core/Cargo.toml")
-        .to_path_buf()
-}
+/// The files of the reference the script reads, relative to `evidence/`.
+const REFERENCE: [&str; 4] = [
+    "tools/reference/evidence.mjs",
+    "tools/reference/log.mjs",
+    "spec/schema/store-genesis-0.schema.json",
+    "spec/schema/checkpoint-0.schema.json",
+];
 
 /// Node, or nothing where it is missing and `PNEUMA_SKIP_NODE` is set.
 fn node() -> Option<String> {
@@ -130,23 +80,29 @@ fn rust_values() -> Value {
     json!({"objects": objects, "ats": ats})
 }
 
-/// `node tests/js/profile.mjs --cer <cer>`, with `--rust <out>` if given.
-fn run(node: &str, cer: &Path, out: Option<&Path>) -> Output {
-    run_on(node, cer, out, None)
+/// `node tests/js/profile.mjs`, with `--rust <out>` if given.
+fn run(node: &str, out: Option<&Path>) -> Output {
+    run_on(node, out, None, None)
 }
 
-/// [`run`], with `--vectors <vectors>` if given.
-fn run_on(node: &str, cer: &Path, out: Option<&Path>, vectors: Option<&Path>) -> Output {
+/// [`run`], with `--vectors <vectors>` and `--reference <reference>` if
+/// given.
+fn run_on(
+    node: &str,
+    out: Option<&Path>,
+    vectors: Option<&Path>,
+    reference: Option<&Path>,
+) -> Output {
     let mut command = Command::new(node);
-    command
-        .arg(root().join("tests/js/profile.mjs"))
-        .arg("--cer")
-        .arg(cer);
+    command.arg(root().join("tests/js/profile.mjs"));
     if let Some(out) = out {
         command.arg("--rust").arg(out);
     }
     if let Some(vectors) = vectors {
         command.arg("--vectors").arg(vectors);
+    }
+    if let Some(reference) = reference {
+        command.arg("--reference").arg(reference);
     }
     command.output().expect("node runs")
 }
@@ -155,39 +111,27 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// Runs git in `dir`, which must succeed.
-fn git(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .output()
-        .expect("git runs");
-    assert!(out.status.success(), "git {args:?}: {}", text(&out.stderr));
-}
-
 #[test]
 fn t18_t19_every_id_and_at_agree_in_python_rust_and_node() {
     let Some(node) = node() else { return };
-    let cer = cer_root();
     let dir = Scratch::new("agree");
     let mine = rust_values();
     assert_eq!(mine["objects"].as_array().unwrap().len(), 48);
     assert_eq!(mine["ats"].as_array().unwrap().len(), 11);
     std::fs::write(dir.0.join("rust.json"), mine.to_string()).unwrap();
-    let out = run(&node, &cer, Some(&dir.0));
+    let out = run(&node, Some(&dir.0));
     assert!(
         out.status.success(),
         "{}{}",
         text(&out.stdout),
         text(&out.stderr)
     );
-    // Every vector file went through CER's JavaScript, and every value of
-    // the crate's file.
+    // Every vector file went through the reference, and every value of the
+    // crate's file.
     let stdout = text(&out.stdout);
     let summary = stdout
         .trim()
-        .strip_prefix(&format!("profile: CER's JavaScript at {PINNED} agrees: "))
+        .strip_prefix("profile: the JavaScript reference agrees: ")
         .unwrap_or_else(|| panic!("{stdout}"));
     assert_eq!(
         summary.split(", ").collect::<Vec<_>>(),
@@ -203,7 +147,7 @@ fn t18_t19_every_id_and_at_agree_in_python_rust_and_node() {
             "11 Rust ats"
         ]
     );
-    // CER's values, as Node wrote them back, are the crate's.
+    // The reference's values, as Node wrote them back, are the crate's.
     let theirs: Value =
         serde_json::from_slice(&std::fs::read(dir.0.join("node.json")).unwrap()).unwrap();
     assert_eq!(theirs, mine);
@@ -212,7 +156,6 @@ fn t18_t19_every_id_and_at_agree_in_python_rust_and_node() {
 #[test]
 fn t20_node_refuses_rusts_values_with_an_id_a_text_or_an_at_changed_or_a_case_left_out() {
     let Some(node) = node() else { return };
-    let cer = cer_root();
     let mine = rust_values();
     let other_id = mine["objects"][1]["id"].clone();
     let spaced = mine["objects"][0]["canonical"]
@@ -250,7 +193,7 @@ fn t20_node_refuses_rusts_values_with_an_id_a_text_or_an_at_changed_or_a_case_le
         plant(&mut values);
         assert_ne!(values, mine, "{what}");
         std::fs::write(dir.0.join("rust.json"), values.to_string()).unwrap();
-        let out = run(&node, &cer, Some(&dir.0));
+        let out = run(&node, Some(&dir.0));
         let stderr = text(&out.stderr);
         assert!(!out.status.success(), "{what}: Node passed");
         assert!(stderr.contains(says), "{what}: {stderr}");
@@ -259,68 +202,39 @@ fn t20_node_refuses_rusts_values_with_an_id_a_text_or_an_at_changed_or_a_case_le
 }
 
 #[test]
-fn t20_node_refuses_a_cer_checkout_with_a_changed_file_or_at_another_commit() {
+fn t20_node_refuses_a_reference_with_a_file_changed_or_missing() {
     let Some(node) = node() else { return };
-    let cer = cer_root();
-    let dir = Scratch::new("clone");
-    let clone = dir.0.join("cer");
-    git(
-        &dir.0,
-        &[
-            "clone",
-            "--quiet",
-            "--shared",
-            "--no-checkout",
-            cer.to_str().unwrap(),
-            "cer",
-        ],
-    );
-    git(&clone, &["checkout", "--quiet", "--detach", PINNED]);
-    let out = run(&node, &clone, None);
+    let kept = root().join("evidence");
+    let dir = Scratch::new("reference");
+    let copy = |into: &Path| {
+        for file in REFERENCE {
+            let to = into.join(file);
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            std::fs::copy(kept.join(file), to).unwrap();
+        }
+    };
+    copy(&dir.0);
+    let out = run_on(&node, None, None, Some(&dir.0));
     assert!(out.status.success(), "{}", text(&out.stderr));
-
-    // A tracked file of the reference changed.
-    let file = clone.join("tools/reference/log.mjs");
-    let mut bytes = std::fs::read(&file).unwrap();
-    bytes.extend_from_slice(b"\n");
-    std::fs::write(&file, bytes).unwrap();
-    let out = run(&node, &clone, None);
-    assert!(!out.status.success());
-    assert!(
-        text(&out.stderr).contains("has changed files"),
-        "{}",
-        text(&out.stderr)
-    );
-    git(
-        &clone,
-        &["checkout", "--quiet", "--", "tools/reference/log.mjs"],
-    );
-
-    // Another commit, with the same files.
-    git(
-        &clone,
-        &[
-            "-c",
-            "user.name=pneuma-test",
-            "-c",
-            "user.email=pneuma-test@example.invalid",
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "--no-verify",
-            "-m",
-            "another commit",
-        ],
-    );
-    let out = run(&node, &clone, None);
-    assert!(!out.status.success());
-    assert!(
-        text(&out.stderr).contains(&format!("not the pinned {PINNED}")),
-        "{}",
-        text(&out.stderr)
-    );
+    // Each file the script reads, with a byte added, or gone.
+    for file in REFERENCE {
+        let changed = Scratch::new("reference-changed");
+        copy(&changed.0);
+        let path = changed.0.join(file);
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes.extend_from_slice(b"\n");
+        std::fs::write(&path, bytes).unwrap();
+        let out = run_on(&node, None, None, Some(&changed.0));
+        assert!(!out.status.success(), "{file} changed: Node passed");
+        assert!(
+            text(&out.stderr).contains(&format!("{file} in ")),
+            "{file}: {}",
+            text(&out.stderr)
+        );
+        std::fs::remove_file(&path).unwrap();
+        let out = run_on(&node, None, None, Some(&changed.0));
+        assert!(!out.status.success(), "{file} gone: Node passed");
+    }
 }
 
 /// The case of a vector file with this name, to change in place.
@@ -334,8 +248,8 @@ fn case_mut<'a>(file: &'a mut Value, wanted: &str) -> &'a mut Value {
 }
 
 /// O1-turn with its `schema.hash` changed and sealed again, so its id,
-/// canonical text and lane still agree with CER's and only the schema hash
-/// is wrong.
+/// canonical text and lane still agree with the reference's and only the
+/// schema hash is wrong.
 fn reseal_with_another_schema_hash(v: &mut Value) {
     let c = case_mut(v, "O1-turn");
     let mut obj: Value = serde_json::from_str(c["expect"]["canonical"].as_str().unwrap()).unwrap();
@@ -349,7 +263,6 @@ fn reseal_with_another_schema_hash(v: &mut Value) {
 #[test]
 fn t20_node_refuses_each_vector_file_with_a_value_changed() {
     let Some(node) = node() else { return };
-    let cer = cer_root();
     let vectors = root().join("spikes/vectors/profile");
     let other_id = format!("sha256:{}", "0".repeat(64));
     type Plant = Box<dyn Fn(&mut Value)>;
@@ -443,7 +356,7 @@ fn t20_node_refuses_each_vector_file_with_a_value_changed() {
         ),
         (
             "bad.json",
-            "a refused object CER refuses too",
+            "a refused object the reference refuses too",
             Box::new(|v: &mut Value| {
                 let c = case_mut(v, "B1-not-assert");
                 let mut obj: Value =
@@ -451,7 +364,7 @@ fn t20_node_refuses_each_vector_file_with_a_value_changed() {
                 obj.as_object_mut().unwrap().remove("subject");
                 c["input"]["object"] = json!(obj.to_string());
             }),
-            "B1-not-assert: CER refuses",
+            "B1-not-assert: the reference refuses",
         ),
         (
             "bad.json",
@@ -530,7 +443,7 @@ fn t20_node_refuses_each_vector_file_with_a_value_changed() {
         let file = file.unwrap();
         std::fs::copy(file.path(), clean.0.join(file.file_name())).unwrap();
     }
-    let out = run_on(&node, &cer, None, Some(&clean.0));
+    let out = run_on(&node, None, Some(&clean.0), None);
     assert!(out.status.success(), "{}", text(&out.stderr));
     for (file, what, plant, says) in faults {
         let dir = Scratch::new("vector-fault");
@@ -544,14 +457,14 @@ fn t20_node_refuses_each_vector_file_with_a_value_changed() {
         plant(&mut after);
         assert_ne!(after, before, "{what}");
         std::fs::write(&path, serde_json::to_vec_pretty(&after).unwrap()).unwrap();
-        let out = run_on(&node, &cer, None, Some(&dir.0));
+        let out = run_on(&node, None, Some(&dir.0), None);
         let stderr = text(&out.stderr);
         assert!(!out.status.success(), "{file}, {what}: Node passed");
         assert!(stderr.contains(says), "{file}, {what}: {stderr}");
     }
     // A file the script does not check.
     std::fs::write(clean.0.join("extra.json"), "{}").unwrap();
-    let out = run_on(&node, &cer, None, Some(&clean.0));
+    let out = run_on(&node, None, Some(&clean.0), None);
     assert!(!out.status.success(), "an extra file: Node passed");
     assert!(
         text(&out.stderr).contains("holds other files"),

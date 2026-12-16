@@ -5,8 +5,8 @@
 
 use std::collections::BTreeMap;
 
-use evidence_core::canon;
-use evidence_core::json::Value;
+use pneuma_evidence::canon;
+use pneuma_evidence::json::Value;
 
 /// A value of the profile data or of a data kind's inline content.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

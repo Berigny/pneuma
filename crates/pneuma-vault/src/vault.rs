@@ -9,13 +9,13 @@ use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use evidence_core::json;
-use evidence_log::SubjectKey;
-use evidence_store::{CheckpointInfo, Clock, Item, LogRead, Receipt, Signer};
+use pneuma_evidence::json;
+use pneuma_log::SubjectKey;
 use pneuma_profile::{
     seal, Content, Data, Kind, MemFactLog, PrevForm, Record, RecordId, Seq, Timestamp, PROFILE,
     SYSTEM,
 };
+use pneuma_store::{CheckpointInfo, Clock, Item, LogRead, Receipt, Signer};
 
 use crate::anchor_file::{check_anchor_file, write_anchor_file, AnchorFile, AnchorVerdict};
 use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
@@ -684,7 +684,7 @@ pub(crate) fn head_received(log: &dyn LogRead) -> Result<Timestamp, VaultError> 
 }
 
 fn parse_time(text: &str) -> Result<Timestamp, VaultError> {
-    evidence_core::time::parse(text).map_err(|_| VaultError::Store("S_IO"))
+    pneuma_evidence::time::parse(text).map_err(|_| VaultError::Store("S_IO"))
 }
 
 /// Every blob record of the batch has exactly one blob, which opens as its

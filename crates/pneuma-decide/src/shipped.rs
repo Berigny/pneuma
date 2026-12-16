@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use evidence_core::json::{self, Value};
+use pneuma_evidence::json::{self, Value};
 use pneuma_grade::Windows;
 use pneuma_place::{default_place, DefaultPlace, Open, Part, TypeList};
 use pneuma_profile::{

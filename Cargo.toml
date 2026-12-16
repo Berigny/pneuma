@@ -22,6 +22,10 @@ members = [
     "crates/pneuma-recall",
     "crates/pneuma-verify",
     "crates/pneuma-synth",
+    "crates/pneuma-evidence",
+    "crates/pneuma-coordinate",
+    "crates/pneuma-log",
+    "crates/pneuma-store",
 ]
 
 [workspace.package]
@@ -33,11 +37,12 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
-# CER at a pinned commit, used unchanged (design section 12; AGENTS.md).
-evidence-coordinate = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
-evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
-evidence-log = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
-evidence-store = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
+# The evidence store: evidence/0, coordinate/0 and store/0, copied from CER
+# at commit 015d60cd and the app's own since (design section 1; NOTICE).
+pneuma-coordinate = { path = "crates/pneuma-coordinate" }
+pneuma-evidence = { path = "crates/pneuma-evidence" }
+pneuma-log = { path = "crates/pneuma-log" }
+pneuma-store = { path = "crates/pneuma-store" }
 
 pneuma-lattice = { path = "crates/pneuma-lattice" }
 pneuma-walks = { path = "crates/pneuma-walks" }
@@ -75,13 +80,13 @@ dbg_macro = "deny"
 todo = "deny"
 unwrap_used = "deny"    # clippy.toml allows it in tests
 
-# CER's coordinate arithmetic and SHA-256 dominate the tests that run every
+# The coordinate arithmetic and SHA-256 dominate the tests that run every
 # path (T6, T10, T14) in an unoptimised build. Optimise those crates in dev
 # and test builds too; nothing else changes.
-[profile.dev.package.evidence-coordinate]
+[profile.dev.package.pneuma-coordinate]
 opt-level = 3
 
-[profile.dev.package.evidence-core]
+[profile.dev.package.pneuma-evidence]
 opt-level = 3
 
 [profile.dev.package.sha2]

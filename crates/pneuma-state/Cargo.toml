@@ -7,11 +7,11 @@ rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 
-# evidence-core is in this crate's tree through the profile already; it is
+# pneuma-evidence is in this crate's tree through the profile already; it is
 # named for the batches' JSON values, their canonical text and the `at` of
 # a logged event (docs/contracts/state.md, section 11).
 [dependencies]
-evidence-core.workspace = true
+pneuma-evidence.workspace = true
 pneuma-decide.workspace = true
 pneuma-grade.workspace = true
 pneuma-profile.workspace = true

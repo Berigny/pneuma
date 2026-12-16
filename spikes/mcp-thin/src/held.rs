@@ -10,7 +10,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
-use evidence_store::{LogRead, SeedSigner, SqliteLog, SystemClock};
+use pneuma_store::{LogRead, SeedSigner, SqliteLog, SystemClock};
 use pneuma_capture::{
     decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, Prior, SessionRef, Turn,
 };
@@ -1018,7 +1018,7 @@ trait Now {
 
 impl Now for SystemClock {
     fn now_ts(&self) -> Timestamp {
-        evidence_store::Clock::now(self)
+        pneuma_store::Clock::now(self)
     }
 }
 

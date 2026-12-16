@@ -10,7 +10,7 @@ use crate::record::RecordId;
 pub enum ProfileError {
     /// CER's own object check refused the record's object.
     #[error("object: {}", .0.code)]
-    Object(evidence_core::Error),
+    Object(pneuma_evidence::Error),
     /// The profile check found these problems.
     #[error("profile: {}", list(.0))]
     Problems(Vec<Problem>),

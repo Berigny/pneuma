@@ -8,10 +8,10 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use evidence_core::json::Value;
 use pneuma_decide::{
     recall_decision, recall_run, skip_states, AbstainReason, RecallFacts, RecallResult, Shipped,
 };
+use pneuma_evidence::json::Value;
 use pneuma_grade::{tier, Grade};
 use pneuma_profile::{Kind, Period, RecordId, Seq};
 

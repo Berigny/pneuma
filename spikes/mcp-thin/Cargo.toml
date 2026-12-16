@@ -26,17 +26,15 @@ tokio = { version = "1.54.1", features = ["rt", "macros", "io-std", "sync"] }
 # event to standard error and never to standard output.
 tracing = "0.1"
 
-# CER at the repository's pinned commit, through the workspace crates, which
-# are used unchanged by path.
-evidence-core = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
-evidence-store = { git = "https://github.com/Berigny/CER_CENTR", rev = "015d60cd31265d56bf155ece4e653e0afcad8ed5" }
 pneuma-capture = { path = "../../crates/pneuma-capture" }
 pneuma-decide = { path = "../../crates/pneuma-decide" }
+pneuma-evidence = { path = "../../crates/pneuma-evidence" }
 pneuma-grade = { path = "../../crates/pneuma-grade" }
 pneuma-match = { path = "../../crates/pneuma-match" }
 pneuma-profile = { path = "../../crates/pneuma-profile" }
 pneuma-recall = { path = "../../crates/pneuma-recall" }
 pneuma-state = { path = "../../crates/pneuma-state" }
+pneuma-store = { path = "../../crates/pneuma-store" }
 pneuma-vault = { path = "../../crates/pneuma-vault" }
 pneuma-verify = { path = "../../crates/pneuma-verify" }
 
@@ -54,12 +52,12 @@ dbg_macro = "deny"
 todo = "deny"
 unwrap_used = "deny"
 
-# As in the workspace: CER's coordinate arithmetic and SHA-256 dominate
-# each call's codes and checks in an unoptimised build.
-[profile.dev.package.evidence-coordinate]
+# As in the workspace: the coordinate arithmetic and SHA-256 dominate each
+# call's codes and checks in an unoptimised build.
+[profile.dev.package.pneuma-coordinate]
 opt-level = 3
 
-[profile.dev.package.evidence-core]
+[profile.dev.package.pneuma-evidence]
 opt-level = 3
 
 [profile.dev.package.sha2]

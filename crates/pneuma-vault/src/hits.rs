@@ -4,8 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use evidence_log::{Entry, Kind};
-use evidence_store::{prove, Head, LogRead, StoreError};
+use pneuma_log::{Entry, Kind};
+use pneuma_store::{prove, Head, LogRead, StoreError};
 
 /// What the open-time check found.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

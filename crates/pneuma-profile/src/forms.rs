@@ -2,7 +2,7 @@
 //! written out as plain matchers, each the same language as the reference's
 //! pattern in `tools/ref/profile.py`.
 
-use evidence_core::object::is_hash;
+use pneuma_evidence::object::is_hash;
 
 use crate::schema::Form;
 use crate::SERVICE;

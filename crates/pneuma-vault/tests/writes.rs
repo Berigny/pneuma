@@ -11,9 +11,9 @@ mod common;
 use std::fs;
 
 use common::writes::*;
-use evidence_log::VerifyOptions;
-use evidence_store::{verify_log, verify_store, MemLog, SqliteLog};
+use pneuma_log::VerifyOptions;
 use pneuma_profile::{Record, Seq, Timestamp};
+use pneuma_store::{verify_log, verify_store, MemLog, SqliteLog};
 use pneuma_vault::KeyStore;
 use pneuma_vault::{
     blob_folder, open_blob, BatchStep, BlobId, CaptureBatch, Ledger, Vault, VaultError, Written,

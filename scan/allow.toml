@@ -30,3 +30,124 @@ reason = "The test log forwards CER's LogWrite trait, whose method has this name
 path = "crates/pneuma-synth/src/watched.rs"
 line = "    fn epoch(&self) -> u64 {"
 reason = "The spine's watched log forwards CER's LogWrite trait, whose method has this name; the name is CER's, not one pneuma gives."
+
+# The evidence store, copied from CER at commit 015d60cd with its tests and
+# vectors (Epic 43; evidence/README.md). Its record formats keep their bytes,
+# so the store/0 field `epoch`, the `kernel/2` profile and CER's milestone ids
+# stay as CER wrote them. Where a line holds the field in a name pneuma's
+# crates declare, the entry names the file and the field.
+
+[[allow]]
+path = "crates/pneuma-log/src/entry.rs"
+line = "pub epoch: u64,"
+reason = "The log entry's store/0 field, named as the format names it; renaming it would change no byte but would part the code from the format."
+
+[[allow]]
+path = "crates/pneuma-log/src/verify.rs"
+line = "epoch: u64,"
+reason = "The verifier's record of the store/0 field it checks for regression."
+
+[[allow]]
+path = "crates/pneuma-store/src/api.rs"
+line = "fn epoch(&self) -> u64;"
+reason = "The store's LogWrite trait method for the store/0 field, which the vault's and the spine's test logs forward."
+
+[[allow]]
+path = "crates/pneuma-store/src/clock.rs"
+line = "fn system_time_converts_on_both_sides_of_the_"
+reason = "A clock test named for the Unix origin of time, in the word's ordinary sense."
+
+[[allow]]
+path = "crates/pneuma-store/src/intake.rs"
+line = "epoch"
+reason = "Intake's plan carries the store/0 field, and a test is named for it."
+
+[[allow]]
+path = "crates/pneuma-store/src/mem.rs"
+line = "epoch"
+reason = "The in-memory log's store/0 field and its LogWrite method."
+
+[[allow]]
+path = "crates/pneuma-store/src/sqlite/db.rs"
+line = "epoch"
+reason = "The SQLite log's reads of the store/0 field from its rows."
+
+[[allow]]
+path = "crates/pneuma-store/src/sqlite/mod.rs"
+line = "epoch"
+reason = "The SQLite log's store/0 field, its LogWrite method and its parsing of the lease text."
+
+[[allow]]
+path = "crates/pneuma-store/tests/contract.rs"
+line = "fn reopen_increments_the_"
+reason = "A test of the store/0 field, named for it."
+
+[[allow]]
+path = "crates/pneuma-store/tests/props.rs"
+line = "epoch: u64,"
+reason = "The property test's model of the store/0 field."
+
+[[allow]]
+path = "crates/pneuma-store/tests/sqlite_only.rs"
+line = "epoch"
+reason = "Tests of the store/0 field, named for it."
+
+[[allow]]
+path = "evidence/test-vectors/store/entries.json"
+line = "\"epoch\": "
+reason = "The store/0 field as a key of the log entry vectors, kept byte for byte."
+
+[[allow]]
+path = "crates/pneuma-coordinate/src/dictionary.rs"
+line = "ernel/2\","
+reason = "The profile name of CER's certificate dictionary, a string the code compares, kept as CER wrote it."
+
+[[allow]]
+path = "crates/pneuma-coordinate/tests/common/mod.rs"
+line = "ernel/2"
+reason = "CER's certificate dictionary, by its profile's name, in the comments of the tests that build it."
+
+[[allow]]
+path = "crates/pneuma-coordinate/tests/kernel_2.rs"
+line = "ernel/2"
+reason = "CER's certificate dictionary, by its profile's name, in the comments of the tests that build it."
+
+[[allow]]
+path = "crates/pneuma-coordinate/tests/kernel_2.rs"
+line = "// H after "
+reason = "Event 5 of the certificate dictionary's worked example in CER's kernel/2 document, by its number there."
+
+[[allow]]
+path = "crates/pneuma-coordinate/tests/props.rs"
+line = "ernel/2's 70 primes."
+reason = "CER's certificate dictionary, by its profile's name."
+
+[[allow]]
+path = "evidence/test-vectors/README.md"
+line = "ernel/2"
+reason = "CER's description of its certificate dictionary vectors, kept byte for byte."
+
+[[allow]]
+path = "crates/pneuma-evidence/src/json.rs"
+line = "fn accepts_"
+reason = "A parser test named for the edge cases of JSON it accepts, in the word's ordinary sense."
+
+[[allow]]
+path = "crates/pneuma-log/src/schemas.rs"
+line = "see the purity guard in the "
+reason = "CER's milestone id for its store specification, which the comment cites."
+
+[[allow]]
+path = "crates/pneuma-log/tests/vectors.rs"
+line = "// What section 10 of the "
+reason = "CER's milestone id for its store specification, which the comment cites."
+
+[[allow]]
+path = "crates/pneuma-store/src/signer.rs"
+line = "behind this same trait."
+reason = "CER's milestone id for its real-data gate, which the comment cites."
+
+[[allow]]
+path = "crates/pneuma-store/src/sqlite/mod.rs"
+line = "migrations arrive with schema 2 ("
+reason = "CER's milestone id for the store's next schema, which the comment cites."

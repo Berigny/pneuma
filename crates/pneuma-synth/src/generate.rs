@@ -5,10 +5,10 @@
 //! xorshift64* generator, [`Words`], in the order `tools/ref/generated.py`
 //! makes them, so the reference gives the same plan.
 
-use evidence_log::clock::format_millis;
 use pneuma_capture::{
     Client, HookEvent, Label, Origin, Prior, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
 };
+use pneuma_log::clock::format_millis;
 use pneuma_match::Form;
 use pneuma_profile::{Timestamp, PERIOD_SECS};
 use serde_json::{json, Value};
@@ -668,11 +668,10 @@ pub fn build<L: pneuma_vault::Ledger>(
     });
     let (batches, records) = runner.deliver(events)?;
     let vault = crate::shape::Shape::of_vault(runner.vault()?)?;
-    let head =
-        evidence_store::LogRead::head(runner.vault()?.log()).map_err(|e| crate::RunError {
-            part: "store",
-            code: e.code_str().to_string(),
-        })?;
+    let head = pneuma_store::LogRead::head(runner.vault()?.log()).map_err(|e| crate::RunError {
+        part: "store",
+        code: e.code_str().to_string(),
+    })?;
     for t in plan.use_times(steps.len()) {
         runner.push_reading(at_ms(t));
     }
@@ -753,5 +752,5 @@ pub fn digest(plan: &Plan) -> Result<String, ScenarioError> {
             all.extend_from_slice(&event_bytes(&d));
         }
     }
-    Ok(evidence_core::canon::sha256_hex(&all))
+    Ok(pneuma_evidence::canon::sha256_hex(&all))
 }
