@@ -66,6 +66,24 @@ fn erase_a<L: Ledger>(s: Session<L>) -> Session<L> {
     }
 }
 
+/// `pneuma-verify-export` over an export, in a process of its own with an
+/// empty environment and an empty HOME, as the person checks it offline:
+/// it exits 0, and its report lists A as erased and holds no finding.
+fn lists_a_in_a_fresh_process(out: &std::path::Path, a: &RecordId) {
+    let home = tempfile::tempdir().unwrap();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_pneuma-verify-export"))
+        .arg(out)
+        .env_clear()
+        .env("HOME", home.path())
+        .current_dir(home.path())
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(0), "{run:?}");
+    let report: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap();
+    assert_eq!(report["erased"], serde_json::json!([a.as_str()]));
+    assert_eq!(report["findings"], serde_json::json!([]));
+}
+
 /// The report lists A as erased, apart from its findings, which are none.
 fn lists_a(r: &Report, a: &RecordId) {
     assert!(r.findings.is_empty(), "{:?}", r.findings);
@@ -90,10 +108,12 @@ fn vault_erasure_on<L: Ledger>() {
     let graded: Vec<&RecordId> = r.grades.iter().map(|(id, _)| id).collect();
     assert!(graded.contains(&&s.turns[1]) && graded.contains(&&s.turns[2]));
     lists_a(&verify_vault(&s.vault, before).unwrap(), &a);
-    // An export made after the erasure, checked with no keys: the same.
+    // An export made after the erasure, checked with no keys, here and in
+    // a fresh process: the same.
     let out = s.root.path().join("export");
     s.export(&out);
     lists_a(&verify_export(&out).unwrap(), &a);
+    lists_a_in_a_fresh_process(&out, &a);
     // On disk, the vault opened again from its folder: the same.
     if s.vault.log().wal().is_some() {
         let s = s.reopen_with(|| {});
@@ -220,10 +240,12 @@ fn cited_erasure_on<L: Ledger>() {
             path.display()
         );
     }
-    // An export made after, checked with no keys: the same.
+    // An export made after, checked with no keys, here and in a fresh
+    // process: the same.
     let out = s.root.path().join("export");
     s.export(&out);
     lists_a(&verify_export(&out).unwrap(), &a);
+    lists_a_in_a_fresh_process(&out, &a);
 }
 
 #[test]
