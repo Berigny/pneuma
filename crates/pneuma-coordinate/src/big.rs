@@ -246,6 +246,8 @@ mod tests {
 
             let other = rng.u128();
             assert_eq!(b.cmp(&big(other)), n.cmp(&other));
+            // The app's own case (E43-T01): PartialOrd agrees with Ord.
+            assert_eq!(b.partial_cmp(&big(other)), Some(n.cmp(&other)));
         }
     }
 
