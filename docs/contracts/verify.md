@@ -190,7 +190,7 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 
 ### 11.4 An erasure by the vault
 
-`tests/erasure.rs`, over the session of section 11.1, with A erased through `Vault::erase` as the person asks (step F5.2; [vault.md](vault.md), section 15.8) and a stand-in for the recovery seal. `Session::turn_with` writes a turn of another chat session with checks in its batch.
+`tests/erasure.rs`, over the session of section 11.1, with A erased through `Vault::erase` as the person asks (step F5.2; [vault.md](vault.md), section 15.8) under the vault's own recovery seal, `X25519Seal`. `Session::turn_with` writes a turn of another chat session with checks in its batch.
 
 | Test | What it checks |
 |---|---|

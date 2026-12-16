@@ -13,36 +13,8 @@ use common::*;
 use evidence_store::{MemLog, SqliteLog};
 use pneuma_profile::{deterministic_at, Actor, Content, Data, Kind, Record, RecordId, Seq};
 use pneuma_state::{Counted, State};
-use pneuma_vault::{aead, Entropy, ErasureReason, Key, Ledger, RecoverySeal, VaultError};
+use pneuma_vault::{ErasureReason, Ledger, X25519Seal};
 use pneuma_verify::{verify_export, verify_vault, Report};
-
-/// A stand-in for the recovery seal of step F5.5: the key-encryption key
-/// sealed under the recovery public key itself, after its generation. It
-/// stands in for the copy's bytes only; its layout is not the vault's.
-struct Seal;
-
-impl RecoverySeal for Seal {
-    fn seal(
-        &self,
-        generation: u64,
-        kek: &Key,
-        public: &[u8; 32],
-        e: &mut dyn Entropy,
-    ) -> Result<Vec<u8>, VaultError> {
-        let head = generation.to_be_bytes();
-        let mut nonce = [0; 24];
-        e.fill(&mut nonce)?;
-        let mut out = head.to_vec();
-        out.extend(nonce);
-        out.extend(aead::seal(
-            &Key::new(public)?,
-            &nonce,
-            &head,
-            kek.as_bytes(),
-        )?);
-        Ok(out)
-    }
-}
 
 /// Erase A through the vault, as the person asks.
 fn erase_a<L: Ledger>(s: Session<L>) -> Session<L> {
@@ -56,7 +28,7 @@ fn erase_a<L: Ledger>(s: Session<L>) -> Session<L> {
         by: "human:adde4205c5ad931b6de19bac3d67701c".into(),
         kept: None,
     };
-    let erased = vault.erase(&turns[0], &why, &Seal, &mut []);
+    let erased = vault.erase(&turns[0], &why, &X25519Seal, &mut []);
     erased.result.unwrap();
     Session {
         root,
