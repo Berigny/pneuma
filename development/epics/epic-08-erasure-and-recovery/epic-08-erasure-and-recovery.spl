@@ -236,3 +236,31 @@
 (claims agent:engineer
   :at "2026-12-16T07:34:31Z"
   (given completed-erasure-survives-restore))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given gate-b-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given contract-rules-hold))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given review-evidence-recorded))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given claim-08-01-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given claim-08-02-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given claim-08-03-reviewed))
+
+(claims agent:reviewer
+  :at "2026-12-16T15:15:01Z"
+  (given completed-finalise))

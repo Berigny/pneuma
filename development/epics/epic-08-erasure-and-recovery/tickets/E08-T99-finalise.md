@@ -14,10 +14,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-08-01 to RULE-08-08. Erasure leaves only listed traces, exports verify offline, a restore works from the recovery secret alone, and gate B is recorded in docs/decisions.md.
-- [ ] The reviewer records the evidence supporting the contract and the disposition of each claim.
-- [ ] The handoff is reproducible from pinned revisions and retained evidence.
-- [ ] RULE-08-07. Gate B's result, holds or amended, is recorded.
+- [x] RULE-08-01 to RULE-08-08. Erasure leaves only listed traces, exports verify offline, a restore works from the recovery secret alone, and gate B is recorded in docs/decisions.md.
+- [x] The reviewer records the evidence supporting the contract and the disposition of each claim.
+- [x] The handoff is reproducible from pinned revisions and retained evidence.
+- [x] RULE-08-07. Gate B's result, holds or amended, is recorded.
 
 ## Verification
 
@@ -80,6 +80,10 @@ Open. The F5 milestone review is recorded, with no "must" finding and five "shou
 
 Checked revision: `979e0dade6e4ab1d0623885ebabc4a83a5ab5fd9` for the review and the fresh-checkout runs; the fixes are on the E08-T99 branch past it.
 
+## Closed
+
+**Closed on 2026-12-17.** The review's nit fixes and the owner's five decided fixes (L01 to L05, "Take all five", recorded in `docs/decisions.md`) were merged in `57715cf` from [pull request #37](https://github.com/Berigny/pneuma/pull/37), whose CI and mutants runs at `da02de5` passed 29 of 29 checks, and CI run 49820988352 at `57715cf` passed 10 of 10 jobs; the record is pinned at that commit. The Hence step ran on the owner's Mac at `57715cf` with Hence 0.7.0. It asserted `gate-b-recorded`, `contract-rules-hold`, `review-evidence-recorded` and `claim-08-01-reviewed` to `claim-08-03-reviewed`; no overturn condition was shown, so none of the three unproven facts was asserted. `finalise` is complete, the plan validates strictly, and `epic-08-closure-ready` derives. The rules claim and the gate B claim cite CI jobs whole; the review and handoff claims rest on the reviewer's Hence step, which an agent ran, so they stay defeasibly warranted.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -89,33 +93,42 @@ trace = "ticket-walk/0"
 subject = "task:finalise"
 context = "epic-08"
 goal = "Check the epic's rules against the evidence, re-run the canary, erase-one and the restores on a fresh checkout, record the milestone review and each claim's disposition, and hand off."
+commit = "57715cfffe3d8208c78b145c9c0c6e536fdb4578"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-08-01-to-08"
 says = "RULE-08-01 to RULE-08-08 hold: erasure leaves only listed traces, exports verify offline, a restore works from the recovery secret alone, and gate B is recorded in docs/decisions.md."
-artifacts = [{ path = "development/epics/epic-08-erasure-and-recovery/epic-08.contract.yaml" }, { path = "crates/pneuma-vault/tests/canary.rs" }, { path = "crates/pneuma-vault/tests/recovery.rs" }, { path = "crates/pneuma-vault/tests/restore.rs" }, { path = "crates/pneuma-synth/tests/erase_one.rs" }, { path = "crates/pneuma-synth/tests/erasures.rs" }, { path = "crates/pneuma-verify/tests/erasure.rs" }]
-checks = []
-captured = []
+artifacts = [{ path = "development/epics/epic-08-erasure-and-recovery/epic-08.contract.yaml", sha256 = "996d524ad9d93456df4d5d1e5353a498b14180dffc1c5db0106ed8fa672a1e3b" }, { path = "crates/pneuma-vault/tests/canary.rs", sha256 = "0b487d31ec104db44999d1fc86a87013b7ed6730503802852e9e3d38f96368f2" }, { path = "crates/pneuma-vault/tests/recovery.rs", sha256 = "e24ee32f8498d58ad7aae9e656da501f31236629e501b74c2ff4bf992f6724a8" }, { path = "crates/pneuma-vault/tests/restore.rs", sha256 = "f90a210415b4fb9141c0b0af5ebe0e08cc2fe59f7fda468366dddb42c666b276" }, { path = "crates/pneuma-synth/tests/erase_one.rs", sha256 = "f23f4a7d1830005c1b63507d1dc10bf74851c2bc6f9aea3ee0dc719b8446c188" }, { path = "crates/pneuma-synth/tests/erasures.rs", sha256 = "1bd22e0ca1ae100ded9ed0225303388b5e470ea27ba015ef819757d52303e624" }, { path = "crates/pneuma-verify/tests/erasure.rs", sha256 = "e9fa6b9b1b6306105ee7f17d4ee159228b9b8153aaaabd20ef591fc94df2d5cf" }]
+checks = [{ command = "cargo test --locked --workspace", by = "local" }, { command = "cargo test --locked --release --workspace", by = "local" }]
+captured = [
+  { run = "49820988352", job = "rust" },
+  { run = "49820988352", job = "macos" },
+  { run = "49820988352", job = "vectors" },
+  { run = "49820988352", job = "no-network" },
+  { run = "49820988352", job = "scan" },
+]
 
 [[claim]]
 id = "review-evidence-recorded"
 says = "The reviewer records the evidence supporting the contract and the disposition of each claim."
-artifacts = [{ path = "development/epics/epic-08-erasure-and-recovery/findings/03-milestone-review.md" }, { path = "development/epics/epic-08-erasure-and-recovery/claim-register.yaml" }]
-checks = []
+artifacts = [{ path = "development/epics/epic-08-erasure-and-recovery/findings/03-milestone-review.md", sha256 = "4bb95c86fa676aa9f71829de759c8a200205c4d70dd9e136345ef2f877117ec6" }, { path = "development/epics/epic-08-erasure-and-recovery/claim-register.yaml", sha256 = "ea5083ab7000cfe9c619d07ae56ecd6b7c187e9395ab92b16087546e5fa58f0a" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "HENCE_AGENT=reviewer hence task complete finalise \"development/epics/epic-08-erasure-and-recovery/epic-08-erasure-and-recovery.spl\" --agent reviewer", by = "local" }, { command = "hence query require epic-08-closure-ready \"development/epics/epic-08-erasure-and-recovery/epic-08-erasure-and-recovery.spl\"", by = "local" }]
 captured = []
 
 [[claim]]
 id = "handoff-reproducible"
 says = "The handoff is reproducible from pinned revisions and retained evidence."
-artifacts = [{ path = "development/epics/epic-08-erasure-and-recovery/findings/03-milestone-review.md" }, { path = "development/epics/epic-08-erasure-and-recovery/findings/SYNTHESIS.md" }]
-checks = []
+artifacts = [{ path = "development/epics/epic-08-erasure-and-recovery/findings/03-milestone-review.md", sha256 = "4bb95c86fa676aa9f71829de759c8a200205c4d70dd9e136345ef2f877117ec6" }, { path = "development/epics/epic-08-erasure-and-recovery/findings/SYNTHESIS.md", sha256 = "e7c6f697ae2f1ea9d9d11f2253f32f3d1c1f0ff465c7967b843ddfb7398d5e8c" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "HENCE_AGENT=reviewer hence task complete finalise \"development/epics/epic-08-erasure-and-recovery/epic-08-erasure-and-recovery.spl\" --agent reviewer", by = "local" }, { command = "hence query require epic-08-closure-ready \"development/epics/epic-08-erasure-and-recovery/epic-08-erasure-and-recovery.spl\"", by = "local" }]
 captured = []
 
 [[claim]]
 id = "rule-08-07-gate-b"
 says = "Gate B's result, holds or amended, is recorded."
-artifacts = [{ path = "docs/decisions.md", section = "Gate B: erasure replay holds" }]
-checks = []
-captured = []
+artifacts = [{ path = "docs/decisions.md", section = "Gate B: erasure replay holds", sha256 = "ef31dd4d9a0584e1fb0d800281b7c1c153e90474fe68dbdf5b64782465945839" }]
+checks = [{ command = "cargo test --locked -p pneuma-synth --test erasures", by = "local" }]
+captured = [
+  { run = "49820988352", job = "rust" },
+]
 ```
