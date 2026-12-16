@@ -494,6 +494,7 @@ impl Held {
             ticks,
             v.matched,
             v.erased,
+            v.withdrawn,
             w,
         )
         .into_iter()
@@ -675,7 +676,9 @@ impl Held {
 
     /// `get`: one record's redacted text from its blob, checked as a hit is,
     /// with its grade, codes and the reasons recall would skip it, and its
-    /// use fact. An erased record is never returned.
+    /// use fact. An erased record is never returned, nor one the person
+    /// withdrew, which is refused `withdrawn` with no use fact until the
+    /// person restores it (design 6, "Withdrawal and erasure").
     fn get(&mut self, record: &str) -> Outcome {
         let Some(id) = RecordId::parse(record) else {
             return Outcome::refused("That is not a record id.", &["bad-record-id"]);
@@ -693,6 +696,9 @@ impl Held {
         };
         if v.erased {
             return Err("erased".into());
+        }
+        if v.withdrawn {
+            return Err("withdrawn".into());
         }
         let skips = self.skips(v, now)?;
         let (kind, grade, score) = (v.kind.name(), v.graded.grade.name(), v.score);

@@ -347,16 +347,16 @@ impl TurnPlan {
     }
 
     /// The records its batch writes when the session's end closes it: the
-    /// prompt, new only in a session's first turn, and with a reply its
-    /// turn, its stored place and its witness if it has a display copy
-    /// (contract section 7.3).
+    /// prompt and the session's record, new only in a session's first
+    /// turn, and with a reply its turn, its stored place and its witness if
+    /// it has a display copy (contract section 7.3).
     pub fn own(&self, first: bool) -> u64 {
         let reply = match (self.reply, self.display) {
             (false, _) => 0,
             (true, false) => 2,
             (true, true) => 3,
         };
-        u64::from(first) + reply
+        2 * u64::from(first) + reply
     }
 
     /// The period its slot falls in.

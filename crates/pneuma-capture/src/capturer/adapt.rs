@@ -45,11 +45,14 @@ pub enum CaptureRule {
     /// The person's clearing of a record's taint writes their act (section
     /// 9.3).
     Clear,
+    /// A session's record names the parent its client reported (section
+    /// 10).
+    Parent,
 }
 
 impl CaptureRule {
-    /// The nine, in the order of the contract's table.
-    pub const ALL: [CaptureRule; 9] = [
+    /// The ten, in the order of the contract's table.
+    pub const ALL: [CaptureRule; 10] = [
         CaptureRule::Automated,
         CaptureRule::PasteMatch,
         CaptureRule::PasteRepeat,
@@ -59,6 +62,7 @@ impl CaptureRule {
         CaptureRule::TaintRead,
         CaptureRule::Flag,
         CaptureRule::Clear,
+        CaptureRule::Parent,
     ];
 
     /// The rule's name, as the contract writes it.
@@ -73,6 +77,7 @@ impl CaptureRule {
             CaptureRule::TaintRead => "taint-read",
             CaptureRule::Flag => "flag",
             CaptureRule::Clear => "clear",
+            CaptureRule::Parent => "parent",
         }
     }
 
@@ -200,6 +205,7 @@ impl<L: Ledger> Capturer<'_, L> {
             Some(session) => {
                 session.key.clone_from(&key);
                 session.cards.clear();
+                session.recorded = false;
             }
             None => {
                 self.sessions.insert(s.clone(), Session::new(key.clone()));
@@ -320,23 +326,26 @@ impl<L: Ledger> Capturer<'_, L> {
 
     // -- 8.4 Acts
 
-    /// The person's copy, reuse or attach, or their clearing of a record's
-    /// taint (section 9.3): an act by the person, naming graded records
-    /// only, written at once and followed by the lineage events due for
-    /// the records it names. A clearing names one record, with none `with`
-    /// it. The app's id for the act keeps a second delivery from writing it
-    /// again.
+    /// The person's copy, reuse or attach, their clearing of a record's
+    /// taint (section 9.3), or their withdrawal or restore of a record
+    /// (section 8.4): an act by the person, naming graded records only,
+    /// written at once and followed by the lineage events due for the
+    /// records it names, but a withdrawal or a restore, which is written
+    /// alone. A clearing, a withdrawal and a restore name one record, with
+    /// none `with` it. A withdrawal or a restore of an erased
+    /// record is `erased`; a withdrawal of a withdrawn record is
+    /// `already-withdrawn`, and a restore of one not withdrawn
+    /// `not-withdrawn`. The app's id for the act keeps a second delivery
+    /// from writing it again.
     pub(super) fn act(&mut self, a: Act) -> Result<Written, CaptureError> {
         let Some(person) = self.settings.person.clone() else {
             return Err(CaptureError::Record);
         };
-        if a.act == ActKind::TaintCleared {
-            if !a.with.is_empty() {
-                return Err(CaptureError::Record);
-            }
-            if self.rule_off == Some(CaptureRule::Clear) {
-                return Ok(nothing());
-            }
+        if a.act.alone() && !a.with.is_empty() {
+            return Err(CaptureError::Record);
+        }
+        if a.act == ActKind::TaintCleared && self.rule_off == Some(CaptureRule::Clear) {
+            return Ok(nothing());
         }
         let held = (a.session.clone(), a.event.clone());
         if let Some(receipts) = self.acts.get(&held) {
@@ -347,6 +356,16 @@ impl<L: Ledger> Capturer<'_, L> {
             .collect();
         if named.iter().any(|id| self.state.record(id).is_none()) {
             return Err(CaptureError::Record);
+        }
+        if let Some(v) = self.state.record(&a.record) {
+            match a.act {
+                ActKind::Withdraw | ActKind::Restore if v.erased => {
+                    return Err(CaptureError::Erased);
+                }
+                ActKind::Withdraw if v.withdrawn => return Err(CaptureError::AlreadyWithdrawn),
+                ActKind::Restore if !v.withdrawn => return Err(CaptureError::NotWithdrawn),
+                _ => {}
+            }
         }
         let record = Record {
             kind: Kind::Act,
@@ -367,7 +386,12 @@ impl<L: Ledger> Capturer<'_, L> {
             data: Data::Map(Default::default()),
         };
         let written = self.write_records(vec![record], Vec::new())?;
-        let written = self.followed(written, &named)?;
+        // A withdrawal or a restore changes what is served, never a grade,
+        // so it is written alone, with no lineage event after it.
+        let written = match a.act {
+            ActKind::Withdraw | ActKind::Restore => written,
+            _ => self.followed(written, &named)?,
+        };
         self.acts.insert(held, written.receipts().to_vec());
         Ok(written)
     }

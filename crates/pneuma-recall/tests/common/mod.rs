@@ -175,6 +175,7 @@ pub fn candidate(v: &Value) -> Candidate {
         score: u16::try_from(dec(&v["score"])).unwrap(),
         ticks: dec(&v["ticks"]),
         erased: v["erased"].as_bool().unwrap(),
+        withdrawn: v["withdrawn"].as_bool().unwrap(),
         place: v.get("place").map(|p| p.as_str().unwrap().to_string()),
         also: strings(&v["also"]),
         citations: dec(&v["citations"]),

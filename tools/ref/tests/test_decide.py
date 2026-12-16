@@ -789,16 +789,17 @@ class RecallFactsTest(unittest.TestCase):
                                         ("thin", 0, 9, []), ("durable", 1000, 9, []),
                                         ("collapsed", 0, 0, ["collapsed"])):
             with self.subTest(grade=grade, age=age, ticks=ticks):
-                self.assertEqual(decide.recall_states(grade, age, ticks, None, False, w), want)
+                self.assertEqual(decide.recall_states(grade, age, ticks, None, False, False, w), want)
 
     def test_every_state_that_holds_in_the_enum_s_order(self):
         w = decide.decay_windows()
-        self.assertEqual(decide.recall_states("collapsed", 0, 0, False, True, w),
-                         ["collapsed", "unmatched-paste", "erased"])
-        self.assertEqual(decide.recall_states("thin", 1, 0, False, False, w), ["rolled-off", "unmatched-paste"])
-        self.assertEqual(decide.recall_states("established", 0, 0, True, False, w), [])
+        self.assertEqual(decide.recall_states("collapsed", 0, 0, False, True, True, w),
+                         ["collapsed", "unmatched-paste", "erased", "withdrawn"])
+        self.assertEqual(decide.recall_states("thin", 1, 0, False, False, False, w), ["rolled-off", "unmatched-paste"])
+        self.assertEqual(decide.recall_states("established", 0, 0, True, False, False, w), [])
+        self.assertEqual(decide.recall_states("established", 0, 0, None, False, True, w), ["withdrawn"])
         self.assertEqual(dict(RECALL.enums)["state"], gen.SKIPS)
-        self.assertEqual(set(decide.GRADE_STATES.values()) | {"unmatched-paste", "erased"}, set(gen.SKIPS))
+        self.assertEqual(set(decide.GRADE_STATES.values()) | {"unmatched-paste", "erased", "withdrawn"}, set(gen.SKIPS))
 
     def test_the_state_is_read_at_the_run_s_period(self):
         # A Thin record written in the run's period is in recall, and one
@@ -1288,23 +1289,23 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 22)
         self.assertEqual(len(cases), 68)
         cases = files["evidence.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 50)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 53)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 34)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 9)
         self.assertEqual(sum("taints" in c["expect"] for c in cases), 3)
-        self.assertEqual(len(cases), 97)
+        self.assertEqual(len(cases), 100)
         cases = files["standing.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 27)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 35)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(len(cases), 63)
         cases = files["recall.json"]["cases"]
-        self.assertEqual(sum("facts" in c["expect"] for c in cases), 48)
-        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 28)
+        self.assertEqual(sum("facts" in c["expect"] for c in cases), 51)
+        self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 30)
         self.assertEqual(sum("refused" in c["expect"] for c in cases), 31)
         self.assertEqual(sum("parts" in c["expect"] for c in cases), 1)
         self.assertEqual(sum("hash" in c["expect"] for c in cases), 6)
-        self.assertEqual(len(cases), 86)
+        self.assertEqual(len(cases), 89)
         cases = files["links.json"]["cases"]
         self.assertEqual(sum("facts" in c["expect"] for c in cases), 42)
         self.assertEqual(sum(len(c["input"].get("why_not", [])) for c in cases), 32)
@@ -1320,9 +1321,9 @@ class GeneratorTest(unittest.TestCase):
         c1 = build()["sets.json"]["cases"][0]["expect"]
         self.assertEqual([e["set"] for e in c1["sets"]], list(decide.SETS))
         self.assertEqual([e["removal"] for e in c1["sets"]], ["P10", "V10", "W9", "L9", "N8", None])
-        self.assertEqual(sum(len(e["parts"]) for e in c1["sets"]), 73)
+        self.assertEqual(sum(len(e["parts"]) for e in c1["sets"]), 74)
         self.assertEqual([e["parts"] for e in c1["sets"]], [reason.parts(decide.load(n)) for n in decide.SETS])
-        self.assertEqual(c1["parts"], "73")
+        self.assertEqual(c1["parts"], "74")
         decay = c1["sets"][-1]
         self.assertEqual(decay["params"], sorted(gen.DECAY_PARAMS))
         self.assertEqual(decay["hash"], reason.compile_set(decide.load("decay")).hash)

@@ -304,6 +304,16 @@ class Log:
                                "actor": {"kind": "human", "id": PERSON}, "at": self.now(), "prev": [],
                                "content": {"inline": {}}, "data": {}})
 
+    def session(self, session, how="not-given", parent=None, why_not=None):
+        """A session's record, as capture writes it last in the batch of its
+        first hook capture (capture contract, section 10): the parent the
+        client reported, by its key."""
+        return self.add(None, self.capture({
+            "kind": "session", "subject": {"type": "session", "key": key(self.name, session)},
+            "content": {"inline": {"client": "claude-code", "how": how,
+                                   "parent": [key(self.name, parent)] if parent else [],
+                                   "why-not": [why_not] if why_not else []}}, "data": {}}))
+
     def taint(self, session, source="web-fetch"):
         return self.add(None, self.capture({"kind": "taint", "subject": {"type": "session", "key": key(self.name, session)},
                                             "content": {"inline": {"source": source, "record": []}}, "data": {}}))
@@ -351,7 +361,7 @@ class Log:
 
     def exchange(self, label, session, previous=None, path="hook-stop", display=True, place="b1", also=(),
                  closes=None, origin="person", labels=ALL_LABELS, prompt=None, close_with=None, uses=(),
-                 turn=None):
+                 turn=None, lineage=None):
         """One turn's batch, as design 6 writes it: its prompt if new, the
         turn, its display witness, its uses with the used records' verify
         results, its stored default place, and the next prompt that closes
@@ -372,6 +382,8 @@ class Log:
             if close_with:
                 self.prompt(close_with, session, origin, labels)
                 self.next_prompt(label, close_with)
+            if lineage is not None:
+                self.session(session, *lineage)
 
     def write(self, label, session, kind="note", target=None, uses=(), place="b1"):
         """A model's write tool: the record, its verified citations and its
@@ -1268,6 +1280,88 @@ def h55_cleared_turn(L):
     for label, tainted in (("A", False), ("B", False), ("C", True), ("D", True)):
         L.expect(label, tainted=tainted)
     L.expect("B", linked=("prompt", "previous-turn", "turn-id"))
+
+
+def lineage_case(L, how="forked", parent="s1", why_not=None, quoted=("U", Q)):
+    """U in s0; X in s1 quotes it; s2's first turn F quotes it again, s2's
+    record naming its parent as given (reading 56)."""
+    L.setting()
+    L.exchange("U", "s0", lineage=())
+    L.exchange("X", "s1", uses=uses(quoted), lineage=())
+    L.exchange("F", "s2", uses=uses(quoted), lineage=(how, parent, why_not))
+
+
+def h56_fork_counts_once(L):
+    # A fork's copied history quotes U again: the use counted in its parent
+    # counts once, and the fork's reply still cites U (reading 56).
+    lineage_case(L)
+    L.expect("U", linked=("prompt", "turn-id", "later-citation"), adaptation=("setting", "quoted-later-citation"),
+             constraint=("display-witness", "quote-constraint"))
+    L.expect("F", linked=("prompt", "turn-id", "citation"), constraint=("display-witness", "quoted-citation"))
+
+
+def h57_no_parent_counts_twice(L):
+    # A fork whose client named no parent: its record says not-given, and
+    # its quote counts again, a session alone (reading 56).
+    lineage_case(L, "not-given", None)
+    L.expect("U", linked=("prompt", "turn-id", "later-citation", "later-citation"),
+             adaptation=("setting", "quoted-later-citation", "quoted-later-citation"),
+             constraint=("display-witness", "quote-constraint", "quote-constraint"))
+
+
+def h58_resume_counts_with_parent(L):
+    # A resumed session counts with its parent, and so does a session
+    # continued from it: one family across three sessions (reading 56).
+    lineage_case(L, "resumed")
+    L.exchange("G", "s3", uses=uses(("U", ID)), lineage=("continued", "s2"))
+    L.expect("U", linked=("prompt", "turn-id", "later-citation"), adaptation=("setting", "quoted-later-citation"),
+             constraint=("display-witness", "quote-constraint"))
+    L.expect("G", linked=("prompt", "turn-id", "citation"), constraint=("display-witness",))
+
+
+def h59_unknown_parent(L):
+    # A parent never captured, as capture writes it, with no key and its
+    # reason; and a parent key of no session record, as a hand-made log
+    # could hold: each session counts alone (reading 56).
+    lineage_case(L, "forked", None, "never-captured")
+    L.exchange("G", "s3", uses=uses(("U", Q)), lineage=("forked", "s9"))
+    L.expect("U", linked=("prompt", "turn-id", "later-citation", "later-citation", "later-citation"),
+             adaptation=("setting", "quoted-later-citation", "quoted-later-citation", "quoted-later-citation"),
+             constraint=("display-witness", "quote-constraint", "quote-constraint", "quote-constraint"))
+
+
+def h60_looping_parent(L):
+    # A chain that comes back to a session it passed, as a hand-made log
+    # could hold: s2 names s3 and s3 names s2, so each counts alone; s4,
+    # whose parent s2 is in the loop, counts alone too (reading 56).
+    L.setting()
+    L.exchange("U", "s0", lineage=())
+    L.session("s3", "forked", "s2")
+    L.exchange("X", "s2", uses=uses(("U", Q)), lineage=("forked", "s3"))
+    L.exchange("F", "s3", uses=uses(("U", Q)))
+    L.exchange("G", "s4", uses=uses(("U", Q)), lineage=("forked", "s2"))
+    L.expect("U", linked=("prompt", "turn-id", "later-citation", "later-citation", "later-citation"),
+             adaptation=("setting", "quoted-later-citation", "quoted-later-citation", "quoted-later-citation"),
+             constraint=("display-witness", "quote-constraint", "quote-constraint", "quote-constraint"))
+
+
+def h61_withdrawn_turn(L):
+    # The person withdraws U, which A quoted, restores it and withdraws it
+    # again: U's view says so each time, and its grade, its items and the
+    # items its use gave A stay as they were. Nothing is due at any of the
+    # three acts, so no grade or link event follows them (reading 58).
+    L.setting()
+    L.exchange("U", "s0")
+    L.exchange("A", "s1", uses=uses(("U", Q)))
+    before = {x: {k: v for k, v in L.view(x).items() if k != "withdrawn"} for x in ("U", "A")}
+    for act, withdrawn in (("withdraw", True), ("restore", False), ("withdraw", True)):
+        L.act(act, "U")
+        L.expect_written()
+        L.expect("U", withdrawn=withdrawn)
+        L.expect("A", withdrawn=False)
+        for x in ("U", "A"):
+            got = {k: v for k, v in L.view(x).items() if k != "withdrawn"}
+            require(got == before[x], f"{L.name}: a {act} changed {x}'s view")
 
 
 def own_batch_recount(L, label, other, pair):

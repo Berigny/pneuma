@@ -456,7 +456,7 @@ class Run:
                 continue
             c = {"record": rid, "seq": view["seq"], "kind": view["kind"], "written": view["written"],
                  "grade": view["grade"], "score": view["score"], "ticks": view["ticks"],
-                 "erased": view["erased"],
+                 "erased": view["erased"], "withdrawn": view["withdrawn"],
                  "also": [] if view["place"] is None else list(view["place"]["also"]),
                  "citations": str(sum(1 for f in view["items"].values() for n, _ in f if n == "citation")),
                  "terms": str(held[rid])}

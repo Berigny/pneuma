@@ -58,8 +58,8 @@ FATES = ("held", "overturned", "blocked", "outranked", "undecided")
 WHY_NOT = ("no-such-rule", "head-mismatch", "held", "refused", "missing", "no-joint-match")
 
 KINDS = ("record", "seq", "period", "count", "address", "mode", "source")
-ORIGINS = ("checked", "inferred", "derived", "request")
-GIVEN = ("checked", "inferred")
+ORIGINS = ("checked", "inferred", "derived", "request", "reported")
+GIVEN = ("checked", "inferred", "reported")
 RULE_KINDS = ("fixed", "default")
 COMPARISONS = ("at-least", "below")
 UNDECIDED = "undecided:"
@@ -498,13 +498,13 @@ def load(data):
             if not _kind_syntax(kind):
                 codes.add("bad-kind")
         origin = _string(entry, "origin", codes)
-        if origin is not None and (origin not in ORIGINS or (origin == "request" and reads != ENGINE_STATUS)):
+        if origin is not None and (origin not in ORIGINS or (origin in ("request", "reported") and reads != ENGINE_STATUS)):
             codes.add("bad-value")
         writable = _flag(entry, "model_writable", codes)
         counted = _flag(entry, "counted", codes)
         if writable and origin in ("derived", "request"):
             codes.add("bad-value")
-        if counted and origin in ("checked", "inferred", "request"):
+        if counted and origin in ("checked", "inferred", "request", "reported"):
             codes.add("bad-value")
         predicates.append(Predicate(name, tuple(args), origin, writable, counted))
     names = [p.name for p in predicates if _name(p.name)]
@@ -968,7 +968,8 @@ def check(rs, without=None):
         if any(is_var(a) and a not in bound for a in r.head[1:]):
             add("head-var-unbound", f"rule:{r.id}")
 
-    # inferred-only-counted: what rests on checked facts, as a least fixpoint
+    # inferred-only-counted: what rests on checked facts, as a least fixpoint.
+    # A reported fact is inferred here (reading 73): it rests on nothing.
     checked = {p.name for p in rs.predicates if p.origin == "checked"}
 
     def rests(atom):

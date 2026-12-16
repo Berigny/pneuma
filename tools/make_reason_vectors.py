@@ -796,6 +796,20 @@ LINT_CASES = [
     ("L9-derived", ruleset("l9", given("b", origin="inferred") + derived("mid") + derived("item", counted=True),
                            [rule("r1", ["mid", "?t"], ["b", "?t"]), rule("r2", ["item", "?t"], ["mid", "?t"])]),
      [("inferred-only-counted", "rule:r2")]),
+    # A reported fact, a client's hook id or model name, is inferred for this
+    # lint (reading 73): alone, beside an inferred fact or through a derived
+    # predicate, it admits no counted conclusion.
+    ("L9-reported", status_set("l9", given("rp", origin="reported") + derived("item", counted=True),
+                               [rule("r1", ["item", "?t"], ["rp", "?t"])]), [("inferred-only-counted", "rule:r1")]),
+    ("L9-reported-and-inferred", status_set("l9", given("rp", origin="reported") + given("i", origin="inferred")
+                                            + derived("item", counted=True),
+                                            [rule("r1", ["item", "?t"], ["rp", "?t"], ["i", "?t"])]),
+     [("inferred-only-counted", "rule:r1")]),
+    ("L9-reported-derived", status_set("l9", given("rp", origin="reported") + derived("mid")
+                                       + derived("item", counted=True),
+                                       [rule("r1", ["mid", "?t"], ["rp", "?t"]),
+                                        rule("r2", ["item", "?t"], ["mid", "?t"])]),
+     [("inferred-only-counted", "rule:r2")]),
     ("L10", ruleset("l10", given("a") + given("b", origin="inferred", writable=True) + derived("p"),
                     [rule("r1", ["p", "?t"], ["a", "?t"])], [overturn("o1", ["r1"], ["b", "?t"])]),
      [("overturn-reads-model-writable", "overturn:o1")]),
@@ -975,6 +989,11 @@ L14_CASES = [
                                     [rule("rmg", ["m", "?t"], ["g", "?t"]), rule("rmi", ["m", "?t"], ["i", "?t"]),
                                      rule("rp", ["p", "?t"], ["m", "?t"])]),
      [("inferred-only-counted", "rule:rp")]),
+    # A reported fact beside a checked one keys a counted conclusion that
+    # rests on the checked one (reading 73).
+    ("L14-reported-rests", edge(given("rp", origin="reported") + derived("p", counted=True),
+                                [rule("rp1", ["p", "?t"], ["rp", "?t"], ["g", "?t"])], engine=reason.ENGINE_STATUS),
+     []),
     ("L14-given-head-written", edge(given("w", writable=True) + given("i", origin="inferred") + derived("p"),
                                     [rule("ri", ["i", "?t"], ["w", "?t"]), rule("rp", ["p", "?t"], ["g", "?t"])],
                                     [overturn("o", ["rp"], ["i", "?t"])]),
@@ -1109,6 +1128,12 @@ LOAD_CASES = [
     # A request for a check under pneuma-reason/0, and a counted one.
     ("P9-request", edit(GOOD, P_LINE, P_LINE.replace('"derived"', '"request"')), ["bad-value"]),
     ("P9-request-counted", on_status(edit(GOOD, P_LINE, P_LINE.replace('"derived" }', '"request", counted = true }'))),
+     ["bad-value"]),
+    # A reported fact under pneuma-reason/0, and a counted one under
+    # pneuma-reason/1 (reading 73).
+    ("P9-reported", edit(GOOD, '  { name = "a", args = ["enum:thing"], origin = "checked" },',
+                         '  { name = "a", args = ["enum:thing"], origin = "reported" },'), ["bad-value"]),
+    ("P9-reported-counted", on_status(edit(GOOD, P_LINE, P_LINE.replace('"derived" }', '"reported", counted = true }'))),
      ["bad-value"]),
     ("P10", edit(GOOD, '  { name = "a", args = ["enum:thing"], origin = "checked" },',
                  ['  { name = "a", args = ["enum:thing"], origin = "checked" },',

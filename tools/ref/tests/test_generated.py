@@ -85,7 +85,8 @@ class Plans(unittest.TestCase):
                 self.assertEqual(t.batch, t.reply or i == 0)
                 closing = 2 if t.closed_by == "prompt" else 0
                 reply = (3 if t.display else 2) if t.reply else 0
-                self.assertEqual(t.records, (1 if i == 0 else 0) + reply + closing)
+                # A session's first turn writes its prompt and the session's record.
+                self.assertEqual(t.records, (2 if i == 0 else 0) + reply + closing)
                 self.assertEqual(t.closed_by == "prompt", i < len(turns) - 1)
             # Only a session's last turn can lack a reply.
             self.assertTrue(all(t.reply for t in turns[:-1]))

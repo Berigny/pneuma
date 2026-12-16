@@ -164,7 +164,8 @@
           "sha256:9e28d9915583894ee2102d02d3a42de9aaceb336eafa7a57508f8e3377e00733",
           "sha256:e5c25c8f4c867af78172a684e5304ef0c28f87df5c6a9272b2bc6f372ae30b93",
           "sha256:e313a6dd66541ee4465493c1563105cfdccf42a129d29964eed8bd837d6f97b1",
-          "sha256:aedf4832e860c031fc6d25782b3a16fef4f81c2e896a57f731e2f39e55b64166"
+          "sha256:aedf4832e860c031fc6d25782b3a16fef4f81c2e896a57f731e2f39e55b64166",
+          "sha256:b87333bb68ec7358352eebd7f0a48975149d4cadc4bf8e224528aab29a4a2769"
         ],
         "turn": {
           "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
@@ -217,7 +218,7 @@
         "outcome": "new",
         "records": [
           "sha256:ff50bc4bc81773d4164f6884c889d281119ca5ce4b63a251f482ad41c7797d5e",
-          "sha256:52b55aa3649665f017cf0776ef1e4c191b294d3722c14b44f3d33156befbd624",
+          "sha256:f3456fd635d6c970fe60054a7c3c714881eee764d0984ffecc3857328011064f",
           "sha256:c8fe0c716cab4c450ef78dae1bf403aa30a2cd48292851094b2bfa2b73231eaf"
         ],
         "turn": {
@@ -231,8 +232,8 @@
       "step": "idle",
       "expect": {
         "records": [
-          "sha256:2d83ee0506861bb1cf5fef572cb0914de774aaba70248082ffd6b85d248473f6",
-          "sha256:eab4b0fece94ff77258c53d840ae6e01e592d44ef564d6bd19718020407c172e"
+          "sha256:78d7b672446624b95241f3ba0c8d06eefbce643bb16bef1bb1b49c1db5425e5e",
+          "sha256:f5bb57cba930761b0271bc8d6eff133d29bf503fccd1d94a1a9e818133d98958"
         ]
       }
     },
@@ -260,14 +261,14 @@
     {
       "step": "checkpoint",
       "expect": {
-        "seq": "22",
-        "size": "21"
+        "seq": "23",
+        "size": "22"
       }
     },
     {
       "step": "backup",
       "expect": {
-        "head": "23",
+        "head": "24",
         "generation": "1"
       }
     },
@@ -329,17 +330,17 @@
     {
       "step": "checkpoint",
       "expect": {
-        "seq": "26",
-        "size": "25"
+        "seq": "27",
+        "size": "26"
       }
     },
     {
       "step": "anchor",
       "expect": {
-        "size": "25",
+        "size": "26",
         "tombstones": [
           {
-            "seq": "25",
+            "seq": "26",
             "id": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b"
           }
         ]
@@ -355,12 +356,12 @@
           {
             "tombstone": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b",
             "record": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
-            "anchored": "25",
-            "seq": "24",
-            "event": "sha256:f4cec7c54c9fb01d7c3009b127a247d4490c342b39bd7a956666293e30fcc8d2"
+            "anchored": "26",
+            "seq": "25",
+            "event": "sha256:71ffe7c7938cbc7eeed204dedd2ac5e0c0d4825a1773bd54fcd8f9ab85e3f787"
           }
         ],
-        "head": "25",
+        "head": "26",
         "generation": "2"
       }
     },
@@ -386,7 +387,7 @@
       "of": "vault",
       "expect": {
         "passed": true,
-        "as_of": "26",
+        "as_of": "27",
         "findings": [],
         "erased": [
           "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3"
@@ -411,7 +412,7 @@
         "check": "unchecked",
         "reapplied": [],
         "why": "no-anchor",
-        "head": "23",
+        "head": "24",
         "generation": "1"
       }
     },
@@ -441,7 +442,7 @@
       "of": "vault",
       "expect": {
         "passed": true,
-        "as_of": "24",
+        "as_of": "25",
         "findings": [],
         "erased": [],
         "grades": [
@@ -460,6 +461,6 @@
   "names": {
     "t1": "sha256:22178daef6ea57b43a70bf8700009ea4391efad343d46aff355b016a097e5da3",
     "tombstone": "sha256:c77aa015d2247e69038833c73013df2f380bf9fb014d0483ae6b1584f779e21b",
-    "event": "sha256:f4cec7c54c9fb01d7c3009b127a247d4490c342b39bd7a956666293e30fcc8d2"
+    "event": "sha256:71ffe7c7938cbc7eeed204dedd2ac5e0c0d4825a1773bd54fcd8f9ab85e3f787"
   }
 }

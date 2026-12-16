@@ -632,7 +632,7 @@ SHIPPED = {
     "place": "sha256:b107b6eb3bf06cbc427674033f9a68e689cc80e795fb24c40ca9f40f2e6a4aaa",
     "evidence": "sha256:51dc6e74f129b195088afdeeda8315c058b78b7b677586b1c252e19fd33f765f",
     "standing": "sha256:29d9c42b28546c3e1661afb5aabcaa53b2c991485b3cc08219fdf1f8295c5f66",
-    "recall": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+    "recall": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde",
     "links": "sha256:f1c40ef9689221c2ab603a52316c4b69f7ed8404683719d6f380de6ed13717cf",
     "decay": "sha256:4921dd5f85f175c33f0d04f81edf7c9b1f92a0d861de7ccdcc01d3f38de6a958",
 }
@@ -670,6 +670,22 @@ class StatusBuiltIns(unittest.TestCase):
         request = gen.edit(gen.GOOD, gen.P_LINE, gen.P_LINE.replace('"derived"', '"request"'))
         self.assertRaises(reason.LoadError, load, request)
         self.assertEqual(load(gen.on_status(request)).predicates[3].origin, "request")
+
+    def test_a_reported_fact_is_given_under_the_second_engine_alone(self):
+        # Reading 73: a client's hook ids and model name are reported, given
+        # as facts, and inferred for inferred-only-counted.
+        line = '  { name = "a", args = ["enum:thing"], origin = "checked" },'
+        reported = gen.edit(gen.GOOD, line, line.replace('"checked"', '"reported"'))
+        with self.assertRaises(reason.LoadError) as caught:
+            load(reported)
+        self.assertEqual(caught.exception.codes, ["bad-value"])
+        rs = load(gen.on_status(reported))
+        self.assertEqual(rs.predicates[0].origin, "reported")
+        self.assertTrue(rs.predicates[0].given)
+        for name, _, findings in gen.LINT_CASES:
+            if name.startswith("L9-reported"):
+                with self.subTest(name):
+                    self.assertEqual([f[0] for f in findings], ["inferred-only-counted"])
 
     def test_a_request_supports_neither_the_claim_nor_its_opposite(self):
         cs = reason.compile_set(load(gen.X30))

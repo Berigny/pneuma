@@ -140,6 +140,15 @@ def flag(record, session="s1"):
     return ev("flag", session, record={"turn": record} if isinstance(record, int) else record)
 
 
+def start(session, parent=None, how="forked", client=None):
+    """A session's start (section 10): the parent its client names, with how
+    the session was made from it, or none."""
+    more = {} if client is None else {"client": client}
+    if parent is not None:
+        more["parent"] = {"id": parent, "how": how}
+    return ev("start", session, **more)
+
+
 def spine_events():
     """Foundation 6.1's three turns: A, B with a tool and planted tokens in
     its input and output, C closed by the session's end."""
@@ -244,7 +253,7 @@ def run_script(name, inp, without=None, rule_off=None):
                 "flags": rec["data"]["flags"], "grade": view["grade"],
                 "score": view["score"], "counts": view["counts"],
                 "place": view["place"]["place"], "also": view["place"]["also"],
-                "screen": rec["data"]["screen"], "tainted": view["tainted"]}
+                "screen": rec["data"]["screen"], "tainted": view["tainted"], "withdrawn": view["withdrawn"]}
         if view["matched"] is not None:
             turn["matched"] = view["matched"]
         turns.append(turn)
@@ -302,7 +311,7 @@ def check_spine(expect, v):
         else None
     assert written is not None and len(written) == 3, "three capture batches"
     kinds = [item["record"]["kind"] for item in v.items if item["id"] in written[0]["records"]]
-    assert kinds == ["prompt", "turn", "witness", "place-claim", "prompt", "next-prompt"], kinds
+    assert kinds == ["prompt", "turn", "witness", "place-claim", "prompt", "next-prompt", "session"], kinds
     b = turns[1]["screen"]
     assert b["redacted"]["secret-assign"] == "1" and b["redacted"]["provider-key"] == "1", b
     assert all(n == "0" for n in b["leftovers"].values()), b
@@ -395,7 +404,9 @@ def written(expect, v, step):
 
 
 def kinds(expect, v, step):
-    return [k for k, _ in written(expect, v, step)]
+    """The kinds a step wrote, a session's record left out: W1 and W36
+    check where it goes (section 10)."""
+    return [k for k, _ in written(expect, v, step) if k != "session"]
 
 
 def outcomes(expect):
@@ -435,7 +446,7 @@ def check_late_after_idle(expect, v):
     assert kinds(expect, v, 5) == ["turn", "place-claim", "prompt", "next-prompt"]
     [(late_id, late), (b_id, b)] = turn_records(v)
     assert late["data"]["flags"] == ["late"] and not b["data"]["flags"]
-    assert late["data"]["prompt"] == expect["steps"][2]["records"]
+    assert late["data"]["prompt"] == expect["steps"][2]["records"][:1]
     assert b["data"]["previous"] == [late_id] and b["data"]["prompt"] == [expect["steps"][5]["records"][2]]
     assert expect["turns"][0]["also"] == ["b6"], "the tool use waited for the late stop"
     assert kinds(expect, v, 8) == ["turn", "place-claim"]
@@ -473,7 +484,7 @@ def check_out_of_order(expect, v):
     assert kinds(expect, v, 3) == ["turn", "place-claim", "prompt", "next-prompt"]
     assert kinds(expect, v, 4) == ["witness"]
     [(a_id, a), (_, b)] = turn_records(v)
-    assert not a["data"]["flags"] and a["data"]["prompt"] == expect["steps"][1]["records"]
+    assert not a["data"]["flags"] and a["data"]["prompt"] == expect["steps"][1]["records"][:1]
     nxt = written(expect, v, 3)[3][1]
     assert nxt["subject"]["key"] == a_id and inline(nxt)["prompt"] == expect["steps"][3]["records"][2]
     assert b["data"]["previous"] == [a_id] and b["data"]["prompt"] == [expect["steps"][3]["records"][2]]
@@ -827,6 +838,130 @@ def scripts():
     cases += taint_scripts()
     for base in ("W31-a-read-before-a-reply", "W31-a-read-after-a-reply", "W33-a-flag", "W34-a-clearing"):
         cases.append(twice_case(base, cases, "W35"))
+    cases += lineage_scripts()
+    for base in ("W36-a-fork", "W36-a-loop"):
+        cases.append(twice_case(base, cases, "W37"))
+    cases += withdrawal_scripts()
+    cases.append(twice_case("W38-a-withdrawal", cases, "W39"))
+    return cases
+
+
+WITHDRAWAL = [
+    prompt("t1", "Where are the notes kept?"), stop("t1", "In the shared folder."),
+    display("t1", "In the shared folder."), prompt("t2", "And the index?"), stop("t2", "Beside them."),
+    display("t2", "Beside them."), end()]
+
+
+def check_withdrawal(expect, v):
+    """W38: the person withdraws the first turn, an act of kind withdraw
+    naming it alone, appended and changing no record before it; again, it
+    is held; a second withdrawal is already-withdrawn; a restore of the
+    second turn, not withdrawn, is not-withdrawn; a withdrawal with a
+    record with it, record; the restore, then a withdrawal again. No step
+    writes a grade event, and every turn's grade, score and counts are
+    those of the same turns with no act (section 8.4)."""
+    got = outcomes(expect)
+    tail = ["new", "already", "already-withdrawn", "not-withdrawn", "record", "new", "new"]
+    assert got[-7:] == tail, got
+    a, b = (r for r, _ in turn_records(v)[:2])
+    acts = [(n, rec) for n in range(len(got) - 7, len(got)) if got[n] == "new" for _, rec in written(expect, v, n)]
+    assert [k["kind"] for _, k in acts] == ["act"] * 3, acts
+    assert [inline(rec) for _, rec in acts] == [{"act": x, "with": []} for x in ("withdraw", "restore", "withdraw")]
+    assert all(rec["actor"] == {"kind": "human", "id": PERSON} and rec["subject"]["key"] == a for _, rec in acts)
+    base, w = run_script("W38", resolve(scripted("W38-a-withdrawal", WITHDRAWAL, 2)))
+    assert [{k: x for k, x in t.items() if k != "withdrawn"} for t in base["turns"]] == \
+        [{k: x for k, x in t.items() if k != "withdrawn"} for t in expect["turns"]], "a withdrawal moves no count"
+    assert [item["id"] for item in w.items] == [item["id"] for item in v.items[:len(w.items)]], \
+        "a withdrawal is appended after every record before it"
+    assert [t["withdrawn"] for t in expect["turns"]] == [True, False], expect["turns"]
+
+
+def withdrawal_scripts():
+    """Section 8.4's withdrawal and restore: the person's acts alone."""
+    return [script_case("W38-a-withdrawal", WITHDRAWAL + [
+        act("e1", "withdraw", 0), act("e1", "withdraw", 0), act("e2", "withdraw", 0), act("e3", "restore", 1),
+        act("e4", "withdraw", 0, 1), act("e5", "restore", 0), act("e6", "withdraw", 0)], 5,
+        check_withdrawal, person=PERSON)]
+
+
+def sessions(v):
+    """The log's session records: (subject key, inline) each, in log order."""
+    return [(i["record"]["subject"]["key"], inline(i["record"])) for i in v.items
+            if i["record"]["kind"] == "session"]
+
+
+def session_of(v, n):
+    """The session key of the log's n-th turn."""
+    return turn_records(v)[n][1]["data"]["session"]
+
+
+def lineage(how="not-given", parent=(), why=()):
+    return {"client": "claude-code", "how": how, "parent": list(parent), "why-not": list(why)}
+
+
+def check_fork(expect, v):
+    """W36: each session's record goes last in the batch of its first hook
+    capture and in no later one; the fork names its parent's key, the
+    session with no start says not-given."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "none", "new", "none", "none", "none", "new", "new"], got
+    k1, k2 = session_of(v, 0), session_of(v, 1)
+    assert sessions(v) == [(k1, lineage()), (k2, lineage("forked", [k1]))], sessions(v)
+    for step in (3, 7):
+        assert written(expect, v, step)[-1][0] == "session", step
+    for step in (8,):
+        assert "session" not in [k for k, _ in written(expect, v, step)], step
+
+
+def check_resume(expect, v):
+    """W36: a resume names its parent; a start with no parent says
+    not-given; the first start of a session holds over a later one."""
+    k1, k2, k3 = session_of(v, 0), session_of(v, 1), session_of(v, 2)
+    assert sessions(v) == [(k1, lineage()), (k2, lineage("resumed", [k1])), (k3, lineage())], sessions(v)
+
+
+def check_unknown(expect, v):
+    """W36: a parent never captured, never met or met only by its start, is
+    treated as not given and says why; another client's session of the same
+    id is not the parent."""
+    rows = sessions(v)
+    assert [r[1] for r in rows] == [lineage("continued", why=["never-captured"]),
+                                    lineage("forked", why=["never-captured"]), lineage(),
+                                    {**lineage("forked", why=["never-captured"]), "client": "codex-cli"}], rows
+
+
+def check_loop(expect, v):
+    """W36: a chain of parents that comes back to a session it passed, its
+    own id among them, is treated as not given, `loop`."""
+    rows = sessions(v)
+    assert [r[1] for r in rows] == [lineage("forked", why=["loop"]), lineage("forked", why=["loop"]),
+                                    lineage("resumed", why=["loop"])], rows
+
+
+def lineage_scripts():
+    """Section 10's cases: a session's parent, as the client reports it."""
+    cases = []
+    cases.append(script_case("W36-a-fork", [
+        prompt("t1", "Plan the notes."), stop("t1", "Group them by area."), start("s2", "s1"),
+        prompt("t2", "And then?"), stop("t2", "Ship them."),
+        prompt("t1", "Plan the notes again.", "s2"), stop("t1", "Group them by change.", "s2"), end("s2"),
+        end()], 3, check_fork))
+    cases.append(script_case("W36-a-resume", [
+        start("s1"), prompt("t1", "Plan the notes."), stop("t1", "Group them by area."), end(),
+        start("s2", "s1", "resumed"), start("s2"), prompt("t2", "Go on.", "s2"), stop("t2", "Then ship.", "s2"),
+        end("s2"), prompt("t1", "A fresh chat.", "s3"), stop("t1", "Hello.", "s3"), end("s3")], 3, check_resume))
+    cases.append(script_case("W36-an-unknown-parent", [
+        start("s1", "s0", "continued"), prompt("t1", "Plan the notes."), stop("t1", "Group them."), end(),
+        start("s9"), start("s2", "s9"), prompt("t1", "Again.", "s2"), stop("t1", "Again done.", "s2"), end("s2"),
+        prompt("t1", "Late.", "s9"), stop("t1", "Late done.", "s9"), end("s9"),
+        start("s3", "s1", client="codex-cli"), prompt("t1", "Other client.", "s3", client="codex-cli"),
+        stop("t1", "Other answer.", "s3", client="codex-cli"), ev("end", "s3", client="codex-cli")], 4,
+        check_unknown))
+    cases.append(script_case("W36-a-loop", [
+        start("s1", "s2"), start("s2", "s1"), start("s3", "s3", "resumed"),
+        prompt("t1", "Loop one.", "s1"), stop("t1", "One.", "s1"), end("s1"),
+        prompt("t1", "Loop two.", "s2"), stop("t1", "Two.", "s2"), end("s2"),
+        prompt("t1", "Self.", "s3"), stop("t1", "Three.", "s3"), end("s3")], 3, check_loop))
     return cases
 
 
@@ -996,6 +1131,11 @@ def refusals():
     cases.append(refusal("R10-a-clearing-with-a-record-with-it", [
         prompt("t1", "Ask."), stop("t1", "One."), prompt("t2", "Again."), stop("t2", "Two."), end(),
         act("e1", "taint-cleared", 0, 1)], person=PERSON))
+    cases.append(refusal("R11-a-withdrawal-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                            act("e1", "withdraw", 0)]))
+    cases.append(refusal("R11-a-restore-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                         act("e1", "restore", 0)]))
+    cases.append(refusal("R12-a-withdrawal-of-an-unknown-record", [act("e1", "withdraw", HELD)], person=PERSON))
     return cases
 
 
@@ -1050,6 +1190,14 @@ def batches():
         carried=IN0)))
     cases.append(batch_case("T15-a-card", closed(
         client="desktop", versions=[dict(reply("k2", path="card"), labels=[])], carried=IN0, previous=held)))
+    # Section 10: the session's record goes last, after the next prompt.
+    cases.append(batch_case("T16-a-session-record", closed(
+        prompt={"new": captured("p1"), "origin": "person"}, versions=[reply("r1")], carried=IN0,
+        closing={"new": captured("p2"), "origin": "person"},
+        lineage={"how": "forked", "parent": [seed("parent", "key")[:32]], "why-not": []})))
+    cases.append(batch_case("T17-a-session-with-no-parent", closed(
+        prompt={"new": captured("p1"), "origin": "person"},
+        lineage={"how": "resumed", "parent": [], "why-not": ["never-captured"]})))
     return cases
 
 
@@ -1214,7 +1362,7 @@ def check_removal(cases):
 
 # The cases each capture rule's removal must change, one for each path of
 # the paste match: a paste after its capture (W25) and a capture after its
-# pastes (W26) (section 8.7).
+# pastes (W26) (sections 8.7, 9.5 and 10).
 RULE_CASES = {
     "automated": ["W23"],
     "paste-match": ["W25", "W26"],
@@ -1225,6 +1373,7 @@ RULE_CASES = {
     "taint-read": ["W31"],
     "flag": ["W33"],
     "clear": ["W34"],
+    "parent": ["W36"],
 }
 
 

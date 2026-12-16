@@ -139,25 +139,25 @@
       },
       "expect": {
         "records": "2002",
-        "batches": "423",
-        "sessions": "76",
-        "turns": "433",
+        "batches": "408",
+        "sessions": "74",
+        "turns": "417",
         "shape": {
-          "sessions": "76",
+          "sessions": "74",
           "single": "3",
-          "short": "73",
+          "short": "71",
           "long": "0",
           "longest_session": "10",
-          "prompts": "433",
-          "replies": "423",
+          "prompts": "417",
+          "replies": "408",
           "empty": "12",
-          "length_median": "351",
-          "length_p90": "3398",
-          "length_p99": "16535",
+          "length_median": "347",
+          "length_p90": "3472",
+          "length_p99": "20163",
           "longest_reply": "67274",
-          "tool_turns": "100",
-          "tool_uses": "207",
-          "periods": "10",
+          "tool_turns": "97",
+          "tool_uses": "202",
+          "periods": "9",
           "period_median": "50",
           "period_peak": "57"
         },
@@ -177,7 +177,7 @@
           "signer_seed": "ec73b5b78246522388ac70acc715b3843e73a6515b6805f2e7faa9f388c20e87",
           "recovery": "7d15b1a4010a03b2bcf997531442b92e9012eb20cf70ebf19b3ad0f21e8b5939",
           "setting_at": "2023-08-31T00:00:00.002Z",
-          "clock": "2023-10-06T02:45:25.839Z",
+          "clock": "2023-10-05T14:14:14.231Z",
           "vault_clock": [
             "2023-08-31T00:00:00.000Z",
             "2023-08-31T00:00:00.001Z",
@@ -234,7 +234,7 @@
               }
             ],
             "slot": "2023-08-31T04:10:26.086Z",
-            "records": "6",
+            "records": "7",
             "batch": true,
             "closed_by_prompt": true
           },
@@ -358,7 +358,7 @@
             "display": true,
             "tools": [],
             "slot": "2023-09-01T01:02:36.516Z",
-            "records": "6",
+            "records": "7",
             "batch": true,
             "closed_by_prompt": true
           },
@@ -394,7 +394,7 @@
             "display": true,
             "tools": [],
             "slot": "2023-09-01T09:23:28.688Z",
-            "records": "6",
+            "records": "7",
             "batch": true,
             "closed_by_prompt": true
           },
@@ -505,7 +505,7 @@
             "closed_by_prompt": true
           }
         ],
-        "digest": "sha256:92d2bfb3866ae44d6f45e3490940f87f900d90e43f56b0543e4343e8f8717b7b",
+        "digest": "sha256:98d86159e40bb1e89a53f567558d8c25e42bfd2383c05d120f96a6fd13edf14b",
         "periods": [
           [
             "4900",
@@ -542,10 +542,6 @@
           [
             "4908",
             "58"
-          ],
-          [
-            "4909",
-            "382"
           ]
         ]
       }
@@ -557,26 +553,26 @@
         "records": "50000"
       },
       "expect": {
-        "records": "50001",
-        "batches": "10480",
-        "sessions": "1318",
-        "turns": "10628",
+        "records": "50003",
+        "batches": "10210",
+        "sessions": "1272",
+        "turns": "10355",
         "shape": {
-          "sessions": "1318",
-          "single": "87",
-          "short": "1224",
+          "sessions": "1272",
+          "single": "83",
+          "short": "1182",
           "long": "7",
           "longest_session": "591",
-          "prompts": "10628",
-          "replies": "10473",
-          "empty": "329",
+          "prompts": "10355",
+          "replies": "10203",
+          "empty": "318",
           "length_median": "296",
-          "length_p90": "3200",
-          "length_p99": "19567",
+          "length_p90": "3220",
+          "length_p99": "19451",
           "longest_reply": "146019",
-          "tool_turns": "2122",
-          "tool_uses": "4301",
-          "periods": "188",
+          "tool_turns": "2066",
+          "tool_uses": "4184",
+          "periods": "182",
           "period_median": "41",
           "period_peak": "407"
         },

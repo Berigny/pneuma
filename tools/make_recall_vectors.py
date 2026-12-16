@@ -212,9 +212,10 @@ def refusals_file():
 # queries.json (sections 3.3, 4 and 5)
 
 def cand(name, grade="established", score="120", seq=None, place="b1", also=(), kind="turn", path="hook-stop",
-         matched=None, written="5198", ticks="0", erased=False, citations="0", terms="1"):
+         matched=None, written="5198", ticks="0", erased=False, withdrawn=False, citations="0", terms="1"):
     c = {"record": rid(name), "seq": seq, "kind": kind, "written": written, "grade": grade, "score": score,
-         "ticks": ticks, "erased": erased, "also": list(also), "citations": citations, "terms": terms}
+         "ticks": ticks, "erased": erased, "withdrawn": withdrawn, "also": list(also), "citations": citations,
+         "terms": terms}
     if kind == "turn":
         c["path"] = path
         if path in ("paste", "import"):
@@ -275,7 +276,10 @@ def queries_file():
         cand("faded", ticks="9"),
         cand("collapsed", grade="collapsed"),
         cand("paste", path="paste", matched=False),
-        cand("erased", erased=True)]))
+        cand("erased", erased=True),
+        cand("withdrawn", withdrawn=True)]))
+    q.append(query_case("Q10-withdrawn-beside-hit", [cand("A", withdrawn=True), cand("B")]))
+    q.append(query_case("Q10-withdrawn-alone", [cand("A", grade="durable", withdrawn=True)]))
     q.append(query_case("Q10-skip-beside-hit", [cand("A", grade="thin", written="5197"), cand("B")]))
     q.append(query_case("Q10-skip-not-matched-not-listed", [cand("A", grade="thin", written="5197", place="b2")],
                         place="b1"))
@@ -297,6 +301,12 @@ def queries_file():
     check(ids(by["Q6-under-own-block"]) == [rid("B")], "Q6: under b1")
     check(ids(by["Q7-includes-by-pair"]) == [rid("B")], "Q7: b12 holds Text")
     check(sorted(ids(by["Q8-cites"])) == sorted([rid("two"), rid("three")]), "Q8: at least 2")
+    w = by["Q10-withdrawn-beside-hit"]["expect"]
+    check(ids(by["Q10-withdrawn-beside-hit"]) == [rid("B")] and w["why_not"] == ["withdrawn"]
+          and w["checked"] == [rid("B")], "Q10: a withdrawn record is skipped, never checked, and said so")
+    w = by["Q10-withdrawn-alone"]["expect"]
+    check(w["abstain"] == "no-match" and w["why_not"] == ["no-match", "withdrawn"] and w["checked"] == [],
+          "Q10: a withdrawn Durable record alone abstains no-match")
     q9 = by["Q9-limit-stops-checks"]["expect"]
     check(len(q9["hits"]) == 2 and len(q9["checked"]) == 3, "Q9: two hits after three checks")
     check(by["Q10-skips-listed"]["expect"]["why_not"] == ["no-match"] + list(recall.SKIPS), "Q10: every skip")

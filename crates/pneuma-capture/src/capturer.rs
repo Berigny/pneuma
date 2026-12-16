@@ -23,12 +23,14 @@ use pneuma_vault::{
 use zeroize::Zeroizing;
 
 use crate::batch::{
-    build_batch, CapturePath, Captured, ClosedTurn, Head, NewPrompt, PromptRef, Ref, Reply,
+    build_batch, CapturePath, Captured, ClosedTurn, Head, Lineage, NewPrompt, NotGiven, PromptRef,
+    Ref, Reply,
 };
 use crate::body::encode_body;
 use crate::error::CaptureError;
 use crate::event::{
-    Act, Card, Flag, HookEvent, Label, Origin, Paste, SessionRef, Shown, ToolUse, Turn,
+    Act, Card, Flag, HookEvent, Label, Origin, Parent, Paste, SessionRef, Shown, Start, ToolUse,
+    Turn,
 };
 use crate::streams::{screen_streams, Stream};
 
@@ -172,11 +174,12 @@ struct Seen {
 /// What the capturer keeps of a session: its key, its turns' keys by the
 /// client's turn id, its open turn, the record carried forward, a closing
 /// prompt whose close the vault or the fold refused, when it was last
-/// heard, its closed turns and the last of them, and its capture cards
-/// (contract section 8.3).
+/// heard, its closed turns and the last of them, its capture cards
+/// (contract section 8.3), and whether its record is written (section 10).
 #[derive(Clone, Debug)]
 struct Session {
     key: String,
+    recorded: bool,
     turns: BTreeMap<Vec<u8>, String>,
     open: OpenTurn,
     previous: Option<RecordId>,
@@ -192,6 +195,7 @@ impl Session {
     fn new(key: String) -> Session {
         Session {
             key,
+            recorded: false,
             turns: BTreeMap::new(),
             open: OpenTurn::default(),
             previous: None,
@@ -228,6 +232,7 @@ pub struct Capturer<'v, L: Ledger> {
     follows: BTreeMap<String, Vec<Receipt>>,
     reads: BTreeMap<(SessionRef, TextHash), Vec<Receipt>>,
     flags: BTreeMap<(SessionRef, RecordId), Vec<Receipt>>,
+    starts: BTreeMap<SessionRef, Option<Parent>>,
     state: State,
     folded: usize,
 }
@@ -249,6 +254,7 @@ pub struct Memory {
     follows: BTreeMap<String, Vec<Receipt>>,
     reads: BTreeMap<(SessionRef, TextHash), Vec<Receipt>>,
     flags: BTreeMap<(SessionRef, RecordId), Vec<Receipt>>,
+    starts: BTreeMap<SessionRef, Option<Parent>>,
     state: State,
     folded: usize,
 }
@@ -282,6 +288,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             follows: BTreeMap::new(),
             reads: BTreeMap::new(),
             flags: BTreeMap::new(),
+            starts: BTreeMap::new(),
             state: State::new(shipped),
             folded: 0,
         };
@@ -335,6 +342,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             follows: self.follows,
             reads: self.reads,
             flags: self.flags,
+            starts: self.starts,
             state: self.state,
             folded: self.folded,
         }
@@ -359,6 +367,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             follows: m.follows,
             reads: m.reads,
             flags: m.flags,
+            starts: m.starts,
             state: m.state,
             folded: m.folded,
         };
@@ -402,6 +411,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             HookEvent::CardShown(x) => return self.shown(&x),
             HookEvent::ActTaken(a) => return self.act(a),
             HookEvent::TurnFlagged(f) => return self.flag(f),
+            HookEvent::SessionStarted(st) => return Ok(self.start(st)),
             other => other,
         };
         let read = match &e {
@@ -426,6 +436,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             | HookEvent::ReplyStopped(t)
             | HookEvent::ReplyDisplayed(t) => t.session.clone(),
             HookEvent::SessionEnded(s) | HookEvent::CaptureMode(s) => s.clone(),
+            HookEvent::SessionStarted(Start { session, .. }) => session.clone(),
             HookEvent::PasteReceived(Paste { session, .. })
             | HookEvent::CardCalled(Card { session, .. })
             | HookEvent::CardShown(Shown { session, .. })
@@ -488,6 +499,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             | HookEvent::CardShown(_)
             | HookEvent::ActTaken(_)
             | HookEvent::TurnFlagged(_)
+            | HookEvent::SessionStarted(_)
             | HookEvent::Tick(_) => Ok(nothing()),
         }
     }
@@ -791,7 +803,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             _ => None,
         };
         let previous = self.session(s).previous.clone();
-        let t = self.closed(
+        let t = self.hooked(
             s,
             Batch {
                 prompt,
@@ -805,7 +817,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         )?;
         let records = build_batch(&t, self.shipped)?;
         let written_ids = turn_ids(&records)?;
-        let written = self.write_records(records, sealing)?;
+        let written = self.write_turn(s, &t, records, sealing)?;
         let ids: Vec<RecordId> = (0..versions.len())
             .map(|i| match (&held[i], index.get(&i)) {
                 (Some(id), _) => id.clone(),
@@ -859,10 +871,10 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     .new_prompt(open.prompt.as_ref(), Some(key), false)?
                     .map(|p| p.into_ref(&mut sealing));
                 let previous = self.session(s).previous.clone();
-                let t = self.closed(s, Batch::of_prompt(p, previous))?;
+                let t = self.hooked(s, Batch::of_prompt(p, previous))?;
                 let records = build_batch(&t, self.shipped)?;
                 prompt = first_id(&records)?;
-                out = self.write_records(records, sealing)?;
+                out = self.write_turn(s, &t, records, sealing)?;
             }
         }
         let session = self.session_mut(s);
@@ -941,10 +953,10 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             let prompt = self
                 .new_prompt(Some(&p), Some(key), late)?
                 .map(|x| x.into_ref(&mut sealing));
-            let t = self.closed(s, Batch::of_prompt(prompt, seen.previous.clone()))?;
+            let t = self.hooked(s, Batch::of_prompt(prompt, seen.previous.clone()))?;
             let records = build_batch(&t, self.shipped)?;
             seen.prompt = first_id(&records)?;
-            self.write_records(records, sealing)?
+            self.write_turn(s, &t, records, sealing)?
         };
         self.session_mut(s).seen.insert(p.turn, seen);
         Ok(written)
@@ -1003,8 +1015,9 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     let mut batch = Batch::of_prompt(prompt, previous);
                     batch.copies = vec![copy];
                     batch.carried = Some(Ref::Held(carried));
-                    let t = self.closed(s, batch)?;
-                    let written = self.write_records(build_batch(&t, self.shipped)?, sealing)?;
+                    let t = self.hooked(s, batch)?;
+                    let written =
+                        self.write_turn(s, &t, build_batch(&t, self.shipped)?, sealing)?;
                     seen.copies.push(p);
                     written
                 }
@@ -1037,13 +1050,13 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     .collect();
                 batch.carried = Some(Ref::In(0));
                 batch.closing = closing;
-                let t = self.closed(s, batch)?;
+                let t = self.hooked(s, batch)?;
                 let records = build_batch(&t, self.shipped)?;
                 let rid = turn_ids(&records)?
                     .into_iter()
                     .next()
                     .ok_or(CaptureError::Record)?;
-                let written = self.write_records(records, sealing)?;
+                let written = self.write_turn(s, &t, records, sealing)?;
                 self.captured(p, &rid);
                 seen.versions.push((rid.clone(), p));
                 seen.tools.clear();
@@ -1288,7 +1301,96 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             carried: b.carried,
             previous: b.previous,
             closing: b.closing,
+            lineage: None,
         })
+    }
+
+    /// The closed turn of a hook capture: with the session's record when
+    /// the batch writes the session's first hook capture (contract section
+    /// 10).
+    fn hooked(&mut self, s: &SessionRef, b: Batch) -> Result<ClosedTurn, CaptureError> {
+        let mut t = self.closed(s, b)?;
+        let new = matches!(t.prompt, Some(PromptRef::New(_)))
+            || !t.versions.is_empty()
+            || !t.copies.is_empty();
+        if new && !self.session(s).recorded {
+            t.lineage = Some(self.lineage_of(s));
+        }
+        Ok(t)
+    }
+
+    /// A hook capture's batch written: the session's record with it, when
+    /// the batch holds one.
+    fn write_turn(
+        &mut self,
+        s: &SessionRef,
+        t: &ClosedTurn,
+        records: Vec<Record>,
+        sealing: Vec<Sealing>,
+    ) -> Result<Written, CaptureError> {
+        let written = self.write_records(records, sealing)?;
+        if t.lineage.is_some() {
+            self.session_mut(s).recorded = true;
+        }
+        Ok(written)
+    }
+
+    // -- 10. Session lineage
+
+    /// A session's start (contract section 10): the parent its client
+    /// names, kept until the session's first hook capture writes it. The
+    /// first start of a session decides; a later one changes nothing.
+    fn start(&mut self, st: Start) -> Written {
+        self.starts.entry(st.session).or_insert(st.parent);
+        nothing()
+    }
+
+    /// The session's record: the relation its start reported, and the
+    /// parent's key when the capturer wrote that session's record before.
+    /// A parent is treated as not given, with the reason, when the chain of
+    /// parents the starts report comes back to a session it passed, or when
+    /// the capturer wrote no record of it, the session itself among them.
+    fn lineage_of(&self, s: &SessionRef) -> Lineage {
+        let named = match self.rule_off {
+            Some(CaptureRule::Parent) => None,
+            _ => self.starts.get(s).cloned().flatten(),
+        };
+        let Some(first) = named else {
+            return Lineage {
+                how: None,
+                parent: None,
+                why_not: None,
+            };
+        };
+        let of = |p: &Parent| SessionRef {
+            client: s.client,
+            id: p.id.clone(),
+        };
+        let mut passed = BTreeSet::from([s.clone()]);
+        let mut next = Some(first.clone());
+        while let Some(p) = next {
+            let r = of(&p);
+            if !passed.insert(r.clone()) {
+                return Lineage {
+                    how: Some(first.how),
+                    parent: None,
+                    why_not: Some(NotGiven::Loop),
+                };
+            }
+            next = self.starts.get(&r).cloned().flatten();
+        }
+        match self.sessions.get(&of(&first)).filter(|x| x.recorded) {
+            Some(parent) => Lineage {
+                how: Some(first.how),
+                parent: Some(parent.key.clone()),
+                why_not: None,
+            },
+            None => Lineage {
+                how: Some(first.how),
+                parent: None,
+                why_not: Some(NotGiven::NeverCaptured),
+            },
+        }
     }
 
     /// Seal each blob record's plaintext for its record, write the batch,

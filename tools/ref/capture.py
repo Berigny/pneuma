@@ -15,7 +15,7 @@ here.
     screen_streams(streams)    each stream redacted, and the counts (3)
     Capturer(...)              hook events to batches over a modelled vault (4)
     build_batch(t)             a closed turn's records in batch order (5)
-    CaptureError, ERRORS       a refusal (7)
+    CaptureError, ERRORS       a refusal (10)
 
 A part or a stream is (kind, form, bytes): kind one of PART_KINDS, form
 "text" or "json". Records are dicts, as tools/ref/profile.py carries them.
@@ -24,7 +24,8 @@ Every check is explicit, never `assert`, so `python3 -O` keeps them.
 
 from . import decide, match, profile, screen, state, vault
 
-ERRORS = ("unknown-tool", "record", "bad-body", "vault", "fold", "copy-group", "not-own-session")
+ERRORS = ("unknown-tool", "record", "bad-body", "vault", "fold", "copy-group", "not-own-session", "erased",
+          "already-withdrawn", "not-withdrawn")
 PART_KINDS = {"text": 1, "tool-use": 2, "tool-result": 3}
 FORMS = {"text": 1, "json": 2}
 PATHS = ("hook-stop", "display-hook", "paste", "card")
@@ -38,11 +39,21 @@ EVENTS = ("prompt", "stop", "edit", "display", "tool", "end")
 # a turn or settles a waiting prompt.
 ADAPTATION_EVENTS = ("paste", "mode", "card", "shown", "act")
 # The person's acts, the act kind's names.
-ACTS = ("attach", "copy", "reuse", "taint-cleared")
+ACTS = ("attach", "copy", "restore", "reuse", "taint-cleared", "withdraw")
 # Section 9.3: the act that clears a record's taint, the person's alone.
 CLEARED = "taint-cleared"
+# Section 8.4: the person's withdrawal of a record and its restore.
+WITHDRAW, RESTORE = "withdraw", "restore"
+# The acts that name their record alone, with none with it.
+ALONE = (CLEARED, WITHDRAW, RESTORE)
 # Section 9.2: a model's flag of a turn of its own session.
 FLAG = "flag"
+# Section 10: a session's start, with the parent its client names, and the
+# session record's names: how a session was made from its parent, and why a
+# parent the client named is treated as not given.
+START = "start"
+HOWS = ("continued", "forked", "resumed")
+NOT_GIVEN = ("loop", "never-captured")
 # Section 9.4: the six tool kinds, the evidence set's enum `tool`; each
 # client's hook tool names and their kinds; an MCP server's tool's prefix,
 # and pneuma's own server, whose tools are of no kind.
@@ -102,7 +113,7 @@ def tool_kind(client, name):
 # The parts of capture a removal test leaves out, in the order of
 # CaptureRule::ALL (section 8.7).
 CAPTURE_RULES = ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage",
-                 "taint-read", "flag", "clear")
+                 "taint-read", "flag", "clear", "parent")
 # What closes a turn, in the order of CloseCause::ALL (section 4.6): the
 # next prompt or another event of a new turn id, the session's end, the
 # idle timeout, and a delivery for a turn already closed, written at once.
@@ -213,7 +224,8 @@ def _flags(captured):
 def build_batch(t, place_set=None):
     """A closed turn's records (section 5.2). t is a dict: client, scope,
     session, at, head {seq, received_at}, prompt, versions, copies,
-    witnesses, carried, previous, closing. A prompt is None, {"held": id}
+    witnesses, carried, previous, closing, and lineage when the batch holds
+    the session's first hook capture (section 10). A prompt is None, {"held": id}
     or {"new": captured, "origin"}; a version or a copy is {captured...,
     "path", "parts"}, a version also "person", the person's id for an edit;
     captured is {key, hash, turn, labels, screen, late}, screen the profile
@@ -295,6 +307,12 @@ def build_batch(t, place_set=None):
         closing = prompt_id(t["closing"])
         push(_service("next-prompt", _record(resolve(t["carried"])), {"inline": {"prompt": closing}}, {},
                       t["at"]))
+    lineage = t.get("lineage")
+    if lineage is not None:
+        # Section 10: the session's record, with its first hook capture.
+        push(_service("session", {"type": "session", "key": t["session"]}, {"inline": {
+            "client": t["client"], "how": lineage["how"], "parent": lineage["parent"],
+            "why-not": lineage["why-not"]}}, {}, t["at"]))
     return out
 
 
@@ -459,6 +477,9 @@ class Capturer:
         # and keyed hash, and each flag's by its session and record.
         self.reads = {}
         self.flags = {}
+        # Section 10: each session's first start, with the parent its client
+        # named or None, kept until its first hook capture writes it.
+        self.starts = {}
         self.st = None
         self.folded = 0
         self.vault = v
@@ -488,6 +509,9 @@ class Capturer:
             return getattr(self, "_" + kind)(e)
         if kind == FLAG:
             return self._flag(e)
+        if kind == START:
+            self.starts.setdefault((e.get("client", "claude-code"), e["session"]), e.get("parent"))
+            return None
         if kind == "tick":
             return self.tick(profile.parse_at(e["time"]))
         if kind not in EVENTS:
@@ -762,9 +786,9 @@ class Capturer:
         closing_ref = None
         if closing is not None and carried in index:
             closing_ref = self.new_prompt(sref, closing, self.prompt_key(closing), sealed)
-        t = self.closed(sref, prompt, new, copy_refs, witnesses, ref(carried), s["previous"], closing_ref)
+        t = self.hooked(sref, prompt, new, copy_refs, witnesses, ref(carried), s["previous"], closing_ref)
         records = build_batch(t)
-        ids = self.vault.write(records, sealed)
+        ids = self.write_turn(sref, t, records, sealed)
         written = _turn_ids(records, ids)
         got = [held[i] if held[i] is not None else written[index[i]] for i in range(len(versions))]
         for i in sorted(index):
@@ -785,9 +809,9 @@ class Capturer:
             else:
                 sealed = {}
                 p = self.new_prompt(sref, o["prompt"], prompt_key, sealed)
-                t = self.closed(sref, p, [], [], [], None, s["previous"], None)
+                t = self.hooked(sref, p, [], [], [], None, s["previous"], None)
                 records = build_batch(t)
-                ids = self.vault.write(records, sealed)
+                ids = self.write_turn(sref, t, records, sealed)
                 prompt = ids[0]
                 out = ("new", ids)
         seen.update(cause=cause, prompt=prompt, previous=s["previous"], closing=closing,
@@ -838,8 +862,8 @@ class Capturer:
                 return self.already(self.vault.batches[key])
             sealed = {}
             p = self.new_prompt(sref, e, key, sealed, late=late)
-            t = self.closed(sref, p, [], [], [], None, seen["previous"], None)
-            ids = self.vault.write(build_batch(t), sealed)
+            t = self.hooked(sref, p, [], [], [], None, seen["previous"], None)
+            ids = self.write_turn(sref, t, build_batch(t), sealed)
             seen["prompt"] = ids[0]
             return ("new", ids)
         path = "display-hook" if kind == "display" else "hook-stop"
@@ -861,8 +885,8 @@ class Capturer:
                 return None
             sealed = {}
             copy = self.new_reply(sref, e, path, [], key, sealed, late=late)
-            t = self.closed(sref, prompt, [], [copy], [], {"held": seen["carried"]}, seen["previous"], None)
-            ids = self.vault.write(build_batch(t), sealed)
+            t = self.hooked(sref, prompt, [], [copy], [], {"held": seen["carried"]}, seen["previous"], None)
+            ids = self.write_turn(sref, t, build_batch(t), sealed)
             seen["copies"].append(p)
             return ("new", ids)
         # A reply: the turn's first, which the closing prompt follows, or a
@@ -878,9 +902,9 @@ class Capturer:
         closing = None
         if first and seen["closing"] is not None:
             closing = self.new_prompt(sref, seen["closing"], self.prompt_key(seen["closing"]), sealed)
-        t = self.closed(sref, prompt, [reply], [], witnesses, {"in": 0}, seen["previous"], closing)
+        t = self.hooked(sref, prompt, [reply], [], witnesses, {"in": 0}, seen["previous"], closing)
         records = build_batch(t)
-        ids = self.vault.write(records, sealed)
+        ids = self.write_turn(sref, t, records, sealed)
         rid = _turn_ids(records, ids)[0]
         self.captured(p, rid)
         seen["versions"].append(({"held": rid}, p))
@@ -967,7 +991,7 @@ class Capturer:
         sref = (e.get("client", "claude-code"), e["session"])
         k = self.key()
         if sref in self.sessions:
-            self.sessions[sref].update(key=k, cards=[])
+            self.sessions[sref].update(key=k, cards=[], recorded=False)
         else:
             self.sessions[sref] = _session(k)
         rec = {"kind": "setting", "subject": {"type": "scope", "key": k},
@@ -1033,21 +1057,25 @@ class Capturer:
         return ("new", ids)
 
     def _act(self, e):
-        """The person's copy, reuse or attach (section 8.4), or their
-        clearing of a record's taint (section 9.3): an act by the person,
-        naming graded records only, written at once and followed by the
-        lineage events due for the records it names. A clearing names one
-        record, with none `with` it. The app's id for the act keeps a
-        second delivery from writing it again."""
+        """The person's copy, reuse or attach, or their withdrawal or
+        restore of a record (section 8.4), or their clearing of a record's
+        taint (section 9.3): an act by the person, naming graded records
+        only, written at once and followed by the lineage events due for
+        the records it names, but a withdrawal or a restore, which is written
+        alone. A clearing, a withdrawal and a restore name one record, with
+        none `with` it. A withdrawal or a restore of an
+        erased record is `erased`, a withdrawal of a withdrawn record
+        `already-withdrawn` and a restore of one not withdrawn
+        `not-withdrawn`. The app's id for the act keeps a second delivery
+        from writing it again."""
         if self.person is None:
             raise CaptureError("record", "an act with no person")
         if e["act"] not in ACTS:
             raise ValueError(f"unknown act {e['act']!r}")
-        if e["act"] == CLEARED:
-            if e.get("with"):
-                raise CaptureError("record", "a clearing with records with it")
-            if self.rule_off == "clear":
-                return None
+        if e["act"] in ALONE and e.get("with"):
+            raise CaptureError("record", "a clearing, withdrawal or restore with records with it")
+        if e["act"] == CLEARED and self.rule_off == "clear":
+            return None
         sref = (e.get("client", "claude-code"), e["session"])
         held = self.acts.get((sref, e["event_id"]))
         if held is not None:
@@ -1056,10 +1084,20 @@ class Capturer:
         named = [e["record"]] + list(e.get("with", []))
         if any(self.st.record(rid) is None for rid in named):
             raise CaptureError("record", "an act of a record the fold does not grade")
+        view = self.st.record(e["record"])
+        if e["act"] in (WITHDRAW, RESTORE) and view["erased"]:
+            raise CaptureError("erased", "a withdrawal or restore of an erased record")
+        if e["act"] == WITHDRAW and view["withdrawn"]:
+            raise CaptureError("already-withdrawn", "a withdrawal of a withdrawn record")
+        if e["act"] == RESTORE and not view["withdrawn"]:
+            raise CaptureError("not-withdrawn", "a restore of a record not withdrawn")
         rec = {"kind": "act", "subject": {"type": "record", "key": e["record"]},
                "actor": {"kind": "human", "id": self.person}, "at": self.clock.pop(0), "prev": [],
                "content": {"inline": {"act": e["act"], "with": sorted(set(e.get("with", [])))}}, "data": {}}
-        _, out = self.followed(self.vault.write([rec], {}), named)
+        ids = self.vault.write([rec], {})
+        # A withdrawal or a restore changes what is served, never a grade,
+        # so it is written alone, with no lineage event after it.
+        out = list(ids) if e["act"] in (WITHDRAW, RESTORE) else self.followed(ids, named)[1]
         self.acts[(sref, e["event_id"])] = out
         return ("new", out)
 
@@ -1158,7 +1196,50 @@ class Capturer:
         at = self.clock.pop(0)
         return {"client": sref[0], "scope": self.scope, "session": s["key"], "at": at,
                 "head": self.vault.head(), "prompt": prompt, "versions": versions, "copies": copies,
-                "witnesses": witnesses, "carried": carried, "previous": previous, "closing": closing}
+                "witnesses": witnesses, "carried": carried, "previous": previous, "closing": closing,
+                "lineage": None}
+
+    # 10. Session lineage
+
+    def hooked(self, sref, prompt, versions, copies, witnesses, carried, previous, closing):
+        """The closed turn of a hook capture: with the session's record
+        when the batch writes the session's first hook capture."""
+        t = self.closed(sref, prompt, versions, copies, witnesses, carried, previous, closing)
+        new = (prompt is not None and "new" in prompt) or versions or copies
+        if new and not self.sessions[sref]["recorded"]:
+            t["lineage"] = self.lineage_of(sref)
+        return t
+
+    def write_turn(self, sref, t, records, sealed):
+        ids = self.vault.write(records, sealed)
+        if t["lineage"] is not None:
+            self.sessions[sref]["recorded"] = True
+        return ids
+
+    def lineage_of(self, sref):
+        """The session's record: the relation its first start reported, and
+        the parent's key when the capturer wrote that session's record
+        before. A parent is treated as not given, with the reason, when the
+        chain of parents the starts report comes back to a session it
+        passed, or when the capturer wrote no record of it."""
+        first = None if self.rule_off == "parent" else self.starts.get(sref)
+        if first is None:
+            return {"how": "not-given", "parent": [], "why-not": []}
+
+        def of(p):
+            return (sref[0], p["id"])
+
+        passed, nxt = {sref}, first
+        while nxt is not None:
+            r = of(nxt)
+            if r in passed:
+                return {"how": first["how"], "parent": [], "why-not": ["loop"]}
+            passed.add(r)
+            nxt = self.starts.get(r)
+        parent = self.sessions.get(of(first))
+        if parent is not None and parent["recorded"]:
+            return {"how": first["how"], "parent": [parent["key"]], "why-not": []}
+        return {"how": first["how"], "parent": [], "why-not": ["never-captured"]}
 
 
 _SHIPPED = []
@@ -1175,9 +1256,10 @@ def _session(key):
     """What the capturer keeps of a session (section 4.1): its key, its
     turns' keys, its open turn, the reply carried forward, a waiting
     closing prompt, when it was last heard, its closed turns and the last
-    of them, and its capture cards (section 8.3)."""
+    of them, its capture cards (section 8.3), and whether its record is
+    written (section 10)."""
     return {"key": key, "turns": {}, "open": _empty(), "previous": None, "waiting": None, "heard": None,
-            "seen": {}, "last": None, "cards": []}
+            "seen": {}, "last": None, "cards": [], "recorded": False}
 
 
 def _bare(e):

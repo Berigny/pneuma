@@ -172,7 +172,7 @@ fn t18_t19_every_id_and_at_agree_in_python_rust_and_node() {
     let cer = cer_root();
     let dir = Scratch::new("agree");
     let mine = rust_values();
-    assert_eq!(mine["objects"].as_array().unwrap().len(), 46);
+    assert_eq!(mine["objects"].as_array().unwrap().len(), 47);
     assert_eq!(mine["ats"].as_array().unwrap().len(), 11);
     std::fs::write(dir.0.join("rust.json"), mine.to_string()).unwrap();
     let out = run(&node, &cer, Some(&dir.0));
@@ -192,14 +192,14 @@ fn t18_t19_every_id_and_at_agree_in_python_rust_and_node() {
     assert_eq!(
         summary.split(", ").collect::<Vec<_>>(),
         [
-            "46 objects",
-            "23 schema hashes",
-            "74 refused objects",
+            "47 objects",
+            "24 schema hashes",
+            "75 refused objects",
             "11 ats",
             "14 times",
-            "26 lanes",
+            "27 lanes",
             "19 keys",
-            "46 Rust objects",
+            "47 Rust objects",
             "11 Rust ats"
         ]
     );

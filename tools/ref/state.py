@@ -2,7 +2,7 @@
 
 Standard library only: no clock or network access, and no floating point.
 The only files it reads are the six shipped sets under rules/, which
-Shipped loads through tools/ref/decide.py, and the 22 schema files under
+Shipped loads through tools/ref/decide.py, and the 24 schema files under
 schemas/pneuma/, which tools/ref/profile.py reads each time the fold checks
 or seals a record: an item it takes or an event it lists. This is the
 reference that spikes/vectors/state/ comes from; pneuma-state (foundation
@@ -62,6 +62,11 @@ USES = {"quote-match": "quote", "id-match": "id"}
 # clears a record's taint (decide contract, section 4.1).
 FLAG = decide.FLAG
 CLEARED = "taint-cleared"
+# The person's acts that take a record out of what is served and put it
+# back (design 6, "Withdrawal and erasure"). Neither counts (reading 58).
+WITHDRAW, RESTORE = "withdraw", "restore"
+# The acts that count adaptation items, each once per record per UTC day.
+COUNTED_ACTS = ("copy", "attach", "reuse")
 # What the fold refuses (section 3.2), in the order of the contract's table.
 ERRORS = ("seq-order", "bad-record", "unknown-record", "outside-batch", "refused-batch", "run-failed", "bad-period")
 # The fields of each kind that name earlier records, with the kinds each
@@ -349,7 +354,8 @@ class State:
         erased = set(self._erased())
         return {"seq": s, "recs": recs, "groups": groups, "evidence": evidence, "links": links, "items": items,
                 "matched": matched, "places": places, "counts": counts, "caps": caps, "finals": finals,
-                "made": made, "standing_run": standing_run, "tainted": tainted, "erased": erased}
+                "made": made, "standing_run": standing_run, "tainted": tainted, "erased": erased,
+                "withdrawn": self._withdrawn()}
 
     def _commit(self, d):
         """Keep what folding one item at a time needs of the seq before:
@@ -447,12 +453,42 @@ class State:
                 continue
             got = self.shipped.run("evidence", batch, last)["decision"]
             out[b] = (int(batch["read_seq"]), got)
+            family = self._families(last)
             for u in got["uses"]:
                 if u["later_citation"]["state"] == "admitted":
-                    entry = (u["record"], recs[u["reply"]]["session"])
+                    entry = (u["record"], family(recs[u["reply"]]["session"]))
                     if entry[1] is not None and entry not in counted:
                         counted.append(entry)
         return out
+
+    def _families(self, upto):
+        """Each session's family as of seq upto (section 4.3, reading 56):
+        the oldest session its chain of parents reaches, each step a session
+        record's parent, the first record of each session key. The chain
+        stops at a session whose record names no parent, or whose parent has
+        no record; when it comes back to a session it passed, the session's
+        parent is treated as not given and it is its own family."""
+        known = {}
+        for i in self._of("session"):
+            if i.seq <= upto:
+                known.setdefault(i.record["subject"]["key"], i.record["content"]["inline"])
+
+        def family(s):
+            if s is None:
+                return None
+            cur, passed = s, {s}
+            while True:
+                inline = known.get(cur)
+                if inline is None or inline["how"] == "not-given" or not inline["parent"]:
+                    return cur
+                p = inline["parent"][0]
+                if p not in known:
+                    return cur
+                if p in passed:
+                    return s
+                passed.add(p)
+                cur = p
+        return family
 
     def _erased(self):
         """Each erased record with the seq of its first erasure."""
@@ -460,6 +496,16 @@ class State:
         for i in self._of("erasure"):
             out.setdefault(i.record["subject"]["key"], i.seq)
         return out
+
+    def _withdrawn(self):
+        """The records withdrawn as of the head: each whose latest
+        withdrawal or restore, by seq, is a withdrawal (reading 58)."""
+        latest = {}
+        for i in self._of("act"):
+            act = i.record["content"]["inline"]["act"]
+            if act in (WITHDRAW, RESTORE):
+                latest[i.record["subject"]["key"]] = act
+        return {rid for rid, act in latest.items() if act == WITHDRAW}
 
     def _evidence_batch(self, b, own, recs, groups, counted):
         first, last, _ = self.batches[b]
@@ -487,6 +533,7 @@ class State:
         if not uses and not copies:
             return None
         named = {u["record"] for u in uses} | {v for g in copies for v in g}
+        family = self._families(last)
 
         def entry(rid):
             r = recs[rid]
@@ -495,6 +542,8 @@ class State:
                 out["path"] = r["path"]
             if r["session"] is not None:
                 out["session"] = r["session"]
+                if family(r["session"]) != r["session"]:
+                    out["family"] = family(r["session"])
             return out
 
         records = [entry(rid) for rid in own]
@@ -596,7 +645,7 @@ class State:
         days = {rid: {"copy": {}, "attach": {}, "reuse": {}} for rid in recs}
         for i in self._of("act"):
             inline = i.record["content"]["inline"]
-            if inline["act"] == CLEARED:
+            if inline["act"] not in COUNTED_ACTS:
                 continue
             for rid in [i.record["subject"]["key"]] + inline["with"]:
                 days[rid][inline["act"]].setdefault(profile.day_of(i.time), i.seq)
@@ -773,6 +822,7 @@ class State:
             "links": sorted(b if a == rid else a for (a, b), (_, s, _, _) in d["links"].items()
                             if s == "confirmed" and rid in (a, b)),
             "tainted": rid in d["tainted"], "matched": d["matched"].get(rid), "erased": rid in d["erased"],
+            "withdrawn": rid in d["withdrawn"],
         }
 
     def session_of(self, rid):

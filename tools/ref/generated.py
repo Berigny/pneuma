@@ -197,9 +197,9 @@ class Turn:
         self.slot = slots.next()
         self.period = self.slot // PERIOD_MS
         # Section 7.3: the prompt is new in the turn's own batch only for
-        # a session's first turn; every later prompt is written by the
-        # batch it closes.
-        self.own = (1 if first else 0) + ((3 if self.display else 2) if self.reply else 0)
+        # a session's first turn, with the session's record; every later
+        # prompt is written by the batch it closes.
+        self.own = (2 if first else 0) + ((3 if self.display else 2) if self.reply else 0)
         self.batch = self.reply or first
         self.closed_by = "end"
         self.records = self.own

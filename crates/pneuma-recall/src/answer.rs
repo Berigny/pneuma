@@ -20,13 +20,14 @@ use crate::query::Filter;
 
 /// The skip reasons in the order of the recall set's enum `state`, the
 /// order `why_not` lists them in after the abstain reasons.
-pub const SKIPS: [&str; 6] = [
+pub const SKIPS: [&str; 7] = [
     "collapsed",
     "rolled-off",
     "expired",
     "faded",
     "unmatched-paste",
     "erased",
+    "withdrawn",
 ];
 
 /// A record the query's terms reached in the caller's scope, with what
@@ -53,6 +54,9 @@ pub struct Candidate {
     pub ticks: u64,
     /// An erasure names it.
     pub erased: bool,
+    /// The person's withdrawal of it is in force: its latest withdrawal
+    /// or restore is a withdrawal (design 6, "Withdrawal and erasure").
+    pub withdrawn: bool,
     /// Its place in force, an address.
     pub place: Option<String>,
     /// Its "also" entries in force.
@@ -184,7 +188,7 @@ pub fn answer(
     let mut eligible: Vec<&Candidate> = Vec::new();
     for c in cands {
         let age = s.now.0 - c.written.0;
-        let states = skip_states(c.grade, age, c.ticks, c.matched, c.erased, w);
+        let states = skip_states(c.grade, age, c.ticks, c.matched, c.erased, c.withdrawn, w);
         let m = s.filter.matches(c.place.as_deref(), &c.also, c.citations);
         if m && states.is_empty() {
             eligible.push(c);
@@ -304,6 +308,7 @@ fn batch(
                 ("grade".to_string(), text(c.grade.name())),
                 ("ticks".to_string(), dec(c.ticks)),
                 ("erased".to_string(), Value::Bool(c.erased)),
+                ("withdrawn".to_string(), Value::Bool(c.withdrawn)),
                 ("in_scope".to_string(), Value::Bool(true)),
                 ("matches".to_string(), Value::Bool(matches[&c.record])),
                 (

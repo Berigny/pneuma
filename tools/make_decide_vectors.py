@@ -762,8 +762,11 @@ S3, S4 = "7a" * 16, "8b" * 16
 TOOL_SESSIONS = ["9c" * 16, "ad" * 16, "be" * 16, "cf" * 16, "d0" * 16, "e1" * 16]
 
 
-def turn(r, seq, path="hook-stop", session=S1, verifies=True):
-    return {"id": r, "seq": str(seq), "kind": "turn", "verifies": verifies, "path": path, "session": session}
+def turn(r, seq, path="hook-stop", session=S1, verifies=True, family=None):
+    out = {"id": r, "seq": str(seq), "kind": "turn", "verifies": verifies, "path": path, "session": session}
+    if family is not None:
+        out["family"] = family
+    return out
 
 
 def written(r, seq, kind="note", session=None, verifies=True):
@@ -1098,6 +1101,26 @@ EVIDENCE_CASES = [
      ev_batch([turn(X, 10, path="paste"), turn(X2, 11)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
      [],
      dict([use(X, Y, "quote", refused("not-captured"), refused("not-captured")), use(X2, Y, "quote")]), {},
+     None),
+    ("V6-family", "a fork's reply quotes y, its family the session whose use of y the log counted: nothing more "
+     "to y (reading 90)",
+     one_use(reply=turn(X, 10, session=S2, family=S1), counted=[counted_by(Y, S1)]),
+     [why_refused("used-by-quote", later_head(Y, X, "quote"), ("overturned", ["already-counted"])),
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X], ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote", later=refused("already-counted"))]), {},
+     {X: ("1", "1", "0")}),
+    ("V6-family-same-batch", "a reply of s1 and a later one of its fork quote y in one batch: the family counts "
+     "once, from the earlier (reading 90)",
+     ev_batch([turn(X, 10), turn(X2, 11, session=S2, family=S1)], [Y_TURN], [quote(X, Y), quote(X2, Y)]),
+     [why_refused("used-by-quote", later_head(Y, X2, "quote"), ("overturned", ["already-counted"])),
+      why_refused("quote-adds-constraint", ["quote_constraint", Y, X2], ("overturned", ["already-counted"]))],
+     dict([use(X, Y, "quote"), use(X2, Y, "quote", later=refused("already-counted"))]), {},
+     {X: ("1", "1", "0"), X2: ("1", "1", "0"), Y: ("1", "1", "1")}),
+    ("V6-family-other", "the log counted s1's use of y, and a reply of s2, whose family is s3, quotes y: "
+     "another family's use counts (reading 90)",
+     one_use(reply=turn(X, 10, session=S2, family=S3), counted=[counted_by(Y, S1)]),
+     [],
+     dict([use(X, Y, "quote")]), {},
      None),
     ("V7", "a reply cr and two copies of it, w1 by its own capture path and w2 by another: a repeat by the "
      "reply's own path is no witness, and a copy by another path is one",
@@ -1927,17 +1950,17 @@ RECALL_SET = decide.load("recall")
 # Design 7's order, step 8, as question 15's default keeps it: the set's
 # outranking pairs give it, and the generator checks the runs against it.
 ABSTAIN_ORDER = ("out-of-scope", "unknown-place", "unknown-terms", "none-verified", "no-match")
-SKIPS = ("collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased")
-# Records of one query: rc1 and rc2 as most cases use them, and rc3 to rc8,
+SKIPS = ("collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased", "withdrawn")
+# Records of one query: rc1 and rc2 as most cases use them, and rc3 to rc9,
 # one skipped for each reason.
-RC = [rid(b) for b in ("31", "32", "33", "34", "35", "36", "37", "38")]
+RC = [rid(b) for b in ("31", "32", "33", "34", "35", "36", "37", "38", "39")]
 RC1, RC2 = RC[0], RC[1]
 # The run's period: each record is written this many periods before it.
 NOW = 5197
 
 
 def rc(r, seq, grade="established", age=0, ticks=0, kind="turn", path="hook-stop", matched=False, erased=False,
-       in_scope=True, matches=True, verifies=True):
+       withdrawn=False, in_scope=True, matches=True, verifies=True):
     """A searched record: by default an Established turn captured by a hook
     in this period, in scope, matching the query and verifying."""
     out = {"id": r, "seq": str(seq), "kind": kind}
@@ -1946,7 +1969,7 @@ def rc(r, seq, grade="established", age=0, ticks=0, kind="turn", path="hook-stop
         if path in decide.COPY_PATHS:
             out["matched"] = matched
     out.update({"written": str(NOW - age), "grade": grade, "ticks": str(ticks), "erased": erased,
-                "in_scope": in_scope, "matches": matches, "verifies": verifies})
+                "withdrawn": withdrawn, "in_scope": in_scope, "matches": matches, "verifies": verifies})
     return out
 
 
@@ -1960,6 +1983,7 @@ STATE_OF = {
     "faded": {"ticks": 3},
     "unmatched-paste": {"path": "paste"},
     "erased": {"erased": True},
+    "withdrawn": {"withdrawn": True},
 }
 
 
@@ -1988,7 +2012,7 @@ def rc_batch(records=(), query=None, open_=(), read_seq=None):
 OUT_OF_SCOPE = {"out_of_scope": True}
 UNKNOWN_PLACE = {"place": "b7"}
 UNKNOWN_TERMS = {"unknown_terms": True}
-# Every skipped record of the every-skip cases: rc3 to rc8, one per reason.
+# Every skipped record of the every-skip cases: rc3 to rc9, one per reason.
 EVERY_SKIP = [skipped_rc(r, 3 + i, s) for i, (r, s) in enumerate(zip(RC[2:], SKIPS))]
 EVERY_SKIP_RESULTS = {r: ("skipped", [s]) for r, s in zip(RC[2:], SKIPS)}
 HIT = ("hit", [])
@@ -2020,7 +2044,7 @@ def abstain_head(reason_):
 
 
 def one_skip(state):
-    """L1 to L6: rc1 skipped for one reason beside rc2, a hit."""
+    """L1 to L6 and L12: rc1 skipped for one reason beside rc2, a hit."""
     return (rc_batch([skipped_rc(RC1, 1, state), rc(RC2, 2)]),
             [("eligible", eligible_head(RC1), "refused", overturned(state))],
             {RC1: skipped(state), RC2: HIT}, None, [])
@@ -2045,7 +2069,7 @@ def pair_case(first, second):
 # Each case: name, what it shows, its batch, its why-not queries with their
 # answers, each record's result with the skip reasons that decided it, the
 # abstain reason and every reason that applied. Ids: rc1 and rc2 records of
-# the query, rc3 to rc8 one skipped for each reason.
+# the query, rc3 to rc9 one skipped for each reason.
 RECALL_CASES = [
     ("L1", "a collapsed record is skipped with its reason; another record is a hit", *one_skip("collapsed")),
     ("L2", "a rolled-off record is skipped with its reason", *one_skip("rolled-off")),
@@ -2071,6 +2095,11 @@ RECALL_CASES = [
      [("eligible", eligible_head(RC1), "refused", overturned("rolled-off", "unmatched-paste"))],
      {RC1: skipped("rolled-off", "unmatched-paste"), RC2: HIT}, None, []),
     ("L6", "an erased record is skipped with its reason", *one_skip("erased")),
+    ("L12", "a record the person withdrew is skipped with its reason", *one_skip("withdrawn")),
+    ("L12-erased", "a withdrawn record that is also erased is skipped for both reasons",
+     rc_batch([rc(RC1, 1, erased=True, withdrawn=True), rc(RC2, 2)]),
+     [("eligible", eligible_head(RC1), "refused", overturned("erased", "withdrawn"))],
+     {RC1: skipped("erased", "withdrawn"), RC2: HIT}, None, []),
     ("L7-hit", "an eligible record that matches and verifies is a hit, and the query does not abstain",
      rc_batch([rc(RC1, 1)]),
      [("abstain-none-verified", abstain_head("none-verified"), "refused", overturned("has-hit")),
@@ -2140,13 +2169,13 @@ RECALL_CASES = [
      *alone(records=[skipped_rc(RC1, 1, s)], results={RC1: skipped(s)}), "no-match", ["no-match"])
     for s in SKIPS if s != "faded"
 ] + [
-    (f"L7-{x}-every-skip", "the query's reason beside six matching records, one skipped for each reason: the "
+    (f"L7-{x}-every-skip", "the query's reason beside seven matching records, one skipped for each reason: the "
      "skips refuse no abstain reason",
      *alone(part, records=EVERY_SKIP, results=EVERY_SKIP_RESULTS), x, [x, "no-match"])
     for x, part in (("out-of-scope", OUT_OF_SCOPE), ("unknown-place", UNKNOWN_PLACE),
                     ("unknown-terms", UNKNOWN_TERMS))
 ] + [
-    ("L7-none-verified-every-skip", "an eligible match that fails to verify beside six matching records, one "
+    ("L7-none-verified-every-skip", "an eligible match that fails to verify beside seven matching records, one "
      "skipped for each reason: none verified",
      *alone(records=[rc(RC1, 1, verifies=False)] + EVERY_SKIP,
             results=dict({RC1: ELIGIBLE}, **EVERY_SKIP_RESULTS)),
@@ -2335,7 +2364,7 @@ def build_recall():
     enums = dict(rs.enums)
     require(tuple(enums["state"]) == SKIPS, f"the set's skip reasons are {enums['state']}")
     require(sorted(enums["reason"]) == sorted(ABSTAIN_ORDER), f"the set's abstain reasons are {enums['reason']}")
-    require(set(decide.GRADE_STATES.values()) | {"unmatched-paste", "erased"} == set(SKIPS),
+    require(set(decide.GRADE_STATES.values()) | {"unmatched-paste", "erased", "withdrawn"} == set(SKIPS),
             "the builder writes every skip reason")
     cases, built, names = [], [], set()
     for name, _, b, why_not, results, abstain, reasons in RECALL_CASES:
@@ -2368,7 +2397,7 @@ def build_recall():
     parts = decide.removals(rs, [(name, out["facts"]) for name, _, _, out in built])
     idle = [p["part"] for p in parts if not p["changes"]]
     require(not idle, f"removing {idle} changes no case")
-    require(len(parts) == 19, f"the recall set has {len(parts)} parts")
+    require(len(parts) == 20, f"the recall set has {len(parts)} parts")
     cases.append({"name": "L9", "input": {"set": "recall"}, "expect": {"parts": parts}})
     codes = set()
     for name, edit, problems in RECALL_REFUSALS:
@@ -2942,7 +2971,7 @@ def the_six_sets(files):
         # word-to-prime check refuses (docs/contracts/scan.md, section 11).
         entries.append({"set": name, "id": rs.id, "hash": cs.hash, "parts": parts, "stages": str(cs.stages),
                         "params": sorted(n for n, _ in rs.params), "removal": removal[1] if removal else None})
-    require(total == 73, f"the six sets have {total} parts")
+    require(total == 74, f"the six sets have {total} parts")
     return {"name": "U1", "input": {"sets": list(decide.SETS)}, "expect": {"sets": entries, "parts": str(total)}}
 
 

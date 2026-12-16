@@ -140,6 +140,7 @@ proptest! {
             score: 60,
             ticks: 0,
             erased: false,
+            withdrawn: false,
             place: Some("b1".into()),
             also: Vec::new(),
             citations: 0,

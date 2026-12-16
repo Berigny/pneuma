@@ -39,6 +39,13 @@ const BATCH: [&str; 8] = [
     "read_seq", "records", "earlier", "uses", "copies", "counted", "taints", "cleared",
 ];
 const RECORD: [&str; 6] = ["id", "seq", "kind", "verifies", "path", "session"];
+/// A record's optional members by its kind (section 4.1): a turn's family,
+/// a model's record's session and family, any other's path, session and
+/// family. The family is the session's oldest known ancestor, given when it
+/// is not the session itself (reading 90).
+const TURN_OPTIONAL: [&str; 1] = ["family"];
+const MODEL_OPTIONAL: [&str; 2] = ["session", "family"];
+const OTHER_OPTIONAL: [&str; 3] = ["path", "session", "family"];
 
 /// How a reply uses a record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -153,9 +160,16 @@ struct Rec {
     verifies: Option<bool>,
     path: Option<String>,
     session: Option<String>,
+    family: Option<String>,
 }
 
 impl Rec {
+    /// The key a use counts once per: its family when the batch gives one,
+    /// else its session (reading 90).
+    fn citing(&self) -> Option<&String> {
+        self.family.as_ref().or(self.session.as_ref())
+    }
+
     fn is_turn(&self) -> bool {
         self.kind.as_deref() == Some("turn")
     }
@@ -295,14 +309,15 @@ impl EvidenceFacts {
             let Some(reply) = self.records.get(x) else {
                 continue;
             };
-            let Some(s) = &reply.session else {
+            // Once per citing session's family (reading 90).
+            let Some(s) = reply.citing() else {
                 continue;
             };
             let earlier = self.uses.iter().any(|(e, f, _)| {
                 f == y
                     && e != x
                     && self.records.get(e).is_some_and(|k| {
-                        k.is_captured() && k.session.as_ref() == Some(s) && k.seq < reply.seq
+                        k.is_captured() && k.citing() == Some(s) && k.seq < reply.seq
                     })
             });
             if earlier || counted.contains(&(y.clone(), s.clone())) {
@@ -350,9 +365,9 @@ fn read_records(r: &mut Reader, batch: &Value) -> (BTreeMap<String, Rec>, BTreeS
             let at = entry(&at_list, i);
             let (required, optional): (&[&str], &[&str]) =
                 match rec.get("kind").and_then(Value::as_str) {
-                    Some("turn") => (&RECORD, &[]),
-                    Some(k) if MODEL_KINDS.contains(&k) => (&RECORD[..4], &RECORD[5..]),
-                    _ => (&RECORD[..4], &RECORD[4..]),
+                    Some("turn") => (&RECORD, &TURN_OPTIONAL),
+                    Some(k) if MODEL_KINDS.contains(&k) => (&RECORD[..4], &MODEL_OPTIONAL),
+                    _ => (&RECORD[..4], &OTHER_OPTIONAL),
                 };
             if !r.members(rec, required, optional, &at) {
                 continue;
@@ -363,6 +378,7 @@ fn read_records(r: &mut Reader, batch: &Value) -> (BTreeMap<String, Rec>, BTreeS
             let verifies = member(rec, "verifies", &at).and_then(|(v, w)| r.flag(v, &w));
             let path = member(rec, "path", &at).and_then(|(v, w)| r.one_of(v, &PATHS, &w));
             let session = member(rec, "session", &at).and_then(|(v, w)| r.session_key(v, &w));
+            let family = member(rec, "family", &at).and_then(|(v, w)| r.session_key(v, &w));
             if let Some(id) = id {
                 if list == "records" {
                     own.insert(id.clone());
@@ -375,6 +391,7 @@ fn read_records(r: &mut Reader, batch: &Value) -> (BTreeMap<String, Rec>, BTreeS
                         verifies,
                         path,
                         session,
+                        family,
                     },
                 );
             }

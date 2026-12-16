@@ -204,6 +204,7 @@ pub fn view_json(v: &RecordView) -> Value {
         "tainted": v.tainted,
         "matched": v.matched,
         "erased": v.erased,
+        "withdrawn": v.withdrawn,
     })
 }
 

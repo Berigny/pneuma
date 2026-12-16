@@ -1,5 +1,5 @@
 //! Foundation step F2.2: the profile's properties (`docs/contracts/profile.md`,
-//! T5, T7 and T11; foundation 5.1), over the 46 records of `objects.json`
+//! T5, T7 and T11; foundation 5.1), over the 47 records of `objects.json`
 //! with fields redrawn:
 //!
 //! - typed to bytes to `check_profile` is the identity: a record seals to

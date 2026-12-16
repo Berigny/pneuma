@@ -14,9 +14,9 @@ use std::collections::BTreeSet;
 
 use pneuma_capture::{
     copy_groups, decode_body, encode_body, same_text, Act, ActKind, CaptureError, CapturePath,
-    CaptureRule, Capturer, Card, Client, CloseCause, Flag, HookEvent, Label, Origin, Paste,
-    Settings, Shown, StoredPart, ToolKind, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX, OWN_SERVER,
-    PART_HEADER,
+    CaptureRule, Capturer, Card, Client, CloseCause, Flag, HookEvent, How, Label, NotGiven, Origin,
+    Parent, Paste, Settings, Shown, Start, StoredPart, ToolKind, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX,
+    OWN_SERVER, PART_HEADER,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -464,12 +464,13 @@ fn two_write_batches(then: &[Timestamp]) {
             (w, runs, folded)
         };
         assert_eq!(written.len(), 2, "two capture batches");
-        // The shipped sets, the setting and the two captures.
+        // The shipped sets, the setting and the two captures, the first
+        // with its session's record.
         let sizes: Vec<usize> = runs.iter().map(|(_, n)| *n).collect();
-        assert_eq!(sizes, [6, 1, 6, 3], "two write batches to the fold");
+        assert_eq!(sizes, [6, 1, 7, 3], "two write batches to the fold");
         assert!(runs.windows(2).all(|w| w[0].0 < w[1].0));
         // At its CER seq: the genesis's two lines come first.
-        assert_eq!(folded.unwrap().0, 18, "the fold takes every item");
+        assert_eq!(folded.unwrap().0, 19, "the fold takes every item");
     }
 }
 
@@ -571,7 +572,8 @@ fn a_prompt_without_a_reply_is_written_alone_and_held_after() {
     let mut c = capturer(&mut v);
     c.on_event(prompt("s1", "t1", b"First.")).unwrap();
     let w = c.on_event(prompt("s1", "t2", b"Second.")).unwrap();
-    assert_eq!(w.receipts().len(), 1);
+    // The prompt, and its session's record with the session's first capture.
+    assert_eq!(w.receipts().len(), 2);
     let held = RecordId::parse(&w.receipts()[0].reference).unwrap();
     c.on_event(stop("s1", "t2", b"Answer.")).unwrap();
     let w = c.on_event(end("s1")).unwrap();
@@ -613,7 +615,11 @@ fn a_session_end_with_nothing_open_writes_nothing() {
     c.on_event(prompt("s1", "t1", b"Ask.")).unwrap();
     c.on_event(end("s1")).unwrap();
     assert!(c.on_event(end("s1")).unwrap().receipts().is_empty());
-    assert_eq!(head(c.vault()), before + 1, "only the prompt");
+    assert_eq!(
+        head(c.vault()),
+        before + 2,
+        "only the prompt and its session's record"
+    );
 }
 
 #[test]
@@ -650,7 +656,23 @@ fn names_and_codes() {
         assert_eq!(ActKind::from_name(a.name()), Some(a));
     }
     let names: Vec<&str> = ActKind::ALL.iter().map(|a| a.name()).collect();
-    assert_eq!(names, ["attach", "copy", "reuse", "taint-cleared"]);
+    assert_eq!(
+        names,
+        [
+            "attach",
+            "copy",
+            "restore",
+            "reuse",
+            "taint-cleared",
+            "withdraw"
+        ]
+    );
+    let alone: Vec<&str> = ActKind::ALL
+        .iter()
+        .filter(|a| a.alone())
+        .map(|a| a.name())
+        .collect();
+    assert_eq!(alone, ["restore", "taint-cleared", "withdraw"]);
     assert_eq!(ActKind::from_name("open"), None);
     for r in CaptureRule::ALL {
         assert_eq!(CaptureRule::from_name(r.name()), Some(r));
@@ -667,7 +689,8 @@ fn names_and_codes() {
             "lineage",
             "taint-read",
             "flag",
-            "clear"
+            "clear",
+            "parent"
         ]
     );
     assert_eq!(CaptureRule::from_name("x"), None);
@@ -679,6 +702,9 @@ fn names_and_codes() {
         CaptureError::Fold("seq-order"),
         CaptureError::CopyGroup,
         CaptureError::NotOwnSession,
+        CaptureError::Erased,
+        CaptureError::AlreadyWithdrawn,
+        CaptureError::NotWithdrawn,
     ];
     let codes: Vec<&str> = errors.iter().map(CaptureError::code).collect();
     assert_eq!(codes, CaptureError::ALL);
@@ -1458,7 +1484,14 @@ fn a_restart_finds_a_paste_and_its_lineage_event_held() {
         let w = c.on_event(end("s1")).unwrap();
         assert_eq!(
             kinds_of(c.vault(), &w),
-            ["prompt", "turn", "witness", "place-claim", "grade"]
+            [
+                "prompt",
+                "turn",
+                "witness",
+                "place-claim",
+                "session",
+                "grade"
+            ]
         );
         let again = c.on_event(paste("p1", "x1", b"One.")).unwrap();
         assert!(matches!(again, Written::Already(_)));
@@ -1616,4 +1649,357 @@ fn an_erased_reply_delivered_again_is_marked_erased_in_memory() {
 #[test]
 fn an_erased_reply_delivered_again_is_marked_erased_on_disk() {
     erased_redelivery::<SqliteLog>();
+}
+
+/// A session's start, with the parent its client names.
+fn start(s: &str, parent: Option<(&str, How)>) -> HookEvent {
+    HookEvent::SessionStarted(Start {
+        session: session(s),
+        parent: parent.map(|(p, how)| Parent {
+            id: p.as_bytes().to_vec(),
+            how,
+        }),
+    })
+}
+
+/// The log's session records: (subject key, inline `{how, parent,
+/// why-not}`) each.
+fn session_records<L: Ledger>(v: &Vault<L>) -> Vec<(String, [Vec<String>; 3])> {
+    let texts = |inline: &Data, m: &str| -> Vec<String> {
+        match inline.get(m) {
+            Some(Data::List(l)) => l.iter().map(|d| d.as_text().unwrap().to_string()).collect(),
+            Some(d) => vec![d.as_text().unwrap().to_string()],
+            None => panic!("{m}"),
+        }
+    };
+    v.facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Session)
+        .map(|i| {
+            let Content::Inline(inline) = &i.record.content else {
+                panic!("inline");
+            };
+            (
+                i.record.subject.key.clone(),
+                [
+                    texts(inline, "how"),
+                    texts(inline, "parent"),
+                    texts(inline, "why-not"),
+                ],
+            )
+        })
+        .collect()
+}
+
+fn texts(v: &[&str]) -> Vec<String> {
+    v.iter().map(|x| (*x).to_string()).collect()
+}
+
+/// Contract section 10: a session's first hook capture writes its record
+/// last in its batch, the parent's key when the capturer wrote the
+/// parent's record before; the first start holds; a start after the first
+/// capture writes nothing; and a detached capturer keeps what it met.
+#[test]
+fn a_session_s_first_capture_writes_its_parent() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    assert!(c.on_event(start("s1", None)).unwrap().receipts().is_empty());
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Group them.")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w).last(), Some(&"session"));
+    // A start after the session's first capture changes nothing.
+    c.on_event(start("s1", Some(("s0", How::Forked)))).unwrap();
+    c.on_event(start("s2", Some(("s1", How::Resumed)))).unwrap();
+    c.on_event(start("s2", Some(("s0", How::Forked)))).unwrap();
+    let m = c.detach();
+    let mut c = Capturer::resume(&mut v, m).unwrap();
+    c.on_event(prompt("s2", "t1", b"Go on.")).unwrap();
+    let w = c.on_event(end("s2")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["prompt", "session"]);
+    c.on_event(prompt("s1", "t2", b"Again.")).unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    assert_eq!(
+        kinds_of(c.vault(), &w),
+        ["prompt"],
+        "s1's record is written"
+    );
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2, "one record a session");
+    assert_eq!(rows[0].1, [texts(&["not-given"]), vec![], vec![]]);
+    assert_eq!(
+        rows[1].1,
+        [texts(&["resumed"]), vec![rows[0].0.clone()], vec![]]
+    );
+    assert_eq!(NotGiven::from_name("loop"), Some(NotGiven::Loop));
+    for n in NotGiven::ALL {
+        assert_eq!(NotGiven::from_name(n.name()), Some(n));
+    }
+    for h in How::ALL {
+        assert_eq!(How::from_name(h.name()), Some(h));
+    }
+    assert_eq!(How::from_name("not-given"), None);
+}
+
+/// Contract section 10: without the `parent` rule every session's record
+/// says `not-given`; a capture by a card or a paste writes no record.
+#[test]
+fn without_the_parent_rule_no_parent_is_given() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(4));
+    let mut c = capturer(&mut v).without_rule(CaptureRule::Parent);
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(start("s2", Some(("s1", How::Forked)))).unwrap();
+    c.on_event(prompt("s2", "t1", b"Fork.")).unwrap();
+    c.on_event(end("s2")).unwrap();
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2);
+    for (_, row) in rows {
+        assert_eq!(row, [texts(&["not-given"]), vec![], vec![]]);
+    }
+}
+
+/// Contract section 10: a capture mode's new session id is a new session,
+/// so the next hook capture under it, a late display copy here, writes its
+/// record.
+#[test]
+fn a_capture_mode_s_new_session_id_gets_its_own_record() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Group them.")).unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(HookEvent::CaptureMode(session("s1"))).unwrap();
+    let w = c
+        .on_event(display("s1", "t1", b"Group them by area."))
+        .unwrap();
+    assert_eq!(kinds_of(c.vault(), &w).last(), Some(&"session"));
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2);
+    assert_ne!(rows[0].0, rows[1].0, "the new session id's own record");
+}
+
+// -- Withdrawal and restore (section 8.4; design 6, "Withdrawal and
+// erasure")
+
+/// Every file under the vault folder but the log's store, with its bytes:
+/// the blobs, the key files and the sealed map, when there is one.
+fn vault_files(rig: &Rig) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut todo = vec![rig.dir()];
+    while let Some(d) = todo.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            if p.file_name().is_some_and(|n| n == pneuma_vault::STORE) {
+                continue;
+            }
+            if p.is_dir() {
+                todo.push(p);
+            } else {
+                let bytes = std::fs::read(&p).unwrap();
+                out.push((p, bytes));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// Two turns of one session through a capturer with the person's id set,
+/// closed by the session's end: their ids.
+fn two_withdrawable<L: Ledger>(c: &mut Capturer<'_, L>) -> (RecordId, RecordId) {
+    for e in [
+        prompt("s1", "t1", b"Where are the notes kept?"),
+        stop("s1", "t1", b"In the shared folder."),
+        display("s1", "t1", b"In the shared folder."),
+        prompt("s1", "t2", b"And the index?"),
+        stop("s1", "t2", b"Beside them."),
+        display("s1", "t2", b"Beside them."),
+        end("s1"),
+    ] {
+        c.on_event(e).unwrap();
+    }
+    let turns: Vec<RecordId> = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| i.id.clone())
+        .collect();
+    (turns[0].clone(), turns[1].clone())
+}
+
+/// What a view holds besides `withdrawn`: its grades, counts, items,
+/// score, history, place and taint.
+fn written_part(c: &Capturer<'_, impl Ledger>, id: &RecordId) -> String {
+    let v = c.view(id).unwrap();
+    format!(
+        "{:?} {:?} {:?} {} {:?} {:?} {:?} {:?} {}",
+        v.graded, v.counts, v.items, v.score, v.history, v.standing, v.place, v.links, v.tainted
+    )
+}
+
+/// A withdrawal is one act appended after every entry before it, by the
+/// person, naming the record alone and written alone: no earlier line of
+/// the log, blob, key file or map row changes, and neither record's grade,
+/// counts or items move; recall's view of it says withdrawn. A restore is
+/// the same, and serves it again.
+fn withdrawal_appended<L: Ledger>() {
+    let rig = Rig::new();
+    let mut v = vault::<L>(&rig, &seconds(12));
+    let mut c = person(&mut v);
+    let (a, b) = two_withdrawable(&mut c);
+    let parts = |c: &Capturer<'_, L>| (written_part(c, &a), written_part(c, &b));
+    let witnesses = |c: &Capturer<'_, L>| (c.vault().witness_of(&a), c.vault().witness_of(&b));
+    let was = parts(&c);
+    let seen = witnesses(&c);
+    for (n, (kind, withdrawn)) in [(ActKind::Withdraw, true), (ActKind::Restore, false)]
+        .into_iter()
+        .enumerate()
+    {
+        let lines = c.vault().log().lines(1, usize::MAX).unwrap();
+        let files = vault_files(&rig);
+        let w = c.on_event(act(&format!("w{n}"), kind, &a, &[])).unwrap();
+        assert!(matches!(w, Written::New(_)), "{w:?}");
+        assert_eq!(kinds_of(c.vault(), &w), ["act"], "written alone");
+        let after = c.vault().log().lines(1, usize::MAX).unwrap();
+        assert_eq!(after.len(), lines.len() + 1, "one entry appended");
+        assert_eq!(after[..lines.len()], lines[..], "no earlier line changes");
+        assert_eq!(vault_files(&rig), files, "no blob, key file or map changes");
+        assert_eq!(witnesses(&c), seen, "no map row changes");
+        let item = c.vault().facts().items().last().unwrap().clone();
+        assert_eq!(item.record.subject.key, a.as_str());
+        assert!(matches!(
+            item.record.actor,
+            pneuma_profile::Actor::Human { ref id } if id == PERSON
+        ));
+        let Content::Inline(d) = &item.record.content else {
+            panic!("inline");
+        };
+        assert_eq!(d.get("act").and_then(Data::as_text), Some(kind.name()));
+        assert_eq!(d.get("with").and_then(Data::as_list), Some(&[][..]));
+        assert_eq!(parts(&c), was, "no grade, count or item moves");
+        assert_eq!(c.view(&a).unwrap().withdrawn, withdrawn);
+        assert!(!c.view(&b).unwrap().withdrawn);
+        // The blob still opens, unchanged.
+        let (state, bytes) = c.vault().open_blob(&a).unwrap();
+        assert_eq!(state, BlobState::Live);
+        assert!(bytes.is_some());
+    }
+}
+
+#[test]
+fn a_withdrawal_is_appended_and_changes_no_earlier_byte_in_memory() {
+    withdrawal_appended::<MemLog>();
+}
+
+#[test]
+fn a_withdrawal_is_appended_and_changes_no_earlier_byte_on_disk() {
+    withdrawal_appended::<SqliteLog>();
+}
+
+/// Withdrawing and restoring are the person's acts alone, of a record the
+/// fold grades that is not erased: with no person set, `record` and
+/// nothing written, so no model act withdraws or restores; an unknown
+/// record or one with a record `with` it, `record`; a second withdrawal,
+/// `already-withdrawn`, unless it is the same act delivered again, which
+/// is held; a restore of a record not withdrawn, `not-withdrawn`; either
+/// of an erased record, `erased`.
+#[test]
+fn a_withdrawal_or_restore_is_the_person_s_alone_and_of_a_live_record() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(12));
+    let mut c = capturer(&mut v);
+    let (a, b) = two_withdrawable(&mut c);
+    let before = head(c.vault());
+    for kind in [ActKind::Withdraw, ActKind::Restore] {
+        assert_eq!(
+            c.on_event(act("m1", kind, &a, &[])),
+            Err(CaptureError::Record)
+        );
+    }
+    assert_eq!(
+        head(c.vault()),
+        before,
+        "no model act withdraws or restores"
+    );
+    let memory = c.detach();
+    let mut c = Capturer::resume(&mut v, memory)
+        .unwrap()
+        .with_settings(Settings {
+            idle_ms: None,
+            person: Some(PERSON.to_string()),
+        })
+        .unwrap();
+    let unknown = RecordId::parse(&format!("sha256:{}", "0".repeat(64))).unwrap();
+    let refusals = [
+        (
+            act("e1", ActKind::Withdraw, &unknown, &[]),
+            CaptureError::Record,
+        ),
+        (
+            act("e1", ActKind::Restore, &unknown, &[]),
+            CaptureError::Record,
+        ),
+        (
+            act("e1", ActKind::Withdraw, &a, std::slice::from_ref(&b)),
+            CaptureError::Record,
+        ),
+        (
+            act("e1", ActKind::Restore, &a, std::slice::from_ref(&b)),
+            CaptureError::Record,
+        ),
+        (
+            act("e1", ActKind::Restore, &a, &[]),
+            CaptureError::NotWithdrawn,
+        ),
+    ];
+    for (e, code) in refusals {
+        assert_eq!(c.on_event(e), Err(code));
+    }
+    assert_eq!(head(c.vault()), before, "a refusal writes nothing");
+    let w = c.on_event(act("e1", ActKind::Withdraw, &a, &[])).unwrap();
+    assert_eq!(
+        c.on_event(act("e1", ActKind::Withdraw, &a, &[])),
+        Ok(Written::Already(w.receipts().to_vec()))
+    );
+    assert_eq!(
+        c.on_event(act("e2", ActKind::Withdraw, &a, &[])),
+        Err(CaptureError::AlreadyWithdrawn)
+    );
+    let memory = c.detach();
+    let reason = pneuma_vault::ErasureReason {
+        by: PERSON.to_string(),
+        kept: None,
+    };
+    for erase in [&a, &b] {
+        let erased = v.erase(erase, &reason, &AnySeal, &mut []);
+        erased.result.unwrap();
+        v = erased.vault.unwrap();
+    }
+    let mut c = Capturer::resume(&mut v, memory)
+        .unwrap()
+        .with_settings(Settings {
+            idle_ms: None,
+            person: Some(PERSON.to_string()),
+        })
+        .unwrap();
+    let before = head(c.vault());
+    for (record, kind) in [
+        (&a, ActKind::Restore),
+        (&a, ActKind::Withdraw),
+        (&b, ActKind::Withdraw),
+        (&b, ActKind::Restore),
+    ] {
+        assert_eq!(
+            c.on_event(act("e3", kind, record, &[])),
+            Err(CaptureError::Erased)
+        );
+    }
+    assert_eq!(head(c.vault()), before);
 }

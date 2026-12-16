@@ -264,7 +264,7 @@ const HASHES: [(&str, &str); 6] = [
     ),
     (
         "recall",
-        "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+        "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde",
     ),
     (
         "standing",
@@ -333,7 +333,7 @@ fn each_case_holds_what_the_design_says() {
     // atom missing.
     assert_eq!(reasons, BTreeSet::from(["missing", "refused"]));
     // Contract 9.2's counts, so that a case dropped is a case missed.
-    assert_eq!((count, queries), (212, 176));
+    assert_eq!((count, queries), (218, 182));
 }
 
 #[test]
@@ -404,7 +404,7 @@ fn removing_any_part_changes_some_case() {
     // Rules, overturn conditions, conflicts and outranking pairs of the five
     // sets with rules; the decay windows have none.
     assert!(load("decay").parts().is_empty());
-    assert_eq!(removed, 73);
+    assert_eq!(removed, 74);
     assert!(refused > 0 && refused < removed, "{refused}");
 }
 
