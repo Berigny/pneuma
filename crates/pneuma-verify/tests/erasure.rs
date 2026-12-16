@@ -13,36 +13,8 @@ use common::*;
 use evidence_store::{MemLog, SqliteLog};
 use pneuma_profile::{deterministic_at, Actor, Content, Data, Kind, Record, RecordId, Seq};
 use pneuma_state::{Counted, State};
-use pneuma_vault::{aead, Entropy, ErasureReason, Key, Ledger, RecoverySeal, VaultError};
+use pneuma_vault::{ErasureReason, Ledger, X25519Seal};
 use pneuma_verify::{verify_export, verify_vault, Report};
-
-/// A stand-in for the recovery seal of step F5.5: the key-encryption key
-/// sealed under the recovery public key itself, after its generation. It
-/// stands in for the copy's bytes only; its layout is not the vault's.
-struct Seal;
-
-impl RecoverySeal for Seal {
-    fn seal(
-        &self,
-        generation: u64,
-        kek: &Key,
-        public: &[u8; 32],
-        e: &mut dyn Entropy,
-    ) -> Result<Vec<u8>, VaultError> {
-        let head = generation.to_be_bytes();
-        let mut nonce = [0; 24];
-        e.fill(&mut nonce)?;
-        let mut out = head.to_vec();
-        out.extend(nonce);
-        out.extend(aead::seal(
-            &Key::new(public)?,
-            &nonce,
-            &head,
-            kek.as_bytes(),
-        )?);
-        Ok(out)
-    }
-}
 
 /// Erase A through the vault, as the person asks.
 fn erase_a<L: Ledger>(s: Session<L>) -> Session<L> {
@@ -56,7 +28,7 @@ fn erase_a<L: Ledger>(s: Session<L>) -> Session<L> {
         by: "human:adde4205c5ad931b6de19bac3d67701c".into(),
         kept: None,
     };
-    let erased = vault.erase(&turns[0], &why, &Seal, &mut []);
+    let erased = vault.erase(&turns[0], &why, &X25519Seal, &mut []);
     erased.result.unwrap();
     Session {
         root,
@@ -64,6 +36,24 @@ fn erase_a<L: Ledger>(s: Session<L>) -> Session<L> {
         turns,
         prompts,
     }
+}
+
+/// `pneuma-verify-export` over an export, in a process of its own with an
+/// empty environment and an empty HOME, as the person checks it offline:
+/// it exits 0, and its report lists A as erased and holds no finding.
+fn lists_a_in_a_fresh_process(out: &std::path::Path, a: &RecordId) {
+    let home = tempfile::tempdir().unwrap();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_pneuma-verify-export"))
+        .arg(out)
+        .env_clear()
+        .env("HOME", home.path())
+        .current_dir(home.path())
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(0), "{run:?}");
+    let report: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap();
+    assert_eq!(report["erased"], serde_json::json!([a.as_str()]));
+    assert_eq!(report["findings"], serde_json::json!([]));
 }
 
 /// The report lists A as erased, apart from its findings, which are none.
@@ -90,10 +80,12 @@ fn vault_erasure_on<L: Ledger>() {
     let graded: Vec<&RecordId> = r.grades.iter().map(|(id, _)| id).collect();
     assert!(graded.contains(&&s.turns[1]) && graded.contains(&&s.turns[2]));
     lists_a(&verify_vault(&s.vault, before).unwrap(), &a);
-    // An export made after the erasure, checked with no keys: the same.
+    // An export made after the erasure, checked with no keys, here and in
+    // a fresh process: the same.
     let out = s.root.path().join("export");
     s.export(&out);
     lists_a(&verify_export(&out).unwrap(), &a);
+    lists_a_in_a_fresh_process(&out, &a);
     // On disk, the vault opened again from its folder: the same.
     if s.vault.log().wal().is_some() {
         let s = s.reopen_with(|| {});
@@ -220,14 +212,172 @@ fn cited_erasure_on<L: Ledger>() {
             path.display()
         );
     }
-    // An export made after, checked with no keys: the same.
+    // An export made after, checked with no keys, here and in a fresh
+    // process: the same.
     let out = s.root.path().join("export");
     s.export(&out);
     lists_a(&verify_export(&out).unwrap(), &a);
+    lists_a_in_a_fresh_process(&out, &a);
 }
 
 #[test]
 fn a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only() {
     cited_erasure_on::<MemLog>();
     cited_erasure_on::<SqliteLog>();
+}
+
+/// The tombstone the vault wrote when it erased A.
+fn tombstone_of<L: Ledger>(s: &Session<L>) -> (RecordId, Seq) {
+    let item = s
+        .vault
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Erasure)
+        .unwrap();
+    (item.id.clone(), item.seq)
+}
+
+/// An `erasure-reapplied` event naming `subject`, appended through the
+/// vault as a write batch of its own; gives the event's seq.
+fn reapplied_alone<L: Ledger>(s: &mut Session<L>, subject: &RecordId) -> Seq {
+    let at = evidence_log::clock::format_millis(s.vault.last_received());
+    let event = pneuma_vault::reapplied_event(subject, 1, 1, &at);
+    let receipts = s.vault.append_events(&[event]).unwrap();
+    Seq(receipts[0].seq)
+}
+
+/// The findings of a report as (finding, seq, factor).
+fn found(r: &Report) -> Vec<(pneuma_verify::Finding, Option<Seq>, String)> {
+    r.findings
+        .iter()
+        .map(|f| (f.finding, f.seq, f.factor.clone()))
+        .collect()
+}
+
+fn reapplied_event_on<L: Ledger>() {
+    // An event naming A's tombstone, written in a batch after the
+    // tombstone's, not in its batch: the log rule names its subject.
+    let mut s = erase_a(Session::<L>::new());
+    let (tombstone, _) = tombstone_of(&s);
+    let seq = reapplied_alone(&mut s, &tombstone);
+    let r = verify_vault(&s.vault, s.head()).unwrap();
+    assert_eq!(
+        found(&r),
+        [(
+            pneuma_verify::Finding::ProfileInvalid,
+            Some(seq),
+            "subject".to_string()
+        )]
+    );
+    // An event naming a turn, not a tombstone: the log rule names its
+    // subject, and the fold refuses it (state reading 60).
+    let mut s = erase_a(Session::<L>::new());
+    let b = s.turns[1].clone();
+    reapplied_alone(&mut s, &b);
+    let r = verify_vault(&s.vault, s.head()).unwrap();
+    let seq = Some(s.head());
+    assert_eq!(
+        found(&r),
+        [
+            (
+                pneuma_verify::Finding::ProfileInvalid,
+                seq,
+                "subject".to_string()
+            ),
+            (
+                pneuma_verify::Finding::ProfileInvalid,
+                seq,
+                "unknown-record".to_string()
+            )
+        ]
+    );
+}
+
+#[test]
+fn an_erasure_reapplied_event_names_a_tombstone_of_its_own_batch() {
+    reapplied_event_on::<MemLog>();
+    reapplied_event_on::<SqliteLog>();
+}
+
+/// Copy a folder and everything in it.
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), &target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn an_erasure_reapplied_across_a_restore_holds_no_finding() {
+    // A backup of the closed vault and its key store, then A erased, a
+    // checkpoint and the anchor file; the backup put back and opened with
+    // the file, which writes A's tombstone again with its
+    // erasure-reapplied event after it, in one batch (vault contract
+    // section 17). On disk only.
+    let s = Session::<SqliteLog>::new();
+    let a = s.turns[0].clone();
+    let held = tempfile::tempdir().unwrap();
+    let backup = held.path().join("backup");
+    let root = s.root.path().to_path_buf();
+    let s = s.reopen_with(|| copy_dir(&root, &backup));
+    let mut s = erase_a(s);
+    let signer = s.vault.store_signer().unwrap().unwrap();
+    s.vault.checkpoint(&signer).unwrap();
+    let anchor = s
+        .vault
+        .write_anchor_file(&s.root.path().join("anchor.json"))
+        .unwrap();
+    let Session {
+        root,
+        vault,
+        turns,
+        prompts,
+    } = s;
+    drop(vault);
+    for folder in ["vault", "kek"] {
+        std::fs::remove_dir_all(root.path().join(folder)).unwrap();
+        copy_dir(&backup.join(folder), &root.path().join(folder));
+    }
+    let vault = pneuma_vault::Vault::<SqliteLog>::open_with_anchor_file(
+        &vault_dir(root.path()),
+        seams(root.path()),
+        Box::new(Ticks::from(3000)),
+        &shipped,
+        &anchor,
+        &X25519Seal,
+        &mut [],
+    )
+    .unwrap();
+    let s = Session {
+        root,
+        vault,
+        turns,
+        prompts,
+    };
+    assert!(
+        matches!(
+            s.vault.restore_check(),
+            pneuma_vault::RestoreCheck::Behind { .. }
+        ),
+        "{:?}",
+        s.vault.restore_check()
+    );
+    // The event follows its tombstone in the tombstone's batch: the log
+    // rule finds nothing, and A is listed as erased.
+    let items = s.vault.facts().items();
+    let event = items
+        .iter()
+        .find(|i| i.record.kind == Kind::ErasureReapplied)
+        .unwrap();
+    let (tombstone, at) = tombstone_of(&s);
+    assert_eq!(event.record.subject.key, tombstone.to_string());
+    assert!(at < event.seq);
+    lists_a(&verify_vault(&s.vault, s.head()).unwrap(), &a);
 }

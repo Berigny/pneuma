@@ -16,7 +16,8 @@ use pneuma_vault::{
 };
 
 use super::writes::{
-    capture, id, idem, prompt, shipped, signer, turn, witness, Rig, Ticks, NAME, RECOVERY,
+    capture, id, idem, prompt, shipped, signer, store_seed, turn, witness, Rig, Ticks, NAME,
+    RECOVERY,
 };
 
 /// The person who asks for each erasure: a made-up id.
@@ -212,7 +213,7 @@ pub fn scene<L: Ledger>(rig: &Rig) -> (Vault<L>, Scene) {
         halt_seams(rig, &halt, b"erasure"),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )

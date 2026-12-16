@@ -16,7 +16,7 @@ use common::files_under;
 use common::rotation::{key_files, recovery_files, watched_seams, Seen, Watch};
 use common::writes::*;
 use evidence_log::VerifyOptions;
-use evidence_store::{verify_store, SqliteLog};
+use evidence_store::{verify_store, Signer, SqliteLog};
 use pneuma_profile::RecordId;
 use pneuma_vault::{
     blob_folder, open_blob, open_keys, open_recovery, restore, BlobId, BlobState, CaptureBatch,
@@ -51,7 +51,7 @@ fn vault_with(rig: &Rig, seams_seed: &[u8], captures: u64) -> (V, Vec<CaptureBat
         rig.seams(seams_seed),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )
@@ -209,6 +209,37 @@ fn a_restore_from_the_secret_alone_opens_every_surviving_blob_and_neither_erased
     check_live(&rig, &v, &live);
 }
 
+/// Reading 80: the key file seals the store key's seed, so a vault
+/// restored from the recovery secret alone, its key store and every other
+/// copy of the seed lost, signs its checkpoints with the store key, across
+/// an erasure's and a rotation's generations.
+#[test]
+fn a_restored_vault_signs_its_checkpoints_with_the_sealed_store_key() {
+    let rig = Rig::new();
+    let (v, batches) = vault_with(&rig, b"store-key", 2);
+    let v = erase(v, &blob_records(&batches)[0].0);
+    drop(v);
+    std::fs::remove_dir_all(rig.kek()).unwrap();
+    let fresh = rig.root.path().join("restored");
+    let mut store = FileKeyStore::open(&fresh, &[&rig.dir()], SyncDurable).unwrap();
+    restore(&rig.dir(), &recovery_secret(), &mut store).unwrap();
+    let keys = open_keys(&rig.dir(), &store as &dyn KeyStore).unwrap();
+    assert_eq!(keys.store.unwrap().as_bytes(), store_seed().as_bytes());
+    let mut v = open_with(&rig, &fresh, b"after");
+    let restored = v.store_signer().unwrap().expect("the sealed store key");
+    assert_eq!(restored.public_key(), signer().public_key());
+    v.checkpoint(&restored).unwrap();
+    assert_eq!(v.rotate(&X25519Seal).unwrap(), 3);
+    let rotated = v
+        .store_signer()
+        .unwrap()
+        .expect("kept at the next generation");
+    assert_eq!(rotated.public_key(), signer().public_key());
+    v.checkpoint(&rotated).unwrap();
+    let report = verify_store(&rig.dir().join(STORE), VerifyOptions::default()).unwrap();
+    assert!(report.findings.is_empty(), "{:?}", report.findings);
+}
+
 #[test]
 fn a_rotation_runs_with_the_secret_absent() {
     // The vault, every change and every erasure see the public key alone:
@@ -264,7 +295,7 @@ fn a_restore_at_each_step_of_a_change_opens_the_vault() {
             watched_seams(&rig, &watch, b"steps"),
             Box::new(Ticks::default()),
             NAME,
-            &signer(),
+            &store_seed(),
             RECOVERY,
             &shipped,
         )
@@ -368,7 +399,7 @@ fn a_recovery_key_of_low_order_is_refused_at_init_before_any_file() {
         rig.seams(b"low"),
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         [0; 32],
         &shipped,
     );

@@ -17,15 +17,15 @@ use std::path::Path;
 use common::canary::{
     canary, derived, log_lines, needles, search, unlisted, Canary, ANCHOR, CANARY,
 };
-use common::erasure::{halt_seams, reason, Halt, Ids, ROLE};
+use common::erasure::{halt_seams, reason, Halt, Ids, PERSON, ROLE};
 use common::writes::*;
 use evidence_log::VerifyOptions;
 use evidence_store::{verify_store, LogRead, SqliteLog};
 use pneuma_profile::{check_profile, Content, Data, Kind, Record, RecordId};
 use pneuma_vault::{
-    open_snapshot, restore, AnchorFile, AnchorMismatch, AnchorVerdict, BlobState, Derived,
-    ErasureReason, ErasureStep, HitCheck, KeyStore, Reapplied, RestoreCheck, Tombstone, Unchecked,
-    Vault, VaultError, X25519Seal, STORE,
+    open_snapshot, restore, ActsAgain, AnchorFile, AnchorMismatch, AnchorVerdict, BlobState,
+    Derived, ErasureReason, ErasureStep, HitCheck, KeyStore, Reapplied, RestoreCheck, Tombstone,
+    Unchecked, Vault, VaultError, X25519Seal, STORE,
 };
 
 type V = Vault<SqliteLog>;
@@ -269,6 +269,7 @@ fn an_erasure_undone_by_a_restore_is_reapplied_before_any_read() {
                 seq: *t_seq,
                 event: e_id.clone(),
             }],
+            acts: ActsAgain::Written(Vec::new()),
         }
     );
     // The batch was synced before the vault was given back: the log's
@@ -397,6 +398,7 @@ fn an_anchor_file_older_than_the_last_erasure_or_of_the_first_format_says_unchec
     // verdict, on the vault and on the restored log alike.
     let old = AnchorFile {
         tombstones: None,
+        acts: None,
         ..s.after.clone()
     };
     assert!(String::from_utf8(old.to_bytes())
@@ -437,7 +439,7 @@ fn a_foreign_or_edited_anchor_file_is_not_used() {
         other.seams(b"other"),
         Box::new(Ticks::default()),
         "other-vault",
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )
@@ -582,7 +584,10 @@ fn only_erasures_whose_record_the_restored_log_holds_are_reapplied_in_seq_order(
     let halt = Halt::default();
     let mut ids = Ids::of(ROLE, &[]);
     let v = open_anchored(&rig, &halt, &anchor, 2000, &mut ids).unwrap();
-    let RestoreCheck::Behind { verdict, reapplied } = v.restore_check() else {
+    let RestoreCheck::Behind {
+        verdict, reapplied, ..
+    } = v.restore_check()
+    else {
         panic!("{:?}", v.restore_check());
     };
     assert!(!verdict.holds());
@@ -663,7 +668,10 @@ fn a_restored_log_holding_every_listed_tombstone_is_behind_only_while_it_ends_be
     // Ending before it: behind, with nothing to re-apply.
     restore_backup(&rig, backup.path());
     let v = open_anchored(&rig, &halt, &later, 2000, &mut ids).unwrap();
-    let RestoreCheck::Behind { verdict, reapplied } = v.restore_check() else {
+    let RestoreCheck::Behind {
+        verdict, reapplied, ..
+    } = v.restore_check()
+    else {
         panic!("{:?}", v.restore_check());
     };
     assert!(!verdict.holds());
@@ -671,4 +679,143 @@ fn a_restored_log_holding_every_listed_tombstone_is_behind_only_while_it_ends_be
     assert!(halt.take().is_empty());
     assert!(of_kind(v.log(), Kind::ErasureReapplied).is_empty());
     assert_eq!(v.open_blob(&batch.blobs[1].0).unwrap().0, BlobState::Live);
+}
+
+/// The person's withdrawal or restore of `record`, at `secs` past the
+/// canary's clock.
+fn act(record: &RecordId, name: &str, secs: u64) -> Record {
+    Record {
+        kind: Kind::Act,
+        subject: pneuma_profile::Subject {
+            kind: pneuma_profile::SubjectType::Record,
+            key: record.as_str().to_string(),
+        },
+        actor: pneuma_profile::Actor::Human { id: PERSON.into() },
+        at: format!("2026-12-15T10:00:{secs:02}.000Z"),
+        prev: Vec::new(),
+        content: Content::Inline(Data::map([
+            ("act", Data::text(name)),
+            ("with", Data::set(Vec::<Data>::new())),
+        ])),
+        data: Data::map(Vec::<(String, Data)>::new()),
+    }
+}
+
+#[test]
+fn a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists() {
+    let rig = Rig::new();
+    let (v, c) = canary::<SqliteLog>(&rig);
+    drop(v);
+    let backup = tempfile::tempdir().unwrap();
+    copy_dir(&rig.dir(), backup.path());
+
+    // After the backup, the person withdraws the paste, withdraws and
+    // restores the prompt, and withdraws the capture, which is then
+    // erased; then a checkpoint and the anchor file.
+    let mut v = open_plain(&rig, 1000);
+    let acts = [
+        act(&c.paste, "withdraw", 1),
+        act(&c.prompt, "withdraw", 2),
+        act(&c.prompt, "restore", 3),
+        act(&c.turn, "withdraw", 4),
+    ];
+    let mut ids = Vec::new();
+    for a in &acts {
+        let receipt = &v.append_events(std::slice::from_ref(a)).unwrap()[0];
+        ids.push(RecordId::parse(&receipt.reference).unwrap());
+    }
+    let mut d = derived(&c);
+    let mut stores: [&mut dyn Derived; 1] = [&mut d];
+    let e = v.erase(&c.turn, &reason(Some(c.event)), &X25519Seal, &mut stores);
+    let mut v = e.vault.unwrap();
+    e.result.unwrap();
+    v.checkpoint(&signer()).unwrap();
+    let anchor = v.write_anchor_file(&rig.root.path().join(ANCHOR)).unwrap();
+    drop(v);
+
+    // The file lists the four acts, by seq and id, in a `pneuma-anchor/2`
+    // file that reads back as itself.
+    let listed = anchor.acts.clone().unwrap();
+    assert_eq!(
+        listed.iter().map(|a| a.id.clone()).collect::<Vec<_>>(),
+        ids.iter()
+            .map(|id| id.as_str().to_string())
+            .collect::<Vec<_>>()
+    );
+    assert!(listed.windows(2).all(|w| w[0].seq < w[1].seq));
+    let bytes = anchor.to_bytes();
+    assert!(String::from_utf8(bytes.clone())
+        .unwrap()
+        .starts_with("{\"acts\":["));
+    assert_eq!(AnchorFile::parse(&bytes).unwrap(), anchor);
+
+    // Restored and opened with the file: the erasure is re-applied, then
+    // the paste's withdrawal and the prompt's withdrawal and restore are
+    // written again byte for byte, in their order, as one batch; the
+    // capture's withdrawal is not, as its record is erased.
+    restore_backup(&rig, backup.path());
+    let halt = Halt::default();
+    let mut d = derived(&c);
+    let v = open_anchored(&rig, &halt, &anchor, 2000, &mut d).unwrap();
+    let RestoreCheck::Behind {
+        reapplied,
+        acts: ActsAgain::Written(again),
+        ..
+    } = v.restore_check()
+    else {
+        panic!("{:?}", v.restore_check());
+    };
+    assert_eq!(reapplied.len(), 1);
+    assert_eq!(again, &ids[..3]);
+    let written = of_kind(v.log(), Kind::Act);
+    assert_eq!(
+        written
+            .iter()
+            .map(|(_, id, _)| id.clone())
+            .collect::<Vec<_>>(),
+        ids[..3]
+    );
+    for (seq, id, _) in &written {
+        let line = listed.iter().find(|a| a.id == id.as_str()).unwrap();
+        assert_eq!(
+            v.log().object(id.as_str()).unwrap().unwrap().bytes,
+            line.object
+        );
+        assert!(*seq > of_kind(v.log(), Kind::ErasureReapplied)[0].0);
+        assert_eq!(
+            received(v.log())[*seq as usize - 1].1,
+            received(v.log())[written[0].0 as usize - 1].1
+        );
+    }
+    let report = verify_store(&rig.dir().join(STORE), VerifyOptions::default()).unwrap();
+    assert!(report.findings.is_empty(), "{:?}", report.findings);
+    drop(v);
+
+    // Opened again with the same file, nothing more is written.
+    let mut d = derived(&c);
+    let v = open_anchored(&rig, &halt, &anchor, 3000, &mut d).unwrap();
+    assert_eq!(of_kind(v.log(), Kind::Act).len(), 3);
+    assert!(!matches!(
+        v.restore_check(),
+        RestoreCheck::Behind { acts: ActsAgain::Written(w), .. } if !w.is_empty()
+    ));
+    drop(v);
+
+    // A `pneuma-anchor/1` file lists no acts: the erasure is re-applied
+    // and the check says the acts after the backup cannot be restored.
+    let older = AnchorFile {
+        acts: None,
+        ..anchor.clone()
+    };
+    assert!(String::from_utf8(older.to_bytes())
+        .unwrap()
+        .contains("pneuma-anchor/1"));
+    restore_backup(&rig, backup.path());
+    let mut d = derived(&c);
+    let v = open_anchored(&rig, &halt, &older, 4000, &mut d).unwrap();
+    assert!(matches!(
+        v.restore_check(),
+        RestoreCheck::Behind { reapplied, acts: ActsAgain::Unlisted, .. } if reapplied.len() == 1
+    ));
+    assert!(of_kind(v.log(), Kind::Act).is_empty());
 }

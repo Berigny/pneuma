@@ -114,6 +114,17 @@
 //!   file's tombstone alone, and writes the tombstone again with an
 //!   `erasure-reapplied` event; [`Vault::restore_check`] says what it found,
 //!   or that the restore cannot be checked ([`RestoreCheck`], section 17).
+//!
+//! E08-T99 closes two gaps the F5 milestone review found:
+//!
+//! - The key file is now `pneuma-keys/1`, which seals the store key's seed,
+//!   so a vault restored from the recovery secret signs its checkpoints
+//!   ([`Vault::store_signer`], reading 80); `pneuma-keys/0` files are still
+//!   read.
+//! - [`AnchorFile`] is now `pneuma-anchor/2`, which lists the person's
+//!   withdrawals and restores as it lists tombstones, and a restored vault
+//!   writes each one its log lacks again ([`ActsAgain`], reading 81);
+//!   `pneuma-anchor/1` and `/0` files are still read.
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -144,8 +155,8 @@ mod vault;
 
 pub use anchor_file::{
     check_anchor_file, write_anchor_file, AnchorFile, AnchorMismatch, AnchorStep, AnchorTombstone,
-    AnchorVerdict, ANCHOR_FORMAT, ANCHOR_FORMAT_0, ANCHOR_MEMBERS, ANCHOR_MEMBERS_0,
-    TOMBSTONE_MEMBERS,
+    AnchorVerdict, ANCHOR_FORMAT, ANCHOR_FORMAT_0, ANCHOR_FORMAT_1, ANCHOR_MEMBERS,
+    ANCHOR_MEMBERS_0, ANCHOR_MEMBERS_1, TOMBSTONE_MEMBERS,
 };
 pub use blob::{
     content_hash, open_blob, seal_blob, witness_hash, BlobId, BlobPlain, IdemKey, SealedBlob,
@@ -166,13 +177,14 @@ pub use hits::OpenCheck;
 pub use idem::{open_snapshot, IDEM_FILE, IDEM_ROLE, SNAPSHOT_FORMAT};
 pub use key::{Key, KEY_LEN};
 pub use keyfile::{
-    KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_HEADER, RECOVERY_LEN, WRAP_LEN,
+    KeyFile, Role, BODY_MIN, ENTRY_LEN, KEYS_FORMAT, KEYS_FORMAT_0, KEYS_HEADER, RECOVERY_LEN,
+    WRAP_LEN,
 };
 pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 pub use reads::{
     BlobDetail, BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE,
 };
-pub use reapply::{reapplied_event, Reapplied, RestoreCheck, Unchecked};
+pub use reapply::{reapplied_event, ActsAgain, Reapplied, RestoreCheck, Unchecked};
 pub use recovery::{
     open_recovery, restore, seal_recovery, RecoverySecret, Restored, X25519Seal, RECOVERY_FILE_LEN,
     RECOVERY_FORMAT, RECOVERY_HEADER,

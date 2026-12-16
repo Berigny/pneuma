@@ -14,9 +14,9 @@ use std::path::PathBuf;
 use common::*;
 use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
-    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, Applies,
-    CaptureError, CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Flag,
-    Gap, GapCause, Head, HookEvent, How, Label, Lineage, NewPrompt, NotGiven, Origin, Parent,
+    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, Acted,
+    Applies, CaptureError, CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn,
+    Flag, Gap, GapCause, Head, HookEvent, How, Label, Lineage, NewPrompt, NotGiven, Origin, Parent,
     Paste, Prior, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings, Shown, Start,
     StoredPart, Stream, Switch, ToolKind, ToolPart, ToolUse, Turn,
 };
@@ -247,6 +247,20 @@ fn step(got: Result<Written, CaptureError>) -> Value {
     }
 }
 
+/// An act's step: `step`'s, with a withdrawal's copies.
+fn acted(got: Result<Acted, CaptureError>) -> Value {
+    match got {
+        Err(e) => step(Err(e)),
+        Ok(Acted { written, copies }) => {
+            let mut out = step(Ok(written));
+            if let Some(copies) = copies {
+                out["copies"] = copies.iter().map(|id| id.as_str()).collect();
+            }
+            out
+        }
+    }
+}
+
 fn counts_json(c: &pneuma_grade::Counts) -> Value {
     serde_json::json!({
         "intact": c.intact.to_string(),
@@ -275,7 +289,12 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
         .as_array()
         .unwrap()
         .iter()
-        .map(|e| step(event(e).and_then(|e| c.on_event(e))))
+        .map(|e| match event(e) {
+            // The person's act, with a withdrawal's matching copies
+            // (reading 58).
+            Ok(HookEvent::ActTaken(a)) => acted(c.on_act(a)),
+            e => step(e.and_then(|e| c.on_event(e))),
+        })
         .collect();
     let steps = Value::from(steps);
     if check {

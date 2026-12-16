@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use evidence_log::clock::format_millis;
-use evidence_store::{Clock, SeedSigner};
+use evidence_store::Clock;
 use pneuma_profile::{
     deterministic_at, period_of, seal, Actor, Content, Data, Kind, Record, RecordId, Seq, Subject,
     SubjectType, Timestamp,
@@ -158,13 +158,13 @@ impl<L: Ledger> Session<L> {
     /// last batch, changed by `forge` before it is written.
     pub fn forged(forge: &dyn Fn(&mut Record)) -> Session<L> {
         let root = tempfile::tempdir().unwrap();
-        let signer = SeedSigner::from_hex(&"5e".repeat(32)).unwrap();
+        let seed = pneuma_vault::Key::new(&[0x5e; 32]).unwrap();
         let vault = Vault::init(
             &vault_dir(root.path()),
             seams(root.path()),
             Box::new(Ticks::default()),
             "verify-test",
-            &signer,
+            &seed,
             [7; 32],
             &shipped,
         )

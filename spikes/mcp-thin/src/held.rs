@@ -10,7 +10,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
-use evidence_store::{LogRead, SeedSigner, SqliteLog, SystemClock};
+use evidence_store::{LogRead, SqliteLog, SystemClock};
 use pneuma_capture::{
     decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, Prior, SessionRef, Turn,
 };
@@ -23,7 +23,7 @@ use pneuma_profile::{
 use pneuma_recall::{recall, Caller, ExactIndex, Query, RecallError, Reply, TextSource, LIMIT};
 use pneuma_state::{RecordView, State};
 use pneuma_vault::{
-    BlobState, Durable, Entropy, FileKeyStore, HitCheck, Ledger, NoFaults, OsEntropy,
+    BlobState, Durable, Entropy, FileKeyStore, HitCheck, Key, Ledger, NoFaults, OsEntropy,
     RecoverySecret, Seams, SyncDurable, Vault, VaultError, Written, KEYS, KEYS_NEXT,
 };
 use pneuma_verify::{codes_as_of, verify_vault};
@@ -46,7 +46,8 @@ pub const NAME: &str = "pneuma-mcp-thin";
 
 /// The store key's seed file in the key store's folder: 64 hex digits, as
 /// CER's `SeedSigner::from_file` reads it. It signs the log's genesis now
-/// and its checkpoints once an idle pass makes them.
+/// and its checkpoints once an idle pass makes them; the vault's key file
+/// seals the same seed (vault contract, reading 80).
 pub const STORE_KEY: &str = "store-key";
 
 /// The names a vault folder may hold before a new vault is made in it:
@@ -235,10 +236,11 @@ fn fresh_key() -> Result<String, Refusal> {
     Ok(hex(&b))
 }
 
-/// The store key: the seed file in the key store's folder, made from the
-/// system's randomness when there is none, readable by its owner alone,
-/// and synced with its folder.
-fn store_key(keys: &Path) -> Result<SeedSigner, Refusal> {
+/// The store key's seed: the seed file in the key store's folder, made
+/// from the system's randomness when there is none, readable by its owner
+/// alone, and synced with its folder. The vault seals it in its key file
+/// too, so a restore recovers it (vault contract, reading 80).
+fn store_key(keys: &Path) -> Result<Key, Refusal> {
     let path = keys.join(STORE_KEY);
     if !path.exists() {
         let mut seed = [0u8; 32];
@@ -252,7 +254,23 @@ fn store_key(keys: &Path) -> Result<SeedSigner, Refusal> {
         SyncDurable.sync(&f, &path)?;
         SyncDurable.sync(&File::open(keys)?, keys)?;
     }
-    SeedSigner::from_file(&path).map_err(|e| Refusal::new("store-key", e.code_str()))
+    // 64 hex digits; a final LF, as the file is written, is ignored.
+    let text = fs::read_to_string(&path)?;
+    let digits = text.trim();
+    let seed: Option<Vec<u8>> = (digits.len() == 64)
+        .then(|| {
+            (0..64)
+                .step_by(2)
+                .map(|i| {
+                    digits
+                        .get(i..i + 2)
+                        .and_then(|d| u8::from_str_radix(d, 16).ok())
+                })
+                .collect()
+        })
+        .flatten();
+    let seed = seed.ok_or_else(|| Refusal::new("store-key", "E_USAGE"))?;
+    Ok(Key::new(&seed)?)
 }
 
 /// The vault in `paths.vault`, opened when its log is there and made
@@ -292,7 +310,7 @@ pub fn open_vault(paths: &Paths) -> Result<Vault<SqliteLog>, Refusal> {
             &rules,
         )?);
     }
-    let signer = store_key(&paths.keys)?;
+    let seed = store_key(&paths.keys)?;
     // The screen that shows the recovery secret once is the app's
     // (E25-T03), so the spike draws a secret, gives the vault its public
     // key, and keeps the secret nowhere: the vault's recovery copies open
@@ -303,7 +321,7 @@ pub fn open_vault(paths: &Paths) -> Result<Vault<SqliteLog>, Refusal> {
         seams,
         Box::new(SystemClock),
         NAME,
-        &signer,
+        &seed,
         recovery,
         &rules,
     )?)

@@ -63,6 +63,11 @@ pub fn signer() -> SeedSigner {
     SeedSigner::from_hex(&"5e".repeat(32)).unwrap()
 }
 
+/// The store key's seed, as `signer`'s, for the key file to seal.
+pub fn store_seed() -> pneuma_vault::Key {
+    pneuma_vault::Key::new(&[0x5e; 32]).unwrap()
+}
+
 /// The shipped rule sets' records.
 pub fn shipped(read: Seq, received: Timestamp) -> Vec<Record> {
     pneuma_decide::shipped().unwrap().records(read, received)
@@ -210,7 +215,7 @@ impl Rig {
             self.seams(b"writes"),
             Box::new(clock),
             NAME,
-            &signer(),
+            &store_seed(),
             RECOVERY,
             &shipped,
         )

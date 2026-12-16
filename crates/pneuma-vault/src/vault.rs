@@ -11,11 +11,12 @@ use std::path::{Path, PathBuf};
 
 use evidence_core::json;
 use evidence_log::SubjectKey;
-use evidence_store::{CheckpointInfo, Clock, Item, LogRead, Receipt, Signer};
+use evidence_store::{CheckpointInfo, Clock, Item, LogRead, Receipt, SeedSigner, Signer};
 use pneuma_profile::{
     seal, Content, Data, Kind, MemFactLog, PrevForm, Record, RecordId, Seq, Timestamp, PROFILE,
     SYSTEM,
 };
+use zeroize::Zeroizing;
 
 use crate::anchor_file::{check_anchor_file, write_anchor_file, AnchorFile, AnchorVerdict};
 use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
@@ -29,6 +30,7 @@ use crate::error::VaultError;
 use crate::gate::Gate;
 use crate::hits::Hits;
 use crate::idem::IdemMap;
+use crate::key::Key;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 use crate::reapply::{RestoreCheck, Unchecked};
@@ -151,15 +153,18 @@ impl<L: Ledger> Vault<L> {
     /// nothing but what a killed CER init leaves, `blobs/` no record
     /// folder, and a key file the key store opens no data key (`exists`
     /// otherwise), since an init cut short leaves none of them. The key
-    /// file comes first, then the log, then the start-up of
-    /// [`Vault::open`], which writes every rule set as a record.
+    /// file comes first, sealing `store_seed`, the store key's seed
+    /// (reading 80), then the log, its genesis signed by that key, then the
+    /// start-up of [`Vault::open`], which writes every rule set as a
+    /// record. A key file an init cut short left must seal the same seed,
+    /// else `exists`.
     #[allow(clippy::too_many_arguments)]
     pub fn init(
         dir: &Path,
         mut seams: Seams,
         clock: Box<dyn Clock>,
         name: &str,
-        signer: &dyn Signer,
+        store_seed: &Key,
         recovery: [u8; RECOVERY_LEN],
         rules: RuleRecords<'_>,
     ) -> Result<Vault<L>, VaultError> {
@@ -168,13 +173,19 @@ impl<L: Ledger> Vault<L> {
         if only_names(&store, &INIT_LEFTOVERS)?.is_err() || holds_records(&dir.join(BLOBS))? {
             return Err(VaultError::Exists);
         }
-        if !init_keys(dir, &mut seams, recovery)?.data.is_empty() {
+        let keys = init_keys(dir, &mut seams, recovery, store_seed)?;
+        let same = keys
+            .store
+            .as_ref()
+            .is_some_and(|k| k.as_bytes() == store_seed.as_bytes());
+        if !keys.data.is_empty() || !same {
             return Err(VaultError::Exists);
         }
         make_dirs(dir, seams.durable.as_ref())?;
         let gate = Gate::new(clock);
         gate.open_past(None)?;
-        let log = L::create(&store, name, signer, gate.clock())?;
+        let signer = seed_signer(store_seed)?;
+        let log = L::create(&store, name, &signer, gate.clock())?;
         Vault::start(dir.to_path_buf(), seams, gate, log, rules, None)
     }
 
@@ -374,6 +385,14 @@ impl<L: Ledger> Vault<L> {
         self.sync_log()?;
         self.seams.faults.batch(BatchStep::Synced)?;
         Ok(Written::New(receipts))
+    }
+
+    /// The store key's signer, from the seed the key file seals (reading
+    /// 80), so a vault restored from the recovery secret alone can sign
+    /// its checkpoints. `None` for a key file of format `pneuma-keys/0`,
+    /// which seals none.
+    pub fn store_signer(&self) -> Result<Option<SeedSigner>, VaultError> {
+        self.keys.store.as_ref().map(seed_signer).transpose()
     }
 
     /// Write a checkpoint over every entry so far (contract section 14.1;
@@ -639,6 +658,7 @@ fn init_keys(
     dir: &Path,
     seams: &mut Seams,
     recovery: [u8; RECOVERY_LEN],
+    store: &Key,
 ) -> Result<KeyFile, VaultError> {
     match open_keys(dir, seams.keys.as_ref()) {
         Err(VaultError::NoGeneration) => write_new_keys(
@@ -647,6 +667,7 @@ fn init_keys(
             seams.entropy.as_mut(),
             seams.durable.as_ref(),
             recovery,
+            store.clone(),
         ),
         found => found,
     }
@@ -758,4 +779,10 @@ fn write_blob(
         Err(err) => return Err(err.into()),
     }
     write_file(&folder, &name, &blob.file, d)
+}
+
+/// CER's signer for a store key's seed.
+fn seed_signer(seed: &Key) -> Result<SeedSigner, VaultError> {
+    let hex = Zeroizing::new(crate::hex::encode(seed.as_bytes()));
+    SeedSigner::from_hex(&hex).map_err(|_| VaultError::Store("S_STORE_KEY"))
 }

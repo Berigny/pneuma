@@ -129,6 +129,24 @@ class RefusalTest(unittest.TestCase):
             L.state.apply(item)
         self.assertEqual(got.exception.code, "unknown-record")
 
+    def test_an_erasure_reapplied_event_names_an_erasure(self):
+        # Reading 60: an erasure-reapplied event names a tombstone, and an
+        # event naming any other record is refused.
+        L = logged(gen.h1_spine)
+        L.erase("Ap")
+        tombstone = L.items[-1]["id"]
+
+        def reapplied(subject):
+            rec = {"kind": "erasure-reapplied", "subject": {"type": "record", "key": subject},
+                   "actor": {"kind": "service", "id": profile.SERVICE}, "at": L.now(), "prev": [],
+                   "content": {"inline": {"seq": "1", "size": "1"}}, "data": {}}
+            return {"seq": str(len(L.items) + 1), "received_at": L.now(), "id": profile.seal(rec)[0], "record": rec}
+
+        with self.assertRaises(state.StateError) as got:
+            L.state.apply(reapplied(L.ids["B"]))
+        self.assertEqual(got.exception.code, "unknown-record")
+        L.state.apply(reapplied(tombstone))
+
 
 class ReadingTest(unittest.TestCase):
     def test_a_stricter_reading_drops_the_capped_mark(self):

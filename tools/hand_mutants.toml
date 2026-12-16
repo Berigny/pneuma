@@ -1875,6 +1875,13 @@ old = "    aad.extend_from_slice(role.as_bytes());"
 new = "    aad.extend_from_slice(b\"\");"
 test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }
 
+[[mutant]]
+name = "vault: a key file's AAD names the first format whatever the file holds"
+file = "crates/pneuma-vault/src/keyfile.rs"
+old = "    aad.extend_from_slice(format.as_bytes());"
+new = "    aad.extend_from_slice(KEYS_FORMAT_0.as_bytes());"
+test = { package = "pneuma-vault", target = "vectors", name = "new_key_files_reproduce_from_their_seed" }
+
 # Vault part 2 (docs/contracts/vault.md, "Mutants"): the batch clock's
 # comparison at the millisecond and its pause, which cargo-mutants cannot
 # change, each against the clock tests.
@@ -1992,6 +1999,13 @@ file = "crates/pneuma-vault/src/vault.rs"
 old = "            vault = vault.check_restore(file, recovery, derived)?;\n        }\n        vault.load()?;"
 new = "            vault.load()?;\n            vault = vault.check_restore(file, recovery, derived)?;\n        } else {\n            vault.load()?;\n        }"
 test = { package = "pneuma-vault", target = "restore", name = "an_erasure_undone_by_a_restore_is_reapplied_before_any_read" }
+
+[[mutant]]
+name = "vault restore: an act on an erased record is written again (reading 81)"
+file = "crates/pneuma-vault/src/reapply.rs"
+old = "        if !erased.contains(&named) && log.object(named.as_str())?.is_some() {"
+new = "        if log.object(named.as_str())?.is_some() {"
+test = { package = "pneuma-vault", target = "restore", name = "a_restore_writes_again_each_withdrawal_and_restore_the_anchor_file_lists" }
 
 # The subject walk spike's rules (E34-T09; docs/spikes/subject-walk.md): the
 # rules the derived passes added, each against the test that runs the

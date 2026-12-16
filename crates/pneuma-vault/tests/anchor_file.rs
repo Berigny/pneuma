@@ -72,7 +72,7 @@ fn vault<L: Ledger>(rig: &Rig, stop: &Stop) -> Vault<L> {
         seams,
         Box::new(Ticks::default()),
         NAME,
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )
@@ -221,14 +221,19 @@ fn anchor_file_on<L: Ledger>() {
         Some("service:evidence-store/test-vault")
     );
 
-    // Canonical JSON, every member a string but the tombstone list, which
-    // is empty with no erasure, read back as written.
+    // Canonical JSON, every member a string but the tombstone and act
+    // lists, which are empty with no erasure and no act, read back as
+    // written.
     let bytes = a.to_bytes();
     let text = String::from_utf8(bytes.clone()).unwrap();
-    assert!(text.starts_with("{\"checkpoint\":\"{"), "{text}");
+    assert!(
+        text.starts_with("{\"acts\":[],\"checkpoint\":\"{"),
+        "{text}"
+    );
     assert!(text.contains(&format!("\"size\":\"{}\"", info.size)));
-    assert!(text.ends_with("\"tombstones\":[],\"v\":\"pneuma-anchor/1\"}"));
+    assert!(text.ends_with("\"tombstones\":[],\"v\":\"pneuma-anchor/2\"}"));
     assert_eq!(a.tombstones, Some(Vec::new()));
+    assert_eq!(a.acts, Some(Vec::new()));
     assert_eq!(AnchorFile::parse(&bytes).unwrap(), a);
 
     // Written where the caller says, synced: the file, then its folder.
@@ -371,7 +376,7 @@ fn mismatch_on<L: Ledger>() {
         rig_d.seams(b"writes"),
         Box::new(Ticks::default()),
         "other-vault",
-        &signer(),
+        &store_seed(),
         RECOVERY,
         &shipped,
     )
@@ -692,15 +697,36 @@ fn an_anchor_file_s_size_is_a_decimal_from_1_to_2_to_the_53_less_1() {
     // Not an object, and an object of another format.
     assert_eq!(AnchorFile::parse(b"[]"), Err(VaultError::BadFormat));
     assert_eq!(AnchorFile::parse(b"\"x\""), Err(VaultError::BadFormat));
-    let other = text.replace("pneuma-anchor/1", "pneuma-anchor/2");
+    let other = text.replace("pneuma-anchor/2", "pneuma-anchor/3");
     assert_eq!(
         AnchorFile::parse(other.as_bytes()),
         Err(VaultError::BadFormat)
+    );
+    // The second format, with no act list, is read, and only with its
+    // nine members.
+    let one = AnchorFile {
+        acts: None,
+        ..a.clone()
+    };
+    let one_text = String::from_utf8(one.to_bytes()).unwrap();
+    assert!(one_text.starts_with("{\"checkpoint\":"));
+    assert!(one_text.ends_with("\"tombstones\":[],\"v\":\"pneuma-anchor/1\"}"));
+    assert_eq!(AnchorFile::parse(one_text.as_bytes()), Ok(one));
+    let acted = text.replace("pneuma-anchor/2", "pneuma-anchor/1");
+    assert_eq!(
+        AnchorFile::parse(acted.as_bytes()),
+        Err(VaultError::BadLayout)
+    );
+    let unacted = text.replace("\"acts\":[],", "");
+    assert_eq!(
+        AnchorFile::parse(unacted.as_bytes()),
+        Err(VaultError::BadLayout)
     );
     // The first format, with no tombstone list, is read, and only with its
     // eight members.
     let old = AnchorFile {
         tombstones: None,
+        acts: None,
         ..a.clone()
     };
     let old_text = String::from_utf8(old.to_bytes()).unwrap();

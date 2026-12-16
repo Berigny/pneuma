@@ -115,13 +115,29 @@ pub(super) struct Copies {
     capture: Option<RecordId>,
 }
 
+/// What the person's act gave (section 8.4): what it wrote or found held,
+/// and for a withdrawal, new or held, its record's matching copies the
+/// fold still serves, neither withdrawn nor erased, in id order, for the
+/// app to offer to withdraw each (reading 58). Nothing withdraws them with
+/// it. Any other act lists none.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Acted {
+    /// The act's receipts, as `on_event` returns them.
+    pub written: Written,
+    /// A withdrawal's matching copies still served; `None` for any other
+    /// act.
+    pub copies: Option<Vec<RecordId>>,
+}
+
 /// What the capturer keeps of a capture card: its record id, the keyed
-/// hash of its text's content hash, and whether its witness is written.
+/// hash of its text's content hash, whether its witness is written, and
+/// whether the vault erased it while the capturer was detached.
 #[derive(Clone, Debug)]
 pub(super) struct CardSeen {
     id: RecordId,
     shown: TextHash,
     witnessed: bool,
+    erased: bool,
 }
 
 impl<L: Ledger> Capturer<'_, L> {
@@ -202,6 +218,38 @@ impl<L: Ledger> Capturer<'_, L> {
     /// its text joins.
     pub(super) fn captured(&mut self, h: TextHash, id: &RecordId) {
         self.copies.entry(h).or_default().capture = Some(id.clone());
+    }
+
+    /// Forget the records the vault erased while the capturer was
+    /// detached (reading 57), so that nothing it writes after names one:
+    /// the copy index's captures and pastes, each session's previous turn,
+    /// each closed turn's prompt, previous turn, carried record, versions
+    /// and witnessed versions, and its cards, which keep their numbers.
+    pub(super) fn forget_erased(&mut self) {
+        let vault = &*self.vault;
+        let forget = |id: &mut Option<RecordId>| {
+            if id.as_ref().is_some_and(|r| vault.is_erased(r)) {
+                *id = None;
+            }
+        };
+        self.copies.retain(|_, entry| {
+            forget(&mut entry.capture);
+            forget(&mut entry.paste);
+            entry.capture.is_some() || entry.paste.is_some()
+        });
+        for session in self.sessions.values_mut() {
+            forget(&mut session.previous);
+            for seen in session.seen.values_mut() {
+                forget(&mut seen.prompt);
+                forget(&mut seen.previous);
+                forget(&mut seen.carried);
+                seen.versions.retain(|(id, _)| !vault.is_erased(id));
+                seen.shown.retain(|id| !vault.is_erased(id));
+            }
+            for card in &mut session.cards {
+                card.erased = card.erased || vault.is_erased(&card.id);
+            }
+        }
     }
 
     // -- 8.3 Capture cards
@@ -286,7 +334,12 @@ impl<L: Ledger> Capturer<'_, L> {
         };
         let previous = match self.rule_off {
             Some(CaptureRule::CardChain) => None,
-            _ => self.session(&s).cards.last().map(|card| card.id.clone()),
+            _ => self
+                .session(&s)
+                .cards
+                .last()
+                .filter(|card| !card.erased)
+                .map(|card| card.id.clone()),
         };
         let paste = self.paste_of(&h, &BTreeSet::new());
         let mut batch = Batch::of_prompt(None, previous);
@@ -306,6 +359,7 @@ impl<L: Ledger> Capturer<'_, L> {
             id,
             shown,
             witnessed: false,
+            erased: false,
         });
         self.followed(written, &Vec::from_iter(paste))
     }
@@ -334,7 +388,7 @@ impl<L: Ledger> Capturer<'_, L> {
         let Some((i, card)) = found else {
             return Ok(nothing());
         };
-        if card.witnessed || card.shown != hash {
+        if card.witnessed || card.erased || card.shown != hash {
             return Ok(nothing());
         }
         let id = card.id.clone();
@@ -358,8 +412,39 @@ impl<L: Ledger> Capturer<'_, L> {
     /// record is `erased`; a withdrawal of a withdrawn record is
     /// `already-withdrawn`, and a restore of one not withdrawn
     /// `not-withdrawn`. The app's id for the act keeps a second delivery
-    /// from writing it again.
-    pub(super) fn act(&mut self, a: Act) -> Result<Written, CaptureError> {
+    /// from writing it again. A withdrawal lists its record's matching
+    /// copies still served (reading 58).
+    pub(super) fn act(&mut self, a: Act) -> Result<Acted, CaptureError> {
+        let withdraw = a.act == ActKind::Withdraw;
+        let record = a.record.clone();
+        let written = self.act_written(a)?;
+        let copies = if withdraw {
+            Some(self.served_copies(&record)?)
+        } else {
+            None
+        };
+        Ok(Acted { written, copies })
+    }
+
+    /// A record's matching copies (vault contract, section 15.2) the fold
+    /// still serves: graded, neither withdrawn nor erased.
+    fn served_copies(&self, record: &RecordId) -> Result<Vec<RecordId>, CaptureError> {
+        let copies = self
+            .vault
+            .matching_copies(record)
+            .map_err(|_| CaptureError::Record)?;
+        Ok(copies
+            .into_iter()
+            .filter(|id| {
+                self.state
+                    .record(id)
+                    .is_some_and(|v| !v.withdrawn && !v.erased)
+            })
+            .collect())
+    }
+
+    /// The act written, or found held.
+    fn act_written(&mut self, a: Act) -> Result<Written, CaptureError> {
         let Some(person) = self.settings.person.clone() else {
             return Err(CaptureError::Record);
         };

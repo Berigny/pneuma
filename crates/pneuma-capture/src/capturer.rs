@@ -35,7 +35,7 @@ use crate::event::{
 };
 use crate::streams::{screen_streams, Stream};
 
-pub use adapt::CaptureRule;
+pub use adapt::{Acted, CaptureRule};
 use adapt::{CardSeen, Copies};
 use gaps::{Met, Project};
 
@@ -396,7 +396,14 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             folded: m.folded,
         };
         c.fold()?;
+        c.forget_erased();
         Ok(c)
+    }
+
+    /// The person's act, as `on_event` takes it, with a withdrawal's
+    /// matching copies still served (contract section 8.4, reading 58).
+    pub fn on_act(&mut self, a: Act) -> Result<Acted, CaptureError> {
+        self.act(a)
     }
 
     /// The vault, for reading.
@@ -434,7 +441,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             HookEvent::CaptureSwitched(x) => return self.switch(x),
             HookEvent::CardCalled(c) => return self.card(c),
             HookEvent::CardShown(x) => return self.shown(&x),
-            HookEvent::ActTaken(a) => return self.act(a),
+            HookEvent::ActTaken(a) => return self.act(a).map(|acted| acted.written),
             HookEvent::TurnFlagged(f) => return self.flag(f),
             HookEvent::SessionStarted(st) => return Ok(self.start(st)),
             other => other,
