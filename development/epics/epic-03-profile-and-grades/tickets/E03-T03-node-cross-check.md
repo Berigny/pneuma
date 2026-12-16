@@ -44,3 +44,36 @@ The node job reads CER and never writes to it. CER stays a pinned dependency.
 - CI on GitHub Actions: run 47816222469 at `7da99aa` on origin/main, which holds F2, passed 10 of 10 jobs. It includes the `node` job.
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `7da99aa`, the commit every Result of Epics 01 to 03 names, and citing the jobs of CI run 47816222469 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:node-cross-check"
+context = "epic-03"
+goal = "Python, Rust and CER's JavaScript agree on every profile id and at."
+commit = "7da99aa15c57859246785294f5f32b70bf6aadee"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-03-04-agree"
+says = "Every id and at agree in Python, Rust and Node."
+artifacts = [{ path = "tests/js/profile.mjs", sha256 = "6ffa30541b2bd825d4430598bfcb16657b8588e897d82a80909f3b0bb77c719b" }, { path = "crates/pneuma-profile/tests/node.rs", sha256 = "a6434b8eb8cb4bd2964435115d258b430ef68aac311491de2f1e87307d439fbf" }, { path = "docs/contracts/profile.md", section = "12. The Node cross-check", sha256 = "5171f1969a0c5f7764b5a8b5a9016beae47361c5e37dd8d4e01ecd53c48d631b" }]
+checks = [{ command = "node tests/js/profile.mjs --pin", by = "local" }, { command = "node tests/js/profile.mjs --cer \"$CER\"", by = "local" }, { command = "cargo test --locked -p pneuma-profile --test node", by = "local" }, { command = "cargo test --locked --release -p pneuma-profile --test node", by = "local" }]
+captured = [{ run = "47816222469", job = "node" }, { run = "47816222469", job = "rust" }]
+
+[[claim]]
+id = "rule-03-04-pinned-commit"
+says = "The job asserts the pinned commit."
+artifacts = [{ path = ".github/workflows/ci.yml", sha256 = "cdc3e8e06aef4ca08635225e040f75e9631f17383309baea6342cc95431fe147" }, { path = "tests/js/profile.mjs", sha256 = "6ffa30541b2bd825d4430598bfcb16657b8588e897d82a80909f3b0bb77c719b" }]
+checks = [{ command = "node tests/js/profile.mjs --pin", by = "local" }, { command = "node tests/js/profile.mjs --cer \"$CER\"", by = "local" }]
+captured = [{ run = "47816222469", job = "node" }]
+
+[[claim]]
+id = "rule-03-01-ci-green"
+says = "CI is green."
+artifacts = [{ path = ".github/workflows/ci.yml", sha256 = "cdc3e8e06aef4ca08635225e040f75e9631f17383309baea6342cc95431fe147" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "stable" }, { run = "47816222469", job = "macos" }, { run = "47816222469", job = "node" }, { run = "47816222469", job = "vectors" }, { run = "47816222469", job = "msrv" }, { run = "47816222469", job = "deny" }, { run = "47816222469", job = "purity" }, { run = "47816222469", job = "no-network" }, { run = "47816222469", job = "scan" }]
+```
