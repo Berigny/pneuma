@@ -131,4 +131,48 @@ exclude_re = [
     'pneuma-synth/src/generate\.rs:\d+:\d+: replace % with [/+] in below$',
     # Equivalent: one more word past the length is cut off by the truncate.
     'pneuma-synth/src/generate\.rs:\d+:\d+: replace < with <= in prefix$',
+    # The four crates copied from CER (Epic 43, E43-T01; finding 01 lists
+    # these exclusions). Equivalent: format_number returns "0" for zero
+    # before the sign test, and writes an exponent only when it is at least
+    # 21 or at most -7, so neither n nor e is ever 0 where `<` meets them.
+    'pneuma-evidence/src/canon\.rs:(104|126):\d+: replace < with <= in format_number$',
+    # Equivalent: the exact digits of a double are never fewer than its
+    # shortest digits, so `>=` and `||` reach only an empty tail, which is
+    # no tie, or a candidate written with the shortest digits' exponent
+    # from the exact digits of another, which never reads back as x.
+    'pneuma-evidence/src/canon\.rs:144:\d+: replace (&& with \|\||> with >=) in shortest_digits$',
+    # Equivalent: split_sci only meets a positive double, whose digits are
+    # never all zeros, and the shortest digits Rust writes end in no zero;
+    # trailing zeros kept in the exact digits make no tie a tie or a tie
+    # none.
+    'pneuma-evidence/src/canon\.rs:\d+:\d+: replace > with (==|<|>=) in split_sci$',
+    # Equivalent: `r << 32` and `hi << 32` have their low 32 bits clear and
+    # the limb beside them fits 32 bits, so `^` gives what `|` does.
+    'pneuma-coordinate/src/big\.rs:\d+:\d+: replace \| with \^ in Big::(to_u64|rem|div_rem)$',
+    # Equivalent: pow_mod's base + m, in place of base % m, differs from it
+    # by a multiple of m, and each product with it, below 2^64, is taken
+    # mod m, so every power is the same.
+    'pneuma-coordinate/src/dictionary\.rs:400:\d+: replace % with \+ in pow_mod$',
+    # Equivalent: when the last value equals the clock's, either is returned.
+    'pneuma-log/src/clock\.rs:\d+:\d+: replace > with >= in next_received$',
+    # Equivalent: Entry::from_value reads every member it requires by name,
+    # so a value with as many members as it requires, one of them missing,
+    # is refused when the missing one is read.
+    'pneuma-log/src/entry\.rs:117:\d+: replace \|\| with && in Entry::from_value$',
+    # Equivalent: Manifest::parse reads strict JSON, whose members are
+    # distinct, so a manifest with the right count and every required member
+    # has no other, and one with an unknown member has the wrong count or
+    # lacks a required one.
+    'pneuma-log/src/manifest\.rs:(145|148):\d+: replace \|\| with && in Manifest::parse$',
+    # Equivalent: Genesis::from_object compares the whole object with the
+    # one built from its name, key and at, which has exactly the genesis
+    # members and the right v, so any other content is refused there.
+    'pneuma-log/src/genesis\.rs:\d+:\d+: replace \|\| with && in Genesis::from_object$',
+    # Equivalent: consistency_proof at an old size equal to the leaf count
+    # calls subproof for the whole tree, which writes nothing, so the proof
+    # is empty as when the size is refused.
+    'pneuma-log/src/merkle\.rs:140:23: replace < with <= in consistency_proof$',
+    # Equivalent: the high nibble shifted left by 4 has its low 4 bits
+    # clear, and the low nibble fits them, so `^` gives what `|` does.
+    'pneuma-log/src/merkle\.rs:\d+:\d+: replace \| with \^ in from_text$',
 ]
