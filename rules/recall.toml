@@ -12,7 +12,7 @@ id = "pneuma-rules-recall/0"
 engine = "pneuma-reason/0"
 
 [enums]
-state = ["collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased"]
+state = ["collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased", "withdrawn"]
 reason = ["out-of-scope", "unknown-place", "unknown-terms", "none-verified", "no-match"]
 
 # A run decides one query.
@@ -28,8 +28,8 @@ args = ["record"]
 origin = "checked"
 
 # The record is in a state recall skips: from its final grade, age and fade
-# ticks under the decay set's windows, an unmatched paste or import, or
-# erased.
+# ticks under the decay set's windows, an unmatched paste or import,
+# erased, or withdrawn by the person (design 6, "Withdrawal and erasure").
 [[predicate]]
 name = "state"
 args = ["record", "enum:state"]
@@ -157,6 +157,11 @@ body = [["state", "?r", "unmatched-paste"]]
 id = "erased"
 targets = ["eligible"]
 body = [["state", "?r", "erased"]]
+
+[[overturn]]
+id = "withdrawn"
+targets = ["eligible"]
+body = [["state", "?r", "withdrawn"]]
 
 # A query abstains only when no hit survives.
 [[overturn]]

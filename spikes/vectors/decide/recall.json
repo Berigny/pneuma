@@ -24,6 +24,7 @@
               "grade": "collapsed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -37,6 +38,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -253,7 +255,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -295,6 +297,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -308,6 +311,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -524,7 +528,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -566,6 +570,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -719,7 +724,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -754,6 +759,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -767,6 +773,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -983,7 +990,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -1025,6 +1032,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -1178,7 +1186,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -1213,6 +1221,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -1226,6 +1235,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -1442,7 +1452,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -1484,6 +1494,7 @@
               "grade": "established",
               "ticks": "2",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -1637,7 +1648,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -1672,6 +1683,7 @@
               "grade": "durable",
               "ticks": "5",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -1825,7 +1837,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -1861,6 +1873,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -1874,6 +1887,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2090,7 +2104,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -2133,6 +2147,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2146,6 +2161,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2362,7 +2378,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -2405,6 +2421,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2558,7 +2575,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -2594,6 +2611,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2607,6 +2625,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2830,7 +2849,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -2873,6 +2892,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": true,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -2886,6 +2906,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -3102,7 +3123,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -3110,6 +3131,560 @@
               "result": "skipped",
               "by": [
                 "erased"
+              ]
+            },
+            {
+              "record": "sha256:3232323232323232323232323232323232323232323232323232323232323232",
+              "result": "hit",
+              "by": []
+            }
+          ],
+          "abstain": null,
+          "reasons": []
+        }
+      }
+    },
+    {
+      "name": "L12",
+      "input": {
+        "batch": {
+          "read_seq": "3",
+          "now": "5197",
+          "open": [],
+          "query": {
+            "out_of_scope": false,
+            "unknown_terms": false
+          },
+          "records": [
+            {
+              "id": "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+              "seq": "1",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": true,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            },
+            {
+              "id": "sha256:3232323232323232323232323232323232323232323232323232323232323232",
+              "seq": "2",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": false,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "eligible",
+            "head": [
+              "eligible",
+              "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "in_scope",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "in_scope",
+            "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          ],
+          [
+            "matches",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "matches",
+            "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          ],
+          [
+            "state",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+            "withdrawn"
+          ],
+          [
+            "verified",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "verified",
+            "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "eligible",
+              "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+            ],
+            [
+              "hit",
+              "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "eligible"
+              ],
+              "candidates": [
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "withdrawn"
+                  ]
+                },
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "eligible",
+                  "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "hit"
+              ],
+              "candidates": [
+                {
+                  "rule": "hit",
+                  "kind": "fixed",
+                  "head": [
+                    "hit",
+                    "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                  ],
+                  "body": [
+                    [
+                      "eligible",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ],
+                    [
+                      "matches",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ],
+                    [
+                      "verified",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "hit",
+                  "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "abstain"
+              ],
+              "candidates": [
+                {
+                  "rule": "abstain-no-match",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "no-match"
+                  ],
+                  "body": [],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "has-hit"
+                  ]
+                },
+                {
+                  "rule": "abstain-none-verified",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "none-verified"
+                  ],
+                  "body": [
+                    [
+                      "eligible",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ],
+                    [
+                      "matches",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "has-hit"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "in_scope",
+                    "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "withdrawn"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-recall/0",
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
+          },
+          "records": [
+            {
+              "record": "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+              "result": "skipped",
+              "by": [
+                "withdrawn"
+              ]
+            },
+            {
+              "record": "sha256:3232323232323232323232323232323232323232323232323232323232323232",
+              "result": "hit",
+              "by": []
+            }
+          ],
+          "abstain": null,
+          "reasons": []
+        }
+      }
+    },
+    {
+      "name": "L12-erased",
+      "input": {
+        "batch": {
+          "read_seq": "3",
+          "now": "5197",
+          "open": [],
+          "query": {
+            "out_of_scope": false,
+            "unknown_terms": false
+          },
+          "records": [
+            {
+              "id": "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+              "seq": "1",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": true,
+              "withdrawn": true,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            },
+            {
+              "id": "sha256:3232323232323232323232323232323232323232323232323232323232323232",
+              "seq": "2",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": false,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "rule": "eligible",
+            "head": [
+              "eligible",
+              "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "facts": [
+          [
+            "in_scope",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "in_scope",
+            "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          ],
+          [
+            "matches",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "matches",
+            "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          ],
+          [
+            "state",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+            "erased"
+          ],
+          [
+            "state",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+            "withdrawn"
+          ],
+          [
+            "verified",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "verified",
+            "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "eligible",
+              "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+            ],
+            [
+              "hit",
+              "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "eligible"
+              ],
+              "candidates": [
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "erased",
+                    "withdrawn"
+                  ]
+                },
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "eligible",
+                  "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "hit"
+              ],
+              "candidates": [
+                {
+                  "rule": "hit",
+                  "kind": "fixed",
+                  "head": [
+                    "hit",
+                    "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                  ],
+                  "body": [
+                    [
+                      "eligible",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ],
+                    [
+                      "matches",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ],
+                    [
+                      "verified",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ]
+                  ],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "hit",
+                  "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                ]
+              ],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "abstain"
+              ],
+              "candidates": [
+                {
+                  "rule": "abstain-no-match",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "no-match"
+                  ],
+                  "body": [],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "has-hit"
+                  ]
+                },
+                {
+                  "rule": "abstain-none-verified",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "none-verified"
+                  ],
+                  "body": [
+                    [
+                      "eligible",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ],
+                    [
+                      "matches",
+                      "sha256:3232323232323232323232323232323232323232323232323232323232323232"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "has-hit"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            }
+          ]
+        },
+        "why_not": [
+          {
+            "reason": "refused",
+            "candidates": [
+              {
+                "body": [
+                  [
+                    "in_scope",
+                    "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                  ]
+                ],
+                "fate": "overturned",
+                "overturned_by": [
+                  "erased",
+                  "withdrawn"
+                ]
+              }
+            ]
+          }
+        ],
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-recall/0",
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
+          },
+          "records": [
+            {
+              "record": "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+              "result": "skipped",
+              "by": [
+                "erased",
+                "withdrawn"
               ]
             },
             {
@@ -3144,6 +3719,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -3348,7 +3924,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -3383,6 +3959,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -3583,7 +4160,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -3619,6 +4196,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -3882,7 +4460,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -3990,7 +4568,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "out-of-scope",
@@ -4022,6 +4600,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": false,
               "matches": true,
               "verifies": true
@@ -4117,7 +4696,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -4228,7 +4807,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-place",
@@ -4334,7 +4913,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-place",
@@ -4440,7 +5019,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-place",
@@ -4546,7 +5125,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-place",
@@ -4652,7 +5231,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-place",
@@ -4688,6 +5267,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -4841,7 +5421,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -4949,7 +5529,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-terms",
@@ -4981,6 +5561,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -5142,7 +5723,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -5180,6 +5761,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": false,
               "verifies": false
@@ -5276,7 +5858,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -5313,6 +5895,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": false,
               "verifies": true
@@ -5433,7 +6016,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -5470,6 +6053,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -5573,7 +6157,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -5612,6 +6196,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -5625,6 +6210,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -5895,7 +6481,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -5935,6 +6521,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -5948,6 +6535,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": false,
               "verifies": true
@@ -6111,7 +6699,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -6155,6 +6743,7 @@
               "grade": "collapsed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6258,7 +6847,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -6297,6 +6886,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6400,7 +6990,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -6439,6 +7029,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6542,7 +7133,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -6582,6 +7173,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6685,7 +7277,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -6724,6 +7316,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": true,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6827,7 +7420,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -6846,10 +7439,153 @@
       }
     },
     {
+      "name": "L7-all-skipped-withdrawn",
+      "input": {
+        "batch": {
+          "read_seq": "2",
+          "now": "5197",
+          "open": [],
+          "query": {
+            "out_of_scope": false,
+            "unknown_terms": false
+          },
+          "records": [
+            {
+              "id": "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+              "seq": "1",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": true,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            }
+          ]
+        }
+      },
+      "expect": {
+        "facts": [
+          [
+            "in_scope",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "matches",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ],
+          [
+            "state",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+            "withdrawn"
+          ],
+          [
+            "verified",
+            "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+          ]
+        ],
+        "run": {
+          "held": [
+            [
+              "abstain",
+              "no-match"
+            ]
+          ],
+          "undecided": [],
+          "trace": [
+            {
+              "stage": 1,
+              "predicates": [
+                "eligible"
+              ],
+              "candidates": [
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3131313131313131313131313131313131313131313131313131313131313131"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "withdrawn"
+                  ]
+                }
+              ],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 2,
+              "predicates": [
+                "hit"
+              ],
+              "candidates": [],
+              "held": [],
+              "undecided": []
+            },
+            {
+              "stage": 3,
+              "predicates": [
+                "abstain"
+              ],
+              "candidates": [
+                {
+                  "rule": "abstain-no-match",
+                  "kind": "default",
+                  "head": [
+                    "abstain",
+                    "no-match"
+                  ],
+                  "body": [],
+                  "fate": "held"
+                }
+              ],
+              "held": [
+                [
+                  "abstain",
+                  "no-match"
+                ]
+              ],
+              "undecided": []
+            }
+          ]
+        },
+        "decision": {
+          "set": {
+            "id": "pneuma-rules-recall/0",
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
+          },
+          "records": [
+            {
+              "record": "sha256:3131313131313131313131313131313131313131313131313131313131313131",
+              "result": "skipped",
+              "by": [
+                "withdrawn"
+              ]
+            }
+          ],
+          "abstain": "no-match",
+          "reasons": [
+            "no-match"
+          ]
+        }
+      }
+    },
+    {
       "name": "L7-out-of-scope-every-skip",
       "input": {
         "batch": {
-          "read_seq": "9",
+          "read_seq": "10",
           "now": "5197",
           "open": [],
           "query": {
@@ -6866,6 +7602,7 @@
               "grade": "collapsed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6879,6 +7616,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6892,6 +7630,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6905,6 +7644,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6919,6 +7659,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6932,6 +7673,21 @@
               "grade": "established",
               "ticks": "0",
               "erased": true,
+              "withdrawn": false,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            },
+            {
+              "id": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "seq": "9",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": true,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -6966,6 +7722,10 @@
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
           ],
           [
+            "in_scope",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+          ],
+          [
             "matches",
             "sha256:3333333333333333333333333333333333333333333333333333333333333333"
           ],
@@ -6988,6 +7748,10 @@
           [
             "matches",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "matches",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ],
           [
             "out_of_scope"
@@ -7023,6 +7787,11 @@
             "erased"
           ],
           [
+            "state",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+            "withdrawn"
+          ],
+          [
             "verified",
             "sha256:3333333333333333333333333333333333333333333333333333333333333333"
           ],
@@ -7045,6 +7814,10 @@
           [
             "verified",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "verified",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ]
         ],
         "run": {
@@ -7169,6 +7942,24 @@
                   "overturned_by": [
                     "erased"
                   ]
+                },
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "withdrawn"
+                  ]
                 }
               ],
               "held": [],
@@ -7230,7 +8021,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -7274,6 +8065,13 @@
               "by": [
                 "erased"
               ]
+            },
+            {
+              "record": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "result": "skipped",
+              "by": [
+                "withdrawn"
+              ]
             }
           ],
           "abstain": "out-of-scope",
@@ -7288,7 +8086,7 @@
       "name": "L7-unknown-place-every-skip",
       "input": {
         "batch": {
-          "read_seq": "9",
+          "read_seq": "10",
           "now": "5197",
           "open": [],
           "query": {
@@ -7306,6 +8104,7 @@
               "grade": "collapsed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7319,6 +8118,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7332,6 +8132,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7345,6 +8146,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7359,6 +8161,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7372,6 +8175,21 @@
               "grade": "established",
               "ticks": "0",
               "erased": true,
+              "withdrawn": false,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            },
+            {
+              "id": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "seq": "9",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": true,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7406,6 +8224,10 @@
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
           ],
           [
+            "in_scope",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+          ],
+          [
             "matches",
             "sha256:3333333333333333333333333333333333333333333333333333333333333333"
           ],
@@ -7428,6 +8250,10 @@
           [
             "matches",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "matches",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ],
           [
             "state",
@@ -7460,6 +8286,11 @@
             "erased"
           ],
           [
+            "state",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+            "withdrawn"
+          ],
+          [
             "unknown_place"
           ],
           [
@@ -7485,6 +8316,10 @@
           [
             "verified",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "verified",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ]
         ],
         "run": {
@@ -7609,6 +8444,24 @@
                   "overturned_by": [
                     "erased"
                   ]
+                },
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "withdrawn"
+                  ]
                 }
               ],
               "held": [],
@@ -7670,7 +8523,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -7714,6 +8567,13 @@
               "by": [
                 "erased"
               ]
+            },
+            {
+              "record": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "result": "skipped",
+              "by": [
+                "withdrawn"
+              ]
             }
           ],
           "abstain": "unknown-place",
@@ -7728,7 +8588,7 @@
       "name": "L7-unknown-terms-every-skip",
       "input": {
         "batch": {
-          "read_seq": "9",
+          "read_seq": "10",
           "now": "5197",
           "open": [],
           "query": {
@@ -7745,6 +8605,7 @@
               "grade": "collapsed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7758,6 +8619,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7771,6 +8633,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7784,6 +8647,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7798,6 +8662,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7811,6 +8676,21 @@
               "grade": "established",
               "ticks": "0",
               "erased": true,
+              "withdrawn": false,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            },
+            {
+              "id": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "seq": "9",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": true,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -7845,6 +8725,10 @@
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
           ],
           [
+            "in_scope",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+          ],
+          [
             "matches",
             "sha256:3333333333333333333333333333333333333333333333333333333333333333"
           ],
@@ -7867,6 +8751,10 @@
           [
             "matches",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "matches",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ],
           [
             "state",
@@ -7899,6 +8787,11 @@
             "erased"
           ],
           [
+            "state",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+            "withdrawn"
+          ],
+          [
             "unknown_terms"
           ],
           [
@@ -7924,6 +8817,10 @@
           [
             "verified",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "verified",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ]
         ],
         "run": {
@@ -8048,6 +8945,24 @@
                   "overturned_by": [
                     "erased"
                   ]
+                },
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "withdrawn"
+                  ]
                 }
               ],
               "held": [],
@@ -8109,7 +9024,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -8153,6 +9068,13 @@
               "by": [
                 "erased"
               ]
+            },
+            {
+              "record": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "result": "skipped",
+              "by": [
+                "withdrawn"
+              ]
             }
           ],
           "abstain": "unknown-terms",
@@ -8167,7 +9089,7 @@
       "name": "L7-none-verified-every-skip",
       "input": {
         "batch": {
-          "read_seq": "9",
+          "read_seq": "10",
           "now": "5197",
           "open": [],
           "query": {
@@ -8184,6 +9106,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -8197,6 +9120,7 @@
               "grade": "collapsed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -8210,6 +9134,7 @@
               "grade": "thin",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -8223,6 +9148,7 @@
               "grade": "disputed",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -8236,6 +9162,7 @@
               "grade": "established",
               "ticks": "3",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -8250,6 +9177,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -8263,6 +9191,21 @@
               "grade": "established",
               "ticks": "0",
               "erased": true,
+              "withdrawn": false,
+              "in_scope": true,
+              "matches": true,
+              "verifies": true
+            },
+            {
+              "id": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "seq": "9",
+              "kind": "turn",
+              "path": "hook-stop",
+              "written": "5197",
+              "grade": "established",
+              "ticks": "0",
+              "erased": false,
+              "withdrawn": true,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -8301,6 +9244,10 @@
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
           ],
           [
+            "in_scope",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+          ],
+          [
             "matches",
             "sha256:3131313131313131313131313131313131313131313131313131313131313131"
           ],
@@ -8327,6 +9274,10 @@
           [
             "matches",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "matches",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ],
           [
             "state",
@@ -8359,6 +9310,11 @@
             "erased"
           ],
           [
+            "state",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+            "withdrawn"
+          ],
+          [
             "verified",
             "sha256:3333333333333333333333333333333333333333333333333333333333333333"
           ],
@@ -8381,6 +9337,10 @@
           [
             "verified",
             "sha256:3838383838383838383838383838383838383838383838383838383838383838"
+          ],
+          [
+            "verified",
+            "sha256:3939393939393939393939393939393939393939393939393939393939393939"
           ]
         ],
         "run": {
@@ -8524,6 +9484,24 @@
                   "overturned_by": [
                     "erased"
                   ]
+                },
+                {
+                  "rule": "eligible",
+                  "kind": "default",
+                  "head": [
+                    "eligible",
+                    "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                  ],
+                  "body": [
+                    [
+                      "in_scope",
+                      "sha256:3939393939393939393939393939393939393939393939393939393939393939"
+                    ]
+                  ],
+                  "fate": "overturned",
+                  "overturned_by": [
+                    "withdrawn"
+                  ]
                 }
               ],
               "held": [
@@ -8595,7 +9573,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -8643,6 +9621,13 @@
               "result": "skipped",
               "by": [
                 "erased"
+              ]
+            },
+            {
+              "record": "sha256:3939393939393939393939393939393939393939393939393939393939393939",
+              "result": "skipped",
+              "by": [
+                "withdrawn"
               ]
             }
           ],
@@ -8797,7 +9782,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "out-of-scope",
@@ -8951,7 +9936,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "out-of-scope",
@@ -8984,6 +9969,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -9159,7 +10145,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -9320,7 +10306,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "unknown-place",
@@ -9354,6 +10340,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -9529,7 +10516,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -9568,6 +10555,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -9743,7 +10731,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -9924,7 +10912,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [],
           "abstain": "out-of-scope",
@@ -9959,6 +10947,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": false
@@ -10173,7 +11162,7 @@
         "decision": {
           "set": {
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf"
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde"
           },
           "records": [
             {
@@ -10384,6 +11373,8 @@
               "L5-matched",
               "L5-rolled-off",
               "L6",
+              "L12",
+              "L12-erased",
               "L7-hit",
               "L7-hit-unknown-terms",
               "L7-hit-every-reason",
@@ -10417,6 +11408,18 @@
             ]
           },
           {
+            "part": "overturn:withdrawn",
+            "lints": [],
+            "changes": [
+              "L12",
+              "L7-all-skipped-withdrawn",
+              "L7-out-of-scope-every-skip",
+              "L7-unknown-place-every-skip",
+              "L7-unknown-terms-every-skip",
+              "L7-none-verified-every-skip"
+            ]
+          },
+          {
             "part": "rule:abstain-no-match",
             "lints": [],
             "changes": [
@@ -10429,7 +11432,8 @@
               "L7-all-skipped-rolled-off",
               "L7-all-skipped-expired",
               "L7-all-skipped-unmatched-paste",
-              "L7-all-skipped-erased"
+              "L7-all-skipped-erased",
+              "L7-all-skipped-withdrawn"
             ]
           },
           {
@@ -10501,6 +11505,8 @@
               "L5-matched",
               "L5-rolled-off",
               "L6",
+              "L12",
+              "L12-erased",
               "L7-hit",
               "L7-hit-unknown-terms",
               "L7-hit-every-reason",
@@ -10536,6 +11542,8 @@
               "L5-matched",
               "L5-rolled-off",
               "L6",
+              "L12",
+              "L12-erased",
               "L7-hit",
               "L7-hit-unknown-terms",
               "L7-hit-every-reason",
@@ -10571,6 +11579,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true,
@@ -10586,6 +11595,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10598,6 +11608,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10638,6 +11649,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10652,6 +11664,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10664,6 +11677,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10705,6 +11719,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10719,6 +11734,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10731,6 +11747,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10772,6 +11789,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10786,6 +11804,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10798,6 +11817,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10839,6 +11859,7 @@
               "grade": "established",
               "ticks": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10853,6 +11874,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10865,6 +11887,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10915,6 +11938,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10929,6 +11953,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10941,6 +11966,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10983,6 +12009,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -10997,6 +12024,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11009,6 +12037,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11051,6 +12080,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11065,6 +12095,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11077,6 +12108,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11117,6 +12149,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11131,6 +12164,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11143,6 +12177,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11184,6 +12219,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11198,6 +12234,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11210,6 +12247,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11251,6 +12289,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11265,6 +12304,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11277,6 +12317,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11318,6 +12359,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11332,6 +12374,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11344,6 +12387,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11385,6 +12429,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11399,6 +12444,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11411,6 +12457,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11452,6 +12499,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11466,6 +12514,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11478,6 +12527,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11523,6 +12573,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11537,6 +12588,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11549,6 +12601,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11590,6 +12643,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11604,6 +12658,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11616,6 +12671,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11657,6 +12713,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11670,6 +12727,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11682,6 +12740,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11723,6 +12782,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true,
@@ -11738,6 +12798,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11750,6 +12811,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11791,6 +12853,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11805,6 +12868,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11817,6 +12881,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11858,6 +12923,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11872,6 +12938,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11884,6 +12951,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true,
@@ -11926,6 +12994,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11940,6 +13009,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11952,6 +13022,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -11993,6 +13064,7 @@
               "grade": "good",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12007,6 +13079,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12019,6 +13092,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12060,6 +13134,7 @@
               "grade": "established",
               "ticks": "1.5",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12074,6 +13149,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12086,6 +13162,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12127,6 +13204,7 @@
               "grade": "established",
               "ticks": "9007199254740992",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12141,6 +13219,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12153,6 +13232,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12194,6 +13274,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": "false",
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12208,6 +13289,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12220,6 +13302,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12261,6 +13344,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12275,6 +13359,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12287,6 +13372,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true
             }
@@ -12327,6 +13413,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12341,6 +13428,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12353,6 +13441,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12394,6 +13483,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12408,6 +13498,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12420,6 +13511,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12461,6 +13553,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12475,6 +13568,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12487,6 +13581,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12528,6 +13623,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12542,6 +13638,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12554,6 +13651,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12596,6 +13694,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12610,6 +13709,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12622,6 +13722,7 @@
               "grade": "good",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12635,6 +13736,7 @@
               "grade": "established",
               "ticks": "0",
               "erased": false,
+              "withdrawn": false,
               "in_scope": true,
               "matches": true,
               "verifies": true
@@ -12694,7 +13796,7 @@
         "case": "L8-all-five"
       },
       "expect": {
-        "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+        "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde",
         "abstain": "out-of-scope",
         "reasons": [
           "out-of-scope",
@@ -12719,7 +13821,7 @@
         "case": "L8-all-five"
       },
       "expect": {
-        "hash": "sha256:d7db65185494309e5aff48d91753695789fd0dfe0deacd56c33e8e17cabbcb6d",
+        "hash": "sha256:78881a0c8da8f5ad0cfe7e00021f20ea964ecb61e2a6be581ad07fb3061a49bc",
         "abstain": "no-match",
         "reasons": [
           "no-match",
@@ -12744,7 +13846,7 @@
         "case": "L8-all-five"
       },
       "expect": {
-        "hash": "sha256:fc4898350b88ec464ec1fbbe26f0446340d02948e735c6db72bda83d72ea33e4",
+        "hash": "sha256:41c2f347042ba727ea6cd3407995213b1e99aa1f26c8ba4efcfe5302c69cf830",
         "abstain": "unknown-place",
         "reasons": [
           "unknown-place",
@@ -12769,7 +13871,7 @@
         "case": "L8-all-five"
       },
       "expect": {
-        "hash": "sha256:8db367ff36453a5de9c1377440ae24505756740cbc90f0404a8303d72c087934",
+        "hash": "sha256:c447b11a8adba99b2306b512117bcd465adb325d4673b6dad3126ea2b7bbc2d7",
         "abstain": "out-of-scope",
         "reasons": [
           "out-of-scope",
@@ -12794,7 +13896,7 @@
         "case": "L8-all-five"
       },
       "expect": {
-        "hash": "sha256:7a2977d911fb73dff2e557ee8f5b52c1d66c7f8cb84b5efbf4dfbe64b411d968",
+        "hash": "sha256:44ae2a5528a669a3e4b356bea558fe1e2ccb3ebd58a58903434cbb8e731755f2",
         "abstain": "out-of-scope",
         "reasons": [
           "out-of-scope",
@@ -12819,7 +13921,7 @@
         "case": "L8-all-five"
       },
       "expect": {
-        "hash": "sha256:ed4a8c8b5b7bf2a6d0849ec98312c88f39110f7800a5a001b9a0f0900ace60d3",
+        "hash": "sha256:9693d2e4aac91d54744890a80c25e1bd16527e94378ab1d922b2b69eeb884d27",
         "abstain": "out-of-scope",
         "reasons": [
           "out-of-scope",

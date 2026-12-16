@@ -440,6 +440,9 @@ def bad_specs():
         ("B7-actor-kind", TURN, put("actor", dict(AGT)), [("actor-kind", "/actor/kind")]),
         # Design 5: the project setting is "never recorded as human".
         ("B7-setting-human", EXAMPLES["setting"], put("actor", dict(HUM)), [("actor-kind", "/actor/kind")]),
+        # Design 6: withdrawing and restoring are the person's acts alone.
+        ("B7-withdraw-by-agent", EXAMPLES["act"], both(put("content", "inline", "act", "withdraw"), put("actor", dict(AGT))),
+         [("actor-kind", "/actor/kind")]),
         ("B8-actor-id", TURN, put("actor", "id", "service:other-writer"), [("actor-id", "/actor/id")]),
         ("B8-human-id", EXAMPLES["act"], put("actor", "id", "human:" + k("p")[:31]), [("actor-id", "/actor/id")]),
         ("B9-on-behalf-of", EXAMPLES["act"], put("actor", "on_behalf_of", "human:" + k("other")),

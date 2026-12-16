@@ -115,6 +115,13 @@ pub const FLAG: &str = "flag";
 /// The person's act that clears a record's taint.
 pub const CLEARED: &str = "taint-cleared";
 
+/// The person's act that takes a record out of what is served (design 6,
+/// "Withdrawal and erasure").
+pub const WITHDRAW: &str = "withdraw";
+
+/// The person's act that serves a withdrawn record again.
+pub const RESTORE: &str = "restore";
+
 /// A session record's `how` when its client named no parent.
 const NOT_GIVEN: &str = "not-given";
 
@@ -245,6 +252,7 @@ pub(crate) struct Derived {
     pub standing: Option<Decision<Standings>>,
     pub tainted: BTreeSet<String>,
     pub erased: BTreeSet<String>,
+    pub withdrawn: BTreeSet<String>,
 }
 
 /// A run's refusal, kept with its batch so a second ask refuses alike.
@@ -469,6 +477,7 @@ impl Fold<'_> {
             .cloned()
             .collect();
         let erased = self.erased().into_keys().collect();
+        let withdrawn = self.withdrawn();
         Ok(Derived {
             order,
             recs,
@@ -484,6 +493,7 @@ impl Fold<'_> {
             standing: standing.decision,
             tainted,
             erased,
+            withdrawn,
         })
     }
 
@@ -561,6 +571,25 @@ impl Fold<'_> {
             known.entry(e.subject()).or_insert(parent);
         }
         Families { known }
+    }
+
+    /// The records withdrawn as of the head: each whose latest withdrawal
+    /// or restore, by seq, is a withdrawal (reading 58). No count reads
+    /// it.
+    pub fn withdrawn(&self) -> BTreeSet<String> {
+        let mut latest: BTreeMap<&str, bool> = BTreeMap::new();
+        for e in self.log.of(Kind::Act) {
+            match text(e.inline(), "act") {
+                Some(WITHDRAW) => latest.insert(e.subject(), true),
+                Some(RESTORE) => latest.insert(e.subject(), false),
+                _ => continue,
+            };
+        }
+        latest
+            .into_iter()
+            .filter(|(_, withdrawn)| *withdrawn)
+            .map(|(rid, _)| rid.to_string())
+            .collect()
     }
 
     /// Each erased record with the seq of its first erasure.

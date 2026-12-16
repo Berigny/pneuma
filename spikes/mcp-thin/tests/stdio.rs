@@ -12,13 +12,15 @@ use common::{
     Transcript, REVISIONS,
 };
 use evidence_store::{Clock, SystemClock};
-use pneuma_capture::{Capturer, HookEvent, Label, Origin, SessionRef, Turn};
+use pneuma_capture::{
+    Act, ActKind, Capturer, HookEvent, Label, Origin, SessionRef, Settings, Turn,
+};
 use pneuma_mcp_thin::args::{default_keys, Paths};
 use pneuma_mcp_thin::held::{open_vault, CLIENT, SCOPE};
 use pneuma_profile::{
     deterministic_at, Actor, Content, Data, FactLog, Kind, Record, RecordId, Subject, SubjectType,
 };
-use pneuma_vault::OsEntropy;
+use pneuma_vault::{OsEntropy, Written};
 use serde_json::{json, Value};
 
 use crate::common::assert_decimal_codes;
@@ -229,6 +231,162 @@ fn a_witnessed_turn_is_a_hit_with_its_codes_as_decimal_strings_in_each_revision(
         passes(&s.call("verify", json!({})));
         assert!(s.finish().status.success());
     }
+}
+
+/// The person's id for the acts the viewer would send: a made-up one.
+const PERSON: &str = "human:7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e";
+
+/// The person's withdrawal or restore of a record, as the viewer would
+/// send it: through a capturer with the person's id set, into the vault
+/// while no server holds it. Returns the kinds of the records it wrote.
+fn person_act(vault: &Path, event: &str, act: ActKind, record: &RecordId) -> Vec<Kind> {
+    let paths = Paths {
+        vault: vault.to_path_buf(),
+        keys: default_keys(vault).expect("keys beside the vault"),
+    };
+    let mut v = open_vault(&paths).expect("the vault opens");
+    let shipped = pneuma_decide::shipped().expect("the shipped sets");
+    let mut c = Capturer::new(
+        &mut v,
+        shipped,
+        SCOPE,
+        Box::new(OsEntropy),
+        Box::new(SystemClock),
+    )
+    .expect("a capturer")
+    .with_settings(Settings {
+        idle_ms: None,
+        person: Some(PERSON.to_string()),
+    })
+    .expect("the person's id");
+    let written = c
+        .on_event(HookEvent::ActTaken(Act {
+            session: SessionRef {
+                client: CLIENT,
+                id: b"viewer".to_vec(),
+            },
+            event: event.as_bytes().to_vec(),
+            act,
+            record: record.clone(),
+            with: Vec::new(),
+        }))
+        .expect("the person's act");
+    assert!(matches!(written, Written::New(_)), "{written:?}");
+    written
+        .receipts()
+        .iter()
+        .filter_map(|r| RecordId::parse(&r.reference))
+        .map(|id| c.vault().facts().by_id(&id).expect("written").record.kind)
+        .collect()
+}
+
+/// Every file under a folder, by its path, with its bytes.
+fn files(dir: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for e in fs::read_dir(&d).expect("a folder") {
+            let p = e.expect("an entry").path();
+            if p.is_dir() {
+                todo.push(p);
+            } else {
+                let bytes = fs::read(&p).expect("a file");
+                out.push((p, bytes));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// What a recall of the witnessed turn's words and a `get` of it give, as
+/// a server started on the vault folds its log from the start: the hits,
+/// abstain reason and reasons, and the `get`'s refusal and reasons.
+fn served(vault: &Path, id: &RecordId) -> (Value, Value, Vec<String>, bool, Vec<String>) {
+    let mut s = Server::start(vault, "warn");
+    s.connect(REVISIONS[3]);
+    let r = s.call("recall", json!({"query": "lighthouse inspection"}));
+    assert!(!r.refused, "{:?}", r.body);
+    let g = s.call("get", json!({"record": id.as_str()}));
+    passes(&s.call("verify", json!({})));
+    assert!(s.finish().status.success());
+    let hits: Vec<Value> = r.body["hits"]
+        .as_array()
+        .expect("hits")
+        .iter()
+        .map(|h| h["record"].clone())
+        .collect();
+    (
+        Value::Array(hits),
+        r.body["abstain"].clone(),
+        r.why_not(),
+        g.refused,
+        g.why_not(),
+    )
+}
+
+/// Design 6, "Withdrawal and erasure": the person withdraws a record and
+/// recall and `get` skip it, saying `withdrawn`, from the next read; the
+/// withdrawal is one appended act that changes no blob; the vault still
+/// verifies; a server folding the log again serves the same; the spike has
+/// no tool to withdraw or restore, so a model can do neither; and the
+/// person's restore serves the record again from the next read.
+#[test]
+fn a_withdrawn_record_is_skipped_by_recall_and_get_until_the_person_restores_it() {
+    let (_dir, vault) = scratch();
+    let id = witnessed_turn(&vault);
+    let hit = served(&vault, &id);
+    assert_eq!(hit.0, json!([id.as_str()]));
+    assert_eq!(hit.1, Value::Null);
+    assert!(!hit.3, "get returns the record");
+
+    let blobs = files(&vault.join("blobs"));
+    assert!(!blobs.is_empty());
+    assert_eq!(
+        person_act(&vault, "w1", ActKind::Withdraw, &id),
+        [Kind::Act]
+    );
+    assert_eq!(
+        files(&vault.join("blobs")),
+        blobs,
+        "a withdrawal changes no blob"
+    );
+    let skipped = served(&vault, &id);
+    assert_eq!(
+        skipped,
+        (
+            json!([]),
+            json!("no-match"),
+            vec!["no-match".to_string(), "withdrawn".to_string()],
+            true,
+            vec!["withdrawn".to_string()],
+        )
+    );
+    // A second server, folding the same log from the start, serves the
+    // same.
+    assert_eq!(served(&vault, &id), skipped);
+
+    // No tool withdraws or restores: a model's call is a protocol error,
+    // and the log does not grow.
+    let mut s = Server::start(&vault, "warn");
+    s.connect(REVISIONS[3]);
+    assert_eq!(s.tools(), tools());
+    let head = s.call("verify", json!({})).body["report"]["as_of"].clone();
+    for name in ["withdraw", "restore"] {
+        let m = s.request(
+            "tools/call",
+            json!({"name": name, "arguments": {"record": id.as_str()}}),
+        );
+        assert!(m.get("error").is_some(), "{name}: {m}");
+    }
+    let after = s.call("verify", json!({}));
+    passes(&after);
+    assert_eq!(after.body["report"]["as_of"], head);
+    assert!(s.finish().status.success());
+
+    assert_eq!(person_act(&vault, "r1", ActKind::Restore, &id), [Kind::Act]);
+    assert_eq!(files(&vault.join("blobs")), blobs);
+    assert_eq!(served(&vault, &id), hit);
 }
 
 #[test]

@@ -94,7 +94,7 @@ The fields of each kind, as its schema file declares them (types in section 3.2)
 | `setting` | empty | `client`, `applies-to` (`chat`, `project`), `capture` (`off`, `on`), `session` (at most one key) |
 | `next-prompt` | empty | `prompt` (a record) |
 | `use` | empty | `client`, `call` (`brief`, `get`, `recall`), `hits` and `inferred` (sets of records) |
-| `act` | empty | `act` (`attach`, `copy`, `reuse`, `taint-cleared`), `with` (a set of records) |
+| `act` | empty | `act` (`attach`, `copy`, `restore`, `reuse`, `taint-cleared`, `withdraw`), `with` (a set of records) |
 | `place-claim` | empty | `address` (at most one address), `also` (a set of addresses) |
 | `retraction` | empty | empty |
 | `contradiction` | empty | `note` (a record) |
@@ -320,7 +320,7 @@ Foundation 2.3 checks ids and canonical bytes against CER's JavaScript `objectId
 
 ### 12.2 Tests
 
-- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 46 objects, 23 schema hashes, 74 refused objects, 11 `at` values, 14 times, 26 lanes and 19 keys.
+- **T18.** `node tests/js/profile.mjs --cer DIR` passes on every file of `spikes/vectors/profile/`, in the `node` job and in T19's run, and says how many of each it checked: 46 objects, 23 schema hashes, 75 refused objects, 11 `at` values, 14 times, 26 lanes and 19 keys.
 - **T19.** The crate's ids, canonical texts and `at` values equal CER's JavaScript's, in the script; and CER's, written back to `node.json`, equal the crate's, in the test.
 - **T20.** The script refuses the crate's file with an id, a canonical text or an `at` changed, or an O case left out, and then writes no `node.json`; it refuses a CER checkout with a tracked file changed, or at another commit with the same files; and it refuses a copy of the vectors with one value changed, naming the case: an O case's id, canonical text, lane, or schema hash with the object sealed again; O7's hash; a kind's hash or lane in O10, or a kind O10 leaves out; a refused object that CER refuses too, or one held sealed; an `at`; a time's seconds, nanoseconds, period or day; a lane; an idempotency key, message or error code; and a file the script does not check. Each change is read by one of the script's comparisons, so leaving any comparison out fails T20.
 
@@ -353,7 +353,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | B4 | subject system `evidence-store` | `subject-system` |
 | B5 | a turn about a record; a subject type `chat` | `subject-type` |
 | B6 | an uppercase key, a 31-hex key, a pair in the wrong order, a pair of one id | `subject-key` |
-| B7 | a turn by an agent; a project setting by the person | `actor-kind` |
+| B7 | a turn by an agent; a project setting by the person; a withdrawal by an agent | `actor-kind` |
 | B8 | another service id; a human id of 31 hex | `actor-id` |
 | B9 | a human with `on_behalf_of`; an agent on behalf of the service | `on-behalf-of` |
 | B10 | no fraction; six fraction digits | `at-form` |
@@ -516,6 +516,7 @@ None in F2.1: the profile has no rule text for a hand mutant to change. The sche
 35. **The script's own refusals** (F2.3). The `node` job is the only place where CER's JavaScript reads the periods, days, lanes, schema hashes and keys, so a comparison of the script that never fails would leave them unchecked there. Reading: the script takes `--vectors DIR`, defaulting to the checkout's folder, and T20 plants one fault per comparison in a copy of the six files, each a value only that comparison reads; the job itself runs on the checkout's folder.
 36. **A flag and a clearing** (F8.1c). Design 7 lets a model flag a turn of its own session as a taint source, and the decide contract's reading 17 has the person's act clear a turn's taint. Reading: the `taint` kind's `source` adds `flag`, whose `record` names the flagged turn, and the `act` kind's `act` adds `taint-cleared`, the person's clearing of its subject's taint ([capture.md](capture.md), section 9). Both are new enum values in `taint@1` and `act@1`, so every record of those kinds names a schema whose hash changed, and the vectors that hold such records are written again; no record already written takes either value.
 37. **A session's record** (E14-T06). Design 6 records a session's parent "when a client's hook input names the session a new one was forked, resumed or continued from", and says that where none is named "its record says the parent was not given"; design 9 makes the parent a reported fact. No kind held it. Reading: a 23rd kind, `session`, after foundation 3.3's 22, so no other kind's schema, hash or record id changes. Its subject is the session's own key, its actor the service, its `at` the capture clock, and its inline `{client, how, parent, why-not}`: `how` is the relation the client reported, `continued`, `forked` or `resumed`, or `not-given` when the hook named no parent; `parent` is the parent session's key when the app captured that session before, and empty otherwise; and `why-not` says why a parent the client named is treated as not given: `never-captured`, or `loop` when the chain of parents the client reported comes back to a session it passed. Capture writes one with each session's first hook capture ([capture.md](capture.md), section 10), so every record in it is a reported fact. The O cases and lanes gain the kind's own, and the Node check counts 46 objects, 23 schema hashes and 26 lanes.
+38. **A withdrawal and a restore** (E08-T08). Design 6 makes withdrawal "an appended event naming the record", the person's alone, undone by "a later event". Reading: the `act` kind's `act` adds `withdraw` and `restore`, rather than a 24th kind. An act is already the person's event naming a record: its subject is the record, its actor the person alone, so the profile check refuses a withdrawal or a restore by a model or the service (`actor-kind`, B7-withdraw-by-agent), and its `at` is the clock's. A withdrawal or a restore names its record alone, with none `with` it, as a clearing does ([capture.md](capture.md), section 8.4). A new kind would repeat those four columns and add a lane, a schema file and a field for the two names. The cost is reading 36's: two new enum values in `act@1`, so every record of that kind names a schema whose hash changed and the vectors that hold one are written again; no record already written takes either value. The state fold counts neither act (state contract, reading 58).
 
 ## Done when
 

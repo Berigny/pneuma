@@ -15,9 +15,20 @@ use crate::evidence::{COPY_PATHS, KINDS, MODEL_KINDS, PATHS};
 use crate::read::{entry, is_mode, is_open, member, Reader, SAFE_INT};
 
 const BATCH: [&str; 5] = ["read_seq", "now", "open", "query", "records"];
-const RECORD: [&str; 12] = [
-    "id", "seq", "kind", "path", "matched", "written", "grade", "ticks", "erased", "in_scope",
-    "matches", "verifies",
+const RECORD: [&str; 13] = [
+    "id",
+    "seq",
+    "kind",
+    "path",
+    "matched",
+    "written",
+    "grade",
+    "ticks",
+    "erased",
+    "withdrawn",
+    "in_scope",
+    "matches",
+    "verifies",
 ];
 const GRADES: [&str; 5] = ["collapsed", "thin", "disputed", "established", "durable"];
 
@@ -25,13 +36,15 @@ const GRADES: [&str; 5] = ["collapsed", "thin", "disputed", "established", "dura
 /// the set's enum: the one its final grade, age and fade ticks give under
 /// the decay windows, if any; `unmatched-paste` for a copy the log has not
 /// matched to a captured turn (`matched` false; none for any other
-/// record); and `erased`.
+/// record); `erased`; and `withdrawn`, the person's withdrawal in force
+/// (design 6, "Withdrawal and erasure").
 pub fn skip_states(
     grade: Grade,
     age: i64,
     ticks: u64,
     matched: Option<bool>,
     erased: bool,
+    withdrawn: bool,
     w: &Windows,
 ) -> Vec<&'static str> {
     let mut out = Vec::new();
@@ -47,6 +60,9 @@ pub fn skip_states(
     }
     if erased {
         out.push("erased");
+    }
+    if withdrawn {
+        out.push("withdrawn");
     }
     out
 }
@@ -76,7 +92,7 @@ struct Rec {
     written: Option<u64>,
     grade: Option<Grade>,
     ticks: Option<u64>,
-    flags: [bool; 4],
+    flags: [bool; 5],
 }
 
 /// A recall batch, checked, and the facts the recall set reads for one
@@ -103,14 +119,14 @@ impl RecallFacts {
         let now = now.unwrap_or_default();
         let mut atoms = BTreeSet::new();
         for (rid, rec) in &records {
-            let [erased, in_scope, matches, verifies] = rec.flags;
+            let [erased, withdrawn, in_scope, matches, verifies] = rec.flags;
             if in_scope {
                 atoms.insert(Atom::new(["in_scope", rid]));
             }
             if let (Some(grade), Some(written), Some(ticks)) = (rec.grade, rec.written, rec.ticks) {
                 let age = i64::try_from(now).unwrap_or(i64::MAX)
                     - i64::try_from(written).unwrap_or(i64::MAX);
-                for state in skip_states(grade, age, ticks, rec.matched, erased, w) {
+                for state in skip_states(grade, age, ticks, rec.matched, erased, withdrawn, w) {
                     atoms.insert(Atom::new(["state", rid, state]));
                 }
             }

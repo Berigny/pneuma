@@ -162,6 +162,7 @@ pub fn recall(
             score: v.score,
             ticks: t,
             erased: v.erased,
+            withdrawn: v.withdrawn,
             place: v.place.as_ref().map(|p| p.place.clone()),
             also: v.place.as_ref().map(|p| p.also.clone()).unwrap_or_default(),
             citations: v

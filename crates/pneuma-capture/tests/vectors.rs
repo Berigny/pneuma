@@ -287,6 +287,7 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
             "also": place.also,
             "screen": screen_of(&item.record.data),
             "tainted": view.tainted,
+            "withdrawn": view.withdrawn,
         });
         if let Some(matched) = view.matched {
             turn["matched"] = Value::from(matched);

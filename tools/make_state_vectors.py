@@ -1345,6 +1345,25 @@ def h60_looping_parent(L):
              constraint=("display-witness", "quote-constraint", "quote-constraint", "quote-constraint"))
 
 
+def h61_withdrawn_turn(L):
+    # The person withdraws U, which A quoted, restores it and withdraws it
+    # again: U's view says so each time, and its grade, its items and the
+    # items its use gave A stay as they were. Nothing is due at any of the
+    # three acts, so no grade or link event follows them (reading 58).
+    L.setting()
+    L.exchange("U", "s0")
+    L.exchange("A", "s1", uses=uses(("U", Q)))
+    before = {x: {k: v for k, v in L.view(x).items() if k != "withdrawn"} for x in ("U", "A")}
+    for act, withdrawn in (("withdraw", True), ("restore", False), ("withdraw", True)):
+        L.act(act, "U")
+        L.expect_written()
+        L.expect("U", withdrawn=withdrawn)
+        L.expect("A", withdrawn=False)
+        for x in ("U", "A"):
+            got = {k: v for k, v in L.view(x).items() if k != "withdrawn"}
+            require(got == before[x], f"{L.name}: a {act} changed {x}'s view")
+
+
 def own_batch_recount(L, label, other, pair):
     """The last write batch with the events due before its proposal, the
     record's `written`, logged in it ahead of the proposal, as the writer
