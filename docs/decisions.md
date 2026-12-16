@@ -138,6 +138,13 @@ Found at E08-T05: readings of foundation 3.3's `erase` and `checkpoint` steps an
 - **Erasures in a scenario fall after its last capture.** The capturer and the vault read two scripted clocks, so an erasure between captures could take a reading past the next capture's. The interleaving between capture batches is the scripted sessions'.
 - **An erasure of a prompt.** An erasure's subject is a graded record or a prompt; a prompt's erasure counts nothing.
 
+### Readings of the MCP library check
+
+Found at [E22-T01](../development/epics/epic-22-security-and-platform/tickets/E22-T01-mcp-library-check.md), whose Result holds the run. These are the plan's readings, not the owner's.
+
+- **`rmcp-macros` held at 3.12.1.** rmcp 3.12.1's requirement allows `rmcp-macros` up to 3.15.0, the newest release on 2026-12-16. Its generated code calls `rmcp::handler::server::common::reject_cursor`, which rmcp 3.12.1 lacks, so the probe does not build with it. The probe's lock file holds `rmcp-macros` at 3.12.1, as the thin MCP spike's does (2026-12-15). Any manifest on rmcp 3.12.1 needs the same hold in its lock file.
+- **In CI.** The probe's tests run in the `macos` job, and the `deny` and `msrv` jobs check its graph and its build on 1.89. [CI contract](contracts/ci.md), reading 52.
+
 ## 2026-12-15
 
 ### Owner's decision: a thin MCP spike before the freeze

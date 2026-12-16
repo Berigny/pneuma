@@ -69,7 +69,7 @@ Built `spikes/mcp-probe/`, the crate `pneuma-mcp-probe` in its own workspace wit
 - rmcp 3.12.1 sends `structuredContent` in every revision, 2024-11-05 and 2025-03-26 included, which do not define it. The text content carries the same value, and the tests compare the two.
 - In 2026-07-28, rmcp 3.12.1 answers `server/discover` before its session starts, and the session starts with the first other request. A client that discovers and then closes the channel ends `serve()` with "connection closed: initialize request", so the probe exits 1. Stdout still holds only the protocol. A test keeps this reading, so a new release shows a change.
 
-The tests do not run in CI yet: the claims below need a job that runs them, as `macos` runs the thin MCP spike's, before this ticket can close.
+In CI, the `macos` job runs the probe's tests through the test report's prefix, the `deny` job checks its graph under `deny.toml` with `chrono` refused last, and the `msrv` job checks it on 1.89.0 ([CI contract](../../../../docs/contracts/ci.md), reading 52). The rmcp-macros hold is recorded in [decisions](../../../../docs/decisions.md), 2026-12-16. At close, the claims cite those jobs and the tests by id in `test-report-macos`.
 
 ## Record
 
