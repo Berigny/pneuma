@@ -65,16 +65,20 @@ Built on 2026-12-16 on the owner's Mac, from `72335f9`. No CI run has passed yet
 | Check | Outcome |
 |---|---|
 | `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --locked -- -D warnings` | pass |
-| `cargo test --workspace --locked`, debug and release | see below |
-| The four crates' own tests | see below |
-| `cargo +1.89.0 check --workspace --all-targets --locked`; `cargo +1.89.0 deny --locked check` | see below |
-| `spikes/mcp-thin`: tests, release build, deny | see below |
-| `python3 -B tools/check_vectors.py`; the Python reference's tests | see below |
-| `node tests/js/roundtrip.mjs`; `node tests/js/profile.mjs` | see below |
-| `pneuma-scan` leak, primes, deps, purity, deletes, rules, and commits over the branch | see below |
-| The vector and scenario diff from main | see below |
+| `cargo test --workspace --locked --no-fail-fast`, debug | 1,238 passed, 2 ignored, 1 failed: `pneuma-scan`'s S30 found an internal term in finding 01, which was reworded; S30 then passed |
+| `cargo test --workspace --locked --release --no-fail-fast` | 1,241 passed, 1 ignored, 0 failed, in 163 test binaries |
+| The four crates' own tests, debug and release | pass: `pneuma-evidence` 21 (the provenance test among them), `pneuma-coordinate` 33, `pneuma-log` 89, `pneuma-store` 150 |
+| `cargo +1.89.0 check --workspace --all-targets --locked` | failed first in `pneuma-evidence`'s step 1 property test (finding 01); pass after the four calls named their type |
+| `cargo +1.89.0 deny --locked check` | pass: advisories, bans, licences and sources ok |
+| `spikes/mcp-thin`: `cargo test --locked` (28 tests), `cargo build --release --locked`, deny with `deny.toml` | pass |
+| `python3 -B tools/check_vectors.py` | pass: `tools/vectors.toml` claims every folder, and its 16 generators pass `--check` |
+| `python3 -B -m unittest discover -s tools/ref/tests -t tools` | pass: 600 tests |
+| `node tests/js/roundtrip.mjs`; `node tests/js/profile.mjs` | pass: 31 checks; 48 objects, 25 schema hashes, 75 refused objects, 11 ats, 14 times, 28 lanes, 19 keys |
+| `pneuma-scan` leak, primes, deps, purity, deletes and rules; commits over `72335f9..HEAD` | no findings |
+| `git diff --stat 72335f9 -- spikes/vectors 'crates/*/scenarios'` | empty |
+| The committed `evidence/`, from `git archive`, against `SHA256SUMS` | 324 of 324 match |
 | The provenance grep | only provenance notes |
-| `spl_lint.py`, `plan_walk.py --no-hence --offline --strict` on every plan, `hence plan validate --strict` on this plan | see below |
+| `spl_lint.py`; `plan_walk.py --no-hence --offline --strict` on every plan; `hence plan validate --strict` on this plan (Hence 0.7.0) | pass |
 
 ## Record
 

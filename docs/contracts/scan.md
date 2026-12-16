@@ -108,7 +108,7 @@ Each reader is forgiving: text it cannot follow declares nothing more, and never
 
 ## 4. The lists
 
-All three are TOML. A list that TOML cannot read, or a field a list does not know, is `not-readable` with its line.
+All four are TOML. A list that TOML cannot read, or a field a list does not know, is `not-readable` with its line.
 
 ### 4.1 `scan/allow.toml`
 
@@ -128,10 +128,21 @@ All three are TOML. A list that TOML cannot read, or a field a list does not kno
 
 One array, `sha256`, of digests. An entry that is not 64 lowercase hex digits is `not-a-digest`; one listed twice is `listed-twice`; an empty array is `empty-names`, like an empty lexicon.
 
-### 4.4 Tests
+### 4.4 `scan/kept.toml`
+
+`[[kept]]` tables of `path`, `sha256` and `reason`: files kept byte for byte as they came from elsewhere, whose bytes the scan would otherwise refuse. Today they are the evidence store's test vectors that CER wrote not to be UTF-8 or not to be JSON, and one case folder named for the store's `epoch` field (Epic 43; `evidence/README.md`).
+
+- A file at `path`, repository-relative and compared exactly, whose bytes have the SHA-256 `sha256` passes the findings at its line 0 in the leak scan, which are its path's terms and `not UTF-8`; `not UTF-8` in the model-name scan; and `not UTF-8`, `not JSON` and `not TOML` in the word-to-prime check. Every other finding stands: a term on a line, a model name in a path or a line, a word table, and every check of Rust files.
+- A file at other bytes passes nothing and is a finding, `not as kept`, at its line 0. An entry whose file the run does not list is a finding, `unused kept entry`, at its line in the list. Both are reported only when the leak, model-name or word-to-prime check runs.
+- A missing or blank `path` or `sha256` is `missing-field`; a `sha256` that is not 64 lowercase hex digits is `not-a-digest`; a missing or blank `reason` is `missing-reason`; a path listed twice is `listed-twice`; each with the entry's line. A list that is absent keeps nothing.
+- The list is read by those three checks and loaded apart from `Config`, so a run of the commit scan alone does not read it.
+
+### 4.5 Tests
 
 - **S16-S20.** An allow entry passes its own lines only, and fails unused; each list refuses an entry without a reason or a field; an ordinary word must be a term, listed once; the repository's lists load.
 - **S22.** Digests: case, length, hex, twice, empty; the repository's are sorted.
+- **S60.** Kept entries: two load with their lines and digests; an empty list keeps nothing; a missing or blank path, a missing digest, a missing reason, a digest in capitals, short, long or not hex, a path twice and an unknown field each fail with their code and line; the repository's list loads.
+- **S61.** A kept file at its bytes passes its path's term, `not UTF-8` and `not JSON`, alone and in each check, and not a term on its line; at other bytes it fails `not as kept` and passes nothing; an entry whose file is gone is `unused kept entry`; the delete guard and purity check read no list; a list that does not load stops the run, and none keeps nothing.
 
 ## 5. Model names
 
@@ -166,9 +177,9 @@ The commit scan reads messages on standard input, as `git log --format='%H%n%B%x
 ## 7. Files and a run
 
 - **Files.** In a Git checkout, a root that holds `.git`: `git ls-files -z --cached --others --exclude-standard`, so a new file is scanned before its first commit and ignored files never are; a tracked file deleted from the working tree is skipped. Elsewhere, as in a test's folder: every file under the root, leaving out names that start with `.` and folders named `target`. Paths are sorted, with `/` separators. The files are listed only when a check that reads them runs.
-- **Bytes.** Every listed file is read. One that is not UTF-8 is a finding at line 0, reported once however many checks read it: the leak and model-name checks report any such file, the word-to-prime check a data file (section 11.1), and the delete guard and the purity check a Rust file. The repository holds no binary file today.
+- **Bytes.** Every listed file is read. One that is not UTF-8 is a finding at line 0, reported once however many checks read it: the leak and model-name checks report any such file, the word-to-prime check a data file (section 11.1), and the delete guard and the purity check a Rust file. The repository's only files that are not UTF-8 are two of the evidence store's test vectors, which `scan/kept.toml` keeps (section 4.4).
 - **Input.** `Input` names the root, the commit messages if any, and Cargo if any (section 9.1). Without messages the commit check reads nothing; without Cargo the dependency check and the purity check's trees are skipped. The binary always passes Cargo; tests pass none where they read only files.
-- **A run.** `Config::load` reads the design and the three lists when the leak, model-name or commit check runs; any error stops the run, as does an error from Cargo. For each file in path order: its leak, model-name, word-to-prime, rule-set, delete and purity findings, sorted by line and each once; then the allow entries no hit used, when the leak check runs, since only a run over every file can tell; then the purity check's findings about whole crates, its missing files and trees (sections 10.2 and 10.3), sorted; then the dependency rules' findings, sorted; then the commit findings, in input order.
+- **A run.** `Config::load` reads the design and the three lists when the leak, model-name or commit check runs; any error stops the run, as does an error from Cargo. For each file in path order: its leak, model-name, word-to-prime, rule-set, delete and purity findings, sorted by line and each once; then the allow entries no hit used, when the leak check runs, since only a run over every file can tell; then the kept entries whose file is not listed (section 4.4); then the purity check's findings about whole crates, its missing files and trees (sections 10.2 and 10.3), sorted; then the dependency rules' findings, sorted; then the commit findings, in input order.
 
 ### 7.1 Tests
 
@@ -230,26 +241,26 @@ A crate's **tree** is every crate reachable from it over its own dependencies of
 
 | Rule (foundation 3.2) | Crates | Finding |
 |---|---|---|
-| No CER crate | `pneuma-rules` | `<name> in its tree`, for each crate in its tree whose name starts with `evidence-` |
+| No store crate | `pneuma-rules` | `<name> in its tree`, for each of the evidence store's crates in its tree: `pneuma-evidence`, `pneuma-coordinate`, `pneuma-log` and `pneuma-store` |
 | No path to similarity | `pneuma-rules`, `pneuma-decide`, `pneuma-grade`, `pneuma-state`, `pneuma-place`, `pneuma-capture`, `pneuma-profile` | `pneuma-similar in its tree` |
 | A leaf | every crate that names `pneuma-synth` | `pneuma-synth as a <kind>` |
 | Banned | every crate that names `tokio`, `rmcp`, `reqwest` or `hyper` | `<name> as a <kind>` |
-| SQLite | every crate that names `rusqlite`, but as `pneuma-synth`'s dev-dependency | `rusqlite as a <kind>` |
-| SQLite's one use | `pneuma-synth`'s dev-dependency on `rusqlite` | `rusqlite at <requirement>, not =0.43`; `rusqlite without bundled` |
+| SQLite | every crate that names `rusqlite`, but as `pneuma-store`'s dependency or `pneuma-synth`'s dev-dependency | `rusqlite as a <kind>` |
+| SQLite's two uses | `pneuma-store`'s dependency and `pneuma-synth`'s dev-dependency on `rusqlite` | `rusqlite at <requirement>, not =0.43`; `rusqlite without bundled` |
 | Pure trees | the pure crates | `<name> in its normal tree`, for each impure crate |
 | The licence (foundation 4.1) | every workspace crate | `licence <expression>, not Apache-2.0`; `no licence, not Apache-2.0` |
 
-- A kind reads `dependency`, `build-dependency` or `dev-dependency`. "Names" means the crate's own manifest declares it: a banned crate may still reach a crate that is not pure through another crate, such as CER's.
+- A kind reads `dependency`, `build-dependency` or `dev-dependency`. "Names" means the crate's own manifest declares it: a banned crate may still reach a crate that is not pure through another crate, such as the store's.
 - The **pure crates** are foundation 3.1's thirteen: `pneuma-lattice`, `pneuma-walks`, `pneuma-codes`, `pneuma-depth`, `pneuma-rules`, `pneuma-profile`, `pneuma-grade`, `pneuma-match`, `pneuma-place`, `pneuma-decide`, `pneuma-state`, `pneuma-screen` and `pneuma-similar`.
-- The **impure crates** are foundation 3.2's `rusqlite`, `libsqlite3-sys`, `getrandom` and `evidence-store`; `tokio` and `axum`, which CER's own step refuses; the four banned crates; and `security-framework`, the system keychain's crate.
-- The SQLite requirement is compared as written: `=0.43`, CER's version pinned exactly. CER itself asks for `0.43`, so the lockfile holds one `rusqlite`.
+- The **impure crates** are foundation 3.2's `rusqlite`, `libsqlite3-sys`, `getrandom` and `pneuma-store`; `tokio` and `axum`, which CER's own step refused; the four banned crates; and `security-framework`, the system keychain's crate.
+- The SQLite requirement is compared as written: `=0.43`, CER's version pinned exactly, in both uses, so the lockfile holds one `rusqlite`. CER's own store asked for `0.43`; the copy asks for `=0.43` (Epic 43).
 - The **licence** is the owner's choice of 2026-12-07 (`docs/decisions.md`): every crate takes the workspace's `license = "Apache-2.0"`. Cargo's licence expression is compared as written, so `MIT OR Apache-2.0` fails too, and a crate with only a `license-file` has no licence. The deny job's licence check covers the workspace's crates as well, but only refuses a crate with no licence or one outside its allow list, so another allowed licence would pass it.
 - Metadata without its graph, or with a part the rules read missing or of the wrong type (a licence that is not text included): `cargo` (metadata).
 
 ### 9.3 Tests
 
-- **S33.** A workspace shaped as foundation 3.2 plans, with stand-ins for CER and SQLite, passes.
-- **S34-S39.** Each rule fails: directly, as a dev-dependency, through another crate, renamed and for another platform; a build-dependency of a dependency is in the tree and its dev-dependency is not; a crate the rule does not name passes; SQLite at another version, with a requirement that is not exact, with none, or without `bundled`.
+- **S33.** A workspace shaped as foundation 3.2 plans, with the store's four crates and a stand-in for SQLite, passes.
+- **S34-S39.** Each rule fails: directly, as a dev-dependency, through another crate, renamed and for another platform; a build-dependency of a dependency is in the tree and its dev-dependency is not; a crate the rule does not name passes; SQLite in the store as a dev- or build-dependency, and in either use at another version, with a requirement that is not exact, with none, or without `bundled`.
 - **S40.** Metadata with a part missing or of the wrong type, and Cargo failing on a broken manifest or a missing folder: `cargo`.
 - **S41.** The repository keeps the rules, and the policy's lists are foundation 3.2's, compared entry by entry with section 9.2's, so a misspelt entry fails rather than dropping its rule; its licence is Apache-2.0.
 - **S56.** One workspace breaks every rule once; with each list of the policy emptied, or its licence, its own finding goes and only that one.
@@ -398,8 +409,10 @@ Every named case, one row each. Each id names the Rust tests whose names begin w
 | S30 | The repository | No finding, through the library and each of the binary's commands |
 | S31 | The binary with findings, none, bad arguments, an empty names list, bad standard input, each new command on a planted workspace, a stale lockfile, a folder Cargo cannot run in | Exit 1, 0 or 2; output on standard error only; `cargo` errors exit 2 |
 | S32 | A folder with hidden names and `target`; a Git checkout with tracked, new, ignored and deleted files | The files listed in section 7 |
-| S33 | A workspace shaped as foundation 3.2 plans, with stand-ins for CER and SQLite | No finding |
-| S34 | CER crates in the rule engine's tree: direct, dev, through another crate, a dependency's build- and dev-dependencies | `<name> in its tree` for each but the dependency's dev-dependency; another crate may use CER |
+| S60 | Kept entries, well formed and each way malformed; the repository's list | Load with lines and digests; `missing-field`, `missing-reason`, `not-a-digest`, `listed-twice` or `not-readable`, with the line |
+| S61 | A kept file whose path holds a term, one not UTF-8, one not JSON, one with a term on a line; at its bytes, at other bytes, gone | At its bytes, only the line's term; at other bytes, `not as kept` beside its findings; gone, `unused kept entry` at its line in the list |
+| S33 | A workspace shaped as foundation 3.2 plans, with the store's crates and a stand-in for SQLite | No finding |
+| S34 | The store's crates in the rule engine's tree: direct, dev, through another crate, a dependency's build- and dev-dependencies | `<name> in its tree` for each but the dependency's dev-dependency; another crate may use the store |
 | S35 | Each deciding crate reaching the similarity crate: direct, through another crate, as a dev-dependency | `pneuma-similar in its tree` for all seven; a crate that does not decide passes |
 | S36 | The test crate as a dependency, a dev-dependency and a build-dependency | `pneuma-synth as a <kind>` for each |
 | S37 | Banned crates of each kind, renamed, for another platform, optional; one through another crate | `<name> as a <kind>` for each named; none through another crate |
@@ -548,18 +561,20 @@ Where the design or the plan is unclear or silent, and the reading taken. None i
 44. **The environment and standard streams are not inputs.** Foundation 2.4 names the four inputs of every derived value, and foundation 1.2 bans hash-ordered maps so that results never vary between processes. Reading: a pure crate's `clippy.toml` also lists the process's environment, its working folder and arguments, the standard streams and the per-process hash seed, and its root denies `clippy::print_stderr`, so no fifth input enters and no content reaches a log through standard error. Standard output is refused workspace-wide, through a handle as `clippy::print_stdout` refuses it through the macros.
 45. **Floats clippy cannot see.** Foundation 1.2 bans floating point in pure crates, but the float lint flags only arithmetic and the listed types only where a type is written, so `let x = 2.5;` or a float passed straight to a call names neither. Reading: the purity check reads a pure crate's code for float literals and the two type names, as Rust's lexer splits them, so no float enters by inference.
 46. **A root's deny holds.** Clippy takes the innermost level, so one `#[allow(clippy::float_arithmetic)]` on an item undoes a root's deny for that item, and `allow(warnings)` or a group does the same for many lints at once. Reading: the purity check reads every source file of a crate for loosening levels of the lints its root must deny, the groups that hold them included, and only the adapter may allow its lints, each list with a written reason, as foundation 3.1's adapter carries its own. Allowing other lints stays a crate's own choice.
-47. **The scan depends on the rule engine.** Foundation 3.2's graph gives `pneuma-scan <- serde, serde_json, toml, sha2`, but 3.3's rule-set check passes each set through `pneuma_rules::check`. Reading: the scan takes `pneuma-rules` as a normal dependency, so a shipped set is read by the app's own engine and never by a second copy; F3.4 adds `pneuma-decide` for the hashes, which brings CER's `evidence-core` into the scan's tree, fetched as every job fetches CER ([ci.md](ci.md), section 11). No guard of 3.2 names the scan.
+47. **The scan depends on the rule engine.** Foundation 3.2's graph gives `pneuma-scan <- serde, serde_json, toml, sha2`, but 3.3's rule-set check passes each set through `pneuma_rules::check`. Reading: the scan takes `pneuma-rules` as a normal dependency, so a shipped set is read by the app's own engine and never by a second copy; F3.4 adds `pneuma-decide` for the hashes, which brings the store's `pneuma-evidence` into the scan's tree (it was CER's `evidence-core`, fetched from CER, until Epic 43). No guard of 3.2 names the scan.
 48. **The rule-set check lands in F1.5.** This contract gave the check to F3.4, but F1.5's tests name `pneuma-scan rules` and F3.3f's acceptance has it pass. Reading: F1.5 lands the command and the checker's half with the first sets; the hash half waits for `pneuma-decide` (F3.4), and so does the `scan` job's step, as foundation 4.5 and section 8 have it. Until then the `rust` job runs the check over the repository through S30; from F3.4 the `scan` job runs it too.
 49. **Line 0.** The checker names parts, not lines. Reading: every rule-set finding is at line 0, the path itself, and names the part, so a reader finds a rule by its id.
 50. **A set's id names its file.** Reading: the id is `pneuma-rules-<name>/<version>` for the file `rules/<name>.toml`, at any version, so two files cannot ship one id and a file's name says which set it holds; each set starts at `/0` (`docs/decisions.md`, "Defaults taken", question 3).
 
 51. **A set `pneuma-decide` does not ship.** Foundation 3.3 compares each set's hash with the one compiled in, and says nothing of a set under `rules/` that the crate does not compile in. Reading: it is a finding, `not a set pneuma-decide ships`, so no set sits under `rules/` that no decision runs, and a new set lands with its row in `SHIPPED` ([decide.md](decide.md), reading 84). A set at another version under a shipped name is `hash not the one pneuma-decide compiles in`: the hash covers the id, so a new version is a new hash beside it.
+52. **Files kept from elsewhere** (Epic 43). The evidence store came from CER with its test vectors, and two of them are not UTF-8, fifteen are not JSON, and one case folder is named for the store's `epoch` field, all on purpose: the store's tests read them raw. Changing a byte would change what the tests prove, and an allow entry never covers a path or a file that is not UTF-8 (section 4.1). Reading: a fourth list, `scan/kept.toml`, pins each such file by the SHA-256 of its bytes with a reason, and passes only the findings that are about the file as a whole, at line 0, while it keeps those bytes. A change to a kept file fails the scan until its entry is reviewed again, so the list cannot hide a later edit.
+53. **The store's crates by name** (Epic 43). Section 9.2's rule once named CER's crates by the prefix `evidence-`. Reading: with the crates copied in as `pneuma-evidence`, `pneuma-coordinate`, `pneuma-log` and `pneuma-store`, the policy lists the four by name, since a prefix `pneuma-` would name every crate; `pneuma-store` owns the SQLite file and takes `rusqlite` as the second allowed use, at the same exact version.
 
 ## Done when
 
 - `cargo test --workspace --locked`, in debug and release, passes every case above.
 - `cargo run --locked -p pneuma-scan -- leak`, `primes`, `deps`, `purity`, `deletes` and `rules` find nothing in the repository, and the commit scan finds nothing in the step's range.
-- Each planted fixture of foundation 7.1's F0.4 row fails with its finding: `tokio` and `std::fs` in a pure crate (S39, S42, S44, S45), a `HashMap` and an `f64` (S45), a word-to-prime table (S47), an unmarked removal (S52), `rusqlite` outside `pneuma-synth`'s dev-dependencies and at another version there (S38).
+- Each planted fixture of foundation 7.1's F0.4 row fails with its finding: `tokio` and `std::fs` in a pure crate (S39, S42, S44, S45), a `HashMap` and an `f64` (S45), a word-to-prime table (S47), an unmarked removal (S52), `rusqlite` outside `pneuma-store`'s dependencies and `pneuma-synth`'s dev-dependencies, and at another version there (S38).
 - The `purity` job runs on every push and pull request.
 - Every part in "Ablation" fails a case when removed.
 - `cargo mutants -p pneuma-scan`, over the files each step adds or changes, finds no missed or timed-out mutant apart from those `.cargo/mutants.toml` excludes with a reason.

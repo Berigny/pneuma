@@ -214,22 +214,27 @@ The four spike crates stay as they are. Sixteen crates are added: fourteen ship 
 Normal dependencies only:
 
 ```
+pneuma-evidence   <- base64, ed25519-dalek, sha2              (the evidence store,
+pneuma-coordinate <- pneuma-evidence                           copied from CER at
+pneuma-log        <- pneuma-evidence, sha2                     commit 015d60cd;
+pneuma-store      <- pneuma-evidence, pneuma-log, rusqlite,    Epic 43)
+                     libc (unix)
 pneuma-lattice <- walks <- codes <- depth                      (spike)
-pneuma-rules    <- serde, toml, sha2, thiserror               (no CER, no pneuma crate)
+pneuma-rules    <- serde, toml, sha2, thiserror               (no store crate, no pneuma crate)
 pneuma-grade    <- thiserror
 pneuma-match    <- unicode-segmentation, serde_json, thiserror
 pneuma-screen   <- zeroize, thiserror
 pneuma-place    <- lattice, walks
-pneuma-profile  <- evidence-core, evidence-log, codes
+pneuma-profile  <- pneuma-evidence, pneuma-log, codes
 pneuma-decide   <- rules, profile, grade, place
 pneuma-state    <- decide, rules, grade, place, profile, codes, walks, lattice
 pneuma-similar  <- match, sha2                                (floats only in its adapter module)
-pneuma-vault    <- evidence-store, evidence-core, evidence-log, profile,
+pneuma-vault    <- pneuma-store, pneuma-evidence, pneuma-log, profile,
                    chacha20poly1305, x25519-dalek, hmac, sha2, zeroize, getrandom
 pneuma-capture  <- vault, state, decide, match, screen, place, profile
 pneuma-recall   <- vault, state, decide, profile, codes, depth, lattice, match, similar, hmac, sha2
 pneuma-idle     <- vault, state, decide, place, similar, profile
-pneuma-verify   <- evidence-store, vault, state, profile, codes, walks, rules
+pneuma-verify   <- pneuma-store, vault, state, profile, codes, walks, rules
 pneuma-scan     <- serde, serde_json, toml, sha2
 pneuma-synth    <- everything; nothing depends on it
 ```
@@ -238,11 +243,11 @@ pneuma-synth    <- everything; nothing depends on it
 
 **Guards**, checked by `pneuma-scan deps` over `cargo metadata` and by CER-style `cargo tree` checks (CER `.github/workflows/ci.yml:26-40`):
 
-- `pneuma-rules` has no `evidence-*` crate in its tree (design 9: the engine depends on nothing in CER).
+- `pneuma-rules` has none of the evidence store's four crates in its tree (design 9: the engine depends on nothing in the store).
 - No path leads from `pneuma-rules`, `pneuma-decide`, `pneuma-grade`, `pneuma-state`, `pneuma-place`, `pneuma-capture` or `pneuma-profile` to `pneuma-similar`, so similarity cannot reach a decision.
 - `pneuma-synth` is a leaf: no crate depends on it, not even as a dev-dependency, which would compile two copies of the types it wraps. Tests that need several crates live in `crates/pneuma-synth/tests/`.
-- No crate pulls `tokio`, `rmcp`, `reqwest`, `hyper` or `rusqlite` directly (MVP (f)). `rusqlite` reaches the tree only through CER's `evidence-store`, with one exception: `pneuma-synth` takes it as a dev-dependency, at CER's exact version with `bundled`, for the hand-edited log test (spine check 11).
-- Pure crates pull none of `rusqlite`, `libsqlite3-sys`, `getrandom` or `evidence-store`, and their sources name none of `std::fs`, `std::net`, `std::process`, `std::thread`, `SystemTime`, `Instant` or `UNIX_EPOCH`.
+- No crate pulls `tokio`, `rmcp`, `reqwest`, `hyper` or `rusqlite` directly (MVP (f)), but two. `pneuma-store`, which owns the SQLite file, takes `rusqlite` as a normal dependency, and `pneuma-synth` as a dev-dependency for the hand-edited log test (spine check 11); each at the exact version `=0.43` with `bundled`.
+- Pure crates pull none of `rusqlite`, `libsqlite3-sys`, `getrandom` or `pneuma-store`, and their sources name none of `std::fs`, `std::net`, `std::process`, `std::thread`, `SystemTime`, `Instant` or `UNIX_EPOCH`.
 - Floats are denied by `#![deny(clippy::float_arithmetic)]` in every crate except `pneuma-similar` (adapter module only, with a reason comment) and `pneuma-synth`.
 
 ### 3.3 The crates
@@ -808,7 +813,7 @@ pub fn verify_without(/* … */ check: Finding) -> Report;
 Changes to the root `Cargo.toml`:
 
 - `resolver = "3"` (now `"2"`, `Cargo.toml:2`). Resolver 2 ignores `rust-version` when it picks versions: in a scratch test it locked `proptest` 1.12.0, which needs Rust 1.88, under `rust-version = "1.75"`. Resolver 3 respects it, and works with edition 2021.
-- `rust-version = "1.89"` stays (`Cargo.toml:13`). It is forced by `rusqlite` 0.43, which CER's `evidence-store` uses. The whole dependency set below passes `cargo +1.89.0 check --workspace --all-targets --locked`.
+- `rust-version = "1.89"` stays (`Cargo.toml:13`). It is forced by `rusqlite` 0.43, which `pneuma-store` uses. The whole dependency set below passes `cargo +1.89.0 check --workspace --all-targets --locked`.
 - `edition = "2021"` and `publish = false` stay (`Cargo.toml:12`, `:14`).
 - `license = "Apache-2.0"` in `[workspace.package]`, and `license.workspace = true` in every crate: the owner's answer to section 12, question 1, on 2026-12-07. The repository's `LICENSE` holds the text, and `pneuma-scan deps` fails a crate whose licence is anything else (`docs/contracts/scan.md`, section 9.2).
 - The dev-profile `opt-level = 3` for CER's arithmetic and SHA-256 stays (`Cargo.toml:35-42`); `chacha20poly1305` joins it if vault tests are slow in debug.
@@ -839,14 +844,14 @@ The four spike crates join these rules in F0; any `HashMap` there becomes a `BTr
 
 ### 4.3 Dependencies
 
-All resolve together with CER at the pinned commit and compile on 1.89. `x25519-dalek` 3.0.0 and `curve25519-dalek` 5.1.0 declare `rust-version` 1.85 and share `rand_core` 0.10 and `digest` 0.11 with the RustCrypto crates, so they add no duplicate version; F5.5 confirms them in the `msrv` and `deny` jobs.
+All resolve together and compile on 1.89. `x25519-dalek` 3.0.0 and `curve25519-dalek` 5.1.0 declare `rust-version` 1.85 and share `rand_core` 0.10 and `digest` 0.11 with the RustCrypto crates, so they add no duplicate version; F5.5 confirms them in the `msrv` and `deny` jobs.
 
 | Crate | Version and features | Licence | Used by |
 |---|---|---|---|
-| `evidence-core` | CER git, pinned rev | Apache-2.0 | profile, vault, verify; decide (dev, digest check) |
-| `evidence-log` | CER git, pinned rev | Apache-2.0 | profile, vault |
-| `evidence-store` | CER git, pinned rev; brings `rusqlite` 0.43 (`bundled`) | Apache-2.0 | vault, verify; synth |
-| `evidence-coordinate` | CER git, pinned rev (in use) | Apache-2.0 | codes |
+| `pneuma-evidence` | the workspace's, copied from CER at commit 015d60cd (Epic 43) | Apache-2.0 | profile, vault, verify; decide (dev, digest check) |
+| `pneuma-log` | the workspace's, as above | Apache-2.0 | profile, vault |
+| `pneuma-store` | the workspace's, as above; brings `rusqlite` 0.43 (`bundled`) | Apache-2.0 | vault, verify; synth |
+| `pneuma-coordinate` | the workspace's, as above | Apache-2.0 | codes |
 | `serde` | 1, `derive` (in use) | MIT OR Apache-2.0 | rules, scan |
 | `serde_json` | 1 (in use) | MIT OR Apache-2.0 | match (text view of JSON parts), scan; tests |
 | `sha2` | 0.11 (in use) | MIT OR Apache-2.0 | rules, similar, recall, vault, scan |
@@ -860,7 +865,7 @@ All resolve together with CER at the pinned commit and compile on 1.89. `x25519-
 | `getrandom` | 0.4.3 | MIT OR Apache-2.0 | vault only, behind the `Entropy` seam |
 | `proptest` | 1 (1.12.0 under resolver 3 at 1.89) | MIT OR Apache-2.0 | dev, every crate |
 | `tempfile` | 3 | MIT OR Apache-2.0 | dev: vault, capture, idle, verify, synth |
-| `rusqlite` | `=0.43`, `bundled`, CER's exact version | MIT | dev: synth only, for the hand-edited log test |
+| `rusqlite` | `=0.43`, `bundled` | MIT | store; dev: synth, for the hand-edited log test |
 
 **Tools**: cargo-deny 0.22.3, run through its published workflow step because the tool itself needs Rust 1.95; cargo-mutants 27.1.0.
 
@@ -870,10 +875,10 @@ All resolve together with CER at the pinned commit and compile on 1.89. `x25519-
 - `regex`: the screen uses a declared grammar that Python matches exactly.
 - `rand`: entropy comes from `getrandom` behind a seam; tests use seeded streams.
 - Date and time crates: periods are integer arithmetic on CER timestamps.
-- `rusqlite` directly, outside one test: pneuma owns no SQLite file. The one dev-dependency, and any later use, must be exactly CER's `0.43` with `bundled`, because `libsqlite3-sys` declares `links = "sqlite3"` and two versions cannot coexist.
+- `rusqlite` directly, outside the store and one test: only `pneuma-store` owns a SQLite file. Its dependency, the one dev-dependency and any later use must be exactly `0.43` with `bundled`, because `libsqlite3-sys` declares `links = "sqlite3"` and two versions cannot coexist.
 - A logging crate: run reports and error events are the record. Logging arrives with the app binary, with its content canary.
 
-CER's `LICENSE` and `NOTICE` ship with any binary pneuma builds, with every other dependency's licence notice (section 11).
+The repository's `NOTICE` carries CER's notice for the four store crates and says where they came from; it ships with any binary pneuma builds, with every other dependency's licence notice (section 11).
 
 ### 4.4 Supply chain: `deny.toml`
 
@@ -906,7 +911,8 @@ deny = [
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = ["https://github.com/Berigny/CER_CENTR"]
+# No git source: the evidence store is the workspace's own (Epic 43).
+allow-git = []
 ```
 
 On a copy of the repository with these dependencies, `cargo deny check` reports advisories, bans, licences and sources all ok, with one duplicate-version warning (`syn` 2 and 3). Since the owner chose Apache-2.0 (section 12, question 1), `[licenses.private]` no longer skips the workspace's own crates, so a crate without a licence field fails the licence check; one with another allowed licence passes it, and `pneuma-scan deps` catches that (section 4.1).
