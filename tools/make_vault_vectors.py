@@ -373,7 +373,7 @@ def parse_case(name, data, code):
 
 
 def listed_cases():
-    """A25-A40: pneuma-anchor/0 still read, and the tombstones a
+    """A25-A42: pneuma-anchor/0 still read, and the tombstones a
     pneuma-anchor/1 file lists (reading 72), each bound to the checkpoint's
     root by its entry's inclusion proof (reading 73)."""
     first = script([1, 2, "c"])
@@ -425,10 +425,13 @@ def listed_cases():
                    "bad-layout"),
         parse_case("A39-tombstone-proof-not-hashes", layout([dict(t0, proof=["sha256:00"])]), "bad-layout"),
         parse_case("A40-tombstone-id-not-a-hash", layout([dict(t0, id=t0["id"].upper())]), "bad-layout"),
+        check_case("A41-tombstone-object-another-tombstone-s", erased,
+                   edited(object=b.tombstones[1]["object"])),
+        parse_case("A42-tombstone-listed-twice", layout([t0, t0]), "bad-layout"),
     ]
     expected = {"A25": ("equal", "4"), "A27": ("equal", str(b.size)), "A28": ("grown", str(b.size)),
                 "A29": "signature", "A30": "signature", "A31": "signature", "A32": "signature",
-                "A33": "signature"}
+                "A33": "signature", "A41": "signature"}
     for case in cases:
         want = expected.get(case["name"].split("-")[0])
         if isinstance(want, tuple):

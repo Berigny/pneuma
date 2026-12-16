@@ -513,7 +513,7 @@ fn anchor_file_checks_give_each_vector_s_verdict() {
             assert_eq!(decimal(&expect["size"]), size, "{n}");
         }
     }
-    assert_eq!(seen, 21);
+    assert_eq!(seen, 22);
 }
 
 #[test]
@@ -527,7 +527,7 @@ fn anchor_file_refusals_give_their_codes() {
         let want = error(&case).unwrap();
         assert_eq!(code(&AnchorFile::parse(&file(f))), want, "{}", name(&case));
     }
-    assert_eq!(seen, 16);
+    assert_eq!(seen, 17);
 }
 
 /// A list of strings.

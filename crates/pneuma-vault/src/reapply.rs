@@ -22,7 +22,7 @@ use crate::anchor_file::{
     check_anchor_file, erasure_lines, AnchorFile, AnchorMismatch, AnchorTombstone, AnchorVerdict,
 };
 use crate::custody::{BatchStep, RecoverySeal};
-use crate::erasure::{check_roles, kept_of, Derived, ErasureStep, Found, Plan};
+use crate::erasure::{check_roles, Derived, ErasureStep, Found, Plan};
 use crate::error::VaultError;
 use crate::ledger::{Ledger, STORE_FILES};
 use crate::vault::{head_received, only_names, RuleRecords, Sealed, Seams, Vault, STORE};
@@ -190,10 +190,9 @@ impl<L: Ledger> Vault<L> {
         let plan = Plan {
             record: erased.clone(),
             by: String::new(),
-            found: Found {
-                kept: kept_of(record),
-                ..Found::default()
-            },
+            // The map is empty until the log is read, which adds the kept
+            // key back from the tombstone, so the erasure keeps no key.
+            found: Found::default(),
         };
         self.remove(&plan, recovery, derived, &|_| true)?;
         let mut v = self.reopen_writer().map_err(|lost| lost.1)?;

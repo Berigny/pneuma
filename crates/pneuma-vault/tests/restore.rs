@@ -608,3 +608,67 @@ fn only_erasures_whose_record_the_restored_log_holds_are_reapplied_in_seq_order(
     // Two changes of generation from the backup's.
     assert_eq!(v.generation(), 3);
 }
+
+#[test]
+fn a_restored_log_holding_every_listed_tombstone_is_behind_only_while_it_ends_before_the_file_s_size(
+) {
+    let rig = Rig::new();
+    let mut v = rig.init::<SqliteLog>(Ticks::default());
+    let batch = capture(&mut v, 1);
+    v.write_capture(&batch).unwrap();
+    let why = ErasureReason {
+        by: common::erasure::PERSON.into(),
+        kept: None,
+    };
+    let e = v.erase(&batch.blobs[0].0, &why, &X25519Seal, &mut []);
+    e.result.unwrap();
+    let v = e.vault.unwrap();
+    let head = v.log().head().unwrap().seq;
+    drop(v);
+    let backup = tempfile::tempdir().unwrap();
+    copy_dir(&rig.dir(), backup.path());
+    let mut v = open_plain(&rig, 1000);
+    v.checkpoint(&signer()).unwrap();
+    // The file covers the backup's log exactly, its one tombstone held.
+    let at = v.anchor_file().unwrap();
+    assert_eq!(at.size, head);
+    assert_eq!(at.tombstones.as_ref().unwrap().len(), 1);
+    let more = capture(&mut v, 2);
+    v.write_capture(&more).unwrap();
+    v.checkpoint(&signer()).unwrap();
+    let later = v.anchor_file().unwrap();
+    assert!(later.size > head);
+    let ids = |a: &AnchorFile| -> Vec<(u64, String)> {
+        a.tombstones
+            .iter()
+            .flatten()
+            .map(|t| (t.seq, t.id.clone()))
+            .collect()
+    };
+    assert_eq!(ids(&later), ids(&at));
+    drop(v);
+
+    // Ending at the file's size: checked, with no checkpoint to match.
+    restore_backup(&rig, backup.path());
+    let halt = Halt::default();
+    let mut ids = Ids::of(ROLE, &[]);
+    let v = open_anchored(&rig, &halt, &at, 2000, &mut ids).unwrap();
+    assert_eq!(
+        v.restore_check(),
+        &RestoreCheck::Checked(AnchorVerdict::Mismatch(AnchorMismatch::Size))
+    );
+    assert!(halt.take().is_empty());
+    drop(v);
+
+    // Ending before it: behind, with nothing to re-apply.
+    restore_backup(&rig, backup.path());
+    let v = open_anchored(&rig, &halt, &later, 2000, &mut ids).unwrap();
+    let RestoreCheck::Behind { verdict, reapplied } = v.restore_check() else {
+        panic!("{:?}", v.restore_check());
+    };
+    assert!(!verdict.holds());
+    assert!(reapplied.is_empty());
+    assert!(halt.take().is_empty());
+    assert!(of_kind(v.log(), Kind::ErasureReapplied).is_empty());
+    assert_eq!(v.open_blob(&batch.blobs[1].0).unwrap().0, BlobState::Live);
+}

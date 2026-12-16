@@ -434,6 +434,10 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 
 `cargo mutants --in-diff` over E08-T05's change to the Rust sources, with `-j 2`, on 2026-12-16: 27 mutants in `runner.rs`, `scenario.rs` and `pneuma-state`'s `log.rs`, each against its own crate's tests: 21 caught, 6 unviable, none missed or timed out.
 
+#### Sections 4.10 and 6.4, restore
+
+`cargo mutants --in-diff` over E08-T07's change, with `-j 2`, on 2026-12-16, in one run with the vault's ([vault.md](vault.md), "cargo-mutants"): 28 mutants in `runner.rs` and `scenario.rs`, 24 caught, 4 unviable, none missed or timed out.
+
 ## How this was checked
 
 - `cargo test --locked -p pneuma-synth`, in debug and release: the spine and `pastes-and-siblings` on both logs in temporary folders, and every vector case.
