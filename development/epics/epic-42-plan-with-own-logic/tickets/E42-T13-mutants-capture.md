@@ -63,7 +63,16 @@ Design 10, "Built with its own logic"; [decisions](../../../../docs/decisions.md
 
 ## Result
 
-Not started.
+Built on 2026-12-16. No CI run has passed yet.
+
+- `development/tools/plan_walk.py` takes `captured = [{ run, workflow = "mutants", job }]`, with `job` either `mutants` or `hand-mutants`. A capture without `workflow`, or with `workflow = "ci"`, is checked as before; any other workflow is refused with a note.
+- A `mutants` capture holds only when the run is `mutants.yml`, each of `cargo-mutants, shard <k> of 8` concluded `success`, the name read from the workflow at the run's commit, and the shards' `mutants.out` reports, the artifacts `mutants-shard-<k>` read through E42-T10's fetch, show a mutant caught or unviable in the claim's files and none missed or timed out there. A `hand-mutants` capture holds when `the hand list` concluded `success`. A shard failed, skipped, cancelled or missing, a missing or unreadable report, or a report with nothing tested in the claim's files is refused with a note; an expired report leaves the claim defeasibly warranted, with a note.
+- The run's commit must be the record's commit, or an ancestor whose bytes for every artifact of the claim equal their pins; otherwise the note names the artifact that differs, or says the commit is neither.
+- The scope comes from the run's event: a pull request's changed lines, the whole workspace for a run started by hand, or every hand mutant for the hand list. Each mutants capture prints a `scope:` line beside its claim with the counts in the claim's files; any other event is refused.
+- A claim citing `mutants` must pin `.cargo/mutants.toml`, and one citing `hand-mutants` `tools/hand_mutants.toml`.
+- Tests in `development/tools/test_plan_walk.py`, class `TestMutants`, over run 48988262609 as GitHub's record gives it and shard 0's `outcomes.json`, both recorded from this repository's public CI (`development/tools/fixtures/mutants-run.json`, `mutants-outcomes.json`), cover every case of task 7.
+- [Ticket records](../../../ticket-records.md), section 3, "Mutants captures", documents the form and its rules.
+- [E07-T04](../../epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md)'s record gains `rule-07-01-mutants`, citing both jobs of run 48988262609, and is pinned at `07f1352` again with its captures from run 48991871242. It holds `tools/hand_mutants.toml` as well as the artifacts task 8 lists, since task 6 requires it of a claim that cites the hand list; that file changed after `07f1352`, which is why the record cannot stay at `accdef1`.
 
 ## Record
 
@@ -86,7 +95,14 @@ captured = []
 [[claim]]
 id = "mutants-refusals"
 says = "A run that tested nothing in the claim's files, or whose report is missing or expired, never establishes a claim."
-artifacts = [{ path = "development/tools/test_plan_walk.py" }]
+artifacts = [{ path = "development/tools/test_plan_walk.py" }, { path = "development/tools/fixtures/mutants-run.json" }, { path = "development/tools/fixtures/mutants-outcomes.json" }]
+checks = []
+captured = []
+
+[[claim]]
+id = "mutants-scope"
+says = "The walker prints each mutants capture's scope, either the pull request's changed lines or the whole workspace."
+artifacts = [{ path = "development/tools/plan_walk.py" }, { path = "development/tools/test_plan_walk.py" }]
 checks = []
 captured = []
 

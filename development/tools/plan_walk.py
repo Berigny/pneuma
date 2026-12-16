@@ -35,6 +35,9 @@ GitHub's own record of the run, through the gh client, unless --offline. A
 citation may name a test: plain code then reads the job's test report, an
 artifact of the run (docs/contracts/ci.md, section 12), checks it against the
 sha256 GitHub's record gives it, and finds the test there with result ok.
+A citation may name the mutants workflow: plain code then checks every shard
+or the hand list passed on the claim's own content, reads the shards' reports
+for a mutant tested in the claim's files, and prints the run's scope.
 
 Usage, from the repository root:
     python3 -I development/tools/plan_walk.py [--root REPO] [--hence PATH] [--strict] [--offline] FILE.spl...
@@ -319,9 +322,9 @@ def validate(record, task):
 
 # ---- captured CI runs -------------------------------------------------------
 
-def job_names(commit):
+def job_names(commit, workflow=WORKFLOW):
     """CI job keys and their display names, from the workflow at a commit."""
-    data = file_bytes(WORKFLOW, commit)
+    data = file_bytes(workflow, commit)
     if data is None:
         return {}
     names, key, in_jobs = {}, None, False
@@ -376,6 +379,7 @@ def github_fetch():
             run = api(f"runs/{run_id}")
             jobs = api(f"runs/{run_id}/jobs?per_page=100")
             cache[run_id] = {"head_sha": run.get("head_sha"), "path": run.get("path", ""),
+                             "event": run.get("event"), "head_branch": run.get("head_branch"),
                              "jobs": [{"name": j.get("name"), "conclusion": j.get("conclusion")}
                                       for j in jobs.get("jobs", [])],
                              "artifacts": lambda: artifacts(run_id)}
@@ -465,8 +469,14 @@ def verify_test(cap, run):
     return None
 
 
-def verify_capture(cap, commit, fetch):
-    """None when GitHub's record shows the job passed at the commit, else why not."""
+def verify_capture(cap, commit, fetch, claim=None, info=None):
+    """None when GitHub's record shows the job passed at the commit, else why
+    not. A capture of the mutants workflow is checked by verify_mutants."""
+    workflow = cap.get("workflow", "ci")
+    if workflow == "mutants":
+        return verify_mutants(cap, commit, fetch, claim or {}, {} if info is None else info)
+    if workflow != "ci":
+        return f"run {cap['run']}: workflow {workflow!r} is neither ci, {WORKFLOW}, nor mutants, {MUTANTS_WORKFLOW}"
     names = job_names(commit)
     if cap["job"] not in names:
         return f"job {cap['job']} is not in {WORKFLOW} at {commit[:7]}"
@@ -488,20 +498,172 @@ def verify_capture(cap, commit, fetch):
     return None
 
 
+# The mutants workflow (.github/workflows/mutants.yml; docs/contracts/ci.md,
+# section 4). Its `mutants` job runs as eight shards, each keeping its
+# cargo-mutants output folder as the artifact mutants-shard-<k>; its
+# `hand-mutants` job runs the hand list and keeps nothing. A claim that cites
+# a job pins that job's exclusions or list, so a change to it overturns the
+# claim through its pin.
+MUTANTS_WORKFLOW = ".github/workflows/mutants.yml"
+MUTANTS_JOBS = {"mutants": ".cargo/mutants.toml", "hand-mutants": "tools/hand_mutants.toml"}
+SHARDS = 8
+SHARD = "${{ matrix.shard }}"
+MUTANTS_FILE = "outcomes.json"
+# cargo-mutants' summaries of a mutant tested, and how a note names them.
+TESTED = {"CaughtMutant": "caught", "Unviable": "unviable", "MissedMutant": "missed", "Timeout": "timed out"}
+
+
+class Scope(str):
+    """What a mutants capture covers, printed beside its claim."""
+
+
+def shard_name(k):
+    return f"mutants-shard-{k}"
+
+
+def label(art):
+    return art["path"] + (f" § {art['section']}" if art.get("section") else "")
+
+
+def run_at(cap, head, commit, claim):
+    """None when a run at `head` speaks to the record's commit: it is that
+    commit, or an ancestor whose bytes for every artifact of the claim equal
+    their pins. A pull request's run is at its branch head, not at the merge
+    commit where the record is pinned, so only content ties the two."""
+    if head == commit:
+        return None
+    head = str(head or "")
+    if not SHA1.fullmatch(head) or git("cat-file", "-e", f"{head}^{{commit}}") is None:
+        return f"run {cap['run']} is at {head[:7] or 'no commit'}, which is not in this repository"
+    if git("merge-base", "--is-ancestor", head, commit) is None:
+        return f"run {cap['run']} is at {head[:7]}, neither {commit[:7]} nor an ancestor of it"
+    differ = [label(a) for a in claim.get("artifacts", [])
+              if artifact_hash(a, head) != (a["sha256"] if "sha256" in a else artifact_hash(a, commit))]
+    if differ:
+        return (f"run {cap['run']} is at {head[:7]}, an ancestor of {commit[:7]} where "
+                f"{', '.join(differ)} {'differs' if len(differ) == 1 else 'differ'} from the pin")
+    return None
+
+
+def mutants_scope(cap, run):
+    """What the run tested, read from its event; None when the event gives
+    no scope this checker knows."""
+    if cap["job"] == "hand-mutants":
+        return f"every hand mutant in {MUTANTS_JOBS['hand-mutants']}"
+    event = run.get("event")
+    if event == "pull_request":
+        branch = f" (branch {run['head_branch']})" if run.get("head_branch") else ""
+        return f"only the lines its pull request changed{branch}, not the whole workspace"
+    if event == "workflow_dispatch":
+        return "the whole workspace"
+    return None
+
+
+def mutants_tested(cap, run, claim, info):
+    """None when the shards' reports show a mutant tested in the claim's
+    files and none missed or timed out there, else why not. The counts, per
+    file of the claim with any, go into info."""
+    files = {a["path"]: {k: 0 for k in TESTED.values()} for a in claim.get("artifacts", [])}
+    for k in range(SHARDS):
+        name = shard_name(k)
+        data, why = run_artifact(cap, run, name)
+        if why:
+            return why
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                entry = z.getinfo(MUTANTS_FILE)
+                if entry.file_size > REPORT_LIMIT:
+                    raise ValueError("too large")
+                report = json.loads(z.read(entry).decode("utf-8"))
+            outcomes = report["outcomes"]
+            if not isinstance(outcomes, list):
+                raise ValueError("no outcomes")
+        except (zipfile.BadZipFile, KeyError, TypeError, ValueError, UnicodeDecodeError):
+            return f"run {cap['run']}: artifact {name} holds no {MUTANTS_FILE} that reads"
+        for o in outcomes:
+            scenario = o.get("scenario") if isinstance(o, dict) else None
+            mutant = scenario.get("Mutant") if isinstance(scenario, dict) else None
+            kind = TESTED.get(o.get("summary")) if isinstance(mutant, dict) else None
+            if kind and mutant.get("file") in files:
+                files[mutant["file"]][kind] += 1
+    tally = {f: n for f, n in files.items() if any(n.values())}
+    info["tally"] = "; ".join(f"{f}: " + ", ".join(f"{v} {k}" for k, v in n.items()) for f, n in sorted(tally.items()))
+    bad = sum(n["missed"] + n["timed out"] for n in tally.values())
+    if bad:
+        return f"run {cap['run']}: the shards' reports show {bad} mutant(s) missed or timed out in the claim's files"
+    if not tally:
+        return f"run {cap['run']}: the shards' reports show no mutant tested in the claim's files"
+    return None
+
+
+def verify_mutants(cap, commit, fetch, claim, info):
+    """None when GitHub's record shows the mutants workflow's job passed on
+    the claim's content and, for the shards, that they tested a mutant in
+    the claim's files; else why not. The run's scope goes into info."""
+    job = cap["job"]
+    if job not in MUTANTS_JOBS:
+        return f"run {cap['run']}: job {job} is not one of {MUTANTS_WORKFLOW}'s, {' or '.join(MUTANTS_JOBS)}"
+    if "test" in cap or "report" in cap:
+        return f"run {cap['run']}: a capture of {MUTANTS_WORKFLOW} names no test or report"
+    if MUTANTS_JOBS[job] not in {a.get("path") for a in claim.get("artifacts", [])}:
+        return f"a claim that cites {job} must pin {MUTANTS_JOBS[job]} among its artifacts"
+    try:
+        run = fetch(str(cap["run"]))
+    except (LookupError, OSError) as e:
+        return f"run {cap['run']}: {e}"
+    if not str(run.get("path", "")).startswith(MUTANTS_WORKFLOW):
+        return f"run {cap['run']} is not the {MUTANTS_WORKFLOW} workflow"
+    scope = mutants_scope(cap, run)
+    if scope is None:
+        return f"run {cap['run']}: its event, {run.get('event')}, gives no scope"
+    info["scope"] = scope
+    why = run_at(cap, run["head_sha"], commit, claim)
+    if why:
+        return why
+    names = job_names(run["head_sha"], MUTANTS_WORKFLOW)
+    if job not in names:
+        return f"job {job} is not in {MUTANTS_WORKFLOW} at {str(run['head_sha'])[:7]}"
+    if job == "mutants" and SHARD not in names[job]:
+        return f"job mutants in {MUTANTS_WORKFLOW} at {str(run['head_sha'])[:7]} is not sharded by {SHARD}"
+    wanted = [names[job].replace(SHARD, str(k)) for k in range(SHARDS)] if job == "mutants" else [names[job]]
+    for name in wanted:
+        found = [j for j in run["jobs"] if j["name"] == name]
+        if len(found) != 1:
+            return f"run {cap['run']} has no single job named {name!r}"
+        if found[0]["conclusion"] != "success":
+            return f"run {cap['run']}: job {name!r} concluded {found[0]['conclusion']}"
+    if job == "mutants":
+        return mutants_tested(cap, run, claim, info)
+    return None
+
+
+def scope_note(cid, cap, info):
+    """The line printed beside a claim for one mutants capture."""
+    text = f"{cid} mutants run {cap['run']}, job {cap['job']}: "
+    text += f"scope {info['scope']}" if info.get("scope") else "scope not read"
+    if info.get("tally"):
+        text += f"; in the claim's files, {info['tally']}"
+    return Scope(text)
+
+
 def captured_claims(record, fetch):
     """The claims whose every capture GitHub's record confirms, notes, and
     the number of claims with a capture GitHub's record refuses. A capture
-    whose report has expired is not verified, which is no refusal."""
+    whose report has expired is not verified, which is no refusal. Each
+    mutants capture adds a Scope note saying what its run covered."""
     ok, notes, refused = set(), [], 0
     commit = record.get("commit")
     for c in record["claim"]:
         caps = c.get("captured", [])
         if not caps:
             continue
+        mutants = [cap for cap in caps if cap.get("workflow") == "mutants"]
         if fetch is None:
             notes.append(f"{c['id']} capture not verified (offline)")
+            notes += [Scope(scope_note(c["id"], cap, {}) + " (offline)") for cap in mutants]
             continue
-        why = [w for w in (verify_capture(cap, commit, fetch) for cap in caps) if w]
+        infos = [{} for _ in caps]
+        why = [w for w in (verify_capture(cap, commit, fetch, c, i) for cap, i in zip(caps, infos)) if w]
         hard = [w for w in why if not isinstance(w, Unverified)]
         if hard:
             notes.append(f"{c['id']} capture refused: {'; '.join(hard)}")
@@ -510,6 +672,7 @@ def captured_claims(record, fetch):
             notes.append(f"{c['id']} capture not verified: {'; '.join(why)}")
         else:
             ok.add(c["id"])
+        notes += [scope_note(c["id"], cap, i) for cap, i in zip(caps, infos) if cap.get("workflow") == "mutants"]
     return ok, notes, refused
 
 
@@ -874,7 +1037,7 @@ def check_records(plan, plan_held, hence_held, meta, strict, fetch=None, sink=No
                        f"record is {at}{overall} ({describe(status)})")
             bad += 1 if strict else 0
         for n in notes:
-            out.append(f"  note: {n}")
+            out.append(f"  {'scope' if isinstance(n, Scope) else 'note'}: {n}")
         inputs = grade_inputs(plan, task, ticket, record, status, hence_held, meta, commit)
         g = ticket_grade(grade_items(inputs), any(c.get("disputed") for c in record["claim"]))
         out.append("  " + describe_grade(g))
