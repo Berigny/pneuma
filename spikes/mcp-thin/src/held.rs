@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use evidence_store::{LogRead, SeedSigner, SqliteLog, SystemClock};
 use pneuma_capture::{
-    decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, SessionRef, Turn,
+    decode_body, CaptureError, Capturer, Client, HookEvent, Memory, Origin, Prior, SessionRef, Turn,
 };
 use pneuma_decide::{skip_states, Shipped};
 use pneuma_match::Form;
@@ -546,6 +546,7 @@ impl Held {
                 bytes: text.as_bytes().to_vec(),
                 labels: BTreeSet::new(),
                 origin: Origin::Automated,
+                prior: Prior::NotGiven,
             }))
             .map_err(|e| e.to_string())?;
             c.on_event(HookEvent::SessionEnded(session))

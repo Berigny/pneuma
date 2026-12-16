@@ -303,6 +303,19 @@
       }
     },
     {
+      "name": "L1-not-captured",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/not-captured@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/not-captured"
+      }
+    },
+    {
       "name": "L2-next-version",
       "input": {
         "op": "assert",

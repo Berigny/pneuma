@@ -2077,3 +2077,17 @@ file = "crates/pneuma-capture/src/capturer/adapt.rs"
 old = "    \"written\","
 new = "    \"faded\","
 test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+[[mutant]]
+name = "capture: a switch off writes capture on"
+file = "crates/pneuma-capture/src/capturer/gaps.rs"
+old = "(\"capture\", Data::text(if on { \"on\" } else { \"off\" })),"
+new = "(\"capture\", Data::text(\"on\")),"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }
+
+[[mutant]]
+name = "capture: a gap names no turn before it"
+file = "crates/pneuma-capture/src/capturer/gaps.rs"
+old = "after: m.after.as_ref().and_then(|a| session.turns.get(a)).cloned(),"
+new = "after: None,"
+test = { package = "pneuma-capture", target = "vectors", name = "scripted_sessions_on_mem_log" }

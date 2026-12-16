@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use evidence_log::clock::format_millis;
 use evidence_store::{LogRead, ScriptClock, SeedSigner};
 use pneuma_capture::{
-    Capturer, Client, HookEvent, Label, Memory, Origin, Paste, SessionRef, Settings, ToolKind,
-    ToolPart, ToolUse, Turn,
+    Capturer, Client, HookEvent, Label, Memory, Origin, Paste, Prior, SessionRef, Settings,
+    ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_decide::Shipped;
 use pneuma_match::Form;
@@ -233,6 +233,16 @@ pub fn hook_event(e: &Value) -> Result<HookEvent, RunError> {
         bytes: text(&e["text"], "text")?,
         labels,
         origin,
+        prior: match e.get("prior") {
+            None => Prior::NotGiven,
+            Some(v) => match v.as_array().map(Vec::as_slice) {
+                Some([]) => Prior::First,
+                Some([id]) => {
+                    Prior::Turn(id.as_str().ok_or_else(|| bad("prior"))?.as_bytes().to_vec())
+                }
+                _ => return Err(bad("prior")),
+            },
+        },
     };
     match kind {
         "prompt" => Ok(HookEvent::PromptSubmitted(t)),

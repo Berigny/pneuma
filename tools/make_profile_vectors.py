@@ -179,7 +179,10 @@ EXAMPLES = {
                      stamp(rules=EVIDENCE_RULES)),
     "session": record("session", "session", k("session-2"), SVC,
                       {"inline": {"client": "claude-code", "how": "forked", "parent": [k("session-1")],
-                                  "why-not": []}}, {}),
+                                  "why-not": [], "gaps": "visible"}}, {}),
+    "not-captured": record("not-captured", "session", k("session-2"), SVC,
+                           {"inline": {"client": "claude-code", "cause": "hook-lost", "after": [k("turn-1")],
+                                       "before": k("turn-3")}}, {}),
 }
 
 
@@ -357,7 +360,7 @@ def build_objects():
     cases.append({"name": "O10-kinds", "input": {"schemas": "schemas/pneuma"},
                   "expect": {"profile": profile.PROFILE, "system": profile.SYSTEM, "service": profile.SERVICE,
                              "kinds": kinds, "formats": list(profile.FORMATS), "labels": list(profile.LABELS)}})
-    require(len(kinds) == 23, "23 kinds")
+    require(len(kinds) == 24, "24 kinds")
     require(len(set(profile.FORMATS + profile.LABELS + (profile.PROFILE,))) == 8, "format ids and labels differ")
     return envelope(4, cases)
 
@@ -746,8 +749,8 @@ def build_lanes():
         cases.append({"name": name, "input": {"op": op, "schema_ref": ref, "ext_keys": keys},
                       "expect": {"lane": profile.lane_of(obj)}})
     lanes = [c["expect"]["lane"] for c in cases]
-    require(len(set(lanes[:23])) == 23, "one lane per kind")
-    require(lanes[23] == "assert:pneuma/turn" and lanes[24] == lanes[25] == "record", "L2-L4")
+    require(len(set(lanes[:24])) == 24, "one lane per kind")
+    require(lanes[24] == "assert:pneuma/turn" and lanes[25] == lanes[26] == "record", "L2-L4")
     return envelope(8, cases)
 
 
@@ -1024,7 +1027,7 @@ def fields_problems(markdown):
     rows = table_rows(markdown, "Kinds")
     if rows is None:
         return ["no table headed Kinds"]
-    prose = section(markdown, "### 2.1 The 23 kinds") or ""
+    prose = section(markdown, "### 2.1 The 24 kinds") or ""
     said = described(prose)
     seen = []
     for r in rows:
@@ -1038,7 +1041,7 @@ def fields_problems(markdown):
             out += cell_problems(f"the fields table's {kind} data", r[1], spec["ext"], stamp, said)
             out += cell_problems(f"the fields table's {kind} inline", r[2], spec["inline"], stamp, said)
     if sorted(seen) != sorted(profile.KINDS):
-        out.append(f"the fields table names {seen}, not each of the 23 kinds once")
+        out.append(f"the fields table names {seen}, not each of the 24 kinds once")
     # The prose under it: each field it describes, in every table that has
     # the field, and in some table.
     for name, (form, names) in said.items():
@@ -1257,7 +1260,7 @@ def node_checks(cer, objects, ats, periods):
 def claims():
     """The numbers the contract's "Claims" table quotes, recomputed."""
     require(profile.PERIOD_SECS == 4 * profile.DAY_SECS == 345_600, "a period is four days, 345,600 seconds")
-    require(len(profile.KINDS) == 23 == len(set(profile.KINDS)), "23 kinds")
+    require(len(profile.KINDS) == 24 == len(set(profile.KINDS)), "24 kinds")
     require(len(profile.RULES) == 25 == len(set(profile.RULES)), "25 profile rules")
     uncited = 5 * 2 * 3 * 13 * 41 * 31 * 37
     cited = 5 * 2 * 3 * 7 * 11 * 2 * 3 * 13 * 677 * 661 * 673

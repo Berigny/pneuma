@@ -13,10 +13,10 @@ use evidence_store::{Clock, MemLog, ScriptClock, SqliteLog};
 use std::collections::BTreeSet;
 
 use pneuma_capture::{
-    copy_groups, decode_body, encode_body, same_text, Act, ActKind, CaptureError, CapturePath,
-    CaptureRule, Capturer, Card, Client, CloseCause, Flag, HookEvent, How, Label, NotGiven, Origin,
-    Parent, Paste, Settings, Shown, Start, StoredPart, ToolKind, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX,
-    OWN_SERVER, PART_HEADER,
+    copy_groups, decode_body, encode_body, same_text, Act, ActKind, Applies, CaptureError,
+    CapturePath, CaptureRule, Capturer, Card, Client, CloseCause, Flag, GapCause, HookEvent, How,
+    Label, NotGiven, Origin, Parent, Paste, Prior, SessionRef, Settings, Shown, Start, StoredPart,
+    Switch, ToolKind, Turn, HOOK_TOOLS, KEY_BYTES, MCP_PREFIX, OWN_SERVER, PART_HEADER,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -674,7 +674,9 @@ fn names_and_codes() {
             "taint-read",
             "flag",
             "clear",
-            "parent"
+            "parent",
+            "gap",
+            "capture-off"
         ]
     );
     assert_eq!(CaptureRule::from_name("x"), None);
@@ -1762,4 +1764,306 @@ fn a_capture_mode_s_new_session_id_gets_its_own_record() {
     let rows = session_records(c.vault());
     assert_eq!(rows.len(), 2);
     assert_ne!(rows[0].0, rows[1].0, "the new session id's own record");
+}
+
+/// A turn event that gives the turn before (contract section 11): `None`
+/// for the session's first.
+fn with_prior(e: HookEvent, before: Option<&str>) -> HookEvent {
+    let prior = before.map_or(Prior::First, |b| Prior::Turn(b.as_bytes().to_vec()));
+    match e {
+        HookEvent::PromptSubmitted(t) => HookEvent::PromptSubmitted(Turn { prior, ..t }),
+        HookEvent::ReplyStopped(t) => HookEvent::ReplyStopped(Turn { prior, ..t }),
+        other => other,
+    }
+}
+
+/// The log's `not-captured` records: (session key, cause, after, before).
+fn gap_records<L: Ledger>(v: &Vault<L>) -> Vec<(String, String, Vec<String>, String)> {
+    v.facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::NotCaptured)
+        .map(|i| {
+            let Content::Inline(inline) = &i.record.content else {
+                panic!("inline")
+            };
+            let text = |m: &str| inline.get(m).unwrap().as_text().unwrap().to_string();
+            let Some(Data::List(after)) = inline.get("after") else {
+                panic!("after")
+            };
+            (
+                i.record.subject.key.clone(),
+                text("cause"),
+                after
+                    .iter()
+                    .map(|d| d.as_text().unwrap().to_string())
+                    .collect(),
+                text("before"),
+            )
+        })
+        .collect()
+}
+
+/// The `data.turn` key of each turn record in the log, in log order.
+fn turn_keys<L: Ledger>(v: &Vault<L>) -> Vec<String> {
+    v.facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| {
+            let Data::Map(m) = &i.record.data else {
+                panic!("data")
+            };
+            m.get("turn").unwrap().as_text().unwrap().to_string()
+        })
+        .collect()
+}
+
+/// Contract section 11: a capturer started again over the same log knows
+/// none of the turn ids met before it, so a turn naming one it never met
+/// is a gap of cause `unknown`, after no turn it met.
+#[test]
+fn a_restarted_capturer_writes_an_unknown_gap() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(4));
+    {
+        let mut c = capturer(&mut v);
+        c.on_event(with_prior(prompt("s1", "t1", b"Plan."), None))
+            .unwrap();
+        c.on_event(with_prior(stop("s1", "t1", b"Group them."), None))
+            .unwrap();
+        c.on_event(end("s1")).unwrap();
+    }
+    let clock = ScriptClock::from_timestamps((0..20).map(|i| t(9 * 3600 + 200 + i, 0)));
+    let mut c = Capturer::new(
+        &mut v,
+        pneuma_decide::shipped().unwrap(),
+        SCOPE,
+        Box::new(SeededEntropy::new(b"capture-test-again")),
+        Box::new(clock),
+    )
+    .unwrap();
+    c.on_event(with_prior(prompt("s1", "t3", b"Again."), Some("t2")))
+        .unwrap();
+    c.on_event(with_prior(stop("s1", "t3", b"Yes."), Some("t2")))
+        .unwrap();
+    let w = c.on_event(end("s1")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w)[0], "not-captured");
+    let gaps = gap_records(c.vault());
+    let keys = turn_keys(c.vault());
+    assert_eq!(gaps.len(), 1);
+    assert_eq!(
+        (gaps[0].1.as_str(), &gaps[0].2, &gaps[0].3),
+        ("unknown", &Vec::new(), &keys[1])
+    );
+}
+
+/// What a turn's view says of it apart from where it sits in the log: its
+/// counts, levels, score and grades.
+fn standing<L: Ledger>(c: &Capturer<'_, L>) -> Vec<String> {
+    c.state()
+        .records()
+        .iter()
+        .filter(|r| r.kind == Kind::Turn)
+        .map(|r| {
+            format!(
+                "{} {:?} {:?} {} {:?} {:?}",
+                r.record, r.counts, r.levels, r.score, r.graded, r.standing
+            )
+        })
+        .collect()
+}
+
+/// A script with a skipped turn and a switch off and on, with or without
+/// the turn before given.
+fn gapped_script(given: bool) -> Vec<HookEvent> {
+    let p = |e: HookEvent, before: Option<&str>| {
+        if given {
+            with_prior(e, before)
+        } else {
+            e
+        }
+    };
+    let switch = |on: bool| {
+        HookEvent::CaptureSwitched(Switch {
+            applies: Applies::Project(Client::ClaudeCode),
+            on,
+        })
+    };
+    vec![
+        p(prompt("s1", "t1", b"Plan the notes."), None),
+        p(stop("s1", "t1", b"Group them by area."), None),
+        p(prompt("s1", "t3", b"And the index?"), Some("t2")),
+        p(stop("s1", "t3", b"Rebuild it."), Some("t2")),
+        switch(false),
+        p(prompt("s1", "t4", b"Off."), Some("t3")),
+        p(stop("s1", "t4", b"Not kept."), Some("t3")),
+        switch(true),
+        p(prompt("s1", "t5", b"On again."), Some("t4")),
+        p(stop("s1", "t5", b"Kept."), Some("t4")),
+        end("s1"),
+    ]
+}
+
+/// RULE-14-08 (contract section 11): a gap counts nothing and changes no
+/// grade. The same script with and without the turn before given writes
+/// the same turns, each with the same counts, levels, score and grades.
+#[test]
+fn a_gap_changes_no_grade_or_count() {
+    let views = |given: bool| {
+        let rig = Rig::new();
+        let mut v = vault::<MemLog>(&rig, &seconds(8));
+        let mut c = capturer(&mut v);
+        for e in gapped_script(given) {
+            c.on_event(e).unwrap();
+        }
+        (standing(&c), gap_records(c.vault()))
+    };
+    let (with, gaps) = views(true);
+    let (without, none) = views(false);
+    assert_eq!(with, without);
+    assert_eq!(with.len(), 3);
+    assert_eq!(
+        gaps.iter().map(|g| g.1.as_str()).collect::<Vec<_>>(),
+        ["hook-lost", "capture-off"]
+    );
+    assert!(none.is_empty());
+}
+
+/// Contract section 11: a switch to the state in force, and a chat's off
+/// before its capture mode or after its off, write nothing; while the
+/// project's capture is off, a turn's events write nothing and its card
+/// is still a card, and the session's end still closes.
+#[test]
+fn a_switch_to_the_state_in_force_writes_nothing() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(8));
+    let mut c = capturer(&mut v);
+    let project = |on| {
+        HookEvent::CaptureSwitched(Switch {
+            applies: Applies::Project(Client::ClaudeCode),
+            on,
+        })
+    };
+    let chat = |on| {
+        HookEvent::CaptureSwitched(Switch {
+            applies: Applies::Chat(SessionRef {
+                client: Client::Desktop,
+                id: b"c1".to_vec(),
+            }),
+            on,
+        })
+    };
+    assert!(ids(&c.on_event(project(true)).unwrap()).is_empty());
+    assert!(ids(&c.on_event(chat(false)).unwrap()).is_empty());
+    assert_eq!(ids(&c.on_event(chat(true)).unwrap()).len(), 1);
+    assert_eq!(ids(&c.on_event(chat(false)).unwrap()).len(), 1);
+    assert!(ids(&c.on_event(chat(false)).unwrap()).is_empty());
+    assert_eq!(ids(&c.on_event(project(false)).unwrap()).len(), 1);
+    assert!(ids(&c.on_event(project(false)).unwrap()).is_empty());
+    assert!(ids(&c.on_event(prompt("s1", "t1", b"Off.")).unwrap()).is_empty());
+    assert!(ids(&c.on_event(stop("s1", "t1", b"Not kept.")).unwrap()).is_empty());
+    assert!(ids(&c.on_event(end("s1")).unwrap()).is_empty());
+    assert_eq!(ids(&c.on_event(project(true)).unwrap()).len(), 1);
+    let settings: Vec<(String, Vec<RecordId>)> = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Setting)
+        .map(|i| (i.id.as_str().to_string(), i.record.prev.clone()))
+        .collect();
+    assert_eq!(
+        settings.len(),
+        5,
+        "the first, the chat's two and two switches"
+    );
+    assert_eq!(settings[2].1, [RecordId::parse(&settings[1].0).unwrap()]);
+    assert_eq!(settings[3].1, [RecordId::parse(&settings[0].0).unwrap()]);
+    assert_eq!(settings[4].1, [RecordId::parse(&settings[3].0).unwrap()]);
+}
+
+/// Contract section 11: without the `capture-off` rule a turn's events
+/// while capture is off are captured; without the `gap` rule a skipped
+/// turn writes no gap.
+#[test]
+fn without_the_gap_rules_nothing_is_dropped_or_recorded() {
+    let run = |rule: CaptureRule| {
+        let rig = Rig::new();
+        let mut v = vault::<MemLog>(&rig, &seconds(8));
+        let mut c = capturer(&mut v).without_rule(rule);
+        for e in gapped_script(true) {
+            c.on_event(e).unwrap();
+        }
+        (turn_keys(c.vault()).len(), gap_records(c.vault()))
+    };
+    let (turns, gaps) = run(CaptureRule::Gap);
+    assert_eq!(turns, 3);
+    assert!(gaps.is_empty());
+    let (turns, gaps) = run(CaptureRule::CaptureOff);
+    assert_eq!(turns, 4, "t4 is captured while off");
+    assert_eq!(
+        gaps.iter().map(|g| g.1.as_str()).collect::<Vec<_>>(),
+        ["hook-lost"]
+    );
+}
+
+#[test]
+fn gap_cause_names_round_trip() {
+    let names: Vec<&str> = GapCause::ALL.iter().map(|c| c.name()).collect();
+    assert_eq!(
+        names,
+        ["app-not-running", "capture-off", "hook-lost", "unknown"]
+    );
+    for c in GapCause::ALL {
+        assert_eq!(GapCause::from_name(c.name()), Some(c));
+    }
+    assert_eq!(GapCause::from_name("none"), None);
+    assert!(!Prior::NotGiven.is_given());
+    assert!(Prior::First.is_given());
+    assert!(Prior::Turn(b"t1".to_vec()).is_given());
+}
+
+/// Contract section 11: the first event of a turn that gives the turn
+/// before decides it, a prompt that gives none and its stop that does.
+#[test]
+fn the_first_event_that_gives_the_turn_before_decides_it() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(4));
+    let mut c = capturer(&mut v);
+    c.on_event(with_prior(prompt("s1", "t1", b"Plan."), None))
+        .unwrap();
+    c.on_event(with_prior(stop("s1", "t1", b"Group them."), None))
+        .unwrap();
+    c.on_event(prompt("s1", "t3", b"Again.")).unwrap();
+    c.on_event(with_prior(stop("s1", "t3", b"Yes."), Some("t2")))
+        .unwrap();
+    c.on_event(with_prior(stop("s1", "t3", b"Yes, again."), Some("t1")))
+        .unwrap();
+    c.on_event(end("s1")).unwrap();
+    let gaps = gap_records(c.vault());
+    assert_eq!(gaps.len(), 1);
+    assert_eq!(gaps[0].1, "hook-lost");
+}
+
+/// Contract section 11: without the `capture-off` rule a turn met while
+/// capture is off is met after an off, so its gap says `capture-off`.
+#[test]
+fn a_gap_met_after_an_off_says_capture_off() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v).without_rule(CaptureRule::CaptureOff);
+    c.on_event(with_prior(prompt("s1", "t1", b"Plan."), None))
+        .unwrap();
+    c.on_event(HookEvent::CaptureSwitched(Switch {
+        applies: Applies::Project(Client::ClaudeCode),
+        on: false,
+    }))
+    .unwrap();
+    c.on_event(with_prior(prompt("s1", "t3", b"Off."), Some("t2")))
+        .unwrap();
+    c.on_event(end("s1")).unwrap();
+    let gaps = gap_records(c.vault());
+    assert_eq!(gaps.len(), 1);
+    assert_eq!(gaps[0].1, "capture-off");
 }

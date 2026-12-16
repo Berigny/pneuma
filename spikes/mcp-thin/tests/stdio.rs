@@ -12,7 +12,7 @@ use common::{
     Transcript, REVISIONS,
 };
 use evidence_store::{Clock, SystemClock};
-use pneuma_capture::{Capturer, HookEvent, Label, Origin, SessionRef, Turn};
+use pneuma_capture::{Capturer, HookEvent, Label, Origin, Prior, SessionRef, Turn};
 use pneuma_mcp_thin::args::{default_keys, Paths};
 use pneuma_mcp_thin::held::{open_vault, CLIENT, SCOPE};
 use pneuma_profile::{
@@ -163,6 +163,7 @@ fn witnessed_turn(vault: &Path) -> RecordId {
         bytes: bytes.as_bytes().to_vec(),
         labels: Label::ALL.into_iter().collect(),
         origin: Origin::Person,
+        prior: Prior::NotGiven,
     };
     c.on_event(HookEvent::PromptSubmitted(turn(
         "When is the lighthouse inspection?",

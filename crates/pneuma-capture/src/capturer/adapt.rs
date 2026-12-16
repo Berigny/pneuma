@@ -8,7 +8,7 @@ use evidence_log::clock::format_millis;
 use evidence_store::Receipt;
 use pneuma_place::PartKind;
 use pneuma_profile::{
-    Actor, Content, Data, Delivery, IdemParts, Kind, Record, RecordId, Subject, SubjectType,
+    seal, Actor, Content, Data, Delivery, IdemParts, Kind, Record, RecordId, Subject, SubjectType,
 };
 use pneuma_vault::{content_hash, IdemKey, Ledger, Written};
 
@@ -48,11 +48,17 @@ pub enum CaptureRule {
     /// A session's record names the parent its client reported (section
     /// 10).
     Parent,
+    /// A turn the client's ids show the capturer never met writes its
+    /// `not-captured` record (section 11).
+    Gap,
+    /// A hook event of a turn while the project's capture is off writes
+    /// nothing (section 11).
+    CaptureOff,
 }
 
 impl CaptureRule {
-    /// The ten, in the order of the contract's table.
-    pub const ALL: [CaptureRule; 10] = [
+    /// The twelve, in the order of the contract's table.
+    pub const ALL: [CaptureRule; 12] = [
         CaptureRule::Automated,
         CaptureRule::PasteMatch,
         CaptureRule::PasteRepeat,
@@ -63,6 +69,8 @@ impl CaptureRule {
         CaptureRule::Flag,
         CaptureRule::Clear,
         CaptureRule::Parent,
+        CaptureRule::Gap,
+        CaptureRule::CaptureOff,
     ];
 
     /// The rule's name, as the contract writes it.
@@ -78,6 +86,8 @@ impl CaptureRule {
             CaptureRule::Flag => "flag",
             CaptureRule::Clear => "clear",
             CaptureRule::Parent => "parent",
+            CaptureRule::Gap => "gap",
+            CaptureRule::CaptureOff => "capture-off",
         }
     }
 
@@ -228,7 +238,13 @@ impl<L: Ledger> Capturer<'_, L> {
             ])),
             data: Data::Map(Default::default()),
         };
-        self.write_records(vec![record], Vec::new())
+        // The chat's off replaces this setting (section 11).
+        let (id, _) = seal(&record).map_err(|_| CaptureError::Record)?;
+        let written = self.write_records(vec![record], Vec::new())?;
+        let session = self.session_mut(&s);
+        session.chat = Some(id);
+        session.off = false;
+        Ok(written)
     }
 
     /// A capture card's call: written at once as the next card of its
@@ -237,6 +253,12 @@ impl<L: Ledger> Capturer<'_, L> {
     /// paste no capture matched, as a capture by another path does.
     pub(super) fn card(&mut self, c: Card) -> Result<Written, CaptureError> {
         let s = c.session.clone();
+        // A chat whose capture mode is off writes no card (section 11).
+        if self.sessions.get(&s).is_some_and(|x| x.off)
+            && self.rule_off != Some(CaptureRule::CaptureOff)
+        {
+            return Ok(nothing());
+        }
         if !self.sessions.contains_key(&s) {
             let key = self.draw_key()?;
             self.sessions.insert(s.clone(), Session::new(key));

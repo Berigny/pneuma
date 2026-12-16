@@ -191,7 +191,7 @@ class Adaptation(unittest.TestCase):
     def test_capture_rules(self):
         self.assertEqual(capture.CAPTURE_RULES,
                          ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage",
-                          "taint-read", "flag", "clear", "parent"))
+                          "taint-read", "flag", "clear", "parent", "gap", "capture-off"))
         text = CONTRACT.read_text(encoding="utf-8")
         for rule in capture.CAPTURE_RULES:
             self.assertIn(f"| `{rule}` |", text)
@@ -298,6 +298,47 @@ class Lineage(unittest.TestCase):
         self.assertEqual(capture.NOT_GIVEN, ("loop", "never-captured"))
         for name in ("W36-an-unknown-parent", "W36-a-loop"):
             self.assertTrue(all(s.get("outcome") in ("none", "new") for s in case(name)["expect"]["steps"]))
+
+
+class Gaps(unittest.TestCase):
+    def run_events(self, name, events, batches=4, rule_off=None):
+        inp = gen.resolve(gen.scripted(name, events, batches))
+        return gen.run_script(name, inp, rule_off=rule_off)
+
+    def test_the_causes(self):
+        self.assertEqual(capture.CAUSES, ("app-not-running", "capture-off", "hook-lost", "unknown"))
+        self.assertEqual(capture.CAPTURE_RULES[-2:], ("gap", "capture-off"))
+
+    def test_a_skipped_turn_is_a_gap_first_in_its_batch(self):
+        expect, v = self.run_events("gap-skip", [
+            gen.prompt("t1", "Ask.", prior=[]), gen.prompt("t3", "Again.", prior=["t2"]),
+            gen.stop("t3", "Answer.", prior=["t2"]), gen.end()])
+        [(_, g)] = gen.gaps(v)
+        self.assertEqual(g["cause"], "hook-lost")
+        self.assertEqual(gen.kinds(expect, v, 3)[0], "not-captured")
+
+    def test_no_ids_no_gap_and_gaps_hidden(self):
+        _, v = self.run_events("gap-none", [gen.prompt("t1", "Ask."), gen.prompt("t3", "Again."), gen.end()])
+        self.assertEqual(gen.gaps(v), [])
+        self.assertEqual([s[1]["gaps"] for s in gen.sessions(v)], ["hidden"])
+
+    def test_without_the_rule_no_gap(self):
+        _, v = self.run_events("gap-off", [
+            gen.prompt("t1", "Ask.", prior=[]), gen.prompt("t3", "Again.", prior=["t2"]), gen.end()],
+            rule_off="gap")
+        self.assertEqual(gen.gaps(v), [])
+
+    def test_while_off_a_turn_writes_nothing(self):
+        expect, v = self.run_events("gap-switch", [
+            gen.switch("project", "off"), gen.prompt("t1", "Off."), gen.stop("t1", "Not kept."), gen.end(),
+            gen.switch("project", "on")])
+        self.assertEqual(gen.outcomes(expect), ["new", "none", "none", "none", "new"])
+        self.assertEqual(gen.turn_records(v), [])
+
+    def test_the_cases_count_nothing(self):
+        for name in ("W38-a-project-off-then-on", "W39-a-skipped-turn", "W41-a-client-with-no-ids"):
+            c = case(name)
+            gen.check_inert(name, c["expect"], c["input"])
 
 
 class Contract(unittest.TestCase):

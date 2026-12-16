@@ -4,7 +4,7 @@
 //! is the first implementation and this crate the second, and where they
 //! disagree the contract decides.
 //!
-//! - [`Kind::ALL`] lists the 23 kinds. Each kind's subjects, actors,
+//! - [`Kind::ALL`] lists the 24 kinds. Each kind's subjects, actors,
 //!   content form, `at` and `prev`, and its field tables, are read from
 //!   `schemas/pneuma/<kind>@1.json`, compiled in, whose bytes
 //!   [`Kind::schema_hash`] hashes (sections 2 and 3).

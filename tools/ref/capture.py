@@ -49,6 +49,10 @@ FLAG = "flag"
 START = "start"
 HOWS = ("continued", "forked", "resumed")
 NOT_GIVEN = ("loop", "never-captured")
+# Section 11: the person's switch of capture on or off, for the project's
+# hooks or a chat, and a gap's likely causes, in the order of GapCause::ALL.
+SWITCH = "switch"
+CAUSES = ("app-not-running", "capture-off", "hook-lost", "unknown")
 # Section 9.4: the six tool kinds, the evidence set's enum `tool`; each
 # client's hook tool names and their kinds; an MCP server's tool's prefix,
 # and pneuma's own server, whose tools are of no kind.
@@ -108,7 +112,7 @@ def tool_kind(client, name):
 # The parts of capture a removal test leaves out, in the order of
 # CaptureRule::ALL (section 8.7).
 CAPTURE_RULES = ("automated", "paste-match", "paste-repeat", "card-chain", "card-witness", "lineage",
-                 "taint-read", "flag", "clear", "parent")
+                 "taint-read", "flag", "clear", "parent", "gap", "capture-off")
 # What closes a turn, in the order of CloseCause::ALL (section 4.6): the
 # next prompt or another event of a new turn id, the session's end, the
 # idle timeout, and a delivery for a turn already closed, written at once.
@@ -280,6 +284,12 @@ def build_batch(t, place_set=None):
     def witness(w):
         push(derived("witness", resolve(w[0]), {"copy": resolve(w[1])}))
 
+    gap = t.get("gap")
+    if gap is not None:
+        # Section 11: the gap the turn showed, before everything of the turn.
+        push(_service("not-captured", {"type": "session", "key": t["session"]}, {"inline": {
+            "client": t["client"], "cause": gap["cause"], "after": gap["after"], "before": gap["before"]}}, {},
+            t["at"]))
     prompt = prompt_id(t["prompt"]) if t["prompt"] else None
     for i, v in enumerate(t["versions"]):
         ids.append(push(turn_record(v, prompt)))
@@ -307,7 +317,7 @@ def build_batch(t, place_set=None):
         # Section 10: the session's record, with its first hook capture.
         push(_service("session", {"type": "session", "key": t["session"]}, {"inline": {
             "client": t["client"], "how": lineage["how"], "parent": lineage["parent"],
-            "why-not": lineage["why-not"]}}, {}, t["at"]))
+            "why-not": lineage["why-not"], "gaps": lineage["gaps"]}}, {}, t["at"]))
     return out
 
 
@@ -475,6 +485,11 @@ class Capturer:
         # Section 10: each session's first start, with the parent its client
         # named or None, kept until its first hook capture writes it.
         self.starts = {}
+        # Section 11: the project's latest setting of the scope, whether
+        # capture is on by it, the offs while the capturer ran (a start
+        # while off is one), and whether the log held a capture at start.
+        self.project = {"setting": None, "on": True, "offs": 0}
+        self.scanned = 0
         self.st = None
         self.folded = 0
         self.vault = v
@@ -488,6 +503,9 @@ class Capturer:
         ev = decide.load("evidence")
         self.tools = set(decide.tool_kinds(ev))
         self.taint = set(decide.taint_sources(ev))
+        self._switches()
+        self.project["offs"] = 0 if self.project["on"] else 1
+        self.project["before"] = any(i["record"]["kind"] in ("prompt", "turn") for i in v.items)
 
     def key(self):
         return self.draw(KEY_BYTES).hex()
@@ -499,7 +517,10 @@ class Capturer:
         first closes the open turn again with it (section 4.2), and the
         event returns that close's outcome: what it closes itself is the
         waiting prompt's turn, whose prompt that batch already holds."""
+        self._switches()
         kind = e["event"]
+        if kind == SWITCH:
+            return self._switch(e)
         if kind in ADAPTATION_EVENTS:
             return getattr(self, "_" + kind)(e)
         if kind == FLAG:
@@ -518,6 +539,10 @@ class Capturer:
                 raise CaptureError("unknown-tool")
         if kind == "edit" and self.person is None:
             raise CaptureError("record", "an edit with no person")
+        if kind != "end" and not self.project["on"] and self.rule_off != "capture-off":
+            # Section 11: while the project's capture is off, a hook event of
+            # a turn writes nothing and is not met.
+            return None
         sref = (e.get("client", "claude-code"), e["session"])
         settled = self.settle(sref)
         got = self.take(e, kind, sref)
@@ -604,7 +629,7 @@ class Capturer:
             if sref not in self.sessions or self.without == "session-end":
                 return None
             return self.close(sref, None, "session-end")
-        self.meet(sref, e["turn"])
+        self.notice(sref, e["turn"], e.get("prior") if kind != "tool" else None)
         s = self.sessions[sref]
         open_id = self.open_id(sref)
         tid = e["turn"]
@@ -781,7 +806,8 @@ class Capturer:
         closing_ref = None
         if closing is not None and carried in index:
             closing_ref = self.new_prompt(sref, closing, self.prompt_key(closing), sealed)
-        t = self.hooked(sref, prompt, new, copy_refs, witnesses, ref(carried), s["previous"], closing_ref)
+        t = self.hooked(sref, prompt, new, copy_refs, witnesses, ref(carried), s["previous"], closing_ref,
+                        gap=self.gap_of(sref, tid))
         records = build_batch(t)
         ids = self.write_turn(sref, t, records, sealed)
         written = _turn_ids(records, ids)
@@ -804,10 +830,10 @@ class Capturer:
             else:
                 sealed = {}
                 p = self.new_prompt(sref, o["prompt"], prompt_key, sealed)
-                t = self.hooked(sref, p, [], [], [], None, s["previous"], None)
+                t = self.hooked(sref, p, [], [], [], None, s["previous"], None, gap=self.gap_of(sref, tid))
                 records = build_batch(t)
                 ids = self.write_turn(sref, t, records, sealed)
-                prompt = ids[0]
+                prompt = _turn_ids(records, ids, "prompt")[0]
                 out = ("new", ids)
         seen.update(cause=cause, prompt=prompt, previous=s["previous"], closing=closing,
                     tools=seen["tools"] + left)
@@ -993,7 +1019,10 @@ class Capturer:
                "actor": {"kind": "service", "id": profile.SERVICE}, "at": self.clock.pop(0), "prev": [],
                "content": {"inline": {"client": sref[0], "applies-to": "chat", "capture": "on", "session": [k]}},
                "data": {}}
-        return ("new", self.vault.write([rec], {}))
+        ids = self.vault.write([rec], {})
+        # Section 11: the chat's off replaces this setting.
+        self.sessions[sref].update(chat=ids[0], off=False)
+        return ("new", ids)
 
     def _card(self, e):
         """A capture card's call (section 8.3): the card written at once as
@@ -1002,6 +1031,9 @@ class Capturer:
         session's card before it. It joins an equal paste no capture has
         matched, as a capture by another path does."""
         sref = (e.get("client", "claude-code"), e["session"])
+        if sref in self.sessions and self.sessions[sref]["off"] and self.rule_off != "capture-off":
+            # Section 11: a chat whose capture mode is off writes no card.
+            return None
         if sref not in self.sessions:
             self.sessions[sref] = _session(self.key())
         s = self.sessions[sref]
@@ -1178,14 +1210,16 @@ class Capturer:
         return {"client": sref[0], "scope": self.scope, "session": s["key"], "at": at,
                 "head": self.vault.head(), "prompt": prompt, "versions": versions, "copies": copies,
                 "witnesses": witnesses, "carried": carried, "previous": previous, "closing": closing,
-                "lineage": None}
+                "lineage": None, "gap": None}
 
     # 10. Session lineage
 
-    def hooked(self, sref, prompt, versions, copies, witnesses, carried, previous, closing):
+    def hooked(self, sref, prompt, versions, copies, witnesses, carried, previous, closing, gap=None):
         """The closed turn of a hook capture: with the session's record
-        when the batch writes the session's first hook capture."""
+        when the batch writes the session's first hook capture, and the gap
+        the turn showed, if any (section 11)."""
         t = self.closed(sref, prompt, versions, copies, witnesses, carried, previous, closing)
+        t["gap"] = gap
         new = (prompt is not None and "new" in prompt) or versions or copies
         if new and not self.sessions[sref]["recorded"]:
             t["lineage"] = self.lineage_of(sref)
@@ -1203,9 +1237,10 @@ class Capturer:
         before. A parent is treated as not given, with the reason, when the
         chain of parents the starts report comes back to a session it
         passed, or when the capturer wrote no record of it."""
+        gaps = "visible" if self.sessions[sref]["ids"] else "hidden"
         first = None if self.rule_off == "parent" else self.starts.get(sref)
         if first is None:
-            return {"how": "not-given", "parent": [], "why-not": []}
+            return {"how": "not-given", "parent": [], "why-not": [], "gaps": gaps}
 
         def of(p):
             return (sref[0], p["id"])
@@ -1214,13 +1249,98 @@ class Capturer:
         while nxt is not None:
             r = of(nxt)
             if r in passed:
-                return {"how": first["how"], "parent": [], "why-not": ["loop"]}
+                return {"how": first["how"], "parent": [], "why-not": ["loop"], "gaps": gaps}
             passed.add(r)
             nxt = self.starts.get(r)
         parent = self.sessions.get(of(first))
         if parent is not None and parent["recorded"]:
-            return {"how": first["how"], "parent": [parent["key"]], "why-not": []}
-        return {"how": first["how"], "parent": [], "why-not": ["never-captured"]}
+            return {"how": first["how"], "parent": [parent["key"]], "why-not": [], "gaps": gaps}
+        return {"how": first["how"], "parent": [], "why-not": ["never-captured"], "gaps": gaps}
+
+    # 11. Capture settings and recorded gaps
+
+    def _switches(self):
+        """The project's settings of the scope the log gained: the latest
+        decides whether capture is on, and each off counts."""
+        for item in self.vault.items[self.scanned:]:
+            rec = item["record"]
+            if rec["kind"] != "setting" or rec["subject"]["key"] != self.scope:
+                continue
+            inline = rec["content"]["inline"]
+            if inline["applies-to"] != "project":
+                continue
+            self.project["setting"] = item["id"]
+            self.project["on"] = inline["capture"] == "on"
+            if not self.project["on"]:
+                self.project["offs"] += 1
+        self.scanned = len(self.vault.items)
+
+    def setting(self, client, scope, applies, on, session, prev):
+        return {"kind": "setting", "subject": {"type": "scope", "key": scope},
+                "actor": {"kind": "service", "id": profile.SERVICE}, "at": self.clock.pop(0),
+                "prev": [prev] if prev else [],
+                "content": {"inline": {"client": client, "applies-to": applies, "capture": "on" if on else "off",
+                                       "session": [session] if session else []}}, "data": {}}
+
+    def _switch(self, e):
+        """The person's switch (section 11): for the project's hooks, a
+        setting of the scope replacing the one before; for a chat, on is
+        its capture mode and off a setting of the chat's scope replacing
+        the one that minted its session id. A switch to the state in force,
+        or a chat's off before its capture mode, writes nothing."""
+        on = e["capture"] == "on"
+        client = e.get("client", "claude-code")
+        if e["applies-to"] == "chat":
+            if on:
+                return self._mode(e)
+            s = self.sessions.get((client, e["session"]))
+            if s is None or s["chat"] is None or s["off"]:
+                return None
+            rec = self.setting(client, s["key"], "chat", False, s["key"], s["chat"])
+            ids = self.vault.write([rec], {})
+            s["chat"], s["off"] = ids[0], True
+            return ("new", ids)
+        if on == self.project["on"]:
+            return None
+        rec = self.setting(client, self.scope, "project", on, None, self.project["setting"])
+        return ("new", self.vault.write([rec], {}))
+
+    def notice(self, sref, turn, prior):
+        """Meet a turn id, and keep what its first meeting gives for a gap
+        before it: the session's turn met before it and the likely cause.
+        The first event of the turn that gives the turn before decides it.
+        `prior` is None when not given, [] for the session's first turn, or
+        [id] of the turn before."""
+        fresh = sref not in self.sessions
+        new = fresh or turn not in self.sessions[sref]["turns"]
+        self.meet(sref, turn)
+        s = self.sessions[sref]
+        offs = self.project["offs"]
+        if prior is not None:
+            s["ids"] = True
+        if new:
+            if offs > s["offs"]:
+                cause = "capture-off"
+            elif not fresh:
+                cause = "hook-lost"
+            else:
+                cause = "unknown" if self.project["before"] else "app-not-running"
+            s["met"][turn] = {"prior": prior, "after": s["newest"], "cause": cause}
+            s["newest"], s["offs"] = turn, offs
+        elif turn in s["met"] and s["met"][turn]["prior"] is None:
+            s["met"][turn]["prior"] = prior
+
+    def gap_of(self, sref, turn):
+        """The gap a turn's ids show before it, at its first close: the turn
+        before it, as its client gave it, is one the capturer never met."""
+        if self.rule_off == "gap":
+            return None
+        s = self.sessions[sref]
+        m = s["met"].get(turn)
+        if turn in s["seen"] or m is None or not m["prior"] or m["prior"][0] in s["turns"]:
+            return None
+        return {"cause": m["cause"], "after": [s["turns"][m["after"]]] if m["after"] is not None else [],
+                "before": s["turns"][turn]}
 
 
 _SHIPPED = []
@@ -1240,7 +1360,8 @@ def _session(key):
     of them, its capture cards (section 8.3), and whether its record is
     written (section 10)."""
     return {"key": key, "turns": {}, "open": _empty(), "previous": None, "waiting": None, "heard": None,
-            "seen": {}, "last": None, "cards": [], "recorded": False}
+            "seen": {}, "last": None, "cards": [], "recorded": False,
+            "met": {}, "newest": None, "offs": 0, "ids": False, "chat": None, "off": False}
 
 
 def _bare(e):
@@ -1282,9 +1403,10 @@ def _tools(arrivals, versions):
     return out, pending
 
 
-def _turn_ids(records, ids):
-    """The ids of a batch's turn records, in batch order."""
-    return [rid for rec, rid in zip(records, ids) if rec["kind"] == "turn"]
+def _turn_ids(records, ids, kind="turn"):
+    """The ids of a batch's records of a kind, turns unless given, in batch
+    order."""
+    return [rid for rec, rid in zip(records, ids) if rec["kind"] == kind]
 
 
 def _session_order(sref):

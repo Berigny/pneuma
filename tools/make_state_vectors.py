@@ -312,7 +312,7 @@ class Log:
             "kind": "session", "subject": {"type": "session", "key": key(self.name, session)},
             "content": {"inline": {"client": "claude-code", "how": how,
                                    "parent": [key(self.name, parent)] if parent else [],
-                                   "why-not": [why_not] if why_not else []}}, "data": {}}))
+                                   "why-not": [why_not] if why_not else [], "gaps": "hidden"}}, "data": {}}))
 
     def taint(self, session, source="web-fetch"):
         return self.add(None, self.capture({"kind": "taint", "subject": {"type": "session", "key": key(self.name, session)},

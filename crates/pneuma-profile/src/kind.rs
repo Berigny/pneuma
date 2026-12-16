@@ -1,4 +1,4 @@
-//! The 23 kinds and what each kind's schema file declares about it
+//! The 24 kinds and what each kind's schema file declares about it
 //! (contract section 2).
 
 use crate::names::named;
@@ -55,6 +55,9 @@ named! {
         /// A session's parent, as its client reported it (design 6,
         /// "Session lineage").
         Session = "session",
+        /// Turns a client's ids show the app did not capture, with the
+        /// likely cause (design 6, "Gaps are recorded").
+        NotCaptured = "not-captured",
     }
 }
 
