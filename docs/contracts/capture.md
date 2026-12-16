@@ -324,6 +324,7 @@ Design 6 records a session's parent "when a client's hook input names the sessio
 | `vectors::leaving_out_any_capture_rule_fails_a_vector` | `parent` changes W36. |
 | `capture::a_session_s_first_capture_writes_its_parent` | A start writes nothing; the record goes last in the first batch; a start after the first capture changes nothing; a detached capturer keeps the starts it met; the parent's key; the names of `How` and `NotGiven`. |
 | `capture::without_the_parent_rule_no_parent_is_given` | Without `parent`, every record says `not-given`. |
+| `capture::a_capture_mode_s_new_session_id_gets_its_own_record` | After a capture mode mints a session's new id, its next hook capture, a late display copy, writes the new id's record. |
 | `test_capture.Lineage` (`tools/ref/tests`) | The same over the reference. |
 
 ## 11. Refusals
@@ -537,6 +538,16 @@ At F8.1c, on 2026-12-16, `cargo mutants --in-diff` over the change to the source
 | The thirteen's functions, second run | 43 | 0 | 41 | 2 | 0 | 0 |
 
 The thirteen misses, each a test gap, closed, none excluded. In `pneuma-capture`, five: the guard by which a second delivery returns the close its arrival settled, replaced with `true`, now `capture::a_second_read_returns_the_close_it_settles`; and the tool hash replaced with the default and its form names with three constant values, by which another read of a session, or one read's parts in the other forms, wrote no taint event of its own, now `capture::a_taint_source_s_tool_writes_its_taint_at_once`. In `pneuma-decide`, one: `>` with `>=` in the taint reader, by which a flag whose `from` is its own seq was refused, now a near miss of D28 ([decide.md](decide.md)). In `pneuma-state`, seven: `<=` with `>` where a flag taints from the flagged turn, and the fold's clearings replaced with five constant lists or read past the batch's seq, which no state vector told apart, now H54-flagged-turn and H55-cleared-turn ([state.md](state.md)).
+
+At E14-T06, on 2026-12-16, `cargo mutants --in-diff` over the change to the sources of `crates/` (`pneuma-capture`, `pneuma-decide`, `pneuma-profile`, `pneuma-rules`, `pneuma-state` and `pneuma-synth`), with `-j 2`:
+
+| Run | Mutants | Excluded | Caught | Unviable | Missed | Timed out |
+|---|---|---|---|---|---|---|
+| Session lineage, first run | 100 | 0 | 64 | 35 | 1 | 0 |
+| `Capturer::hooked`, second run, after the miss was closed | 7 | 0 | 6 | 1 | 0 | 0 |
+| The reported fact's load guard, made a line of its own after the first run | 12 | 0 | 11 | 1 | 0 | 0 |
+
+The one miss, a test gap, closed, none excluded: `!` deleted before `t.copies.is_empty()` in `hooked`, which no test saw because every first hook capture in the tests held a new prompt or reply; a capture mode's new session id whose next hook capture is a late display copy is now `capture::a_capture_mode_s_new_session_id_gets_its_own_record`. The two hand mutants of reading 73 ([reason.md](reason.md), "Mutants") are killed.
 
 ## How this was checked
 

@@ -1742,3 +1742,24 @@ fn without_the_parent_rule_no_parent_is_given() {
         assert_eq!(row, [texts(&["not-given"]), vec![], vec![]]);
     }
 }
+
+/// Contract section 10: a capture mode's new session id is a new session,
+/// so the next hook capture under it, a late display copy here, writes its
+/// record.
+#[test]
+fn a_capture_mode_s_new_session_id_gets_its_own_record() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(6));
+    let mut c = capturer(&mut v);
+    c.on_event(prompt("s1", "t1", b"Plan.")).unwrap();
+    c.on_event(stop("s1", "t1", b"Group them.")).unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(HookEvent::CaptureMode(session("s1"))).unwrap();
+    let w = c
+        .on_event(display("s1", "t1", b"Group them by area."))
+        .unwrap();
+    assert_eq!(kinds_of(c.vault(), &w).last(), Some(&"session"));
+    let rows = session_records(c.vault());
+    assert_eq!(rows.len(), 2);
+    assert_ne!(rows[0].0, rows[1].0, "the new session id's own record");
+}
