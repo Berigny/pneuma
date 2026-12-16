@@ -66,6 +66,8 @@ python3 -I -m unittest discover -s spikes/render-probe -p 'test_*.py' -v
 
 `run.py` builds `probe.swift` into a temporary folder, removed when it ends, runs every case under every mode, and writes a table of outcomes with the macOS and WebKit versions. `--json FILE` also writes every outcome and the listener's log. It exits non-zero unless every guarded, renderer-only and settings-only run is inert and every control run is breached. It installs nothing.
 
+CI's `macos` job runs the tests on `macos-latest` with the runner's own Xcode, through the test report's prefix ([CI contract](../../docs/contracts/ci.md), reading 51). Off macOS the rendering tests skip. On macOS they never skip: a missing `xcrun` or `swiftc`, a build that fails, a listener that cannot bind or a web view that does not load fails them, with a message naming which.
+
 ## What it leaves out
 
 - Clicking a link to open it in the system browser. The guarded page has no live links, so nothing opens; whether the viewer offers to open an address on a deliberate act is E27-T01's choice.

@@ -23,6 +23,7 @@ import http.server
 import json
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -126,7 +127,10 @@ class Listener:
             def log_message(self, *args):
                 pass
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        try:
+            self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        except OSError as e:
+            raise Unavailable("the render probe cannot listen on 127.0.0.1: %s" % e) from None
         self.base = "http://127.0.0.1:%d" % self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
@@ -139,12 +143,30 @@ class Listener:
         self.server.server_close()
 
 
+class Unavailable(RuntimeError):
+    """What the Mac or runner lacks for the probe to run, said plainly."""
+
+
+def tail(data):
+    return "\n".join(data.decode("utf-8", "replace").strip().splitlines()[-20:])
+
+
 def build(folder):
+    """probe.swift built into folder by the Xcode command-line tools."""
+    if sys.platform != "darwin":
+        raise Unavailable("the render probe needs macOS: WKWebView is macOS's web view")
+    if shutil.which("xcrun") is None:
+        raise Unavailable("the render probe needs the Xcode command-line tools: no xcrun on PATH")
+    found = subprocess.run(["xcrun", "--find", "swiftc"], capture_output=True)
+    if found.returncode != 0:
+        raise Unavailable("the render probe needs the Xcode command-line tools: xcrun finds no swiftc\n" + tail(found.stderr))
     exe = folder / "probe"
-    subprocess.run(
+    built = subprocess.run(
         ["xcrun", "swiftc", "-swift-version", "5", "-O", str(HERE / "probe.swift"), "-o", str(exe)],
-        check=True,
+        capture_output=True,
     )
+    if built.returncode != 0:
+        raise Unavailable("swiftc could not build probe.swift with this Xcode:\n" + tail(built.stdout + built.stderr))
     return exe
 
 
@@ -165,9 +187,17 @@ def drive(exe, folder, base, settle_ms):
         ],
         "cases": [{"id": i, "text": text.replace(PLACEHOLDER, base)} for i, _, text in cases()],
     }
-    done = subprocess.run(
-        [str(exe), str(rules)], input=json.dumps(job).encode(), capture_output=True, check=True, timeout=600
-    )
+    try:
+        done = subprocess.run([str(exe), str(rules)], input=json.dumps(job).encode(), capture_output=True, timeout=900)
+    except subprocess.TimeoutExpired:
+        raise Unavailable(
+            "the web view driver did not finish in 900 s: the web view may have no window server to run in"
+        ) from None
+    if done.returncode != 0:
+        raise Unavailable(
+            "the web view driver failed, exit %d; WebKit may be unable to start a web view here:\n%s"
+            % (done.returncode, tail(done.stderr))
+        )
     lines = [json.loads(line) for line in done.stdout.decode().splitlines() if line.strip()]
     versions = next(line for line in lines if line["kind"] == "versions")
     runs = [line for line in lines if line["kind"] == "run"]
@@ -233,7 +263,7 @@ def judge(run, hits, text):
     }
 
 
-def probe(settle_ms=400):
+def probe(settle_ms=600):
     """Run every case under every mode. Returns (versions, outcomes, hits)."""
     with tempfile.TemporaryDirectory(prefix="render-probe-") as tmp, Listener() as listener:
         folder = Path(tmp)
@@ -299,12 +329,13 @@ def table(versions, outcomes):
 
 
 def main():
-    if sys.platform != "darwin":
-        sys.exit("the render probe needs macOS and WKWebView")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--json", help="write every outcome and the listener's log here")
     args = parser.parse_args()
-    versions, outcomes, hits = probe()
+    try:
+        versions, outcomes, hits = probe()
+    except Unavailable as e:
+        sys.exit("render probe: %s" % e)
     if args.json:
         Path(args.json).write_text(
             json.dumps({"versions": versions, "outcomes": outcomes, "listener": hits}, indent=2) + "\n"

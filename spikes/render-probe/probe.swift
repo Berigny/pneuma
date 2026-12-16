@@ -34,6 +34,7 @@ struct Case: Decodable {
 }
 
 let pageURL = URL(string: "probe://app/index.html")!
+let loadLimitMs: UInt64 = 30_000
 
 // Every load the content rule list sees is blocked, except the probe's own
 // page under its own scheme.
@@ -73,6 +74,7 @@ final class PageScheme: NSObject, WKURLSchemeHandler {
 final class Watch: NSObject, WKNavigationDelegate, WKUIDelegate {
     let refuse: Bool
     var pageLoaded = false
+    var pageShown = false
     var navigations: [[String: Any]] = []
     var windows: [String] = []
     var dialogs: [String] = []
@@ -104,6 +106,7 @@ final class Watch: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageShown = true
         resume()
     }
 
@@ -221,12 +224,21 @@ func run(job: Job, rules: WKContentRuleList, window: NSWindow) async -> [[String
             view.uiDelegate = watch
             window.contentView = view
 
+            // A page that never loads ends the wait after loadLimitMs, as an
+            // error of the run, so a web view that cannot start fails plainly.
             await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
                 watch.finished = c
                 view.load(URLRequest(url: pageURL))
+                Task { @MainActor in
+                    await sleep(loadLimitMs)
+                    if watch.finished != nil {
+                        watch.failures.append("the page did not load in \(loadLimitMs) ms")
+                        watch.resume()
+                    }
+                }
             }
 
-            var errors: [String] = []
+            var errors: [String] = watch.pageShown ? [] : ["the page did not load: \(watch.failures)"]
             var blocks: Any = NSNull()
             do {
                 blocks = try await view.callAsyncJavaScript(

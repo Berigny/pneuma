@@ -61,7 +61,7 @@ Built and run on the owner's Mac on 2026-12-16. No CI run has passed yet.
 
 Under guarded, no marker was set, no dialog opened, the listener logged no request, the page loaded no resource and asked for no navigation or window, and each case showed in full as text, with every marker name and address visible. The listener's 24 requests all came during control runs. The probe's tests (`python3 -I -m unittest discover -s spikes/render-probe -p 'test_*.py' -v`) passed, 15 of 15, on this Mac.
 
-**CI.** The tests could run in CI's `macos` job: `macos-latest` has Xcode and WKWebView, and the probe needs only `xcrun swiftc` and 127.0.0.1. They are not in that job yet; adding them is a change to `.github/workflows/ci.yml`, outside this ticket's folder.
+**CI.** CI's `macos` job runs the probe's tests in the step "The render probe's tests", after the thin MCP spike's, through the test report's prefix, so a record can cite them in `test-report-macos` ([CI contract](../../../../docs/contracts/ci.md), reading 51). On macOS the tests never skip: if the runner lacks `xcrun` or `swiftc`, cannot build the driver, cannot listen on 127.0.0.1 or cannot load a web view, they fail and say which.
 
 ## Record
 

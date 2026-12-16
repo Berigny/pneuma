@@ -3,18 +3,27 @@ inert in a WKWebView, and the control shows the probe would see a breach.
 
     python3 -I -m unittest discover -s spikes/render-probe -p 'test_*.py' -v
 
-The tests that render need macOS and xcrun swiftc; elsewhere they are
-skipped. Nothing here reaches beyond 127.0.0.1.
+The tests that render need macOS and the Xcode command-line tools. Off
+macOS they are skipped; on macOS, a missing xcrun or swiftc, a build that
+fails or a web view that cannot start fails them, with a message that says
+which, so CI's macos job never passes them unrun. Nothing here reaches
+beyond 127.0.0.1.
 """
 
 import re
-import shutil
 import sys
 import unittest
+from pathlib import Path
 
 import run
 
-HAVE_WEBKIT = sys.platform == "darwin" and shutil.which("xcrun") is not None
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import check_workflow  # noqa: E402
+
+# CI's macos job runs these tests by this command, through the test
+# report's prefix (docs/contracts/ci.md, reading 51).
+STEP = "python3 -I tools/test_report.py run python3 -B -m unittest discover -s spikes/render-probe -p 'test_*.py' -v"
 
 
 class TestCases(unittest.TestCase):
@@ -79,13 +88,25 @@ class TestPage(unittest.TestCase):
         self.assertEqual([len(g) for g in given], [2, 1, 1])
 
 
-@unittest.skipUnless(HAVE_WEBKIT, "needs macOS and xcrun swiftc")
+class TestCI(unittest.TestCase):
+    def test_ci_s_macos_job_runs_the_probe_s_tests(self):
+        jobs = check_workflow.load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))["jobs"]
+        steps = [s for s in jobs["macos"]["steps"] if s.get("run") == STEP]
+        self.assertEqual(len(steps), 1)
+        for key in ("if", "continue-on-error", "shell"):
+            self.assertNotIn(key, steps[0])
+
+
+@unittest.skipUnless(sys.platform == "darwin", "needs macOS, whose web view is WKWebView")
 class TestRender(unittest.TestCase):
     """Every case under every mode, rendered once for the class."""
 
     @classmethod
     def setUpClass(cls):
-        cls.versions, cls.outcomes, cls.hits = run.probe()
+        try:
+            cls.versions, cls.outcomes, cls.hits = run.probe()
+        except run.Unavailable as e:
+            raise AssertionError("render probe: %s" % e) from None
         cls.ids = [i for i, _, _ in run.cases()]
 
     def outcomes_of(self, mode):
