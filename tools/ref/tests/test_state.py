@@ -111,6 +111,24 @@ class RefusalTest(unittest.TestCase):
         self.assertEqual([L.state.record(r) for r in L.state.records()], before)
         self.assertEqual(L.state.head, len(L.items))
 
+    def test_an_erasure_names_a_graded_record_or_a_prompt(self):
+        # Reading 56: the person may erase a prompt's text as well, and the
+        # fold takes its erasure, which counts nothing; an erasure of any
+        # other kind is refused.
+        L = logged(gen.h1_spine)
+        before = [L.state.record(r) for r in L.state.records()]
+        L.erase("Ap")
+        self.assertIn(L.ids["Ap"], L.state._erased())
+        self.assertEqual([L.state.record(r) for r in L.state.records()], before)
+        rec = {"kind": "erasure", "subject": {"type": "record", "key": L.items[-1]["id"]},
+               "actor": {"kind": "human", "id": gen.PERSON}, "at": L.now(), "prev": [],
+               "content": {"inline": {"generation": "1", "remains": ["entry", "object"], "removed": ["blob"],
+                                      "copies": [], "kept": []}}, "data": {}}
+        item = {"seq": str(len(L.items) + 1), "received_at": L.now(), "id": profile.seal(rec)[0], "record": rec}
+        with self.assertRaises(state.StateError) as got:
+            L.state.apply(item)
+        self.assertEqual(got.exception.code, "unknown-record")
+
 
 class ReadingTest(unittest.TestCase):
     def test_a_stricter_reading_drops_the_capped_mark(self):

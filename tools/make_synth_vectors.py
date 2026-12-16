@@ -37,6 +37,7 @@ ABOUT = "docs/contracts/synth.md"
 CONTRACT = "synth"
 SCENARIO = "crates/pneuma-synth/scenarios/three-turns.json"
 PASTES = "crates/pneuma-synth/scenarios/pastes-and-siblings.json"
+ERASE_ONE = "crates/pneuma-synth/scenarios/erase-one.json"
 DECIMAL_MEMBERS = ("seed", "advance", "after", "limit", "output", "size", "head", "score", "unknown", "records",
                    "batches", "length", "median", "cap")
 
@@ -111,6 +112,10 @@ def minimal():
             "steps": [{"step": "clock", "advance": "1"}]}
 
 
+# An erase step in form: a record id and the person who asks.
+ERASE_FORM = {"step": "erase", "record": "sha256:" + "0" * 64, "by": "human:" + "0" * 32}
+
+
 def form_case(name, edit):
     s = minimal()
     edit(s)
@@ -153,9 +158,15 @@ def build_vectors():
              form_case("F8-plant-after-the-end", lambda s: s.update(plants=[{"plant": "blob-byte", "record": "x",
                                                                             "after": "2", "steps": []}])),
              form_case("F9-bad-event", lambda s: s["steps"].append({"step": "capture", "event": {"event": "x"}})),
-             form_case("F10-bad-query", lambda s: s["steps"].append({"step": "recall", "query": {"limit": "1"}}))]
+             form_case("F10-bad-query", lambda s: s["steps"].append({"step": "recall", "query": {"limit": "1"}})),
+             form_case("F11-erase", lambda s: s["steps"].extend([{"step": "checkpoint"}, ERASE_FORM])),
+             form_case("F12-erase-no-record-id",
+                       lambda s: s["steps"].append(dict(ERASE_FORM, record="sha256:" + "A" * 64))),
+             form_case("F13-erase-by-a-model",
+                       lambda s: s["steps"].append(dict(ERASE_FORM, by="agent:" + "0" * 32)))]
     check([c.get("error") for c in forms] == [None, "bad-format", "bad-member", "later-step", "bad-step",
-                                              "bad-decimal", "bad-plant", "bad-plant", "bad-member", "bad-member"],
+                                              "bad-decimal", "bad-plant", "bad-plant", "bad-member", "bad-member",
+                                              None, "bad-member", "bad-member"],
           "the form cases' codes")
 
     def envelope(section, cases):
@@ -541,6 +552,127 @@ def check_pastes(got, by_id):
     return {"x1": x1, "x2": x2, "t1a": t1a, "t1b": t1b, "d": d, "t1c": t1c, "t2": t2, "t3a": t3a, "t3b": t3b}
 
 
+# -- erase-one ---------------------------------------------------------------
+
+def erase_seed(part):
+    return hashlib.sha256(f"pneuma-synth/erase-one/{part}".encode()).hexdigest()
+
+
+# The canary: the reply of t1, which the person also pastes.
+CANARY = w(6001, 12)
+ERASE_AFTER = 12  # the erase step's index: after the checkpoint and the export made before
+
+
+def erase_setup():
+    s = setup()
+    s.update(name="erase-one", vault_seed=erase_seed("vault"), capture_seed=erase_seed("capture"),
+             signer_seed=erase_seed("signer"), person="human:" + erase_seed("person")[:32],
+             capture_clock=[at(60 * (3 + i) - 30) for i in range(8)])
+    return s
+
+
+def canary_word():
+    """A word of the canary that no other text of the scenario holds."""
+    others = set()
+    for seed_, count in ((6011, 6), (6021, 6), (6022, 12)):
+        others |= set(synth.words(seed_, count).split())
+    for word in synth.words(6001, 12).split():
+        if word not in others:
+            return word
+    raise AssertionError("the canary has no word of its own")
+
+
+def erase_steps(person, t1):
+    """Foundation 6.2's erase-one: the person's paste of the canary; turn t1,
+    whose reply is the canary, matching the paste by the hook path; turn t2,
+    whose prompt closes t1, then the session's end; an idle pass; a recall
+    that returns t1, whose use fact names it; a checkpoint and an export
+    made before; the person's erasure of t1; the same recall; an idle pass;
+    an export made after, verified, and the vault verified; and expect."""
+    word = canary_word()
+    steps = [
+        paste("x1", CANARY),
+        capture(ev("prompt", "t1", w(6011, 6))),
+        capture(ev("stop", "t1", CANARY)),
+        capture(ev("display", "t1", CANARY)),
+        capture(ev("prompt", "t2", w(6021, 6))),
+        capture(ev("stop", "t2", w(6022, 12))),
+        capture(ev("display", "t2", w(6022, 12))),
+        capture({"event": "end", "session": "s1"}),
+        {"step": "idle"},
+        recall(word),
+        {"step": "checkpoint"},
+        {"step": "export"},
+    ]
+    check(len(steps) == ERASE_AFTER, "the erase step follows the export made before")
+    if t1 is None:
+        return steps
+    return steps + [
+        {"step": "erase", "record": t1, "by": person},
+        recall(word),
+        {"step": "idle"},
+        {"step": "export"},
+        {"step": "verify", "of": "export"},
+        {"step": "verify", "of": "vault"},
+        {"step": "expect"},
+    ]
+
+
+def erase_one():
+    setup_ = erase_setup()
+    s = {"format": synth.FORMAT, "name": "erase-one",
+         "about": "docs/foundation.md section 6.2; docs/contracts/synth.md section 6.3", "setup": setup_,
+         "steps": erase_steps(setup_["person"], None)}
+    before = synth.outcomes(s, codes)
+    # t2's prompt closes t1, whose batch is the fifth step's.
+    t1 = before[4]["turn"]["record"]
+    steps = erase_steps(setup_["person"], t1)
+    s["steps"] = steps
+    r = synth.Run(s, codes)
+    got = [r.step(x) for x in steps]
+    check(got == synth.outcomes(s, codes), "a run is its outcomes")
+    check(got[:ERASE_AFTER] == before, "the steps before the erasure are as without it")
+    s["steps"] = fill(s, steps, got)
+    s["names"] = check_erase_one(got, {i["id"]: i["record"] for i in r.v.items}, t1)
+    synth.check(s)
+    return s
+
+
+def check_erase_one(got, by_id, t1):
+    """The scenario's claims (foundation 6.2): the erasure of a cited record
+    with a paste copy, the copy named in the result, the listed traces, the
+    verifier's `erased` and replay that still agrees. Gives the records'
+    names."""
+    [x1] = got[0]["records"][:1]
+    check(by_id[x1]["data"]["path"] == "paste" and by_id[x1]["actor"]["kind"] == "human", "the person's paste")
+    check(by_id[t1]["data"]["path"] == "hook-stop", "t1 is the hook's capture")
+    joined = [r for r, rec in by_id.items() if rec["kind"] == "witness"
+              and {rec["subject"]["key"], rec["content"]["inline"]["copy"]} == {t1, x1}]
+    check(len(joined) == 1, "the hook capture matches the paste")
+    check([h["record"] for h in got[9]["hits"]] == [t1], "recall returns t1 before the erasure")
+    check(_names_id(by_id[got[9]["use"]], t1), "the use fact names t1")
+    erased = got[ERASE_AFTER]
+    check(erased["record"] == t1 and erased["copies"] == [x1], "the paste is the one copy named")
+    check(erased["generation"] == "2", "the key file's next generation")
+    check(set(erased["remains"]) == {"checkpoints", "copies", "entry", "events", "exports", "object"},
+          f"the listed traces: {erased['remains']}")
+    check(erased["removed"] == ["blob", "data-key", "idem-rows", "index-rows", "similarity"], "removed")
+    check(by_id[erased["tombstone"]]["kind"] == "erasure", "the tombstone is logged")
+    after = got[ERASE_AFTER + 1]
+    check(t1 not in [h["record"] for h in after["hits"]], "recall never returns the erased record")
+    for v in got[-3:-1]:
+        check(v["passed"] and v["findings"] == [] and v["erased"] == [t1], "the verifier lists t1 as erased")
+    rows = {row["record"]: row for row in got[-1]["records"]}
+    check(t1 in rows, "the erased record keeps its grade")
+    t2 = got[7]["turn"]["record"]
+    check(by_id[t2]["data"]["previous"] == [t1], "t2 names t1 as its previous turn")
+    return {"x1": x1, "t1": t1, "t2": t2}
+
+
+def _names_id(rec, rid):
+    return rid in canon.dumps(rec)
+
+
 def check(ok, what):
     if not ok:
         raise AssertionError(what)
@@ -554,6 +686,7 @@ def build():
         BUILT["vectors"] = build_vectors()
         BUILT["spine"] = spine()
         BUILT["pastes"] = pastes()
+        BUILT["erase-one"] = erase_one()
     return BUILT["vectors"]
 
 
@@ -562,7 +695,7 @@ def main(argv):
                       script="make_synth_vectors.py")
     if status != 0:
         return status
-    for name, key in ((SCENARIO, "spine"), (PASTES, "pastes")):
+    for name, key in ((SCENARIO, "spine"), (PASTES, "pastes"), (ERASE_ONE, "erase-one")):
         text = canon.dumps(BUILT[key])
         path = ROOT / name
         if "--check" in argv:

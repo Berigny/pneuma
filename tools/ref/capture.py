@@ -391,10 +391,33 @@ class Vault:
             self.seq += 1
             self.items.append({"seq": str(self.seq), "received_at": received_at, "id": rid, "record": rec})
             ids.append(rid)
+        self.last = received_at
         return ids
 
     def head(self):
-        return {"seq": str(self.seq), "received_at": self.items[-1]["received_at"]}
+        """The log's head: its seq and the last batch's received_at, a
+        checkpoint's too (vault contract, section 14.1)."""
+        return {"seq": str(self.seq), "received_at": self.last}
+
+    def reading(self):
+        """The received_at the next batch opens at: the clock's next reading
+        past the last batch's, read at most CLOCK_READS times; vault
+        clock-behind when none is past it (vault contract, section 8.3)."""
+        for _ in range(CLOCK_READS):
+            received_at = self.received[self.next]
+            self.next += 1
+            if received_at > self.last:
+                return received_at
+        raise CaptureError("vault", "clock-behind")
+
+    def checkpoint(self):
+        """A checkpoint over every entry so far, as a batch of its own: its
+        object and attestation take the next two seqs, which no fact holds
+        (vault contract, section 14.1). Gives the size it covers."""
+        size = self.seq
+        self.last = self.reading()
+        self.seq += 2
+        return size
 
     def facts(self):
         """The setting and the captures, numbered from 1: the fold the
@@ -410,15 +433,7 @@ class Vault:
 
     def write(self, records, keys):
         """keys: each blob record's idempotency key, by its content hash."""
-        last = self.items[-1]["received_at"]
-        for _ in range(CLOCK_READS):
-            received_at = self.received[self.next]
-            self.next += 1
-            if received_at > last:
-                break
-        else:
-            raise CaptureError("vault", "clock-behind")
-        ids = self._log(records, received_at)
+        ids = self._log(records, self.reading())
         for rec, rid in zip(records, ids):
             key = keys.get(rec["content"].get("hash"))
             if key is not None and key not in self.map:

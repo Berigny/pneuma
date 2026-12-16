@@ -39,11 +39,10 @@ MASK = (1 << 64) - 1
 MIN_SYLLABLES = 2
 MORE_SYLLABLES = 3
 
-STEPS = ("capture", "paste", "idle", "recall", "clock", "export", "verify", "expect")
+STEPS = ("capture", "paste", "idle", "recall", "clock", "export", "verify", "expect", "checkpoint", "erase")
 # The foundation's other steps, which the runner refuses with later-step
 # (reading 3).
-LATER = ("card", "get", "brief", "reply", "act", "place", "retract", "supersede", "contradict",
-         "taint", "erase", "checkpoint")
+LATER = ("card", "get", "brief", "reply", "act", "place", "retract", "supersede", "contradict", "taint")
 PLANTS = ("blob-byte", "object-row")
 TARGETS = ("vault", "export")
 EVENTS = ("prompt", "stop", "display", "tool", "end")
@@ -54,6 +53,7 @@ SETUP = ("name", "client", "scope", "caller", "vault_seed", "capture_seed", "sig
 PERSON = re.compile(r"human:[0-9a-f]{32}")
 TOP = ("format", "name", "about", "setup", "names", "steps", "plants")
 HEX = re.compile(r"(?:[0-9a-f]{2})+")
+RECORD_ID = re.compile(r"sha256:[0-9a-f]{64}")
 KEY = re.compile(r"[0-9a-f]{32}")
 DECIMAL = re.compile(r"0|[1-9][0-9]*")
 U64 = 1 << 64
@@ -182,7 +182,7 @@ def _step(s, where):
     if name not in STEPS:
         raise ScenarioError("bad-step", f"{where}: {name}")
     more = {"capture": ("event",), "paste": ("session", "id", "text"), "recall": ("query",),
-            "clock": ("advance",), "verify": ("of",)}.get(name, ())
+            "clock": ("advance",), "verify": ("of",), "erase": ("record", "by")}.get(name, ())
     _members(s, ("step",) + more, ("expect",), where)
     if name == "capture":
         _event(s["event"], f"{where}.event")
@@ -204,6 +204,11 @@ def _step(s, where):
         decimal(s["advance"], f"{where}.advance", 1 << 53)
     elif name == "verify" and s["of"] not in TARGETS:
         raise ScenarioError("bad-member", f"{where}.of")
+    elif name == "erase":
+        if not (isinstance(s["record"], str) and RECORD_ID.fullmatch(s["record"])):
+            raise ScenarioError("bad-member", f"{where}.record")
+        if not (isinstance(s["by"], str) and PERSON.fullmatch(s["by"])):
+            raise ScenarioError("bad-member", f"{where}.by")
 
 
 def check(scenario):
@@ -305,11 +310,13 @@ class _Capturer(capture.Capturer):
         self.draw = run.capture_draw
         self.clock = run.capture_clock
         self.bodies = run.bodies
+        self.witnesses = run.witnesses
 
     def sealing(self, sref, t, streams, key, keys, **more):
         got = super().sealing(sref, t, streams, key, keys, **more)
         parts, _ = capture.screen_streams(streams)
         self.bodies[got["hash"]] = [(form, data.decode("utf-8")) for _, form, data in parts]
+        self.witnesses[got["hash"]] = self.vault.witness_hash(capture._bytes(t))
         return got
 
 
@@ -329,7 +336,13 @@ class Run:
         self.capture_draw = vault.Seeded(bytes.fromhex(s["capture_seed"])).draw
         self.capture_clock = list(s["capture_clock"])
         self.bodies = {}
+        self.witnesses = {}
         self.capturer = None
+        # The key file's generation, 1 at init and one more at each erasure,
+        # and the size each checkpoint covers (vault contract, sections 14
+        # and 15).
+        self.generation = 1
+        self.checkpoints = []
         self.st = state.State(SHIPPED)
         self.ix = recall.Index(term_key(bytes.fromhex(s["vault_seed"])))
         self.applied = 0
@@ -346,7 +359,8 @@ class Run:
             rec = item["record"]
             blob = rec["content"].get("hash")
             self.ix.apply({"seq": item["seq"], "id": item["id"], "kind": rec["kind"], "data": rec["data"],
-                           "blob": blob is not None, "parts": self.bodies.get(blob)})
+                           "blob": blob is not None, "parts": self.bodies.get(blob),
+                           "erases": rec["subject"]["key"] if rec["kind"] == "erasure" else None})
         self.applied = len(self.v.items)
 
     def append(self, records):
@@ -480,6 +494,72 @@ class Run:
     def _export(self, s):
         return {"size": str(self.v.seq), "codes": self.codes()}
 
+    def _checkpoint(self, s):
+        """A checkpoint over every entry so far (vault contract, section
+        14.1): the seq of its object and the size it covers."""
+        size = self.v.checkpoint()
+        self.checkpoints.append(size)
+        return {"seq": str(size + 1), "size": str(size)}
+
+    def erased(self):
+        """The records a tombstone names, in byte order."""
+        return sorted({i["record"]["subject"]["key"] for i in self.v.items if i["record"]["kind"] == "erasure"},
+                      key=lambda r: r.encode("utf-8"))
+
+    def matching_copies(self, rid):
+        """A record's matching copies (vault contract, section 15.2): the
+        turns of its client, session, turn key and prompt; the records a
+        witness event joins to it, either way; the versions a fold names
+        with it; and the records whose keyed witness hash is its own. Never
+        the record itself or one erased already."""
+        by_id = {i["id"]: i["record"] for i in self.v.items}
+        rec = by_id[rid]
+        out = set()
+        mine = self.witnesses.get(rec["content"].get("hash"))
+        for oid, other in by_id.items():
+            inline = other["content"].get("inline", {})
+            if other["kind"] == "turn" and all(rec["data"].get(f) == other["data"].get(f)
+                                               for f in ("client", "session", "turn", "prompt")):
+                out.add(oid)
+            elif other["kind"] == "witness":
+                copy = inline.get("copy")
+                if other["subject"]["key"] == rid and isinstance(copy, str):
+                    out.add(copy)
+                elif copy == rid:
+                    out.add(other["subject"]["key"])
+            elif other["kind"] == "fold" and rid in inline.get("versions", []):
+                out.update(inline["versions"])
+            h = other["content"].get("hash")
+            if mine is not None and h is not None and self.witnesses.get(h) == mine:
+                out.add(oid)
+        return out - {rid} - set(self.erased())
+
+    def _erase(self, s):
+        """The person's erasure of a blob record (vault contract, section
+        15): its tombstone, appended as a batch of its own at the clock's
+        next reading, lists what remains of it: its entry, object and
+        exports; checkpoints when one covers its entry; events when another
+        record names it; and its matching copies. The key file moves to the
+        next generation. No key is kept (reading 31)."""
+        rid = s["record"]
+        item = next((i for i in self.v.items if i["id"] == rid), None)
+        if item is None or "hash" not in item["record"]["content"] or rid in self.erased():
+            raise ScenarioError("bad-step", f"{rid} is no blob record to erase")
+        found = []
+        if any(size >= int(item["seq"]) for size in self.checkpoints):
+            found.append("checkpoints")
+        if any(i["id"] != rid and _names(i["record"], rid) for i in self.v.items):
+            found.append("events")
+        copies = self.matching_copies(rid)
+        self.generation += 1
+        at = self.v.reading()
+        rec = vault.tombstone(rid, s["by"], at, self.generation, found, copies, None)
+        [tid] = self.v._log([rec], at)
+        self.catch_up()
+        inline = rec["content"]["inline"]
+        return {"record": rid, "tombstone": tid, "at": at, "generation": inline["generation"],
+                "remains": inline["remains"], "removed": inline["removed"], "copies": inline["copies"]}
+
     def _verify(self, s):
         """The verifier's report (contract section 4.6). With no plant it
         passes. After a blob-byte plant it is `blob-altered` for the record
@@ -493,7 +573,7 @@ class Run:
         return self._edited(rid)
 
     def _report(self, st, findings):
-        return {"passed": not findings, "as_of": str(self.v.seq), "findings": findings,
+        return {"passed": not findings, "as_of": str(self.v.seq), "findings": findings, "erased": self.erased(),
                 "grades": [{"record": rid, "grade": st.record(rid)["grade"]} for rid in sorted(st.records())]}
 
     def _edited(self, rid):
@@ -536,6 +616,20 @@ class Run:
                         "also": [] if view["place"] is None else view["place"]["also"],
                         "codes": codes.get(rid, {}), "screen": rec["data"].get("screen")})
         return {"head": str(self.v.seq), "records": out}
+
+
+def _names(rec, rid):
+    """Whether a record names an id: as its subject or one half of a pair,
+    or as a string anywhere in its content or profile data."""
+    def holds(d):
+        if isinstance(d, str):
+            return d == rid
+        if isinstance(d, list):
+            return any(holds(x) for x in d)
+        if isinstance(d, dict):
+            return any(holds(x) for x in d.values())
+        return False
+    return rid in rec["subject"]["key"].split(",") or holds(rec["content"].get("inline", {})) or holds(rec["data"])
 
 
 def _product(levels):

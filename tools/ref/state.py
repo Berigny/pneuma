@@ -80,7 +80,7 @@ REFERENCES = {
     "grade": (("subject", GRADED),),
     "link": (("pair", GRADED),),
     "fold": (("subject", GRADED), ("inline.versions", GRADED), ("inline.carried", GRADED)),
-    "erasure": (("subject", GRADED),),
+    "erasure": (("subject", GRADED + ("prompt",)),),
     "taint": (("inline.record", GRADED),),
 }
 AGENT = "agent:"

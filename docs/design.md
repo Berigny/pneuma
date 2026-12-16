@@ -367,6 +367,8 @@ Every version of a reply (repeated Stops, rewinds, edits, alternate versions in 
 
 The secret screen, a local scan for keys, tokens and passwords, redacts hits before writing, and the record says plainly that it was redacted. The witness is compared before redaction, so a match still counts.
 
+**Withdrawal and erasure.** The person's everyday way to take a record out of use is to withdraw it. A withdrawal is an appended event naming the record; nothing is changed or removed. A withdrawn record keeps its blob, its grade history and its lineage. Recall, `get` and the brief skip it and say it was withdrawn, and lineage shows it beside its withdrawal. The person may restore it by a later event, and the restore holds from the next read. Withdrawing and restoring are the person's acts alone; a model can do neither. A withdrawal changes what is served, not what was written: the record's own grade and the counts it gave stay as they were. Erasure is the rare act for content that must not remain, such as a captured secret or a request to delete someone's data.
+
 Checkpoints come once per idle-pass run (section 5); the person may also export an anchor file. Erasure destroys the blob key, re-wraps the key file, and deletes blobs, index rows and similarity index entries. It rebuilds both indexes and the write-ahead log, appends a tombstone and lists what remains. The anchor file lists every erasure's tombstone, and the erase screen offers a fresh anchor file. A vault restored from a backup made before an erasure is behind such an anchor: on opening it, the app re-applies each listed erasure from its tombstone, writes an event saying so, and only then reads. A backup restored without a later anchor file cannot be checked, and the app says so.
 
 ### Shown
@@ -441,7 +443,7 @@ The query tool returns exact hits and labelled neighbours separately.
 3. `place` and `includes` filter exactly; `near` orders by shared depth.
 4. Order by recall tier, highest first; within a tier by depth (with `near`), terms matched, rarest term, fewer fade ticks.
 5. Then by similarity rounded down to steps of 0.01 (a default, set in phase 0), lower unused count (section 5), checkpointed first, newest.
-6. Verify hits against the newest checkpoint, newer hits by the hash chain from it; drop failures; never return erased records to models.
+6. Verify hits against the newest checkpoint, newer hits by the hash chain from it; drop failures; never return erased or withdrawn records to models.
 7. List up to 5 similarity neighbours beyond the exact result in `inferred[]`, above a floor phase 0 sets; never in `hits`, and never a tainted record.
 8. If no hit survives, abstain, even if `inferred[]` has entries. `abstain` names the first reason that applies, in a proposed order (section 12, item 5): out-of-scope, unknown-place, unknown-terms, none-verified, no-match. `why_not` lists every reason that applied. If `inferred[]` has entries, `notice` gives the reason and says: "No record matched. inferred[] lists similar records; they are not hits."
 9. Write the use fact (below).
@@ -686,9 +688,9 @@ Phase 0 locks the rules every record depends on and runs spikes; then a macOS fi
 
 ### First slice
 
-macOS, one signed binary, one ingester, and a viewer whose only changes are place claims (one record or several, and "also" entries), retractions and erasure. Core and modes open; pairs and trios closed, with uncovered counts on the map. Capture by the Claude Code plugin; Desktop sessions and Desktop chat capture cards, each if its phase 0 test passes; and paste, kept as "saved, not yet in recall" until another capture path matches it; imports come in phase 2.
+macOS, one signed binary, one ingester, and a viewer whose only changes are place claims (one record or several, and "also" entries), retractions, withdrawals and erasure. Core and modes open; pairs and trios closed, with uncovered counts on the map. Capture by the Claude Code plugin; Desktop sessions and Desktop chat capture cards, each if its phase 0 test passes; and paste, kept as "saved, not yet in recall" until another capture path matches it; imports come in phase 2.
 
-The slice ships grades, places, both recall halves, crypto-shredding, the anchor file, a keychain signer, redaction, taint labels and the leak scan. Viewer: timeline, record with its why and what would overturn it, siblings, map, move or correct a place, retract a supersession or contradiction, erase, export, and the last idle-pass run report.
+The slice ships grades, places, both recall halves, crypto-shredding, the anchor file, a keychain signer, redaction, taint labels and the leak scan. Viewer: timeline, record with its why and what would overturn it, siblings, map, move or correct a place, retract a supersession or contradiction, withdraw or restore a record, erase a secret, export, and the last idle-pass run report.
 
 The slice's rule sets are section 9's first five. Regrading ships too: verified use during turns, and the idle pass, which folds siblings, proposes links from shared use, re-counts grades, updates uncovered counts and rebuilds the similarity index. Similarity-proposed links wait for phase 2, and links confirmed by a shared kind for phase 3.
 

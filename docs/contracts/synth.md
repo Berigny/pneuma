@@ -1,8 +1,8 @@
 # Synth: contract
 
-This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7, F6.2 and F8.1b: the scenario format `pneuma-scenario/0`, its seeded pseudo-word generator, the runner that plays a scenario through the crates under test on `MemLog` and `SqliteLog`, the spine of foundation section 6.1, one scripted session of three turns and its twelve checks, foundation 6.2's `pastes-and-siblings` scenario, and the generated vault of section 7, 50,000 records from seed 193 with the shape foundation 3.3 states, and its 2,000-record determinism check. The crate is tests only: nothing depends on it, not even as a dev-dependency (foundation 3.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
+This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7, F6.2 and F8.1b: the scenario format `pneuma-scenario/0`, its seeded pseudo-word generator, the runner that plays a scenario through the crates under test on `MemLog` and `SqliteLog`, the spine of foundation section 6.1, one scripted session of three turns and its twelve checks, foundation 6.2's `pastes-and-siblings` scenario, E08-T05's `erase-one` scenario and gate B's seeded erasures (section 8), and the generated vault of section 7, 50,000 records from seed 193 with the shape foundation 3.3 states, and its 2,000-record determinism check. The crate is tests only: nothing depends on it, not even as a dev-dependency (foundation 3.2). It changes nothing in the design; where the two disagree, the design wins and this contract is wrong.
 
-**Sources.** Foundation sections 1.2 (integers), 2.5 (mutants), 3.2 (dependencies; rusqlite), 3.3 (`pneuma-synth`, "Scenario format" and "Synthetic vault shape"), 4.5 (the `rust` and `scale` jobs), 5.1 (the crate's row), 5.11 (the paragraph after the table), 6.1 (the spine) and 8.2 (MVP (c) and (d)); steps F4.7, F6.2 and F8.1b in [foundation-steps.json](../foundation-steps.json); [capture.md](capture.md) sections 2 and 4 (the stored parts, the capturer); [recall.md](recall.md) reading 13 (the text source); [verify.md](verify.md) sections 7 and 8 and readings 4 and 7; [vault.md](vault.md) sections 8 and 10 to 12; [profile.md](profile.md) reading 24; `docs/decisions.md`, 2026-12-14, "Readings of the spine" and "Readings of the generated vault"; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `evidence_store::{MemLog, SqliteLog, ScriptClock, verify_log, verify_store}` and its six guard triggers on `entries`, `objects` and `attestations`.
+**Sources.** Foundation sections 1.2 (integers), 2.5 (mutants), 3.2 (dependencies; rusqlite), 3.3 (`pneuma-synth`, "Scenario format" and "Synthetic vault shape"), 4.5 (the `rust` and `scale` jobs), 5.1 (the crate's row), 5.11 (the paragraph after the table), 6.1 (the spine) and 8.2 (MVP (c) and (d)); steps F4.7, F6.2 and F8.1b in [foundation-steps.json](../foundation-steps.json); [capture.md](capture.md) sections 2 and 4 (the stored parts, the capturer); [recall.md](recall.md) reading 13 (the text source); [verify.md](verify.md) sections 7 and 8 and readings 4 and 7; [vault.md](vault.md) sections 8, 10 to 12 and 15; [state.md](state.md) readings 30 and 56; foundation 7.2 (gate B); E08-T05; [profile.md](profile.md) reading 24; `docs/decisions.md`, 2026-12-14, "Readings of the spine" and "Readings of the generated vault"; CER at commit `015d60cd31265d56bf155ece4e653e0afcad8ed5`: `evidence_store::{MemLog, SqliteLog, ScriptClock, verify_log, verify_store}` and its six guard triggers on `entries`, `objects` and `attestations`.
 
 **Files.**
 
@@ -16,6 +16,9 @@ This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7, F6.2
 | `crates/pneuma-synth/src/watched.rs` | `Watched`, a log whose commits are counted and whose reads can be edited (section 4.8). |
 | `crates/pneuma-synth/scenarios/three-turns.json` | The spine's scenario, every step's outcome and the two plants written by the Python reference. |
 | `crates/pneuma-synth/scenarios/pastes-and-siblings.json` | Foundation 6.2's scenario of pastes, siblings and a late stop, every step's outcome written by the Python reference (section 6.2). |
+| `crates/pneuma-synth/scenarios/erase-one.json` | E08-T05's scenario: a cited record with a paste copy and a canary, erased; every step's outcome written by the Python reference (section 6.3). |
+| `crates/pneuma-synth/tests/erase_one.rs` | `erase-one` on `MemLog` and on `SqliteLog`, the records its outcomes name and the canary search (section 6.3). |
+| `crates/pneuma-synth/tests/erasures.rs` | Gate B: seeded erasures in every scripted session of the state contract and every scenario, on `SqliteLog` (section 8). |
 | `crates/pneuma-synth/tests/spine.rs` | The twelve checks, one test each on `MemLog` and on `SqliteLog` (section 6). |
 | `crates/pneuma-synth/tests/pastes.rs` | `pastes-and-siblings` on `MemLog` and on `SqliteLog`, and the records its outcomes name (section 6.2). |
 | `crates/pneuma-synth/tests/vectors.rs` | Every vector case, and the refusals the vector envelope cannot carry. |
@@ -23,7 +26,7 @@ This contract fixes foundation section 3.3's `pneuma-synth` and steps F4.7, F6.2
 | `crates/pneuma-synth/tests/common/mod.rs` | The plants, the binary in a fresh process and the canary search. |
 | `tools/ref/synth.py` | The Python reference: the format, the generator and a run over the modelled vault of `tools/ref/capture.py`. |
 | `tools/make_synth_vectors.py` | The generator of `spikes/vectors/synth/` and of the scenario files; `--check` fails if any differs from a fresh run. |
-| `tools/ref/tests/test_synth.py` | The reference's own tests: the same edge cases as `tests/vectors.rs`, and the scenario file as a fresh run. |
+| `tools/ref/tests/test_synth.py` | The reference's own tests: the same edge cases as `tests/vectors.rs`, and the spine's and `erase-one`'s scenario files as fresh runs. |
 | `crates/pneuma-synth/src/generate.rs` | The generated vault's plan `pneuma-generated/0`: the draws, the plan, its events, the fixed query set and `build` (sections 7.2 to 7.4 and 7.6). |
 | `crates/pneuma-synth/src/shape.rs` | `Shape`, a plan's or a vault's statistics, and `BOUNDS`, the stated shape (section 7.5). |
 | `crates/pneuma-synth/src/bin/pneuma-synth-vault.rs` | The binary that builds a generated vault and writes its output (section 7.6). |
@@ -80,8 +83,10 @@ A member missing or not known is `bad-member` at its object's path. Each step is
 | `export` | | Exports the vault with the walk rule's codes (section 4.6). |
 | `verify` | `of`: `vault` or `export` | Runs the verifier (section 4.6). |
 | `expect` | | Gives each graded record's values (section 4.7). |
+| `checkpoint` | | Writes a signed checkpoint (section 4.9). |
+| `erase` | `record`, a record id; `by`, `human:` and 32 lowercase hex digits | Erases the record as the person asks (section 4.9). |
 
-An event is `{"event": "prompt" | "stop" | "display", "session", "turn", "text"}` with optional `client`, `event_id`, `labels` and `origin`; `{"event": "tool", "session", "turn", "kind", "input", "output"}`, each part `{"form": "text" | "json", "text"}`; or `{"event": "end", "session"}`. A step the foundation names that the runner does not take, `card`, `get`, `brief`, `reply`, `act`, `place`, `retract`, `supersede`, `contradict`, `taint`, `erase` or `checkpoint`, is `later-step` (reading 3); any other name is `bad-step`. The codes, in order: `bad-format`, `bad-member`, `bad-text`, `bad-decimal`, `bad-step`, `later-step`, `bad-plant`. The first problem in document order is the refusal: the top members, the setup, each step, each plant.
+An event is `{"event": "prompt" | "stop" | "display", "session", "turn", "text"}` with optional `client`, `event_id`, `labels` and `origin`; `{"event": "tool", "session", "turn", "kind", "input", "output"}`, each part `{"form": "text" | "json", "text"}`; or `{"event": "end", "session"}`. A step the foundation names that the runner does not take, `card`, `get`, `brief`, `reply`, `act`, `place`, `retract`, `supersede`, `contradict` or `taint`, is `later-step` (reading 3); any other name is `bad-step`. The codes, in order: `bad-format`, `bad-member`, `bad-text`, `bad-decimal`, `bad-step`, `later-step`, `bad-plant`. The first problem in document order is the refusal: the top members, the setup, each step, each plant.
 
 ## 4. The runner
 
@@ -109,7 +114,7 @@ A `clock` step adds `advance` milliseconds to the caller's clock, from `setup.cl
 
 ### 4.6 Export and verify
 
-An `export` step writes `root/export-<n>` with `Vault::export` and the codes `codes_as_of` gives at the head: `{"size", "codes": [{"codes", "record"}]}`. A `verify` step runs `verify_vault` at the head or `verify_export` over the last export: `{"passed", "as_of", "findings": [{"finding", "record"?}], "grades": [{"record", "grade"}]}`, the grades by record id. A finding's seq and factor are left out of the outcome: the reference has no verifier, and `tests/spine.rs` checks them where a check names them.
+An `export` step writes `root/export-<n>` with `Vault::export` and the codes `codes_as_of` gives at the head: `{"size", "codes": [{"codes", "record"}]}`. A `verify` step runs `verify_vault` at the head or `verify_export` over the last export: `{"passed", "as_of", "findings": [{"finding", "record"?}], "erased": [ids], "grades": [{"record", "grade"}]}`, the erased records and the grades by record id. A finding's seq and factor are left out of the outcome: the reference has no verifier, and `tests/spine.rs` checks them where a check names them.
 
 ### 4.7 Expect
 
@@ -118,6 +123,10 @@ An `export` step writes `root/export-<n>` with `Vault::export` and the codes `co
 ### 4.8 The watched log and the trace
 
 `Watched<L>` forwards every read and write to `L`, counts `commit` calls, and makes each edit a test gives it, a text and its replacement of the same length, in every line and object it reads; leaf hashes are read unedited, since the spine writes no checkpoint (reading 9). Each step's `Trace` holds the head before and after, the commits, the blob files before and after, and for a recall, whether the index's bytes were unchanged.
+
+### 4.9 Checkpoint and erase
+
+A `checkpoint` step writes `Vault::checkpoint` with the setup's signer, `{"seq", "size"}`: the checkpoint object's seq and the size it covers. An `erase` step is `Vault::erase` of `record` by `by`, keeping no key and with no derived store (reading 31): `{"record", "tombstone", "at", "generation", "remains", "removed", "copies"}`, the tombstone's id, time and key generation, its two lists by name and the copies it names. The fold and the index catch up with the log after it; a refusal stops the run with the vault's code.
 
 ## 5. Plants
 
@@ -160,6 +169,14 @@ The scenario's plants both edit B after the first `expect`; their steps recall B
 | Test | What it adds to the outcomes |
 |---|---|
 | `pastes::pastes_and_siblings_on_mem_log`, `..._on_sqlite_log` | Every outcome equals the reference's; the pastes by the person with the path `paste`, the second witnessing the first; the first recall empty with `unmatched-paste`; the stops and the rewind of t1 siblings, one turn key and prompt, not flagged; the differing copy by `display-hook`; t2 witnessed by the second paste and the only hit of the second recall; the late stop of t3 its sibling, flagged `late` | CI's `rust` job runs them with the workspace, in a debug and a release build, and the `macos` job in a step of its own through the test report's prefix ([ci.md](ci.md), section 9).
+
+### 6.3 Erase one
+
+`scenarios/erase-one.json` is E08-T05's scenario, in session `s1` with a person set: the person's paste `x1` of a canary of twelve pseudo-words; turn t1, whose prompt is six words and whose reply, by the stop hook and the display hook, is the canary, so its capture joins `x1`; turn t2, another twelve words, which names t1 as its previous turn; the session's end; an idle pass; a recall of a canary word, which returns t1 and writes its use fact; a checkpoint; an export; the erasure of t1 by the person; the same recall; an idle pass; a second export; `verify` of that export and of the vault; and `expect`. t1 is the cited record (reading 32): the recall's use fact and t2's `previous` name it. The generator checks each of these before it writes, and names the records (`x1`, `t1`, `t2`).
+
+| Test | What it adds to the outcomes |
+|---|---|
+| `erase_one::erase_one_on_mem_log`, `..._on_sqlite_log` | Every outcome equals the reference's; the tombstone names `x1` as its one copy, remains `checkpoints`, `copies`, `entry`, `events`, `exports` and `object`, removes the other five, at generation 2; the recall returns t1 before and nothing after; t1 is erased, its blob folder gone and `open_blob` gives `Erased`; the paste still opens to the canary's bytes; `x1` and t2 still verify and t1 does not; no file and no path name under the run's folder holds the canary, its hex or any of its words; t1's digest is in no path name, and only in the log's files and the exports; the verifier at the head, and on disk after the vault is opened again, gives no finding, nothing deferred and `erased` `[t1]` |
 
 ## 7. The generated vault
 
@@ -260,6 +277,27 @@ A vault built from a plan has the plan's shape, statistic for statistic: the per
 | `two_processes_build_the_2000_record_vault_byte_for_byte` | In a release build only (reading 25): the binary run twice at once, as two processes in two folders, at seed 193 and 2,000 records on `SqliteLog`, exits 0 both times with the same bytes, the vault's shape the plan's. |
 | `each_push_runs_only_the_2000_record_check` | No workflow that a push or pull request starts runs the binary or this package's ignored tests, and the `rust` job runs the workspace's tests in a release build. |
 
+## 8. Gate B: seeded erasures
+
+Foundation 7.2's gate B: with erasures interleaved in every scripted session, replay from the logged check facts gives the written grades, and the byte re-checks report `erased` for the erased records and `blob-altered` or `blob-missing` otherwise. `tests/erasures.rs` runs it on `SqliteLog` over two sets of sessions.
+
+**The state contract's scripted sessions.** Each of the 55 sessions of `spikes/vectors/state/sessions.json` (H1-H55) is written through a vault as the app's one writer would (reading 33): each write batch in log order, each blob record with a blob of its own, every record id the session names replaced by the vault's, each stamp read at the vault's seq for the session's, and after each batch the events the fold lists as due, written as the next batch until none is due. The session's own erasures are made through `Vault::erase`. At one or two seeded points between batches, from a seed of the session's name, the person erases a live blob record, one a verified use cites when there is one and the draw says so; an erasure due before any blob record is live waits for one. Then:
+
+- `verify_vault` at the head gives no finding and nothing deferred, lists exactly the erased records in `erased`, and gives the fold's grade for every graded record; each record's newest grade event gives the grade the fold gives it;
+- each record erased keeps every item it counted before its erasure, and counts none from a fact after it (question 4's default; [state.md](state.md), reading 30);
+- the byte re-checks: one byte of a live blob changed is `blob-altered` for that record alone, its file gone `blob-missing` for it alone, the erased records still listed and never a finding; the file put back, no finding.
+
+The 55 sessions make 83 erasures: 10 of turns a verified use cites, 43 of other turns and 30 of prompts.
+
+**The scenarios.** Each scenario of `scenarios/` is played twice through the runner, each time with an `erase` step of a seeded live blob record before one or two seeded steps after its last capture or paste, or at its end (reading 34). The verifier then gives no finding and nothing deferred, lists exactly the erased records and gives the fold's grades.
+
+| Test | Covers |
+|---|---|
+| `erasures::seeded_erasures_in_every_scripted_session_replay_to_the_written_grades` | H1-H55 through the vault |
+| `erasures::seeded_erasures_in_every_scenario_replay_to_the_written_grades` | `three-turns`, `pastes-and-siblings` and `erase-one`, two seeds each |
+
+Gate B found one gap, closed in the same change: the vault erases a prompt, as the person may ask, but the fold refused an erasure whose subject was not a graded record, so a vault holding one could not be folded or verified at all. The fold now takes an erasure of a prompt ([state.md](state.md), reading 56).
+
 ## Cases
 
 | Case | Input | Expect |
@@ -289,6 +327,9 @@ A vault built from a plan has the plan's shape, statistic for statistic: the per
 | F8 | A plant after more steps than there are | `bad-plant` |
 | F9 | A capture of an event not known | `bad-member` |
 | F10 | A recall query without its text | `bad-member` |
+| F11 | A checkpoint step and an erase step in form | Three steps |
+| F12 | An erase step whose record is not a record id | `bad-member` |
+| F13 | An erase step whose `by` is a model's id | `bad-member` |
 | P1 | The sixteen Q32 roots | Their values |
 | P2 | `pow2` at ten exponents, both signs, whole and fraction | The values |
 | P3 | Eight `lognormal(300, 42, 150000)` draws from seed 193 | The values, and the generator's next output |
@@ -366,10 +407,15 @@ The misses and timeouts of the first run:
 
 The two-process check is compiled for release only, so cargo-mutants, which builds for debug, never runs it; the binary's mutants are caught by its debug tests over small vaults.
 
+#### Sections 4.9, 6.3 and 8, erasure
+
+`cargo mutants --in-diff` over E08-T05's change to the Rust sources, with `-j 2`, on 2026-12-16: 27 mutants in `runner.rs`, `scenario.rs` and `pneuma-state`'s `log.rs`, each against its own crate's tests: 21 caught, 6 unviable, none missed or timed out.
+
 ## How this was checked
 
 - `cargo test --locked -p pneuma-synth`, in debug and release: the spine and `pastes-and-siblings` on both logs in temporary folders, and every vector case.
 - `python3 -B tools/make_synth_vectors.py --check`, and `python3 -B -m unittest discover -s tools/ref/tests -t tools`.
+- Section 6.3 and 8, on 2026-12-16: `cargo test --locked -p pneuma-synth --test erase_one --test erasures`, in debug and release; `cargo test --locked -p pneuma-state -p pneuma-verify`; `python3 -B tools/make_synth_vectors.py --check` with F11-F13 and `erase-one.json`.
 - `cargo run -p pneuma-scan -- deps` allows rusqlite only as this crate's dev-dependency, at `=0.43` with `bundled`.
 - Section 7, on 2026-12-14: `cargo test --locked -p pneuma-synth --test generated`, in debug and release, the release build running the 2,000-record vault in two processes; `python3 -B tools/make_synth_vectors.py --check` with P1-P10; and `pneuma-synth-vault` run by hand at 2,000 records and more (E09-T02's Result gives the times).
 
@@ -377,7 +423,7 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 
 1. **Where the expectations come from.** Foundation 3.3 says a scenario holds "expected outcomes". Reading: the Python reference plays the scenario over its own modelled vault, fold, exact index and recall set, and writes each step's outcome into the step's `expect`; the crate compares, and never writes one. A plant's verifier outcome follows section 5's rules, since the reference has no verifier.
 2. **Pseudo-words.** The foundation names the generator, not its algorithm. Reading: xorshift64* over the 32 syllables of section 2.2, two to four a word, seeded with a decimal string, so Python and Rust give the same words and none is all hex.
-3. **The thin runner's steps.** Foundation 3.3's step list includes steps of later milestones. Reading: the runner takes `capture`, `idle`, `recall`, `clock`, `export`, `verify` and `expect`, and `paste` since F8.1b, and refuses the others with `later-step`, so a scenario that needs them fails at once rather than skipping them.
+3. **The thin runner's steps.** Foundation 3.3's step list includes steps of later milestones. Reading: the runner takes `capture`, `idle`, `recall`, `clock`, `export`, `verify` and `expect`, `paste` since F8.1b, and `checkpoint` and `erase` since E08-T05, and refuses the others with `later-step`, so a scenario that needs them fails at once rather than skipping them.
 4. **The text source.** [recall.md](recall.md) reading 13 leaves the implementation over capture's stored parts to the spine. Reading: `VaultTexts` here, since this crate depends on both; a blob that is not live gives no parts.
 5. **Capture's seams.** The capturer holds the vault while it lives. Reading: a run of capture steps shares one capturer, and its entropy and clock are one seeded stream and one scripted list for the whole run, so the scenario's record ids do not depend on where its other steps fall. At F8.1b, so that a paste and the capture that matches it can have a recall between them, the runner keeps one capturer for the whole run, detached while other steps use the vault (capture contract, reading 36); the spine's outcomes do not change, since its captures are all consecutive. Opening the vault again, as a plant does, forgets it, as a restart would.
 6. **The idle step.** F8 and F10 bring the idle pass. Reading: the thin pass writes exactly the events `due_events` lists at the head's period as one batch, with no budget and no checkpoint.
@@ -405,6 +451,10 @@ The two-process check is compiled for release only, so cargo-mutants, which buil
 28. **Times.** Reading: each batch is read at its turn's slot, pushed to the vault's clock and the capturer's just before the event that closes the turn, and each use fact one millisecond after the last batch; the first period is 4900, so a 50,000-record vault ends about two years later.
 29. **The person for pastes.** A paste is written by the person (capture contract, reading 32), and the capturer takes the person's id as a setting. Reading: the setup's optional `person` sets it; a scenario with none refuses a paste step's event with `record`, as the capturer does.
 30. **Pastes and siblings.** Foundation 6.2 lists the scenario's parts and not its steps. Reading: one session of three turns with the parts in the order section 6.2 gives, a recall before and after the match so that "kept out of recall" is an outcome, and an `expect` at the end; the pastes stay Collapsed, since a paste names no prompt or previous turn and counts no linked item, so the second recall returns the capture and not the pastes, and its reasons no longer name `unmatched-paste`.
+31. **The erase step.** Foundation 3.3 names `erase` and `checkpoint` among the steps. Reading, at E08-T05: `erase` is `Vault::erase` with no kept key and no derived store, since the runner's index is rebuilt from the fact log and holds no erased record's terms once caught up; `checkpoint` signs with the setup's signer. The reference models both: a checkpoint takes two seqs at one vault reading, and the tombstone lists `checkpoints` when one covers the record's seq, `events` when another record names it, and the matching copies as the vault finds them (vault contract, reading 52), at the vault clock's next reading past the last batch.
+32. **"A cited record" in `erase-one`.** The ticket asks for the erasure of a cited record. The thin capturer writes no verified-use check yet, so no scenario holds a quote-match check. Reading: in `erase-one` t1 is cited by recall's use fact and by t2's `previous`, events that name it, so its tombstone lists `events`; the erasure of a record a quote-match check cites is gate B's (section 8), over the state contract's sessions, which hold such checks, and the verifier's own test of question 4 ([verify.md](verify.md), reading 19).
+33. **Scripted sessions through a vault.** The state contract's sessions are fold-level logs: their blob records carry made-up content hashes, and their grade events were written by the reference. Reading: gate B writes each through a real vault, so the verifier can re-check its bytes. Each blob record gets a blob of its own, of synthetic text, and so a new id, which replaces the old in every later record, a pair's halves put back in byte order; a stamp's `read` becomes the vault's head before the batch when the session read its own head there, and otherwise the vault seq of the record the session read; `period` and a derived `at` follow from that seq's time; a kind that replaces its `prev` takes its subject's heads in the vault. The fold's own events, grade events and link events whose stamp names a rule set, are not copied: the fold lists them as due after each batch and they are written then, as the app's writer would. A session's second erasure of a record is left out, since the vault refuses it as `already-erased` (H53).
+34. **Erasures in a scenario.** The capturer reads the scenario's own capture clock and an erasure the vault's, so an erasure between two captures could take a vault reading past the next capture's, which the capturer would then wait past until its clock ran out. Reading: a scenario's seeded erasures fall after its last capture or paste, with three hours of vault readings added, a minute apart, past the scenario's last; the interleaving of erasures between capture batches is the scripted sessions'.
 
 ## Done when
 

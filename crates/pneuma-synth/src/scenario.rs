@@ -11,12 +11,21 @@ use crate::words::words;
 pub const FORMAT: &str = "pneuma-scenario/0";
 
 /// The steps the runner takes.
-pub const STEPS: [&str; 8] = [
-    "capture", "paste", "idle", "recall", "clock", "export", "verify", "expect",
+pub const STEPS: [&str; 10] = [
+    "capture",
+    "paste",
+    "idle",
+    "recall",
+    "clock",
+    "export",
+    "verify",
+    "expect",
+    "checkpoint",
+    "erase",
 ];
 
 /// The foundation's other steps, refused with `later-step` (reading 3).
-pub const LATER: [&str; 12] = [
+pub const LATER: [&str; 10] = [
     "card",
     "get",
     "brief",
@@ -27,8 +36,6 @@ pub const LATER: [&str; 12] = [
     "supersede",
     "contradict",
     "taint",
-    "erase",
-    "checkpoint",
 ];
 
 /// The edits a plant makes (section 5).
@@ -236,6 +243,7 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
         "recall" => &["step", "query"],
         "clock" => &["step", "advance"],
         "verify" => &["step", "of"],
+        "erase" => &["step", "record", "by"],
         _ => &["step"],
     };
     let m = members(s, more, &["expect"], at)?;
@@ -276,12 +284,27 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
         "verify" if !m["of"].as_str().is_some_and(|t| TARGETS.contains(&t)) => {
             return Err(ScenarioError::new("bad-member", &format!("{at}.of")));
         }
+        "erase" => {
+            if !m["record"].as_str().is_some_and(is_record_id) {
+                return Err(ScenarioError::new("bad-member", &format!("{at}.record")));
+            }
+            if !is_person(&m["by"]) {
+                return Err(ScenarioError::new("bad-member", &format!("{at}.by")));
+            }
+        }
         _ => {}
     }
     Ok(())
 }
 
-/// The person's id, for pastes: `human:` and 32 lowercase hex (reading 16).
+/// A record id: `sha256:` and 64 lowercase hex.
+fn is_record_id(s: &str) -> bool {
+    s.strip_prefix("sha256:")
+        .is_some_and(|h| h.len() == 64 && is_hex(h))
+}
+
+/// The person's id, for pastes and erasures: `human:` and 32 lowercase hex
+/// (reading 16).
 fn is_person(v: &Value) -> bool {
     v.as_str()
         .and_then(|s| s.strip_prefix("human:"))
