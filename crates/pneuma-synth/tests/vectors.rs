@@ -158,7 +158,7 @@ fn texts_the_vectors_cannot_hold() {
 #[test]
 fn form_cases() {
     let cases = file("forms.json");
-    assert_eq!(cases.len(), 13);
+    assert_eq!(cases.len(), 17);
     for c in cases {
         let name = c["name"].as_str().unwrap();
         let got = check(&c["input"]["scenario"]);

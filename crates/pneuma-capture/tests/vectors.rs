@@ -307,6 +307,7 @@ fn scripted<L: Ledger>(c: &mut Capturer<'_, L>, case: &Value, check: bool) -> bo
             "also": place.also,
             "screen": screen_of(&item.record.data),
             "tainted": view.tainted,
+            "withdrawn": view.withdrawn,
         });
         if let Some(matched) = view.matched {
             turn["matched"] = Value::from(matched);
@@ -727,8 +728,8 @@ fn leaving_out_any_capture_rule_fails_a_vector() {
             CaptureRule::Flag => &["W33-"],
             CaptureRule::Clear => &["W34-"],
             CaptureRule::Parent => &["W36-"],
-            CaptureRule::Gap => &["W38-", "W39-"],
-            CaptureRule::CaptureOff => &["W38-"],
+            CaptureRule::Gap => &["W40-", "W41-"],
+            CaptureRule::CaptureOff => &["W40-"],
         }
     };
     let ws = named("W");

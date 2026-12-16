@@ -15,7 +15,7 @@ here.
     screen_streams(streams)    each stream redacted, and the counts (3)
     Capturer(...)              hook events to batches over a modelled vault (4)
     build_batch(t)             a closed turn's records in batch order (5)
-    CaptureError, ERRORS       a refusal (7)
+    CaptureError, ERRORS       a refusal (10)
 
 A part or a stream is (kind, form, bytes): kind one of PART_KINDS, form
 "text" or "json". Records are dicts, as tools/ref/profile.py carries them.
@@ -24,7 +24,8 @@ Every check is explicit, never `assert`, so `python3 -O` keeps them.
 
 from . import decide, match, profile, screen, state, vault
 
-ERRORS = ("unknown-tool", "record", "bad-body", "vault", "fold", "copy-group", "not-own-session")
+ERRORS = ("unknown-tool", "record", "bad-body", "vault", "fold", "copy-group", "not-own-session", "erased",
+          "already-withdrawn", "not-withdrawn")
 PART_KINDS = {"text": 1, "tool-use": 2, "tool-result": 3}
 FORMS = {"text": 1, "json": 2}
 PATHS = ("hook-stop", "display-hook", "paste", "card")
@@ -38,9 +39,13 @@ EVENTS = ("prompt", "stop", "edit", "display", "tool", "end")
 # a turn or settles a waiting prompt.
 ADAPTATION_EVENTS = ("paste", "mode", "card", "shown", "act")
 # The person's acts, the act kind's names.
-ACTS = ("attach", "copy", "reuse", "taint-cleared")
+ACTS = ("attach", "copy", "restore", "reuse", "taint-cleared", "withdraw")
 # Section 9.3: the act that clears a record's taint, the person's alone.
 CLEARED = "taint-cleared"
+# Section 8.4: the person's withdrawal of a record and its restore.
+WITHDRAW, RESTORE = "withdraw", "restore"
+# The acts that name their record alone, with none with it.
+ALONE = (CLEARED, WITHDRAW, RESTORE)
 # Section 9.2: a model's flag of a turn of its own session.
 FLAG = "flag"
 # Section 10: a session's start, with the parent its client names, and the
@@ -1084,21 +1089,25 @@ class Capturer:
         return ("new", ids)
 
     def _act(self, e):
-        """The person's copy, reuse or attach (section 8.4), or their
-        clearing of a record's taint (section 9.3): an act by the person,
-        naming graded records only, written at once and followed by the
-        lineage events due for the records it names. A clearing names one
-        record, with none `with` it. The app's id for the act keeps a
-        second delivery from writing it again."""
+        """The person's copy, reuse or attach, or their withdrawal or
+        restore of a record (section 8.4), or their clearing of a record's
+        taint (section 9.3): an act by the person, naming graded records
+        only, written at once and followed by the lineage events due for
+        the records it names, but a withdrawal or a restore, which is written
+        alone. A clearing, a withdrawal and a restore name one record, with
+        none `with` it. A withdrawal or a restore of an
+        erased record is `erased`, a withdrawal of a withdrawn record
+        `already-withdrawn` and a restore of one not withdrawn
+        `not-withdrawn`. The app's id for the act keeps a second delivery
+        from writing it again."""
         if self.person is None:
             raise CaptureError("record", "an act with no person")
         if e["act"] not in ACTS:
             raise ValueError(f"unknown act {e['act']!r}")
-        if e["act"] == CLEARED:
-            if e.get("with"):
-                raise CaptureError("record", "a clearing with records with it")
-            if self.rule_off == "clear":
-                return None
+        if e["act"] in ALONE and e.get("with"):
+            raise CaptureError("record", "a clearing, withdrawal or restore with records with it")
+        if e["act"] == CLEARED and self.rule_off == "clear":
+            return None
         sref = (e.get("client", "claude-code"), e["session"])
         held = self.acts.get((sref, e["event_id"]))
         if held is not None:
@@ -1107,10 +1116,20 @@ class Capturer:
         named = [e["record"]] + list(e.get("with", []))
         if any(self.st.record(rid) is None for rid in named):
             raise CaptureError("record", "an act of a record the fold does not grade")
+        view = self.st.record(e["record"])
+        if e["act"] in (WITHDRAW, RESTORE) and view["erased"]:
+            raise CaptureError("erased", "a withdrawal or restore of an erased record")
+        if e["act"] == WITHDRAW and view["withdrawn"]:
+            raise CaptureError("already-withdrawn", "a withdrawal of a withdrawn record")
+        if e["act"] == RESTORE and not view["withdrawn"]:
+            raise CaptureError("not-withdrawn", "a restore of a record not withdrawn")
         rec = {"kind": "act", "subject": {"type": "record", "key": e["record"]},
                "actor": {"kind": "human", "id": self.person}, "at": self.clock.pop(0), "prev": [],
                "content": {"inline": {"act": e["act"], "with": sorted(set(e.get("with", [])))}}, "data": {}}
-        _, out = self.followed(self.vault.write([rec], {}), named)
+        ids = self.vault.write([rec], {})
+        # A withdrawal or a restore changes what is served, never a grade,
+        # so it is written alone, with no lineage event after it.
+        out = list(ids) if e["act"] in (WITHDRAW, RESTORE) else self.followed(ids, named)[1]
         self.acts[(sref, e["event_id"])] = out
         return ("new", out)
 

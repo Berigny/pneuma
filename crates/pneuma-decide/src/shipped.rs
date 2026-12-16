@@ -44,7 +44,7 @@ pub const SHIPPED: [(&str, &str, &str); 6] = [
     (
         "recall",
         "pneuma-rules-recall/0",
-        "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+        "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde",
     ),
     (
         "links",

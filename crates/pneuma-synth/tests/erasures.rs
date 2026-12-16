@@ -712,7 +712,7 @@ fn seeded_erasures_in_every_scripted_session_replay_to_the_written_grades() {
         count(&|m| m.0 == Kind::Turn && !m.1),
         count(&|m| m.0 == Kind::Prompt),
     ];
-    assert_eq!(tally, [89, 11, 44, 34], "{made:?}");
+    assert_eq!(tally, [91, 12, 44, 35], "{made:?}");
 }
 
 /// A scenario of `scenarios/` played on `SqliteLog` with an erase step

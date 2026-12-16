@@ -226,5 +226,39 @@ class EraseOne(unittest.TestCase):
             self.assertEqual((v["passed"], v["findings"], v["erased"]), (True, [], [names["t1"]]))
 
 
+class RestoreAfterErase(unittest.TestCase):
+    def test_the_scenario_file_is_a_fresh_run(self):
+        build()
+        path = ROOT / gen.RESTORE
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), gen.BUILT["restore-after-erase"])
+
+    def test_the_anchor_reapplies_the_erasure_and_none_cannot_check(self):
+        build()
+        s = gen.BUILT["restore-after-erase"]
+        names = s["names"]
+        restores = [x["expect"] for x in s["steps"] if x["step"] == "restore"]
+        self.assertEqual([r["check"] for r in restores], ["behind", "unchecked"])
+        [r] = restores[0]["reapplied"]
+        self.assertEqual((r["tombstone"], r["record"], r["event"]),
+                         (names["tombstone"], names["t1"], names["event"]))
+        self.assertEqual((restores[1]["why"], restores[1]["reapplied"]), ("no-anchor", []))
+        verified = [x["expect"]["erased"] for x in s["steps"] if x["step"] == "verify"]
+        self.assertEqual(verified, [[names["t1"]], []])
+
+    def test_a_restore_needs_a_backup_and_an_anchor_its_file(self):
+        build()
+        s = json.loads(json.dumps(gen.BUILT["restore-after-erase"]))
+        backup = next(i for i, x in enumerate(s["steps"]) if x["step"] == "backup")
+        restore = next(x for x in s["steps"] if x["step"] == "restore")
+        s["steps"] = s["steps"][:backup] + [restore]
+        with self.assertRaises(ScenarioError) as got:
+            synth.outcomes(s, gen.codes)
+        self.assertEqual(got.exception.code, "bad-step")
+        s["steps"] = s["steps"][:backup + 1] + [{"step": "backup"}, restore]
+        with self.assertRaises(ScenarioError) as got:
+            synth.outcomes(s, gen.codes)
+        self.assertEqual(got.exception.code, "bad-step")
+
+
 if __name__ == "__main__":
     unittest.main()

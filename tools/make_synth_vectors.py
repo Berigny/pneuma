@@ -30,7 +30,7 @@ import sys
 
 import make_codes_walks_vectors as walks
 from make_capture_vectors import PROVIDER_KEY, SECRET_ASSIGN
-from ref import ROOT, canon, generated, profile, run, synth
+from ref import ROOT, canon, generated, profile, run, synth, x25519
 from ref.synth import ScenarioError
 
 ABOUT = "docs/contracts/synth.md"
@@ -38,6 +38,7 @@ CONTRACT = "synth"
 SCENARIO = "crates/pneuma-synth/scenarios/three-turns.json"
 PASTES = "crates/pneuma-synth/scenarios/pastes-and-siblings.json"
 ERASE_ONE = "crates/pneuma-synth/scenarios/erase-one.json"
+RESTORE = "crates/pneuma-synth/scenarios/restore-after-erase.json"
 DECIMAL_MEMBERS = ("seed", "advance", "after", "limit", "output", "size", "head", "score", "unknown", "records",
                    "batches", "length", "median", "cap")
 
@@ -114,6 +115,8 @@ def minimal():
 
 # An erase step in form: a record id and the person who asks.
 ERASE_FORM = {"step": "erase", "record": "sha256:" + "0" * 64, "by": "human:" + "0" * 32}
+# A restore step in form: a recovery secret of 32 bytes and the last anchor.
+RESTORE_FORM = {"step": "restore", "secret": "0" * 64, "anchor_file": "last"}
 
 
 def form_case(name, edit):
@@ -163,10 +166,20 @@ def build_vectors():
              form_case("F12-erase-no-record-id",
                        lambda s: s["steps"].append(dict(ERASE_FORM, record="sha256:" + "A" * 64))),
              form_case("F13-erase-by-a-model",
-                       lambda s: s["steps"].append(dict(ERASE_FORM, by="agent:" + "0" * 32)))]
+                       lambda s: s["steps"].append(dict(ERASE_FORM, by="agent:" + "0" * 32))),
+             form_case("F14-backup-anchor-restore",
+                       lambda s: s["steps"].extend([{"step": "backup"}, {"step": "checkpoint"}, {"step": "anchor"},
+                                                    RESTORE_FORM, dict(RESTORE_FORM, anchor_file="none")])),
+             form_case("F15-restore-secret-not-32-bytes",
+                       lambda s: s["steps"].append(dict(RESTORE_FORM, secret="0" * 62))),
+             form_case("F16-restore-anchor-not-known",
+                       lambda s: s["steps"].append(dict(RESTORE_FORM, anchor_file="first"))),
+             form_case("F17-backup-with-a-member",
+                       lambda s: s["steps"].append({"step": "backup", "to": "x"}))]
     check([c.get("error") for c in forms] == [None, "bad-format", "bad-member", "later-step", "bad-step",
                                               "bad-decimal", "bad-plant", "bad-plant", "bad-member", "bad-member",
-                                              None, "bad-member", "bad-member"],
+                                              None, "bad-member", "bad-member", None, "bad-member", "bad-member",
+                                              "bad-member"],
           "the form cases' codes")
 
     def envelope(section, cases):
@@ -669,6 +682,138 @@ def check_erase_one(got, by_id, t1):
     return {"x1": x1, "t1": t1, "t2": t2}
 
 
+# -- restore-after-erase -----------------------------------------------------
+
+def restore_seed(part):
+    return hashlib.sha256(f"pneuma-synth/restore-after-erase/{part}".encode()).hexdigest()
+
+
+# The recovery secret, made up for this scenario: the setup's recovery key
+# is its public key, and each restore step carries it.
+RESTORE_SECRET = restore_seed("secret")
+# The canary: t1's reply.
+RESTORE_CANARY = w(7001, 12)
+BACKUP_AT = 10  # the backup step's index, after the checkpoint
+RESTORE_ERASE = BACKUP_AT + 3  # after a minute and a recall the backup lacks
+
+
+def restore_setup():
+    s = setup()
+    s.update(name="restore-after-erase", vault_seed=restore_seed("vault"), capture_seed=restore_seed("capture"),
+             signer_seed=restore_seed("signer"), person="human:" + restore_seed("person")[:32],
+             recovery=x25519.public_key(bytes.fromhex(RESTORE_SECRET)).hex(),
+             capture_clock=[at(60 * (3 + i) - 30) for i in range(8)])
+    return s
+
+
+def restore_word():
+    """A word of the canary that no other text of the scenario holds."""
+    others = set()
+    for seed_, count in ((7011, 6), (7021, 6), (7022, 12)):
+        others |= set(synth.words(seed_, count).split())
+    for word in synth.words(7001, 12).split():
+        if word not in others:
+            return word
+    raise AssertionError("the canary has no word of its own")
+
+
+def restore_steps(person, t1):
+    """E08-T07's restore-after-erase: turn t1, whose reply is the canary;
+    turn t2, whose prompt closes t1, then the session's end; an idle pass;
+    a recall that returns t1; a checkpoint and a backup of the vault
+    folder; a minute later the same recall, whose use fact the backup
+    lacks; the person's erasure of t1; a checkpoint and the anchor file
+    over it; the backup restored and opened with that anchor file, which
+    re-applies the erasure; the same recall; the vault verified; then the
+    same backup restored again and opened with no anchor file, which
+    cannot be checked; the same recall; and the vault verified."""
+    word = restore_word()
+    steps = [
+        capture(ev("prompt", "t1", w(7011, 6))),
+        capture(ev("stop", "t1", RESTORE_CANARY)),
+        capture(ev("display", "t1", RESTORE_CANARY)),
+        capture(ev("prompt", "t2", w(7021, 6))),
+        capture(ev("stop", "t2", w(7022, 12))),
+        capture(ev("display", "t2", w(7022, 12))),
+        capture({"event": "end", "session": "s1"}),
+        {"step": "idle"},
+        recall(word),
+        {"step": "checkpoint"},
+        {"step": "backup"},
+        {"step": "clock", "advance": "60000"},
+        recall(word),
+    ]
+    check(len(steps) == RESTORE_ERASE, "the erase step follows the backup")
+    if t1 is None:
+        return steps
+    restore = {"step": "restore", "secret": RESTORE_SECRET}
+    return steps + [
+        {"step": "erase", "record": t1, "by": person},
+        {"step": "checkpoint"},
+        {"step": "anchor"},
+        dict(restore, anchor_file="last"),
+        recall(word),
+        {"step": "verify", "of": "vault"},
+        dict(restore, anchor_file="none"),
+        recall(word),
+        {"step": "verify", "of": "vault"},
+    ]
+
+
+def restore_after_erase():
+    setup_ = restore_setup()
+    s = {"format": synth.FORMAT, "name": "restore-after-erase",
+         "about": "docs/contracts/vault.md section 17; docs/contracts/synth.md section 6.4", "setup": setup_,
+         "steps": restore_steps(setup_["person"], None)}
+    before = synth.outcomes(s, codes)
+    # t2's prompt closes t1, whose batch is the fourth step's.
+    t1 = before[3]["turn"]["record"]
+    steps = restore_steps(setup_["person"], t1)
+    s["steps"] = steps
+    got = synth.outcomes(s, codes)
+    check(got[:RESTORE_ERASE] == before, "the steps before the erasure are as without it")
+    s["steps"] = fill(s, steps, got)
+    s["names"] = check_restore(got, t1)
+    synth.check(s)
+    return s
+
+
+def check_restore(got, t1):
+    """The scenario's claims (E08-T07): the anchor file lists the
+    tombstone; opened with it, the restored vault re-applies the erasure
+    once, from the tombstone alone, and recall and the verifier never see
+    t1; opened with none, it reads, says it cannot be checked, and t1 is
+    back. Gives the records' names."""
+    hits = lambda o: [h["record"] for h in o["hits"]]  # noqa: E731
+    check(hits(got[8]) == [t1] and hits(got[RESTORE_ERASE - 1]) == [t1], "recall returns t1 before the erasure")
+    backup = got[BACKUP_AT]
+    check(backup["generation"] == "1", "the backup is at generation 1")
+    erased = got[RESTORE_ERASE]
+    check(erased["record"] == t1 and erased["generation"] == "2", "t1 erased at generation 2")
+    tombstone = erased["tombstone"]
+    anchor = got[RESTORE_ERASE + 2]
+    check([t["id"] for t in anchor["tombstones"]] == [tombstone], "the anchor file lists the tombstone")
+    with_ = got[RESTORE_ERASE + 3]
+    check(with_["check"] == "behind" and len(with_["reapplied"]) == 1, "the restored log is behind the file")
+    r = with_["reapplied"][0]
+    check(r["tombstone"] == tombstone and r["record"] == t1 and r["anchored"] == anchor["tombstones"][0]["seq"],
+          "the erasure re-applied from the file's tombstone")
+    check(int(r["seq"]) == int(backup["head"]) + 1 and with_["head"] == str(int(backup["head"]) + 2),
+          "the tombstone and its event are the first batch after the backup's head")
+    check(int(r["anchored"]) > int(r["seq"]), "the tombstone lies at another seq than in the anchored log")
+    check(with_["generation"] == "2", "one change of generation")
+    check(t1 not in hits(got[RESTORE_ERASE + 4]), "recall never returns t1 after the re-application")
+    v = got[RESTORE_ERASE + 5]
+    check(v["passed"] and v["findings"] == [] and v["erased"] == [t1], "the verifier lists t1 as erased")
+    without = got[RESTORE_ERASE + 6]
+    check(without == {"check": "unchecked", "why": "no-anchor", "reapplied": [], "head": backup["head"],
+                      "generation": "1"}, "with no anchor file the restore cannot be checked")
+    check(hits(got[RESTORE_ERASE + 7]) == [t1], "with no anchor file t1 is back")
+    v = got[RESTORE_ERASE + 8]
+    check(v["passed"] and v["erased"] == [], "nothing is erased in the backup")
+    return {"t1": t1, "tombstone": tombstone, "event": r["event"]}
+
+
 def _names_id(rec, rid):
     return rid in canon.dumps(rec)
 
@@ -687,6 +832,7 @@ def build():
         BUILT["spine"] = spine()
         BUILT["pastes"] = pastes()
         BUILT["erase-one"] = erase_one()
+        BUILT["restore-after-erase"] = restore_after_erase()
     return BUILT["vectors"]
 
 
@@ -695,7 +841,8 @@ def main(argv):
                       script="make_synth_vectors.py")
     if status != 0:
         return status
-    for name, key in ((SCENARIO, "spine"), (PASTES, "pastes"), (ERASE_ONE, "erase-one")):
+    for name, key in ((SCENARIO, "spine"), (PASTES, "pastes"), (ERASE_ONE, "erase-one"),
+                      (RESTORE, "restore-after-erase")):
         text = canon.dumps(BUILT[key])
         path = ROOT / name
         if "--check" in argv:

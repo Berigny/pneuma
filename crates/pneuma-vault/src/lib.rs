@@ -68,7 +68,7 @@
 //! - [`Vault::checkpoint`] writes a CER checkpoint through a `&dyn Signer`
 //!   as a batch of its own, past the last batch's time and synced after
 //!   its commit (section 14.1).
-//! - [`AnchorFile`] is `pneuma-anchor/0`, the newest checkpoint with its
+//! - [`AnchorFile`] was `pneuma-anchor/0`, the newest checkpoint with its
 //!   signature line; [`write_anchor_file`] writes it, stopped by
 //!   [`FaultPoint::anchor_file`] after each [`AnchorStep`], and a retry
 //!   succeeds only on identical bytes; [`check_anchor_file`] checks it against a
@@ -102,6 +102,18 @@
 //! - [`restore`] puts the key of the newest copy that opens its key file
 //!   into an empty key store, from the recovery secret alone ([`Restored`],
 //!   section 16.4).
+//!
+//! E08-T07 keeps an erasure through a restore:
+//!
+//! - [`AnchorFile`] is now `pneuma-anchor/1`, which lists every erasure
+//!   tombstone its checkpoint covers with the inclusion proof of its entry
+//!   ([`AnchorTombstone`]); `pneuma-anchor/0` files are still read
+//!   (section 14).
+//! - [`Vault::open_with_anchor_file`] compares the log with the file before it
+//!   reads anything else, re-applies each erasure the log lacks from the
+//!   file's tombstone alone, and writes the tombstone again with an
+//!   `erasure-reapplied` event; [`Vault::restore_check`] says what it found,
+//!   or that the restore cannot be checked ([`RestoreCheck`], section 17).
 
 // Every crate but the test-data crate denies float arithmetic
 // (foundation 1.2 and 3.2).
@@ -123,6 +135,7 @@ mod key;
 mod keyfile;
 mod ledger;
 mod reads;
+mod reapply;
 mod recovery;
 mod rotation;
 mod store;
@@ -130,8 +143,9 @@ mod sweep;
 mod vault;
 
 pub use anchor_file::{
-    check_anchor_file, write_anchor_file, AnchorFile, AnchorMismatch, AnchorStep, AnchorVerdict,
-    ANCHOR_FORMAT, ANCHOR_MEMBERS,
+    check_anchor_file, write_anchor_file, AnchorFile, AnchorMismatch, AnchorStep, AnchorTombstone,
+    AnchorVerdict, ANCHOR_FORMAT, ANCHOR_FORMAT_0, ANCHOR_MEMBERS, ANCHOR_MEMBERS_0,
+    TOMBSTONE_MEMBERS,
 };
 pub use blob::{
     content_hash, open_blob, seal_blob, witness_hash, BlobId, BlobPlain, IdemKey, SealedBlob,
@@ -158,6 +172,7 @@ pub use ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
 pub use reads::{
     BlobDetail, BlobState, ExportInfo, HitCheck, OpenedBlob, RecordCodes, EXPORT_FILE,
 };
+pub use reapply::{reapplied_event, Reapplied, RestoreCheck, Unchecked};
 pub use recovery::{
     open_recovery, restore, seal_recovery, RecoverySecret, Restored, X25519Seal, RECOVERY_FILE_LEN,
     RECOVERY_FORMAT, RECOVERY_HEADER,

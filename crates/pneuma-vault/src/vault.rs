@@ -19,17 +19,30 @@ use pneuma_profile::{
 
 use crate::anchor_file::{check_anchor_file, write_anchor_file, AnchorFile, AnchorVerdict};
 use crate::blob::{open_blob, seal_blob, BlobId, BlobPlain, IdemKey, SealedBlob};
-use crate::custody::{open_keys, resume, rewrite_keys, write_new_keys, BatchStep, FaultPoint};
+use crate::custody::{
+    open_keys, resume, rewrite_keys, write_new_keys, BatchStep, FaultPoint, RecoverySeal,
+};
 use crate::durable::{read_if_any, write_file, Durable};
 use crate::entropy::Entropy;
+use crate::erasure::Derived;
 use crate::error::VaultError;
 use crate::gate::Gate;
 use crate::hits::Hits;
 use crate::idem::IdemMap;
 use crate::keyfile::{KeyFile, RECOVERY_LEN};
 use crate::ledger::{Ledger, INIT_LEFTOVERS, STORE_FILES};
+use crate::reapply::{RestoreCheck, Unchecked};
 use crate::store::KeyStore;
 use crate::sweep::{record_of_folder, sweep};
+
+/// An anchor file to compare the log with at start-up, the recovery seal a
+/// re-applied erasure's change writes under, and the derived stores it
+/// drops the record from.
+pub(crate) type Anchored<'a, 'b, 'c> = (
+    &'a AnchorFile,
+    &'a dyn RecoverySeal,
+    &'b mut [&'c mut dyn Derived],
+);
 
 /// CER's folder in the vault folder: CER's files only.
 pub const STORE: &str = "store";
@@ -111,7 +124,8 @@ pub fn blob_folder(dir: &Path, record: &RecordId) -> PathBuf {
 /// The one ingester: the vault folder, its CER log, its keys and its
 /// seams, and what it reads from the log, kept in memory as each batch
 /// lands: the idempotency map, the open-time check's verdicts, the fact
-/// log and the records erased.
+/// log and the records erased; and what the start-up found when it
+/// compared the log with an anchor file.
 pub struct Vault<L: Ledger> {
     pub(crate) dir: PathBuf,
     pub(crate) log: L,
@@ -128,6 +142,8 @@ pub struct Vault<L: Ledger> {
     /// The seq through which this vault has synced the log: 0 at each
     /// start-up, which cannot know what a stop left unsynced.
     pub(crate) synced: Cell<u64>,
+    /// What the start-up's comparison with an anchor file found.
+    pub(crate) restore: RestoreCheck,
 }
 
 impl<L: Ledger> Vault<L> {
@@ -159,7 +175,7 @@ impl<L: Ledger> Vault<L> {
         let gate = Gate::new(clock);
         gate.open_past(None)?;
         let log = L::create(&store, name, signer, gate.clock())?;
-        Vault::start(dir.to_path_buf(), seams, gate, log, rules)
+        Vault::start(dir.to_path_buf(), seams, gate, log, rules, None)
     }
 
     /// Open the vault in `dir` (contract section 7.2): `foreign-file` when
@@ -178,7 +194,7 @@ impl<L: Ledger> Vault<L> {
         only_names(&store, &STORE_FILES)?.map_err(|()| VaultError::ForeignFile)?;
         let gate = Gate::new(clock);
         let log = L::open(&store, gate.clock())?;
-        Vault::start(dir.to_path_buf(), seams, gate, log, rules)
+        Vault::start(dir.to_path_buf(), seams, gate, log, rules, None)
     }
 
     /// Close the log's writer and open the vault again, as [`Vault::open`]
@@ -194,15 +210,20 @@ impl<L: Ledger> Vault<L> {
         let store = dir.join(STORE);
         only_names(&store, &STORE_FILES)?.map_err(|()| VaultError::ForeignFile)?;
         let log = log.reopen(&store, gate.clock())?;
-        Vault::start(dir, seams, gate, log, rules)
+        Vault::start(dir, seams, gate, log, rules, None)
     }
 
-    fn start(
+    /// The start-up: a change cut short finished, the key file opened, the
+    /// log compared with the anchor file when there is one and any erasure
+    /// it lacks re-applied (section 17), then the log read, the sweep and
+    /// the rule sets written.
+    pub(crate) fn start(
         dir: PathBuf,
         mut seams: Seams,
         gate: Gate,
         log: L,
         rules: RuleRecords<'_>,
+        anchor: Option<Anchored<'_, '_, '_>>,
     ) -> Result<Vault<L>, VaultError> {
         resume(&dir, seams.keys.as_mut(), seams.durable.as_ref())?;
         let keys = open_keys(&dir, seams.keys.as_ref())?;
@@ -220,7 +241,11 @@ impl<L: Ledger> Vault<L> {
             erased: BTreeSet::new(),
             next: 1,
             synced: Cell::new(0),
+            restore: RestoreCheck::Unchecked(Unchecked::NoAnchor),
         };
+        if let Some((file, recovery, derived)) = anchor {
+            vault = vault.check_restore(file, recovery, derived)?;
+        }
         vault.load()?;
         if !vault.hits.damaged() {
             vault.sweep()?;
@@ -426,7 +451,7 @@ impl<L: Ledger> Vault<L> {
 
     /// `sync_durable` on the log's write-ahead log, then the log is synced
     /// through its head (foundation 3.3, "Durable on macOS").
-    fn sync_log(&self) -> Result<(), VaultError> {
+    pub(crate) fn sync_log(&self) -> Result<(), VaultError> {
         let head = self.log.head()?.seq;
         if let Some(wal) = self.log.wal() {
             let f = File::open(&wal)?;
@@ -551,8 +576,8 @@ impl<L: Ledger> Vault<L> {
 /// A record of a batch, sealed: its id, its canonical bytes, and for a kind
 /// that replaces its `prev`, the heads its subject and lane must have.
 pub(crate) struct Sealed {
-    id: RecordId,
-    bytes: Vec<u8>,
+    pub(crate) id: RecordId,
+    pub(crate) bytes: Vec<u8>,
     heads: Option<Vec<String>>,
 }
 

@@ -23,8 +23,9 @@ use pneuma_profile::{
 use pneuma_recall::{recall, terms, Caller, ExactIndex, Query, Reply, LIMIT};
 use pneuma_state::State;
 use pneuma_vault::{
-    blob_folder, Durable, Entropy, ErasureReason, FileKeyStore, Ledger, NoFaults, Seams,
-    SeededEntropy, SyncDurable, Vault, VaultError, Written, X25519Seal, BLOBS,
+    blob_folder, restore, AnchorFile, Durable, Entropy, ErasureReason, FileKeyStore, Ledger,
+    NoFaults, RecoverySecret, RestoreCheck, Seams, SeededEntropy, SyncDurable, Unchecked, Vault,
+    VaultError, Written, X25519Seal, BLOBS,
 };
 use pneuma_verify::{codes_as_of, verify_export, verify_vault, Report};
 use serde_json::{json, Map, Value};
@@ -92,6 +93,12 @@ pub struct Runner<L: Ledger> {
     capturer: Option<Memory>,
     sync: bool,
     signer: SeedSigner,
+    /// The run's first folder, under which backups, anchor files and
+    /// restored vaults are kept.
+    base: PathBuf,
+    backups: Vec<PathBuf>,
+    anchors: Vec<AnchorFile>,
+    restores: usize,
 }
 
 fn str_of<'v>(v: &'v Value, name: &str) -> Result<&'v str, RunError> {
@@ -297,6 +304,55 @@ pub fn advance(t: Timestamp, ms: u64) -> Timestamp {
     }
 }
 
+/// What a restored vault's open found, as a restore step's outcome:
+/// `checked`, `behind` with each erasure re-applied, or `unchecked` with
+/// why.
+pub fn restore_outcome(check: &RestoreCheck) -> Value {
+    let (name, why, reapplied) = match check {
+        RestoreCheck::Checked(_) => ("checked", None, &[][..]),
+        RestoreCheck::Behind { reapplied, .. } => ("behind", None, &reapplied[..]),
+        RestoreCheck::Unchecked(u) => (
+            "unchecked",
+            Some(match u {
+                Unchecked::NoAnchor => "no-anchor",
+                Unchecked::Foreign(_) => "foreign",
+                Unchecked::Unlisted(_) => "unlisted",
+                Unchecked::Older { .. } => "older",
+            }),
+            &[][..],
+        ),
+    };
+    let mut o = json!({
+        "check": name,
+        "reapplied": reapplied.iter().map(|r| json!({
+            "tombstone": r.tombstone.as_str(),
+            "record": r.record.as_str(),
+            "anchored": r.anchored.to_string(),
+            "seq": r.seq.to_string(),
+            "event": r.event.as_str(),
+        })).collect::<Vec<_>>(),
+    });
+    if let Some(why) = why {
+        o["why"] = json!(why);
+    }
+    o
+}
+
+/// Copy a folder and everything in it, as a backup of the vault folder.
+fn copy_dir(from: &Path, to: &Path) -> Result<(), RunError> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
 /// A report as a verify step's outcome: whether it passed, the seq checked
 /// up to, each finding with the record it names, the records erased, and
 /// each graded record's grade, by record.
@@ -382,6 +438,10 @@ impl<L: Ledger> Runner<L> {
             capturer: None,
             sync,
             signer,
+            base: root.to_path_buf(),
+            backups: Vec::new(),
+            anchors: Vec::new(),
+            restores: 0,
         };
         runner.catch_up()?;
         Ok(runner)
@@ -732,6 +792,9 @@ impl<L: Ledger> Runner<L> {
             Some("expect") => self.expect().map(|o| (o, None)),
             Some("checkpoint") => self.checkpoint().map(|o| (o, None)),
             Some("erase") => self.erase(s).map(|o| (o, None)),
+            Some("backup") => self.backup().map(|o| (o, None)),
+            Some("anchor") => self.anchor_file().map(|o| (o, None)),
+            Some("restore") => self.restore(s).map(|o| (o, None)),
             _ => Err(ScenarioError::new("bad-step", "a step the runner does not take").into()),
         }
     }
@@ -878,6 +941,118 @@ impl<L: Ledger> Runner<L> {
             "removed": t.removed.iter().map(|r| r.name()).collect::<Vec<_>>(),
             "copies": t.copies.iter().map(RecordId::as_str).collect::<Vec<_>>(),
         }))
+    }
+
+    /// A backup of the vault folder as the person makes one (contract
+    /// section 4.10): the vault closed, its folder copied to
+    /// `backup-<n>` under the run's first folder, and the vault opened
+    /// again, a restart; the head and the key file's generation. A log in
+    /// memory has no folder to copy: `run: in-memory`.
+    fn backup(&mut self) -> Result<Value, RunError> {
+        let vault = self.vault()?;
+        if vault.log().wal().is_none() {
+            return Err(RunError::run("in-memory"));
+        }
+        let generation = vault.generation();
+        let head = self.head()?;
+        let root = self.root.clone();
+        let dir = self.base.join(format!("backup-{}", self.backups.len() + 1));
+        let commits = self.watch.commits();
+        self.close();
+        copy_dir(&root.join(VAULT), &dir)?;
+        self.backups.push(dir);
+        self.open_at(&root)?;
+        self.count_on(commits);
+        Ok(json!({"head": head.to_string(), "generation": generation.to_string()}))
+    }
+
+    /// The anchor file of the vault's newest checkpoint, written to
+    /// `anchor-<n>` under the run's first folder (vault contract, section
+    /// 14): the size it covers and each tombstone it lists, by seq and id.
+    fn anchor_file(&mut self) -> Result<Value, RunError> {
+        let path = self.base.join(format!("anchor-{}", self.anchors.len() + 1));
+        let a = self.vault_mut()?.write_anchor_file(&path)?;
+        let listed: Vec<Value> = a
+            .tombstones
+            .iter()
+            .flatten()
+            .map(|t| json!({"seq": t.seq.to_string(), "id": t.id}))
+            .collect();
+        let size = a.size.to_string();
+        self.anchors.push(a);
+        Ok(json!({"size": size, "tombstones": listed}))
+    }
+
+    /// The machine lost and the last backup restored (contract section
+    /// 4.10): the backup copied to `restore-<n>/vault` under the run's
+    /// first folder, an empty key store beside it, the key put back from
+    /// the recovery secret alone, and the vault opened with the last anchor
+    /// file or with none (vault contract, section 17). The fold and the
+    /// index are built again from the restored log, and the capturer starts
+    /// afresh. The outcome is what the open found, each erasure re-applied,
+    /// the head and the key file's generation.
+    fn restore(&mut self, s: &Value) -> Result<Value, RunError> {
+        let secret = RecoverySecret::new(&hex_bytes(&s["secret"], "secret")?)?;
+        let backup = self
+            .backups
+            .last()
+            .cloned()
+            .ok_or_else(|| RunError::run("no-backup"))?;
+        let anchor = match str_of(s, "anchor_file")? {
+            "last" => Some(
+                self.anchors
+                    .last()
+                    .cloned()
+                    .ok_or_else(|| RunError::run("no-anchor"))?,
+            ),
+            _ => None,
+        };
+        self.close();
+        let root = self.base.join(format!("restore-{}", self.restores + 1));
+        self.restores += 1;
+        let dir = root.join(VAULT);
+        copy_dir(&backup, &dir)?;
+        let mut store = FileKeyStore::open(&root.join(KEK), &[], SyncDurable)?;
+        restore(&dir, &secret, &mut store)?;
+        drop(store);
+        let seed = hex_bytes(&self.setup["vault_seed"], "vault_seed")?;
+        let shipped = self.shipped;
+        let rules = |read: Seq, received: Timestamp| shipped.records(read, received);
+        let seams = seams(&root, &seed, self.sync)?;
+        let clock = Box::new(self.vault_clock.clone());
+        let vault = match &anchor {
+            Some(a) => Vault::<Watched<L>>::open_with_anchor_file(
+                &dir,
+                seams,
+                clock,
+                &rules,
+                a,
+                &X25519Seal,
+                &mut [],
+            )?,
+            None => Vault::<Watched<L>>::open(&dir, seams, clock, &rules)?,
+        };
+        let outcome = restore_outcome(vault.restore_check());
+        let commits = self.watch.commits();
+        self.watch = vault.log().watch();
+        self.count_on(commits);
+        self.state = State::new(shipped);
+        self.index = ExactIndex::new(vault.term_key());
+        self.vault = Some(vault);
+        self.root = root;
+        self.capturer = None;
+        self.catch_up()?;
+        let mut outcome = outcome;
+        outcome["head"] = json!(self.head()?.to_string());
+        outcome["generation"] = json!(self.vault()?.generation().to_string());
+        Ok(outcome)
+    }
+
+    /// Count the new log's commits on from the last log's, so a step's
+    /// trace counts every commit made during it.
+    fn count_on(&self, before: u64) {
+        let count = &self.watch.commits;
+        count.set(before + count.get());
     }
 
     fn verify(&mut self, of: &Value) -> Result<Value, RunError> {

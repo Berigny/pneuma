@@ -333,6 +333,7 @@ fn candidate(record: &RecordId, seq: Seq) -> Candidate {
         score: 120,
         ticks: 0,
         erased: false,
+        withdrawn: false,
         place: Some("b1".into()),
         also: Vec::new(),
         citations: 0,

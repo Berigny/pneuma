@@ -336,7 +336,7 @@ class Gaps(unittest.TestCase):
         self.assertEqual(gen.turn_records(v), [])
 
     def test_the_cases_count_nothing(self):
-        for name in ("W38-a-project-off-then-on", "W39-a-skipped-turn", "W41-a-client-with-no-ids"):
+        for name in ("W40-a-project-off-then-on", "W41-a-skipped-turn", "W43-a-client-with-no-ids"):
             c = case(name)
             gen.check_inert(name, c["expect"], c["input"])
 

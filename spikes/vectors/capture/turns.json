@@ -328,7 +328,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:7ede88a76366a0442479bb8040ee7684f14ee2be1831da49c2c1040e56798c77",
@@ -366,7 +367,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:57cb5b502816ee7304176494fd24f2bc27bfb580358a3903ad2ea9e2dc82c483",
@@ -402,7 +404,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "24"
@@ -508,7 +511,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:84f51711241b3fa4b1971f22c8f9235e2f5e791e0a7df07dd1ef250eff1804e6",
@@ -544,7 +548,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "16"
@@ -638,7 +643,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "13"
@@ -756,7 +762,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "15"
@@ -905,7 +912,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "13"
@@ -1058,7 +1066,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:3df1c825dea913498d0a9c37c1c33505c737ec6ab0f7c699dcf55662d31e2ed8",
@@ -1094,7 +1103,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:2a8056ceb4d508e13f3596fc71a943ae27c25d93d5015a590ca8e57baaf8d50f",
@@ -1130,7 +1140,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
@@ -1233,7 +1244,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "13"
@@ -1418,7 +1430,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:3c7d2ca487d8664cc10d28bbd3e37eba30ada5b7eb8415168a1e4a4500b945c5",
@@ -1454,7 +1467,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "16"
@@ -1580,7 +1594,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "16"
@@ -1801,7 +1816,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:f4e6b7c7144156d978dc80643c6255113c8b1d5081d3cdd53cec0975ec69fd3a",
@@ -1837,7 +1853,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "17"
@@ -1963,7 +1980,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "14"
@@ -2150,7 +2168,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:165b5ca229a75579646e0f7eced9e3fafb6a40e5e8cc2f9f2ca88a199ac6c1cc",
@@ -2186,7 +2205,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "17"
@@ -2363,7 +2383,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:8899b46eab5696099ced10def405974e745bdf094cc77b9d620d4259060922cf",
@@ -2399,7 +2420,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "17"
@@ -2591,7 +2613,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e1fd5fa8a65731dbf11837917b76e9916538b43618e858fc54507d3a37d8f977",
@@ -2629,7 +2652,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:d67849c95f65f90a3cbfb0ee9264a294395f9e8e38e64461e838eaead01fbe73",
@@ -2667,7 +2691,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "19"
@@ -2834,7 +2859,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:022eed8826dd5d3a045c442a308772f9c7271d35fb079c2f4c99a636ea1e897d",
@@ -2870,7 +2896,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "19"
@@ -3081,7 +3108,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:5aaa5ab5344c7ec0e4190aad4bcb34e0ac411b36e26764a135921e424d34062c",
@@ -3119,7 +3147,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e9d34cf1514039ad6e57894e861db0550fa4b162b9c62b1dcfa3bc6f0ef30bb4",
@@ -3155,7 +3184,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:18507a4d2330cb501d35f84552302d612c67eff990c00d252c7efba58d104717",
@@ -3191,7 +3221,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "24"
@@ -3352,7 +3383,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:45353ca700077cd4b8201792c645152a24396d2ab775aac1b27b082d7e691008",
@@ -3388,7 +3420,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:c9bf5e64cd7d2f9a850441fb2fc4f4aa8c0da49d1d1ec9d77632a4866f2083ff",
@@ -3424,7 +3457,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:4691b406ad4ed221d4b384416829d7c4d0e33319cf20d94c15abab076aad06b4",
@@ -3460,7 +3494,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "23"
@@ -3617,7 +3652,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:dea66ecc1f10f47a0afa815bb778ec4306208911c1efb12abc05b87c4709b8d0",
@@ -3653,7 +3689,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:75ee39635b50139020dab4881cadf7a33b0c8d11cae497842e47949fcfcbcc4e",
@@ -3689,7 +3726,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:5dfeee7d90959950040f7975d430867f1f2b88ce996f0da282d51d24a382ecdf",
@@ -3725,7 +3763,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -3844,7 +3883,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e8a8b7868f3f32815bf7ab35d8b9a2ac19d957818e2408fa4a746753ea55ecfc",
@@ -3880,7 +3920,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "16"
@@ -4016,7 +4057,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:65fafa5c5a17cef660076d92477b5d6932ac83ab99f7dc155261cf2a0cee05fd",
@@ -4052,7 +4094,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "15"
@@ -4326,7 +4369,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:8899b46eab5696099ced10def405974e745bdf094cc77b9d620d4259060922cf",
@@ -4362,7 +4406,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "17"
@@ -4668,7 +4713,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e1fd5fa8a65731dbf11837917b76e9916538b43618e858fc54507d3a37d8f977",
@@ -4706,7 +4752,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:d67849c95f65f90a3cbfb0ee9264a294395f9e8e38e64461e838eaead01fbe73",
@@ -4744,7 +4791,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "19"
@@ -4995,7 +5043,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:022eed8826dd5d3a045c442a308772f9c7271d35fb079c2f4c99a636ea1e897d",
@@ -5031,7 +5080,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "19"
@@ -5367,7 +5417,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:5aaa5ab5344c7ec0e4190aad4bcb34e0ac411b36e26764a135921e424d34062c",
@@ -5405,7 +5456,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e9d34cf1514039ad6e57894e861db0550fa4b162b9c62b1dcfa3bc6f0ef30bb4",
@@ -5441,7 +5493,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:18507a4d2330cb501d35f84552302d612c67eff990c00d252c7efba58d104717",
@@ -5477,7 +5530,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "24"
@@ -5712,7 +5766,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:45353ca700077cd4b8201792c645152a24396d2ab775aac1b27b082d7e691008",
@@ -5748,7 +5803,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:c9bf5e64cd7d2f9a850441fb2fc4f4aa8c0da49d1d1ec9d77632a4866f2083ff",
@@ -5784,7 +5840,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:4691b406ad4ed221d4b384416829d7c4d0e33319cf20d94c15abab076aad06b4",
@@ -5820,7 +5877,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "23"
@@ -6051,7 +6109,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:dea66ecc1f10f47a0afa815bb778ec4306208911c1efb12abc05b87c4709b8d0",
@@ -6087,7 +6146,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:75ee39635b50139020dab4881cadf7a33b0c8d11cae497842e47949fcfcbcc4e",
@@ -6123,7 +6183,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:5dfeee7d90959950040f7975d430867f1f2b88ce996f0da282d51d24a382ecdf",
@@ -6159,7 +6220,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -6372,7 +6434,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:73db561e1292b64c43efab900082017a307a91122806d71c52cc512a9d53c7c7",
@@ -6408,7 +6471,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:a6aabf59714438c0b6eaabb54d01777e552dadb6e3428e9a4a9d61fb82a21ce8",
@@ -6444,7 +6508,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:256c4886195f130375c0d051a1409b6d231a6e2b2709196f4c4dcfa302b0def4",
@@ -6480,7 +6545,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "29"
@@ -6695,6 +6761,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -6731,7 +6798,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e33ba594848aeaede63672d3db93396481f02e3fbdd52c68d470290a555464a9",
@@ -6767,7 +6835,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:0d1cd25b575a480426defd20471855354697614d0b4e570dc77a98c69555e585",
@@ -6803,7 +6872,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:eaacc1126e6568563e5e17c15103d6ca319884aa3788fa98e2515f2a81d7324f",
@@ -6840,6 +6910,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           }
         ],
@@ -7030,7 +7101,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:923b5d8d8a145b29fff22afbef32a416682a57ba689bcd47c58ebd4fb6e2e776",
@@ -7066,7 +7138,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:f94efee7745ec6fd6ca31c59611f0245d3c31d7221eec1962f4d2f07ea4fe829",
@@ -7103,6 +7176,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -7140,6 +7214,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -7177,6 +7252,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": false
           }
         ],
@@ -7329,6 +7405,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -7366,6 +7443,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -7402,7 +7480,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -7611,7 +7690,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:f6f117112ee7b4f30d95c446ba9c56cfe732504fb80879c029acab90e5889503",
@@ -7647,7 +7727,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:f5ab85f69966de2c7b6032527583ca97170d597326e6a56fa61721ea1976caaa",
@@ -7683,7 +7764,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:f7f3c032caa944e7e5f824fa0181d3e89315f56789636bcf8feec536c778f822",
@@ -7719,7 +7801,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
@@ -7949,7 +8032,7 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:f1ec314b030963ccb607b25733d88af98fd2f9cbc5c973da42722f29576aa6a0",
+              "sha256:ea84ca0bd9b350097505445ac2ce55f07c45f65d3fec1ec50334cca944aff941",
               "sha256:a81854895655d0516882f17efa9376947527846bf3fd94fe71ad9c8754865c16"
             ]
           },
@@ -7965,46 +8048,46 @@
           {
             "outcome": "already",
             "records": [
-              "sha256:f1ec314b030963ccb607b25733d88af98fd2f9cbc5c973da42722f29576aa6a0",
+              "sha256:ea84ca0bd9b350097505445ac2ce55f07c45f65d3fec1ec50334cca944aff941",
               "sha256:a81854895655d0516882f17efa9376947527846bf3fd94fe71ad9c8754865c16"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:6ab1f47c31ed81f8806f2070e16684f0d8143857add6e96a60950543b49698bc",
+              "sha256:fd71408e2525980626ccc17325946bbc762f9da31ef451748248c5d5fbe671b3",
               "sha256:dfcd5a3f0423a81fc606352df2ad92240881325cd1f3b52062cd257447894df1"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:350edf7c99514350dc1a4e88455589593bd1d879c882e5eddc74d6f2e5295a37"
+              "sha256:1c05cdbdde0295b12c2f1c8fbec97216a4e7d24d09369745d4ad1a1433974f58"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:3d9eabcb3666453dd4905efee509638e8e9e11e508fcc42611315bd28553d82e",
+              "sha256:2f6d561a945e97896218101f2eb6624b6a364084cd48b856585ae0e4c2f63457",
               "sha256:77ec707f2bea5e44d37a15969b50422341e97d278ed132144b9cbb6a6861c648"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:1eb27a04573af502ab3086efc4f9a01a2a519e42fe33bf6649d753478a519a65"
+              "sha256:c7dcd36e9f83c691e7bad8cc4ab78aea35caee1114f8401266651466fd8db107"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:a1f66c72ea355600e0b3ce3d131c39bfed5c3ad1bdd460cec3f257cfda2ed80f"
+              "sha256:2a438ad4a2a3c83455cf2780961b385fbb42d6bea6fdf89c99a8bf3637c29eb1"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:57eb04323d68d3ff12338278c4ffe0e3b46d52f1e2352039505fd83b7a54f3e3"
+              "sha256:163da4c1fb28c5b8335f063b536dfdd65c9b646d2954d4c38d70d577650ad25c"
             ]
           }
         ],
@@ -8043,7 +8126,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:150a8f00dd3c85af37f6e2da662852cab41a04282775283b6229d55708a76ac4",
@@ -8079,7 +8163,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:1e55bf10e051fe19d0351a7d944f46172bba59aa0a534906519d63827f40bac5",
@@ -8115,7 +8200,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:b0d52ad91cffbd262573a51767bd92f637491d5d9ac43ea38adfb0e089abde38",
@@ -8152,6 +8238,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           }
         ],
@@ -8286,7 +8373,7 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:a957d3483818891b1e013dc15a1da8aed6130f991bd37309c325ca550afeb9c7",
+              "sha256:70a77c05301ed6eecf7412315de7f90bac4d5653096ecf49b863bc354a627b5d",
               "sha256:09504163d8d3d40cb9ee730bf3e52a405cba8f23f1aca23e8c1478959d7188b4"
             ]
           },
@@ -8302,7 +8389,7 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:39cce50df841fb315dcbb610ab237386cb44dcfe0bfb29ee8962a6ad2d7ae839"
+              "sha256:583b4fc4487f124d9d16d0b865090d0d50e408b5f3f6455af823a0619d7a2ca1"
             ]
           }
         ],
@@ -8341,7 +8428,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:c990c621768557c9777dc7998d28daee61629ee5b77bd2caa97520c3f867b586",
@@ -8377,7 +8465,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:29f43fa4bb90884758119c08622153ffe7276cc3dc96f5d029b5aa0201553fc3",
@@ -8414,6 +8503,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           }
         ],
@@ -8740,6 +8830,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -8776,7 +8867,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:e33ba594848aeaede63672d3db93396481f02e3fbdd52c68d470290a555464a9",
@@ -8812,7 +8904,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:0d1cd25b575a480426defd20471855354697614d0b4e570dc77a98c69555e585",
@@ -8848,7 +8941,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:eaacc1126e6568563e5e17c15103d6ca319884aa3788fa98e2515f2a81d7324f",
@@ -8885,6 +8979,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           }
         ],
@@ -9172,7 +9267,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:923b5d8d8a145b29fff22afbef32a416682a57ba689bcd47c58ebd4fb6e2e776",
@@ -9208,7 +9304,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:f94efee7745ec6fd6ca31c59611f0245d3c31d7221eec1962f4d2f07ea4fe829",
@@ -9245,6 +9342,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -9282,6 +9380,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -9319,6 +9418,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": false
           }
         ],
@@ -9533,6 +9633,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -9570,6 +9671,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           },
           {
@@ -9606,7 +9708,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -9987,14 +10090,14 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:f1ec314b030963ccb607b25733d88af98fd2f9cbc5c973da42722f29576aa6a0",
+              "sha256:ea84ca0bd9b350097505445ac2ce55f07c45f65d3fec1ec50334cca944aff941",
               "sha256:a81854895655d0516882f17efa9376947527846bf3fd94fe71ad9c8754865c16"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:f1ec314b030963ccb607b25733d88af98fd2f9cbc5c973da42722f29576aa6a0",
+              "sha256:ea84ca0bd9b350097505445ac2ce55f07c45f65d3fec1ec50334cca944aff941",
               "sha256:a81854895655d0516882f17efa9376947527846bf3fd94fe71ad9c8754865c16"
             ]
           },
@@ -10019,91 +10122,91 @@
           {
             "outcome": "already",
             "records": [
-              "sha256:f1ec314b030963ccb607b25733d88af98fd2f9cbc5c973da42722f29576aa6a0",
+              "sha256:ea84ca0bd9b350097505445ac2ce55f07c45f65d3fec1ec50334cca944aff941",
               "sha256:a81854895655d0516882f17efa9376947527846bf3fd94fe71ad9c8754865c16"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:f1ec314b030963ccb607b25733d88af98fd2f9cbc5c973da42722f29576aa6a0",
+              "sha256:ea84ca0bd9b350097505445ac2ce55f07c45f65d3fec1ec50334cca944aff941",
               "sha256:a81854895655d0516882f17efa9376947527846bf3fd94fe71ad9c8754865c16"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:6ab1f47c31ed81f8806f2070e16684f0d8143857add6e96a60950543b49698bc",
+              "sha256:fd71408e2525980626ccc17325946bbc762f9da31ef451748248c5d5fbe671b3",
               "sha256:dfcd5a3f0423a81fc606352df2ad92240881325cd1f3b52062cd257447894df1"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:6ab1f47c31ed81f8806f2070e16684f0d8143857add6e96a60950543b49698bc",
+              "sha256:fd71408e2525980626ccc17325946bbc762f9da31ef451748248c5d5fbe671b3",
               "sha256:dfcd5a3f0423a81fc606352df2ad92240881325cd1f3b52062cd257447894df1"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:350edf7c99514350dc1a4e88455589593bd1d879c882e5eddc74d6f2e5295a37"
+              "sha256:1c05cdbdde0295b12c2f1c8fbec97216a4e7d24d09369745d4ad1a1433974f58"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:350edf7c99514350dc1a4e88455589593bd1d879c882e5eddc74d6f2e5295a37"
+              "sha256:1c05cdbdde0295b12c2f1c8fbec97216a4e7d24d09369745d4ad1a1433974f58"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:3d9eabcb3666453dd4905efee509638e8e9e11e508fcc42611315bd28553d82e",
+              "sha256:2f6d561a945e97896218101f2eb6624b6a364084cd48b856585ae0e4c2f63457",
               "sha256:77ec707f2bea5e44d37a15969b50422341e97d278ed132144b9cbb6a6861c648"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:3d9eabcb3666453dd4905efee509638e8e9e11e508fcc42611315bd28553d82e",
+              "sha256:2f6d561a945e97896218101f2eb6624b6a364084cd48b856585ae0e4c2f63457",
               "sha256:77ec707f2bea5e44d37a15969b50422341e97d278ed132144b9cbb6a6861c648"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:1eb27a04573af502ab3086efc4f9a01a2a519e42fe33bf6649d753478a519a65"
+              "sha256:c7dcd36e9f83c691e7bad8cc4ab78aea35caee1114f8401266651466fd8db107"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:1eb27a04573af502ab3086efc4f9a01a2a519e42fe33bf6649d753478a519a65"
+              "sha256:c7dcd36e9f83c691e7bad8cc4ab78aea35caee1114f8401266651466fd8db107"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:a1f66c72ea355600e0b3ce3d131c39bfed5c3ad1bdd460cec3f257cfda2ed80f"
+              "sha256:2a438ad4a2a3c83455cf2780961b385fbb42d6bea6fdf89c99a8bf3637c29eb1"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:a1f66c72ea355600e0b3ce3d131c39bfed5c3ad1bdd460cec3f257cfda2ed80f"
+              "sha256:2a438ad4a2a3c83455cf2780961b385fbb42d6bea6fdf89c99a8bf3637c29eb1"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:57eb04323d68d3ff12338278c4ffe0e3b46d52f1e2352039505fd83b7a54f3e3"
+              "sha256:163da4c1fb28c5b8335f063b536dfdd65c9b646d2954d4c38d70d577650ad25c"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:57eb04323d68d3ff12338278c4ffe0e3b46d52f1e2352039505fd83b7a54f3e3"
+              "sha256:163da4c1fb28c5b8335f063b536dfdd65c9b646d2954d4c38d70d577650ad25c"
             ]
           }
         ],
@@ -10142,7 +10245,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:150a8f00dd3c85af37f6e2da662852cab41a04282775283b6229d55708a76ac4",
@@ -10178,7 +10282,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:1e55bf10e051fe19d0351a7d944f46172bba59aa0a534906519d63827f40bac5",
@@ -10214,7 +10319,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:b0d52ad91cffbd262573a51767bd92f637491d5d9ac43ea38adfb0e089abde38",
@@ -10251,6 +10357,7 @@
               }
             },
             "tainted": false,
+            "withdrawn": false,
             "matched": true
           }
         ],
@@ -10430,7 +10537,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:5f72abf366d326933a6d52dc867e5e8cfb53b74d5de0c1d60b808221d2ca27c8",
@@ -10466,7 +10574,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:d103a373d624a762e21faa123a73de53f81e6ef6de9998d37ae6fa871403010b",
@@ -10502,7 +10611,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -10670,7 +10780,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:784e0058eb483d8c9dcd28adcab9f4cd5a636588e4b63062453d726ae4c1ca0f",
@@ -10708,7 +10819,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:2237d53ceff15875afe464df0e76dba69771ea8245f4daa156498910bc428ad7",
@@ -10744,7 +10856,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -10891,7 +11004,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "13"
@@ -11112,7 +11226,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:6059f828c11af17c81baf439df3932c8c8724f9eb158ab2c4360b3e8273cc83c",
@@ -11148,7 +11263,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:36f4765ed46f833aba86801713a885748d4db2c749f294efc6684c6d3fe169ed",
@@ -11184,7 +11300,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:ae9d9d3e2d8918d5c9f89dc8d916d9e53ed729a362408ac84ff4787c9c494381",
@@ -11220,7 +11337,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "26"
@@ -11360,14 +11478,14 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:8af95e8b41a5ce06946a487be5bf4d01368b6a1d1133b93275a5bc6476abcd9a",
+              "sha256:9b44a7e978c2004bdb675be51c736576d2c959a158bf58adf1dfcf07e1840e19",
               "sha256:3c5c4b1ab51cb97b753e86c4336f9314a6b239421f741871b138cc7c56e3dfdb"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:8af95e8b41a5ce06946a487be5bf4d01368b6a1d1133b93275a5bc6476abcd9a",
+              "sha256:9b44a7e978c2004bdb675be51c736576d2c959a158bf58adf1dfcf07e1840e19",
               "sha256:3c5c4b1ab51cb97b753e86c4336f9314a6b239421f741871b138cc7c56e3dfdb"
             ]
           },
@@ -11412,7 +11530,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:de645c53ce7351faf39672a4589632612c5eb68dfbf8fcd2e9ff8ba437745f4a",
@@ -11448,7 +11567,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           }
         ],
         "head": "20"
@@ -11715,7 +11835,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:5f72abf366d326933a6d52dc867e5e8cfb53b74d5de0c1d60b808221d2ca27c8",
@@ -11751,7 +11872,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:d103a373d624a762e21faa123a73de53f81e6ef6de9998d37ae6fa871403010b",
@@ -11787,7 +11909,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -12036,7 +12159,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:784e0058eb483d8c9dcd28adcab9f4cd5a636588e4b63062453d726ae4c1ca0f",
@@ -12074,7 +12198,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:2237d53ceff15875afe464df0e76dba69771ea8245f4daa156498910bc428ad7",
@@ -12110,7 +12235,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           }
         ],
         "head": "22"
@@ -12455,7 +12581,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:6059f828c11af17c81baf439df3932c8c8724f9eb158ab2c4360b3e8273cc83c",
@@ -12491,7 +12618,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:36f4765ed46f833aba86801713a885748d4db2c749f294efc6684c6d3fe169ed",
@@ -12527,7 +12655,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           },
           {
             "id": "sha256:ae9d9d3e2d8918d5c9f89dc8d916d9e53ed729a362408ac84ff4787c9c494381",
@@ -12563,7 +12692,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "26"
@@ -12792,28 +12922,28 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:8af95e8b41a5ce06946a487be5bf4d01368b6a1d1133b93275a5bc6476abcd9a",
+              "sha256:9b44a7e978c2004bdb675be51c736576d2c959a158bf58adf1dfcf07e1840e19",
               "sha256:3c5c4b1ab51cb97b753e86c4336f9314a6b239421f741871b138cc7c56e3dfdb"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:8af95e8b41a5ce06946a487be5bf4d01368b6a1d1133b93275a5bc6476abcd9a",
+              "sha256:9b44a7e978c2004bdb675be51c736576d2c959a158bf58adf1dfcf07e1840e19",
               "sha256:3c5c4b1ab51cb97b753e86c4336f9314a6b239421f741871b138cc7c56e3dfdb"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:8af95e8b41a5ce06946a487be5bf4d01368b6a1d1133b93275a5bc6476abcd9a",
+              "sha256:9b44a7e978c2004bdb675be51c736576d2c959a158bf58adf1dfcf07e1840e19",
               "sha256:3c5c4b1ab51cb97b753e86c4336f9314a6b239421f741871b138cc7c56e3dfdb"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:8af95e8b41a5ce06946a487be5bf4d01368b6a1d1133b93275a5bc6476abcd9a",
+              "sha256:9b44a7e978c2004bdb675be51c736576d2c959a158bf58adf1dfcf07e1840e19",
               "sha256:3c5c4b1ab51cb97b753e86c4336f9314a6b239421f741871b138cc7c56e3dfdb"
             ]
           },
@@ -12861,7 +12991,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:de645c53ce7351faf39672a4589632612c5eb68dfbf8fcd2e9ff8ba437745f4a",
@@ -12897,7 +13028,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": true
+            "tainted": true,
+            "withdrawn": false
           }
         ],
         "head": "20"
@@ -13061,7 +13193,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:a83c8697914ca9627c1536dfa498aeccb4229867ac20672e6bbe20020f463061",
@@ -13097,7 +13230,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:719cd4d289ea303a6c2a6059fe8e3ca6dbd8d5b0a7d04d24988cf203fd507ec3",
@@ -13133,7 +13267,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
@@ -13318,7 +13453,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:80a94be9d93c216f97849ffe4df46c803a06d0234db43d52b73034ee02ded624",
@@ -13354,7 +13490,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:be7d418eb296ddf3c684b87ba162ff9f691b4f0d494ad33ae286c222755ccfa8",
@@ -13390,7 +13527,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
@@ -13627,7 +13765,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:75adc57a524e9b8b81068c532c89db0b3b954085ded82fee4bc40b1c3e607267",
@@ -13663,7 +13802,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:6465667f88a19175354e59ec93576d474be87275992532b346ec16d6a63f060c",
@@ -13699,7 +13839,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:98eaca1aa2eb8ca4a311f21b4196c8c30e3ad22cefb6813b8b15b90abcc26a6d",
@@ -13735,7 +13876,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "25"
@@ -13928,7 +14070,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:94ca6dbf951365e88af6a8e069118c8a5e66cb464787a66591a3fd8644ce0e01",
@@ -13964,7 +14107,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:9cfdd4b0d0ae7efb1eaf9a709d71aeb932aacd8250e4c418c266328bb2607826",
@@ -14000,7 +14144,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
@@ -14243,7 +14388,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:a83c8697914ca9627c1536dfa498aeccb4229867ac20672e6bbe20020f463061",
@@ -14279,7 +14425,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:719cd4d289ea303a6c2a6059fe8e3ca6dbd8d5b0a7d04d24988cf203fd507ec3",
@@ -14315,7 +14462,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
@@ -14616,7 +14764,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:94ca6dbf951365e88af6a8e069118c8a5e66cb464787a66591a3fd8644ce0e01",
@@ -14652,7 +14801,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
             "id": "sha256:9cfdd4b0d0ae7efb1eaf9a709d71aeb932aacd8250e4c418c266328bb2607826",
@@ -14688,17 +14838,722 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
       }
     },
     {
-      "name": "W38-a-project-off-then-on",
+      "name": "W38-a-withdrawal",
       "input": {
-        "vault_seed": "6b4e5d3335c6d49434a6623c5e9c5db52a11969ccb92f30530f9e6bc784cee07",
-        "capture_seed": "b6f57105de7650752b853a94a93b9897cc0d568201d863a4093a2e9d3b90a74f",
+        "vault_seed": "ee96d8dd70ca4bf0ad7f71d4fa9f46453a280aec8ee36915a34b10c4ece4e051",
+        "capture_seed": "75820997af86c951932d58f0afe62b05d95f8a15ba3fe48d25ca7560e64eb4c2",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z",
+          "2026-12-05T09:00:05.000Z",
+          "2026-12-05T09:00:06.000Z",
+          "2026-12-05T09:00:07.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z",
+          "2026-12-05T09:01:42.250Z",
+          "2026-12-05T09:01:43.250Z",
+          "2026-12-05T09:01:44.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Where are the notes kept?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "And the index?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Beside them."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Beside them."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e2",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e3",
+            "act": "restore",
+            "record": "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e4",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": [
+              "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595"
+            ]
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e5",
+            "act": "restore",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e6",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          }
+        ],
+        "person": "human:afc282aba02ed1d04ab6b53b3c1080d3"
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:8c811d3e1275f29c303b14398ab7cc40ba708791ddcbdb11da24d7863b173465",
+              "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+              "sha256:0f53a6cd43b8bc68e1263c2ad08b10a4aad93dbf3e2a9d9a294da788882c1620",
+              "sha256:97179253b9356b47980ca899862e8dd097b4fee7ff7e44580547bbb3e48f2dae",
+              "sha256:d2e3a9c09174a94952a6ce280ecb0ba7f822f7d1a7f85add9e43fd4d1753d340",
+              "sha256:c8a5036e7afe29f6c4f65d3984347efa084cf47b117b1e57774cf48400d3fcf1",
+              "sha256:9a1ec3d3cb17079f9857ebd7a64b7eaffbb04938fc72323c3602122849f366eb"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+              "sha256:5339815a5be499bec2f4035c82ecefe8243baf81104bce7bf4c9be17bf478827",
+              "sha256:b5ef45c26e0a7e3b8593facdefd5f5cec0b93dc9e48761e46de385379fec44f1"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
+            ]
+          },
+          {
+            "error": "already-withdrawn"
+          },
+          {
+            "error": "not-withdrawn"
+          },
+          {
+            "error": "record"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:cdab1dfec000c08e7cb3596b5cece566fe08b95ba2dcad7fffe3e31e90e1fe53"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:a4304a6a3ef56af566ddb475c8f7cdefb3db68a8bad8b5334b25b0e8322893d6"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "path": "hook-stop",
+            "actor": "service",
+            "flags": [],
+            "grade": "thin",
+            "score": "60",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": true
+          },
+          {
+            "id": "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+            "path": "hook-stop",
+            "actor": "service",
+            "flags": [],
+            "grade": "thin",
+            "score": "48",
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": false
+          }
+        ],
+        "head": "22"
+      }
+    },
+    {
+      "name": "W39-twice-a-withdrawal",
+      "input": {
+        "vault_seed": "ee96d8dd70ca4bf0ad7f71d4fa9f46453a280aec8ee36915a34b10c4ece4e051",
+        "capture_seed": "75820997af86c951932d58f0afe62b05d95f8a15ba3fe48d25ca7560e64eb4c2",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z",
+          "2026-12-05T09:00:05.000Z",
+          "2026-12-05T09:00:06.000Z",
+          "2026-12-05T09:00:07.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z",
+          "2026-12-05T09:01:42.250Z",
+          "2026-12-05T09:01:43.250Z",
+          "2026-12-05T09:01:44.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Where are the notes kept?"
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Where are the notes kept?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "And the index?"
+          },
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t2",
+            "text": "And the index?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Beside them."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Beside them."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Beside them."
+          },
+          {
+            "event": "display",
+            "session": "s1",
+            "turn": "t2",
+            "text": "Beside them."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e2",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e2",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e3",
+            "act": "restore",
+            "record": "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e3",
+            "act": "restore",
+            "record": "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e4",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": [
+              "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595"
+            ]
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e4",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": [
+              "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595"
+            ]
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e5",
+            "act": "restore",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e5",
+            "act": "restore",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e6",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e6",
+            "act": "withdraw",
+            "record": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "with": []
+          }
+        ],
+        "person": "human:afc282aba02ed1d04ab6b53b3c1080d3"
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:8c811d3e1275f29c303b14398ab7cc40ba708791ddcbdb11da24d7863b173465",
+              "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+              "sha256:0f53a6cd43b8bc68e1263c2ad08b10a4aad93dbf3e2a9d9a294da788882c1620",
+              "sha256:97179253b9356b47980ca899862e8dd097b4fee7ff7e44580547bbb3e48f2dae",
+              "sha256:d2e3a9c09174a94952a6ce280ecb0ba7f822f7d1a7f85add9e43fd4d1753d340",
+              "sha256:c8a5036e7afe29f6c4f65d3984347efa084cf47b117b1e57774cf48400d3fcf1",
+              "sha256:9a1ec3d3cb17079f9857ebd7a64b7eaffbb04938fc72323c3602122849f366eb"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+              "sha256:5339815a5be499bec2f4035c82ecefe8243baf81104bce7bf4c9be17bf478827",
+              "sha256:b5ef45c26e0a7e3b8593facdefd5f5cec0b93dc9e48761e46de385379fec44f1"
+            ]
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
+            ]
+          },
+          {
+            "error": "already-withdrawn"
+          },
+          {
+            "error": "already-withdrawn"
+          },
+          {
+            "error": "not-withdrawn"
+          },
+          {
+            "error": "not-withdrawn"
+          },
+          {
+            "error": "record"
+          },
+          {
+            "error": "record"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:cdab1dfec000c08e7cb3596b5cece566fe08b95ba2dcad7fffe3e31e90e1fe53"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:cdab1dfec000c08e7cb3596b5cece566fe08b95ba2dcad7fffe3e31e90e1fe53"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:a4304a6a3ef56af566ddb475c8f7cdefb3db68a8bad8b5334b25b0e8322893d6"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:a4304a6a3ef56af566ddb475c8f7cdefb3db68a8bad8b5334b25b0e8322893d6"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:269f1433aa4921b0318efb27441bcbc7e691eb4cbf14ea654a107b50365977bb",
+            "path": "hook-stop",
+            "actor": "service",
+            "flags": [],
+            "grade": "thin",
+            "score": "60",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": true
+          },
+          {
+            "id": "sha256:cb131be77059ae2d5516d23236866bad89702d769dc05c418acadfa5b6913595",
+            "path": "hook-stop",
+            "actor": "service",
+            "flags": [],
+            "grade": "thin",
+            "score": "48",
+            "counts": {
+              "intact": "6",
+              "linked": "3",
+              "constraint": "1",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": false
+          }
+        ],
+        "head": "22"
+      }
+    },
+    {
+      "name": "W40-a-project-off-then-on",
+      "input": {
+        "vault_seed": "c637fce9a1b9e7206ef609e401cdc4ab712c810e3bfcae5dd6cc85a932b32c6a",
+        "capture_seed": "f6ecf4596d623f68ebc7325bb78f8143a763a91db4845d6d96a887b093da86c1",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -14825,12 +15680,12 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:95f00a075ed1232049fdd50449fb43f7c5861b718fee78bd8afdf7ffefc42a4a",
-              "sha256:7b7b5d3c488bfcf713e06b8e45fa3ba91bbb0aa14bee644c8d74b0a1cc71b2db",
-              "sha256:109329a436d6d362fcb98fc8830109aa604cf37984957cb8c1e635b089ed0e88",
-              "sha256:9dd1fc61f46f75a30fe7607546b067834d975a533f7f6607f22760fe2ab7a8f2",
-              "sha256:a1a2c121a19951c2e85419b4940f2753f8f06eee98b31b1ca64649b099cb9ec9",
-              "sha256:af29aa9ceb49f1766bc3c10e5324f96bab6a4c900ee94661d7223de3eee08ace"
+              "sha256:db189ae9a866ca1fcce4cfd05bfed25159fa61e4c6c05e155295114e7eb4c002",
+              "sha256:3d758a3db8f487036c285ab7b028fdeab1a78822bc4a0212201f461a27c5f668",
+              "sha256:16887411b55a2a93a14d1607a6cb366693a6121cfe9346aab4b51ab1ade4f96d",
+              "sha256:314db0843d774fd500553a3dbd64ad09fc55e828a1bb6d961fb1445a58c86947",
+              "sha256:2473f0265dab533c144e7023b1f0c6f46cb06d5d1efe9bf89011f6831c489837",
+              "sha256:9edf44eb6c4f40a7cee64512131de4c26fe88a5d2cff31c1fe21f8e1c9385897"
             ]
           },
           {
@@ -14839,15 +15694,15 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:ea10c553f30b2f35439519f8bef5e9e28c7f1885dbb7535f42b20b90a389e9be",
-              "sha256:dd403bd09dda0aeedb7bfce1a6252188edc4dd59c0594210ae19b648c6dd4bf5",
-              "sha256:961aee2ab4259c0cf1af328d996f1c003d6650d246af6b4e2de82134c47bb4fb"
+              "sha256:d920f97454db4a3013f87b7cd0a2659adfe65c0c818ec805a3c942342b9bbf2c",
+              "sha256:d9670300a65fb19a38961d32775c030027e8c100b70f8035512aae1061110362",
+              "sha256:80fd43de285fe083b0be55604a5a70be242a99fcaa889430697278da732bf0d2"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:7b7b5d3c488bfcf713e06b8e45fa3ba91bbb0aa14bee644c8d74b0a1cc71b2db",
+            "id": "sha256:3d758a3db8f487036c285ab7b028fdeab1a78822bc4a0212201f461a27c5f668",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -14880,10 +15735,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:dd403bd09dda0aeedb7bfce1a6252188edc4dd59c0594210ae19b648c6dd4bf5",
+            "id": "sha256:d9670300a65fb19a38961d32775c030027e8c100b70f8035512aae1061110362",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -14916,17 +15772,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "20"
       }
     },
     {
-      "name": "W38-a-chat-off",
+      "name": "W40-a-chat-off",
       "input": {
-        "vault_seed": "8e3e88d8f84a3a847137e77b6aaac95905a930028c5ec3f5667d4d832f52a5b9",
-        "capture_seed": "ff918b3ec352a75ca1d263375886778eab6def6f68df9473899e18df6927ec3e",
+        "vault_seed": "8e16e6ab1ee24024dc093d2d9f090571d35ab9fdc96818da6827763aafdb9def",
+        "capture_seed": "d9fcd2564169cb4221ca28c071b9f9741b4074e54f872aaeac92498bfdb259f3",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -15000,20 +15857,20 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:9918d303db2505eec6ba08871a6eca981d971b4da75e39f409bb711d2059f35a"
+              "sha256:96646d52d8392fa65af5b1986b596aeb617e97f5c31e6907bbb151ae09a54c7a"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:501d006a34216e66fc7a0026e9fede1d989839cf1fb12369ead8dd13a5704361",
-              "sha256:b3c80bee6851b2c1a99c725173f36a1733a67d35d0234bc72b53d4c569bc542e"
+              "sha256:422795c38bea3a3cf1042dbdca4bafd742c3084ed6aeed4b58d75902fea207d0",
+              "sha256:83ecea9cf1c2941343737144ad5eccba2a6d0c6799ad8a601a9d1cb924b6644a"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:ef47e4c96aea9faeff9889e032b67697cd1e6b81ac702d13149b3175933c7933"
+              "sha256:0a5b03ad70f38c2395aea7eb5499d6e7b0bf14968b5b5ffabfd46944351f87bb"
             ]
           },
           {
@@ -15025,20 +15882,20 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:fce8d9299cb29b8fe97475df344d5b7c8b01c4c99d775d5d03011bed3b15a1ea"
+              "sha256:6529b1b476627b3b7ba1a763fa043429118b53e0c5becfbeb142edb727714297"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:8918516947235078886b1d9751073dbaf2454e520fe55cc3e335c3aa070ceae1",
-              "sha256:4f5b4dd7e433cc6d35936099cc53baf43aee546de0c749446d0dabbf424f55e6"
+              "sha256:abe89af5730444bf4aca0689a2357ce6b80647f855ea661e59fdc57fa1e4f94c",
+              "sha256:291d5ebed50b8ac61de2ff2ebcd09fbcd44a393bb19aa4eeed3fc6d619d5d823"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:501d006a34216e66fc7a0026e9fede1d989839cf1fb12369ead8dd13a5704361",
+            "id": "sha256:422795c38bea3a3cf1042dbdca4bafd742c3084ed6aeed4b58d75902fea207d0",
             "path": "card",
             "actor": "service",
             "flags": [],
@@ -15071,10 +15928,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:8918516947235078886b1d9751073dbaf2454e520fe55cc3e335c3aa070ceae1",
+            "id": "sha256:abe89af5730444bf4aca0689a2357ce6b80647f855ea661e59fdc57fa1e4f94c",
             "path": "card",
             "actor": "service",
             "flags": [],
@@ -15107,17 +15965,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "16"
       }
     },
     {
-      "name": "W39-a-skipped-turn",
+      "name": "W41-a-skipped-turn",
       "input": {
-        "vault_seed": "b345d648423932f441f7805a2e9f988f6df7db9e8a795a9c79fb0006d375b20a",
-        "capture_seed": "13917978ec9759e8c793e8c8884bd5a7425b39cae09c72c8980f534ceda1717f",
+        "vault_seed": "7bb1cac6c85d6830c65462628b4c7f256c9a0d47f1139dcadc1c9e69172abcd8",
+        "capture_seed": "561e93492695079d172969bdb1340ead72168b03c6941ac6aa59d08e6dd448e6",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -15201,12 +16060,12 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:23a002731e1d596c41374a089d49cbc5343aa491703cbbb471d420d74681529a",
-              "sha256:8fa1bebad45234657771f8a1c867a003d6d0661394bac547a70b57b7c1b0b276",
-              "sha256:eb412c0b76fb4b58ae16b5d092a0251c41e75289e3335ab5a74eba0f6c3a531b",
-              "sha256:5fef9d064eb424e7aa46f503ba0db1d3ac52cc0ca90dc1a9d201558d03d39fab",
-              "sha256:4cf8f39f5ebda2bf2546c2463c10b0ba9dbfd2996560400dd1591b64e2cd9438",
-              "sha256:dc7c1931e4a640b8d11742fd15860db38ab99c4985d0764e92a6a98e8e873ad1"
+              "sha256:e47aea222d4d2183930b1774babc8206d117700a094843799997f635351425e4",
+              "sha256:fa82110b4b89fbce3aebc0dd83da8bcf0fd568529bef8f1dcbfe21bc4fff03ec",
+              "sha256:9730add04f97e60763a6cd411c0fdd240e6116e25b65e600d1ddb0d5e77aac4c",
+              "sha256:5ab2378e4a81f93537ac0197b39cad35840f4081af1db68ee80fde7aba5d1485",
+              "sha256:f5e606f9ac8994546290c2346a8081dbec2eaf4ec754e2115ec262ef43951857",
+              "sha256:a651e2afd9f8cd9cb99ad3e565ab8c926dd24d3d4a9058dc9aca8657ca3f8f69"
             ]
           },
           {
@@ -15215,11 +16074,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:14b220291f2b5cca7b22ed88940fcb2e69334151933fb31740e0ab13c2ca9513",
-              "sha256:a53125a0d50401b7c703479c9fbbceb064bbe3f169dc3b5677662d61d8c99416",
-              "sha256:6488eabcecf36d68aa5408a7d3cf2067230947506905ee9c4b9eddcf4b8d1bda",
-              "sha256:c70e72de7abdb945e408d5e9fe5e03578763abf883118af1435403a409de7a66",
-              "sha256:c2c7303b1aa047037d0343471036e38d9620794745e4d079feb1f839139b297d"
+              "sha256:cfc6147e57fc458c67a48846c38546a566b0b88214128004593947264a16d077",
+              "sha256:3e95c08666af5826442ae8bacf24bfa294e2f0f11281de79cc21897771761230",
+              "sha256:d874800f0b39df6657e3cf6d72ea36f2cac4e0aa89e9cbc82cb1bf962ada5412",
+              "sha256:a3ae9f3275fb2618fdfb2858b673751d3e11a50943e99c318bc55b31f554be25",
+              "sha256:402624f3a2a636cd3aa86a4d6c28c434add1cba355adc8e50d88dafb64339ed5"
             ]
           },
           {
@@ -15228,14 +16087,14 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:c6e24d5ef6e879354a2543056434c0c8a4eb0a58f2f53d3653a4556b191de007",
-              "sha256:5b1eaf6e01821b6257fd416944a48de71844d4eb4873b2823adca9ae9fd15a3c"
+              "sha256:175cbbb8295a97574c11f3b7bfe988212f2b41353d18b952eab3f4f22872f601",
+              "sha256:38278d21033de26870c42128d252b5298ad1eae2774b3e8aaca8f98abc161595"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:8fa1bebad45234657771f8a1c867a003d6d0661394bac547a70b57b7c1b0b276",
+            "id": "sha256:fa82110b4b89fbce3aebc0dd83da8bcf0fd568529bef8f1dcbfe21bc4fff03ec",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15268,10 +16127,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:a53125a0d50401b7c703479c9fbbceb064bbe3f169dc3b5677662d61d8c99416",
+            "id": "sha256:3e95c08666af5826442ae8bacf24bfa294e2f0f11281de79cc21897771761230",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15304,10 +16164,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:c6e24d5ef6e879354a2543056434c0c8a4eb0a58f2f53d3653a4556b191de007",
+            "id": "sha256:175cbbb8295a97574c11f3b7bfe988212f2b41353d18b952eab3f4f22872f601",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15340,17 +16201,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "22"
       }
     },
     {
-      "name": "W39-a-session-met-late",
+      "name": "W41-a-session-met-late",
       "input": {
-        "vault_seed": "50652544b24b6959e1c67204196a6e752570460c2cf48c1238d1ea763f825c2b",
-        "capture_seed": "e111284c61b7ab5c994ac48d232600bd55c3e38cffbb56d41c50814b5b007da0",
+        "vault_seed": "b6dd31951b57cd39641d145a072bf10e2c50b3ee9e545ba81e86e14e88c6c72a",
+        "capture_seed": "226e2bc0fa0e572c2ecb9506c22db3b5d3cb6acc21230f741a50dea181552798",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -15418,11 +16280,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:054794a6a1b1231d5abe664280e562c524c971c76b2c0b648f0d520b904e397f",
-              "sha256:367ca55746c11922169f78039a8e433aab7fde5fc2b6e0fcb423fcac73a1325f",
-              "sha256:08476eac44bec25757532d317ea8f9df653ff5c843319dec16cd8e30f37e0925",
-              "sha256:5554e0961b06e150e2869afe587668fb3784a594f89e84b3852171a4bb8679ff",
-              "sha256:618895eff0627e250bdb44df783186465d1ace4a6d967115db5482398ee1cbc5"
+              "sha256:e63d0fdf56e84d08827291d8c9537c5daccb04662c37911692deef8ef9c76420",
+              "sha256:f2caa5cf9470271c13ff6a4c612f7fc0c376d97389c727fb6790510bfacff936",
+              "sha256:6dfc43d1994c8ba98c36105bbaaa55c03f1e0f92c608ca83e8e33d0be642f9e4",
+              "sha256:51b606f6a6f9edbc9ed9177ff3f330a5a0a387ac6c5a59090b8253395aff2afc",
+              "sha256:82b2de999454b93849326e854ba538328f2936720650a581fc906a00d9853f02"
             ]
           },
           {
@@ -15434,16 +16296,16 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:3879db83732e855417f5301734494a4164cf671e609a35bd553a96e83ffde45e",
-              "sha256:356657e55d06cb5ab43a7020c308656c65ac74478d57b856403ebb1b8a033fee",
-              "sha256:1be04abefa6ea3d847bfa3fd85a5e6ee13fc925b1cd49af9b0c4586bf3604791",
-              "sha256:16281cb76999cabac8eb1d9cd9d8e2a9fdb0af1ea34b3deaaceb843c196ae6ae"
+              "sha256:67e708c8c4121cb5b03f13e41e5950276d5e1bd6191568fc4eab1052ad9964d0",
+              "sha256:1fc4624197ce19935655e44c52939a84a7be05531e7203546b69b599d44e9c78",
+              "sha256:d16455f0ef69fa89474051544b3fc816d7d2d404ee9b5eb09e8795ed2c340a45",
+              "sha256:8e9c0a93b059bdfea88df7627b83a3d2193f00ce71d7314ba24fa9b19de2665c"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:08476eac44bec25757532d317ea8f9df653ff5c843319dec16cd8e30f37e0925",
+            "id": "sha256:6dfc43d1994c8ba98c36105bbaaa55c03f1e0f92c608ca83e8e33d0be642f9e4",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15476,10 +16338,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:356657e55d06cb5ab43a7020c308656c65ac74478d57b856403ebb1b8a033fee",
+            "id": "sha256:1fc4624197ce19935655e44c52939a84a7be05531e7203546b69b599d44e9c78",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15512,17 +16375,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "18"
       }
     },
     {
-      "name": "W39-a-turn-opened-by-its-stop",
+      "name": "W41-a-turn-opened-by-its-stop",
       "input": {
-        "vault_seed": "99a1d42e1218f8d2f0f15c43ded3a1f91c2dd0c0788ba457c9463f07d0cd1548",
-        "capture_seed": "7d802464816dddd6f7b8437d72c7643017deb0ffe83b1bf4f62a1170dbfb044b",
+        "vault_seed": "3b236f809284beb8213d27825c8ea369f8d13246a4803d5bbc39f90f5a69debf",
+        "capture_seed": "ae911ab184739e1bd82d2f6b7ebb7741aec2882d11d26b99893f3c0c350937af",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -15586,10 +16450,10 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:b9d51167efc424a8acd62121864b9a6c279f52a32d3b77b2af1ee920656a028c",
-              "sha256:55d919ec0091f8a812831f396a98afe80d4de49937c2c2f85f82385734bfe46e",
-              "sha256:f7fdc3e33d6e0d298a6eb3a99e626deb4b6ca3c72418e180d979dfb5e6675760",
-              "sha256:a5e58a81a1809fa9fdeceb3538c49bc00c856914ac804e117a8a27133e299b8e"
+              "sha256:adab4ee1740d0e386ab1e4bf123899f3c9632f37466d6601c71f6d2d8d8464cd",
+              "sha256:ae1b568952440f46c2fddb1fe01d38943ca5e1ad398787738f6c334c19c01248",
+              "sha256:49034bf02ad749b94ad4562e076cf9fc11a75d78176bb6c79e0709344ec5d069",
+              "sha256:a40df8c1b28a54cf73f45544be005a8cc437db6fc1327224861b0781e78b8e44"
             ]
           },
           {
@@ -15598,16 +16462,16 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:46b230e7ffd07f667c2267932ee2eae0dbe94112c9f520defef63f937b0c6018",
-              "sha256:7fb093d118d92ca933e1cbc2a5117e590635b644b9e901f1320aa7f16c365a2b",
-              "sha256:22ca5fc75fed734a7f0713f991ae251e8177d8ed6386b4fca81d56971f2b68be",
-              "sha256:038bfb39bd63803ab35661bc4715795a22611eaf97b5fe3f1b74ea951619b0d7"
+              "sha256:9eecbc26b16f4d6ba3155ba22ddaa8edc1e2a9fc920fff071f19d34a5882ec12",
+              "sha256:bb29df17425b0181e0305bada9248b9a1428abbf74c521b51261fcca3bc19ff6",
+              "sha256:aefb5cde279c1c7cbd41d2f3a3ca977ea1951661469921429900ebd329cdd8e3",
+              "sha256:4a65ad9e592f8fe2862aee550b1ac67f3a0a2057552a9253058d8863ff12ed36"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:55d919ec0091f8a812831f396a98afe80d4de49937c2c2f85f82385734bfe46e",
+            "id": "sha256:ae1b568952440f46c2fddb1fe01d38943ca5e1ad398787738f6c334c19c01248",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15640,10 +16504,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:22ca5fc75fed734a7f0713f991ae251e8177d8ed6386b4fca81d56971f2b68be",
+            "id": "sha256:aefb5cde279c1c7cbd41d2f3a3ca977ea1951661469921429900ebd329cdd8e3",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15676,17 +16541,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "17"
       }
     },
     {
-      "name": "W40-spooled-turns",
+      "name": "W42-spooled-turns",
       "input": {
-        "vault_seed": "79368594dc316e630f4b7b06696c541b42ca324369ec28d44d4870353fd7ad2c",
-        "capture_seed": "44d4901ca31dc09ed3d1d4657d81c6f7ff693e4476170b7609da4deea7ee3e2d",
+        "vault_seed": "4706f199d0dbea5f02aef9a257d322f7c7005885d4a471b2ad92bd307527c427",
+        "capture_seed": "3af789736d5d83147cc410eaffbf5ae186ca7413adc65b81ee19bdb18d831296",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -15804,10 +16670,10 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:fb56703d11e8c3a320ed5f0285377ed5ccce377ed5d73eb58cd969b0b132bcde",
-              "sha256:f4cff636f14bb88bd5b59d8fd5fe6262c1c2e900a62bebc0c92f79fd624a4603",
-              "sha256:ae478ee11a106b882affd10435d65b05235e46d2fd1efa2c5d3c9ffdbe253f46",
-              "sha256:c7811315219b7ec6cfddb3a8627d522fbdff9a9530db6d3aada7336046f692a3"
+              "sha256:535cf27c148a7780fee1c540c436583441dc7edab939fb567adc8758dcbffc60",
+              "sha256:96f38e5ad263db1101b2e574b73f99f31c8d9587fe9b763c33a390ff9616355a",
+              "sha256:53213ad5f48817d93b5948ed80966d891a5121f5a01fdf4f53b5213f6daac7bd",
+              "sha256:a8848f099f052689b918e01380bd46521985b6263cd51d626386de9146d14bb1"
             ]
           },
           {
@@ -15819,11 +16685,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:8470c0fe77d5dd8cfb7bafd04707fa3036b63052c2f0073d6239ff94f03c73f4",
-              "sha256:85451ee43946a6fe23839dab1134016a1da7156421d9f843598f00734476e400",
-              "sha256:d9dbd1f7acb1b4803a3bdab573f4cf867d5f485d5fcacaddf87c8b87a726c47e",
-              "sha256:5f68bca03cdb08cae8b46e3ce72f833e4b24b52573b3a792d1667a93140d609d",
-              "sha256:f845b3a2640bc613cb09aa9388f37cfa416b4652fbfc6b88cdc3e0bc5e2fd40a"
+              "sha256:555640c7360fcef38d83011ecc585f1a1c946448101ca555b5b88d99186ca81e",
+              "sha256:00013f02781304bd140212642048a881a193f9fa64b15709f818333b733329b6",
+              "sha256:2988b7775350a626194c400d19e4d77e4ce0baa74ecbff116e7e4decd8faa580",
+              "sha256:936149bbad84b7f3e480c69eb57574303bfa304fcb43c13b35e01ed5607ff245",
+              "sha256:38980744a5a4c46450204c7ca770b3d26ec17af116922fd6e7f05f0e9765e256"
             ]
           },
           {
@@ -15832,10 +16698,10 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:80c1f0af0ac775532a2eace01241e6b311b43295acdcd0b2bd096abebbc06d09",
-              "sha256:bd08b7130cdcdb1bc5911ac709385343eec31a6aa60c0852affc0617852f6461",
-              "sha256:eab68144a1314266c967146f1d10c7d525d77833d54699b532d845ceaf956e0d",
-              "sha256:2dfeab0a80479787cfa54a2d30cec6fc091e756c1e7359ce439a989b879503dd"
+              "sha256:7b01b8b1c99e9184ffd31bd8e4a8395a2012cfd955a1bde082a790512230a8f1",
+              "sha256:bdc19494f7cd418b5f0fe13e22e18ecaddaffb51cc8c02d02d35688ee20112ee",
+              "sha256:29497233a5ca4c6ef74dbd0cbe34a7b894b21296d8d2e2c81f766516fb557389",
+              "sha256:7cde8e77060d030fab274f7720f22f1d572afb53579976c0468eae77385b1ea2"
             ]
           },
           {
@@ -15844,14 +16710,14 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:6275029ec0dc6a4125f273662d1b304c945ff03fe0a67599695e358df1bea6cd",
-              "sha256:15126eacad76ebbc29b352ec6141bb2adba89a70ba7a63af215bd3a782d0ba5b"
+              "sha256:4abb5f62890b7e104c51f8a353ad72281813d4a2f8af583c4a64bf54371a4bef",
+              "sha256:9eafb4707d8175cf013484cf3db95e060d7888d535424ebafd121e0c64316b9a"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:f4cff636f14bb88bd5b59d8fd5fe6262c1c2e900a62bebc0c92f79fd624a4603",
+            "id": "sha256:96f38e5ad263db1101b2e574b73f99f31c8d9587fe9b763c33a390ff9616355a",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15884,10 +16750,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:85451ee43946a6fe23839dab1134016a1da7156421d9f843598f00734476e400",
+            "id": "sha256:00013f02781304bd140212642048a881a193f9fa64b15709f818333b733329b6",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15920,10 +16787,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:80c1f0af0ac775532a2eace01241e6b311b43295acdcd0b2bd096abebbc06d09",
+            "id": "sha256:7b01b8b1c99e9184ffd31bd8e4a8395a2012cfd955a1bde082a790512230a8f1",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15956,10 +16824,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:6275029ec0dc6a4125f273662d1b304c945ff03fe0a67599695e358df1bea6cd",
+            "id": "sha256:4abb5f62890b7e104c51f8a353ad72281813d4a2f8af583c4a64bf54371a4bef",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -15992,17 +16861,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "24"
       }
     },
     {
-      "name": "W40-a-late-reply",
+      "name": "W42-a-late-reply",
       "input": {
-        "vault_seed": "d7d69333cb0b1740df44c3efd4981eaec0db1870969537d36bb6d8f583b1e858",
-        "capture_seed": "86fbdf90ed69b1c651d4ba7a36b3116e0d13dcf4af0a8f1a938197fc6b685c02",
+        "vault_seed": "93cffdb54d65ef87692f4169636408cfad2258d30c2f786971053a45fcd4d1f5",
+        "capture_seed": "edd31591393e470b89da060ffc0c9f6dc6710847e80b6cd08cb0200e3b1b4eb0",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -16088,32 +16958,32 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:1cab3f91d90cc8c1971d53bfa48399f512ca725729dd1bae9c6e7548df39eafb",
-              "sha256:eb1d280aa81e58eb8c1b508737411efaae4041011534d2eed8c9571e1fd8c4cf",
-              "sha256:5951e1450ef80fd913691921b366f7ddf30708ee707f7706669420105d59ee59",
-              "sha256:a68cf92a2ebbffd519b16cdf80e4a62dfc8ca1073d23ee506b11a2884bf85ecf",
-              "sha256:5211ff60c8ee317b3d466024d7b50e63b2046d4774bfb82de302034f72799b70",
-              "sha256:70150e862910829acd6b34509accd2065f09c0aeeb01a5a6a4c5914bc86d3ffa"
+              "sha256:07aff0bf32b62bf293451e28b60fc4e753bb4f7f14c8313a999ed4ca34116093",
+              "sha256:914d88856b2e0b57c8982be85c315092a32c32d213e2d68c3b55bf23c2c2c174",
+              "sha256:4e9c7ff98c663c272973d906e7e2bc5df212697266d07cba3bc83935ebc03368",
+              "sha256:a1ad8f4d55935cff1bee2bcdd83921bbfa016518e0404e5f9ea5be8404a3e736",
+              "sha256:1456ed52aba517a835bf8fc8e89407e81c5ecb156240c56f1ff4877e8a7912dd",
+              "sha256:5ed6d38de1e2c22eda5a6efa8930162cf8da0bfc1da2eec8a16da165d20ef562"
             ]
           },
           {
             "outcome": "already",
             "records": [
-              "sha256:1cab3f91d90cc8c1971d53bfa48399f512ca725729dd1bae9c6e7548df39eafb",
-              "sha256:eb1d280aa81e58eb8c1b508737411efaae4041011534d2eed8c9571e1fd8c4cf",
-              "sha256:5951e1450ef80fd913691921b366f7ddf30708ee707f7706669420105d59ee59",
-              "sha256:a68cf92a2ebbffd519b16cdf80e4a62dfc8ca1073d23ee506b11a2884bf85ecf",
-              "sha256:5211ff60c8ee317b3d466024d7b50e63b2046d4774bfb82de302034f72799b70",
-              "sha256:70150e862910829acd6b34509accd2065f09c0aeeb01a5a6a4c5914bc86d3ffa"
+              "sha256:07aff0bf32b62bf293451e28b60fc4e753bb4f7f14c8313a999ed4ca34116093",
+              "sha256:914d88856b2e0b57c8982be85c315092a32c32d213e2d68c3b55bf23c2c2c174",
+              "sha256:4e9c7ff98c663c272973d906e7e2bc5df212697266d07cba3bc83935ebc03368",
+              "sha256:a1ad8f4d55935cff1bee2bcdd83921bbfa016518e0404e5f9ea5be8404a3e736",
+              "sha256:1456ed52aba517a835bf8fc8e89407e81c5ecb156240c56f1ff4877e8a7912dd",
+              "sha256:5ed6d38de1e2c22eda5a6efa8930162cf8da0bfc1da2eec8a16da165d20ef562"
             ]
           },
           {
             "outcome": "new",
             "records": [
-              "sha256:45fd77a9699176d734b3e6d5c4ac0f51ba5dacd22b73b798b275474dc817a1a2",
-              "sha256:778d72de37d395024387225072a6b13cf0f95793b9dd2c62af7f7944cb9b4ead",
-              "sha256:856b222da9034e78528314b6bfa751873b6b0978f3c265caffd524ece5fd4e96",
-              "sha256:bcb0ab15ddc9fe4baf4b9053774c68cd4695effa9e5e8b94a09212c9dcd7dace"
+              "sha256:d37cd782409ec4b03523de71a61442db5d6eb4004ac5052908b816b4d6fa093a",
+              "sha256:cefa8259b16c6baa64111ed5d1a9f5b690a3d8cc6072a41233e06b3dbf92141c",
+              "sha256:69d2b964cfefba4749e8aa289733575dde5f3bb931e291c3f069d68aa9fc2053",
+              "sha256:2cf02cfc91b3eebd3f1041c6f40e41736edac0e70252e3a2a68056a0bab57c16"
             ]
           },
           {
@@ -16122,14 +16992,14 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:3ee436f0421432e366c51c5d8db5833b0ed5e5c2d020b9dc7f8ec55b32b61ad4",
-              "sha256:c29f696d3ec3e996e63c6e38788cd1152b3f2c47c4e2e766fa867735c6c767a0"
+              "sha256:6445234c8ba742be956df17c18425bacc2be608e493b5946e38379cc63a46696",
+              "sha256:1f415da3c307c5853ccbf6e666aa3282fad6ac8ffac2a85af8574f725b977480"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:eb1d280aa81e58eb8c1b508737411efaae4041011534d2eed8c9571e1fd8c4cf",
+            "id": "sha256:914d88856b2e0b57c8982be85c315092a32c32d213e2d68c3b55bf23c2c2c174",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16162,10 +17032,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:45fd77a9699176d734b3e6d5c4ac0f51ba5dacd22b73b798b275474dc817a1a2",
+            "id": "sha256:d37cd782409ec4b03523de71a61442db5d6eb4004ac5052908b816b4d6fa093a",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16198,10 +17069,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:3ee436f0421432e366c51c5d8db5833b0ed5e5c2d020b9dc7f8ec55b32b61ad4",
+            "id": "sha256:6445234c8ba742be956df17c18425bacc2be608e493b5946e38379cc63a46696",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16234,17 +17106,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "21"
       }
     },
     {
-      "name": "W41-a-client-with-no-ids",
+      "name": "W43-a-client-with-no-ids",
       "input": {
-        "vault_seed": "06cd99e7a7afdf8830c110f79020ca8ed51d9af65c78bb56bd2924d5a8fe2edf",
-        "capture_seed": "24dd61bbcb518a0c61ba9aacec332f7b6992b3208464f8babe8a81ab8b9060f9",
+        "vault_seed": "52a8f09a8cddaaf20be5473f40b42ade5ca6fb954577c47fb7d50fa9ad0364c6",
+        "capture_seed": "cf0595811f5f675be6abf6cc5b288430bbb40aabcf56c3aea047e9d799fe69aa",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -16300,12 +17173,12 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:624db5b370c317412e8a3c72f4e150054575d1a8b4fd2fc012b08ad5df730b51",
-              "sha256:4604d4a2cfa94707c708dbb641670eac009826b4fa17e6713944bbab5b525c27",
-              "sha256:660cb4d57688f25c1eb49f7f920a0434e21de0af15e81196af7addad07b2daf6",
-              "sha256:36c78544cdd7da9bea25fc1f7013be602d3dd4d3725630ebb6fbf19616443106",
-              "sha256:cd8122d6a8457cadfbd2043d2c492e7fa93589238ba513557120eb0dd4cc01f3",
-              "sha256:45abea2faa931651db36ebf3c36d1297ba20c30f256d0144a90e8111ef30165b"
+              "sha256:4e2a51e5ad40440ab440e7240e968ee34b9cdcd8126ab111ffa39fa30259f63c",
+              "sha256:9115cc58492aefabb14a615098498b87f043644016ed3889f2371c88f298cf26",
+              "sha256:c1f08455e4994e8c21a2111f02f6eb0d46afb122ee2b613e6c5e7921fbcd4c19",
+              "sha256:d33ab699c196691480219a3fc5a59d3e22018834209ace2ea9ee7e7f7119659d",
+              "sha256:775c04020609f3cfa486be4a39bfc79ff8d562ef8b32910fd6ff646b0ab05fa1",
+              "sha256:89e0d59e5480286f78b8524ea8a70b5b048fabfce8c1e7e7088bac1763ab697c"
             ]
           },
           {
@@ -16314,14 +17187,14 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:f7e5f8de541a4a0e538ebb1810733c3e442a0cfc2b85a4196e07b17fd1340ae3",
-              "sha256:6fdf6364041ad2ca6ce00cbed20a84eb590e35ad534b0044f005ca7d8d357957"
+              "sha256:656d755f40ff4ba53970b988f3a69fcb3aa5c15dc376d184f04a0aa646c62085",
+              "sha256:81c1c0b45ccfccf0dfb533f173e81d4e2025fedcb97b34ef9ba19e3405c27abe"
             ]
           }
         ],
         "turns": [
           {
-            "id": "sha256:4604d4a2cfa94707c708dbb641670eac009826b4fa17e6713944bbab5b525c27",
+            "id": "sha256:9115cc58492aefabb14a615098498b87f043644016ed3889f2371c88f298cf26",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16354,10 +17227,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:f7e5f8de541a4a0e538ebb1810733c3e442a0cfc2b85a4196e07b17fd1340ae3",
+            "id": "sha256:656d755f40ff4ba53970b988f3a69fcb3aa5c15dc376d184f04a0aa646c62085",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16390,17 +17264,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "17"
       }
     },
     {
-      "name": "W42-twice-a-project-off-then-on",
+      "name": "W44-twice-a-project-off-then-on",
       "input": {
-        "vault_seed": "6b4e5d3335c6d49434a6623c5e9c5db52a11969ccb92f30530f9e6bc784cee07",
-        "capture_seed": "b6f57105de7650752b853a94a93b9897cc0d568201d863a4093a2e9d3b90a74f",
+        "vault_seed": "c637fce9a1b9e7206ef609e401cdc4ab712c810e3bfcae5dd6cc85a932b32c6a",
+        "capture_seed": "f6ecf4596d623f68ebc7325bb78f8143a763a91db4845d6d96a887b093da86c1",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -16620,12 +17495,12 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:95f00a075ed1232049fdd50449fb43f7c5861b718fee78bd8afdf7ffefc42a4a",
-              "sha256:7b7b5d3c488bfcf713e06b8e45fa3ba91bbb0aa14bee644c8d74b0a1cc71b2db",
-              "sha256:109329a436d6d362fcb98fc8830109aa604cf37984957cb8c1e635b089ed0e88",
-              "sha256:9dd1fc61f46f75a30fe7607546b067834d975a533f7f6607f22760fe2ab7a8f2",
-              "sha256:a1a2c121a19951c2e85419b4940f2753f8f06eee98b31b1ca64649b099cb9ec9",
-              "sha256:af29aa9ceb49f1766bc3c10e5324f96bab6a4c900ee94661d7223de3eee08ace"
+              "sha256:db189ae9a866ca1fcce4cfd05bfed25159fa61e4c6c05e155295114e7eb4c002",
+              "sha256:3d758a3db8f487036c285ab7b028fdeab1a78822bc4a0212201f461a27c5f668",
+              "sha256:16887411b55a2a93a14d1607a6cb366693a6121cfe9346aab4b51ab1ade4f96d",
+              "sha256:314db0843d774fd500553a3dbd64ad09fc55e828a1bb6d961fb1445a58c86947",
+              "sha256:2473f0265dab533c144e7023b1f0c6f46cb06d5d1efe9bf89011f6831c489837",
+              "sha256:9edf44eb6c4f40a7cee64512131de4c26fe88a5d2cff31c1fe21f8e1c9385897"
             ]
           },
           {
@@ -16640,9 +17515,9 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:ea10c553f30b2f35439519f8bef5e9e28c7f1885dbb7535f42b20b90a389e9be",
-              "sha256:dd403bd09dda0aeedb7bfce1a6252188edc4dd59c0594210ae19b648c6dd4bf5",
-              "sha256:961aee2ab4259c0cf1af328d996f1c003d6650d246af6b4e2de82134c47bb4fb"
+              "sha256:d920f97454db4a3013f87b7cd0a2659adfe65c0c818ec805a3c942342b9bbf2c",
+              "sha256:d9670300a65fb19a38961d32775c030027e8c100b70f8035512aae1061110362",
+              "sha256:80fd43de285fe083b0be55604a5a70be242a99fcaa889430697278da732bf0d2"
             ]
           },
           {
@@ -16651,7 +17526,7 @@
         ],
         "turns": [
           {
-            "id": "sha256:7b7b5d3c488bfcf713e06b8e45fa3ba91bbb0aa14bee644c8d74b0a1cc71b2db",
+            "id": "sha256:3d758a3db8f487036c285ab7b028fdeab1a78822bc4a0212201f461a27c5f668",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16684,10 +17559,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:dd403bd09dda0aeedb7bfce1a6252188edc4dd59c0594210ae19b648c6dd4bf5",
+            "id": "sha256:d9670300a65fb19a38961d32775c030027e8c100b70f8035512aae1061110362",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16720,17 +17596,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "20"
       }
     },
     {
-      "name": "W42-twice-a-skipped-turn",
+      "name": "W44-twice-a-skipped-turn",
       "input": {
-        "vault_seed": "b345d648423932f441f7805a2e9f988f6df7db9e8a795a9c79fb0006d375b20a",
-        "capture_seed": "13917978ec9759e8c793e8c8884bd5a7425b39cae09c72c8980f534ceda1717f",
+        "vault_seed": "7bb1cac6c85d6830c65462628b4c7f256c9a0d47f1139dcadc1c9e69172abcd8",
+        "capture_seed": "561e93492695079d172969bdb1340ead72168b03c6941ac6aa59d08e6dd448e6",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -16874,12 +17751,12 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:23a002731e1d596c41374a089d49cbc5343aa491703cbbb471d420d74681529a",
-              "sha256:8fa1bebad45234657771f8a1c867a003d6d0661394bac547a70b57b7c1b0b276",
-              "sha256:eb412c0b76fb4b58ae16b5d092a0251c41e75289e3335ab5a74eba0f6c3a531b",
-              "sha256:5fef9d064eb424e7aa46f503ba0db1d3ac52cc0ca90dc1a9d201558d03d39fab",
-              "sha256:4cf8f39f5ebda2bf2546c2463c10b0ba9dbfd2996560400dd1591b64e2cd9438",
-              "sha256:dc7c1931e4a640b8d11742fd15860db38ab99c4985d0764e92a6a98e8e873ad1"
+              "sha256:e47aea222d4d2183930b1774babc8206d117700a094843799997f635351425e4",
+              "sha256:fa82110b4b89fbce3aebc0dd83da8bcf0fd568529bef8f1dcbfe21bc4fff03ec",
+              "sha256:9730add04f97e60763a6cd411c0fdd240e6116e25b65e600d1ddb0d5e77aac4c",
+              "sha256:5ab2378e4a81f93537ac0197b39cad35840f4081af1db68ee80fde7aba5d1485",
+              "sha256:f5e606f9ac8994546290c2346a8081dbec2eaf4ec754e2115ec262ef43951857",
+              "sha256:a651e2afd9f8cd9cb99ad3e565ab8c926dd24d3d4a9058dc9aca8657ca3f8f69"
             ]
           },
           {
@@ -16894,11 +17771,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:14b220291f2b5cca7b22ed88940fcb2e69334151933fb31740e0ab13c2ca9513",
-              "sha256:a53125a0d50401b7c703479c9fbbceb064bbe3f169dc3b5677662d61d8c99416",
-              "sha256:6488eabcecf36d68aa5408a7d3cf2067230947506905ee9c4b9eddcf4b8d1bda",
-              "sha256:c70e72de7abdb945e408d5e9fe5e03578763abf883118af1435403a409de7a66",
-              "sha256:c2c7303b1aa047037d0343471036e38d9620794745e4d079feb1f839139b297d"
+              "sha256:cfc6147e57fc458c67a48846c38546a566b0b88214128004593947264a16d077",
+              "sha256:3e95c08666af5826442ae8bacf24bfa294e2f0f11281de79cc21897771761230",
+              "sha256:d874800f0b39df6657e3cf6d72ea36f2cac4e0aa89e9cbc82cb1bf962ada5412",
+              "sha256:a3ae9f3275fb2618fdfb2858b673751d3e11a50943e99c318bc55b31f554be25",
+              "sha256:402624f3a2a636cd3aa86a4d6c28c434add1cba355adc8e50d88dafb64339ed5"
             ]
           },
           {
@@ -16913,8 +17790,8 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:c6e24d5ef6e879354a2543056434c0c8a4eb0a58f2f53d3653a4556b191de007",
-              "sha256:5b1eaf6e01821b6257fd416944a48de71844d4eb4873b2823adca9ae9fd15a3c"
+              "sha256:175cbbb8295a97574c11f3b7bfe988212f2b41353d18b952eab3f4f22872f601",
+              "sha256:38278d21033de26870c42128d252b5298ad1eae2774b3e8aaca8f98abc161595"
             ]
           },
           {
@@ -16923,7 +17800,7 @@
         ],
         "turns": [
           {
-            "id": "sha256:8fa1bebad45234657771f8a1c867a003d6d0661394bac547a70b57b7c1b0b276",
+            "id": "sha256:fa82110b4b89fbce3aebc0dd83da8bcf0fd568529bef8f1dcbfe21bc4fff03ec",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16956,10 +17833,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:a53125a0d50401b7c703479c9fbbceb064bbe3f169dc3b5677662d61d8c99416",
+            "id": "sha256:3e95c08666af5826442ae8bacf24bfa294e2f0f11281de79cc21897771761230",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -16992,10 +17870,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:c6e24d5ef6e879354a2543056434c0c8a4eb0a58f2f53d3653a4556b191de007",
+            "id": "sha256:175cbbb8295a97574c11f3b7bfe988212f2b41353d18b952eab3f4f22872f601",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -17028,17 +17907,18 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "22"
       }
     },
     {
-      "name": "W42-twice-spooled-turns",
+      "name": "W44-twice-spooled-turns",
       "input": {
-        "vault_seed": "79368594dc316e630f4b7b06696c541b42ca324369ec28d44d4870353fd7ad2c",
-        "capture_seed": "44d4901ca31dc09ed3d1d4657d81c6f7ff693e4476170b7609da4deea7ee3e2d",
+        "vault_seed": "4706f199d0dbea5f02aef9a257d322f7c7005885d4a471b2ad92bd307527c427",
+        "capture_seed": "3af789736d5d83147cc410eaffbf5ae186ca7413adc65b81ee19bdb18d831296",
         "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
         "setting_at": "2026-12-05T09:00:01.500Z",
         "vault_clock": [
@@ -17247,10 +18127,10 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:fb56703d11e8c3a320ed5f0285377ed5ccce377ed5d73eb58cd969b0b132bcde",
-              "sha256:f4cff636f14bb88bd5b59d8fd5fe6262c1c2e900a62bebc0c92f79fd624a4603",
-              "sha256:ae478ee11a106b882affd10435d65b05235e46d2fd1efa2c5d3c9ffdbe253f46",
-              "sha256:c7811315219b7ec6cfddb3a8627d522fbdff9a9530db6d3aada7336046f692a3"
+              "sha256:535cf27c148a7780fee1c540c436583441dc7edab939fb567adc8758dcbffc60",
+              "sha256:96f38e5ad263db1101b2e574b73f99f31c8d9587fe9b763c33a390ff9616355a",
+              "sha256:53213ad5f48817d93b5948ed80966d891a5121f5a01fdf4f53b5213f6daac7bd",
+              "sha256:a8848f099f052689b918e01380bd46521985b6263cd51d626386de9146d14bb1"
             ]
           },
           {
@@ -17271,11 +18151,11 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:8470c0fe77d5dd8cfb7bafd04707fa3036b63052c2f0073d6239ff94f03c73f4",
-              "sha256:85451ee43946a6fe23839dab1134016a1da7156421d9f843598f00734476e400",
-              "sha256:d9dbd1f7acb1b4803a3bdab573f4cf867d5f485d5fcacaddf87c8b87a726c47e",
-              "sha256:5f68bca03cdb08cae8b46e3ce72f833e4b24b52573b3a792d1667a93140d609d",
-              "sha256:f845b3a2640bc613cb09aa9388f37cfa416b4652fbfc6b88cdc3e0bc5e2fd40a"
+              "sha256:555640c7360fcef38d83011ecc585f1a1c946448101ca555b5b88d99186ca81e",
+              "sha256:00013f02781304bd140212642048a881a193f9fa64b15709f818333b733329b6",
+              "sha256:2988b7775350a626194c400d19e4d77e4ce0baa74ecbff116e7e4decd8faa580",
+              "sha256:936149bbad84b7f3e480c69eb57574303bfa304fcb43c13b35e01ed5607ff245",
+              "sha256:38980744a5a4c46450204c7ca770b3d26ec17af116922fd6e7f05f0e9765e256"
             ]
           },
           {
@@ -17290,10 +18170,10 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:80c1f0af0ac775532a2eace01241e6b311b43295acdcd0b2bd096abebbc06d09",
-              "sha256:bd08b7130cdcdb1bc5911ac709385343eec31a6aa60c0852affc0617852f6461",
-              "sha256:eab68144a1314266c967146f1d10c7d525d77833d54699b532d845ceaf956e0d",
-              "sha256:2dfeab0a80479787cfa54a2d30cec6fc091e756c1e7359ce439a989b879503dd"
+              "sha256:7b01b8b1c99e9184ffd31bd8e4a8395a2012cfd955a1bde082a790512230a8f1",
+              "sha256:bdc19494f7cd418b5f0fe13e22e18ecaddaffb51cc8c02d02d35688ee20112ee",
+              "sha256:29497233a5ca4c6ef74dbd0cbe34a7b894b21296d8d2e2c81f766516fb557389",
+              "sha256:7cde8e77060d030fab274f7720f22f1d572afb53579976c0468eae77385b1ea2"
             ]
           },
           {
@@ -17308,8 +18188,8 @@
           {
             "outcome": "new",
             "records": [
-              "sha256:6275029ec0dc6a4125f273662d1b304c945ff03fe0a67599695e358df1bea6cd",
-              "sha256:15126eacad76ebbc29b352ec6141bb2adba89a70ba7a63af215bd3a782d0ba5b"
+              "sha256:4abb5f62890b7e104c51f8a353ad72281813d4a2f8af583c4a64bf54371a4bef",
+              "sha256:9eafb4707d8175cf013484cf3db95e060d7888d535424ebafd121e0c64316b9a"
             ]
           },
           {
@@ -17318,7 +18198,7 @@
         ],
         "turns": [
           {
-            "id": "sha256:f4cff636f14bb88bd5b59d8fd5fe6262c1c2e900a62bebc0c92f79fd624a4603",
+            "id": "sha256:96f38e5ad263db1101b2e574b73f99f31c8d9587fe9b763c33a390ff9616355a",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -17351,10 +18231,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:85451ee43946a6fe23839dab1134016a1da7156421d9f843598f00734476e400",
+            "id": "sha256:00013f02781304bd140212642048a881a193f9fa64b15709f818333b733329b6",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -17387,10 +18268,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:80c1f0af0ac775532a2eace01241e6b311b43295acdcd0b2bd096abebbc06d09",
+            "id": "sha256:7b01b8b1c99e9184ffd31bd8e4a8395a2012cfd955a1bde082a790512230a8f1",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -17423,10 +18305,11 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           },
           {
-            "id": "sha256:6275029ec0dc6a4125f273662d1b304c945ff03fe0a67599695e358df1bea6cd",
+            "id": "sha256:4abb5f62890b7e104c51f8a353ad72281813d4a2f8af583c4a64bf54371a4bef",
             "path": "hook-stop",
             "actor": "service",
             "flags": [],
@@ -17459,7 +18342,8 @@
                 "secret-assign": "0"
               }
             },
-            "tainted": false
+            "tainted": false,
+            "withdrawn": false
           }
         ],
         "head": "24"
@@ -17900,6 +18784,132 @@
             "with": [
               "sha256:3aff187966afe4683cee0a7971998905f6615df8a24191d78580662f86f85283"
             ]
+          }
+        ],
+        "person": "human:afc282aba02ed1d04ab6b53b3c1080d3"
+      },
+      "error": "record"
+    },
+    {
+      "name": "R11-a-withdrawal-without-person",
+      "input": {
+        "vault_seed": "9cb4141dd1a3bd09127993b65ed040fb3dc1f0038169132f5bda685ab746cb50",
+        "capture_seed": "88134cfe17b9eef9199d45cc7f8c4e27fabd2498a124cafbb493b26cac67c6c3",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "One."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:2606af53d98c307633e1f8a3504de99cf57be08180ce13ce0c5e0617f987b59d",
+            "with": []
+          }
+        ]
+      },
+      "error": "record"
+    },
+    {
+      "name": "R11-a-restore-without-person",
+      "input": {
+        "vault_seed": "61a8fe728f2bd016fdd2f9fc7778d4353ee7d4c9650bc432c8992a8a7723caff",
+        "capture_seed": "07cf857985f0b7b344218ac332c780ff5138b6277b409307e0a86e3da32c14a5",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Ask."
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "One."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "restore",
+            "record": "sha256:25cf13076995c9344dfca11f33e05bab88ec7d3ed1897c79cf0bf64396faca00",
+            "with": []
+          }
+        ]
+      },
+      "error": "record"
+    },
+    {
+      "name": "R12-a-withdrawal-of-an-unknown-record",
+      "input": {
+        "vault_seed": "28f385482c9814fd2ccf5cbe62a3863e604bd41f6a8f3dae79af4e5fd1599be1",
+        "capture_seed": "53b73f686edba1f740e92f05f7315df7846a89c763c5ed643517dab96b7da034",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z"
+        ],
+        "events": [
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:5cd24b18e20283b5cef926b0e99f801f199b4ccecd6df47412492602eb559cb7",
+            "with": []
           }
         ],
         "person": "human:afc282aba02ed1d04ab6b53b3c1080d3"

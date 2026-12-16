@@ -260,7 +260,7 @@ def run_script(name, inp, without=None, rule_off=None):
                 "flags": rec["data"]["flags"], "grade": view["grade"],
                 "score": view["score"], "counts": view["counts"],
                 "place": view["place"]["place"], "also": view["place"]["also"],
-                "screen": rec["data"]["screen"], "tainted": view["tainted"]}
+                "screen": rec["data"]["screen"], "tainted": view["tainted"], "withdrawn": view["withdrawn"]}
         if view["matched"] is not None:
             turn["matched"] = view["matched"]
         turns.append(turn)
@@ -848,10 +848,50 @@ def scripts():
     cases += lineage_scripts()
     for base in ("W36-a-fork", "W36-a-loop"):
         cases.append(twice_case(base, cases, "W37"))
+    cases += withdrawal_scripts()
+    cases.append(twice_case("W38-a-withdrawal", cases, "W39"))
     cases += gap_scripts()
-    for base in ("W38-a-project-off-then-on", "W39-a-skipped-turn", "W40-spooled-turns"):
-        cases.append(twice_case(base, cases, "W42"))
+    for base in ("W40-a-project-off-then-on", "W41-a-skipped-turn", "W42-spooled-turns"):
+        cases.append(twice_case(base, cases, "W44"))
     return cases
+
+
+WITHDRAWAL = [
+    prompt("t1", "Where are the notes kept?"), stop("t1", "In the shared folder."),
+    display("t1", "In the shared folder."), prompt("t2", "And the index?"), stop("t2", "Beside them."),
+    display("t2", "Beside them."), end()]
+
+
+def check_withdrawal(expect, v):
+    """W38: the person withdraws the first turn, an act of kind withdraw
+    naming it alone, appended and changing no record before it; again, it
+    is held; a second withdrawal is already-withdrawn; a restore of the
+    second turn, not withdrawn, is not-withdrawn; a withdrawal with a
+    record with it, record; the restore, then a withdrawal again. No step
+    writes a grade event, and every turn's grade, score and counts are
+    those of the same turns with no act (section 8.4)."""
+    got = outcomes(expect)
+    tail = ["new", "already", "already-withdrawn", "not-withdrawn", "record", "new", "new"]
+    assert got[-7:] == tail, got
+    a, b = (r for r, _ in turn_records(v)[:2])
+    acts = [(n, rec) for n in range(len(got) - 7, len(got)) if got[n] == "new" for _, rec in written(expect, v, n)]
+    assert [k["kind"] for _, k in acts] == ["act"] * 3, acts
+    assert [inline(rec) for _, rec in acts] == [{"act": x, "with": []} for x in ("withdraw", "restore", "withdraw")]
+    assert all(rec["actor"] == {"kind": "human", "id": PERSON} and rec["subject"]["key"] == a for _, rec in acts)
+    base, w = run_script("W38", resolve(scripted("W38-a-withdrawal", WITHDRAWAL, 2)))
+    assert [{k: x for k, x in t.items() if k != "withdrawn"} for t in base["turns"]] == \
+        [{k: x for k, x in t.items() if k != "withdrawn"} for t in expect["turns"]], "a withdrawal moves no count"
+    assert [item["id"] for item in w.items] == [item["id"] for item in v.items[:len(w.items)]], \
+        "a withdrawal is appended after every record before it"
+    assert [t["withdrawn"] for t in expect["turns"]] == [True, False], expect["turns"]
+
+
+def withdrawal_scripts():
+    """Section 8.4's withdrawal and restore: the person's acts alone."""
+    return [script_case("W38-a-withdrawal", WITHDRAWAL + [
+        act("e1", "withdraw", 0), act("e1", "withdraw", 0), act("e2", "withdraw", 0), act("e3", "restore", 1),
+        act("e4", "withdraw", 0, 1), act("e5", "restore", 0), act("e6", "withdraw", 0)], 5,
+        check_withdrawal, person=PERSON)]
 
 
 def sessions(v):
@@ -966,7 +1006,7 @@ def check_inert(name, expect, inp):
 
 
 def check_off_then_on(expect, v):
-    """W38: the off and the on are each a setting of the scope replacing
+    """W40: the off and the on are each a setting of the scope replacing
     the one before; a second off, and the turn's events while off, write
     nothing; the turn after names the turn missed while off: a
     capture-off gap, first in the batch of its turn, after the turn before
@@ -982,7 +1022,7 @@ def check_off_then_on(expect, v):
 
 
 def check_chat_off(expect, v):
-    """W38: a chat's off is a setting of the chat's scope replacing the
+    """W40: a chat's off is a setting of the chat's scope replacing the
     one that minted its session id; a second off, and a card while off,
     write nothing; capture mode again mints a new id for the next card."""
     got = outcomes(expect)
@@ -997,7 +1037,7 @@ def check_chat_off(expect, v):
 
 
 def check_skipped(expect, v):
-    """W39: a turn naming a turn the session never met, while the capturer
+    """W41: a turn naming a turn the session never met, while the capturer
     ran with capture on: a hook-lost gap, after the turn met before it; a
     turn naming a met turn, out of order, shows none."""
     assert gaps(v) == [(session_of(v, 0), gap("hook-lost", turn_key(v, 1), turn_key(v, 0)))], gaps(v)
@@ -1006,7 +1046,7 @@ def check_skipped(expect, v):
 
 
 def check_met_late(expect, v):
-    """W39: a session the capturer meets first at a turn naming a turn
+    """W41: a session the capturer meets first at a turn naming a turn
     before it, on a log with no capture before it: app-not-running, after
     nothing; a session whose first turn says it is the first: none."""
     assert gaps(v) == [(session_of(v, 0), gap("app-not-running", turn_key(v, 0)))], gaps(v)
@@ -1014,25 +1054,25 @@ def check_met_late(expect, v):
 
 
 def check_opened_by_stop(expect, v):
-    """W39: a stop of a new turn id opens it and gives the turn before: the
+    """W41: a stop of a new turn id opens it and gives the turn before: the
     gap goes with that turn's batch."""
     assert gaps(v) == [(session_of(v, 0), gap("hook-lost", turn_key(v, 1), turn_key(v, 0)))], gaps(v)
 
 
 def check_spooled(expect, v):
-    """W40: turns delivered late from the hook spool, after the idle timeout
+    """W42: turns delivered late from the hook spool, after the idle timeout
     closed the turn before them, are met in order: no gap."""
     assert not gaps(v) and len(turn_records(v)) == 4, gaps(v)
 
 
 def check_late_reply(expect, v):
-    """W40: a reply delivered after the next prompt closed its turn is
+    """W42: a reply delivered after the next prompt closed its turn is
     written with its turn: three turns, no gap."""
     assert not gaps(v) and len(turn_records(v)) == 3, gaps(v)
 
 
 def check_no_ids(expect, v):
-    """W41: a client that gives no turn before shows no gap, and its
+    """W43: a client that gives no turn before shows no gap, and its
     session's record says gaps are hidden."""
     assert not gaps(v), gaps(v)
     assert [s[1]["gaps"] for s in sessions(v)] == ["hidden"], sessions(v)
@@ -1048,44 +1088,44 @@ def gap_scripts():
     """Section 11's cases: capture switched off and on, and the turns a
     client's ids show the app did not capture."""
     cases = []
-    cases.append(gap_case("W38-a-project-off-then-on", [
+    cases.append(gap_case("W40-a-project-off-then-on", [
         prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
         switch("project", "off"), switch("project", "off"),
         prompt("t2", "While capture is off.", prior=["t1"]), stop("t2", "Not kept.", prior=["t1"]),
         switch("project", "on"),
         prompt("t3", "Capture is on again.", prior=["t2"]), stop("t3", "Kept again.", prior=["t2"]),
         end()], 5, check_off_then_on))
-    cases.append(gap_case("W38-a-chat-off", [
+    cases.append(gap_case("W40-a-chat-off", [
         mode("c1"), card("c1", "The first card."), switch("chat", "off", "c1", "desktop"),
         switch("chat", "off", "c1", "desktop"), card("c1", "A card while off."), switch("chat", "on", "c1", "desktop"),
         card("c1", "A card after the mode again.")], 6, check_chat_off))
-    cases.append(gap_case("W39-a-skipped-turn", [
+    cases.append(gap_case("W41-a-skipped-turn", [
         prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
         prompt("t3", "And the index?", prior=["t2"]), stop("t3", "Rebuild it.", prior=["t2"]),
         prompt("t4", "Back to the notes.", prior=["t1"]), stop("t4", "As planned.", prior=["t1"]),
         end()], 3, check_skipped))
-    cases.append(gap_case("W39-a-session-met-late", [
+    cases.append(gap_case("W41-a-session-met-late", [
         prompt("t5", "Where were we?", "s2", prior=["t4"]), stop("t5", "At the index.", "s2", prior=["t4"]),
         end("s2"),
         prompt("t1", "A fresh chat.", "s3", prior=[]), stop("t1", "Hello.", "s3", prior=[]), end("s3")], 2,
         check_met_late))
-    cases.append(gap_case("W39-a-turn-opened-by-its-stop", [
+    cases.append(gap_case("W41-a-turn-opened-by-its-stop", [
         prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
         stop("t3", "The index is rebuilt.", prior=["t2"]), prompt("t3", "Rebuild the index.", prior=["t2"]),
         end()], 2, check_opened_by_stop))
-    cases.append(gap_case("W40-spooled-turns", [
+    cases.append(gap_case("W42-spooled-turns", [
         prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
         tick(200), tick(500),
         prompt("t2", "Spooled while the app was down.", prior=["t1"]), stop("t2", "Kept late.", prior=["t1"]),
         prompt("t3", "Spooled too.", prior=["t2"]), stop("t3", "Kept late too.", prior=["t2"]),
         prompt("t4", "Live again.", prior=["t3"]), stop("t4", "Captured at once.", prior=["t3"]), end()], 4,
         check_spooled, idle=IDLE))
-    cases.append(gap_case("W40-a-late-reply", [
+    cases.append(gap_case("W42-a-late-reply", [
         prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
         prompt("t2", "And the index?", prior=["t1"]), prompt("t3", "And the tags?", prior=["t2"]),
         stop("t2", "Rebuild the index.", prior=["t1"]), stop("t3", "Keep the tags.", prior=["t2"]), end()], 4,
         check_late_reply))
-    cases.append(gap_case("W41-a-client-with-no-ids", [
+    cases.append(gap_case("W43-a-client-with-no-ids", [
         prompt("t1", "Plan the notes."), stop("t1", "Group them by area."),
         prompt("t3", "And the index?"), stop("t3", "Rebuild it."), end()], 2, check_no_ids))
     return cases
@@ -1257,6 +1297,11 @@ def refusals():
     cases.append(refusal("R10-a-clearing-with-a-record-with-it", [
         prompt("t1", "Ask."), stop("t1", "One."), prompt("t2", "Again."), stop("t2", "Two."), end(),
         act("e1", "taint-cleared", 0, 1)], person=PERSON))
+    cases.append(refusal("R11-a-withdrawal-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                            act("e1", "withdraw", 0)]))
+    cases.append(refusal("R11-a-restore-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                         act("e1", "restore", 0)]))
+    cases.append(refusal("R12-a-withdrawal-of-an-unknown-record", [act("e1", "withdraw", HELD)], person=PERSON))
     return cases
 
 
@@ -1503,8 +1548,8 @@ RULE_CASES = {
     "flag": ["W33"],
     "clear": ["W34"],
     "parent": ["W36"],
-    "gap": ["W38", "W39"],
-    "capture-off": ["W38"],
+    "gap": ["W40", "W41"],
+    "capture-off": ["W40"],
 }
 
 

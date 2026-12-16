@@ -303,6 +303,19 @@
       }
     },
     {
+      "name": "L1-erasure-reapplied",
+      "input": {
+        "op": "assert",
+        "schema_ref": "pneuma/erasure-reapplied@1",
+        "ext_keys": [
+          "pneuma/0"
+        ]
+      },
+      "expect": {
+        "lane": "assert:pneuma/erasure-reapplied"
+      }
+    },
+    {
       "name": "L1-not-captured",
       "input": {
         "op": "assert",

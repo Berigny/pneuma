@@ -354,27 +354,37 @@ pub struct Shown {
     pub hash: String,
 }
 
-/// The person's acts (design 5, "Adaptation").
+/// The person's acts (design 5, "Adaptation"; design 6, "Withdrawal and
+/// erasure").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ActKind {
     /// Attached it to a prompt.
     Attach,
     /// Copied it.
     Copy,
+    /// Served it again after a withdrawal (contract section 8.4): the
+    /// person's act alone.
+    Restore,
     /// Opened it again.
     Reuse,
     /// Cleared its taint (contract section 9.3): the person's act alone,
     /// an overturn condition on that record's taint.
     TaintCleared,
+    /// Withdrew it from what recall, `get` and the brief serve (contract
+    /// section 8.4): the person's act alone, which changes no byte
+    /// written before it and no count.
+    Withdraw,
 }
 
 impl ActKind {
     /// Every act, in the order of its name.
-    pub const ALL: [ActKind; 4] = [
+    pub const ALL: [ActKind; 6] = [
         ActKind::Attach,
         ActKind::Copy,
+        ActKind::Restore,
         ActKind::Reuse,
         ActKind::TaintCleared,
+        ActKind::Withdraw,
     ];
 
     /// The act record's `act` name.
@@ -382,9 +392,20 @@ impl ActKind {
         match self {
             ActKind::Attach => "attach",
             ActKind::Copy => "copy",
+            ActKind::Restore => "restore",
             ActKind::Reuse => "reuse",
             ActKind::TaintCleared => "taint-cleared",
+            ActKind::Withdraw => "withdraw",
         }
+    }
+
+    /// Whether the act names its record alone, with none `with` it: a
+    /// clearing, a withdrawal or a restore.
+    pub fn alone(self) -> bool {
+        matches!(
+            self,
+            ActKind::TaintCleared | ActKind::Withdraw | ActKind::Restore
+        )
     }
 
     /// The act a name gives, if any.

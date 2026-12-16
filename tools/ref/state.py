@@ -2,7 +2,7 @@
 
 Standard library only: no clock or network access, and no floating point.
 The only files it reads are the six shipped sets under rules/, which
-Shipped loads through tools/ref/decide.py, and the 24 schema files under
+Shipped loads through tools/ref/decide.py, and the 25 schema files under
 schemas/pneuma/, which tools/ref/profile.py reads each time the fold checks
 or seals a record: an item it takes or an event it lists. This is the
 reference that spikes/vectors/state/ comes from; pneuma-state (foundation
@@ -62,6 +62,11 @@ USES = {"quote-match": "quote", "id-match": "id"}
 # clears a record's taint (decide contract, section 4.1).
 FLAG = decide.FLAG
 CLEARED = "taint-cleared"
+# The person's acts that take a record out of what is served and put it
+# back (design 6, "Withdrawal and erasure"). Neither counts (reading 58).
+WITHDRAW, RESTORE = "withdraw", "restore"
+# The acts that count adaptation items, each once per record per UTC day.
+COUNTED_ACTS = ("copy", "attach", "reuse")
 # What the fold refuses (section 3.2), in the order of the contract's table.
 ERRORS = ("seq-order", "bad-record", "unknown-record", "outside-batch", "refused-batch", "run-failed", "bad-period")
 # The fields of each kind that name earlier records, with the kinds each
@@ -349,7 +354,8 @@ class State:
         erased = set(self._erased())
         return {"seq": s, "recs": recs, "groups": groups, "evidence": evidence, "links": links, "items": items,
                 "matched": matched, "places": places, "counts": counts, "caps": caps, "finals": finals,
-                "made": made, "standing_run": standing_run, "tainted": tainted, "erased": erased}
+                "made": made, "standing_run": standing_run, "tainted": tainted, "erased": erased,
+                "withdrawn": self._withdrawn()}
 
     def _commit(self, d):
         """Keep what folding one item at a time needs of the seq before:
@@ -491,6 +497,16 @@ class State:
             out.setdefault(i.record["subject"]["key"], i.seq)
         return out
 
+    def _withdrawn(self):
+        """The records withdrawn as of the head: each whose latest
+        withdrawal or restore, by seq, is a withdrawal (reading 58)."""
+        latest = {}
+        for i in self._of("act"):
+            act = i.record["content"]["inline"]["act"]
+            if act in (WITHDRAW, RESTORE):
+                latest[i.record["subject"]["key"]] = act
+        return {rid for rid, act in latest.items() if act == WITHDRAW}
+
     def _evidence_batch(self, b, own, recs, groups, counted):
         first, last, _ = self.batches[b]
         here = [i for i in self.items if i.batch == b]
@@ -629,7 +645,7 @@ class State:
         days = {rid: {"copy": {}, "attach": {}, "reuse": {}} for rid in recs}
         for i in self._of("act"):
             inline = i.record["content"]["inline"]
-            if inline["act"] == CLEARED:
+            if inline["act"] not in COUNTED_ACTS:
                 continue
             for rid in [i.record["subject"]["key"]] + inline["with"]:
                 days[rid][inline["act"]].setdefault(profile.day_of(i.time), i.seq)
@@ -806,6 +822,7 @@ class State:
             "links": sorted(b if a == rid else a for (a, b), (_, s, _, _) in d["links"].items()
                             if s == "confirmed" and rid in (a, b)),
             "tainted": rid in d["tainted"], "matched": d["matched"].get(rid), "erased": rid in d["erased"],
+            "withdrawn": rid in d["withdrawn"],
         }
 
     def session_of(self, rid):

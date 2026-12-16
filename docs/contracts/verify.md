@@ -18,6 +18,7 @@ This contract fixes the thin verifier of design 5 and 10 and foundation section 
 | `crates/pneuma-verify/tests/common/mod.rs` | A synthetic vault of one session of three turns, A, B and C, with the grade events the fold lists after each capture, B's last one forged on request. |
 | `crates/pneuma-verify/tests/vault.rs` | Section 11.1's tests. |
 | `crates/pneuma-verify/tests/erasure.rs` | Section 11.4's test. |
+| `crates/pneuma-verify/tests/withdrawal.rs` | Section 11.5's test. |
 | `crates/pneuma-verify/tests/export.rs` | Section 11.2's tests, most through the binary in a fresh process. |
 | `crates/pneuma-verify/tests/contract.rs` | This contract's tables against the crate (section 11.3). |
 
@@ -196,6 +197,14 @@ The vault writes `pneuma.json` beside CER's files ([vault.md](vault.md), section
 | `erasure::a_record_the_vault_erases_is_listed_as_erased_never_as_a_finding` | On `MemLog` and `SqliteLog`, A erased through `Vault::erase` (step F5.2, [vault.md](vault.md) section 15.8): at the head and as of the seq before the tombstone, no finding, A listed and the report passed, with `"erased"` naming A and `"findings"` empty in its JSON; B and C still graded; an export made after, checked with no keys, the same; on `SqliteLog`, the vault opened again, the same. |
 | `erasure::a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only` | Question 4's verifier part (reading 19), on `MemLog` and `SqliteLog`: turn D of another session quotes A, with the quote's match and A's verify result in D's batch, and A counts more items; A erased, its tombstone lists `events`; turn E of a third session quotes A again, and A's items are those it had before the erasure; the verifier at the head gives no finding, lists A as erased and gives A the grade it had before; the four checks naming A, and the tombstone, are inline and hold A's id and not its text, which no file under the test's folder holds; an export made after, checked with no keys, the same. |
 
+### 11.5 A withdrawal and a restore
+
+`tests/withdrawal.rs`, over the session of section 11.1, with the person's withdrawal of A, its restore and its withdrawal again appended as capture writes them (E08-T08; [capture.md](capture.md), section 8.4).
+
+| Test | What it checks |
+|---|---|
+| `withdrawal::a_withdrawal_and_a_restore_give_no_finding_and_change_no_grade` | On `MemLog` and `SqliteLog`: each act one entry appended; as of each, no finding, nothing erased, and A, B and C graded as before the first; an export made after, checked with no keys, the same; on `SqliteLog`, the vault opened again, the same (reading 20). |
+
 ## Cases
 
 None as vector cases: section 11's tests plant each edit in a vault the test writes (reading 15). Spine check 10 runs these checks again over the spine's own export in `pneuma-synth`'s `spine` test, which arrives with step F4.7.
@@ -209,6 +218,7 @@ None as vector cases: section 11's tests plant each edit in a vault the test wri
 | Removing any check leaves a planted edit unfound | Each test's `*_without` call | Confirmed |
 | A cited record erased is listed as erased; the events about it stay, with ids only (question 4) | `erasure::a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only` (E08-T05) | Confirmed |
 | An erased record is listed as erased | `an_erased_record_is_listed_as_erased_never_as_a_finding`, and over an erasure by the vault, its export and the vault opened again, `erasure::a_record_the_vault_erases_is_listed_as_erased_never_as_a_finding` (step F5.2) | Confirmed |
+| A withdrawal and a restore give no finding and change no grade (E08-T08) | `withdrawal::a_withdrawal_and_a_restore_give_no_finding_and_change_no_grade` | Confirmed |
 | The report gives the unsigned tail's count, never as a finding | `the_unsigned_tail_is_counted_never_a_finding` | Confirmed |
 | One byte of a blob changed gives `blob-altered` (spine check 9) | `each_planted_blob_edit_gives_exactly_its_finding` | Confirmed on this crate's session; the spine's own is F4.7's |
 | The export verifies in a fresh process with no keys and recomputes A, B and C; a forged grade event calling B Durable gives `grade-mismatch` naming the linked factor; a hand-edited line fails CER's check; the canary finds no prompt or reply text (spine check 10; MVP (c)) | Section 11.2's tests | Confirmed on this crate's session; the spine's own is F4.7's |
@@ -290,6 +300,7 @@ The first run, of 122 mutants, missed ten and timed out on one:
 17. **Blob details.** [vault.md](vault.md) section 10.2 gives four states, which cannot tell `hash-mismatch` from `blob-altered` or `decrypt-failed` from `blob-missing`. Reading: the vault gives `Vault::blob_detail` with the reason for each state, and section 7's table maps it; a blob file that does not open under its data key is `blob-altered` (spine check 9), not `decrypt-failed`, which is kept for a blob with no data key.
 18. **The anchor finding before the full verifier.** Foundation 3.3 lists `anchor-mismatch` among the full verifier's findings, and step F5.3 adds it with the anchor file. Reading: F5.3 gives the `Finding` and reports it from `verify_vault_anchored`, and F10.3 puts it in `Finding::ALL`, which this contract's section 1.1 and its conformance line still list as the eight ([E16-T03](../../development/epics/epic-16-idle-pass-and-verifier/tickets/E16-T03-full-verifier.md)). An export carries no anchor file and `pneuma-verify-export` takes none, so the anchor is checked over a vault, whose log the check reads; F10.3 checks it over an export. Added at F5.3 ([E08-T04](../../development/epics/epic-08-erasure-and-recovery/tickets/E08-T04-checkpoint-and-export.md)).
 19. **Question 4's verifier part.** Question 4's default (`docs/decisions.md`, 2026-12-07) says items counted while a record verified stay counted, the verifier lists the record as erased, a recount after the erasure adds no new item, and the events about it stay with ids only, the tombstone listing them. The fold's part is [state.md](state.md)'s reading 30. Reading, at E08-T05: the verifier's part is what it already does, now checked over a cited record: the record is in `Report::erased` and in no finding; its grade events replay as written, so the grade it had stays; and the events that name it are inline records that hold its id, as every event does, and never its text, which only its blob held. The tombstone lists them as the class `events`, not one by one (vault contract, section 15.3), so the verifier does not list them either.
+20. **A withdrawn record** (E08-T08). Design 6 makes a withdrawal an appended event that changes what is served, not what was written. Reading: the verifier replays the person's `withdraw` and `restore` acts as it replays any act: the fold counts neither ([state.md](state.md), reading 58), so every grade it recomputes is the grade before the first, and a withdrawn record is neither a finding nor erased. The report does not list withdrawn records: what is served is recall's, and the verifier checks what was written. Section 11.5.
 
 ## Done when
 

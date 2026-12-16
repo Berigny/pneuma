@@ -51,7 +51,7 @@ fn id_of(case: &str) -> String {
 #[test]
 fn t1_t2_every_record_seals_to_its_bytes_and_id_and_comes_back_unchanged() {
     let all = records();
-    assert_eq!(all.len(), 47);
+    assert_eq!(all.len(), 48);
     for (n, r, expect) in &all {
         let (id, bytes) = seal(r).unwrap_or_else(|e| panic!("{n}: {e}"));
         let text = String::from_utf8(bytes.clone()).unwrap();
@@ -90,7 +90,7 @@ fn t3_t4_t16_the_kinds_table_and_constants_are_o10s() {
     assert_eq!(e["labels"], serde_json::json!(LABELS));
     let kinds = e["kinds"].as_array().unwrap();
     assert_eq!(kinds.len(), Kind::ALL.len());
-    assert_eq!(Kind::ALL.len(), 24);
+    assert_eq!(Kind::ALL.len(), 25);
     let schemas = root().join(o10["input"]["schemas"].as_str().unwrap());
     for (row, kind) in kinds.iter().zip(Kind::ALL) {
         assert_eq!(row["kind"], kind.name());
@@ -122,7 +122,7 @@ fn t3_t4_t16_the_kinds_table_and_constants_are_o10s() {
     assert_eq!(Kind::from_name("memo"), None);
     // One lane per kind.
     let lanes: BTreeSet<&str> = Kind::ALL.iter().map(|k| k.lane()).collect();
-    assert_eq!(lanes.len(), 24);
+    assert_eq!(lanes.len(), 25);
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn pairs(problems: &[pneuma_profile::Problem]) -> Vec<(String, String)> {
 #[test]
 fn t9_every_bad_case_gives_exactly_its_problems() {
     let bad = bad_cases();
-    assert_eq!(bad.len(), 74);
+    assert_eq!(bad.len(), 75);
     for (n, object, want) in &bad {
         // CER accepts the sealed object: the profile check alone refuses it.
         let sealed = object::seal(object);

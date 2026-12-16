@@ -1,4 +1,4 @@
-//! The 24 kinds and what each kind's schema file declares about it
+//! The 25 kinds and what each kind's schema file declares about it
 //! (contract section 2).
 
 use crate::names::named;
@@ -55,6 +55,9 @@ named! {
         /// A session's parent, as its client reported it (design 6,
         /// "Session lineage").
         Session = "session",
+        /// An erasure re-applied from an anchor file's tombstone when a
+        /// restored vault is opened.
+        ErasureReapplied = "erasure-reapplied",
         /// Turns a client's ids show the app did not capture, with the
         /// likely cause (design 6, "Gaps are recorded").
         NotCaptured = "not-captured",
