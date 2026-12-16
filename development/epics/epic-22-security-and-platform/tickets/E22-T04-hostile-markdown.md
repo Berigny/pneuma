@@ -14,8 +14,8 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-22-03. Every planted case renders inert.
-- [ ] RULE-22-03. No case sets its marker, and the network log shows no request.
+- [x] RULE-22-03. Every planted case renders inert.
+- [x] RULE-22-03. No case sets its marker, and the network log shows no request.
 
 ## Verification
 
@@ -63,6 +63,10 @@ Under guarded, no marker was set, no dialog opened, the listener logged no reque
 
 **CI.** CI's `macos` job runs the probe's tests in the step "The render probe's tests", after the thin MCP spike's, through the test report's prefix, so a record can cite them in `test-report-macos` ([CI contract](../../../../docs/contracts/ci.md), reading 51). On macOS the tests never skip: if the runner lacks `xcrun` or `swiftc`, cannot build the driver, cannot listen on 127.0.0.1 or cannot load a web view, they fail and say which.
 
+## Closed
+
+**Closed on 2026-12-16.** Pull request 36's CI and mutants runs passed 29 of 29 checks, with the render probe's tests in the `macos` job (CI contract reading 51). Merged to main as `16601ec`, whose CI run 49762225114 passed 10 of 10 jobs; the record is pinned at that commit. Both claims cite the probe's tests by name in the `macos` job's `test-report-macos`, run on `macos-latest`'s WKWebView there. The plan's task `hostile-markdown` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -72,25 +76,40 @@ trace = "ticket-walk/0"
 subject = "task:hostile-markdown"
 context = "epic-22"
 goal = "Record text with script, remote images, links and raw HTML renders inert: no script runs and nothing remote loads."
+commit = "16601ec446a34dffbb75e2ee3a1e687620ef856b"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-22-03-inert"
 says = "Every planted case renders inert."
-artifacts = [{ path = "spikes/render-probe/viewer/render.js" },
-             { path = "spikes/render-probe/probe.swift" },
-             { path = "spikes/render-probe/run.py" },
-             { path = "spikes/render-probe/test_render_probe.py" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T04-hostile-markdown.md", section = "Result" }]
+artifacts = [{ path = "spikes/render-probe/viewer/render.js", sha256 = "563a6dd8dbf446b535ffb3b34a5ec43037511e538f118eab44e741d18bbb1c04" },
+             { path = "spikes/render-probe/probe.swift", sha256 = "1b23300e9c96c8fef8e3323d4ab6abbd034afd07b3f5dc2b2fd4f87c18963a09" },
+             { path = "spikes/render-probe/run.py", sha256 = "076df1ffaf0c6afa5d008dd3fe208d8c876039371b139b80b9adc87fe6b43ce5" },
+             { path = "spikes/render-probe/test_render_probe.py", sha256 = "d5bf883112e21669542fbe98ecc29b158fd505bad67c833bc7fa382dc5701e32" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T04-hostile-markdown.md", section = "Result", sha256 = "1302f83f4224f9a3a93cb3ce0b8a8747d389f62ba151002429eb486abb72a8ac" }]
 checks = [{ command = "python3 -I -m unittest discover -s spikes/render-probe -p 'test_*.py' -v", by = "local" }]
-captured = []
+captured = [
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_guarded_cases_render_inert", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_renderer_alone_keeps_cases_inert", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_web_view_settings_alone_keep_cases_inert", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_control_breaks_out_in_every_case", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_safe_rendering_shows_the_record_as_text", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestCases.test_each_kind_the_ticket_lists_is_planted", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestCI.test_ci_s_macos_job_runs_the_probe_s_tests", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+]
 
 [[claim]]
 id = "rule-22-03-no-marker-no-request"
 says = "No case sets its marker, and the network log shows no request."
-artifacts = [{ path = "spikes/render-probe/run.py" },
-             { path = "spikes/render-probe/test_render_probe.py" },
-             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T04-hostile-markdown.md", section = "Result" }]
+artifacts = [{ path = "spikes/render-probe/run.py", sha256 = "076df1ffaf0c6afa5d008dd3fe208d8c876039371b139b80b9adc87fe6b43ce5" },
+             { path = "spikes/render-probe/test_render_probe.py", sha256 = "d5bf883112e21669542fbe98ecc29b158fd505bad67c833bc7fa382dc5701e32" },
+             { path = "development/epics/epic-22-security-and-platform/tickets/E22-T04-hostile-markdown.md", section = "Result", sha256 = "1302f83f4224f9a3a93cb3ce0b8a8747d389f62ba151002429eb486abb72a8ac" }]
 checks = [{ command = "python3 -I spikes/render-probe/run.py", by = "local" }]
-captured = []
+captured = [
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_guarded_page_asks_for_nothing", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_listener_logs_only_control_runs", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestRender.test_control_sets_markers_of_each_script_kind", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestCases.test_every_script_sets_a_marker", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+  { run = "49762225114", job = "macos", test = "test_render_probe.TestCases.test_cases_name_no_host_but_the_listener", report = "e5d32f0487571dce3509d7b4d47945199a5a75f95d5a549c1576cbe4689ad568" },
+]
 ```

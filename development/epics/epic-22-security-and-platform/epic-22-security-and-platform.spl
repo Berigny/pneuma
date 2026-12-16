@@ -160,3 +160,7 @@
 (claims agent:reviewer
   :at "2026-12-16T07:40:20Z"
   (given epic-18-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-16T09:52:59Z"
+  (given completed-hostile-markdown))
