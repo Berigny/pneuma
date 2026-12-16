@@ -1,6 +1,6 @@
 # Epic 22 · Security and platform checks
 
-**Status** Planned. Starts after acceptance of [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md), so it waits until the owner's Mac is set up. Keychain restore also waits for [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md). Nothing has started.
+**Status** In progress. It took the epic-18 handoff on 2026-12-16. [E22-T04](tickets/E22-T04-hostile-markdown.md) is done: hostile record text renders inert, checked in CI's `macos` job. [E22-T01](tickets/E22-T01-mcp-library-check.md) is built and waits for its CI run. E22-T02 waits for the owner's choice of signing identity, and keychain restore also waits for [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md).
 
 Run the security and platform checks foundation 8.1 leaves outside: the Rust MCP library and protocol revisions, signing, key restore with the keychain, and hostile markdown.
 
@@ -42,7 +42,7 @@ Send a record with hostile markdown to the rendering prototype: no script runs a
 | [E22-T01 · Check the Rust MCP library and protocol revisions](tickets/E22-T01-mcp-library-check.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
 | [E22-T02 · Check signing on macOS](tickets/E22-T02-signing-check.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
 | [E22-T03 · Test key restore with the keychain](tickets/E22-T03-keychain-restore.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) and [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md) | Planned |
-| [E22-T04 · Test hostile markdown rendering](tickets/E22-T04-hostile-markdown.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Planned |
+| [E22-T04 · Test hostile markdown rendering](tickets/E22-T04-hostile-markdown.md) | engineer | [E18-T99](../epic-18-mac-workspace/tickets/E18-T99-finalise.md) | Done |
 | [E22-T99 · Finalise and hand off](tickets/E22-T99-finalise.md) | reviewer | [E22-T01](tickets/E22-T01-mcp-library-check.md), [E22-T02](tickets/E22-T02-signing-check.md), [E22-T03](tickets/E22-T03-keychain-restore.md) and [E22-T04](tickets/E22-T04-hostile-markdown.md) | Planned |
 
 Handoffs are whole-epic. The four checks run side by side, and E22-T03 also waits for Epic 08.

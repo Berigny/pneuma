@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use pneuma_capture::{Client, HookEvent, Label, Origin, SessionRef, Turn};
+use pneuma_capture::{Client, HookEvent, Label, Origin, Prior, SessionRef, Turn};
 use serde_json::{json, Map, Value};
 
 /// The entry format's name.
@@ -289,6 +289,7 @@ impl Turns {
                     bytes: text.as_bytes().to_vec(),
                     labels: labels(given, false),
                     origin: Origin::Person,
+                    prior: Prior::NotGiven,
                 })])
             }
             Entry::Stop {
@@ -315,6 +316,7 @@ impl Turns {
                     bytes: bytes.into_bytes(),
                     labels: labels(given, model),
                     origin: Origin::Person,
+                    prior: Prior::NotGiven,
                 };
                 let mut out = vec![HookEvent::ReplyStopped(make(stop, event.to_string()))];
                 if let Some(c) = copy {

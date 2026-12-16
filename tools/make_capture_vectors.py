@@ -149,6 +149,13 @@ def start(session, parent=None, how="forked", client=None):
     return ev("start", session, **more)
 
 
+def switch(applies, capture, session="s1", client=None):
+    """The person's switch of capture on or off (section 11), for the
+    project's hooks or one chat."""
+    more = {} if client is None else {"client": client}
+    return ev("switch", session, **{"applies-to": applies, "capture": capture}, **more)
+
+
 def spine_events():
     """Foundation 6.1's three turns: A, B with a tool and planted tokens in
     its input and output, C closed by the session's end."""
@@ -843,6 +850,9 @@ def scripts():
         cases.append(twice_case(base, cases, "W37"))
     cases += withdrawal_scripts()
     cases.append(twice_case("W38-a-withdrawal", cases, "W39"))
+    cases += gap_scripts()
+    for base in ("W40-a-project-off-then-on", "W41-a-skipped-turn", "W42-spooled-turns"):
+        cases.append(twice_case(base, cases, "W44"))
     return cases
 
 
@@ -895,8 +905,8 @@ def session_of(v, n):
     return turn_records(v)[n][1]["data"]["session"]
 
 
-def lineage(how="not-given", parent=(), why=()):
-    return {"client": "claude-code", "how": how, "parent": list(parent), "why-not": list(why)}
+def lineage(how="not-given", parent=(), why=(), gaps="hidden"):
+    return {"client": "claude-code", "how": how, "parent": list(parent), "why-not": list(why), "gaps": gaps}
 
 
 def check_fork(expect, v):
@@ -962,6 +972,162 @@ def lineage_scripts():
         prompt("t1", "Loop one.", "s1"), stop("t1", "One.", "s1"), end("s1"),
         prompt("t1", "Loop two.", "s2"), stop("t1", "Two.", "s2"), end("s2"),
         prompt("t1", "Self.", "s3"), stop("t1", "Three.", "s3"), end("s3")], 3, check_loop))
+    return cases
+
+
+def gaps(v):
+    """The log's not-captured records: (session key, inline) each, in log
+    order."""
+    return [(i["record"]["subject"]["key"], inline(i["record"])) for i in v.items
+            if i["record"]["kind"] == "not-captured"]
+
+
+def turn_key(v, n):
+    """The turn key of the log's n-th turn."""
+    return turn_records(v)[n][1]["data"]["turn"]
+
+
+def gap(cause, before, after=None):
+    return {"client": "claude-code", "cause": cause, "after": [] if after is None else [after], "before": before}
+
+
+def without_priors(inp):
+    """The input with every event's prior left out: the client gives no
+    turn before, so no gap can be seen."""
+    return dict(inp, events=[{k: x for k, x in e.items() if k != "prior"} for e in inp["events"]])
+
+
+def check_inert(name, expect, inp):
+    """Section 11: a gap counts nothing. The same events with no prior
+    write no gap and give every turn the same id, grade, score and counts."""
+    plain, v = run_script(name, without_priors(inp))
+    assert not gaps(v), f"{name}: a gap with no prior"
+    assert plain["turns"] == expect["turns"], f"{name}: a gap changed a turn"
+
+
+def check_off_then_on(expect, v):
+    """W40: the off and the on are each a setting of the scope replacing
+    the one before; a second off, and the turn's events while off, write
+    nothing; the turn after names the turn missed while off: a
+    capture-off gap, first in the batch of its turn, after the turn before
+    the off."""
+    got = outcomes(expect)
+    assert got == ["none", "none", "new", "none", "none", "none", "new", "new", "none", "new"], got
+    settings = [(r["prev"], inline(r)["capture"]) for _, r in written(expect, v, 2) + written(expect, v, 6)]
+    first = v.items[0]["id"]
+    assert settings == [([first], "off"), ([expect["steps"][2]["records"][0]], "on")], settings
+    assert gaps(v) == [(session_of(v, 0), gap("capture-off", turn_key(v, 1), turn_key(v, 0)))], gaps(v)
+    assert written(expect, v, 9)[0][0] == "not-captured", kinds(expect, v, 9)
+    assert sessions(v) == [(session_of(v, 0), lineage(gaps="visible"))], sessions(v)
+
+
+def check_chat_off(expect, v):
+    """W40: a chat's off is a setting of the chat's scope replacing the
+    one that minted its session id; a second off, and a card while off,
+    write nothing; capture mode again mints a new id for the next card."""
+    got = outcomes(expect)
+    assert got == ["new", "new", "new", "none", "none", "new", "new"], got
+    [(_, on)] = written(expect, v, 0)
+    [(_, off)] = written(expect, v, 2)
+    assert off["subject"] == on["subject"] and off["prev"] == expect["steps"][0]["records"], off
+    assert inline(off) == dict(inline(on), capture="off"), inline(off)
+    [(_, again)] = written(expect, v, 5)
+    assert inline(again)["capture"] == "on" and again["subject"] != on["subject"], again
+    assert len(turn_records(v)) == 2 and not gaps(v), len(turn_records(v))
+
+
+def check_skipped(expect, v):
+    """W41: a turn naming a turn the session never met, while the capturer
+    ran with capture on: a hook-lost gap, after the turn met before it; a
+    turn naming a met turn, out of order, shows none."""
+    assert gaps(v) == [(session_of(v, 0), gap("hook-lost", turn_key(v, 1), turn_key(v, 0)))], gaps(v)
+    assert outcomes(expect) == ["none", "none", "new", "none", "new", "none", "new"], outcomes(expect)
+    assert kinds(expect, v, 4)[:2] == ["not-captured", "turn"], kinds(expect, v, 4)
+
+
+def check_met_late(expect, v):
+    """W41: a session the capturer meets first at a turn naming a turn
+    before it, on a log with no capture before it: app-not-running, after
+    nothing; a session whose first turn says it is the first: none."""
+    assert gaps(v) == [(session_of(v, 0), gap("app-not-running", turn_key(v, 0)))], gaps(v)
+    assert [s[1]["gaps"] for s in sessions(v)] == ["visible", "visible"], sessions(v)
+
+
+def check_opened_by_stop(expect, v):
+    """W41: a stop of a new turn id opens it and gives the turn before: the
+    gap goes with that turn's batch."""
+    assert gaps(v) == [(session_of(v, 0), gap("hook-lost", turn_key(v, 1), turn_key(v, 0)))], gaps(v)
+
+
+def check_spooled(expect, v):
+    """W42: turns delivered late from the hook spool, after the idle timeout
+    closed the turn before them, are met in order: no gap."""
+    assert not gaps(v) and len(turn_records(v)) == 4, gaps(v)
+
+
+def check_late_reply(expect, v):
+    """W42: a reply delivered after the next prompt closed its turn is
+    written with its turn: three turns, no gap."""
+    assert not gaps(v) and len(turn_records(v)) == 3, gaps(v)
+
+
+def check_no_ids(expect, v):
+    """W43: a client that gives no turn before shows no gap, and its
+    session's record says gaps are hidden."""
+    assert not gaps(v), gaps(v)
+    assert [s[1]["gaps"] for s in sessions(v)] == ["hidden"], sessions(v)
+
+
+def gap_case(name, events, batches, check, **settings):
+    case = script_case(name, events, batches, check, **settings)
+    check_inert(name, case["expect"], case["input"])
+    return case
+
+
+def gap_scripts():
+    """Section 11's cases: capture switched off and on, and the turns a
+    client's ids show the app did not capture."""
+    cases = []
+    cases.append(gap_case("W40-a-project-off-then-on", [
+        prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
+        switch("project", "off"), switch("project", "off"),
+        prompt("t2", "While capture is off.", prior=["t1"]), stop("t2", "Not kept.", prior=["t1"]),
+        switch("project", "on"),
+        prompt("t3", "Capture is on again.", prior=["t2"]), stop("t3", "Kept again.", prior=["t2"]),
+        end()], 5, check_off_then_on))
+    cases.append(gap_case("W40-a-chat-off", [
+        mode("c1"), card("c1", "The first card."), switch("chat", "off", "c1", "desktop"),
+        switch("chat", "off", "c1", "desktop"), card("c1", "A card while off."), switch("chat", "on", "c1", "desktop"),
+        card("c1", "A card after the mode again.")], 6, check_chat_off))
+    cases.append(gap_case("W41-a-skipped-turn", [
+        prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
+        prompt("t3", "And the index?", prior=["t2"]), stop("t3", "Rebuild it.", prior=["t2"]),
+        prompt("t4", "Back to the notes.", prior=["t1"]), stop("t4", "As planned.", prior=["t1"]),
+        end()], 3, check_skipped))
+    cases.append(gap_case("W41-a-session-met-late", [
+        prompt("t5", "Where were we?", "s2", prior=["t4"]), stop("t5", "At the index.", "s2", prior=["t4"]),
+        end("s2"),
+        prompt("t1", "A fresh chat.", "s3", prior=[]), stop("t1", "Hello.", "s3", prior=[]), end("s3")], 2,
+        check_met_late))
+    cases.append(gap_case("W41-a-turn-opened-by-its-stop", [
+        prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
+        stop("t3", "The index is rebuilt.", prior=["t2"]), prompt("t3", "Rebuild the index.", prior=["t2"]),
+        end()], 2, check_opened_by_stop))
+    cases.append(gap_case("W42-spooled-turns", [
+        prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
+        tick(200), tick(500),
+        prompt("t2", "Spooled while the app was down.", prior=["t1"]), stop("t2", "Kept late.", prior=["t1"]),
+        prompt("t3", "Spooled too.", prior=["t2"]), stop("t3", "Kept late too.", prior=["t2"]),
+        prompt("t4", "Live again.", prior=["t3"]), stop("t4", "Captured at once.", prior=["t3"]), end()], 4,
+        check_spooled, idle=IDLE))
+    cases.append(gap_case("W42-a-late-reply", [
+        prompt("t1", "Plan the notes.", prior=[]), stop("t1", "Group them by area.", prior=[]),
+        prompt("t2", "And the index?", prior=["t1"]), prompt("t3", "And the tags?", prior=["t2"]),
+        stop("t2", "Rebuild the index.", prior=["t1"]), stop("t3", "Keep the tags.", prior=["t2"]), end()], 4,
+        check_late_reply))
+    cases.append(gap_case("W43-a-client-with-no-ids", [
+        prompt("t1", "Plan the notes."), stop("t1", "Group them by area."),
+        prompt("t3", "And the index?"), stop("t3", "Rebuild it."), end()], 2, check_no_ids))
     return cases
 
 
@@ -1194,10 +1360,18 @@ def batches():
     cases.append(batch_case("T16-a-session-record", closed(
         prompt={"new": captured("p1"), "origin": "person"}, versions=[reply("r1")], carried=IN0,
         closing={"new": captured("p2"), "origin": "person"},
-        lineage={"how": "forked", "parent": [seed("parent", "key")[:32]], "why-not": []})))
+        lineage={"how": "forked", "parent": [seed("parent", "key")[:32]], "why-not": [], "gaps": "hidden"})))
     cases.append(batch_case("T17-a-session-with-no-parent", closed(
         prompt={"new": captured("p1"), "origin": "person"},
-        lineage={"how": "resumed", "parent": [], "why-not": ["never-captured"]})))
+        lineage={"how": "resumed", "parent": [], "why-not": ["never-captured"], "gaps": "visible"})))
+    # Section 11: a gap's record goes first, before the turn's prompt.
+    cases.append(batch_case("T18-a-gap-before-a-turn", closed(
+        prompt={"new": captured("p1"), "origin": "person"}, versions=[reply("r1")], carried=IN0,
+        gap={"cause": "hook-lost", "after": [seed("t1", "turn")[:32]], "before": seed("p1", "turn")[:32]})))
+    cases.append(batch_case("T19-a-gap-before-a-session-s-first-prompt", closed(
+        prompt={"new": captured("p1"), "origin": "person"},
+        gap={"cause": "app-not-running", "after": [], "before": seed("p1", "turn")[:32]},
+        lineage={"how": "not-given", "parent": [], "why-not": [], "gaps": "visible"})))
     return cases
 
 
@@ -1374,6 +1548,8 @@ RULE_CASES = {
     "flag": ["W33"],
     "clear": ["W34"],
     "parent": ["W36"],
+    "gap": ["W40", "W41"],
+    "capture-off": ["W40"],
 }
 
 

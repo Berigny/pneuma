@@ -7,7 +7,7 @@
 
 use evidence_log::clock::format_millis;
 use pneuma_capture::{
-    Client, HookEvent, Label, Origin, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
+    Client, HookEvent, Label, Origin, Prior, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_profile::{Timestamp, PERIOD_SECS};
@@ -542,6 +542,7 @@ impl Plan {
             bytes,
             labels: Label::ALL.into_iter().collect(),
             origin: Origin::Person,
+            prior: Prior::NotGiven,
         };
         let mut out = Vec::new();
         for (i, t) in turns.iter().enumerate() {

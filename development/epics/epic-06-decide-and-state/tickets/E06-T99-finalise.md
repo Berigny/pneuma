@@ -54,3 +54,37 @@ Open. The F3 milestone review is recorded and its findings are fixed, but the fi
 Checked revision: `e8cc170fc6251e6d71dbeeee6ea98d42b04f28a6` for the review; the fixes are on main past it.
 
 **Closed on 2026-12-12.** The milestone review's fixes, `6975414` to `ddd7fcc`, are on main, and CI run 48942257594 at `006cf90`, 10 of 10 jobs, holds them and everything since. backfill.md's block for Epics 04 to 06 ran on the owner's Mac at `006cf90` with Hence 0.7.0; every task was ready when completed, and `hence query explain epic-06-closure-ready` derives the closure. The reviewer facts asserted rest on this Result and the findings it cites. The run is recorded in [E18-T03](../../epic-18-mac-workspace/tickets/E18-T03-backfill-done-work.md).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `006cf90`, where the epic's tasks were completed in Hence, and citing the jobs of CI run 48942257594 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:finalise"
+context = "epic-06"
+goal = "Epic 06 closes on its milestone review, with decide loading only CER-hashed sets and the state fold replaying."
+commit = "006cf903ee23ed6e617f2949c951d9723da5a21f"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-06-01-to-03"
+says = "pneuma-decide loads only shipped sets whose hashes equal CER's canon::digest, and the state fold replays: incremental equals scratch at every seq and a re-run writes nothing new."
+artifacts = [{ path = "crates/pneuma-decide/tests/shipped.rs", sha256 = "0f28e93cad5319ec895d3ac422bd2d002dcd1037ac3081edbd2b602515af0b42" }, { path = "crates/pneuma-state/tests/props.rs", sha256 = "4a197bb256da4ff297052e2454274bb5c60f9cb30afef374305b5dbe10d74de9" }, { path = "docs/contracts/state.md", section = "12. Replay and properties", sha256 = "5dc3c936d1ece113a6093f4f0220dc2fb34af0b3c4e7d867df781fd63b09e3a4" }]
+checks = [{ command = "cargo test --locked -p pneuma-decide -p pneuma-state", by = "local" }]
+captured = [{ run = "48942257594", job = "rust" }, { run = "48942257594", job = "vectors" }]
+
+[[claim]]
+id = "review-evidence"
+says = "The reviewer records the evidence supporting the contract and the disposition of each claim."
+artifacts = [{ path = "development/epics/epic-06-decide-and-state/findings/04-milestone-review.md", sha256 = "d5394c5e4a675aba794ec526eed4e9e43f75dd95535cbfe7f8336e4237980c2f" }, { path = "development/epics/epic-06-decide-and-state/claim-register.yaml", sha256 = "d355d8502aea349c0c1dc63557cc4147a3daa0ca5f121c64d1d3cb9ef113b1cf" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "hence query why-not epic-06-closure-ready \"development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl\"", by = "local" }, { command = "hence plan validate \"development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl\" --strict", by = "local" }, { command = "hence query explain epic-06-closure-ready \"development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl\"", by = "local" }]
+captured = []
+
+[[claim]]
+id = "handoff-reproducible"
+says = "The handoff is reproducible from pinned revisions and retained evidence."
+artifacts = [{ path = "development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl", sha256 = "6673c5a953384b4283af77358dc64848a1c1b85fffcdbd9e10080ca1685a4a99" }, { path = "development/backfill.md", sha256 = "7b71a1c7dd66ee8b55df409ff36d7eb3fba5ff034ce9ef39f9ad453a0a66d2f2" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "hence query why-not epic-06-closure-ready \"development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl\"", by = "local" }, { command = "hence plan validate \"development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl\" --strict", by = "local" }, { command = "hence query explain epic-06-closure-ready \"development/epics/epic-06-decide-and-state/epic-06-decide-and-state.spl\"", by = "local" }]
+captured = []
+```

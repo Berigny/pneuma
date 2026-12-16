@@ -50,3 +50,44 @@ The owner chose **A**, in the owner's words: "A: two roles, one name".
 - `cargo run -p pneuma-scan -- leak`: no findings.
 
 Task 5's second half was withdrawn: "Lawful, stopped" is the movement rules' verdict, not the old name.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `0808b92`, the commit that holds its changes, and citing the `scan` job of CI run 48923717666 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:constraint-adaptation-meaning"
+context = "epic-34"
+goal = "Constraint and adaptation have one stated meaning across the proposal, the design and the subject walk contract."
+commit = "0808b924b8d7caae2ffe2c9a0d5b0ac1b7f18b73"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "decision-recorded"
+says = "The decision log states which of A, B or C holds, and why, dated."
+artifacts = [{ path = "docs/decisions.md", section = "2026-12-12", sha256 = "93397ed8441055b5bec5539eb61f6aaf4341481bb9c630b5cff8bdd6737c77df" }]
+checks = [{ command = "HENCE_AGENT=reviewer hence task complete constraint-adaptation-meaning development/epics/epic-34-kinds/epic-34-kinds.spl --agent reviewer", by = "local" }]
+captured = []
+
+[[claim]]
+id = "one-meaning"
+says = "The proposal, the design and the contract give the same meaning to constraint and adaptation, and none says that a grade constraint item cannot be defeated unless choice B is implemented."
+artifacts = [{ path = "docs/proposed.md", section = "8. Constraint and adaptation", sha256 = "4482a780a480351d064c5c11479de016f1e8175c158af34d33d3c22fecf9e24c" }, { path = "docs/design.md", section = "2. Words we use", sha256 = "1dcf665ccdcdeae9d51837c1d1cfc36c2352dd40f64033563a68514b3e14c12f" }, { path = "docs/contracts/subject-walk.md", sha256 = "cdab68c1603d65513b2288aa643928b03468e4410c6df70961e9d69e01d1416b" }]
+checks = [{ command = "HENCE_AGENT=reviewer hence task complete constraint-adaptation-meaning development/epics/epic-34-kinds/epic-34-kinds.spl --agent reviewer", by = "local" }]
+captured = []
+
+[[claim]]
+id = "s1-s2-defined"
+says = "S1 and S2 have one meaning per document, or the two meanings are each defined in design section 2."
+artifacts = [{ path = "docs/design.md", section = "2. Words we use", sha256 = "1dcf665ccdcdeae9d51837c1d1cfc36c2352dd40f64033563a68514b3e14c12f" }, { path = "docs/proposed.md", section = "3. S1: Foundational Constitution", sha256 = "f8f1044f872b50ffd798aec03e102480ee3c2be57f95b43c097175506c3695bb" }, { path = "docs/proposed.md", section = "4. S2: Transformative Organisation", sha256 = "47dbe1b18547f474a65ee0447a8d98aaa3b1373bac8042d11724684916e36e95" }]
+checks = [{ command = "HENCE_AGENT=reviewer hence task complete constraint-adaptation-meaning development/epics/epic-34-kinds/epic-34-kinds.spl --agent reviewer", by = "local" }]
+captured = []
+
+[[claim]]
+id = "leak-clean"
+says = "cargo run -p pneuma-scan -- leak reports nothing on the changed files."
+artifacts = [{ path = "docs/decisions.md", sha256 = "82bc3a712031886b85f4ef4a4707c23376ea6e0c3947fceb194f6561e5c8f2e8" }, { path = "docs/proposed.md", sha256 = "8d7382ae43e879e31ff345538dff5395631b763fe5dde5684a4d962311ba9f41" }, { path = "docs/design.md", sha256 = "09bb62655bc577d3d492ffa6028ebda2b831f4d0744562d0e7eba00a61f1dace" }, { path = "docs/contracts/subject-walk.md", sha256 = "cdab68c1603d65513b2288aa643928b03468e4410c6df70961e9d69e01d1416b" }]
+checks = [{ command = "cargo run -p pneuma-scan -- leak", by = "local" }]
+captured = [{ run = "48923717666", job = "scan" }]
+```

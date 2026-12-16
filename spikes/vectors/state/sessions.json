@@ -146890,7 +146890,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:59a924f783b1712466d6d1e50a10d3d9835f4a5daf96cf76e2492e688783b27c",
+            "id": "sha256:d08451816c73ffb36d1cf3a17c8c7d63ca6efdfafc7e1052f43ce2e82e50a0bd",
             "record": {
               "kind": "session",
               "subject": {
@@ -146902,7 +146902,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -147218,7 +147219,7 @@
           {
             "seq": "14",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:b72c65021ae9e02c245b191123d9365d96b05ce138ba6266f4f0414ddaa77db4",
+            "id": "sha256:f2806ae23f5ce6741522f427170337bb6751b9756801b65bdbd37c88c1fd4ed4",
             "record": {
               "kind": "session",
               "subject": {
@@ -147230,7 +147231,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -147609,7 +147611,7 @@
           {
             "seq": "23",
             "received_at": "2026-12-05T09:00:06.000Z",
-            "id": "sha256:dee470be464530c9f5947c4e406e9fd44f1c72e3000d6ff73864e4520b481135",
+            "id": "sha256:09a3f007ace1def6342a70e8bee39a797839b8e59a10aef393a0c7a683fb805d",
             "record": {
               "kind": "session",
               "subject": {
@@ -147623,7 +147625,8 @@
                   "parent": [
                     "218eb161bfb91cd6a573ae4e2b769fdd"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -149828,7 +149831,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:734d9e4532b071acbf8682ab9f1f3a21da64c8c7ae51bfa55abd06606e7fd371",
+            "id": "sha256:b085ce779f86d0f49bee6098b0543659ecb4fbde40a00da3dd772b48a988f837",
             "record": {
               "kind": "session",
               "subject": {
@@ -149840,7 +149843,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -150156,7 +150160,7 @@
           {
             "seq": "14",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:3639ad39ced3e586015ddc564eb3dec04532448266c5658bb04222c186a973e1",
+            "id": "sha256:4babf5585aa5c46a3f3980cd93e82294f7f7f112179d50307d2f55493f7267ab",
             "record": {
               "kind": "session",
               "subject": {
@@ -150168,7 +150172,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -150547,7 +150552,7 @@
           {
             "seq": "23",
             "received_at": "2026-12-05T09:00:06.000Z",
-            "id": "sha256:c72613b32145181cf5cdbe1e5acaa9cd9f3a1c083a9b0226188b9f3da5cead0f",
+            "id": "sha256:eb073cb8b6717b06dae0a60d1f86b731112d3843e144c92cd192d0f721b87a9a",
             "record": {
               "kind": "session",
               "subject": {
@@ -150559,7 +150564,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -152788,7 +152794,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:4df6cdb004c267522f2d2410f6a1d8b2bc88dc11793718dbf04074abda272888",
+            "id": "sha256:8a222e0c12d7a6cd7976c07cb54ee60e169e7a2995757bbf2c359e50aa0d5da5",
             "record": {
               "kind": "session",
               "subject": {
@@ -152800,7 +152806,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -153116,7 +153123,7 @@
           {
             "seq": "14",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:793d7d26f211524956f0e69ad540b55fd0219366f4fdf245ded0ac672b4cb516",
+            "id": "sha256:5f77e42ffad8513d91159b53632f6e1c3978ebeaee9745b7060f08c9df94147a",
             "record": {
               "kind": "session",
               "subject": {
@@ -153128,7 +153135,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -153507,7 +153515,7 @@
           {
             "seq": "23",
             "received_at": "2026-12-05T09:00:06.000Z",
-            "id": "sha256:e889bd9145c80bea623e42eee173931ec2ca2d88c6c2a53bbff1f6767c6a8fe8",
+            "id": "sha256:0f61fd722abc7a4f3433c064aa68e5d059602e2645dae273c22d92d2dcc95a66",
             "record": {
               "kind": "session",
               "subject": {
@@ -153521,7 +153529,8 @@
                   "parent": [
                     "9a394e97e1e167c3d2890b51e1988d86"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -153837,7 +153846,7 @@
           {
             "seq": "31",
             "received_at": "2026-12-05T09:00:08.000Z",
-            "id": "sha256:48f5f51923ce7e15adf5ead7cfaf9cddb1c56c174bb306fcc78ec471b3ae1c6e",
+            "id": "sha256:ddf04911d20eb00745e7541084b6d6037eddcc19b9c30ba84d82ad4b68264d93",
             "record": {
               "kind": "session",
               "subject": {
@@ -153851,7 +153860,8 @@
                   "parent": [
                     "72f0865e9f905eec67d23575b6655c6e"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -156817,7 +156827,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:b74cb01a2c20b08d3cff69c05bb59b0c3b861931c1c6b3f93116f6a54602169b",
+            "id": "sha256:5865c8287f9e66d5ee283eb708d7acd308522a977b8edc8e1b3cdf80f19b4767",
             "record": {
               "kind": "session",
               "subject": {
@@ -156829,7 +156839,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -157145,7 +157156,7 @@
           {
             "seq": "14",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:b875eae89386ce351f941c2c3b77ca08c430e5ea3e4acd5fd6ad31d0df92fdc7",
+            "id": "sha256:ba048aa060b59b203aa5a252d797af870cbaf5822245975bf6583773ff7b78b2",
             "record": {
               "kind": "session",
               "subject": {
@@ -157157,7 +157168,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -157536,7 +157548,7 @@
           {
             "seq": "23",
             "received_at": "2026-12-05T09:00:06.000Z",
-            "id": "sha256:0df64f1e9c7762495ca1252513434bf34a6b45e7e919937d57f71ecd7ef3d2e7",
+            "id": "sha256:19736e0bb8b45ed0744a16d5212373a38c481ccb303c0a6f269b88fb61e5da66",
             "record": {
               "kind": "session",
               "subject": {
@@ -157550,7 +157562,8 @@
                   "parent": [],
                   "why-not": [
                     "never-captured"
-                  ]
+                  ],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -157866,7 +157879,7 @@
           {
             "seq": "31",
             "received_at": "2026-12-05T09:00:08.000Z",
-            "id": "sha256:a02488e3360279065d3caa87abdc41f9ade4222ceb1c6d87fe8fd0f3a5796d14",
+            "id": "sha256:c9511975a472f228bd270702b1de9e667c8242ff3500152ffaab485f2243057f",
             "record": {
               "kind": "session",
               "subject": {
@@ -157880,7 +157893,8 @@
                   "parent": [
                     "70c83486f5751328b5193ac66716f34b"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -160962,7 +160976,7 @@
           {
             "seq": "6",
             "received_at": "2026-12-05T09:00:02.000Z",
-            "id": "sha256:775d389c3da3507d6f9f8a51fa908b004afad1ff74152a81d492dc795cada212",
+            "id": "sha256:04656c76aef46c998fdc03144d8e0acb4c06f6ae6aefea991d0ed1bf95a85459",
             "record": {
               "kind": "session",
               "subject": {
@@ -160974,7 +160988,8 @@
                   "client": "claude-code",
                   "how": "not-given",
                   "parent": [],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -161050,7 +161065,7 @@
           {
             "seq": "8",
             "received_at": "2026-12-05T09:00:04.000Z",
-            "id": "sha256:9e732e2f663cf7c3eadf4e5927bdcf02aacc4fa5d0bd610b5b78436f30070976",
+            "id": "sha256:cf552c4717e6bbf84a50bfaf5451d65a470dac80d2ee31e6deb92cfc72e0677a",
             "record": {
               "kind": "session",
               "subject": {
@@ -161064,7 +161079,8 @@
                   "parent": [
                     "30a852a128dd799e46b09ee2e2524000"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -161319,7 +161335,7 @@
           {
             "seq": "15",
             "received_at": "2026-12-05T09:00:05.000Z",
-            "id": "sha256:283307bba04b1ffcbc7f82abdaee47daebe5b59dc59e1224258a1ca44ad5b417",
+            "id": "sha256:8b4fcdf1e9902cb073476e7c2a6554b473f1380d255d35fe8061c40ab6a0f719",
             "record": {
               "kind": "session",
               "subject": {
@@ -161333,7 +161349,8 @@
                   "parent": [
                     "3ed30afe4e70ad9a6e66837d993f7486"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},
@@ -162013,7 +162030,7 @@
           {
             "seq": "31",
             "received_at": "2026-12-05T09:00:09.000Z",
-            "id": "sha256:e01eaee6c33395dc1f8d7dedd81c11fc4ba99846549abc17fc73048be5932fa2",
+            "id": "sha256:71ed8539534ea8261de01553b54ae8c9fced9b0307f087610a2609d0cad52e92",
             "record": {
               "kind": "session",
               "subject": {
@@ -162027,7 +162044,8 @@
                   "parent": [
                     "30a852a128dd799e46b09ee2e2524000"
                   ],
-                  "why-not": []
+                  "why-not": [],
+                  "gaps": "hidden"
                 }
               },
               "data": {},

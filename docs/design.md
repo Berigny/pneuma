@@ -1,6 +1,6 @@
 # Pneuma: design
 
-The app is called pneuma. In Stoic physics, pneuma is the active breath that holds passive matter together and keeps a thing the same thing over time; here CER's store is the matter. Its profile ids begin `pneuma` (section 12).
+The app is called pneuma. In Stoic physics, pneuma is the active breath that holds passive matter together and keeps a thing the same thing over time; here the evidence store is the matter. Its profile ids begin `pneuma` (section 12).
 
 ## 1. What this is
 
@@ -14,7 +14,7 @@ A free desktop app, like Obsidian in spirit, that keeps a signed, checkable reco
 - **Reasons on record.** Decisions with exceptions, such as which place is in force or whether a piece of evidence counts, run as versioned rules inside the app; each outcome says why and what would overturn it (section 9).
 - **Reason about subjects** (phase 3). A turn's subject is walked through an open kind's eight nodes. At each pass, constraint is what the pass requires and adaptation is what can give way within it (section 2). Outside ontologies, such as OWL, SHACL and SKOS modules, take part as pinned modules. Their reasoners and validators run outside the app, and only a captured report of a run counts (sections 4 and 9).
 
-It uses CER, the Rust evidence store (evidence/0 records, the store/0 signed log, coordinate/0 codes), unmodified; unlike CER's stated use, its store/0 holds real conversations (section 12). It borrows category, movement and grade rules from DSS, an earlier Python system, also unmodified. Sections 3, 4 and 5 list the departures from DSS.
+Its evidence store (evidence/0 records, the store/0 signed log, coordinate/0 codes) is its own. The code came from CER, an earlier Rust evidence store, at commit `015d60cd`, under CER's Apache 2.0 licence and notice, and changes now only through this app's tickets. The record formats keep their ids and their bytes, so every vault and vector written before the move still reads and verifies. Unlike CER's stated use, its store/0 holds real conversations (section 12). It borrows category, movement and grade rules from DSS, an earlier Python system, also unmodified. Sections 3, 4 and 5 list the departures from DSS.
 
 Two limits apply. A record carries few primes per category, in practice a place plus a count of verified sources. Automatic copying needs a client running local code at turn end; others get paste, a capture card or, from phase 2, import (section 6).
 
@@ -75,7 +75,7 @@ Block b, position i holds prime P[10b+i], with P[0] = 2. Positions 0 and 1 are c
 
 - One fixed dictionary, `pneuma-lattice/0` (the lattice): 27 blocks, 270 facets, primes 2 to 1733, neutral ids `bN.p0` to `bN.p9`. Opening a category is a log claim, never a dictionary edit.
 - Block order is DSS's: 0 core, 1-6 modes, 7-18 pairs, 19-26 trios; its primes are not (`macro_lattice.py`). In the lattice, the outer category on a route always has the higher primes; a hop to a kind is outward too.
-- The core and modes reuse the 70 primes of CER's certificate profile (`kernel/2`) with other meanings, so a code is read only with its dictionary. Every block, in the lattice and in each kinds dictionary, is a `multiset` family, as in `kernel/2`, since a code repeats 2, 3, 7 and 11.
+- The core and modes reuse the 70 primes of the certificate profile `kernel/2`, which came from CER with the evidence store, with other meanings, so a code is read only with its dictionary. Every block, in the lattice and in each kinds dictionary, is a `multiset` family, as in `kernel/2`, since a code repeats 2, 3, 7 and 11.
 
 ### The core (block 0)
 
@@ -601,7 +601,7 @@ Some decisions have exceptions, a precedence or a later reason to undo them. The
 
 ### What it is
 
-The rule engine is a Rust library (a crate) in the app's repository. It depends on nothing in CER, calls no outside program, reads facts derived from the log and writes ordinary evidence/0 events through the one ingester.
+The rule engine is a Rust library (a crate) in the app's repository. It depends on nothing in the evidence store, calls no outside program, reads facts derived from the log and writes ordinary evidence/0 events through the one ingester.
 
 - **Facts** are typed values ("the person placed record r in Images at seq n"), never parsed text.
 - A **fixed rule** holds whenever its facts hold. A **default rule** holds unless an **overturn condition** applies. Anything that must be blockable is a default rule.
@@ -673,8 +673,8 @@ Phase 0 locks the rules every record depends on and runs spikes; then a macOS fi
 
 ### Phase 0: decisions, contract, spikes
 
-- **Lock order.** Before any vault: the profile ids (fixed: pneuma, section 12) and section 5's counting, decay and quote rules (items 1, 2 and 8), whose numbers ship as first rule-version defaults, recalibrated later by replaying the log. Item 9's numbers are settings measured here; item 3's model is chosen in the timing spike; items 5 and 7 are settled before the first slice; items 4 and 10 wait for phase 2, and item 11 can follow as a new rule version. Every spike that writes to a CER store uses synthetic data: scripted chats in throwaway projects.
-- **Codes and walks.** Dictionaries load under CER's loader unchanged, at a pinned CER commit, and codes encode, decode and divide as coordinate/0 says; a 194-bit code round-trips as a decimal string through MCP, the viewer's JavaScript and exports. Movement rules and walks, stopped walks included; shared depth over every pair of the 18,278 valid paths.
+- **Lock order.** Before any vault: the profile ids (fixed: pneuma, section 12) and section 5's counting, decay and quote rules (items 1, 2 and 8), whose numbers ship as first rule-version defaults, recalibrated later by replaying the log. Item 9's numbers are settings measured here; item 3's model is chosen in the timing spike; items 5 and 7 are settled before the first slice; items 4 and 10 wait for phase 2, and item 11 can follow as a new rule version. Every spike that writes to an evidence store uses synthetic data: scripted chats in throwaway projects.
+- **Codes and walks.** Dictionaries load under the evidence store's loader, whose behaviour the vectors it passed at CER commit `015d60cd` fix, and codes encode, decode and divide as coordinate/0 says; a 194-bit code round-trips as a decimal string through MCP, the viewer's JavaScript and exports. Movement rules and walks, stopped walks included; shared depth over every pair of the 18,278 valid paths.
 - **Grades.** Band boundaries, witness disagreement, a cited record erased, promotion, decay and demotion as of each seq; a session's first and last turns and a single-turn session; a middle turn citing three verified records; a record cited twice; a citation by id alone; a repeated paste, then a match by another path.
 - **Supersession and taint.** A chain of three versions with the newest retracted; two supersessions of one record; a contradiction of a thin and of an established record; a model-written supersession that stands only after the person's own acts; a tainted hit tainting its turn and staying out of `inferred[]`.
 - **Regrading.** A verified use, an unused return, a place correction that relinks, and an idle-pass re-run that writes nothing new.
@@ -725,7 +725,7 @@ These are estimates in lines of Rust, for the first slice unless marked.
 - The rule engine 900-1,500 net, after the grade and place-claim logic it replaces, and the category-claim logic in phase 2 (about 1,300-2,100 in all); rule text 150-300 lines.
 - Category claims (phase 2) 600-1,000; the distinctness test is not yet sized.
 - MCP server and capture card view 400-700, plus 250-350 JavaScript.
-- Glue over CER and keychain signer, 300-500 each; erasure 250-400; movement rules, topology and walk, 200-300 each.
+- Glue over the evidence store and keychain signer, 300-500 each; erasure 250-400; movement rules, topology and walk, 200-300 each.
 - Dictionaries, place claims, screen, leak scan and offline check, 120-350 each.
 - Verified use and use facts 250-400; the idle pass 500-800, until the phase 0 spike measures it.
 
@@ -771,7 +771,7 @@ These are the known ways the design can fail or mislead.
 - The rule engine can fail as DSS's did, through rules that decide nothing and silent order or logic bugs, and in other ways: inferred facts reaching counted conclusions, a new rule version moving grades the person has seen, reasons that leak content or cost model tokens, overturn conditions steered by injected content, and two copies of one rule drifting apart. Section 9's tests and guards answer each; idle-pass budgets pace re-runs after a version change.
 - Backups made before an erasure still hold content. Restoring one alongside a later anchor file re-applies the erasure (section 6); restoring one without it cannot be detected. Encryption cannot stop someone controlling the device.
 - The secret screen can miss a secret in an unfamiliar format, and recall can then pass it to another client's model; erasure removes it from the vault only.
-- The app sets aside CER store/0's synthetic-or-public-data rule for its own vault, without what CER's real-data gate (milestone `M5`) adds: keys bound to people, trusted time, copies off the machine, privacy operations and legal review; only the anchor file the person keeps detects a rebuilt store.
+- The app sets aside store/0's synthetic-or-public-data rule, as CER stated it, for its own vault, without what CER's real-data gate (milestone `M5`) adds: keys bound to people, trusted time, copies off the machine, privacy operations and legal review; only the anchor file the person keeps detects a rebuilt store.
 - Injected content can steer a model's claims and proposals; taint labels, which pass to any turn that receives a tainted record, and the person's corrections reduce this.
 - The distinctness bands are uncalibrated, and people judge definitions differently; reasoned rules keep judgements reopenable. Automatic openings could clutter the map with categories nobody wanted; stricter bands, a budget, probation by use and the person's outranking act bound this.
 - **Verified use may undercount.** It counts exact spans and ids only. If replies mostly paraphrase, the exact half stays sparse and probation's counts thin; item 2's labelling measures this.
@@ -805,7 +805,7 @@ Most decisions are made; nine items remain.
 | Recall | Section 7: the exact half decides hits; the similarity half is labelled, the same on one machine, never evidence |
 | Codes; words; kinds | coordinate/0 decimal strings in every layer, every block a multiset family; words never primes; kinds in their parent's own dictionary (section 3) |
 | Category growth | Section 8: models and the record tree propose, the app checks; a clearly distinct candidate opens on probation and stays by use and agreement across sessions, the person picks every other outcome and outranks every rule, never by name (2026-12-13) |
-| CER | Unmodified; store/0's synthetic-or-public-data rule lifted for this vault as the app's own departure; the lattice and its rules are the app's own, tested against a pinned CER commit |
+| CER | Its evidence store taken into the app at commit `015d60cd` (owner's decision, 2026-12-16), with CER's licence and notice, and now the app's own; record formats and their bytes unchanged; store/0's synthetic-or-public-data rule lifted for this vault as the app's own departure; the lattice and its rules are the app's own |
 | Subject walks | Phase 3; typed claims and versioned traces over kind nodes, replayed from recorded inputs, with six statuses (section 4) |
 | Constraint and adaptation | Two roles, one name (2026-12-12). In the logic, constraint is what a pass requires and adaptation is what can give way within it. In the grade, they are the checked evidence and the person's later acts. Only a fixed rule's conclusion over checked premises is beyond defeat |
 | Outside tools' reports | Captured runs only (2026-12-12): the app runs no outside tool; a report counts only through a hook or CI capture with pinned hashes; one a model ran, wrote or pasted proposes a check |

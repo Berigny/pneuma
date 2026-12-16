@@ -12,7 +12,7 @@
 - E42-T12: each ticket is graded toward the full score, first passing in run 48941186720.
 - E42-T11: each claim says what would change it, closed on run 48991871242.
 
-E42-T10 is done: a record may cite a test from a CI job's report. E42-T06 (records for the remaining completed tickets) and E42-T13, which lets a record cite the mutants workflow, are next. E42-T05 waits for Epic 34. [Finding 01](findings/01-self-application.md) gives the case and what it found; [finding 02](findings/02-forward-plan.md) the plan from here and for past code.
+E42-T10 is done: a record may cite a test from a CI job's report. E42-T13 is done: a record may cite the mutants workflow, closed on run 49750877874. E42-T06 is done: every completed ticket has a record, closed on run 49756039602. E42-T05 waits for Epic 34. [Finding 01](findings/01-self-application.md) gives the case and what it found; [finding 02](findings/02-forward-plan.md) the plan from here and for past code.
 
 The project should be planned with the logic it ships. The epics are planned in Hence SPL. Epic 42 reads the same plans with pneuma's own rule engine and walks each ticket as a subject through the eight nodes. O passes hold the constraints: the plan's dependencies and the checked artifacts. X passes hold the adaptations: the defaults that work is done, which a changed artifact, a dispute or an upstream block overturns. Hence stays the plan's authority, and a disagreement between the two engines is a failure.
 
@@ -50,9 +50,9 @@ The project should be planned with the logic it ships. The epics are planned in 
 | [E42-T04 · Run plans on the Rust engine in CI](tickets/E42-T04-rust-and-ci.md) | engineer | [E42-T01](tickets/E42-T01-plans-on-engine.md) | Done |
 | [E42-T05 · Open a ticket kind through the kind process](tickets/E42-T05-ticket-kind.md) | engineer | [E42-T02](tickets/E42-T02-ticket-records.md) and Epic 34's kinds | Waiting on E34-T01 |
 | [E42-T08 · Baseline built code from past CI runs](tickets/E42-T08-baseline-built-code.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) and [E42-T07](tickets/E42-T07-commit-section-pins.md) | Done |
-| [E42-T06 · Record every completed ticket](tickets/E42-T06-backfill-records.md) | engineer | [E42-T08](tickets/E42-T08-baseline-built-code.md) | Planned |
+| [E42-T06 · Record every completed ticket](tickets/E42-T06-backfill-records.md) | engineer | [E42-T08](tickets/E42-T08-baseline-built-code.md) | Done |
 | [E42-T10 · Cite a test, not only a job](tickets/E42-T10-ci-test-reports.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) and [E42-T04](tickets/E42-T04-rust-and-ci.md) | Done |
 | [E42-T11 · Say what would change each claim](tickets/E42-T11-stated-overturns.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Done |
 | [E42-T12 · Grade each ticket toward the full score](tickets/E42-T12-ticket-grades.md) | engineer | [E42-T03](tickets/E42-T03-ci-capture.md) | Done |
-| [E42-T13 · Cite the mutants workflow](tickets/E42-T13-mutants-capture.md) | engineer | [E42-T10](tickets/E42-T10-ci-test-reports.md) | Planned |
+| [E42-T13 · Cite the mutants workflow](tickets/E42-T13-mutants-capture.md) | engineer | [E42-T10](tickets/E42-T10-ci-test-reports.md) | Done |
 | [E42-T99 · Finalise and hand off](tickets/E42-T99-finalise.md) | reviewer | E42-T03 to E42-T13 | Outline |

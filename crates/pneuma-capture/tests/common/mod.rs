@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use evidence_store::{Clock, SeedSigner};
 use pneuma_capture::{
-    Client, HookEvent, Label, Origin, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
+    Client, HookEvent, Label, Origin, Prior, SessionRef, ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_profile::{Actor, Content, Data, Kind, Record, Seq, Subject, SubjectType, Timestamp};
@@ -152,6 +152,7 @@ pub fn turn(s: &str, turn: &str, bytes: &[u8]) -> Turn {
         bytes: bytes.to_vec(),
         labels: all_labels(),
         origin: Origin::Person,
+        prior: Prior::NotGiven,
     }
 }
 

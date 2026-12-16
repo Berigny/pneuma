@@ -4,6 +4,10 @@ The owner's decisions, newest first. [design.md](design.md) is the source of tru
 
 ## 2026-12-16
 
+### Owner's decision: drop CER, and take its evidence store into the app
+
+The owner chose to drop CER as a dependency. The app no longer fetches CER at a pinned commit; the four parts of it the app uses, the evidence core (canonical JSON, time, objects and digests), coordinate/0 codes, the store/0 log and the SQLite store, are copied into the app's own workspace from CER commit `015d60cd31265d56bf155ece4e653e0afcad8ed5` and become the app's own crates. CER is published under Apache 2.0, the same licence as this app, so the copy keeps CER's licence and its notice and says which files came from it and that they have changed since. The owner chose copying over rewriting only the parts the app uses, because the code that wrote every existing vault and vector is the code that stays. The record formats keep their ids (`evidence/0`, `store/0`, `coordinate/0`) and their bytes: a record, hash, root or code the app wrote before the move is what it writes after it, and the vectors CER and the app already pass prove it before the git dependency goes. The CI token for CER, the fetch of CER in the `node` job and the CER section of the rules for changing the app go with it. Planned as Epic 43.
+
 ### Owner's decision: withdrawal as the everyday act, erasure kept for secrets
 
 The owner prefers an append-only, immutable vault, where taking a record out of use is a matter of access rather than destruction, as the dss codebase does with a redaction entry that points to the original and changes its metadata. The owner chose both: the person's everyday act is to withdraw a record, an appended event that hides it from recall, `get` and the brief and can be undone by a later restore, and keeps its content; erasure, which shreds the blob key and deletes the blob, stays as the rare act for a captured secret or a request to delete someone's data. Design 6 ("Withdrawal and erasure"), its recall step 6 and the first slice's viewer now say so. The erasure tickets already closed, E08-T01 to E08-T06, stand as built; withdrawal is planned as a new Epic 08 ticket.
@@ -31,6 +35,18 @@ Found at [E08-T08](../development/epics/epic-08-erasure-and-recovery/tickets/E08
 - **Capture's refusals.** With no person set, either act is `record`, so no model's hook, flag or tool can withdraw or restore, and the spike lists no tool that does. A withdrawal or restore of an unknown record is `record`, of an erased record the new code `erased`; a withdrawal of a withdrawn record is `already-withdrawn`, and a restore of one not withdrawn `not-withdrawn`, so the log holds no act that changes nothing. Each is written alone, with no lineage event after it ([capture](contracts/capture.md), reading 51).
 - **The verifier.** It replays both acts as it replays any act, with no finding, and does not list withdrawn records: what is served is recall's ([verify](contracts/verify.md), reading 20).
 - **Left for later.** The viewer's withdraw and restore controls, and lineage shown beside a withdrawal, are [Epic 27](../development/epics/epic-27-viewer/README.md)'s; the brief, which arrives with F9, reads the same skip.
+
+### Readings of capture settings and recorded gaps
+
+Found at [E14-T07](../development/epics/epic-14-capture-and-verified-use/tickets/E14-T07-capture-gaps.md): readings of design 6's "Gaps are recorded" where the design and foundation are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [capture.md](contracts/capture.md) (section 11, readings 52 to 56) and [profile.md](contracts/profile.md) (reading 39).
+
+- **Capture on and off.** `capture-on` and `capture-off` are `setting` records whose `capture` is `on` or `off`, so no new kind. The project's replaces the scope's latest project setting; a chat's off replaces the setting that minted its key, and a chat's on is its capture mode, which mints a new key. A switch to the state in force writes nothing.
+- **What off drops.** While the project's capture is off, a turn's hook events (prompt, stop, edit, display copy, tool use) write nothing and are not met, so the next turn shows the gap; the session's end is still taken. Pastes, cards, acts, flags, starts and ticks are taken, but a card of a chat whose capture is off is dropped. The owner may prefer the hooks themselves to stop; the drop holds either way.
+- **A recorded gap.** A 25th profile kind, `not-captured`, after `erasure-reapplied`, its subject the session's key, `{client, cause, after, before}` naming turn keys only. Turn close writes it first in the batch of the turn whose client names a turn before it that the capturer never met. The session record gains `gaps`, `visible` when the client gives the turn before each turn and `hidden` when it gives none, so a client with no ids says gaps cannot be seen. `session@1`'s hash changes, and with it every session record id in the vectors.
+- **The gap causes.** Four, read by plain code from what the capturer knows when the turn is first met: `capture-off` when the project's capture went off since the session's turn before was met; `hook-lost` when the capturer had met the session, with capture on; for a session first met at a turn naming one before it, `app-not-running` when the log held no capture at start and capture never went off, and `unknown` otherwise, as after a restart, when the capturer cannot tell a turn it missed from one an earlier run captured. A cause is likely, not a finding.
+- **Late turns.** A turn written late, from the hook spool ([E23-T02](../development/epics/epic-23-app-and-ingester/tickets/E23-T02-hook-spool.md)) or after its turn closed, is met when it arrives, so a turn naming it after that shows no gap. A spooled turn that arrives after the turn naming it has closed cannot take back the gap, since the spool drains before live events.
+- **A gap counts nothing.** No fold reads `not-captured` for a count, grade or link, and a switch is read only as the setting it is: a gap moves no grade, count or recall result, and is never an abstention.
+- **Which clients give the turn before.** [E19-T01](../development/epics/epic-19-client-tests/tickets/E19-T01-claude-code-hooks.md) has not run. The thin MCP spike reads Claude Code's `prompt_id` as the turn id and the transcript at a stop, whose user lines carry a `promptId`; the turn before is the previous user line's `promptId`, or the first turn when there is none. The spike gives `Prior::NotGiven` today, so its sessions say `gaps: hidden` until it maps that.
 
 ### Readings of session lineage
 
@@ -137,6 +153,13 @@ Found at E08-T05: readings of foundation 3.3's `erase` and `checkpoint` steps an
 - **Scripted sessions through a vault.** Each blob record of a session gets a blob of its own and so a new id, remapped in every later record; stamps are read at the vault's seqs; the fold's own events are written as due after each batch, not copied. A session's second erasure of one record is left out, since the vault refuses it.
 - **Erasures in a scenario fall after its last capture.** The capturer and the vault read two scripted clocks, so an erasure between captures could take a reading past the next capture's. The interleaving between capture batches is the scripted sessions'.
 - **An erasure of a prompt.** An erasure's subject is a graded record or a prompt; a prompt's erasure counts nothing.
+
+### Readings of the MCP library check
+
+Found at [E22-T01](../development/epics/epic-22-security-and-platform/tickets/E22-T01-mcp-library-check.md), whose Result holds the run. These are the plan's readings, not the owner's.
+
+- **`rmcp-macros` held at 3.12.1.** rmcp 3.12.1's requirement allows `rmcp-macros` up to 3.15.0, the newest release on 2026-12-16. Its generated code calls `rmcp::handler::server::common::reject_cursor`, which rmcp 3.12.1 lacks, so the probe does not build with it. The probe's lock file holds `rmcp-macros` at 3.12.1, as the thin MCP spike's does (2026-12-15). Any manifest on rmcp 3.12.1 needs the same hold in its lock file.
+- **In CI.** The probe's tests run in the `macos` job, and the `deny` and `msrv` jobs check its graph and its build on 1.89. [CI contract](contracts/ci.md), reading 52.
 
 ## 2026-12-15
 

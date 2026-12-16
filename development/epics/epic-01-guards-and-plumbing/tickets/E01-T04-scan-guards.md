@@ -43,3 +43,35 @@ Step F0.4 in [foundation-steps.json](../../../../docs/foundation-steps.json) and
 - CI on GitHub Actions: run 47652809240 at `09fab93` passed all ten jobs, and run 47816222469 at `7da99aa`, on origin/main, passed 10 of 10. Both include the `purity` and `scan` jobs.
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `7da99aa`, the commit every Result of Epics 01 to 03 names, and citing the jobs of CI run 47816222469 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:scan-guards"
+context = "epic-01"
+goal = "The dependency, purity, word-to-prime and removal guards pass on the repository and fail on each planted fixture."
+commit = "7da99aa15c57859246785294f5f32b70bf6aadee"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-01-02-guards"
+says = "All guards pass on the repository and each planted fixture fails with its finding."
+artifacts = [{ path = "crates/pneuma-scan/tests/deps.rs", sha256 = "248976aaf17fdacf8d6936094fdb5261cffd85ae0324540e257989a146f76635" }, { path = "crates/pneuma-scan/tests/purity.rs", sha256 = "6a53a5ddc1a444a3c1f97980e754b0e6563720387887398de5c5d983bc802bf5" }, { path = "crates/pneuma-scan/tests/primes.rs", sha256 = "b0973f919d65971238312ff859408a5da9ec19d2b063a2cca1bcca0f0a7f2f86" }, { path = "crates/pneuma-scan/tests/deletes.rs", sha256 = "691c3a3b0e22cfe4fd870541dcceff0e00af61c0a5d9c708241a09b1b468f9e7" }]
+checks = [{ command = "cargo run --locked -p pneuma-scan -- deps", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- purity", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- primes", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- deletes", by = "local" }, { command = "cargo test --locked -p pneuma-scan --test deps --test purity --test primes --test deletes", by = "local" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "purity" }, { run = "47816222469", job = "scan" }]
+
+[[claim]]
+id = "rule-01-06-purity-job"
+says = "The purity job runs on every push and PR."
+artifacts = [{ path = ".github/workflows/ci.yml", sha256 = "cdc3e8e06aef4ca08635225e040f75e9631f17383309baea6342cc95431fe147" }, { path = "docs/contracts/scan.md", section = "10. The purity check", sha256 = "ad53bbe63fb63cecd261f43825da52ccc34220727275e57b4171e5a8313c3ab2" }]
+captured = [{ run = "47816222469", job = "purity" }]
+
+[[claim]]
+id = "rule-01-01-mutants"
+says = "Zero unexplained mutants in pneuma-scan, and CI is green."
+artifacts = [{ path = "docs/contracts/scan.md", section = "cargo-mutants", sha256 = "3d297fbde9c54f6b3b8c4eb114a87d22359fc95ce6dccc73315f39c6f349c08a" }]
+captured = []
+```

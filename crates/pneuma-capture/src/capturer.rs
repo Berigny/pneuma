@@ -6,6 +6,7 @@
 //! kept as each batch lands, which gives a capture's grade at once.
 
 mod adapt;
+mod gaps;
 mod taint;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,19 +24,20 @@ use pneuma_vault::{
 use zeroize::Zeroizing;
 
 use crate::batch::{
-    build_batch, CapturePath, Captured, ClosedTurn, Head, Lineage, NewPrompt, NotGiven, PromptRef,
-    Ref, Reply,
+    build_batch, CapturePath, Captured, ClosedTurn, Gap, Head, Lineage, NewPrompt, NotGiven,
+    PromptRef, Ref, Reply,
 };
 use crate::body::encode_body;
 use crate::error::CaptureError;
 use crate::event::{
-    Act, Card, Flag, HookEvent, Label, Origin, Parent, Paste, SessionRef, Shown, Start, ToolUse,
-    Turn,
+    Act, Card, Flag, HookEvent, Label, Origin, Parent, Paste, Prior, SessionRef, Shown, Start,
+    Switch, ToolUse, Turn,
 };
 use crate::streams::{screen_streams, Stream};
 
 pub use adapt::CaptureRule;
 use adapt::{CardSeen, Copies};
+use gaps::{Met, Project};
 
 /// A key's length in bytes: 32 lowercase hex.
 pub const KEY_BYTES: usize = 16;
@@ -175,7 +177,11 @@ struct Seen {
 /// client's turn id, its open turn, the record carried forward, a closing
 /// prompt whose close the vault or the fold refused, when it was last
 /// heard, its closed turns and the last of them, its capture cards
-/// (contract section 8.3), and whether its record is written (section 10).
+/// (contract section 8.3), whether its record is written (section 10),
+/// and what section 11 keeps: what each turn's first events gave of the
+/// turn before, the turn last met, the count of offs when it was met,
+/// whether any event gave the turn before, and a chat's setting and
+/// whether its capture is off.
 #[derive(Clone, Debug)]
 struct Session {
     key: String,
@@ -188,6 +194,12 @@ struct Session {
     seen: BTreeMap<Vec<u8>, Seen>,
     last: Option<Vec<u8>>,
     cards: Vec<CardSeen>,
+    met: BTreeMap<Vec<u8>, Met>,
+    newest: Option<Vec<u8>>,
+    offs: u64,
+    ids: bool,
+    chat: Option<RecordId>,
+    off: bool,
 }
 
 impl Session {
@@ -204,6 +216,12 @@ impl Session {
             seen: BTreeMap::new(),
             last: None,
             cards: Vec::new(),
+            met: BTreeMap::new(),
+            newest: None,
+            offs: 0,
+            ids: false,
+            chat: None,
+            off: false,
         }
     }
 }
@@ -233,6 +251,7 @@ pub struct Capturer<'v, L: Ledger> {
     reads: BTreeMap<(SessionRef, TextHash), Vec<Receipt>>,
     flags: BTreeMap<(SessionRef, RecordId), Vec<Receipt>>,
     starts: BTreeMap<SessionRef, Option<Parent>>,
+    switch: Project,
     state: State,
     folded: usize,
 }
@@ -255,6 +274,7 @@ pub struct Memory {
     reads: BTreeMap<(SessionRef, TextHash), Vec<Receipt>>,
     flags: BTreeMap<(SessionRef, RecordId), Vec<Receipt>>,
     starts: BTreeMap<SessionRef, Option<Parent>>,
+    switch: Project,
     state: State,
     folded: usize,
 }
@@ -289,10 +309,12 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             reads: BTreeMap::new(),
             flags: BTreeMap::new(),
             starts: BTreeMap::new(),
+            switch: Project::default(),
             state: State::new(shipped),
             folded: 0,
         };
         capturer.fold()?;
+        capturer.started();
         Ok(capturer)
     }
 
@@ -343,6 +365,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             reads: self.reads,
             flags: self.flags,
             starts: self.starts,
+            switch: self.switch,
             state: self.state,
             folded: self.folded,
         }
@@ -368,6 +391,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             reads: m.reads,
             flags: m.flags,
             starts: m.starts,
+            switch: m.switch,
             state: m.state,
             folded: m.folded,
         };
@@ -407,6 +431,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
         let e = match e {
             HookEvent::PasteReceived(p) => return self.paste(p),
             HookEvent::CaptureMode(s) => return self.mode(s),
+            HookEvent::CaptureSwitched(x) => return self.switch(x),
             HookEvent::CardCalled(c) => return self.card(c),
             HookEvent::CardShown(x) => return self.shown(&x),
             HookEvent::ActTaken(a) => return self.act(a),
@@ -436,6 +461,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             | HookEvent::ReplyStopped(t)
             | HookEvent::ReplyDisplayed(t) => t.session.clone(),
             HookEvent::SessionEnded(s) | HookEvent::CaptureMode(s) => s.clone(),
+            HookEvent::CaptureSwitched(Switch { .. }) => return Ok(nothing()),
             HookEvent::SessionStarted(Start { session, .. }) => session.clone(),
             HookEvent::PasteReceived(Paste { session, .. })
             | HookEvent::CardCalled(Card { session, .. })
@@ -443,6 +469,11 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             | HookEvent::ActTaken(Act { session, .. })
             | HookEvent::TurnFlagged(Flag { session, .. }) => session.clone(),
         };
+        // While the project's capture is off, a hook event of a turn writes
+        // nothing and is not met; its turn is a gap (contract section 11).
+        if self.dropped(&e) {
+            return Ok(nothing());
+        }
         let settled = self.settle(&s)?;
         let written = self.take(e)?;
         if let Some(session) = self.sessions.get_mut(&s) {
@@ -495,6 +526,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             }
             HookEvent::PasteReceived(_)
             | HookEvent::CaptureMode(_)
+            | HookEvent::CaptureSwitched(_)
             | HookEvent::CardCalled(_)
             | HookEvent::CardShown(_)
             | HookEvent::ActTaken(_)
@@ -508,7 +540,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
 
     fn prompt(&mut self, p: Turn) -> Result<Written, CaptureError> {
         let s = p.session.clone();
-        self.meet(&s, &p.turn)?;
+        self.notice(&s, &p.turn, &p.prior)?;
         let session = self.session(&s);
         let open_id = session.open.turn_id().map(<[u8]>::to_vec);
         if open_id.as_deref() == Some(p.turn.as_slice()) {
@@ -541,11 +573,11 @@ impl<'v, L: Ledger> Capturer<'v, L> {
     /// already closed (a late delivery), or of a new turn id, which closes
     /// the open turn as a prompt would, with no closing prompt.
     fn route(&mut self, a: Arrival) -> Result<Written, CaptureError> {
-        let (s, tid) = match &a {
-            Arrival::Reply(_, t) => (t.session.clone(), t.turn.clone()),
-            Arrival::Tool(u) => (u.session.clone(), u.turn.clone()),
+        let (s, tid, prior) = match &a {
+            Arrival::Reply(_, t) => (t.session.clone(), t.turn.clone(), t.prior.clone()),
+            Arrival::Tool(u) => (u.session.clone(), u.turn.clone(), Prior::NotGiven),
         };
-        self.meet(&s, &tid)?;
+        self.notice(&s, &tid, &prior)?;
         let session = self.session(&s);
         let open_id = session.open.turn_id().map(<[u8]>::to_vec);
         if open_id.as_deref() != Some(tid.as_slice()) && session.seen.contains_key(&tid) {
@@ -803,6 +835,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             _ => None,
         };
         let previous = self.session(s).previous.clone();
+        let gap = self.gap_of(s, &tid);
         let t = self.hooked(
             s,
             Batch {
@@ -813,6 +846,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 carried: Some(refer(carried)),
                 previous,
                 closing: closing_ref,
+                gap,
             },
         )?;
         let records = build_batch(&t, self.shipped)?;
@@ -871,9 +905,11 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     .new_prompt(open.prompt.as_ref(), Some(key), false)?
                     .map(|p| p.into_ref(&mut sealing));
                 let previous = self.session(s).previous.clone();
-                let t = self.hooked(s, Batch::of_prompt(p, previous))?;
+                let mut batch = Batch::of_prompt(p, previous);
+                batch.gap = self.gap_of(s, &tid);
+                let t = self.hooked(s, batch)?;
                 let records = build_batch(&t, self.shipped)?;
-                prompt = first_id(&records)?;
+                prompt = prompt_id(&records)?;
                 out = self.write_turn(s, &t, records, sealing)?;
             }
         }
@@ -1302,6 +1338,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             previous: b.previous,
             closing: b.closing,
             lineage: None,
+            gap: b.gap,
         })
     }
 
@@ -1355,11 +1392,13 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             Some(CaptureRule::Parent) => None,
             _ => self.starts.get(s).cloned().flatten(),
         };
+        let gaps = self.session(s).ids;
         let Some(first) = named else {
             return Lineage {
                 how: None,
                 parent: None,
                 why_not: None,
+                gaps,
             };
         };
         let of = |p: &Parent| SessionRef {
@@ -1375,6 +1414,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                     how: Some(first.how),
                     parent: None,
                     why_not: Some(NotGiven::Loop),
+                    gaps,
                 };
             }
             next = self.starts.get(&r).cloned().flatten();
@@ -1384,11 +1424,13 @@ impl<'v, L: Ledger> Capturer<'v, L> {
                 how: Some(first.how),
                 parent: Some(parent.key.clone()),
                 why_not: None,
+                gaps,
             },
             None => Lineage {
                 how: Some(first.how),
                 parent: None,
                 why_not: Some(NotGiven::NeverCaptured),
+                gaps,
             },
         }
     }
@@ -1428,6 +1470,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             self.state
                 .apply(item)
                 .map_err(|r| CaptureError::from(r.error))?;
+            self.switch.read(&self.scope, item);
             self.folded = n + 1;
         }
         Ok(())
@@ -1443,6 +1486,7 @@ struct Batch {
     carried: Option<Ref>,
     previous: Option<RecordId>,
     closing: Option<PromptRef>,
+    gap: Option<Gap>,
 }
 
 impl Batch {
@@ -1456,6 +1500,7 @@ impl Batch {
             carried: None,
             previous,
             closing: None,
+            gap: None,
         }
     }
 }
@@ -1528,6 +1573,16 @@ fn turn_ids(records: &[Record]) -> Result<Vec<RecordId>, CaptureError> {
 fn first_id(records: &[Record]) -> Result<Option<RecordId>, CaptureError> {
     records
         .first()
+        .map(|r| seal(r).map(|(id, _)| id).map_err(|_| CaptureError::Record))
+        .transpose()
+}
+
+/// The id of a batch's prompt: a gap's record may come before it (contract
+/// section 11).
+fn prompt_id(records: &[Record]) -> Result<Option<RecordId>, CaptureError> {
+    records
+        .iter()
+        .find(|r| r.kind == Kind::Prompt)
         .map(|r| seal(r).map(|(id, _)| id).map_err(|_| CaptureError::Record))
         .transpose()
 }

@@ -1,0 +1,375 @@
+{
+ "total_mutants": 10,
+ "missed": 0,
+ "caught": 9,
+ "timeout": 0,
+ "unviable": 1,
+ "success": 0,
+ "cargo_mutants_version": "27.1.0",
+ "outcomes": [
+  {
+   "scenario": "Baseline",
+   "summary": "Success"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:238:5: replace is_shell_variable -> bool with true",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "is_shell_variable",
+      "return_type": "-> bool",
+      "span": {
+       "start": {
+        "line": 237,
+        "column": 1
+       },
+       "end": {
+        "line": 244,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 238,
+       "column": 5
+      },
+      "end": {
+       "line": 243,
+       "column": 6
+      }
+     },
+     "replacement": "true",
+     "genre": "FnValue"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:247:5: replace is_angle_placeholder -> bool with false",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "is_angle_placeholder",
+      "return_type": "-> bool",
+      "span": {
+       "start": {
+        "line": 246,
+        "column": 1
+       },
+       "end": {
+        "line": 253,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 247,
+       "column": 5
+      },
+      "end": {
+       "line": 252,
+       "column": 6
+      }
+     },
+     "replacement": "false",
+     "genre": "FnValue"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:283:5: replace bare_line -> &[u8] with Vec::leak(Vec::new())",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "bare_line",
+      "return_type": "-> &[u8]",
+      "span": {
+       "start": {
+        "line": 281,
+        "column": 1
+       },
+       "end": {
+        "line": 288,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 283,
+       "column": 5
+      },
+      "end": {
+       "line": 287,
+       "column": 15
+      }
+     },
+     "replacement": "Vec::leak(Vec::new())",
+     "genre": "FnValue"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:293:5: replace find_line_starting_with -> Option<usize> with None",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "find_line_starting_with",
+      "return_type": "-> Option<usize>",
+      "span": {
+       "start": {
+        "line": 290,
+        "column": 1
+       },
+       "end": {
+        "line": 301,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 293,
+       "column": 5
+      },
+      "end": {
+       "line": 300,
+       "column": 9
+      }
+     },
+     "replacement": "None",
+     "genre": "FnValue"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:314:46: replace || with && in scan_private_key",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "scan_private_key",
+      "return_type": "-> Vec<Hit>",
+      "span": {
+       "start": {
+        "line": 306,
+        "column": 1
+       },
+       "end": {
+        "line": 358,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 314,
+       "column": 46
+      },
+      "end": {
+       "line": 314,
+       "column": 48
+      }
+     },
+     "replacement": "&&",
+     "genre": "BinaryOperator"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:375:37: replace && with || in scan_provider_key",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "scan_provider_key",
+      "return_type": "-> Vec<Hit>",
+      "span": {
+       "start": {
+        "line": 360,
+        "column": 1
+       },
+       "end": {
+        "line": 392,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 375,
+       "column": 37
+      },
+      "end": {
+       "line": 375,
+       "column": 39
+      }
+     },
+     "replacement": "||",
+     "genre": "BinaryOperator"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:429:41: replace + with * in scan_url_userinfo",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "scan_url_userinfo",
+      "return_type": "-> Vec<Hit>",
+      "span": {
+       "start": {
+        "line": 394,
+        "column": 1
+       },
+       "end": {
+        "line": 451,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 429,
+       "column": 41
+      },
+      "end": {
+       "line": 429,
+       "column": 42
+      }
+     },
+     "replacement": "*",
+     "genre": "BinaryOperator"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:525:20: replace <= with > in scan_jwt",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "scan_jwt",
+      "return_type": "-> Vec<Hit>",
+      "span": {
+       "start": {
+        "line": 492,
+        "column": 1
+       },
+       "end": {
+        "line": 535,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 525,
+       "column": 20
+      },
+      "end": {
+       "line": 525,
+       "column": 22
+      }
+     },
+     "replacement": ">",
+     "genre": "BinaryOperator"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:525:73: replace > with < in scan_jwt",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "scan_jwt",
+      "return_type": "-> Vec<Hit>",
+      "span": {
+       "start": {
+        "line": 492,
+        "column": 1
+       },
+       "end": {
+        "line": 535,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 525,
+       "column": 73
+      },
+      "end": {
+       "line": 525,
+       "column": 74
+      }
+     },
+     "replacement": "<",
+     "genre": "BinaryOperator"
+    }
+   },
+   "summary": "CaughtMutant"
+  },
+  {
+   "scenario": {
+    "Mutant": {
+     "name": "crates/pneuma-screen/src/lib.rs:610:5: replace scan_classes -> Vec<Hit> with vec![Default::default()]",
+     "package": "pneuma-screen",
+     "file": "crates/pneuma-screen/src/lib.rs",
+     "function": {
+      "function_name": "scan_classes",
+      "return_type": "-> Vec<Hit>",
+      "span": {
+       "start": {
+        "line": 609,
+        "column": 1
+       },
+       "end": {
+        "line": 622,
+        "column": 2
+       }
+      }
+     },
+     "span": {
+      "start": {
+       "line": 610,
+       "column": 5
+      },
+      "end": {
+       "line": 621,
+       "column": 21
+      }
+     },
+     "replacement": "vec![Default::default()]",
+     "genre": "FnValue"
+    }
+   },
+   "summary": "Unviable"
+  }
+ ]
+}

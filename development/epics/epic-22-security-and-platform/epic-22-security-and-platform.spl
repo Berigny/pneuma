@@ -156,3 +156,11 @@
   claim-22-03-cleared)
 (prefer d-keychain-restore-unproven r-claim-22-03-reviewed)
 (prefer r-claim-22-03-remediated d-keychain-restore-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-16T07:40:20Z"
+  (given epic-18-handoff-accepted))
+
+(claims agent:engineer
+  :at "2026-12-16T09:52:59Z"
+  (given completed-hostile-markdown))
