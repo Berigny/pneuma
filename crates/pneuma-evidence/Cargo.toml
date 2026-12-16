@@ -5,6 +5,9 @@ name = "pneuma-evidence"
 description = "evidence/0 core: strict JSON, RFC 8785 canonicalisation, object ids, attestations, verification"
 version.workspace = true
 edition.workspace = true
+# CER named no Rust version here; the copy builds at the workspace's, as
+# the msrv job checks.
+rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
 

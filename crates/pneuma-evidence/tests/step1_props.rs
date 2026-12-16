@@ -127,7 +127,7 @@ const WHITESPACE: &[&[u8]] = &[b"", b"", b"", b" ", b"\n", b"\t", b"\r\n  "];
 fn valid_string(rng: &mut Rng) -> Vec<u8> {
     let mut out = b"\"".to_vec();
     for _ in 0..rng.below(6) {
-        let part: &[u8] = rng.pick(&[
+        let part: &[u8] = rng.pick::<&[u8]>(&[
             &b"a"[..],
             b"Z",
             b"7",
@@ -341,7 +341,7 @@ fn inject(rng: &mut Rng, doc: &mut Node, frame: &mut Frame, fault: Fault) {
 }
 
 fn ws(rng: &mut Rng, out: &mut Vec<u8>) {
-    out.extend_from_slice(rng.pick(WHITESPACE));
+    out.extend_from_slice(rng.pick::<&[u8]>(WHITESPACE));
 }
 
 fn render(rng: &mut Rng, node: &Node, out: &mut Vec<u8>) {
@@ -421,13 +421,13 @@ fn step_one_codes_follow_the_precedence_wherever_the_faults_are() {
         if frame.bom {
             bytes.extend_from_slice(b"\xEF\xBB\xBF");
         }
-        bytes.extend_from_slice(rng.pick(WHITESPACE));
+        bytes.extend_from_slice(rng.pick::<&[u8]>(WHITESPACE));
         render(&mut rng, &doc, &mut bytes);
         if frame.truncate {
             bytes.pop();
         }
         bytes.extend_from_slice(&frame.trailing);
-        bytes.extend_from_slice(rng.pick(WHITESPACE));
+        bytes.extend_from_slice(rng.pick::<&[u8]>(WHITESPACE));
 
         let got = json::parse(&bytes).err().map(|e| e.code);
         let expected = want(&faults);
