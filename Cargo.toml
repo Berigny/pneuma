@@ -91,3 +91,16 @@ opt-level = 3
 
 [profile.dev.package.sha2]
 opt-level = 3
+
+# The evidence store's signatures and SQLite, as CER's own dev profile ran
+# them: optimised dependencies that no mutant rebuilds, so the store's
+# property test and the cargo-mutants runs over it fit their time
+# (docs/contracts/ci.md, section 4).
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3

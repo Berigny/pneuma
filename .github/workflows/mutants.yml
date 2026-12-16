@@ -66,20 +66,26 @@ jobs:
         run: cargo install --locked cargo-mutants --version 27.1.0
       # .cargo/mutants.toml: each crate's mutants meet only its own tests,
       # and every exclusion carries its reason. A missed mutant or a timeout
-      # fails the step; a shard with no mutants passes.
+      # fails the step; a shard with no mutants passes. Each process the
+      # step starts may hold 8 GiB of address space at most, so a mutant
+      # whose loop fills memory fails its tests with an allocation error
+      # rather than taking the runner down (docs/contracts/ci.md, reading 53).
       - name: Mutants in the lines the pull request changes
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           SHARD: ${{ matrix.shard }}
         run: |
+          ulimit -v 8388608
           git diff "$BASE" HEAD > "$RUNNER_TEMP/pr.diff"
           cargo mutants --workspace --in-diff "$RUNNER_TEMP/pr.diff" --shard "$SHARD/8" --sharding round-robin
       - name: Mutants in every crate
         if: github.event_name != 'pull_request'
         env:
           SHARD: ${{ matrix.shard }}
-        run: cargo mutants --workspace --shard "$SHARD/8" --sharding round-robin
+        run: |
+          ulimit -v 8388608
+          cargo mutants --workspace --shard "$SHARD/8" --sharding round-robin
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
