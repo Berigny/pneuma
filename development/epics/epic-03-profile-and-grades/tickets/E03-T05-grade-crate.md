@@ -44,3 +44,37 @@ Reading 6 is the owner's decision (`71efc6f`), in main since 2026-12-07; the mer
 - CI on GitHub Actions: run 47816222469 at `7da99aa` on origin/main, which holds F2, passed 10 of 10 jobs.
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `7da99aa`, the commit every Result of Epics 01 to 03 names, and citing the jobs of CI run 47816222469 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:grade-crate"
+context = "epic-03"
+goal = "pneuma-grade passes every grade case and claim with no floats."
+commit = "7da99aa15c57859246785294f5f32b70bf6aadee"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-03-06-cases"
+says = "T1-T22 and the claims pass. Readings 1 to 8 recorded in docs/decisions.md."
+artifacts = [{ path = "crates/pneuma-grade/tests/vectors.rs", sha256 = "f3e9f02c909c05ed7bde972f28020d311dc7ed0630958bcda30a37c5e7ceea3a" }, { path = "crates/pneuma-grade/tests/contract.rs", sha256 = "12ade84f5d7bafd71866e8a5855d85c2da8d51fb8175b9c1d75aab199feb4fbc" }, { path = "docs/decisions.md", sha256 = "a6efc0a22361ffd7d0e0ed6467f35333f0f22f3bb8e40067fe5562469713670d" }]
+checks = [{ command = "cargo test --locked -p pneuma-grade", by = "local" }]
+captured = [{ run = "47816222469", job = "rust" }]
+
+[[claim]]
+id = "rule-03-05-no-floats"
+says = "No floats."
+artifacts = [{ path = "crates/pneuma-grade/Cargo.toml", sha256 = "993aab8696f44ec570c7f0ce2018ff80d49ec3f303a332cfe5d024c759f1ded4" }, { path = "crates/pneuma-grade/src/lib.rs", sha256 = "051eb746b52a0a5ea0a848590938aad67652e1cc7acf3509e6763810c28b34dc" }]
+checks = [{ command = "cargo run --locked -p pneuma-scan -- purity", by = "local" }]
+captured = [{ run = "47816222469", job = "purity" }]
+
+[[claim]]
+id = "rule-03-01-mutants"
+says = "Zero unexplained mutants, and CI is green."
+artifacts = [{ path = "docs/contracts/grades.md", section = "cargo-mutants", sha256 = "ae470d8d9ac10f7467c2de09f185b136fb69243eeb521d798343be026e413dae" }]
+checks = [{ command = "python3 -B tools/hand_mutants.py \"a decay window moved by one\"", by = "local" }, { command = "cargo mutants -p pneuma-grade", by = "local" }]
+captured = []
+```

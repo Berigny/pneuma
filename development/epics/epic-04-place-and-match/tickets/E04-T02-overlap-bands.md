@@ -36,3 +36,37 @@ Step F3.7 in [foundation-steps.json](../../../../docs/foundation-steps.json). Th
 Open. Committed at `c1104a8` and `8fd9e96`. Pushed to main in the merge `7af4f68`; CI run 48001745889 passed 10 of 10 jobs there. The F3 milestone review is recorded in [finding 04](../findings/04-milestone-review.md), and found nothing in the bands' code or cases.
 
 The review's fixes are recorded in the place crate contract. place.md records the local checks: the crate reads all 69 band cases and recounts the "same as" pair; `tools/hand_mutants.py placement` killed all eight entries; cargo-mutants over `pneuma-place` found 152 mutants, 134 caught, 18 unviable and none missed.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `006cf90`, where the epic's tasks were completed in Hence, and citing the jobs of CI run 48942257594 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:overlap-bands"
+context = "epic-04"
+goal = "Overlap bands pass in Python and Rust whatever the sibling order."
+commit = "006cf903ee23ed6e617f2949c951d9723da5a21f"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-04-02-bands"
+says = "The band vectors pass in Python and Rust, the same-as pair included."
+artifacts = [{ path = "crates/pneuma-place/src/bands.rs", sha256 = "471b8c8bb8aaf589ef21f955856557a0bbb09f8485cfa2205218612e3567fe2b" }, { path = "tools/make_place_vectors.py", sha256 = "c1a44758525a326e32dec59cb583b9a2f869cc6493093f75dc396e73b36f7a68" }, { path = "docs/contracts/place.md", section = "5. Overlap bands", sha256 = "6d7602095fed309e4bcd4aa743e2c9ad072be96ad76bdbb675deab8252c585c8" }]
+checks = [{ command = "python3 -B tools/make_place_vectors.py --check", by = "local" }, { command = "cargo test --locked -p pneuma-place --test vectors --test props --test contract", by = "local" }]
+captured = [{ run = "48942257594", job = "rust" }, { run = "48942257594", job = "vectors" }]
+
+[[claim]]
+id = "rule-04-02-sibling-order"
+says = "Sibling order never changes the result."
+artifacts = [{ path = "crates/pneuma-place/tests/props.rs", sha256 = "7b933acfffdc23fe2447ba932cb568b1d578ee1b8dd3beb618c106c55302619e" }, { path = "docs/contracts/place.md", section = "6. Properties", sha256 = "aaac3df75dae4071c62a4b4e4cbf1325a6e213f7443ea1d816b093d3dba61854" }]
+checks = [{ command = "cargo test --locked -p pneuma-place --test vectors --test props --test contract", by = "local" }]
+captured = [{ run = "48942257594", job = "rust" }]
+
+[[claim]]
+id = "rule-04-01-mutants"
+says = "Zero unexplained mutants, and CI is green."
+artifacts = [{ path = "docs/contracts/place.md", section = "cargo-mutants", sha256 = "819c1b82b245c6c5abcf64c408ae8434ab9a44db3867a6b7c08286a7d559d90c" }]
+checks = [{ command = "python3 -B tools/hand_mutants.py placement", by = "local" }, { command = "cargo mutants -p pneuma-place", by = "local" }]
+captured = []
+```

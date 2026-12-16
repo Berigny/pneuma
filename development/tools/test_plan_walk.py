@@ -423,6 +423,216 @@ class TestCaptures(unittest.TestCase):
                 self.assertTrue(plan_walk.validate(rec, "a"))
 
 
+# Run 48988262609 of the mutants workflow, as GitHub's record gives it, and
+# shard 0's outcomes.json from the same run with each outcome's phases and
+# logs left out: both recorded from this repository's own public CI.
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+MUTANTS_RUN = json.loads((FIXTURES / "mutants-run.json").read_text())
+OUTCOMES = json.loads((FIXTURES / "mutants-outcomes.json").read_text())
+LIB = "crates/pneuma-screen/src/lib.rs"
+
+MUTANTS_WORKFLOW = """name: mutants
+on:
+  workflow_dispatch:
+  pull_request:
+jobs:
+  mutants:
+    name: cargo-mutants, shard ${{ matrix.shard }} of 8
+    runs-on: ubuntu-latest
+  hand-mutants:
+    name: the hand list
+    runs-on: ubuntu-latest
+"""
+
+
+def outcomes(summaries=None, file=LIB):
+    """Shard 0's report, with its mutants' summaries or file changed."""
+    report = json.loads(json.dumps(OUTCOMES))
+    mutants = [o for o in report["outcomes"] if isinstance(o["scenario"], dict)]
+    for i, o in enumerate(mutants):
+        o["scenario"]["Mutant"]["file"] = file
+        if summaries:
+            o["summary"] = summaries[i % len(summaries)]
+    return json.dumps(report).encode()
+
+
+class TestMutants(unittest.TestCase):
+    """Captures of the mutants workflow, in a throwaway repository: the run
+    at the pull request's head, an ancestor of the commit the record pins."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.saved = plan_walk.ROOT
+        plan_walk.ROOT = self.root
+        g = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True,  # noqa: E731
+                                      capture_output=True).stdout.decode().strip()
+        self.g = g
+        g("init", "-q")
+        g("config", "user.email", "test@example.invalid")
+        g("config", "user.name", "test")
+        write = lambda path, text: (self.root / path).parent.mkdir(parents=True, exist_ok=True) or \
+            (self.root / path).write_text(text)  # noqa: E731
+        write(".github/workflows/ci.yml", WORKFLOW)
+        write(".github/workflows/mutants.yml", MUTANTS_WORKFLOW)
+        write(".cargo/mutants.toml", "exclude_re = []\n")
+        write("tools/hand_mutants.toml", "[[mutant]]\n")
+        write(LIB, "pub fn old() {}\n")
+        write("doc.md", DOC)
+        g("add", "-A")
+        g("commit", "-q", "-m", "an older screen")
+        self.older = g("rev-parse", "HEAD")
+        write(LIB, "pub fn new() {}\n")
+        g("commit", "-qam", "the pull request's head")
+        self.head = g("rev-parse", "HEAD")
+        write("doc.md", DOC.replace("beta text", "beta changed"))
+        g("commit", "-qam", "the merge, where the record is pinned")
+        self.pinned = g("rev-parse", "HEAD")
+        self.unrelated = g("commit-tree", g("rev-parse", "HEAD^{tree}"), "-m", "no parent")
+
+    def tearDown(self):
+        plan_walk.ROOT = self.saved
+        self.tmp.cleanup()
+
+    def claim(self, job="mutants", paths=(LIB, ".cargo/mutants.toml"), **cap):
+        arts = [{"path": p, "sha256": plan_walk.artifact_hash({"path": p}, self.pinned)} for p in paths]
+        return {"id": "c", "says": "s", "artifacts": arts,
+                "captured": [{"run": MUTANTS_RUN["id"], "workflow": "mutants", "job": job, **cap}]}
+
+    def record(self, *claims):
+        return {"trace": plan_walk.TRACE, "subject": "task:a", "context": "x", "goal": "g",
+                "path": plan_walk.FOUNDATIONAL, "commit": self.pinned, "claim": list(claims)}
+
+    def fetch(self, head=None, event=None, conclusions=None, drop=(), shards=None, expired=()):
+        """The recorded run, at a commit of this repository, with its jobs
+        and its shards' reports as a case needs them."""
+        jobs = [dict(j, conclusion=(conclusions or {}).get(j["name"], j["conclusion"]))
+                for j in MUTANTS_RUN["jobs"] if j["name"] not in drop]
+        reports = {0: outcomes()} if shards is None else shards
+        arts = [artifact(zipped(reports.get(k, json.dumps({"outcomes": []}).encode()), "outcomes.json"),
+                         name=f"mutants-shard-{k}", expired=k in expired) for k in range(8)]
+        return lambda run_id: dict(MUTANTS_RUN, head_sha=head or self.head, event=event or MUTANTS_RUN["event"],
+                                   jobs=jobs, artifacts=lambda: arts)
+
+    def check(self, fetch, *claims):
+        rec = self.record(*(claims or [self.claim()]))
+        self.assertEqual(plan_walk.validate(rec, "a"), [])
+        ok, notes, refused = plan_walk.captured_claims(rec, fetch)
+        status = plan_walk.walk_ticket("a", rec, {"completed-a"}, self.pinned, ok)[0]
+        return status, notes, refused
+
+    def refused(self, fetch, piece, *claims):
+        status, notes, refused = self.check(fetch, *claims)
+        self.assertEqual((status, refused), ("defeasibly-warranted", 1))
+        self.assertIn("capture refused", notes[0])
+        self.assertIn(piece, notes[0])
+        return notes
+
+    def test_every_shard_passed_at_an_ancestor_whose_artifacts_match(self):
+        status, notes, refused = self.check(self.fetch())
+        self.assertEqual((status, refused), ("strictly-established", 0))
+        self.assertEqual(len(notes), 1)
+        self.assertIsInstance(notes[0], plan_walk.Scope)
+        self.assertIn("scope only the lines its pull request changed", notes[0])
+        self.assertIn(f"{LIB}: 9 caught, 1 unviable, 0 missed, 0 timed out", notes[0])
+
+    def test_a_run_at_the_pinned_commit_itself(self):
+        self.assertEqual(self.check(self.fetch(head=self.pinned))[0], "strictly-established")
+
+    def test_the_hand_list(self):
+        claim = self.claim("hand-mutants", (LIB, "tools/hand_mutants.toml"))
+        status, notes, _ = self.check(self.fetch(shards={}), claim)
+        self.assertEqual(status, "strictly-established")
+        self.assertIn("scope every hand mutant in tools/hand_mutants.toml", notes[0])
+        self.refused(self.fetch(conclusions={"the hand list": "failure"}), "'the hand list' concluded failure", claim)
+
+    def test_both_jobs_in_one_claim(self):
+        claim = self.claim(paths=(LIB, ".cargo/mutants.toml", "tools/hand_mutants.toml"))
+        claim["captured"].append(dict(claim["captured"][0], job="hand-mutants"))
+        status, notes, _ = self.check(self.fetch(), claim)
+        self.assertEqual((status, len(notes)), ("strictly-established", 2))
+
+    def test_a_shard_failed_skipped_or_missing_refuses(self):
+        for why, kw, piece in (
+                ("failed", {"conclusions": {"cargo-mutants, shard 3 of 8": "failure"}}, "shard 3 of 8' concluded failure"),
+                ("skipped", {"conclusions": {"cargo-mutants, shard 5 of 8": "skipped"}}, "shard 5 of 8' concluded skipped"),
+                ("cancelled", {"conclusions": {"cargo-mutants, shard 0 of 8": "cancelled"}}, "concluded cancelled"),
+                ("missing", {"drop": ("cargo-mutants, shard 7 of 8",)}, "no single job named 'cargo-mutants, shard 7 of 8'")):
+            with self.subTest(why):
+                self.refused(self.fetch(**kw), piece)
+
+    def test_an_ancestor_whose_artifact_differs_refuses_and_names_it(self):
+        notes = self.refused(self.fetch(head=self.older), f"an ancestor of {self.pinned[:7]} where {LIB} differs")
+        self.assertNotIn(".cargo/mutants.toml", notes[0].split("where")[1])
+
+    def test_a_run_at_an_unrelated_commit_refuses(self):
+        self.refused(self.fetch(head=self.unrelated), "neither")
+        self.refused(self.fetch(head="f" * 40), "not in this repository")
+
+    def test_the_scope_comes_from_the_event(self):
+        _, notes, _ = self.check(self.fetch(event="pull_request"))
+        self.assertIn("only the lines its pull request changed (branch finish-E42-T11-E07-T04), "
+                      "not the whole workspace", notes[0])
+        status, notes, _ = self.check(self.fetch(event="workflow_dispatch"))
+        self.assertEqual(status, "strictly-established")
+        self.assertIn("scope the whole workspace;", notes[0])
+        notes = self.refused(self.fetch(event="push"), "its event, push, gives no scope")
+        self.assertIn("scope not read", notes[1])
+
+    def test_a_run_that_tested_nothing_in_the_claims_files_refuses(self):
+        self.refused(self.fetch(shards={0: outcomes(file="crates/other/src/lib.rs")}),
+                     "show no mutant tested in the claim's files")
+        self.refused(self.fetch(shards={}), "show no mutant tested in the claim's files")
+
+    def test_a_missed_or_timed_out_mutant_refuses(self):
+        for summary in ("MissedMutant", "Timeout"):
+            with self.subTest(summary):
+                self.refused(self.fetch(shards={0: outcomes(["CaughtMutant", summary])}), "missed or timed out")
+
+    def test_a_report_expired_is_unverified_and_never_establishes(self):
+        status, notes, refused = self.check(self.fetch(expired=(4,)))
+        self.assertEqual((status, refused), ("defeasibly-warranted", 0))
+        self.assertIn("capture not verified", notes[0])
+        self.assertIn("artifact mutants-shard-4 has expired", notes[0])
+
+    def test_a_report_missing_or_unreadable_refuses(self):
+        fetch = self.fetch()
+        run = fetch("x")
+        listed = [a for a in run["artifacts"]() if a["name"] != "mutants-shard-2"]
+        self.refused(lambda run_id: dict(run, artifacts=lambda: listed), "no single artifact mutants-shard-2")
+        self.refused(self.fetch(shards={1: b"not json"}), "mutants-shard-1 holds no outcomes.json that reads")
+
+    def test_a_workflow_that_is_neither_file_refuses(self):
+        claim = self.claim()
+        claim["captured"][0]["workflow"] = "nightly"
+        self.refused(self.fetch(), "workflow 'nightly' is neither", claim)
+        claim["captured"][0]["workflow"] = "mutants"
+        self.refused(lambda run_id: dict(self.fetch()(run_id), path=".github/workflows/ci.yml"),
+                     "is not the .github/workflows/mutants.yml workflow", claim)
+
+    def test_a_claim_must_pin_the_exclusions_or_the_hand_list(self):
+        self.refused(self.fetch(), "must pin .cargo/mutants.toml", self.claim(paths=(LIB,)))
+        self.refused(self.fetch(), "must pin tools/hand_mutants.toml", self.claim("hand-mutants", (LIB,)))
+
+    def test_an_unknown_job_or_a_named_test_refuses(self):
+        self.refused(self.fetch(), "job nightly is not one of", self.claim("nightly"))
+        self.refused(self.fetch(), "names no test", self.claim(test="t"))
+
+    def test_a_ci_capture_is_checked_as_before(self):
+        claim = {"id": "c", "says": "s", "artifacts": [{"path": "doc.md", "sha256": plan_walk.artifact_hash(
+            {"path": "doc.md"}, self.pinned)}], "captured": [{"run": "7", "workflow": "ci", "job": "rust"}]}
+        fetch = lambda run_id: {"head_sha": self.pinned, "path": ".github/workflows/ci.yml",  # noqa: E731
+                                "jobs": [{"name": "fmt, clippy and tests", "conclusion": "success"}]}
+        self.assertEqual(self.check(fetch, claim), ("strictly-established", [], 0))
+
+    def test_offline_reads_no_scope(self):
+        status, notes, refused = self.check(None)
+        self.assertEqual((status, refused), ("defeasibly-warranted", 0))
+        self.assertIn("not verified (offline)", notes[0])
+        self.assertIsInstance(notes[1], plan_walk.Scope)
+        self.assertIn("scope not read (offline)", notes[1])
+
+
 FULL = {
     "valid": True, "plan_match": True, "pinned": True, "mismatch": False, "commit": True,
     "result_names_run": True, "rule_claims": ["rule-99-01"], "rule_sections": [("docs/design.md", "S")],
