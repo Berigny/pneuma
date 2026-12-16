@@ -69,3 +69,37 @@ Open. The F4 milestone review is recorded. The owner decided its two "must" find
 Checked revision: `3c0bc8caedee5ab7edd48d49cc92e7d9df5df20f` for the review and the fresh-checkout spine; the fixes and the owner's decisions are on the E07-T99 branch past it.
 
 **Closed on 2026-12-14.** The review's fixes and the owner's decisions were merged in `e86bbd6` from [pull request #15](https://github.com/Berigny/pneuma/pull/15). Its CI runs 49273367211 and 49273375077 and its `mutants` run 49273375313 at `be94523` passed, and CI run 49275724031 at `e86bbd6` passed 10 of 10 jobs. The Hence step ran on the owner's Mac at `e86bbd6` with Hence 0.7.0. It asserted `contract-rules-hold`, `review-evidence-recorded` and `claim-07-01-reviewed` to `claim-07-03-reviewed`; then `secret-screen-unproven`, which K08 and K10 showed; then `claim-07-03-remediation-verified`, after the recheck of their fixes. It asserted neither `spine-unproven` nor `single-writer-unproven`, since neither overturn condition as written was shown. Completing `finalise` passed `hence plan validate --strict`, and `hence query explain epic-07-closure-ready` derives the closure, with CLAIM-07-03 cleared by its remediation. The pinned records of E07-T01 to E07-T08 cite files the fixes changed, so `plan_walk` reports them as changed since their pins; their Results stand as written. Each successor plan asserts `epic-07-handoff-accepted` as its first ticket starts ([backfill.md](../../../backfill.md)).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `e86bbd6`, the ticket's merge, and citing the jobs of CI run 49275724031 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:finalise"
+context = "epic-07"
+goal = "Epic 07 closes on its milestone review, with the three-turns spine passing checks 1 to 12 on both logs."
+commit = "e86bbd6d0b9f56206884086ec987d1a3b7d360d8"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-07-01-to-09-spine"
+says = "The three-turns spine passes checks 1-12 on MemLog and SqliteLog."
+artifacts = [{ path = "crates/pneuma-synth/tests/spine.rs", sha256 = "149531dd641cd72a1786b137a104ca8284da3f77dc35eda33bae1265e762c075" }, { path = "crates/pneuma-synth/scenarios/three-turns.json", sha256 = "d2730edeba13346d4a582c9e87cc8746e146816f4396ce1c5709827d970507d4" }, { path = "docs/contracts/synth.md", section = "6. The spine", sha256 = "6ffa983ccbb9649ac74fb34edbb8e6964bcaaadebae39761692bc2d952459755" }]
+checks = [{ command = "cargo test --locked -p pneuma-synth --test spine", by = "local" }, { command = "cargo test --locked --release -p pneuma-synth --test spine", by = "local" }]
+captured = [{ run = "49275724031", job = "rust" }, { run = "49275724031", job = "macos" }]
+
+[[claim]]
+id = "review-evidence"
+says = "The reviewer records the evidence supporting the contract and the disposition of each claim."
+artifacts = [{ path = "development/epics/epic-07-vault-and-spine/findings/04-milestone-review.md", sha256 = "e1ff66e26b984aca29171a670abd4916fd6b96a664cadfd312b6fe77b3a712f6" }, { path = "development/epics/epic-07-vault-and-spine/claim-register.yaml", sha256 = "30258dd52b1caf71af39bbce120a07153a3b843f2982f04a0dfcc2708eb6f330" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "HENCE_AGENT=reviewer hence task complete finalise \"development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl\" --agent reviewer", by = "local" }, { command = "hence plan validate \"development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl\" --strict", by = "local" }, { command = "hence query explain epic-07-closure-ready \"development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl\"", by = "local" }]
+captured = []
+
+[[claim]]
+id = "handoff-reproducible"
+says = "The handoff is reproducible from pinned revisions and retained evidence."
+artifacts = [{ path = "development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl", sha256 = "db16077343b3473c5b25dd17f2286f5377491aa819f3c68df848d60ffa944166" }, { path = "development/epics/epic-07-vault-and-spine/epic-07.contract.yaml", sha256 = "547f590db30131b020ba4e2b402c9829cc2bb0424e086161b509973804e85868" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "HENCE_AGENT=reviewer hence task complete finalise \"development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl\" --agent reviewer", by = "local" }, { command = "hence plan validate \"development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl\" --strict", by = "local" }, { command = "hence query explain epic-07-closure-ready \"development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl\"", by = "local" }]
+captured = []
+```

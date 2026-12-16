@@ -43,3 +43,37 @@ The synthetic reporting case is recorded in `development/epics/epic-40-shared-vo
 The fixture requires no live workspace or external service. It is designed so that later tickets can reuse the synthetic inputs without changing the competency question.
 
 Ticket marked complete with `HENCE_AGENT=engineer hence task complete reporting-fixture development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl --agent engineer`.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `1089032`, the commit that recorded its Result; no CI job checks its claims.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:reporting-fixture"
+context = "epic-40"
+goal = "A synthetic reporting case states the competency question, snapshots, scope and expected answers."
+commit = "1089032b60d679e8efbf1be8cf29368007e87dec"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-40-01-fixture"
+says = "The fixture specifies the question, input snapshots, scope and expected answers without needing a live workspace or external service."
+artifacts = [{ path = "development/epics/epic-40-shared-vocabularies/fixtures/reporting-case.md", sha256 = "c391f5a49347ba84a135d5133af9eb7553451318cc8752bff8493d904949ef74" }]
+checks = [{ command = "hence query explain ready-reporting-fixture \"development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl\"", by = "local" }]
+captured = []
+
+[[claim]]
+id = "stale-unknown-and-controls"
+says = "The expected outcomes distinguish checked stale guidance from unknown behaviour, and include the wrong-entity and wrong-version controls."
+artifacts = [{ path = "development/epics/epic-40-shared-vocabularies/fixtures/reporting-case.md", sha256 = "c391f5a49347ba84a135d5133af9eb7553451318cc8752bff8493d904949ef74" }]
+checks = [{ command = "hence query explain ready-reporting-fixture \"development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl\"", by = "local" }]
+captured = []
+
+[[claim]]
+id = "inputs-reusable"
+says = "The synthetic inputs can be reused by the domain and replay tickets without changing what the question means."
+artifacts = [{ path = "development/epics/epic-40-shared-vocabularies/fixtures/reporting-case.md", sha256 = "c391f5a49347ba84a135d5133af9eb7553451318cc8752bff8493d904949ef74" }]
+checks = [{ command = "hence query explain ready-reporting-fixture \"development/epics/epic-40-shared-vocabularies/epic-40-shared-vocabularies.spl\"", by = "local" }]
+captured = []
+```

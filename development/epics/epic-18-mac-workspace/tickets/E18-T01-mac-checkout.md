@@ -74,3 +74,50 @@ Local checks run and outcomes:
 A `.python-version` file containing `3.13.3` was created so `python3` resolves to the pyenv-installed 3.13.3 inside the repo. This file is untracked and local-only.
 
 Ticket marked complete with `HENCE_AGENT=engineer hence task complete mac-checkout development/epics/epic-18-mac-workspace/epic-18-mac-workspace.spl --agent engineer`.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `a626d84`, the commit that recorded its Result; its checks ran on the owner's Mac, which no CI run covers.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:mac-checkout"
+context = "epic-18"
+goal = "The workspace checks out, builds and passes its checks on the owner's Mac."
+commit = "a626d84dbf9f959fd8cba840678552dbdc6994bf"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-18-01-toolchain"
+says = "rustc 1.100.1 and Unicode 18.0.0 reported, CER at 015d60cd."
+artifacts = [{ path = "rust-toolchain.toml", sha256 = "30f620bf8acb906417a0ab713ed5ff94c509ee075aef720cca10bd98f5c5b5fc" }, { path = "tools/toolchain.py", sha256 = "a15763b290f1c913500964a713865de066fe3e5c0a360042aad50d783f8771ab" }, { path = "Cargo.lock", sha256 = "cbbefd5621a57edd6a769c3f61db2e34ef0c199e2b012433aff2c1ea4b7e2c8c" }]
+checks = [{ command = "rustc -V && python3 -B tools/toolchain.py check", by = "local" }, { command = "grep -c 015d60cd31265d56bf155ece4e653e0afcad8ed5 Cargo.lock", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-18-02-no-credential"
+says = "No credential appears in the repository or the Result."
+artifacts = [{ path = "development/epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md", section = "Result", sha256 = "31d7ccb561413c3eec66dd438bda6899cb14640ec0730df18ecbc05de8716244" }]
+captured = []
+
+[[claim]]
+id = "rule-18-01-fetch"
+says = "cargo fetch --locked fetches CER at the pinned commit and leaves Cargo.lock unchanged."
+artifacts = [{ path = "Cargo.lock", sha256 = "cbbefd5621a57edd6a769c3f61db2e34ef0c199e2b012433aff2c1ea4b7e2c8c" }, { path = "development/epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md", section = "Result", sha256 = "31d7ccb561413c3eec66dd438bda6899cb14640ec0730df18ecbc05de8716244" }]
+checks = [{ command = "cargo fetch --locked && git diff --exit-code Cargo.lock", by = "local" }, { command = "grep -c 015d60cd31265d56bf155ece4e653e0afcad8ed5 Cargo.lock", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-18-03-checks"
+says = "cargo test, the release tests, the leak scan, the reference tests and the vectors check pass, each recorded with the macOS version and the checked revision."
+artifacts = [{ path = "development/epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md", section = "Result", sha256 = "31d7ccb561413c3eec66dd438bda6899cb14640ec0730df18ecbc05de8716244" }]
+checks = [{ command = "sw_vers -productVersion", by = "local" }, { command = "git rev-parse HEAD", by = "local" }, { command = "cargo test --workspace --locked", by = "local" }, { command = "cargo test --workspace --locked --release", by = "local" }, { command = "cargo run --locked -p pneuma-scan -- leak", by = "local" }, { command = "python3 -B -m unittest discover -s tools/ref/tests -t tools", by = "local" }, { command = "python3 -B tools/check_vectors.py", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-18-01-msrv-and-deny"
+says = "The msrv and deny commands pass on the Mac, or each difference from CI is recorded."
+artifacts = [{ path = "deny.toml", sha256 = "80a1dd966ea8b9b4688f79c4a50d056700364e2febe09cb70cfd2efb78fa3958" }, { path = "development/epics/epic-18-mac-workspace/tickets/E18-T01-mac-checkout.md", section = "Result", sha256 = "31d7ccb561413c3eec66dd438bda6899cb14640ec0730df18ecbc05de8716244" }]
+checks = [{ command = "cargo +1.89.0 check --workspace --all-targets --locked", by = "local" }, { command = "cargo +1.89.0 deny --locked check", by = "local" }]
+captured = []
+```

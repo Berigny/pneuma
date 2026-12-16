@@ -50,3 +50,37 @@ Run on the owner's Mac on 2026-12-11.
 - The only warnings were Hence 0.7.0's expected "Rule '…' has no source annotation (defaults to anonymous)" warnings, one per rule. No other warnings or errors were reported.
 - No plan refused validation, so no scope changes were required.
 - Ticket marked complete with `HENCE_AGENT=engineer hence task complete hence-validation development/epics/epic-18-mac-workspace/epic-18-mac-workspace.spl --agent engineer`.
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `a626d84`, the commit that recorded its Result; its checks ran on the owner's Mac, which no CI run covers.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:hence-validation"
+context = "epic-18"
+goal = "Every plan passes Hence's strict validation on the owner's Mac."
+commit = "a626d84dbf9f959fd8cba840678552dbdc6994bf"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-18-03-validate"
+says = "Every plan passes hence plan validate --strict (exit 0), with the Hence version recorded."
+artifacts = [{ path = "development/epics/epic-18-mac-workspace/tickets/E18-T02-hence-validation.md", section = "Result", sha256 = "dadc4a13e9fa72d885ecf01fff5d8db22a45ff45d8f497e00ab74794b511c000" }]
+checks = [{ command = "hence --version", by = "local" }, { command = "for p in development/epics/*/*.spl; do echo \"== $p\"; hence plan validate \"$p\" --strict; echo \"exit $?\"; done", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-18-03-lint"
+says = "The structural lint still reports 0 errors after every fix."
+artifacts = [{ path = "development/tools/spl_lint.py", sha256 = "9a8c81e29009b6c9ca52e26ef41df95c2a82875a8f4d4001f80ac7d27c70e9ea" }, { path = "development/epics/epic-18-mac-workspace/tickets/E18-T02-hence-validation.md", section = "Result", sha256 = "dadc4a13e9fa72d885ecf01fff5d8db22a45ff45d8f497e00ab74794b511c000" }]
+checks = [{ command = "python3 -I development/tools/spl_lint.py --root . development/epics/*/*.spl", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-18-03-refusals"
+says = "Each refusal is fixed as a recorded scope change, or recorded as open with its plan and message."
+artifacts = [{ path = "development/epics/epic-18-mac-workspace/tickets/E18-T02-hence-validation.md", section = "Result", sha256 = "dadc4a13e9fa72d885ecf01fff5d8db22a45ff45d8f497e00ab74794b511c000" }]
+checks = [{ command = "for p in development/epics/*/*.spl; do echo \"== $p\"; hence plan validate \"$p\" --strict; echo \"exit $?\"; done", by = "local" }]
+captured = []
+```

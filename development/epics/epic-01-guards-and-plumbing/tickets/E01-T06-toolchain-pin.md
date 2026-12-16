@@ -50,3 +50,43 @@ Risk 6 of [foundation 7.3](../../../../docs/foundation.md#73-risk-register), hid
 - The F0 review added J34, J36 and J45 for `RUSTUP_TOOLCHAIN` in a step's commands and the guards' required steps.
 
 Hence: not yet recorded; see [../../../backfill.md](../../../backfill.md).
+
+## Record
+
+Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). Written after the ticket closed, by [E42-T06](../../epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md): pinned at `7da99aa`, the commit every Result of Epics 01 to 03 names, and citing the jobs of CI run 47816222469 that ran there.
+
+```record
+trace = "ticket-walk/0"
+subject = "task:toolchain-pin"
+context = "epic-01"
+goal = "The pinned jobs run the exact Rust release and Unicode version, stable warns without blocking, and macos runs the spike's tests."
+commit = "7da99aa15c57859246785294f5f32b70bf6aadee"
+path = ["0", "O", "X", "1", "2", "O", "X", "3"]
+
+[[claim]]
+id = "rule-01-08-pinned-rustc"
+says = "The pinned jobs report the pinned rustc, 1.100.1, with Unicode 18.0.0."
+artifacts = [{ path = "rust-toolchain.toml", sha256 = "30f620bf8acb906417a0ab713ed5ff94c509ee075aef720cca10bd98f5c5b5fc" }, { path = "tools/toolchain.py", sha256 = "a15763b290f1c913500964a713865de066fe3e5c0a360042aad50d783f8771ab" }]
+checks = [{ command = "rustup toolchain install --no-self-update", by = "local" }, { command = "rustc -V", by = "local" }, { command = "python3 -B tools/toolchain.py check", by = "local" }, { command = "python3 -B tools/toolchain.py jobs", by = "local" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "macos" }, { run = "47816222469", job = "no-network" }]
+
+[[claim]]
+id = "rule-01-08-stable"
+says = "stable runs and cannot block a merge."
+artifacts = [{ path = "docs/contracts/ci.md", section = "8. The stable job", sha256 = "01d40c6aeab843ce502223d9d4be3f515d9c3f1e410ff959b5a46c3bdd7da685" }]
+checks = [{ command = "python3 -B -m unittest discover -s tools/tests -t tools -p test_toolchain.py", by = "local" }]
+captured = [{ run = "47816222469", job = "stable" }, { run = "47816222469", job = "rust" }]
+
+[[claim]]
+id = "rule-01-08-macos"
+says = "macos checks the workspace and runs the spike's tests on macos-latest."
+artifacts = [{ path = "docs/contracts/ci.md", section = "9. The macos job", sha256 = "51e0bf11677ffa6cae8e46bcb2e126f95345c6d92b943fa4b6dc2716f0e82e6f" }]
+checks = [{ command = "cargo check --workspace --all-targets --locked", by = "local" }, { command = "cargo test --locked -p pneuma-lattice -p pneuma-walks -p pneuma-codes -p pneuma-depth", by = "local" }]
+captured = [{ run = "47816222469", job = "macos" }]
+
+[[claim]]
+id = "rule-01-01-ci-green"
+says = "CI is green."
+artifacts = [{ path = ".github/workflows/ci.yml", sha256 = "cdc3e8e06aef4ca08635225e040f75e9631f17383309baea6342cc95431fe147" }]
+captured = [{ run = "47816222469", job = "rust" }, { run = "47816222469", job = "stable" }, { run = "47816222469", job = "macos" }, { run = "47816222469", job = "node" }, { run = "47816222469", job = "vectors" }, { run = "47816222469", job = "msrv" }, { run = "47816222469", job = "deny" }, { run = "47816222469", job = "purity" }, { run = "47816222469", job = "no-network" }, { run = "47816222469", job = "scan" }]
+```
