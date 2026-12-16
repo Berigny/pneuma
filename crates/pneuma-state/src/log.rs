@@ -12,6 +12,16 @@ use crate::error::{Refusal, StateError};
 /// and the three a model writes.
 pub(crate) const GRADED: [Kind; 4] = [Kind::Turn, Kind::Note, Kind::Decision, Kind::Supersession];
 
+/// The kinds an erasure may name (reading 56): a graded record, or a
+/// prompt, whose text the person may erase as well.
+pub(crate) const ERASABLE: [Kind; 5] = [
+    Kind::Turn,
+    Kind::Note,
+    Kind::Decision,
+    Kind::Supersession,
+    Kind::Prompt,
+];
+
 /// The kinds a model writes.
 pub(crate) const MODEL: [Kind; 3] = [Kind::Note, Kind::Decision, Kind::Supersession];
 
@@ -83,7 +93,8 @@ fn references(kind: Kind) -> &'static [(Field, &'static [Kind])] {
             (Field::Inline("record"), &GRADED),
         ],
         Kind::Act => &[(Field::Subject, &GRADED), (Field::Inline("with"), &GRADED)],
-        Kind::PlaceClaim | Kind::Grade | Kind::Erasure => &[(Field::Subject, &GRADED)],
+        Kind::PlaceClaim | Kind::Grade => &[(Field::Subject, &GRADED)],
+        Kind::Erasure => &[(Field::Subject, &ERASABLE)],
         Kind::Retraction => &[(
             Field::Subject,
             &[Kind::PlaceClaim, Kind::Supersession, Kind::Contradiction],
@@ -449,7 +460,13 @@ mod tests {
         ),
         ("place-claim", &[("subject", &GRADED_NAMES)]),
         ("grade", &[("subject", &GRADED_NAMES)]),
-        ("erasure", &[("subject", &GRADED_NAMES)]),
+        (
+            "erasure",
+            &[(
+                "subject",
+                &["turn", "note", "decision", "supersession", "prompt"],
+            )],
+        ),
         (
             "retraction",
             &[("subject", &["place-claim", "supersession", "contradiction"])],
