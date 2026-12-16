@@ -396,6 +396,7 @@ impl<'v, L: Ledger> Capturer<'v, L> {
             folded: m.folded,
         };
         c.fold()?;
+        c.forget_erased();
         Ok(c)
     }
 

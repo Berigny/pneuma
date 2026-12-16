@@ -116,12 +116,14 @@ pub(super) struct Copies {
 }
 
 /// What the capturer keeps of a capture card: its record id, the keyed
-/// hash of its text's content hash, and whether its witness is written.
+/// hash of its text's content hash, whether its witness is written, and
+/// whether the vault erased it while the capturer was detached.
 #[derive(Clone, Debug)]
 pub(super) struct CardSeen {
     id: RecordId,
     shown: TextHash,
     witnessed: bool,
+    erased: bool,
 }
 
 impl<L: Ledger> Capturer<'_, L> {
@@ -202,6 +204,38 @@ impl<L: Ledger> Capturer<'_, L> {
     /// its text joins.
     pub(super) fn captured(&mut self, h: TextHash, id: &RecordId) {
         self.copies.entry(h).or_default().capture = Some(id.clone());
+    }
+
+    /// Forget the records the vault erased while the capturer was
+    /// detached (reading 57), so that nothing it writes after names one:
+    /// the copy index's captures and pastes, each session's previous turn,
+    /// each closed turn's prompt, previous turn, carried record, versions
+    /// and witnessed versions, and its cards, which keep their numbers.
+    pub(super) fn forget_erased(&mut self) {
+        let vault = &*self.vault;
+        let forget = |id: &mut Option<RecordId>| {
+            if id.as_ref().is_some_and(|r| vault.is_erased(r)) {
+                *id = None;
+            }
+        };
+        self.copies.retain(|_, entry| {
+            forget(&mut entry.capture);
+            forget(&mut entry.paste);
+            entry.capture.is_some() || entry.paste.is_some()
+        });
+        for session in self.sessions.values_mut() {
+            forget(&mut session.previous);
+            for seen in session.seen.values_mut() {
+                forget(&mut seen.prompt);
+                forget(&mut seen.previous);
+                forget(&mut seen.carried);
+                seen.versions.retain(|(id, _)| !vault.is_erased(id));
+                seen.shown.retain(|id| !vault.is_erased(id));
+            }
+            for card in &mut session.cards {
+                card.erased = card.erased || vault.is_erased(&card.id);
+            }
+        }
     }
 
     // -- 8.3 Capture cards
@@ -286,7 +320,12 @@ impl<L: Ledger> Capturer<'_, L> {
         };
         let previous = match self.rule_off {
             Some(CaptureRule::CardChain) => None,
-            _ => self.session(&s).cards.last().map(|card| card.id.clone()),
+            _ => self
+                .session(&s)
+                .cards
+                .last()
+                .filter(|card| !card.erased)
+                .map(|card| card.id.clone()),
         };
         let paste = self.paste_of(&h, &BTreeSet::new());
         let mut batch = Batch::of_prompt(None, previous);
@@ -306,6 +345,7 @@ impl<L: Ledger> Capturer<'_, L> {
             id,
             shown,
             witnessed: false,
+            erased: false,
         });
         self.followed(written, &Vec::from_iter(paste))
     }
@@ -334,7 +374,7 @@ impl<L: Ledger> Capturer<'_, L> {
         let Some((i, card)) = found else {
             return Ok(nothing());
         };
-        if card.witnessed || card.shown != hash {
+        if card.witnessed || card.erased || card.shown != hash {
             return Ok(nothing());
         }
         let id = card.id.clone();
