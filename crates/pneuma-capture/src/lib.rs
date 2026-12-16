@@ -37,6 +37,13 @@
 //!   its record, the parent its client reported in a [`Start`], or
 //!   `not-given`.
 //!
+//! - Capture settings and recorded gaps (section 11): the person's
+//!   [`Switch`] of capture on or off is a `setting`, a hook event of a turn
+//!   while the project's capture is off writes nothing, and a turn whose
+//!   [`Prior`] names a turn the capturer never met writes a [`Gap`], a
+//!   `not-captured` record with its likely [`GapCause`], which counts
+//!   nothing.
+//!
 //! Verified use and unused counts are later steps of full capture (F8.2).
 
 // Every crate but the test-data crate denies float arithmetic
@@ -52,15 +59,16 @@ mod groups;
 mod streams;
 
 pub use batch::{
-    build_batch, CapturePath, Captured, ClosedTurn, Head, Lineage, NewPrompt, NotGiven, PromptRef,
-    Ref, Reply,
+    build_batch, CapturePath, Captured, ClosedTurn, Gap, GapCause, Head, Lineage, NewPrompt,
+    NotGiven, PromptRef, Ref, Reply,
 };
 pub use body::{decode_body, encode_body, StoredPart, PART_HEADER};
 pub use capturer::{same_text, CaptureRule, Capturer, CloseCause, Memory, Settings, KEY_BYTES};
 pub use error::CaptureError;
 pub use event::{
-    Act, ActKind, Card, Client, Flag, HookEvent, How, Label, Origin, Parent, Paste, SessionRef,
-    Shown, Start, ToolKind, ToolPart, ToolUse, Turn, HOOK_TOOLS, MCP_PREFIX, OWN_SERVER,
+    Act, ActKind, Applies, Card, Client, Flag, HookEvent, How, Label, Origin, Parent, Paste, Prior,
+    SessionRef, Shown, Start, Switch, ToolKind, ToolPart, ToolUse, Turn, HOOK_TOOLS, MCP_PREFIX,
+    OWN_SERVER,
 };
 pub use groups::{copy_groups, cut};
 pub use streams::{screen_streams, ScreenCounts, Stream};

@@ -14,8 +14,8 @@
 
 ## Acceptance criteria
 
-- [ ] Every completed task has a record, and `plan_walk --strict` reports no revisit and no unrecorded notice.
-- [ ] Each claim that cannot be pinned is listed in the Result with its ticket.
+- [x] Every completed task has a record, and `plan_walk --strict` reports no revisit and no unrecorded notice.
+- [x] Each claim that cannot be pinned is listed in the Result with its ticket.
 
 ## Verification
 
@@ -76,6 +76,10 @@ For the owner:
 - E18-T01's Result records that `Cargo.lock` had to change, since serde 1.0.229 was yanked, while its criterion says the fetch leaves it unchanged. The claim keeps the criterion's words and is warranted by the Result's record.
 - The Results of E01-T01 to E03-T05 still say "Hence: not yet recorded", and those of E04-T01 to E06-T04 still say "Open". Hence completed them at E18-T03. Past Results are not rewritten.
 
+## Closed
+
+**Closed on 2026-12-16.** Pull request 34's CI and mutants runs passed 29 of 29 checks. Merged to main as `074f690`, after E42-T13, whose CI run 49756039602 passed 10 of 10 jobs; the record is pinned at that commit. The first claim cites the `vectors` job whole, which runs `plan_walk --no-hence --offline --strict` over every plan; the online `plan_walk --strict` over all 39 plans at `074f690` reported 0 problems when run plan by plan. The second claim rests on this Result alone, which no job checks, so it stays defeasibly warranted. E18-T01's claim on `Cargo.lock` is left as its criterion words it, with the conflict noted above, until the owner decides it. The plan's task `backfill-records` is complete.
+
 ## Record
 
 Checked by `development/tools/plan_walk.py` ([ticket records](../../../ticket-records.md)). At close: pin at the commit CI passed with `plan_walk.py --at <commit> --pin`, and cite the run under `captured`.
@@ -85,19 +89,22 @@ trace = "ticket-walk/0"
 subject = "task:backfill-records"
 context = "epic-42"
 goal = "Every ticket whose task Hence has completed carries a pinned record."
+commit = "074f690929312b393e656a156789271ab1f87ef4"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "every-completed-task-recorded"
 says = "Every completed task has a record, and plan_walk --strict reports no revisit and no unrecorded notice."
-artifacts = [{ path = "development/epics/epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md", section = "Result" }]
+artifacts = [{ path = "development/epics/epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md", section = "Result", sha256 = "f233186f30592b3d0f715c80dd847c016801eaf7e9576ac63f63482f8cd4299f" }]
 checks = [{ command = "python3 -I development/tools/plan_walk.py --strict development/epics/*/*.spl", by = "local" }]
-captured = []
+captured = [
+  { run = "49756039602", job = "vectors" },
+]
 
 [[claim]]
 id = "unpinned-claims-listed"
 says = "Each claim that cannot be pinned is listed in the Result with its ticket."
-artifacts = [{ path = "development/epics/epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md", section = "Result" }]
+artifacts = [{ path = "development/epics/epic-42-plan-with-own-logic/tickets/E42-T06-backfill-records.md", section = "Result", sha256 = "f233186f30592b3d0f715c80dd847c016801eaf7e9576ac63f63482f8cd4299f" }]
 checks = []
 captured = []
 ```

@@ -14,11 +14,11 @@ use std::path::PathBuf;
 use common::*;
 use evidence_store::{MemLog, ScriptClock, SqliteLog};
 use pneuma_capture::{
-    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, CaptureError,
-    CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Flag, Head, HookEvent,
-    How, Label, Lineage, NewPrompt, NotGiven, Origin, Parent, Paste, PromptRef, Ref, Reply,
-    ScreenCounts, SessionRef, Settings, Shown, Start, StoredPart, Stream, ToolKind, ToolPart,
-    ToolUse, Turn,
+    build_batch, copy_groups, decode_body, encode_body, screen_streams, Act, ActKind, Applies,
+    CaptureError, CapturePath, CaptureRule, Captured, Capturer, Card, Client, ClosedTurn, Flag,
+    Gap, GapCause, Head, HookEvent, How, Label, Lineage, NewPrompt, NotGiven, Origin, Parent,
+    Paste, Prior, PromptRef, Ref, Reply, ScreenCounts, SessionRef, Settings, Shown, Start,
+    StoredPart, Stream, Switch, ToolKind, ToolPart, ToolUse, Turn,
 };
 use pneuma_match::Form;
 use pneuma_place::PartKind;
@@ -113,6 +113,18 @@ fn turn_of(e: &Value) -> Turn {
         bytes: bytes(&e["text"]),
         labels: labels(&e["labels"]),
         origin: Origin::from_name(e["origin"].as_str().unwrap_or("person")).unwrap(),
+        prior: prior_of(&e["prior"]),
+    }
+}
+
+/// What an event gives of the turn before: absent, not given; empty, the
+/// session's first; else the turn before's id (contract section 11).
+fn prior_of(v: &Value) -> Prior {
+    match v.as_array().map(Vec::as_slice) {
+        None => Prior::NotGiven,
+        Some([]) => Prior::First,
+        Some([id]) => Prior::Turn(s(id).as_bytes().to_vec()),
+        Some(_) => panic!("prior {v}"),
     }
 }
 
@@ -157,6 +169,14 @@ fn event(e: &Value) -> Result<HookEvent, CaptureError> {
             bytes: bytes(&e["text"]),
         }),
         "mode" => HookEvent::CaptureMode(session_of(e)),
+        "switch" => HookEvent::CaptureSwitched(Switch {
+            applies: match s(&e["applies-to"]) {
+                "project" => Applies::Project(session_of(e).client),
+                "chat" => Applies::Chat(session_of(e)),
+                other => panic!("applies-to {other}"),
+            },
+            on: s(&e["capture"]) == "on",
+        }),
         "card" => HookEvent::CardCalled(Card {
             session: session_of(e),
             bytes: bytes(&e["text"]),
@@ -542,6 +562,20 @@ fn pure_batches() {
                     .unwrap()
                     .first()
                     .map(|w| NotGiven::from_name(s(w)).unwrap()),
+                gaps: match s(&l["gaps"]) {
+                    "visible" => true,
+                    "hidden" => false,
+                    other => panic!("gaps {other}"),
+                },
+            }),
+            gap: t.get("gap").filter(|g| !g.is_null()).map(|g| Gap {
+                cause: GapCause::from_name(s(&g["cause"])).unwrap(),
+                after: g["after"]
+                    .as_array()
+                    .unwrap()
+                    .first()
+                    .map(|a| s(a).to_string()),
+                before: s(&g["before"]).to_string(),
             }),
         };
         let got = build_batch(&closed, pneuma_decide::shipped().unwrap());
@@ -694,6 +728,8 @@ fn leaving_out_any_capture_rule_fails_a_vector() {
             CaptureRule::Flag => &["W33-"],
             CaptureRule::Clear => &["W34-"],
             CaptureRule::Parent => &["W36-"],
+            CaptureRule::Gap => &["W40-", "W41-"],
+            CaptureRule::CaptureOff => &["W40-"],
         }
     };
     let ws = named("W");
