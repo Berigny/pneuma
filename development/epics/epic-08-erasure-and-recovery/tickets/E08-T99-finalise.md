@@ -47,7 +47,7 @@ If gate B was amended rather than held, CLAIM-08-01 clears only after the owner'
 
 ## Result
 
-Open. The F5 milestone review is recorded, with no "must" finding and five "should" findings for the owner. Its nit fixes are on the E08-T99 branch. The ticket is not done until CI passes on them and the owner's Mac step has run.
+Open. The F5 milestone review is recorded, with no "must" finding and five "should" findings, which the owner decided on 2026-12-16 (item 7). Its nit fixes and the five "should" fixes are on the E08-T99 branch. The ticket is not done until CI passes on them and the owner's Mac step has run.
 
 1. CI on GitHub Actions passed 10 of 10 jobs at E08-T07's merge `570d87f`, run 49741934003, the last run before the checked revision; the checked revision `979e0da` changes only E08-T07's record, and its run 49745636636 had not finished when this was written. On a fresh checkout at `979e0da` (`git worktree add --detach`), built from nothing into an empty target folder with rustc 1.100.1, in a debug build:
    - `cargo test --locked -p pneuma-vault --test canary --test recovery --test restore` passed 3 of 3, 6 of 6 and 8 of 8: the canary on both logs, the restore from the recovery secret alone after two erasures, and the erasure re-applied across a restore;
@@ -69,6 +69,14 @@ Open. The F5 milestone review is recorded, with no "must" finding and five "shou
    - CLAIM-08-02 is supported for the vault's files, and its overturn condition is not shown: no file holds the canary text, salt or a key, and every hit lies in a listed class, after an erasure and after one re-applied across a restore. L03 is a trace in a capturer's memory, which the condition does not name.
    - CLAIM-08-03 is supported, and its overturn condition is not shown: the restore opens every surviving blob and no erased one, and no rotation reads the secret. L02 limits what the restore gives back.
 6. The Hence step on the owner's Mac is pending, as Verification says, after CI passes on the fixes and the owner has seen the "should" findings. No overturn condition was shown, so the review supports asserting `contract-rules-hold`, `review-evidence-recorded` and `claim-08-01-reviewed` to `claim-08-03-reviewed`, and none of `erasure-replay-unproven`, `erasure-trace-unproven` or `recovery-restore-unproven`.
+7. The owner decided the five "should" findings on 2026-12-16: "Take all five" (`docs/decisions.md`, `dc55438`). Each is fixed in its own commit on the E08-T99 branch, with a test that fails at the commit before it (finding 03 gives each recheck):
+   - L04 in `4b9f6de`: an `erasure-reapplied` event's subject must be an `erasure` record in the fold's reference table (state reading 60), and the verifier refuses one whose tombstone is not in its batch (verify reading 21); `f95dd12` checks that the event a restore writes passes, as cargo-mutants called for.
+   - L03 in `c3f9e26`: a resumed capturer forgets erased records in its copy index and every memory that could name one (capture reading 57); `44bed6a` checks that it keeps the live ones, as cargo-mutants called for.
+   - L05 in `0dfd06a`: `Capturer::on_act` lists a withdrawal's served matching copies, and withdraws none (capture reading 58, W45).
+   - L02 in `d07d289`: the key file becomes `pneuma-keys/1`, which seals the store key's seed, so a vault restored from the secret signs its checkpoints; `/0` files are still read (vault reading 80, V40-V44).
+   - L01 in `3f5552f`: the anchor file becomes `pneuma-anchor/2`, which lists the person's withdrawals and restores, and a restored vault writes each its log lacks again; a `pneuma-anchor/1` file gives `ActsAgain::Unlisted` (vault reading 81, A43-A53).
+
+   With these, RULE-08-03's trace in a capturer's memory (L03), RULE-08-06's restore that could not sign (L02) and RULE-08-08's unchecked event (L04) are closed, and no claim's overturn condition is shown. On the branch at `f95dd12`, an agent ran these, which support nothing until CI runs them: fmt and workspace clippy with `-D warnings`; the workspace tests in debug and release; the spike's tests; the Python reference suite, 602 tests; `check_vectors.py`, 16 generators; every `pneuma-scan` check and the commit scan of the branch; `spl_lint.py` and `plan_walk.py --no-hence --offline --strict`, 39 plans; and `cargo mutants --in-diff` over the fixes, as finding 03 says. The nits L06, L11 and L12 stay with the owner.
 
 Checked revision: `979e0dade6e4ab1d0623885ebabc4a83a5ab5fd9` for the review and the fresh-checkout runs; the fixes are on the E08-T99 branch past it.
 
