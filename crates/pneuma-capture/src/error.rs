@@ -16,7 +16,7 @@ pub enum CaptureError {
     /// four-byte length holds, a batch whose refs do not hold, a person's
     /// id that is not one, an edit, a paste or an act with no person set,
     /// an act or a flag naming a record the fold does not grade, or a
-    /// clearing with records `with` it.
+    /// clearing, withdrawal or restore with records `with` it.
     #[error("record")]
     Record,
     /// A turn body that is not the stored parts layout.
@@ -37,11 +37,21 @@ pub enum CaptureError {
     /// (contract section 9.2): the `why_not` the flag tool returns.
     #[error("not-own-session")]
     NotOwnSession,
+    /// A withdrawal or a restore of a record an erasure names (contract
+    /// section 8.4).
+    #[error("erased")]
+    Erased,
+    /// A withdrawal of a record already withdrawn.
+    #[error("already-withdrawn")]
+    AlreadyWithdrawn,
+    /// A restore of a record not withdrawn.
+    #[error("not-withdrawn")]
+    NotWithdrawn,
 }
 
 impl CaptureError {
     /// The codes, in the order of the contract's table.
-    pub const ALL: [&'static str; 7] = [
+    pub const ALL: [&'static str; 10] = [
         "unknown-tool",
         "record",
         "bad-body",
@@ -49,6 +59,9 @@ impl CaptureError {
         "fold",
         "copy-group",
         "not-own-session",
+        "erased",
+        "already-withdrawn",
+        "not-withdrawn",
     ];
 
     /// The stable code.
@@ -61,6 +74,9 @@ impl CaptureError {
             CaptureError::Fold(_) => "fold",
             CaptureError::CopyGroup => "copy-group",
             CaptureError::NotOwnSession => "not-own-session",
+            CaptureError::Erased => "erased",
+            CaptureError::AlreadyWithdrawn => "already-withdrawn",
+            CaptureError::NotWithdrawn => "not-withdrawn",
         }
     }
 }

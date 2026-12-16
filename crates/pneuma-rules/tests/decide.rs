@@ -39,7 +39,7 @@
 //! - D22: U1, the six sets under `rules/` and nothing else, each with the id,
 //!   hash, parts, stages and parameters its entry names; every part of
 //!   every set listed in its removal case, each changing some named case of
-//!   its file; the decay set parameters only; 73 parts in all.
+//!   its file; the decay set parameters only; 74 parts in all.
 //! - D23: U2, each decay window the recall builder reads moved by one each
 //!   way, written into the decay set's text, gives the hash its case names,
 //!   and each recall case it names changes only `state` facts and so runs
@@ -261,9 +261,10 @@ fn each_standing_case_runs_as_its_vector_says() {
 #[test]
 fn each_recall_case_runs_as_its_vector_says() {
     let names = runs_as_its_vectors_say("recall");
-    // Contract, "Cases": L1 to L8 and their variants.
-    assert_eq!(names.len(), 48);
+    // Contract, "Cases": L1 to L8, L12 and their variants.
+    assert_eq!(names.len(), 51);
     covers(&names, "L", 8);
+    assert!(names.iter().any(|n| n == "L12"), "{names:?}");
 }
 
 #[test]
@@ -933,7 +934,7 @@ fn removing_each_part_changes_the_cases_w9_names() {
 
 #[test]
 fn removing_each_part_changes_the_cases_l9_names() {
-    removals_change_the_cases_named("recall", "L9", 19);
+    removals_change_the_cases_named("recall", "L9", 20);
 }
 
 #[test]
@@ -1221,7 +1222,7 @@ fn the_six_sets_are_the_ones_u1_names() {
             }
         }
     }
-    assert_eq!(total, 73);
+    assert_eq!(total, 74);
     assert_eq!(count(&case["expect"]["parts"]), total);
 }
 

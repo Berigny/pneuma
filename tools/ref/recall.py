@@ -43,7 +43,7 @@ CITES = 16
 # The refusals, in the order a query's members are checked (section 3.2).
 REFUSALS = ("limit-zero", "limit-above-20", "bad-cites", "cites-above-16")
 # The skip reasons, in the order of the recall set's enum `state`.
-SKIPS = ("collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased")
+SKIPS = ("collapsed", "rolled-off", "expired", "faded", "unmatched-paste", "erased", "withdrawn")
 CLIENTS = ("claude-code", "codex-cli", "cursor", "desktop", "other")
 # RecallError's codes, in the order of its variants (section 8).
 ERRORS = ("seq-order", "not-in-step", "bad-caller", "batch", "decide", "vault", "texts")
@@ -252,7 +252,7 @@ def batch(search, cands, matches, verified):
         if c.get("matched") is not None:
             r["matched"] = c["matched"]
         r.update({"written": c["written"], "grade": c["grade"], "ticks": c["ticks"],
-                  "erased": c["erased"], "in_scope": True, "matches": matches[c["record"]],
+                  "erased": c["erased"], "withdrawn": c["withdrawn"], "in_scope": True, "matches": matches[c["record"]],
                   "verifies": verified.get(c["record"]) is True})
         records.append(r)
     return {"read_seq": search["read"], "now": search["now"], "open": [], "query": query,
@@ -272,7 +272,7 @@ def answer(search, cands, fails=()):
     matches, eligible = {}, []
     for c in cands:
         states = decide.recall_states(c["grade"], now - int(c["written"]), int(c["ticks"]),
-                                      c.get("matched"), c["erased"], w)
+                                      c.get("matched"), c["erased"], c["withdrawn"], w)
         m = filter_matches(search, c)
         matches[c["record"]] = m
         if m and not states:

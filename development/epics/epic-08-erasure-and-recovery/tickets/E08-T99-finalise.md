@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E08-T05](E08-T05-erase-one-and-gate-b.md), [E08-T06](E08-T06-recovery-key.md) and [E08-T07](E08-T07-erasure-survives-restore.md).
+**Role** reviewer. **Target** the epic contract, the claim register and the evidence at the checked revision. **Depends on** [E08-T05](E08-T05-erase-one-and-gate-b.md), [E08-T06](E08-T06-recovery-key.md), [E08-T07](E08-T07-erasure-survives-restore.md) and [E08-T08](E08-T08-withdrawal.md).
 
 ## Tasks
 

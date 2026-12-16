@@ -18,8 +18,10 @@
       "enum": [
         "attach",
         "copy",
+        "restore",
         "reuse",
-        "taint-cleared"
+        "taint-cleared",
+        "withdraw"
       ]
     },
     "with": {

@@ -77,6 +77,10 @@ pub struct RecordView {
     pub matched: Option<bool>,
     /// An erasure names it.
     pub erased: bool,
+    /// The person's latest withdrawal or restore of it is a withdrawal:
+    /// recall and `get` skip it, and nothing it counts changes (design 6,
+    /// "Withdrawal and erasure"; reading 58).
+    pub withdrawn: bool,
 }
 
 /// The log folded as of a seq.
@@ -426,5 +430,6 @@ fn view(
         tainted: d.tainted.contains(rid),
         matched: d.matched.get(rid).copied(),
         erased: d.erased.contains(rid),
+        withdrawn: d.withdrawn.contains(rid),
     })
 }

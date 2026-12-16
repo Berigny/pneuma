@@ -253,7 +253,7 @@ def run_script(name, inp, without=None, rule_off=None):
                 "flags": rec["data"]["flags"], "grade": view["grade"],
                 "score": view["score"], "counts": view["counts"],
                 "place": view["place"]["place"], "also": view["place"]["also"],
-                "screen": rec["data"]["screen"], "tainted": view["tainted"]}
+                "screen": rec["data"]["screen"], "tainted": view["tainted"], "withdrawn": view["withdrawn"]}
         if view["matched"] is not None:
             turn["matched"] = view["matched"]
         turns.append(turn)
@@ -841,7 +841,47 @@ def scripts():
     cases += lineage_scripts()
     for base in ("W36-a-fork", "W36-a-loop"):
         cases.append(twice_case(base, cases, "W37"))
+    cases += withdrawal_scripts()
+    cases.append(twice_case("W38-a-withdrawal", cases, "W39"))
     return cases
+
+
+WITHDRAWAL = [
+    prompt("t1", "Where are the notes kept?"), stop("t1", "In the shared folder."),
+    display("t1", "In the shared folder."), prompt("t2", "And the index?"), stop("t2", "Beside them."),
+    display("t2", "Beside them."), end()]
+
+
+def check_withdrawal(expect, v):
+    """W38: the person withdraws the first turn, an act of kind withdraw
+    naming it alone, appended and changing no record before it; again, it
+    is held; a second withdrawal is already-withdrawn; a restore of the
+    second turn, not withdrawn, is not-withdrawn; a withdrawal with a
+    record with it, record; the restore, then a withdrawal again. No step
+    writes a grade event, and every turn's grade, score and counts are
+    those of the same turns with no act (section 8.4)."""
+    got = outcomes(expect)
+    tail = ["new", "already", "already-withdrawn", "not-withdrawn", "record", "new", "new"]
+    assert got[-7:] == tail, got
+    a, b = (r for r, _ in turn_records(v)[:2])
+    acts = [(n, rec) for n in range(len(got) - 7, len(got)) if got[n] == "new" for _, rec in written(expect, v, n)]
+    assert [k["kind"] for _, k in acts] == ["act"] * 3, acts
+    assert [inline(rec) for _, rec in acts] == [{"act": x, "with": []} for x in ("withdraw", "restore", "withdraw")]
+    assert all(rec["actor"] == {"kind": "human", "id": PERSON} and rec["subject"]["key"] == a for _, rec in acts)
+    base, w = run_script("W38", resolve(scripted("W38-a-withdrawal", WITHDRAWAL, 2)))
+    assert [{k: x for k, x in t.items() if k != "withdrawn"} for t in base["turns"]] == \
+        [{k: x for k, x in t.items() if k != "withdrawn"} for t in expect["turns"]], "a withdrawal moves no count"
+    assert [item["id"] for item in w.items] == [item["id"] for item in v.items[:len(w.items)]], \
+        "a withdrawal is appended after every record before it"
+    assert [t["withdrawn"] for t in expect["turns"]] == [True, False], expect["turns"]
+
+
+def withdrawal_scripts():
+    """Section 8.4's withdrawal and restore: the person's acts alone."""
+    return [script_case("W38-a-withdrawal", WITHDRAWAL + [
+        act("e1", "withdraw", 0), act("e1", "withdraw", 0), act("e2", "withdraw", 0), act("e3", "restore", 1),
+        act("e4", "withdraw", 0, 1), act("e5", "restore", 0), act("e6", "withdraw", 0)], 5,
+        check_withdrawal, person=PERSON)]
 
 
 def sessions(v):
@@ -1091,6 +1131,11 @@ def refusals():
     cases.append(refusal("R10-a-clearing-with-a-record-with-it", [
         prompt("t1", "Ask."), stop("t1", "One."), prompt("t2", "Again."), stop("t2", "Two."), end(),
         act("e1", "taint-cleared", 0, 1)], person=PERSON))
+    cases.append(refusal("R11-a-withdrawal-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                            act("e1", "withdraw", 0)]))
+    cases.append(refusal("R11-a-restore-without-person", [prompt("t1", "Ask."), stop("t1", "One."), end(),
+                                                         act("e1", "restore", 0)]))
+    cases.append(refusal("R12-a-withdrawal-of-an-unknown-record", [act("e1", "withdraw", HELD)], person=PERSON))
     return cases
 
 

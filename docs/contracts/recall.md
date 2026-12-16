@@ -107,7 +107,7 @@ A record matches when it holds at least one of the query's known terms in the ca
 
 ### 4.1 Candidates
 
-The candidates are the records the query's distinct terms reach in the caller's scope through the index. Each is read from the state as of its head: its seq, kind, `matched`, write period, final grade, score, place in force with its "also" entries, its `citation` items, and whether an erasure names it; its fade ticks are computed at the query's period (`pneuma_grade::ticks`). A record the index holds and the state does not is left out. A record written in a period after the query's, which a caller's clock behind the vault's gives across a period boundary, is skipped before the batch: it is not checked, and it shows in no hit, `why`, `why_not` or use fact, as if the query's terms had not reached it (reading 18). The index and the state must be at one seq, else `not-in-step`.
+The candidates are the records the query's distinct terms reach in the caller's scope through the index. Each is read from the state as of its head: its seq, kind, `matched`, write period, final grade, score, place in force with its "also" entries, its `citation` items, whether an erasure names it, and whether the person withdrew it (state contract, reading 58); its fade ticks are computed at the query's period (`pneuma_grade::ticks`). A record the index holds and the state does not is left out. A record written in a period after the query's, which a caller's clock behind the vault's gives across a period boundary, is skipped before the batch: it is not checked, and it shows in no hit, `why`, `why_not` or use fact, as if the query's terms had not reached it (reading 18). The index and the state must be at one seq, else `not-in-step`.
 
 ### 4.2 Order
 
@@ -129,7 +129,7 @@ Plain code checks; the recall set decides (design 9; [decide.md](decide.md), rea
 
 ### 5.2 `why_not`
 
-`why_not` lists the decision's abstain reasons in the set's order (the held one first), then each skip reason a matching candidate was skipped for, in the order of the set's enum `state` (`collapsed`, `rolled-off`, `expired`, `faded`, `unmatched-paste`, `erased`), each once (Q10). A skipped record that does not match lists nothing (Q10-skip-not-matched-not-listed). A skip reason is listed beside a hit too (Q10-skip-beside-hit), as spine check 8 asks.
+`why_not` lists the decision's abstain reasons in the set's order (the held one first), then each skip reason a matching candidate was skipped for, in the order of the set's enum `state` (`collapsed`, `rolled-off`, `expired`, `faded`, `unmatched-paste`, `erased`, `withdrawn`), each once (Q10). A skipped record that does not match lists nothing (Q10-skip-not-matched-not-listed). A skip reason is listed beside a hit too (Q10-skip-beside-hit), as spine check 8 asks.
 
 ## 6. Scope
 
@@ -187,7 +187,7 @@ Every named case, one row each. A vector case covers an id when its name is the 
 | Q7 | `includes` b6 by an "also" entry; b1 by a pair's kind; b12 | The record with b6; the record in b12-s2; `unknown-place` |
 | Q8 | `cites` 2 over 1, 2 and 3 citations; 16 over 20 | The two with 2 and 3; the one |
 | Q9 | `limit` 2 over four matches, the first failing its check | Two hits after three checks |
-| Q10 | Each skip; a skip beside a hit; a skip that does not match | `no-match` and every skip in order; the hit with `rolled-off`; `no-match` alone |
+| Q10 | Each skip; a skip beside a hit; a skip that does not match; a withdrawn record beside a hit, and alone | `no-match` and every skip in order; the hit with `rolled-off`; `no-match` alone; the hit with `withdrawn`, the withdrawn record never checked; `no-match` and `withdrawn` |
 | Q11 | Two matches failing their checks | `none-verified` |
 | Q12 | A note and a matched paste | Both hits |
 | Q13 | No candidates | `no-match` |
@@ -268,6 +268,7 @@ None: the recall set's text is decide's, and its hand mutants are there.
 16. **The caller's clock.** Foundation 3.3's `recall` takes `now: Period`. Reading: it takes the caller's clock reading, whose period gives the query's period and whose millisecond gives the use record's `at`, since a `use` is a clock kind ([profile.md](profile.md)).
 17. **What the use fact names.** Design 7 names the client, the session and every returned id. Reading: `hits` is the hits' ids as a set; `inferred` is empty until F9.1b; a refused query writes no use fact, since it returns nothing.
 18. **A record written after the caller's period.** A record's age is the query's period less its write period, and the recall set refuses a batch with a negative age (`after-read`), so one such record failed every query that reached it with `batch`. The owner chose on 2026-12-14 (F4 milestone review, K18) that recall skips such a record instead. The skip shows nowhere: the recall set's skip reasons are its own enum, and a new one would change a shipped rule set, so the record is left out of the batch before it is built, unchecked, with no hit, `why` token, `why_not` entry or use fact; a later query whose period has reached it sees it as usual (Q14).
+19. **A withdrawn record** (E08-T08). Design 6 has recall, `get` and the brief skip a record the person withdrew and say so, and design 7's query, step 6, never returns a withdrawn record to a model. Reading: each candidate carries `withdrawn` from the state, and the recall set's overturn `withdrawn` keeps it from `eligible`, so it is never checked, ranked or returned, and `why_not` lists `withdrawn` after `erased` when it matches ([decide.md](decide.md), reading 91). A restore clears it from the next read: recall folds the log as it finds it, so a recall after the restore's seq serves the record again. Nothing else changes: its grade and counts are as before. `crates/pneuma-recall/tests/withdrawal.rs` and Q10-withdrawn-beside-hit and Q10-withdrawn-alone check it.
 
 ## Done when
 

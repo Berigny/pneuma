@@ -105,7 +105,7 @@
           {
             "set": "recall",
             "id": "pneuma-rules-recall/0",
-            "hash": "sha256:2a7ea304cfabf1d82f25df1130b83f05b7d6bdb30d6cae6f7e6b365792d9d6bf",
+            "hash": "sha256:f178266627907ad079b0f22f1700b209e1e7b785ae10d7e351aedcf6a7527dde",
             "parts": [
               "conflict:abstain-first",
               "outranks:abstain-none-verified>abstain-no-match",
@@ -119,6 +119,7 @@
               "overturn:has-hit",
               "overturn:rolled-off",
               "overturn:unmatched-paste",
+              "overturn:withdrawn",
               "rule:abstain-no-match",
               "rule:abstain-none-verified",
               "rule:abstain-out-of-scope",
@@ -168,7 +169,7 @@
             "removal": null
           }
         ],
-        "parts": "73"
+        "parts": "74"
       }
     },
     {
