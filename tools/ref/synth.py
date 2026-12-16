@@ -23,6 +23,7 @@ step is a decimal string. Every check is explicit, never `assert`, so
 `python3 -O` keeps them.
 """
 
+import copy
 import re
 
 from . import capture, profile, recall, state, vault
@@ -39,7 +40,10 @@ MASK = (1 << 64) - 1
 MIN_SYLLABLES = 2
 MORE_SYLLABLES = 3
 
-STEPS = ("capture", "paste", "idle", "recall", "clock", "export", "verify", "expect", "checkpoint", "erase")
+STEPS = ("capture", "paste", "idle", "recall", "clock", "export", "verify", "expect", "checkpoint", "erase",
+         "backup", "anchor", "restore")
+# Which anchor file a restore step opens the vault with (section 4.10).
+RESTORE_ANCHORS = ("last", "none")
 # The foundation's other steps, which the runner refuses with later-step
 # (reading 3).
 LATER = ("card", "get", "brief", "reply", "act", "place", "retract", "supersede", "contradict", "taint")
@@ -182,7 +186,8 @@ def _step(s, where):
     if name not in STEPS:
         raise ScenarioError("bad-step", f"{where}: {name}")
     more = {"capture": ("event",), "paste": ("session", "id", "text"), "recall": ("query",),
-            "clock": ("advance",), "verify": ("of",), "erase": ("record", "by")}.get(name, ())
+            "clock": ("advance",), "verify": ("of",), "erase": ("record", "by"),
+            "restore": ("secret", "anchor_file")}.get(name, ())
     _members(s, ("step",) + more, ("expect",), where)
     if name == "capture":
         _event(s["event"], f"{where}.event")
@@ -209,6 +214,11 @@ def _step(s, where):
             raise ScenarioError("bad-member", f"{where}.record")
         if not (isinstance(s["by"], str) and PERSON.fullmatch(s["by"])):
             raise ScenarioError("bad-member", f"{where}.by")
+    elif name == "restore":
+        if not (isinstance(s["secret"], str) and len(s["secret"]) == 64 and HEX.fullmatch(s["secret"])):
+            raise ScenarioError("bad-member", f"{where}.secret")
+        if s["anchor_file"] not in RESTORE_ANCHORS:
+            raise ScenarioError("bad-member", f"{where}.anchor_file")
 
 
 def check(scenario):
@@ -343,6 +353,11 @@ class Run:
         # and 15).
         self.generation = 1
         self.checkpoints = []
+        # Each backup's vault, generation and checkpoints, and each anchor
+        # file's size, listed tombstones and the records it covers
+        # (section 4.10).
+        self.backups = []
+        self.anchors = []
         self.st = state.State(SHIPPED)
         self.ix = recall.Index(term_key(bytes.fromhex(s["vault_seed"])))
         self.applied = 0
@@ -559,6 +574,91 @@ class Run:
         inline = rec["content"]["inline"]
         return {"record": rid, "tombstone": tid, "at": at, "generation": inline["generation"],
                 "remains": inline["remains"], "removed": inline["removed"], "copies": inline["copies"]}
+
+    def _backup(self, s):
+        """A backup of the vault folder (contract section 4.10): the vault
+        closed, copied and opened again, a restart, so the capturer starts
+        afresh; the head and the key file's generation."""
+        self.capturer = None
+        self.backups.append((copy.deepcopy(self.v), self.generation, list(self.checkpoints)))
+        return {"head": str(self.v.seq), "generation": str(self.generation)}
+
+    def _anchor(self, s):
+        """The anchor file of the newest checkpoint (vault contract, section
+        14): the size it covers and every tombstone among those entries, by
+        seq and id."""
+        if not self.checkpoints:
+            raise ScenarioError("bad-step", "an anchor file needs a checkpoint")
+        size = self.checkpoints[-1]
+        covered = [i for i in self.v.items if int(i["seq"]) <= size]
+        listed = [i for i in covered if i["record"]["kind"] == "erasure"]
+        self.anchors.append({"size": size, "listed": listed, "covered": [i["id"] for i in covered]})
+        return {"size": str(size), "tombstones": [{"seq": i["seq"], "id": i["id"]} for i in listed]}
+
+    def _restore(self, s):
+        """The last backup restored from the recovery secret and opened
+        with the last anchor file or none (vault contract, section 17). The
+        vault clock reads on from where it was. With the file: the log is
+        behind when it ends before the file's size or lacks a listed
+        tombstone, and then each listed tombstone it lacks whose record it
+        holds as a blob record no tombstone names is re-applied, in seq
+        order, as one batch of the tombstone and its erasure-reapplied event
+        at the clock's next reading, the key file one generation on;
+        otherwise unchecked as older when the file holds against the log
+        and its last tombstone lies past the file's size, else checked.
+        With none: unchecked. The fold and the index are built again and
+        the capturer starts afresh."""
+        if not self.backups:
+            raise ScenarioError("bad-step", "a restore needs a backup")
+        if s["anchor_file"] == "last" and not self.anchors:
+            raise ScenarioError("bad-step", "a restore with the last anchor file needs one")
+        restored, generation, checkpoints = copy.deepcopy(self.backups[-1])
+        restored.next = self.v.next
+        self.v, self.generation, self.checkpoints = restored, generation, checkpoints
+        self.capturer = None
+        out = {"check": "unchecked", "reapplied": []}
+        if s["anchor_file"] == "none":
+            out["why"] = "no-anchor"
+        else:
+            out.update(self._compare(self.anchors[-1]))
+        self.st = state.State(SHIPPED)
+        self.ix = recall.Index(term_key(bytes.fromhex(self.setup["vault_seed"])))
+        self.applied = 0
+        self.catch_up()
+        out["head"] = str(self.v.seq)
+        out["generation"] = str(self.generation)
+        return out
+
+    def _compare(self, a):
+        held = {i["id"] for i in self.v.items}
+        erased = set(self.erased())
+        behind = self.v.seq < a["size"]
+        todo = []
+        for t in a["listed"]:
+            if t["id"] in held:
+                continue
+            behind = True
+            target = t["record"]["subject"]["key"]
+            item = next((i for i in self.v.items if i["id"] == target), None)
+            if item is not None and "hash" in item["record"]["content"] and target not in erased:
+                erased.add(target)
+                todo.append(t)
+        if not behind:
+            holds = a["size"] in self.checkpoints and \
+                [i["id"] for i in self.v.items if int(i["seq"]) <= a["size"]] == a["covered"]
+            last = max((int(i["seq"]) for i in self.v.items if i["record"]["kind"] == "erasure"), default=0)
+            if holds and last > a["size"]:
+                return {"check": "unchecked", "why": "older"}
+            return {"check": "checked"}
+        done = []
+        for t in todo:
+            self.generation += 1
+            at = self.v.reading()
+            event = vault.reapplied_event(t["id"], int(t["seq"]), a["size"], at)
+            tid, eid = self.v._log([t["record"], event], at)
+            done.append({"tombstone": tid, "record": t["record"]["subject"]["key"], "anchored": t["seq"],
+                         "seq": str(self.v.seq - 1), "event": eid})
+        return {"check": "behind", "reapplied": done}
 
     def _verify(self, s):
         """The verifier's report (contract section 4.6). With no plant it

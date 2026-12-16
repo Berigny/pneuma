@@ -60,7 +60,7 @@ fn each_kind_reads_its_table_from_its_schema_file() {
         assert_eq!(Kind::from_name(kind.name()), Some(kind));
         assert_eq!(kind.to_string(), kind.name());
     }
-    // Section 2.1's split of the 22, and the contract's readings 5 and 6.
+    // Section 2.1's split of the 24, and the contract's readings 5 and 6.
     let with = |f: &dyn Fn(Kind) -> bool| -> Vec<&str> {
         Kind::ALL
             .into_iter()
@@ -118,7 +118,7 @@ fn every_enum_spells_its_names_and_reads_them_back() {
         round(&PrevForm::ALL, PrevForm::name, PrevForm::from_name),
         ["none", "replaces"]
     );
-    assert_eq!(round(&Kind::ALL, Kind::name, Kind::from_name).len(), 23);
+    assert_eq!(round(&Kind::ALL, Kind::name, Kind::from_name).len(), 24);
     assert_eq!(
         round(&ProfileRule::ALL, ProfileRule::code, ProfileRule::from_name).len(),
         25

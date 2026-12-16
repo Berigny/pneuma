@@ -40,7 +40,7 @@ Crypto-shredding re-wraps the key file, but a backup holds the old one, so witho
 
 ## Result
 
-Not started.
+Done on 2026-12-16. The anchor file is now `pneuma-anchor/1`: it adds `tombstones`, every erasure tombstone its checkpoint covers in seq order, each with its seq, id, entry, object and the inclusion proof of its entry against the signed root, so `signed_by()` checks each offline and an edit fails as `signature`; `pneuma-anchor/0` is still read and lists nothing. The new `crates/pneuma-vault/src/reapply.rs` adds `Vault::open_with_anchor_file`, which, after the key file is opened and before the log is read into memory, compares the log with the file: a log whose head ends before the file's size, or which lacks a listed tombstone, is behind, and each listed tombstone whose record the log holds as a blob record is re-applied in seq order through the erasure's own six steps, then one batch of the tombstone, written again byte for byte, and a new `erasure-reapplied` event naming it (the profile's 23rd kind, `schemas/pneuma/erasure-reapplied@1.json`). `RestoreCheck` says `Checked`, `Behind` with what was re-applied, or `Unchecked` with why: no file, a foreign or edited file, a `pneuma-anchor/0` file, or one older than the log's last erasure. Re-applying leaves the rolled-back notice, a `size` or `root` mismatch, at every later open. `tests/restore.rs` checks the list, the re-application before any read with the canary search clean, the unchecked cases, a stop at each step and a partial backup, on `SqliteLog`; the canary and anchor tests pass on both logs with the list in the file. The scenario runner adds `backup`, `anchor` and `restore` steps, and `crates/pneuma-synth/scenarios/restore-after-erase.json`, which `tests/restore_after_erase.rs` plays on `SqliteLog`, backs up, erases, writes the anchor file, restores the backup with it and then with none. The Python reference builds the anchor cases A25-A42 and synth forms F14-F17 first. The ticket's verification line `--test scenarios -- restore-after-erase` names no target; the scenario's test is `cargo test --locked -p pneuma-synth --test restore_after_erase`. The readings are the vault contract's section 17 and readings 72 to 79, the synth contract's sections 4.10 and 6.4 and reading 35, and `docs/decisions.md` (2026-12-16, "Readings of erasure across a restore") records the anchor format's change. `cargo mutants --in-diff` over the change found 146 mutants, 88 caught, 53 unviable and 5 missed; the vault contract's "Mutants" gives each miss and what now kills it, two new anchor cases A41 and A42 and a restore test, and one equivalent removed. The hand list adds one mutant, the re-application run after the log is read, which is killed. No CI run has passed yet.
 
 ## Record
 
@@ -55,22 +55,29 @@ path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-08-08-reapplied"
-says = "With a later anchor, a restored backup re-applies each listed erasure before any read."
-artifacts = [{ path = "docs/design.md", section = "Writing" }]
-checks = [{ command = "cargo test --locked -p pneuma-vault", by = "local" }]
+says = "In restore-after-erase, opening the restored backup with the later anchor leaves no file holding the canary, the data key or the wrapped key, and writes one erasure-reapplied event per listed tombstone before any read."
+artifacts = [{ path = "docs/design.md", section = "Writing" }, { path = "docs/contracts/vault.md", section = "17.3 Re-applying an erasure" }, { path = "crates/pneuma-vault/src/reapply.rs" }, { path = "crates/pneuma-vault/tests/restore.rs" }, { path = "crates/pneuma-synth/tests/restore_after_erase.rs" }, { path = "crates/pneuma-synth/scenarios/restore-after-erase.json" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test restore", by = "local" }, { command = "cargo test --locked -p pneuma-synth --test restore_after_erase", by = "local" }]
 captured = []
 
 [[claim]]
 id = "rule-08-08-unchecked"
-says = "Without one, the restore is opened and said to be unchecked."
-artifacts = [{ path = "docs/design.md", section = "Writing" }]
-checks = []
+says = "Opening it without the anchor reads, and says the restore cannot be checked."
+artifacts = [{ path = "docs/design.md", section = "Writing" }, { path = "docs/contracts/vault.md", section = "17.4 What it says" }, { path = "crates/pneuma-vault/tests/restore.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test restore", by = "local" }, { command = "cargo test --locked -p pneuma-synth --test restore_after_erase", by = "local" }]
 captured = []
 
 [[claim]]
 id = "canary-holds"
-says = "The erasure canary and anchor checks still pass on both log kinds."
-artifacts = []
-checks = []
+says = "The erasure canary and the anchor checks still pass, on MemLog and SqliteLog."
+artifacts = [{ path = "docs/contracts/vault.md", section = "14.2 The anchor file `pneuma-anchor/1`" }, { path = "spikes/vectors/vault/anchor-file.json" }, { path = "crates/pneuma-vault/tests/canary.rs" }, { path = "crates/pneuma-vault/tests/anchor_file.rs" }]
+checks = [{ command = "cargo test --locked -p pneuma-vault --test canary --test anchor_file --test vectors", by = "local" }, { command = "python3 -B tools/make_vault_vectors.py --check", by = "local" }]
+captured = []
+
+[[claim]]
+id = "rule-08-01"
+says = "Zero unexplained mutants, CI is green, and the anchor format's change is recorded in docs/decisions.md."
+artifacts = [{ path = "docs/decisions.md", section = "Readings of erasure across a restore" }, { path = "docs/contracts/vault.md", section = "cargo-mutants" }]
+checks = [{ command = "cargo mutants --in-diff", by = "local" }, { command = "python3 -B tools/hand_mutants.py", by = "local" }]
 captured = []
 ```

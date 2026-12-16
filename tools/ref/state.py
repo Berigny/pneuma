@@ -2,7 +2,7 @@
 
 Standard library only: no clock or network access, and no floating point.
 The only files it reads are the six shipped sets under rules/, which
-Shipped loads through tools/ref/decide.py, and the 23 schema files under
+Shipped loads through tools/ref/decide.py, and the 24 schema files under
 schemas/pneuma/, which tools/ref/profile.py reads each time the fold checks
 or seals a record: an item it takes or an event it lists. This is the
 reference that spikes/vectors/state/ comes from; pneuma-state (foundation

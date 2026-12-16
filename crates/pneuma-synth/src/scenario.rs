@@ -11,7 +11,7 @@ use crate::words::words;
 pub const FORMAT: &str = "pneuma-scenario/0";
 
 /// The steps the runner takes.
-pub const STEPS: [&str; 10] = [
+pub const STEPS: [&str; 13] = [
     "capture",
     "paste",
     "idle",
@@ -22,7 +22,14 @@ pub const STEPS: [&str; 10] = [
     "expect",
     "checkpoint",
     "erase",
+    "backup",
+    "anchor",
+    "restore",
 ];
+
+/// Which anchor file a `restore` step opens the vault with: the last one
+/// an `anchor` step wrote, or none.
+pub const RESTORE_ANCHORS: [&str; 2] = ["last", "none"];
 
 /// The foundation's other steps, refused with `later-step` (reading 3).
 pub const LATER: [&str; 10] = [
@@ -244,6 +251,7 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
         "clock" => &["step", "advance"],
         "verify" => &["step", "of"],
         "erase" => &["step", "record", "by"],
+        "restore" => &["step", "secret", "anchor_file"],
         _ => &["step"],
     };
     let m = members(s, more, &["expect"], at)?;
@@ -290,6 +298,23 @@ pub fn step(s: &Value, at: &str) -> Result<(), ScenarioError> {
             }
             if !is_person(&m["by"]) {
                 return Err(ScenarioError::new("bad-member", &format!("{at}.by")));
+            }
+        }
+        "restore" => {
+            if !m["secret"]
+                .as_str()
+                .is_some_and(|s| s.len() == 64 && is_hex(s))
+            {
+                return Err(ScenarioError::new("bad-member", &format!("{at}.secret")));
+            }
+            if !m["anchor_file"]
+                .as_str()
+                .is_some_and(|a| RESTORE_ANCHORS.contains(&a))
+            {
+                return Err(ScenarioError::new(
+                    "bad-member",
+                    &format!("{at}.anchor_file"),
+                ));
             }
         }
         _ => {}

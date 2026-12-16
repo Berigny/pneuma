@@ -328,13 +328,26 @@ def note(n):
         "at": f"2026-12-14T00:00:{n:02d}.000Z", "prev": []}))
 
 
+def erasure(n):
+    """The canonical text of the tombstone of an erasure of note n: a record
+    of kind erasure the profile accepts, naming the note's id."""
+    rec = vault.tombstone(json.loads(note(n))["id"], PERSON, f"2026-12-14T00:02:{n:02d}.000Z", 2, [], [], None)
+    return profile.seal(rec)[1]
+
+
 def script(steps, name="anchor-vault", s=STORE_SEED):
     """A log: its name, seed, one clock reading per batch and its steps,
-    each "c" for a checkpoint or a note's number. Each reading is a second
-    past the last, with a fraction CER truncates."""
+    each "c" for a checkpoint, a note's number, or "eN" for the tombstone of
+    note N's erasure. Each reading is a second past the last, with a
+    fraction CER truncates."""
     out = []
     for step in steps:
-        out.append({"checkpoint": "1"} if step == "c" else {"append": note(step)})
+        if step == "c":
+            out.append({"checkpoint": "1"})
+        elif isinstance(step, str):
+            out.append({"append": erasure(int(step[1:]))})
+        else:
+            out.append({"append": note(step)})
     clock = [f"2026-12-14T00:01:{i:02d}.250500Z" for i in range(len(steps) + 1)]
     return {"name": name, "seed": s.hex(), "clock": clock, "steps": out}
 
@@ -357,6 +370,75 @@ def check_case(name, log_script, anchor):
 def parse_case(name, data, code):
     return {"name": name, "input": {"file": data.decode("ascii")},
             "error": refused(code, lambda: vault.parse_anchor(data))}
+
+
+def listed_cases():
+    """A25-A42: pneuma-anchor/0 still read, and the tombstones a
+    pneuma-anchor/1 file lists (reading 72), each bound to the checkpoint's
+    root by its entry's inclusion proof (reading 73)."""
+    first = script([1, 2, "c"])
+    a = vault.anchor_of(cerlog.play(first))
+    old = a.replace(tombstones=None)
+    erased = script([1, 2, "e1", 3, "c", 4, "e2", "c"])
+    log = cerlog.play(erased)
+    b = vault.anchor_of(log)
+    data = b.to_bytes()
+    assert [t["seq"] for t in b.tombstones] == [5, 10] and vault.parse_anchor(data).to_bytes() == data
+    assert vault.signed_by(b) == log.signer
+    middle = vault.anchor_of(cerlog.play(script([1, 2, "e1", 3, "c"])))
+    assert [t["seq"] for t in middle.tombstones] == [5]
+    first_t = b.tombstones[0]
+
+    def edited(**changes):
+        return b.replace(tombstones=[dict(first_t, **changes)] + b.tombstones[1:])
+
+    # A note's entry listed as a tombstone, with its own valid proof.
+    note_entry = log.entries[2]
+    noted = edited(seq=3, id=note_entry[0]["ref"], entry=note_entry[1], object=log.objects[note_entry[0]["ref"]],
+                   proof=[cerlog.to_text(d) for d in cerlog.inclusion_proof(log.leaves(b.size), 2)])
+    v = json.loads(data.decode("ascii"))
+    t0 = v["tombstones"][0]
+
+    def layout(tombstones):
+        return cerlog.canonical(dict(v, tombstones=tombstones)).encode("ascii")
+
+    proof = list(first_t["proof"])
+    proof[0] = proof[1]
+    cases = [
+        check_case("A25-anchor-0-still-read", first, old),
+        {"name": "A26-tombstones-listed", "input": {"log": erased},
+         "expect": {"file": data.decode("ascii"), "signer": log.signer,
+                    "tombstones": [{"seq": str(t["seq"]), "id": t["id"]} for t in b.tombstones]}},
+        check_case("A27-tombstones-equal-size", erased, b),
+        check_case("A28-tombstones-grown", erased, middle),
+        check_case("A29-tombstone-object-altered", erased,
+                   edited(object=first_t["object"].replace(PERSON[-4:], "0000"))),
+        check_case("A30-tombstone-proof-altered", erased, edited(proof=proof)),
+        check_case("A31-tombstone-seq-not-its-entry-s", erased, edited(seq=4)),
+        check_case("A32-tombstone-left-out-of-the-proof", erased, edited(proof=first_t["proof"][:-1])),
+        check_case("A33-a-note-listed-as-a-tombstone", erased, noted),
+        parse_case("A34-tombstones-not-a-list", layout("none"), "bad-layout"),
+        parse_case("A35-tombstone-extra-member", layout([dict(t0, more="1")]), "bad-layout"),
+        parse_case("A36-tombstones-out-of-order", layout(list(reversed(v["tombstones"]))), "bad-layout"),
+        parse_case("A37-tombstone-past-the-size", layout([dict(t0, seq=str(b.size + 1))]), "bad-layout"),
+        parse_case("A38-tombstone-seq-with-a-leading-zero", layout([dict(t0, seq="0" + t0["seq"])]),
+                   "bad-layout"),
+        parse_case("A39-tombstone-proof-not-hashes", layout([dict(t0, proof=["sha256:00"])]), "bad-layout"),
+        parse_case("A40-tombstone-id-not-a-hash", layout([dict(t0, id=t0["id"].upper())]), "bad-layout"),
+        check_case("A41-tombstone-object-another-tombstone-s", erased,
+                   edited(object=b.tombstones[1]["object"])),
+        parse_case("A42-tombstone-listed-twice", layout([t0, t0]), "bad-layout"),
+    ]
+    expected = {"A25": ("equal", "4"), "A27": ("equal", str(b.size)), "A28": ("grown", str(b.size)),
+                "A29": "signature", "A30": "signature", "A31": "signature", "A32": "signature",
+                "A33": "signature", "A41": "signature"}
+    for case in cases:
+        want = expected.get(case["name"].split("-")[0])
+        if isinstance(want, tuple):
+            assert (case["expect"]["verdict"], case["expect"]["size"]) == want, case
+        elif want is not None:
+            assert case["expect"] == {"verdict": "mismatch", "mismatch": want}, case
+    return cases
 
 
 def anchor_cases():
@@ -408,7 +490,7 @@ def anchor_cases():
         parse_case("A16-not-json", data[:-1], "bad-format"),
         parse_case("A17-other-format", layout(v="pneuma-anchor/9"), "bad-format"),
         parse_case("A18-not-canonical", data.replace(b'","head"', b'", "head"', 1), "bad-layout"),
-        parse_case("A19-extra-member", layout(tombstones="none"), "bad-layout"),
+        parse_case("A19-extra-member", layout(more="none"), "bad-layout"),
         parse_case("A20-size-with-a-leading-zero", layout(size="0" + str(a.size)), "bad-layout"),
         parse_case("A21-size-zero", layout(size="0"), "bad-layout"),
         parse_case("A22-size-past-2-to-the-53", layout(size=str(2 ** 53)), "bad-layout"),
@@ -429,7 +511,7 @@ def anchor_cases():
             assert (case["expect"]["verdict"], case["expect"]["size"]) == want, case
         elif want is not None:
             assert case["expect"] == {"verdict": "mismatch", "mismatch": want}, case
-    return cases
+    return cases + listed_cases()
 
 
 # -- Section 15: tombstones --------------------------------------------------

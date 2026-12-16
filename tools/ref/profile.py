@@ -46,12 +46,12 @@ BLOB_MEDIA = "application/octet-stream"
 JSON_MEDIA = "application/json"
 
 # Foundation 3.3's 22 kinds, in its order, then a session's record of its
-# reported parent (design 6, "Session lineage"). One schema.ref and one lane
-# each.
+# reported parent (design 6, "Session lineage"), then erasure-reapplied
+# (vault contract, reading 77). One schema.ref and one lane each.
 KINDS = (
     "setting", "prompt", "turn", "next-prompt", "witness", "check", "use", "act", "place-claim",
     "retraction", "note", "decision", "supersession", "contradiction", "grade", "link", "fold", "taint",
-    "rules", "idle-run", "erasure", "error", "session",
+    "rules", "idle-run", "erasure", "error", "session", "erasure-reapplied",
 )
 
 # ProfileRule::ALL: one error code per rule, in the order problems sort.
@@ -215,7 +215,7 @@ def load_schema(kind, data):
 
 
 def schemas(folder=SCHEMAS):
-    """{kind: Schema} for the 23 kinds; a missing or extra file is refused."""
+    """{kind: Schema} for the 24 kinds; a missing or extra file is refused."""
     names = sorted(p.name for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
     want = sorted(f"{k}@1.json" for k in KINDS)
     if names != want:

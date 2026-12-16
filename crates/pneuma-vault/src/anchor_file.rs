@@ -1,26 +1,46 @@
-//! The anchor file `pneuma-anchor/0` (contract section 14): the newest
-//! checkpoint of a log, with its signature line, kept by the person off the
-//! machine; its write, stopped by a fault point after each step; and its
+//! The anchor file (contract section 14): the newest checkpoint of a log,
+//! with its signature line and, since `pneuma-anchor/1`, every erasure
+//! tombstone it covers with the proof of its entry, kept by the person off
+//! the machine; its write, stopped by a fault point after each step; and its
 //! check against a log, after growth by CER's consistency proof and at
-//! equal size by the root.
+//! equal size by the root. `pneuma-anchor/0` files, which list no
+//! tombstones, are still read.
 
 use std::fs::{self, File};
 use std::path::Path;
 
 use evidence_core::json::{self, Value};
 use evidence_core::{attest, canon, object};
-use evidence_log::{merkle, Checkpoint};
+use evidence_log::{merkle, parse_line, Body, Checkpoint, Entry};
 use evidence_store::{prove, LogRead};
+use pneuma_profile::{check_profile, Kind, Record, RecordId};
 
 use crate::custody::FaultPoint;
 use crate::durable::{read_if_any, write_temp, Durable};
 use crate::error::VaultError;
 
-/// The anchor file's format id, its member `v`.
-pub const ANCHOR_FORMAT: &str = "pneuma-anchor/0";
+/// The anchor file's format id, its member `v`: the format the vault
+/// writes, which lists the tombstones.
+pub const ANCHOR_FORMAT: &str = "pneuma-anchor/1";
+
+/// The first format id, which lists no tombstones; still read.
+pub const ANCHOR_FORMAT_0: &str = "pneuma-anchor/0";
 
 /// The anchor file's members, in the order its canonical form sorts them.
-pub const ANCHOR_MEMBERS: [&str; 8] = [
+pub const ANCHOR_MEMBERS: [&str; 9] = [
+    "checkpoint",
+    "head",
+    "log_id",
+    "root",
+    "signature",
+    "size",
+    "store_key",
+    "tombstones",
+    "v",
+];
+
+/// The members of a `pneuma-anchor/0` file: all but `tombstones`.
+pub const ANCHOR_MEMBERS_0: [&str; 8] = [
     "checkpoint",
     "head",
     "log_id",
@@ -30,6 +50,13 @@ pub const ANCHOR_MEMBERS: [&str; 8] = [
     "store_key",
     "v",
 ];
+
+/// The members of each tombstone a `pneuma-anchor/1` file lists, in the
+/// order its canonical form sorts them.
+pub const TOMBSTONE_MEMBERS: [&str; 5] = ["entry", "id", "object", "proof", "seq"];
+
+/// How many lines the file's walk asks the log for at a time.
+const CHUNK: usize = 1024;
 
 /// The largest size a log can reach: 2^53 - 1 (CER's seq limit).
 const MAX_SIZE: u64 = (1 << 53) - 1;
@@ -51,9 +78,130 @@ impl AnchorStep {
     pub const ALL: [AnchorStep; 3] = [AnchorStep::Written, AnchorStep::Renamed, AnchorStep::Synced];
 }
 
+/// One erasure tombstone an anchor file lists (contract section 14.2): its
+/// entry and object as the log stores them, and the inclusion proof of its
+/// entry in the tree the checkpoint signs, so that the file alone shows the
+/// tombstone is in the anchored log.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnchorTombstone {
+    /// The entry's seq.
+    pub seq: u64,
+    /// The tombstone's id, the entry's `ref`.
+    pub id: String,
+    /// The entry's canonical text, whose leaf hash the proof starts from.
+    pub entry: String,
+    /// The tombstone's object, as CER stores it.
+    pub object: String,
+    /// RFC 9162's path of the entry's leaf in the tree of the file's size,
+    /// each hash `sha256:` and hex.
+    pub proof: Vec<String>,
+}
+
+impl AnchorTombstone {
+    /// The tombstone's record, when its object passes CER's object check
+    /// under its id, in its canonical text, and the profile check, as a
+    /// record of kind `erasure`.
+    pub fn record(&self) -> Option<Record> {
+        let checked = object::check(self.object.as_bytes()).ok()?;
+        if checked.id != self.id || canon::canonicalize(&checked.value) != self.object {
+            return None;
+        }
+        check_profile(&checked.value)
+            .ok()
+            .filter(|r| r.kind == Kind::Erasure)
+    }
+
+    /// The record the tombstone erases, its subject.
+    pub fn erases(&self) -> Option<RecordId> {
+        self.record().and_then(|r| RecordId::parse(&r.subject.key))
+    }
+
+    /// Whether the tombstone holds in a file of this log id, size and root:
+    /// its entry is an object entry of the log at its seq naming its id;
+    /// its object is an erasure tombstone of that id; and the proof takes
+    /// the entry's leaf hash to the root at leaf `seq` - 1 of `size`.
+    fn holds(&self, log_id: &str, size: u64, root: &merkle::Digest) -> bool {
+        let Ok(entry) = Entry::parse(self.entry.as_bytes()) else {
+            return false;
+        };
+        let canonical =
+            json::parse(self.entry.as_bytes()).is_ok_and(|v| canon::canonicalize(&v) == self.entry);
+        let proof: Option<Vec<merkle::Digest>> =
+            self.proof.iter().map(|p| merkle::from_text(p)).collect();
+        canonical
+            && entry.log == log_id
+            && entry.seq == self.seq
+            && entry.kind == evidence_log::Kind::Object
+            && entry.reference == self.id
+            && self.record().is_some()
+            && proof.is_some_and(|proof| {
+                merkle::verify_inclusion(
+                    &merkle::leaf_hash(self.entry.as_bytes()),
+                    self.seq - 1,
+                    size,
+                    &proof,
+                    root,
+                )
+            })
+    }
+
+    fn to_value(&self) -> Value {
+        let s = |t: &str| Value::String(t.to_string());
+        Value::Object(vec![
+            ("entry".into(), s(&self.entry)),
+            ("id".into(), s(&self.id)),
+            ("object".into(), s(&self.object)),
+            (
+                "proof".into(),
+                Value::Array(self.proof.iter().map(|p| s(p)).collect()),
+            ),
+            ("seq".into(), s(&self.seq.to_string())),
+        ])
+    }
+
+    /// One listed tombstone, read: exactly its five members, `seq` a
+    /// decimal, `id` a hash, `entry` and `object` strings, and `proof` a
+    /// list of at most 64 hashes. `bad-layout` otherwise.
+    fn parse(value: &Value) -> Result<AnchorTombstone, VaultError> {
+        let members = value.as_object().ok_or(VaultError::BadLayout)?;
+        let names: Vec<&str> = members.iter().map(|(n, _)| n.as_str()).collect();
+        if names != TOMBSTONE_MEMBERS {
+            return Err(VaultError::BadLayout);
+        }
+        let text = |name: &str| {
+            value
+                .get(name)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .ok_or(VaultError::BadLayout)
+        };
+        let proof = value
+            .get("proof")
+            .and_then(Value::as_array)
+            .filter(|list| list.len() <= 64)
+            .ok_or(VaultError::BadLayout)?
+            .iter()
+            .map(|p| {
+                p.as_str()
+                    .map(str::to_string)
+                    .and_then(hash_text)
+                    .ok_or(VaultError::BadLayout)
+            })
+            .collect::<Result<Vec<String>, VaultError>>()?;
+        Ok(AnchorTombstone {
+            seq: decimal(&text("seq")?).ok_or(VaultError::BadLayout)?,
+            id: hash_text(text("id")?).ok_or(VaultError::BadLayout)?,
+            entry: text("entry")?,
+            object: text("object")?,
+            proof,
+        })
+    }
+}
+
 /// One anchor file: the log's id and store key, its newest checkpoint as
 /// the canonical text of the checkpoint object and of the witness line
-/// that signs it, and the checkpoint's size, head and root.
+/// that signs it, the checkpoint's size, head and root, and the erasure
+/// tombstones it covers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnchorFile {
     /// The log id: the genesis object's id.
@@ -70,6 +218,10 @@ pub struct AnchorFile {
     pub head: String,
     /// The tree hash over the entries 1 to `size`.
     pub root: String,
+    /// Every erasure tombstone among the entries 1 to `size`, in seq
+    /// order: `pneuma-anchor/1`. None for a `pneuma-anchor/0` file, which
+    /// lists none.
+    pub tombstones: Option<Vec<AnchorTombstone>>,
 }
 
 /// Why an anchor file does not match a log.
@@ -133,9 +285,11 @@ impl AnchorVerdict {
 
 impl AnchorFile {
     /// The anchor file of a log's newest checkpoint: its object and the
-    /// witness line by the store key that signs it, as the log stores them.
-    /// `no-checkpoint` when the log has none; `store: S_IO` when the
-    /// checkpoint's object or witness is not held.
+    /// witness line by the store key that signs it, as the log stores them,
+    /// and every erasure tombstone among the entries it covers, with the
+    /// inclusion proof of its entry. `no-checkpoint` when the log has none;
+    /// `store: S_IO` when the checkpoint's object or witness is not held, or
+    /// a line it covers does not parse.
     pub fn of(log: &dyn LogRead) -> Result<AnchorFile, VaultError> {
         let newest = log.checkpoints()?.pop().ok_or(VaultError::NoCheckpoint)?;
         let held = log.object(&newest.id)?.ok_or(VaultError::Store("S_IO"))?;
@@ -158,15 +312,22 @@ impl AnchorFile {
             size: newest.size,
             head: newest.head,
             root: newest.root,
+            tombstones: Some(tombstones_of(log, newest.size)?),
         })
     }
 
-    /// The file's bytes: canonical JSON of its eight members, every one a
-    /// string, `size` in decimal, with no final line feed.
+    /// The file's bytes: canonical JSON of its members, `size` in decimal,
+    /// with no final line feed. With a tombstone list, `pneuma-anchor/1`:
+    /// nine members, `tombstones` a list and every other one a string.
+    /// Without, `pneuma-anchor/0`: eight members, every one a string.
     pub fn to_bytes(&self) -> Vec<u8> {
         let s = |t: &str| Value::String(t.to_string());
-        let value = Value::Object(vec![
-            ("v".into(), s(ANCHOR_FORMAT)),
+        let format = match self.tombstones {
+            Some(_) => ANCHOR_FORMAT,
+            None => ANCHOR_FORMAT_0,
+        };
+        let mut members = vec![
+            ("v".into(), s(format)),
             ("log_id".into(), s(&self.log_id)),
             ("store_key".into(), s(&self.store_key)),
             ("checkpoint".into(), s(&self.checkpoint)),
@@ -174,23 +335,38 @@ impl AnchorFile {
             ("size".into(), s(&self.size.to_string())),
             ("head".into(), s(&self.head)),
             ("root".into(), s(&self.root)),
-        ]);
-        canon::canonicalize(&value).into_bytes()
+        ];
+        if let Some(list) = &self.tombstones {
+            members.push((
+                "tombstones".into(),
+                Value::Array(list.iter().map(AnchorTombstone::to_value).collect()),
+            ));
+        }
+        canon::canonicalize(&Value::Object(members)).into_bytes()
     }
 
     /// Read an anchor file. `bad-format` unless it is a JSON object whose
-    /// `v` is `pneuma-anchor/0`; `bad-layout` unless it is canonical, holds
-    /// exactly the eight members, each a string, `log_id`, `head` and `root`
-    /// hashes, `store_key` an `ed25519:` key, and `size` a decimal from 1 to
-    /// 2^53 - 1 with no leading zero.
+    /// `v` is `pneuma-anchor/1` or `pneuma-anchor/0`; `bad-layout` unless
+    /// it is canonical, holds exactly its format's members, each a string
+    /// but `tombstones`, `log_id`, `head` and `root` hashes, `store_key` an
+    /// `ed25519:` key, and `size` a decimal from 1 to 2^53 - 1 with no
+    /// leading zero; and, in `pneuma-anchor/1`, `tombstones` a list of
+    /// tombstones in their layout whose seqs rise and are at most `size`.
     pub fn parse(bytes: &[u8]) -> Result<AnchorFile, VaultError> {
         let value = json::parse(bytes).map_err(|_| VaultError::BadFormat)?;
-        if value.get("v").and_then(Value::as_str) != Some(ANCHOR_FORMAT) {
-            return Err(VaultError::BadFormat);
-        }
+        let listed = match value.get("v").and_then(Value::as_str) {
+            Some(ANCHOR_FORMAT) => true,
+            Some(ANCHOR_FORMAT_0) => false,
+            _ => return Err(VaultError::BadFormat),
+        };
         let members = value.as_object().ok_or(VaultError::BadFormat)?;
         let names: Vec<&str> = members.iter().map(|(n, _)| n.as_str()).collect();
-        if canon::canonicalize(&value).as_bytes() != bytes || names != ANCHOR_MEMBERS {
+        let layout: &[&str] = if listed {
+            &ANCHOR_MEMBERS
+        } else {
+            &ANCHOR_MEMBERS_0
+        };
+        if canon::canonicalize(&value).as_bytes() != bytes || names != layout {
             return Err(VaultError::BadLayout);
         }
         let text = |name: &str| {
@@ -206,6 +382,10 @@ impl AnchorFile {
             return Err(VaultError::BadLayout);
         }
         let size = decimal(&text("size")?).ok_or(VaultError::BadLayout)?;
+        let tombstones = match value.get("tombstones") {
+            Some(list) => Some(tombstone_list(list, size)?),
+            None => None,
+        };
         Ok(AnchorFile {
             log_id: hash("log_id")?,
             store_key,
@@ -214,6 +394,7 @@ impl AnchorFile {
             size,
             head: hash("head")?,
             root: hash("root")?,
+            tombstones,
         })
     }
 
@@ -222,7 +403,9 @@ impl AnchorFile {
     /// attestation by the file's store key over the checkpoint object's id,
     /// and its signature verifies; the object's stored bytes are canonical
     /// and hash to that id; it is a checkpoint, by that signer, of the
-    /// file's log id, size, head and root. None when any of these fails.
+    /// file's log id, size, head and root; and each tombstone it lists is
+    /// an erasure tombstone whose entry the checkpoint's tree holds at its
+    /// seq (reading 73). None when any of these fails.
     pub fn signed_by(&self) -> Option<String> {
         let line = attest::parse(self.signature.as_bytes()).ok()?;
         let checked = object::check(self.checkpoint.as_bytes()).ok()?;
@@ -244,9 +427,98 @@ impl AnchorFile {
                     self.size,
                     self.head.clone(),
                     self.root.clone(),
-                );
+                )
+            && self.tombstones_hold();
         holds.then_some(line.signer)
     }
+
+    /// Whether every tombstone the file lists holds under its log id, size
+    /// and root.
+    fn tombstones_hold(&self) -> bool {
+        let Some(root) = merkle::from_text(&self.root) else {
+            return false;
+        };
+        self.tombstones
+            .iter()
+            .flatten()
+            .all(|t| t.holds(&self.log_id, self.size, &root))
+    }
+}
+
+/// `tombstones`, read: a list of tombstones in their layout, at most one
+/// per seq, in rising seq order, each seq at most the file's size.
+fn tombstone_list(value: &Value, size: u64) -> Result<Vec<AnchorTombstone>, VaultError> {
+    let list = value
+        .as_array()
+        .ok_or(VaultError::BadLayout)?
+        .iter()
+        .map(AnchorTombstone::parse)
+        .collect::<Result<Vec<_>, _>>()?;
+    let rising = list.windows(2).all(|w| w[0].seq < w[1].seq);
+    if !rising || list.last().is_some_and(|t| t.seq > size) {
+        return Err(VaultError::BadLayout);
+    }
+    Ok(list)
+}
+
+/// One erasure tombstone's line in a log: its seq, its id, its entry's
+/// canonical text and its object.
+pub(crate) struct ErasureLine {
+    pub(crate) seq: u64,
+    pub(crate) id: String,
+    pub(crate) entry: String,
+    pub(crate) object: Value,
+}
+
+/// The lines among a log's entries 1 to `size` whose object names the
+/// erasure schema, read from the log's lines alone. `store: S_IO` when a
+/// line does not parse.
+pub(crate) fn erasure_lines(log: &dyn LogRead, size: u64) -> Result<Vec<ErasureLine>, VaultError> {
+    let mut out = Vec::new();
+    // Walked by a range, so no step can stall.
+    for from in (1..=size).step_by(CHUNK) {
+        for (seq, text) in log.lines(from, CHUNK)? {
+            if seq > size {
+                break;
+            }
+            let line = parse_line(text.as_bytes()).map_err(|_| VaultError::Store("S_IO"))?;
+            let Body::Object(value) = line.body else {
+                continue;
+            };
+            let erasure = value
+                .get("schema")
+                .and_then(|s| s.get("ref"))
+                .and_then(Value::as_str)
+                == Some(Kind::Erasure.schema_ref());
+            if erasure {
+                out.push(ErasureLine {
+                    seq,
+                    id: line.entry.reference,
+                    entry: line.entry_canonical,
+                    object: value,
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Every erasure tombstone among a log's entries 1 to `size`, with its
+/// entry's canonical text and the inclusion proof of that entry in the
+/// tree of `size` entries.
+fn tombstones_of(log: &dyn LogRead, size: u64) -> Result<Vec<AnchorTombstone>, VaultError> {
+    let mut out = Vec::new();
+    for line in erasure_lines(log, size)? {
+        let proof = prove::inclusion(log, line.seq, size)?;
+        out.push(AnchorTombstone {
+            seq: line.seq,
+            id: line.id,
+            entry: line.entry,
+            object: canon::canonicalize(&line.object),
+            proof: proof.proof.iter().map(merkle::to_text).collect(),
+        });
+    }
+    Ok(out)
 }
 
 /// `"sha256:"` and 64 lowercase hex digits.

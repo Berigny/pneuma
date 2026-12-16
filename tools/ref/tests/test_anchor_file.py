@@ -140,12 +140,56 @@ class Anchor(unittest.TestCase):
 
         self.assertEqual(code(lambda: vault.parse_anchor(b"\xff")), "bad-format")
         self.assertEqual(code(lambda: vault.parse_anchor(b"[]")), "bad-format")
-        self.assertEqual(code(lambda: vault.parse_anchor(layout(v="pneuma-anchor/1"))), "bad-format")
+        self.assertEqual(code(lambda: vault.parse_anchor(layout(v="pneuma-anchor/2"))), "bad-format")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(size=4))), "bad-layout")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(size="04"))), "bad-layout")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(log_id="sha256:" + "A" * 64))), "bad-layout")
         self.assertEqual(code(lambda: vault.parse_anchor(layout(store_key="ed25519:AAAA"))), "bad-layout")
         self.assertEqual(code(lambda: vault.parse_anchor(self.a.to_bytes() + b"\n")), "bad-layout")
+
+    def test_the_first_format_is_still_read(self):
+        old = self.a.replace(tombstones=None)
+        data = old.to_bytes()
+        self.assertIn(b'"v":"pneuma-anchor/0"', data)
+        self.assertNotIn(b"tombstones", data)
+        self.assertEqual(vault.parse_anchor(data).tombstones, None)
+        self.assertEqual(vault.check_anchor_file(self.log, old), ("equal", 4))
+        v = json.loads(data)
+        listed = cerlog.canonical(dict(v, tombstones=[])).encode("ascii")
+        self.assertEqual(code(lambda: vault.parse_anchor(listed)), "bad-layout")
+
+
+class Inclusion(unittest.TestCase):
+    """RFC 9162's inclusion proofs: every leaf of trees of 1 to 9 leaves
+    verifies against the root, and no other leaf, or a cut proof, does."""
+
+    def test_every_leaf_of_small_trees(self):
+        for n in range(1, 10):
+            leaves = [cerlog.leaf_hash(f"leaf {i}") for i in range(n)]
+            tree = cerlog.root(leaves)
+            for i in range(n):
+                proof = cerlog.inclusion_proof(leaves, i)
+                self.assertTrue(cerlog.verify_inclusion(leaves[i], i, n, proof, tree), (n, i))
+                if n > 1:
+                    self.assertFalse(cerlog.verify_inclusion(leaves[(i + 1) % n], i, n, proof, tree))
+                self.assertFalse(cerlog.verify_inclusion(leaves[i], n, n, proof, tree))
+                if proof:
+                    self.assertFalse(cerlog.verify_inclusion(leaves[i], i, n, proof[:-1], tree))
+
+
+class Listed(unittest.TestCase):
+    """The tombstones a pneuma-anchor/1 file lists (vault contract,
+    readings 72 and 73)."""
+
+    def test_a_note_is_not_listed_and_a_listed_note_does_not_hold(self):
+        log = play([1, 2, "c"])
+        a = vault.anchor_of(log)
+        self.assertEqual(a.tombstones, [])
+        entry, text, _ = log.entries[2]
+        fake = {"seq": entry["seq"], "id": entry["ref"], "entry": text, "object": log.objects[entry["ref"]],
+                "proof": [cerlog.to_text(d) for d in cerlog.inclusion_proof(log.leaves(a.size), 2)]}
+        self.assertFalse(vault.tombstone_holds(fake, a.log_id, a.size, a.root))
+        self.assertEqual(vault.signed_by(a.replace(tombstones=[fake])), None)
 
 
 if __name__ == "__main__":
