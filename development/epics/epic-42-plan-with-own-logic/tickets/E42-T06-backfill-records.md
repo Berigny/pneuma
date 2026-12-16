@@ -28,7 +28,7 @@ HENCE_AGENT=engineer hence task complete backfill-records development/epics/epic
 
 Records written on 2026-12-16, from `570d87f`. No CI run has passed yet.
 
-- **Completed tasks.** Hence completes 91 of the 226 tasks in the 39 plans. 46 already had a record. The other 45 now have one, each with one claim per acceptance criterion: 148 claims in all. No completed task's ticket is missing, and no criterion was too vague to make a claim from.
+- **Completed tasks.** Hence completes 92 of the 226 tasks in the 39 plans. 47 already had a record, E08-T07's among them, which closed on main during this work. The other 45 now have one, each with one claim per acceptance criterion: 148 claims in all. No completed task's ticket is missing, and no criterion was too vague to make a claim from.
 - **Left alone.** Tickets with a record, the open tickets E08-T07, E08-T99, E14-T07 and E42-T13, and every ticket whose task is not completed. No Result, criterion, Summary or other text was changed: each ticket gains only its `## Record` section.
 - **Pins.** Every claim is pinned, so none is unknown. Each record is pinned at the commit where its ticket closed, or where its artifacts are as its claims describe:
   - Epics 01 to 03 at `7da99aa`, the commit their Results and E42-T08's baselines name, with CI run 47816222469;
