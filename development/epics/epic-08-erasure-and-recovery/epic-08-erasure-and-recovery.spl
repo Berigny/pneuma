@@ -232,3 +232,7 @@
 (claims agent:engineer
   :at "2026-12-16T06:19:31Z"
   (given completed-withdrawal))
+
+(claims agent:engineer
+  :at "2026-12-16T07:34:31Z"
+  (given completed-erasure-survives-restore))

@@ -149,3 +149,7 @@
   claim-19-02-cleared)
 (prefer d-display-witness-unproven r-claim-19-02-reviewed)
 (prefer r-claim-19-02-remediated d-display-witness-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-16T07:40:20Z"
+  (given epic-18-handoff-accepted))

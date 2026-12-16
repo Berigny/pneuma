@@ -1,6 +1,6 @@
 # Epic 18 · Mac workspace and Hence
 
-**Status** Planned. Waits until the owner's Mac is set up, with read access to CER's private repository. Nothing has started.
+**Status** Done. E18-T01 to [E18-T99](tickets/E18-T99-finalise.md) ran on the owner's Mac on 2026-12-11, and `epic-18-closure-ready` derives. Epics 19 to 23 took the handoff on 2026-12-16.
 
 Set up the owner's Mac to build and check pneuma, install Hence, validate every plan and backfill the work already done. Every Mac-bound epic starts from it.
 
@@ -40,9 +40,9 @@ On the Mac, run the leak scan, then `hence query explain epic-01-closure-ready` 
 
 | Ticket | Role | Depends on | Status |
 |---|---|---|---|
-| [E18-T01 · Set up the Mac checkout and run the local checks](tickets/E18-T01-mac-checkout.md) | engineer | None | Planned |
-| [E18-T02 · Install Hence and validate every plan](tickets/E18-T02-hence-validation.md) | engineer | [E18-T01](tickets/E18-T01-mac-checkout.md) | Planned |
-| [E18-T03 · Backfill the work already done](tickets/E18-T03-backfill-done-work.md) | reviewer | [E18-T02](tickets/E18-T02-hence-validation.md) | Planned |
-| [E18-T99 · Finalise and hand off](tickets/E18-T99-finalise.md) | reviewer | [E18-T03](tickets/E18-T03-backfill-done-work.md) | Planned |
+| [E18-T01 · Set up the Mac checkout and run the local checks](tickets/E18-T01-mac-checkout.md) | engineer | None | Done |
+| [E18-T02 · Install Hence and validate every plan](tickets/E18-T02-hence-validation.md) | engineer | [E18-T01](tickets/E18-T01-mac-checkout.md) | Done |
+| [E18-T03 · Backfill the work already done](tickets/E18-T03-backfill-done-work.md) | reviewer | [E18-T02](tickets/E18-T02-hence-validation.md) | Done |
+| [E18-T99 · Finalise and hand off](tickets/E18-T99-finalise.md) | reviewer | [E18-T03](tickets/E18-T03-backfill-done-work.md) | Done |
 
 Handoffs are whole-epic. Epics 19 to 22 hold the phase 0 work that needs this Mac, real clients or a person. Epic 23 starts the first slice once Epic 17 is accepted too.

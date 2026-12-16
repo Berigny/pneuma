@@ -1,6 +1,6 @@
 # Epic 08 · Erasure, recovery and the anchor file
 
-**Status** In progress. [E08-T01](tickets/E08-T01-key-file-rotation.md) (F5.1a) is done, on the epic-07 handoff that [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) records. [E08-T04](tickets/E08-T04-checkpoint-and-export.md) (F5.3) and [E08-T02](tickets/E08-T02-erasure-steps.md) (F5.1b) are done; [E08-T03](tickets/E08-T03-erasure-canary.md) (F5.2) and [E08-T06](tickets/E08-T06-recovery-key.md) (F5.5) are done; [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) (F5.4) is done, and gate B holds; [E08-T08](tickets/E08-T08-withdrawal.md), the person's withdrawal and restore of a record, is done; [E08-T07](tickets/E08-T07-erasure-survives-restore.md) is built and waits for a CI run.
+**Status** In progress. [E08-T01](tickets/E08-T01-key-file-rotation.md) (F5.1a) is done, on the epic-07 handoff that [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) records. [E08-T04](tickets/E08-T04-checkpoint-and-export.md) (F5.3) and [E08-T02](tickets/E08-T02-erasure-steps.md) (F5.1b) are done; [E08-T03](tickets/E08-T03-erasure-canary.md) (F5.2) and [E08-T06](tickets/E08-T06-recovery-key.md) (F5.5) are done; [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) (F5.4) is done, and gate B holds; [E08-T08](tickets/E08-T08-withdrawal.md), the person's withdrawal and restore of a record, is done; [E08-T07](tickets/E08-T07-erasure-survives-restore.md), an erasure re-applied after a restore, is done. [E08-T99](tickets/E08-T99-finalise.md) is ready.
 
 Build key-file rotation, erasure with its tombstone and matching copies, the erasure canary, checkpoints with the anchor file and offline export, and recovery. Record gate B before F6.
 
@@ -48,7 +48,7 @@ Run erase-one: the canary text is gone from every file, the chain verifies and t
 | [E08-T04 · F5.3 Checkpoint, anchor file and offline export](tickets/E08-T04-checkpoint-and-export.md) | engineer | [E07-T99](../epic-07-vault-and-spine/tickets/E07-T99-finalise.md) | Done |
 | [E08-T05 · F5.4 erase-one scenario, seeded erasures and gate B](tickets/E08-T05-erase-one-and-gate-b.md) | engineer | [E08-T03](tickets/E08-T03-erasure-canary.md) and [E08-T04](tickets/E08-T04-checkpoint-and-export.md) | Done |
 | [E08-T06 · F5.5 Recovery key format and restore](tickets/E08-T06-recovery-key.md) | engineer | [E08-T02](tickets/E08-T02-erasure-steps.md) | Done |
-| [E08-T07 · Erasure survives a restore](tickets/E08-T07-erasure-survives-restore.md) | engineer | [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) and [E08-T06](tickets/E08-T06-recovery-key.md) | Planned |
+| [E08-T07 · Erasure survives a restore](tickets/E08-T07-erasure-survives-restore.md) | engineer | [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md) and [E08-T06](tickets/E08-T06-recovery-key.md) | Done |
 | [E08-T08 · Withdraw and restore a record](tickets/E08-T08-withdrawal.md) | engineer | [E08-T02](tickets/E08-T02-erasure-steps.md) | Done |
 | [E08-T99 · Finalise and hand off](tickets/E08-T99-finalise.md) | reviewer | [E08-T05](tickets/E08-T05-erase-one-and-gate-b.md), [E08-T06](tickets/E08-T06-recovery-key.md), [E08-T07](tickets/E08-T07-erasure-survives-restore.md) and [E08-T08](tickets/E08-T08-withdrawal.md) | Planned |
 
