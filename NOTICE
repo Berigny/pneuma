@@ -1,0 +1,33 @@
+pneuma includes code and data from the CER_CENTR evidence layer ("CER"),
+https://github.com/Berigny/CER_CENTR, used under the Apache License,
+Version 2.0, the licence in LICENSE. CER's notice, as it stands at the
+commit the copy was taken from, follows unchanged:
+
+    CER_CENTR evidence layer
+    Copyright 2026 The CER_CENTR contributors
+
+    Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+    All data in test-vectors/ is synthetic.
+
+CER's test-vectors/ is evidence/test-vectors/ here.
+
+These came from CER at commit 015d60cd31265d56bf155ece4e653e0afcad8ed5 on
+2026-12-16 and have been changed since: each crate is renamed, its use paths
+and its tests' paths to the vectors follow, its manifest takes this
+workspace's licence and lints, and each file says where it came from in its
+first line. The record formats they write, and their bytes, are unchanged.
+
+  crates/pneuma-evidence     from crates/evidence-core
+  crates/pneuma-coordinate   from crates/evidence-coordinate
+  crates/pneuma-log          from crates/evidence-log
+  crates/pneuma-store        from crates/evidence-store, without its example
+
+These came from CER at the same commit and are kept byte for byte
+(evidence/README.md):
+
+  evidence/test-vectors/                 from test-vectors/
+  evidence/spec/schema/store-genesis-0.schema.json and checkpoint-0.schema.json
+                                         from spec/schema/
+  evidence/tools/reference/evidence.mjs and log.mjs
+                                         from tools/reference/

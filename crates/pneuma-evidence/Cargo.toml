@@ -1,0 +1,24 @@
+# Copied from CER's evidence-core at commit 015d60cd31265d56bf155ece4e653e0afcad8ed5
+# and changed since (README.md; the repository's NOTICE).
+[package]
+name = "pneuma-evidence"
+description = "evidence/0 core: strict JSON, RFC 8785 canonicalisation, object ids, attestations, verification"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+base64 = "0.23.1"
+ed25519-dalek = "3.0.0"
+sha2 = "0.11.2"
+
+# The workspace's lint floor (foundation 4.2), but for unwrap_used: the code
+# as it came from CER unwraps outside tests (Epic 43, finding 01).
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"

@@ -1,0 +1,34 @@
+# Copied from CER's evidence-store at commit 015d60cd31265d56bf155ece4e653e0afcad8ed5
+# and changed since (README.md; the repository's NOTICE).
+[package]
+name = "pneuma-store"
+description = "store/0 writer and reader: the append-only evidence log in one SQLite file, an in-memory reference log, export, import, verification and Merkle proofs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+pneuma-evidence = { path = "../pneuma-evidence" }
+pneuma-log = { path = "../pneuma-log" }
+# CER asked for 0.43; the dependency rules ask for the version written
+# exactly, as pneuma-synth's dev-dependency does, so the lock file holds one
+# rusqlite (docs/contracts/scan.md, section 9.2).
+rusqlite = { version = "=0.43", default-features = false, features = ["bundled"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"
+
+# The workspace's lint floor (foundation 4.2), but for unsafe_code and
+# unwrap_used: the code as it came from CER calls libc's geteuid in two
+# unsafe blocks, and its tests make FIFOs through libc and unwrap in helpers
+# outside #[test] functions (Epic 43, finding 01).
+[lints.clippy]
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"

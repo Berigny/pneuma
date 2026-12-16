@@ -1,0 +1,29 @@
+# Copied from CER's evidence-log at commit 015d60cd31265d56bf155ece4e653e0afcad8ed5
+# and changed since (README.md; the repository's NOTICE).
+[package]
+name = "pneuma-log"
+description = "store/0 formats: log entries, segment lines, RFC 9162 Merkle trees, genesis and checkpoint objects, lanes and heads, and the store's clock rules. Pure: no I/O, clock, threads or randomness."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+pneuma-evidence = { path = "../pneuma-evidence" }
+sha2 = "0.11.2"
+
+# The purity guard: clippy.toml lists the file system, network, process,
+# thread and clock items, and these lints make any use of them an error.
+[lints.clippy]
+disallowed_methods = "deny"
+disallowed_types = "deny"
+# Beside it, the workspace's lint floor (foundation 4.2), but for
+# unwrap_used: the tests as they came from CER unwrap in helpers outside
+# #[test] functions (Epic 43, finding 01).
+print_stdout = "deny"
+dbg_macro = "deny"
+todo = "deny"
+
+[lints.rust]
+unsafe_code = "forbid"

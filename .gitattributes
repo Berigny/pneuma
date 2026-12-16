@@ -13,3 +13,9 @@ tools/ref/unicode/** -text
 # profiles.toml beside them (E40-T07), so Git never converts their line
 # endings either.
 development/epics/epic-40-shared-vocabularies/fixtures/profiles/** -text
+
+# The evidence store's data from CER is kept byte for byte: vectors whose
+# bytes are hashed, a non-UTF-8 vector and CRLF cases among them, and the
+# schemas and JavaScript reference beside them (evidence/README.md). Git never
+# converts their line endings.
+evidence/** -text
