@@ -2351,8 +2351,27 @@ fn erase_detached<L: Ledger>(v: Vault<L>, record: &RecordId) -> Vault<L> {
 /// witness.
 fn kept_across_erasure<L: Ledger>() {
     let rig = Rig::new();
-    let mut v = vault::<L>(&rig, &seconds(16));
+    let mut v = vault::<L>(&rig, &seconds(30));
     let mut c = person(&mut v);
+    // Another session's two live versions, the second shown once.
+    c.on_event(prompt("s3", "t1", b"Name it.")).unwrap();
+    c.on_event(stop("s3", "t1", b"Aster.")).unwrap();
+    c.on_event(stop("s3", "t1", b"Birch.")).unwrap();
+    c.on_event(end("s3")).unwrap();
+    let turns: Vec<RecordId> = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| i.id.clone())
+        .collect();
+    let [aster, birch] = &turns[..] else {
+        panic!("two turns: {turns:?}");
+    };
+    let (aster, birch) = (aster.clone(), birch.clone());
+    let w = c.on_event(display("s3", "t1", b"Birch.")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["witness"]);
     c.on_event(prompt("s1", "t1", b"How should the notes be grouped?"))
         .unwrap();
     c.on_event(stop("s1", "t1", b"By area, then by change."))
@@ -2385,6 +2404,18 @@ fn kept_across_erasure<L: Ledger>() {
     let w = c.on_event(card("c1", b"Two.")).unwrap();
     assert!(!ids(&w).is_empty());
     assert_eq!(naming(c.vault(), &w, &one), Vec::<&str>::new());
+    // The live records are kept: the shown version is not witnessed
+    // again, the other version takes its display copy's witness, and a
+    // paste of its text joins it.
+    let w = c.on_event(display("s3", "t1", b"Birch.")).unwrap();
+    assert!(ids(&w).is_empty());
+    let w = c.on_event(display("s3", "t1", b"Aster.")).unwrap();
+    assert_eq!(kinds_of(c.vault(), &w), ["witness"]);
+    assert_eq!(naming(c.vault(), &w, &aster), ["witness"]);
+    let w = c.on_event(paste("p2", "x2", b"Aster.")).unwrap();
+    assert!(kinds_of(c.vault(), &w).contains(&"witness"));
+    assert!(naming(c.vault(), &w, &aster).contains(&"witness"));
+    assert_ne!(aster, birch);
 }
 
 #[test]
