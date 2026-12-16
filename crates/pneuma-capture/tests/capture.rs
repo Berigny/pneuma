@@ -2396,3 +2396,70 @@ fn a_capturer_kept_across_an_erasure_names_no_erased_record_in_memory() {
 fn a_capturer_kept_across_an_erasure_names_no_erased_record_on_disk() {
     kept_across_erasure::<SqliteLog>();
 }
+
+/// Capture reading 58: a withdrawal lists its record's matching copies the
+/// fold still serves, a sibling version and a paste a witness joins, and
+/// withdraws none of them; once the copies are withdrawn, it lists none;
+/// any other act lists nothing.
+#[test]
+fn a_withdrawal_lists_its_matching_copies_and_withdraws_none() {
+    let rig = Rig::new();
+    let mut v = vault::<MemLog>(&rig, &seconds(16));
+    let mut c = person(&mut v);
+    c.on_event(prompt("s1", "t1", b"Where are the notes kept?"))
+        .unwrap();
+    c.on_event(stop("s1", "t1", b"In the shared folder."))
+        .unwrap();
+    c.on_event(HookEvent::ReplyEdited(common::turn(
+        "s1",
+        "t1",
+        b"In the shared folder, by area.",
+    )))
+    .unwrap();
+    c.on_event(end("s1")).unwrap();
+    c.on_event(paste("p1", "x1", b"In the shared folder."))
+        .unwrap();
+    let turns: Vec<RecordId> = c
+        .vault()
+        .facts()
+        .items()
+        .iter()
+        .filter(|i| i.record.kind == Kind::Turn)
+        .map(|i| i.id.clone())
+        .collect();
+    let [reply, edited, pasted] = &turns[..] else {
+        panic!("three turns: {turns:?}");
+    };
+    let before = head(c.vault());
+    let got = c
+        .on_act(Act {
+            session: session("v1"),
+            event: b"e1".to_vec(),
+            act: ActKind::Withdraw,
+            record: reply.clone(),
+            with: Vec::new(),
+        })
+        .unwrap();
+    let mut want = vec![edited.clone(), pasted.clone()];
+    want.sort();
+    assert_eq!(got.copies, Some(want));
+    assert_eq!(kinds_of(c.vault(), &got.written), ["act"]);
+    assert_eq!(head(c.vault()), before + 1, "one act, no cascade");
+    assert!(!c.view(edited).unwrap().withdrawn);
+    assert!(!c.view(pasted).unwrap().withdrawn);
+    let to_act = |event: &str, kind, record: &RecordId| Act {
+        session: session("v1"),
+        event: event.as_bytes().to_vec(),
+        act: kind,
+        record: record.clone(),
+        with: Vec::new(),
+    };
+    for (n, record) in [edited, pasted].into_iter().enumerate() {
+        let got = c
+            .on_act(to_act(&format!("e{}", n + 2), ActKind::Withdraw, record))
+            .unwrap();
+        assert_eq!(got.copies, Some(Vec::new()), "the reply is withdrawn");
+    }
+    let got = c.on_act(to_act("e4", ActKind::Restore, reply)).unwrap();
+    assert_eq!(got.copies, None);
+}

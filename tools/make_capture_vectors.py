@@ -246,7 +246,10 @@ def run_script(name, inp, without=None, rule_off=None):
         if got is None:
             steps.append({"outcome": "none"})
         else:
-            steps.append({"outcome": got[0], "records": got[1]})
+            step = {"outcome": got[0], "records": got[1]}
+            if len(got) > 2:
+                step["copies"] = got[2]
+            steps.append(step)
     st = state.State(SHIPPED)
     for item in v.facts():
         st.apply(item)
@@ -850,6 +853,7 @@ def scripts():
         cases.append(twice_case(base, cases, "W37"))
     cases += withdrawal_scripts()
     cases.append(twice_case("W38-a-withdrawal", cases, "W39"))
+    cases += withdrawal_copies_scripts()
     cases += gap_scripts()
     for base in ("W40-a-project-off-then-on", "W41-a-skipped-turn", "W42-spooled-turns"):
         cases.append(twice_case(base, cases, "W44"))
@@ -892,6 +896,39 @@ def withdrawal_scripts():
         act("e1", "withdraw", 0), act("e1", "withdraw", 0), act("e2", "withdraw", 0), act("e3", "restore", 1),
         act("e4", "withdraw", 0, 1), act("e5", "restore", 0), act("e6", "withdraw", 0)], 5,
         check_withdrawal, person=PERSON)]
+
+
+COPIES = [
+    prompt("t1", "Where are the notes kept?"), stop("t1", "In the shared folder."),
+    edit("t1", "In the shared folder, by area."), end(), paste("x1", "In the shared folder.")]
+
+
+def check_withdrawal_copies(expect, v):
+    """W45: the person withdraws a reply whose edit is its sibling and
+    whose paste joins it by a witness: the withdrawal lists both, in byte
+    order, and withdraws neither; withdrawing the paste, then the edit,
+    lists none, since the reply each matches is withdrawn; a withdrawal
+    held already lists its copies again; a restore lists none
+    (reading 58)."""
+    turns = [r for r, _ in turn_records(v)]
+    assert len(turns) == 3, turns
+    reply, edited, pasted = turns
+    steps = expect["steps"][len(COPIES):]
+    assert [st.get("outcome") for st in steps] == ["new", "already", "new", "new", "new"], steps
+    assert steps[0]["copies"] == sorted([edited, pasted], key=lambda r: r.encode("utf-8")), steps[0]
+    assert steps[1]["copies"] == steps[0]["copies"]
+    assert steps[2]["copies"] == [] and steps[3]["copies"] == [], steps
+    assert "copies" not in steps[4], steps[4]
+    assert [t["withdrawn"] for t in expect["turns"]] == [False, True, True], expect["turns"]
+    assert all("copies" not in st for st in expect["steps"][:len(COPIES)])
+
+
+def withdrawal_copies_scripts():
+    """Reading 58: a withdrawal lists its record's matching copies the
+    fold still serves, for the app to offer; it withdraws none of them."""
+    return [script_case("W45-a-withdrawal-s-copies", COPIES + [
+        act("e1", "withdraw", 0), act("e1", "withdraw", 0), act("e2", "withdraw", 2), act("e3", "withdraw", 1),
+        act("e4", "restore", 0)], 12, check_withdrawal_copies, person=PERSON)]
 
 
 def sessions(v):

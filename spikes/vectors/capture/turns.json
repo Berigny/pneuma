@@ -15012,13 +15012,15 @@
             "outcome": "new",
             "records": [
               "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
-            ]
+            ],
+            "copies": []
           },
           {
             "outcome": "already",
             "records": [
               "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
-            ]
+            ],
+            "copies": []
           },
           {
             "error": "already-withdrawn"
@@ -15039,7 +15041,8 @@
             "outcome": "new",
             "records": [
               "sha256:a4304a6a3ef56af566ddb475c8f7cdefb3db68a8bad8b5334b25b0e8322893d6"
-            ]
+            ],
+            "copies": []
           }
         ],
         "turns": [
@@ -15407,25 +15410,29 @@
             "outcome": "new",
             "records": [
               "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
-            ]
+            ],
+            "copies": []
           },
           {
             "outcome": "already",
             "records": [
               "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
-            ]
+            ],
+            "copies": []
           },
           {
             "outcome": "already",
             "records": [
               "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
-            ]
+            ],
+            "copies": []
           },
           {
             "outcome": "already",
             "records": [
               "sha256:00637caccb4177d1a01a792f5629f6a551d1317497ecfe7b3e1065463592f8e9"
-            ]
+            ],
+            "copies": []
           },
           {
             "error": "already-withdrawn"
@@ -15461,13 +15468,15 @@
             "outcome": "new",
             "records": [
               "sha256:a4304a6a3ef56af566ddb475c8f7cdefb3db68a8bad8b5334b25b0e8322893d6"
-            ]
+            ],
+            "copies": []
           },
           {
             "outcome": "already",
             "records": [
               "sha256:a4304a6a3ef56af566ddb475c8f7cdefb3db68a8bad8b5334b25b0e8322893d6"
-            ]
+            ],
+            "copies": []
           }
         ],
         "turns": [
@@ -15547,6 +15556,305 @@
           }
         ],
         "head": "22"
+      }
+    },
+    {
+      "name": "W45-a-withdrawal-s-copies",
+      "input": {
+        "vault_seed": "8060e02d704055bf38e71d64c31b8daac5b295a64df22edfee87a008fff7639c",
+        "capture_seed": "78aab350d595d25e30b843ae9efb623f77fea5a14eeb8aea3dcc4fd9693c4708",
+        "scope": "5c0be5c0be5c0be5c0be5c0be5c0be00",
+        "setting_at": "2026-12-05T09:00:01.500Z",
+        "vault_clock": [
+          "2026-12-05T09:00:00.000Z",
+          "2026-12-05T09:00:01.000Z",
+          "2026-12-05T09:00:02.000Z",
+          "2026-12-05T09:00:03.000Z",
+          "2026-12-05T09:00:04.000Z",
+          "2026-12-05T09:00:05.000Z",
+          "2026-12-05T09:00:06.000Z",
+          "2026-12-05T09:00:07.000Z",
+          "2026-12-05T09:00:08.000Z",
+          "2026-12-05T09:00:09.000Z",
+          "2026-12-05T09:00:10.000Z",
+          "2026-12-05T09:00:11.000Z",
+          "2026-12-05T09:00:12.000Z",
+          "2026-12-05T09:00:13.000Z",
+          "2026-12-05T09:00:14.000Z"
+        ],
+        "capture_clock": [
+          "2026-12-05T09:01:40.250Z",
+          "2026-12-05T09:01:41.250Z",
+          "2026-12-05T09:01:42.250Z",
+          "2026-12-05T09:01:43.250Z",
+          "2026-12-05T09:01:44.250Z",
+          "2026-12-05T09:01:45.250Z",
+          "2026-12-05T09:01:46.250Z",
+          "2026-12-05T09:01:47.250Z",
+          "2026-12-05T09:01:48.250Z",
+          "2026-12-05T09:01:49.250Z",
+          "2026-12-05T09:01:50.250Z",
+          "2026-12-05T09:01:51.250Z"
+        ],
+        "events": [
+          {
+            "event": "prompt",
+            "session": "s1",
+            "turn": "t1",
+            "text": "Where are the notes kept?"
+          },
+          {
+            "event": "stop",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder."
+          },
+          {
+            "event": "edit",
+            "session": "s1",
+            "turn": "t1",
+            "text": "In the shared folder, by area."
+          },
+          {
+            "event": "end",
+            "session": "s1"
+          },
+          {
+            "event": "paste",
+            "session": "p1",
+            "text": "In the shared folder.",
+            "id": "x1"
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:4209e3db64e5b19432b2167d27b4f4cff389312e85f0847445ff5f92c706b274",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e1",
+            "act": "withdraw",
+            "record": "sha256:4209e3db64e5b19432b2167d27b4f4cff389312e85f0847445ff5f92c706b274",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e2",
+            "act": "withdraw",
+            "record": "sha256:4442b794a0e62ea2d592b65721ad38f07b6c06291f92481f2f0e1e7dfec43ee4",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e3",
+            "act": "withdraw",
+            "record": "sha256:2afa9262417125d177419a843cb4245e7f90aa9ffebe83a0038bd495eed906d7",
+            "with": []
+          },
+          {
+            "event": "act",
+            "session": "v1",
+            "event_id": "e4",
+            "act": "restore",
+            "record": "sha256:4209e3db64e5b19432b2167d27b4f4cff389312e85f0847445ff5f92c706b274",
+            "with": []
+          }
+        ],
+        "person": "human:afc282aba02ed1d04ab6b53b3c1080d3"
+      },
+      "expect": {
+        "steps": [
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "none"
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:2bd2c8efa3b34f778604a8ddeb71ad3f2a992257294a9b515891ea638810cf54",
+              "sha256:4209e3db64e5b19432b2167d27b4f4cff389312e85f0847445ff5f92c706b274",
+              "sha256:100365159c6fa6f14170f8870e6fb51855754eac625d647e34739db52ecd9b90",
+              "sha256:2afa9262417125d177419a843cb4245e7f90aa9ffebe83a0038bd495eed906d7",
+              "sha256:61f2be5eeacf00333b972e50a63ecda0c86db989b0f730a675f8c8be9417f2d8",
+              "sha256:f42d1ba98e3d3a19d10ccf8a97a1e6db3cf2fcf5e2cb437e8ac1147d2dc98e5d"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:4442b794a0e62ea2d592b65721ad38f07b6c06291f92481f2f0e1e7dfec43ee4",
+              "sha256:cf647e44aded7cc7d1ba2ac27891915e4cecf9b4907b7e053a3b8a2d7a9fa4d5",
+              "sha256:0069e75c9563b417330158f365951d741de5268427cb3d4426d212a4ef4a7b26",
+              "sha256:d04fe503181d101bf9d3cee6b74f910d9f8df4bcddadb81d306d664b2b08b463"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:9d0e5d8c419f5e0ba65e1ad6e43818f1864a8f81dcfda548994c71201e5581a5"
+            ],
+            "copies": [
+              "sha256:2afa9262417125d177419a843cb4245e7f90aa9ffebe83a0038bd495eed906d7",
+              "sha256:4442b794a0e62ea2d592b65721ad38f07b6c06291f92481f2f0e1e7dfec43ee4"
+            ]
+          },
+          {
+            "outcome": "already",
+            "records": [
+              "sha256:9d0e5d8c419f5e0ba65e1ad6e43818f1864a8f81dcfda548994c71201e5581a5"
+            ],
+            "copies": [
+              "sha256:2afa9262417125d177419a843cb4245e7f90aa9ffebe83a0038bd495eed906d7",
+              "sha256:4442b794a0e62ea2d592b65721ad38f07b6c06291f92481f2f0e1e7dfec43ee4"
+            ]
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:b482a338998aa112032334c132faa10a32ea44828cfeec8b981b5c79f85b2948"
+            ],
+            "copies": []
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:bd74cf6bf7f36ed2a7450819742ceac24ed27062740ec6bcfc04ae37d62d1ed3"
+            ],
+            "copies": []
+          },
+          {
+            "outcome": "new",
+            "records": [
+              "sha256:6e7911be61285bc20ec19cfee5a10c296c9d85ada6cb66cb862f2deab0ebe4e2"
+            ]
+          }
+        ],
+        "turns": [
+          {
+            "id": "sha256:4209e3db64e5b19432b2167d27b4f4cff389312e85f0847445ff5f92c706b274",
+            "path": "hook-stop",
+            "actor": "service",
+            "flags": [],
+            "grade": "thin",
+            "score": "60",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "1",
+              "adaptation": "2"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": false
+          },
+          {
+            "id": "sha256:2afa9262417125d177419a843cb4245e7f90aa9ffebe83a0038bd495eed906d7",
+            "path": "hook-stop",
+            "actor": "human",
+            "flags": [],
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "6",
+              "linked": "2",
+              "constraint": "0",
+              "adaptation": "1"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": true
+          },
+          {
+            "id": "sha256:4442b794a0e62ea2d592b65721ad38f07b6c06291f92481f2f0e1e7dfec43ee4",
+            "path": "paste",
+            "actor": "human",
+            "flags": [],
+            "grade": "collapsed",
+            "score": "0",
+            "counts": {
+              "intact": "5",
+              "linked": "0",
+              "constraint": "1",
+              "adaptation": "0"
+            },
+            "place": "b1",
+            "also": [],
+            "screen": {
+              "version": "2",
+              "redacted": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              },
+              "leftovers": {
+                "private-key": "0",
+                "provider-key": "0",
+                "url-userinfo": "0",
+                "bearer": "0",
+                "jwt": "0",
+                "secret-assign": "0"
+              }
+            },
+            "tainted": false,
+            "withdrawn": true,
+            "matched": true
+          }
+        ],
+        "head": "23"
       }
     },
     {
