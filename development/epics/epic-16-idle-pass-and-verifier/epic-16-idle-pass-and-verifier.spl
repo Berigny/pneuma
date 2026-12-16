@@ -123,3 +123,7 @@
   claim-16-02-cleared)
 (prefer d-verifier-coverage-unproven r-claim-16-02-reviewed)
 (prefer r-claim-16-02-remediated d-verifier-coverage-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-16T15:25:58Z"
+  (given epic-08-handoff-accepted))

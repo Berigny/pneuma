@@ -1,6 +1,6 @@
 # Epic 09 · Scale and gate C
 
-**Status** In progress. [E09-T01](tickets/E09-T01-similar-test-model.md) (F6.1), [E09-T02](tickets/E09-T02-record-generator.md) (F6.2) and [E09-T04](tickets/E09-T04-model-comparison-spike.md) (F6.4) are done. F6.3 needs [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md).
+**Status** In progress. [E09-T01](tickets/E09-T01-similar-test-model.md) (F6.1), [E09-T02](tickets/E09-T02-record-generator.md) (F6.2) and [E09-T04](tickets/E09-T04-model-comparison-spike.md) (F6.4) are done. It took the epic-08 handoff on 2026-12-17, so F6.3 is ready.
 
 Build pneuma-similar with the integer test model, the 50,000-record generator and the timing binaries, record gate C, and run the model comparison spike. F6.1 can start beside F5.
 

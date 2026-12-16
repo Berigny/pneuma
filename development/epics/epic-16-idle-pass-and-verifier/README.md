@@ -1,6 +1,6 @@
 # Epic 16 · Idle pass, relinking and the full verifier
 
-**Status** Planned. Starts after acceptance of [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md); F10.1 and F10.3 also need [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md). Milestone F10 has not started.
+**Status** Planned. Starts after acceptance of [E15-T99](../epic-15-recall-in-full/tickets/E15-T99-finalise.md); F10.1 and F10.3 also needed [E08-T99](../epic-08-erasure-and-recovery/tickets/E08-T99-finalise.md), whose handoff it took on 2026-12-17. Milestone F10 has not started.
 
 Build the idle pass with resume and one checkpoint per run, links and relinking end to end with a new rule version, and the verifier in full.
 

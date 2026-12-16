@@ -159,3 +159,7 @@
   claim-17-03-cleared)
 (prefer d-mvp-suite-unproven r-claim-17-03-reviewed)
 (prefer r-claim-17-03-remediated d-mvp-suite-unproven)
+
+(claims agent:reviewer
+  :at "2026-12-16T15:25:58Z"
+  (given epic-08-handoff-accepted))
