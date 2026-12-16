@@ -95,6 +95,7 @@ fn references(kind: Kind) -> &'static [(Field, &'static [Kind])] {
         Kind::Act => &[(Field::Subject, &GRADED), (Field::Inline("with"), &GRADED)],
         Kind::PlaceClaim | Kind::Grade => &[(Field::Subject, &GRADED)],
         Kind::Erasure => &[(Field::Subject, &ERASABLE)],
+        Kind::ErasureReapplied => &[(Field::Subject, &[Kind::Erasure])],
         Kind::Retraction => &[(
             Field::Subject,
             &[Kind::PlaceClaim, Kind::Supersession, Kind::Contradiction],
@@ -467,6 +468,7 @@ mod tests {
                 &["turn", "note", "decision", "supersession", "prompt"],
             )],
         ),
+        ("erasure-reapplied", &[("subject", &["erasure"])]),
         (
             "retraction",
             &[("subject", &["place-claim", "supersession", "contradiction"])],

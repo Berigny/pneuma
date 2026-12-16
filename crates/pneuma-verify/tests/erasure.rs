@@ -225,3 +225,77 @@ fn a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only() {
     cited_erasure_on::<MemLog>();
     cited_erasure_on::<SqliteLog>();
 }
+
+/// The tombstone the vault wrote when it erased A.
+fn tombstone_of<L: Ledger>(s: &Session<L>) -> (RecordId, Seq) {
+    let item = s
+        .vault
+        .facts()
+        .items()
+        .iter()
+        .find(|i| i.record.kind == Kind::Erasure)
+        .unwrap();
+    (item.id.clone(), item.seq)
+}
+
+/// An `erasure-reapplied` event naming `subject`, appended through the
+/// vault as a write batch of its own; gives the event's seq.
+fn reapplied_alone<L: Ledger>(s: &mut Session<L>, subject: &RecordId) -> Seq {
+    let at = evidence_log::clock::format_millis(s.vault.last_received());
+    let event = pneuma_vault::reapplied_event(subject, 1, 1, &at);
+    let receipts = s.vault.append_events(&[event]).unwrap();
+    Seq(receipts[0].seq)
+}
+
+/// The findings of a report as (finding, seq, factor).
+fn found(r: &Report) -> Vec<(pneuma_verify::Finding, Option<Seq>, String)> {
+    r.findings
+        .iter()
+        .map(|f| (f.finding, f.seq, f.factor.clone()))
+        .collect()
+}
+
+fn reapplied_event_on<L: Ledger>() {
+    // An event naming A's tombstone, written in a batch after the
+    // tombstone's, not in its batch: the log rule names its subject.
+    let mut s = erase_a(Session::<L>::new());
+    let (tombstone, _) = tombstone_of(&s);
+    let seq = reapplied_alone(&mut s, &tombstone);
+    let r = verify_vault(&s.vault, s.head()).unwrap();
+    assert_eq!(
+        found(&r),
+        [(
+            pneuma_verify::Finding::ProfileInvalid,
+            Some(seq),
+            "subject".to_string()
+        )]
+    );
+    // An event naming a turn, not a tombstone: the log rule names its
+    // subject, and the fold refuses it (state reading 60).
+    let mut s = erase_a(Session::<L>::new());
+    let b = s.turns[1].clone();
+    reapplied_alone(&mut s, &b);
+    let r = verify_vault(&s.vault, s.head()).unwrap();
+    let seq = Some(s.head());
+    assert_eq!(
+        found(&r),
+        [
+            (
+                pneuma_verify::Finding::ProfileInvalid,
+                seq,
+                "subject".to_string()
+            ),
+            (
+                pneuma_verify::Finding::ProfileInvalid,
+                seq,
+                "unknown-record".to_string()
+            )
+        ]
+    );
+}
+
+#[test]
+fn an_erasure_reapplied_event_names_a_tombstone_of_its_own_batch() {
+    reapplied_event_on::<MemLog>();
+    reapplied_event_on::<SqliteLog>();
+}
