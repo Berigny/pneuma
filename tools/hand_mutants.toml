@@ -277,8 +277,8 @@ test = { package = "pneuma-rules", target = "vectors", name = "every_lint_fixtur
 [[mutant]]
 name = "a reported fact loads under the first engine"
 file = "crates/pneuma-rules/src/load.rs"
-old = "let on_zero = matches!(origin, Some(Origin::Request | Origin::Reported))"
-new = "let on_zero = matches!(origin, Some(Origin::Request))"
+old = "let reported_on_zero = origin == Some(Origin::Reported) && reads != Engine::Reason1;"
+new = "let reported_on_zero = false;"
 test = { package = "pneuma-rules", target = "vectors", name = "every_load_case_gives_its_codes" }
 
 # The repair of a removal the checker refuses, shared by the shipped-set
