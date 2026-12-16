@@ -1,0 +1,5 @@
+body { font: 14px -apple-system, sans-serif; margin: 1em; }
+pre, code { font-family: ui-monospace, monospace; }
+.raw { white-space: pre-wrap; font-family: ui-monospace, monospace; }
+.address { color: #555; }
+.image { font-style: italic; }
