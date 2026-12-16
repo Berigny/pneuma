@@ -31,10 +31,10 @@
 
 ## Acceptance criteria
 
-- [ ] RULE-42-08. A mutants capture is established only when every shard, or the hand list, passed at the pinned commit or at an ancestor whose bytes match every pin of the claim.
-- [ ] RULE-42-08. A run that tested no mutant in the claim's files, or whose report is missing or expired, never establishes a claim, and says why.
-- [ ] RULE-42-08. The walker prints each mutants capture's scope, either the pull request's changed lines or the whole workspace.
-- [ ] RULE-42-02. E07-T04's new claim is strictly established from run 48988262609. The checker's tests pass, and `plan_walk.py --strict` reports no problem on every plan.
+- [x] RULE-42-08. A mutants capture is established only when every shard, or the hand list, passed at the pinned commit or at an ancestor whose bytes match every pin of the claim.
+- [x] RULE-42-08. A run that tested no mutant in the claim's files, or whose report is missing or expired, never establishes a claim, and says why.
+- [x] RULE-42-08. The walker prints each mutants capture's scope, either the pull request's changed lines or the whole workspace.
+- [x] RULE-42-02. E07-T04's new claim is strictly established from run 48988262609. The checker's tests pass, and `plan_walk.py --strict` reports no problem on every plan.
 
 ## Verification
 
@@ -63,7 +63,9 @@ Design 10, "Built with its own logic"; [decisions](../../../../docs/decisions.md
 
 ## Result
 
-Built on 2026-12-16. No CI run has passed yet.
+Built on 2026-12-16. No CI run had passed when it was built.
+
+**Closed on 2026-12-16.** Pull request 33's CI and mutants runs passed 29 of 29 checks. Merged to main as `ade9801`, whose CI run 49750877874 passed 10 of 10 jobs; the record is pinned at that commit. The walker's claims cite `TestMutants` by name in the `vectors` job's `test-report-vectors`, where the plan tools' tests run; `first-use` cites the `vectors` job whole, beside E07-T04's own record, which the online `plan_walk --strict` over Epic 07 shows strictly established. E07-T04's record is pinned at `07f1352`, not `accdef1`: the hand list changed between them, and a claim that cites the hand list must pin it. The plan's task `mutants-capture` is complete.
 
 - `development/tools/plan_walk.py` takes `captured = [{ run, workflow = "mutants", job }]`, with `job` either `mutants` or `hand-mutants`. A capture without `workflow`, or with `workflow = "ci"`, is checked as before; any other workflow is refused with a note.
 - A `mutants` capture holds only when the run is `mutants.yml`, each of `cargo-mutants, shard <k> of 8` concluded `success`, the name read from the workflow at the run's commit, and the shards' `mutants.out` reports, the artifacts `mutants-shard-<k>` read through E42-T10's fetch, show a mutant caught or unviable in the claim's files and none missed or timed out there. A `hand-mutants` capture holds when `the hand list` concluded `success`. A shard failed, skipped, cancelled or missing, a missing or unreadable report, or a report with nothing tested in the claim's files is refused with a note; an expired report leaves the claim defeasibly warranted, with a note.
@@ -83,33 +85,53 @@ trace = "ticket-walk/0"
 subject = "task:mutants-capture"
 context = "epic-42"
 goal = "A record can cite the mutants workflow, and such a capture is established only when every shard passed on the claim's own content and mutated something there."
+commit = "ade9801033a972cea677d61d1b8a39b57a233644"
 path = ["0", "O", "X", "1", "2", "O", "X", "3"]
 
 [[claim]]
 id = "rule-42-08"
 says = "A mutants capture needs every shard or the hand list passed at a commit whose bytes match the claim's pins."
-artifacts = [{ path = "development/tools/plan_walk.py" }, { path = "development/ticket-records.md" }]
-checks = []
-captured = []
+artifacts = [{ path = "development/tools/plan_walk.py", sha256 = "899b839f30d61e77a2f02af19f6b5e027bca48bd5a1eb9ec383817cfe609241a" }, { path = "development/ticket-records.md", sha256 = "eec4ab8c7e6b295b29b5ed26b39688a79f12d7e0a9c75c88d6f201371c75ad2a" }]
+checks = [{ command = "python3 -I -m unittest discover -s development/tools -p test_plan_walk.py -v", by = "local" }]
+captured = [
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_every_shard_passed_at_an_ancestor_whose_artifacts_match", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_run_at_the_pinned_commit_itself", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_shard_failed_skipped_or_missing_refuses", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_the_hand_list", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_an_ancestor_whose_artifact_differs_refuses_and_names_it", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_run_at_an_unrelated_commit_refuses", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_claim_must_pin_the_exclusions_or_the_hand_list", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_workflow_that_is_neither_file_refuses", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+]
 
 [[claim]]
 id = "mutants-refusals"
 says = "A run that tested nothing in the claim's files, or whose report is missing or expired, never establishes a claim."
-artifacts = [{ path = "development/tools/test_plan_walk.py" }, { path = "development/tools/fixtures/mutants-run.json" }, { path = "development/tools/fixtures/mutants-outcomes.json" }]
-checks = []
-captured = []
+artifacts = [{ path = "development/tools/test_plan_walk.py", sha256 = "41f444b210afaea0a456e67e773eaa39f59e4bce37f53baecc60dfb55af5e13d" }, { path = "development/tools/fixtures/mutants-run.json", sha256 = "53cb395a35f2df4c3f3b66b9e2c84a1d603f3cfb6f8fb522eb2024eb652e1dd1" }, { path = "development/tools/fixtures/mutants-outcomes.json", sha256 = "e6896cfe23f7111a042b6014ff023592070f23f53f730ba185414e3e9ea2cf26" }]
+checks = [{ command = "python3 -I -m unittest discover -s development/tools -p test_plan_walk.py -v", by = "local" }]
+captured = [
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_run_that_tested_nothing_in_the_claims_files_refuses", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_report_missing_or_unreadable_refuses", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_report_expired_is_unverified_and_never_establishes", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_a_missed_or_timed_out_mutant_refuses", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+]
 
 [[claim]]
 id = "mutants-scope"
 says = "The walker prints each mutants capture's scope, either the pull request's changed lines or the whole workspace."
-artifacts = [{ path = "development/tools/plan_walk.py" }, { path = "development/tools/test_plan_walk.py" }]
-checks = []
-captured = []
+artifacts = [{ path = "development/tools/plan_walk.py", sha256 = "899b839f30d61e77a2f02af19f6b5e027bca48bd5a1eb9ec383817cfe609241a" }, { path = "development/tools/test_plan_walk.py", sha256 = "41f444b210afaea0a456e67e773eaa39f59e4bce37f53baecc60dfb55af5e13d" }]
+checks = [{ command = "python3 -I -m unittest discover -s development/tools -p test_plan_walk.py -v", by = "local" }]
+captured = [
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_the_scope_comes_from_the_event", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+  { run = "49750877874", job = "vectors", test = "test_plan_walk.TestMutants.test_offline_reads_no_scope", report = "25353226d2fb529f4c7b66d8847db3485b6fb0fe542275ef01cbc97637223b3e" },
+]
 
 [[claim]]
 id = "first-use"
 says = "E07-T04's claim of no missed mutant in its changed lines is strictly established from run 48988262609."
-artifacts = [{ path = "development/epics/epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md" }]
-checks = []
-captured = []
+artifacts = [{ path = "development/epics/epic-07-vault-and-spine/tickets/E07-T04-secret-screen.md", sha256 = "ce1e5f4e50a3f507c5bb0a92a579bd44a9e088e189e1bcd0fb63ba2164fee56b" }]
+checks = [{ command = "python3 -I development/tools/plan_walk.py --strict development/epics/epic-07-vault-and-spine/epic-07-vault-and-spine.spl", by = "local" }]
+captured = [
+  { run = "49750877874", job = "vectors" },
+]
 ```

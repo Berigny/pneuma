@@ -458,3 +458,7 @@
 (claims agent:engineer
   :at "2026-12-13T12:52:27Z"
   (given completed-ci-test-reports))
+
+(claims agent:engineer
+  :at "2026-12-16T08:54:17Z"
+  (given completed-mutants-capture))
