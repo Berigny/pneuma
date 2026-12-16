@@ -78,6 +78,26 @@ Found at F5.2 ([E08-T03](../development/epics/epic-08-erasure-and-recovery/ticke
 - **The old generation no longer opens.** The key store holds generation n + 1's key alone, no file holds generation n's, and n + 1's key does not open generation n's key file. A backup made before the erasure is the restore's concern, E08-T07.
 - **Recall finds the paste, read through the index and the vault's check.** The exact index reaches the paste alone once the tombstone is applied, the paste is the hit when it is a candidate recall would return, and the erased record is never a hit. For the owner: the fold grades a paste by the person Collapsed, and the matched paste of `pastes-and-siblings` stays Collapsed, so through the fold's own grades a paste whose hook capture is erased is skipped by recall, not found. Whether a matched paste should then be recalled, as foundation 5.8's "recall ... then finds the paste" reads, is a grade rule's question, not the canary's.
 
+### Gate B: erasure replay holds
+
+Foundation 7.2's gate B, run at E08-T05 ([E08-T05](../development/epics/epic-08-erasure-and-recovery/tickets/E08-T05-erase-one-and-gate-b.md)): with seeded erasures interleaved in every scripted session, written through a vault on `SqliteLog`, replay from the logged check facts gives the written grades, and the byte re-checks report `erased` for the erased records and `blob-altered` or `blob-missing` for the others. The gate holds, so design 5 and 6 need no amendment. The tests are `crates/pneuma-synth/tests/erasures.rs` ([contracts/synth.md](contracts/synth.md), section 8): the state contract's 55 scripted sessions make 83 erasures, 10 of them of turns a verified use cites, and each scenario of `scenarios/` is played twice with seeded erasures. In every one the verifier gives no finding and nothing deferred, lists exactly the erased records, and gives the fold's grade for every record; every newest grade event gives the fold's grade; every erased record keeps the items it counted before its erasure and counts none after.
+
+The gate found one gap, closed in the same change: the vault erases a prompt, but the fold refused an erasure whose subject was not a graded record, so a vault holding a prompt's tombstone could not be folded or verified. The fold now takes it, and counts nothing for it ([contracts/state.md](contracts/state.md), reading 56).
+
+### Defaults taken: question 4's verifier part
+
+Question 4's default (2026-12-07) had its fold part taken at F3 (state reading 30). Its verifier part is taken at E08-T05: the verifier lists a cited record that was erased in `erased` and in no finding, replays its grade as written, and the events about it stay as inline records that hold its id and never its text; the tombstone lists them as the class `events`. Tested by `erasure::a_cited_record_erased_is_listed_as_erased_and_its_events_hold_ids_only` ([contracts/verify.md](contracts/verify.md), reading 19).
+
+### Readings of erase-one and gate B
+
+Found at E08-T05: readings of foundation 3.3's `erase` and `checkpoint` steps and of 7.2's gate B, where they are silent. They are the plan's readings, not the owner's decisions, and the owner may change any of them. Each is in full in [contracts/synth.md](contracts/synth.md), readings 31 to 34, [contracts/verify.md](contracts/verify.md), reading 19, and [contracts/state.md](contracts/state.md), reading 56.
+
+- **The erase step.** `Vault::erase` with no kept key and no derived store; `checkpoint` signs with the setup's signer. The Python reference models both, so `erase-one`'s outcomes are written by the reference and compared by the crate.
+- **"A cited record" in `erase-one`.** The thin capturer writes no verified-use check yet, so `erase-one`'s t1 is cited by recall's use fact and by t2's `previous`; an erasure of a record a quote-match check cites is gate B's, over the state contract's sessions, and the verifier's test of question 4.
+- **Scripted sessions through a vault.** Each blob record of a session gets a blob of its own and so a new id, remapped in every later record; stamps are read at the vault's seqs; the fold's own events are written as due after each batch, not copied. A session's second erasure of one record is left out, since the vault refuses it.
+- **Erasures in a scenario fall after its last capture.** The capturer and the vault read two scripted clocks, so an erasure between captures could take a reading past the next capture's. The interleaving between capture batches is the scripted sessions'.
+- **An erasure of a prompt.** An erasure's subject is a graded record or a prompt; a prompt's erasure counts nothing.
+
 ## 2026-12-15
 
 ### Owner's decision: a thin MCP spike before the freeze

@@ -889,6 +889,7 @@
         "passed": true,
         "as_of": "30",
         "findings": [],
+        "erased": [],
         "grades": [
           {
             "record": "sha256:5dba438f2dbc411f24154347bcbbd2ae22db14cd993c2ea8d121d6138f48d1d1",
@@ -912,6 +913,7 @@
         "passed": true,
         "as_of": "30",
         "findings": [],
+        "erased": [],
         "grades": [
           {
             "record": "sha256:5dba438f2dbc411f24154347bcbbd2ae22db14cd993c2ea8d121d6138f48d1d1",
@@ -1210,6 +1212,7 @@
                 "record": "sha256:fd8d26637614e615b7467af27a2c117b84d8477a3674f06db780d197595c1159"
               }
             ],
+            "erased": [],
             "grades": [
               {
                 "record": "sha256:5dba438f2dbc411f24154347bcbbd2ae22db14cd993c2ea8d121d6138f48d1d1",
@@ -1329,6 +1332,7 @@
                 "record": "sha256:5dba438f2dbc411f24154347bcbbd2ae22db14cd993c2ea8d121d6138f48d1d1"
               }
             ],
+            "erased": [],
             "grades": [
               {
                 "record": "sha256:5dba438f2dbc411f24154347bcbbd2ae22db14cd993c2ea8d121d6138f48d1d1",

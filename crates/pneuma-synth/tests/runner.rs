@@ -147,10 +147,17 @@ fn a_report_as_an_outcome() {
     };
     assert_eq!(
         report_outcome(&r),
-        json!({"passed": true, "as_of": "7", "findings": [], "grades": [
+        json!({"passed": true, "as_of": "7", "findings": [], "erased": [], "grades": [
             {"record": a.as_str(), "grade": "established"},
             {"record": b.as_str(), "grade": "thin"}]})
     );
+    // An erased record is listed apart from the findings, and passes.
+    r.erased = vec![a.clone(), b.clone()];
+    assert_eq!(
+        report_outcome(&r)["erased"],
+        json!([a.as_str(), b.as_str()])
+    );
+    assert_eq!(report_outcome(&r)["passed"], true);
     r.findings = vec![
         Found {
             finding: Finding::LogInvalid,
